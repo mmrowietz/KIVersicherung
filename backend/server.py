@@ -1,0 +1,41 @@
+"""Startet den lokalen HTTP-Server für API und Weboberfläche."""
+
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+import os
+from pathlib import Path
+
+from .api.routes import handle_api_request
+
+ROOT = Path(__file__).resolve().parent.parent
+WEBAPP_DIR = ROOT / "webapp"
+
+
+class AppHandler(SimpleHTTPRequestHandler):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, directory=str(WEBAPP_DIR), **kwargs)
+
+    def do_GET(self):
+        if self.path.split("?", 1)[0].startswith("/api/"):
+            if handle_api_request(self):
+                return
+        super().do_GET()
+
+    def log_message(self, format_string, *args):
+        print(f"[{self.log_date_time_string()}] {format_string % args}")
+
+
+def run():
+    port = int(os.environ.get("PORT", "8000"))
+    server = ThreadingHTTPServer(("127.0.0.1", port), AppHandler)
+    print(f"KIVersicherung läuft lokal unter http://127.0.0.1:{port}")
+    print("Beenden mit Strg+C")
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        print("\nServer wird beendet.")
+    finally:
+        server.server_close()
+
+
+if __name__ == "__main__":
+    run()

@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f6f7f4">
+    <meta name="description" content="Modulübersicht der virtuellen Versicherung KIVersicherung.">
+    <title>KIVersicherung · Modulübersicht</title>
+    <link rel="stylesheet" href="/styles.css">
+    <script src="/app.js" defer></script>
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar" aria-label="Hauptnavigation">
+        <a class="brand" href="#overview" aria-label="KIVersicherung Übersicht">
+          <span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></span>
+          <span class="brand-copy"><strong>kiversicherung</strong><small>VIRTUELLE VERSICHERUNG</small></span>
+        </a>
+
+        <div class="nav-label">ARBEITSBEREICH</div>
+        <nav class="main-nav">
+          <a class="nav-item active" href="#overview"><span class="nav-symbol">⌂</span>Übersicht</a>
+          <a class="nav-item" href="#module-heading"><span class="nav-symbol">▦</span>Alle Module<span class="nav-count" id="nav-count">10</span></a>
+          <a class="nav-item" href="#processes"><span class="nav-symbol">↗</span>Prozesswege</a>
+        </nav>
+
+        <div class="sidebar-modules">
+          <div class="nav-label">MODULE</div>
+          <div id="sidebar-module-list" class="sidebar-module-list" aria-label="Direkt zu einem Modul"></div>
+        </div>
+
+        <div class="sidebar-bottom">
+          <div class="help-card"><span class="help-spark">✳</span><strong>Ein System.<br>Klare Abläufe.</strong><p>Die Module greifen ineinander und bilden den Versicherungsbetrieb ab.</p></div>
+          <div class="profile"><div class="avatar">KV</div><div><strong>Projektteam</strong><small>Lokale Demo</small></div><span class="profile-dots">···</span></div>
+        </div>
+      </aside>
+
+      <main id="overview" class="main-content">
+        <header class="topbar">
+          <div class="breadcrumbs"><span>Arbeitsbereich</span><span class="crumb-sep">/</span><strong>Übersicht</strong></div>
+          <div class="topbar-right"><span class="local-indicator"><i></i> Lokal gehostet</span><button class="icon-button" type="button" aria-label="Benachrichtigungen">♧<span class="notification-dot"></span></button><div class="top-avatar">KV</div></div>
+        </header>
+
+        <section class="welcome-section">
+          <div class="welcome-copy"><div class="eyebrow"><span class="eyebrow-line"></span>VIRTUELLE VERSICHERUNG <span class="eyebrow-version">· PROJEKTÜBERSICHT</span></div><h1>Versicherungsbetrieb,<br><em>klar organisiert.</em></h1><p>Alle Bereiche auf einen Blick. Entdecke, welche Module zusammenarbeiten und wie daraus ein durchgängiger Ablauf entsteht.</p></div>
+          <div class="welcome-art" aria-hidden="true"><div class="art-halo"></div><div class="art-ring ring-one"></div><div class="art-ring ring-two"></div><div class="art-center"><span class="brand-mark large"><span></span><span></span><span></span></span></div><div class="art-node node-top">✳</div><div class="art-node node-left">⌂</div><div class="art-node node-right">▧</div><div class="art-node node-bottom">↗</div><div class="art-dot dot-a"></div><div class="art-dot dot-b"></div></div>
+          <div class="welcome-foot"><span>Ein Überblick über Struktur, Funktionen und Verbindungen</span><span class="scroll-hint">ENTDECKEN <b>↓</b></span></div>
+        </section>
+
+        <section class="stats-row" aria-label="Projektkennzahlen">
+          <article class="stat-card"><span class="stat-icon green">▦</span><div><span class="stat-label">FACHMODULE</span><strong id="stat-modules">10</strong><small>klar abgegrenzte Bereiche</small></div></article>
+          <article class="stat-card"><span class="stat-icon lilac">↗</span><div><span class="stat-label">KERNPROZESSE</span><strong id="stat-core">6</strong><small>vom Angebot bis zum Schaden</small></div></article>
+          <article class="stat-card"><span class="stat-icon sand">⤳</span><div><span class="stat-label">VERBINDUNGEN</span><strong>vernetzt</strong><small>gemeinsame Daten und Abläufe</small></div></article>
+          <div class="stat-note"><span>✳</span><p><strong>Modular gedacht</strong><br>Jeder Bereich hat eine klare Aufgabe – und arbeitet mit den anderen zusammen.</p></div>
+        </section>
+
+        <section id="module-heading" class="modules-section">
+          <div class="section-heading"><div><div class="eyebrow"><span class="eyebrow-line"></span>BAUSTEINE DES SYSTEMS</div><h2>Die Module im Überblick</h2><p>Wähle einen Bereich aus, um Aufgaben und Verbindungen anzusehen.</p></div><div class="module-tools"><label class="search-box"><span>⌕</span><input id="module-search" type="search" placeholder="Modul suchen" aria-label="Module durchsuchen"><kbd>⌘ K</kbd></label><button class="view-button" type="button" id="view-toggle" aria-label="Ansicht wechseln">☷</button></div></div>
+          <div class="filter-row" role="group" aria-label="Module filtern"><button class="filter-chip selected" data-filter="all" type="button">Alle <span id="count-all">10</span></button><button class="filter-chip" data-filter="core" type="button">Kernprozesse <span id="count-core">6</span></button><button class="filter-chip" data-filter="support" type="button">Querschnitt <span id="count-support">3</span></button><button class="filter-chip" data-filter="optional" type="button">Optional <span id="count-optional">1</span></button><span class="results-label" id="results-label">10 Module</span></div>
+          <div id="module-grid" class="module-grid" aria-live="polite"><div class="loading-state">Module werden geladen …</div></div>
+        </section>
+
+        <section id="processes" class="process-section">
+          <div class="process-heading"><div><div class="eyebrow"><span class="eyebrow-line"></span>SO GREIFT ALLES INEINANDER</div><h2>Ein Ablauf. Viele Module.</h2><p>Beispiel für einen durchgängigen Weg durch die Versicherung.</p></div><div class="process-tag"><i></i> Beispielprozess</div></div>
+          <div class="process-flow">
+            <article class="flow-step"><span class="flow-number">01</span><span class="flow-icon">⌂</span><div><small>START</small><strong>Kunde</strong><p>Bedarf und Daten erfassen</p></div></article><span class="flow-arrow">→</span>
+            <article class="flow-step"><span class="flow-number">02</span><span class="flow-icon lavender">✳</span><div><small>BERATUNG</small><strong>Angebot</strong><p>Passenden Tarif auswählen</p></div></article><span class="flow-arrow">→</span>
+            <article class="flow-step"><span class="flow-number">03</span><span class="flow-icon peach">▤</span><div><small>ABSCHLUSS</small><strong>Vertrag</strong><p>Police und Bestand führen</p></div></article><span class="flow-arrow">→</span>
+            <article class="flow-step"><span class="flow-number">04</span><span class="flow-icon blue">♢</span><div><small>SERVICE</small><strong>Schaden & Zahlung</strong><p>Betreuung im Vertragsverlauf</p></div></article>
+          </div>
+          <div class="process-footer"><span class="footer-dot"></span>Gemeinsame Kundendaten und Dokumente begleiten den gesamten Ablauf.<span class="footer-link">Modulverknüpfungen <b>↗</b></span></div>
+        </section>
+
+        <footer class="page-footer"><span>© 2026 KIVersicherung · Projektentwurf</span><span><i></i> System bereit <span class="footer-divider">·</span> Version 0.1</span></footer>
+      </main>
+    </div>
+
+    <dialog id="module-dialog" class="module-dialog"><form method="dialog"><button class="dialog-close" aria-label="Schließen">×</button></form><div id="dialog-content"></div></dialog>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  </body>
+</html>

@@ -1,0 +1,11 @@
+# Projektrichtlinien
+
+- Das Backend modular aufbauen: fachliche Zuständigkeiten klar trennen, Module über nachvollziehbare Schnittstellen verbinden und unnötige Abhängigkeiten vermeiden.
+- Bewährte Vorgehensweisen beim Programmieren beachten: verständlichen, wartbaren und konsistenten Code schreiben, Eingaben validieren und Fehler nachvollziehbar behandeln.
+- Git für die Versionierung verwenden. Für neue Funktionen und Erweiterungen eigenständig einen Feature-Branch erstellen und Änderungen dort entwickeln.
+- Für neue Funktionen und relevante Fehlerbehebungen passende Tests schreiben. Vor dem Merge in `main` alle betroffenen Tests ausführen; nur mergen, wenn sie bestanden sind. Testergebnisse und nicht ausgeführte Prüfungen transparent angeben.
+- Bei größeren Funktionen vor der Umsetzung die erwarteten Ergebnisse und Akzeptanzkriterien festhalten.
+- Personenbezogene oder vertrauliche Echtdaten nicht in Beispielen, Tests oder Logs verwenden. Zugangsdaten und andere Geheimnisse nicht ins Repository schreiben.
+- Bei relevanten Änderungen die Dokumentation aktuell halten, insbesondere Startanleitung, API-Beschreibungen und betroffene Architekturentscheidungen.
+- Änderungen und Commits auf einen klaren Zweck beschränken. Größere Architekturentscheidungen kurz dokumentieren.
+- Den Nutzer gezielt nach fehlenden Informationen oder Entscheidungen fragen, wenn diese nötig sind, um Best Practices einzuhalten oder die Aufgabe sicher und passend umzusetzen. Bis dahin unabhängige Arbeit fortsetzen.
