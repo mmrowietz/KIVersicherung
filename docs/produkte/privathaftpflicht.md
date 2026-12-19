@@ -59,6 +59,12 @@ Jede Sparte führt eigene Produktversionen. Eine Produktversion enthält die zug
 
 Neue Produktinhalte oder ein geändertes Beitragsmodell erhalten eine neue Produktversion. Bereits verwendete Versionen bleiben nachvollziehbar. Bestehende Policen wechseln bei Veröffentlichung einer neuen Version nicht automatisch. Ein Versionswechsel im Bestand benötigt einen gesondert definierten Prozess.
 
+## Technisches Fachmodell
+
+`backend/modules/products/models.py` enthält `Product`, `ProductVersion`, `Coverage` und `PremiumModel`. Eine Produktversion bündelt Leistungsinhalte und Beitragsmodell. Die beiden Beitragsstränge verwenden versionierte Faktorentabellen und Decimal-Werte. Unbekannte Eingaben führen zu einem Fehler.
+
+Das Modell ist im Speicher nutzbar. Speicherung, Rundungsregeln, konkrete Deckungen und freigegebene Faktorwerte sind noch offen. Die Tests verwenden ausschließlich fiktive Werte.
+
 ## Beteiligte und Objekte
 
 | Objekt | Aufgabe im Entwurf |

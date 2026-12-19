@@ -18,7 +18,7 @@
     "type": "sum_of_products",
     "function": "P_v(x) = S_v * product_j s_vj(x_j) + K_v * product_j k_vj(x_j)",
     "input_domain": "discrete",
-    "factor_storage": "versioned lookup tables proposed",
+    "factor_storage": "in-memory version-specific lookup tables using Decimal",
     "terms": ["Schadenbedarf × Produkt der Schadenbedarfsfaktoren", "Fixkosten × Produkt der Fixkostenfaktoren"],
     "status": "formula agreed; factors and base values open"
   },

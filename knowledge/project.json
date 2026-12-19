@@ -9,6 +9,7 @@
   "architecture": {
     "style": "modular monolith",
     "modules": "backend/modules/",
+    "product_models": "backend/modules/products/models.py",
     "processes": "backend/processes/",
     "data_access": "backend/database/",
     "database_status": "scaffold only",
