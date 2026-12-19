@@ -19,6 +19,19 @@ Wir bilden Einzelpersonen, Paare und deren Kinder ab. Der Familienstand wird fü
 
 Die Parameter sind für die Produktmodellierung vorgesehen. Ihre konkrete Verwendung in der Beitragsberechnung und die fachliche Zulässigkeit sind noch zu prüfen. Für Paare ist noch festzulegen, wie die beiden Altersangaben einfließen. Ebenso offen bleiben die Definition mitversicherter Kinder und der maßgebliche Wohnort bei unterschiedlichen Adressen.
 
+## Beitragsmodell
+
+Der Beitrag entsteht durch Addition zweier multiplikativer Stränge.
+
+```text
+Beitrag = Schadenbedarf × Produkt der Schadenbedarfsfaktoren
+        + Fixkosten      × Produkt der Fixkostenfaktoren
+```
+
+Jeder Strang besitzt einen Ausgangswert und die für ihn festgelegten Faktoren. Ein Faktor von 1 verändert den Ausgangswert nicht. Die Stränge werden getrennt berechnet und anschließend addiert.
+
+Noch festzulegen sind die Zuordnung der Parameter zu den Strängen, die Ausgangswerte, Faktorentabellen, Bezugsperiode und Rundung. Das Modell enthält bisher keine konkreten Beitragswerte.
+
 ## Beteiligte und Objekte
 
 | Objekt | Aufgabe im Entwurf |

@@ -8,6 +8,11 @@
     "family_status": ["Single", "Couple"],
     "children_count": "Ganzzahl ab 0"
   },
+  "premium_model": {
+    "type": "sum_of_products",
+    "terms": ["Schadenbedarf × Produkt der Schadenbedarfsfaktoren", "Fixkosten × Produkt der Fixkostenfaktoren"],
+    "status": "formula agreed; factors and base values open"
+  },
   "open": [
     "Definition mitversicherter Kinder",
     "Altersbezug bei Paaren",
