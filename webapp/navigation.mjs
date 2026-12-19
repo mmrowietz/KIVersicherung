@@ -1,0 +1,26 @@
+export function parseRoute(hash) {
+  const path = hash.replace(/^#\/?/, '').replace(/\/$/, '');
+  if (!path || path === 'overview') return { page: 'overview' };
+  if (path === 'processes') return { page: 'processes' };
+  const match = /^module\/([a-z0-9-]+)$/.exec(path);
+  if (match) return { page: 'module', id: match[1] };
+  return { page: 'not-found' };
+}
+
+export function moduleHref(id) {
+  return '#/module/' + encodeURIComponent(id);
+}
+
+export function findModule(modules, id) {
+  return modules.find((module) => module.id === id);
+}
+
+export function filterModules(modules, category, query) {
+  const term = query.trim().toLocaleLowerCase('de');
+  return modules.filter((module) => {
+    const matchesCategory = category === 'all' || module.category === category;
+    const text = [module.name, module.description, ...module.responsibilities, ...module.connectsTo]
+      .join(' ').toLocaleLowerCase('de');
+    return matchesCategory && (!term || text.includes(term));
+  });
+}

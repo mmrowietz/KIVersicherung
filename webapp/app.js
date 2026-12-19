@@ -1,138 +1,178 @@
-const icons = {
-  people: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3.5 19v-1.5a5.5 5.5 0 0 1 11 0V19zM16 5.5a3 3 0 0 1 0 5.8M17 14a4 4 0 0 1 3.5 4v1"/></svg>',
-  layers: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5 9-5zM3 12l9 5 9-5M3 16l9 5 9-5"/></svg>',
-  sparkles: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 1.7 5.3L19 10l-5.3 1.7L12 17l-1.7-5.3L5 10l5.3-1.7L12 3zM19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z"/></svg>',
-  file: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l5 5v13H6zM14 3v6h5M9 13h7M9 17h7"/></svg>',
-  shield: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 20 6v5c0 5-3.4 8.3-8 10-4.6-1.7-8-5-8-10V6zM9 12l2 2 4-4"/></svg>',
-  coins: '<svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="10" cy="6" rx="6" ry="3"/><path d="M4 6v5c0 1.7 2.7 3 6 3M16 6v4M4 11v5c0 1.7 2.7 3 6 3h1M16 13c-2.2 0-4 1.1-4 2.5s1.8 2.5 4 2.5 4 1.1 4 2.5-1.8 2.5-4 2.5M16 11v2M16 20v2"/></svg>',
-  folder: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h7l2 2h9v11H3zM3 9h18"/></svg>',
-  lock: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg>',
-  chart: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V4M4 20h17M8 16l4-5 3 2 5-7"/></svg>',
+import { parseRoute, moduleHref, findModule, filterModules } from './navigation.mjs';
+
+const paths = {
+  grid: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+  flow: '<rect x="3" y="3" width="7" height="6" rx="1.5"/><rect x="14" y="15" width="7" height="6" rx="1.5"/><path d="M6.5 9v5a4 4 0 0 0 4 4H14M10 6h5a3 3 0 0 1 3 3v6"/>',
+  people: '<circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2zM16 5a3 3 0 0 1 0 6M17 14a5 5 0 0 1 4 5v1"/>',
+  layers: '<path d="m12 3 9 5-9 5-9-5zM3 12l9 5 9-5M3 16l9 5 9-5"/>',
+  sparkles: '<path d="m12 3 2 6 6 2-6 2-2 6-2-6-6-2 6-2zM19 16l1 2 2 1-2 1-1 2-1-2-2-1 2-1z"/>',
+  file: '<path d="M6 3h8l5 5v13H6zM14 3v6h5M9 13h7M9 17h7"/>',
+  shield: '<path d="m12 3 8 3v5c0 5-3 8-8 10-5-2-8-5-8-10V6zM9 12l2 2 4-5"/>',
+  coins: '<ellipse cx="9" cy="6" rx="6" ry="3"/><path d="M3 6v5c0 2 3 3 6 3M15 6v4M3 11v5c0 2 3 3 6 3"/><circle cx="17" cy="16" r="4"/>',
+  folder: '<path d="M3 6h7l2 2h9v12H3zM3 11h18"/>',
+  lock: '<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/>',
+  chart: '<path d="M4 20V4M4 20h17M8 16l4-5 3 2 5-7"/>',
+  menu: '<path d="M3 6h18M3 12h18M3 18h18"/>',
+  search: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/>',
+  arrow: '<path d="M5 12h14m-6-6 6 6-6 6"/>',
 };
 
-const state = { modules: [], filter: 'all', query: '', listView: false };
-const grid = document.querySelector('#module-grid');
-const dialog = document.querySelector('#module-dialog');
-const dialogContent = document.querySelector('#dialog-content');
-const toast = document.querySelector('#toast');
-let toastTimer;
+function icon(name) {
+  return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (paths[name] || paths.layers) + '</svg>';
+}
 
 function escapeHtml(value) {
   return String(value).replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
 }
 
-function renderSidebar() {
-  document.querySelector('#sidebar-module-list').innerHTML = state.modules.slice(0, 6).map((module) =>
-    `<a class="sidebar-link" href="#module-heading" data-open-module="${escapeHtml(module.id)}"><span class="side-icon">${icons[module.icon] || icons.layers}</span>${escapeHtml(module.short)}</a>`
-  ).join('');
-  document.querySelector('#nav-count').textContent = state.modules.length;
+const content = document.querySelector('#content');
+const sidebar = document.querySelector('#sidebar');
+const menuButton = document.querySelector('#menu-button');
+const scrim = document.querySelector('#scrim');
+const state = { modules: [], category: 'all', query: '' };
+document.querySelectorAll('[data-icon]').forEach((element) => { element.innerHTML = icon(element.dataset.icon); });
+document.querySelector('.skip-link').addEventListener('click', (event) => {
+  event.preventDefault();
+  content.focus();
+});
+
+function closeMenu() {
+  sidebar.classList.remove('open');
+  menuButton.setAttribute('aria-expanded', 'false');
+  scrim.hidden = true;
 }
 
-function getVisibleModules() {
-  return state.modules.filter((module) => {
-    const categoryMatches = state.filter === 'all' || module.category === state.filter;
-    const query = state.query.trim().toLocaleLowerCase('de');
-    const text = `${module.name} ${module.description} ${module.responsibilities.join(' ')} ${module.connectsTo.join(' ')}`.toLocaleLowerCase('de');
-    return categoryMatches && (!query || text.includes(query));
+menuButton.addEventListener('click', () => {
+  const open = !sidebar.classList.contains('open');
+  sidebar.classList.toggle('open', open);
+  menuButton.setAttribute('aria-expanded', String(open));
+  scrim.hidden = !open;
+});
+scrim.addEventListener('click', closeMenu);
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape') closeMenu();
+});
+
+function renderNavigation(route) {
+  document.querySelector('#nav-count').textContent = state.modules.length;
+  document.querySelector('#module-nav').innerHTML = state.modules.map((module) =>
+    '<a class="nav-link" href="' + moduleHref(module.id) + '"' +
+    (route.page === 'module' && route.id === module.id ? ' aria-current="page"' : '') + '>' +
+    '<span class="nav-icon">' + icon(module.icon) + '</span>' + escapeHtml(module.short) + '</a>'
+  ).join('');
+  document.querySelectorAll('[data-route]').forEach((link) => {
+    if (link.dataset.route === route.page) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
   });
 }
 
-function renderGrid() {
-  const modules = getVisibleModules();
-  document.querySelector('#results-label').textContent = `${modules.length} ${modules.length === 1 ? 'Modul' : 'Module'}`;
-  grid.classList.toggle('list-view', state.listView);
-  if (!modules.length) {
-    grid.innerHTML = '<div class="empty-state"><span>⌕</span><strong>Kein Modul gefunden</strong><p>Ändere den Suchbegriff oder setze den Filter zurück.</p></div>';
-    return;
-  }
-  grid.innerHTML = modules.map((module, index) => `
-    <button class="module-card ${module.category}" type="button" data-open-module="${escapeHtml(module.id)}" style="--card-index:${index}">
-      <span class="card-top"><span class="module-icon ${escapeHtml(module.icon)}">${icons[module.icon] || icons.layers}</span><span class="category-badge ${module.category}"><i></i>${escapeHtml(module.categoryLabel)}</span></span>
-      <span class="card-title">${escapeHtml(module.name)}</span>
-      <span class="card-description">${escapeHtml(module.description)}</span>
-      <span class="card-bottom"><span class="connection-label"><span class="connection-glyph">⤳</span> ${module.connectsTo.length} Verbindungen</span><span class="card-arrow">↗</span></span>
-    </button>`).join('');
+function networkArt() {
+  return '<svg class="network-art" viewBox="0 0 360 180" aria-hidden="true">' +
+    '<g class="network-lines"><path d="M45 95 125 43 190 90 272 35 325 92 254 145 190 90 115 148 45 95M125 43l-10 105M272 35l-18 110M190 90l135 2"/></g>' +
+    '<g class="network-node"><circle cx="45" cy="95" r="7"/><circle cx="125" cy="43" r="9"/><circle cx="272" cy="35" r="7"/><circle cx="325" cy="92" r="9"/><circle cx="254" cy="145" r="7"/><circle cx="115" cy="148" r="7"/></g>' +
+    '<circle class="network-center" cx="190" cy="90" r="24"/><path class="network-check" d="m179 90 8 8 15-17"/></svg>';
 }
 
-function showModule(moduleId) {
-  const module = state.modules.find((item) => item.id === moduleId);
-  if (!module) return;
-  dialogContent.innerHTML = `
-    <div class="dialog-icon ${escapeHtml(module.icon)}">${icons[module.icon] || icons.layers}</div>
-    <span class="category-badge ${module.category}"><i></i>${escapeHtml(module.categoryLabel)}</span>
-    <h2>${escapeHtml(module.name)}</h2><p class="dialog-description">${escapeHtml(module.description)}</p>
-    <h3>Aufgaben des Moduls</h3><ul>${module.responsibilities.map((item) => `<li>${escapeHtml(item)}</li>`).join('')}</ul>
-    <h3>Verknüpft mit</h3><div class="dialog-connections">${module.connectsTo.map((item) => `<span>${escapeHtml(item)}</span>`).join('')}</div>`;
-  dialog.showModal();
+function card(module) {
+  return '<a class="tile ' + escapeHtml(module.category) + '" href="' + moduleHref(module.id) + '">' +
+    '<div class="tile-top"><span class="tile-icon">' + icon(module.icon) + '</span>' +
+    '<span class="badge">' + escapeHtml(module.categoryLabel) + '</span></div>' +
+    '<h3>' + escapeHtml(module.name) + '</h3><p>' + escapeHtml(module.description) + '</p>' +
+    '<div class="tile-footer"><span>Modul öffnen</span>' + icon('arrow') + '</div></a>';
 }
 
-function showToast(message) {
-  toast.textContent = message;
-  toast.classList.add('visible');
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => toast.classList.remove('visible'), 2300);
+function renderTiles() {
+  const visible = filterModules(state.modules, state.category, state.query);
+  document.querySelector('#tile-grid').innerHTML = visible.length
+    ? visible.map(card).join('')
+    : '<div class="notice">Keine Module gefunden. Bitte ändere die Suche oder den Filter.</div>';
+  document.querySelector('#result-count').textContent = visible.length + (visible.length === 1 ? ' Modul' : ' Module');
 }
 
-async function loadModules() {
+function overview() {
+  content.innerHTML = '<section class="intro-banner"><div><div class="banner-label">Virtuelle Versicherung</div>' +
+    '<h1>Versicherungsübersicht</h1><p>Alle Fachmodule und ihre Verbindungen an einem Arbeitsplatz.</p></div>' +
+    networkArt() + '</section>' +
+    '<section class="module-section"><div class="section-title"><div><div class="eyebrow">Arbeitsbereiche</div>' +
+    '<h2>Fachmodule</h2></div><span class="result-count" id="result-count"></span></div>' +
+    '<div class="toolbar"><div class="filters" aria-label="Module filtern">' +
+    [['all','Alle'], ['core','Kernprozesse'], ['support','Querschnitt'], ['optional','Optional']].map(([value,label]) =>
+      '<button class="filter ' + (state.category === value ? 'selected' : '') + '" data-category="' + value + '" aria-pressed="' + (state.category === value) + '">' + label + '</button>'
+    ).join('') + '</div><label class="search">' + icon('search') +
+    '<input id="search" type="search" placeholder="Module suchen" aria-label="Module suchen" value="' + escapeHtml(state.query) + '"></label></div>' +
+    '<div id="tile-grid" class="tile-grid"></div></section>';
+  renderTiles();
+  document.querySelector('#search').addEventListener('input', (event) => {
+    state.query = event.target.value;
+    renderTiles();
+  });
+  content.querySelectorAll('[data-category]').forEach((button) => button.addEventListener('click', () => {
+    state.category = button.dataset.category;
+    content.querySelectorAll('[data-category]').forEach((item) => {
+      item.classList.toggle('selected', item === button);
+      item.setAttribute('aria-pressed', String(item === button));
+    });
+    renderTiles();
+  }));
+}
+
+function modulePage(module) {
+  const related = module.connectsTo.flatMap((name) =>
+    name === 'Alle Module' ? state.modules.filter((item) => item.id !== module.id)
+      : state.modules.filter((item) => item.name === name)
+  );
+  content.innerHTML = '<a class="back-link" href="#/overview">← Zur Übersicht</a>' +
+    '<section class="detail-header ' + escapeHtml(module.category) + '"><span class="tile-icon">' + icon(module.icon) +
+    '</span><div><span class="badge">' + escapeHtml(module.categoryLabel) + '</span><h1>' + escapeHtml(module.name) +
+    '</h1><p>' + escapeHtml(module.description) + '</p></div></section>' +
+    '<section class="detail-panel"><div class="eyebrow">Modulbeschreibung</div><h2>Aufgaben</h2><ul class="responsibilities">' +
+    module.responsibilities.map((item) => '<li>' + escapeHtml(item) + '</li>').join('') + '</ul></section>' +
+    '<section class="detail-panel"><div class="eyebrow">Zusammenarbeit</div><h2>Verbundene Module</h2><div class="related-list">' +
+    related.map((item) => '<a href="' + moduleHref(item.id) + '"><span class="related-icon">' + icon(item.icon) +
+      '</span>' + escapeHtml(item.name) + icon('arrow') + '</a>').join('') + '</div></section>' +
+    '<p class="scope-note">Diese Ansicht beschreibt das Modul. Fachliche Bearbeitungsfunktionen folgen in einer späteren Version.</p>';
+}
+
+function processes() {
+  const steps = [['customers','Kundendaten erfassen'], ['offers','Angebot erstellen'], ['policies','Vertrag abschließen'], ['claims','Schaden bearbeiten'], ['billing','Zahlungen verwalten']];
+  content.innerHTML = '<div class="page-heading"><div class="eyebrow">Zusammenarbeit</div><h1>Prozesswege</h1>' +
+    '<p>Ein Beispiel für die Zusammenarbeit der Fachmodule.</p></div><section class="detail-panel"><h2>Vom Kunden zum Service</h2>' +
+    '<p class="panel-copy">Nach dem Vertragsabschluss können Schadenbearbeitung und Zahlungen unabhängig voneinander stattfinden.</p>' +
+    '<div class="process-list">' + steps.map(([id, label], index) => {
+      const module = findModule(state.modules, id);
+      return module ? '<a href="' + moduleHref(id) + '"><span class="step-number">0' + (index + 1) +
+        '</span><span class="related-icon">' + icon(module.icon) + '</span><span><strong>' +
+        escapeHtml(module.name) + '</strong><small>' + label + '</small></span>' + icon('arrow') + '</a>' : '';
+    }).join('') + '</div></section>';
+}
+
+function renderRoute() {
+  const route = parseRoute(location.hash);
+  const module = route.page === 'module' ? findModule(state.modules, route.id) : null;
+  renderNavigation(route);
+  closeMenu();
+  const title = route.page === 'overview' ? 'Übersicht' : route.page === 'processes' ? 'Prozesswege' : module?.name || 'Seite nicht gefunden';
+  document.querySelector('#current-page').textContent = title;
+  document.title = title + ' | KIVersicherung';
+  if (route.page === 'overview') overview();
+  else if (route.page === 'processes') processes();
+  else if (module) modulePage(module);
+  else content.innerHTML = '<div class="notice"><h1>Seite nicht gefunden</h1><a href="#/overview">Zur Übersicht</a></div>';
+  window.scrollTo(0, 0);
+}
+
+async function start() {
   try {
     const response = await fetch('/api/modules');
     if (!response.ok) throw new Error('API nicht erreichbar');
     const data = await response.json();
     state.modules = data.modules;
-    const counts = state.modules.reduce((result, module) => {
-      result[module.category] = (result[module.category] || 0) + 1;
-      return result;
-    }, {});
-    document.querySelector('#stat-modules').textContent = state.modules.length;
-    document.querySelector('#stat-core').textContent = counts.core || 0;
-    document.querySelector('#count-all').textContent = state.modules.length;
-    document.querySelector('#count-core').textContent = counts.core || 0;
-    document.querySelector('#count-support').textContent = counts.support || 0;
-    document.querySelector('#count-optional').textContent = counts.optional || 0;
-    renderSidebar();
-    renderGrid();
-  } catch (error) {
-    grid.innerHTML = '<div class="empty-state error-state"><span>!</span><strong>Module konnten nicht geladen werden</strong><p>Bitte starte die Webapp über <code>python3 -m backend</code>.</p></div>';
+    window.addEventListener('hashchange', renderRoute);
+    renderRoute();
+  } catch {
+    content.innerHTML = '<div class="notice"><h1>Module konnten nicht geladen werden</h1><p>Bitte starte den lokalen Server mit <code>python3 -m backend</code>.</p><button id="retry">Erneut versuchen</button></div>';
+    document.querySelector('#retry').addEventListener('click', start);
   }
 }
 
-document.querySelectorAll('.filter-chip').forEach((button) => {
-  button.addEventListener('click', () => {
-    document.querySelector('.filter-chip.selected')?.classList.remove('selected');
-    button.classList.add('selected');
-    state.filter = button.dataset.filter;
-    renderGrid();
-  });
-});
-
-document.querySelector('#module-search').addEventListener('input', (event) => {
-  state.query = event.target.value;
-  renderGrid();
-});
-
-document.querySelector('#view-toggle').addEventListener('click', () => {
-  state.listView = !state.listView;
-  renderGrid();
-  showToast(state.listView ? 'Listenansicht aktiviert' : 'Rasteransicht aktiviert');
-});
-
-document.addEventListener('click', (event) => {
-  const target = event.target.closest('[data-open-module]');
-  if (target) {
-    event.preventDefault();
-    showModule(target.dataset.openModule);
-  }
-});
-
-document.addEventListener('keydown', (event) => {
-  if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
-    event.preventDefault();
-    document.querySelector('#module-search').focus();
-  }
-});
-
-document.querySelector('.footer-link').addEventListener('click', () => {
-  document.querySelector('#processes').scrollIntoView({ behavior: 'smooth' });
-});
-
-loadModules();
+start();

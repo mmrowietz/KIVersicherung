@@ -19,9 +19,12 @@ webapp/                 Statische Weboberfläche
   index.html
   styles.css
   app.js
+  navigation.mjs        Navigation und Filterlogik
 backend/                Lokaler Webserver und API
   api/                  HTTP-Routen
   modules/              Modulkatalog und fachliche Modulbereiche
 ```
 
 Die Weboberfläche bezieht den Modulkatalog aus `GET /api/modules`. Die Modulordner enthalten zunächst ihre fachlichen Zuständigkeiten; dort kann die jeweilige Backend-Logik schrittweise ergänzt werden.
+
+Die Fensterstruktur und ihre Akzeptanzkriterien sind in [docs/webapp-navigation.md](docs/webapp-navigation.md) beschrieben. Die Tests der Navigation lassen sich mit `node --test tests/navigation.test.mjs` ausführen.
