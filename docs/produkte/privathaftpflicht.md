@@ -30,6 +30,19 @@ Beitrag = Schadenbedarf × Produkt der Schadenbedarfsfaktoren
 
 Jeder Strang besitzt einen Ausgangswert und die für ihn festgelegten Faktoren. Ein Faktor von 1 verändert den Ausgangswert nicht. Die Stränge werden getrennt berechnet und anschließend addiert.
 
+### Mathematische Funktion
+
+Für jede Produktversion \(v\) wird eine eigene Funktion definiert. Mit \(x\) als Eingabe gilt
+
+\[
+P_v(x) = S_v \prod_{j=1}^{m} s_{v,j}(x_j)
+       + K_v \prod_{j=1}^{m} k_{v,j}(x_j).
+\]
+
+\(S_v\) bezeichnet den Grundwert des Schadenbedarfs und \(K_v\) den Grundwert der Fixkosten. Die Funktionen \(s_{v,j}\) und \(k_{v,j}\) liefern die jeweiligen Faktoren. Ein nicht berücksichtigter Parameter kann den Faktor 1 erhalten. Die konkrete Zuordnung und mögliche Wechselwirkungen sind noch festzulegen.
+
+Die Eingaben sind diskret. Postleitzahlen werden als Zeichenfolgen behandelt, Alter in ganzen Jahren, Familienstand als Kategorie Single oder Couple und Kinderzahl als nichtnegative ganze Zahl. Für Paare ist die Darstellung des Alters noch offen. Faktorwerte können je Version in Tabellen hinterlegt werden. Für unbekannte Eingaben ist eine ausdrückliche Behandlung festzulegen.
+
 Noch festzulegen sind die Zuordnung der Parameter zu den Strängen, die Ausgangswerte, Faktorentabellen, Bezugsperiode und Rundung. Das Modell enthält bisher keine konkreten Beitragswerte.
 
 ## Produktversionen je Sparte
