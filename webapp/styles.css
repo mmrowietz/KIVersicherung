@@ -134,6 +134,9 @@ h2 { font-size: clamp(23px, 2.2vw, 30px); letter-spacing: -.035em; line-height: 
 .network-node { fill: #b4d7b6; stroke: #659477; stroke-width: 3; }
 .network-center { fill: #d5e8ce; stroke: #79a584; stroke-width: 5; }
 .network-check { fill: none; stroke: #34634b; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.architecture-shortcut { display: inline-flex; align-items: center; gap: 8px; margin-top: 15px; color: var(--accent); text-decoration: none; font-size: 14px; font-weight: 650; }
+.architecture-shortcut svg { width: 18px; height: 18px; }
+.architecture-shortcut:hover { text-decoration: underline; }
 
 .module-section { margin-top: 35px; }
 .section-title, .toolbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
@@ -197,6 +200,22 @@ h2 { font-size: clamp(23px, 2.2vw, 30px); letter-spacing: -.035em; line-height: 
 .process-list small { color: var(--muted); margin-top: 3px; font-weight: 400; }
 .notice { grid-column: 1 / -1; color: var(--muted); }
 .notice button { margin-top: 14px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 8px; background: #edf4ed; color: var(--accent); }
+.layer-flow { display: flex; align-items: stretch; gap: 8px; margin-top: 20px; }
+.layer-card { flex: 1; min-width: 0; padding: 14px 10px; background: #edf4ed; border: 1px solid #d6e5d7; border-radius: 10px; }
+.layer-card strong, .layer-card small { display: block; }
+.layer-card strong { color: #28523a; font-size: 14px; }
+.layer-card small { color: var(--muted); line-height: 1.4; margin-top: 5px; }
+.layer-arrow { align-self: center; color: #648572; }
+.diagram-scroll { overflow-x: auto; margin: 20px 0 12px; border: 1px solid var(--line); border-radius: 12px; background: #f7faf6; }
+.data-diagram { display: block; min-width: 740px; width: 100%; height: auto; }
+.diagram-line { fill: none; stroke: #648572; stroke-width: 2; stroke-linejoin: round; }
+.diagram-line.optional { stroke-dasharray: 6 5; }
+.diagram-node { fill: white; stroke: #b6ccba; stroke-width: 1.5; }
+.data-diagram a:hover .diagram-node, .data-diagram a:focus .diagram-node { fill: #e3f0e2; stroke: var(--accent); }
+.diagram-title { font-size: 17px; font-weight: 700; fill: #254333; }
+.diagram-fields { font-size: 12px; fill: #596e5e; }
+.relationship-details { color: var(--muted); font-size: 14px; line-height: 1.7; }
+.relationship-details summary { cursor: pointer; color: var(--accent); font-weight: 650; }
 .assessment-form { margin-top: 20px; }
 .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
 .assessment-form label { display: grid; gap: 6px; color: #43574a; font-size: 14px; font-weight: 600; }
@@ -215,6 +234,8 @@ h2 { font-size: clamp(23px, 2.2vw, 30px); letter-spacing: -.035em; line-height: 
   .tile-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 760px) {
+  .layer-flow { flex-direction: column; }
+  .layer-arrow { transform: rotate(90deg); }
   .sidebar { transform: translateX(-100%); transition: transform .2s; width: min(280px, 85vw); }
   .sidebar.open { transform: translateX(0); }
   .scrim:not([hidden]) { display: block; position: fixed; inset: 0; z-index: 4; border: 0; background: #10251c80; }

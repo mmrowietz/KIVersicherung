@@ -1,2 +1,7 @@
 __pycache__/
 *.py[cod]
+data/*.db
+data/*.sqlite
+data/*.sqlite3
+data/*-wal
+data/*-shm

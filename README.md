@@ -29,4 +29,6 @@ Die Weboberfläche bezieht den Modulkatalog aus `GET /api/modules`. Die Modulord
 
 Die Fensterstruktur und ihre Akzeptanzkriterien sind in [docs/webapp-navigation.md](docs/webapp-navigation.md) beschrieben. Die Tests der Navigation lassen sich mit `node --test tests/navigation.test.mjs` ausführen.
 
+Die Webapp zeigt unter **Datenarchitektur** die geplanten Schichten und Datenbeziehungen. Das Datenbankgerüst und die vorgesehenen Schnittstellen sind in [docs/datenarchitektur.md](docs/datenarchitektur.md) beschrieben. Die Datenbank ist noch nicht angebunden.
+
 Das Modul Law, Compliance & Reporting bietet eine vorläufige Prüfung der Prozessdokumentation und einen JSON-Berichtsentwurf. Die Grenzen des Beispielkatalogs und die benötigten fachlichen Entscheidungen stehen in [docs/law-compliance-reporting.md](docs/law-compliance-reporting.md). Die Backend-Tests laufen mit `python3 -m unittest discover -s tests`.
