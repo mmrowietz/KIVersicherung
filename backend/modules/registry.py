@@ -101,6 +101,17 @@ MODULES = [
         "connectsTo": ["Alle Module"],
     },
     {
+        "id": "law-compliance-reporting",
+        "name": "Law, Compliance & Reporting",
+        "short": "Compliance",
+        "icon": "shield",
+        "category": "support",
+        "categoryLabel": "Querschnitt",
+        "description": "Prozesse anhand von Prüfregeln bewerten und Berichtsentwürfe für die fachliche Prüfung erstellen.",
+        "responsibilities": ["Regelbasierte Prozessprüfung", "Berichtsentwürfe für Aufsichtsbehörden"],
+        "connectsTo": ["Alle Module"],
+    },
+    {
         "id": "ai",
         "name": "KI-Unterstützung",
         "short": "KI-Assistent",

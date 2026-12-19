@@ -28,3 +28,5 @@ backend/                Lokaler Webserver und API
 Die Weboberfläche bezieht den Modulkatalog aus `GET /api/modules`. Die Modulordner enthalten zunächst ihre fachlichen Zuständigkeiten; dort kann die jeweilige Backend-Logik schrittweise ergänzt werden.
 
 Die Fensterstruktur und ihre Akzeptanzkriterien sind in [docs/webapp-navigation.md](docs/webapp-navigation.md) beschrieben. Die Tests der Navigation lassen sich mit `node --test tests/navigation.test.mjs` ausführen.
+
+Das Modul Law, Compliance & Reporting bietet eine vorläufige Prüfung der Prozessdokumentation und einen JSON-Berichtsentwurf. Die Grenzen des Beispielkatalogs und die benötigten fachlichen Entscheidungen stehen in [docs/law-compliance-reporting.md](docs/law-compliance-reporting.md). Die Backend-Tests laufen mit `python3 -m unittest discover -s tests`.

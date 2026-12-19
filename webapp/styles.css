@@ -197,6 +197,19 @@ h2 { font-size: clamp(23px, 2.2vw, 30px); letter-spacing: -.035em; line-height: 
 .process-list small { color: var(--muted); margin-top: 3px; font-weight: 400; }
 .notice { grid-column: 1 / -1; color: var(--muted); }
 .notice button { margin-top: 14px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 8px; background: #edf4ed; color: var(--accent); }
+.assessment-form { margin-top: 20px; }
+.form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+.assessment-form label { display: grid; gap: 6px; color: #43574a; font-size: 14px; font-weight: 600; }
+.assessment-form input, .assessment-form select { width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: white; color: var(--ink); }
+.assessment-form h3, .assessment-result h3 { margin: 22px 0 10px; }
+.assessment-form fieldset { margin: 0 0 14px; padding: 14px; border: 1px solid var(--line); border-radius: 10px; }
+.assessment-form legend { font-weight: 650; padding: 0 5px; }
+.assessment-form fieldset p { margin: 0 0 10px; color: var(--muted); font-size: 14px; }
+.primary-button { border: 0; border-radius: 9px; background: var(--accent); color: white; font-weight: 650; padding: 11px 16px; }
+.primary-button:hover { background: #204e3f; }
+.form-message { margin-top: 9px; color: var(--muted); font-size: 14px; }
+.assessment-result:not(:empty) { border-top: 1px solid var(--line); margin-top: 20px; padding-top: 4px; }
+.assessment-result p, .assessment-result li { color: var(--muted); line-height: 1.6; }
 
 @media (max-width: 1150px) {
   .tile-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }

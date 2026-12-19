@@ -3,6 +3,7 @@
 import json
 
 from ..modules.registry import MODULES
+from ..modules.law_compliance_reporting.assessment import RULES, RULESET_ID, assess
 
 
 def _send_json(handler, status, payload):
@@ -23,5 +24,24 @@ def handle_api_request(handler):
     if path == "/api/health":
         _send_json(handler, 200, {"status": "ok", "service": "KIVersicherung"})
         return True
+    if path == "/api/law-compliance-reporting/rules":
+        _send_json(handler, 200, {"ruleset": RULESET_ID, "rules": RULES, "example": True})
+        return True
     _send_json(handler, 404, {"error": "API-Route nicht gefunden"})
     return True
+
+
+def handle_api_post(handler):
+    if handler.path.split("?", 1)[0] != "/api/law-compliance-reporting/assessments":
+        _send_json(handler, 404, {"error": "API-Route nicht gefunden"})
+        return
+    try:
+        length = int(handler.headers.get("Content-Length", "0"))
+        if not 0 < length <= 16384:
+            raise ValueError("Die Anfrage muss zwischen 1 und 16384 Bytes groß sein.")
+        payload = json.loads(handler.rfile.read(length).decode("utf-8"))
+        report = assess(payload)
+    except (ValueError, UnicodeDecodeError) as error:
+        _send_json(handler, 400, {"error": str(error)})
+        return
+    _send_json(handler, 200, report)

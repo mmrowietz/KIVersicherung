@@ -1,4 +1,5 @@
 import { parseRoute, moduleHref, findModule, filterModules } from './navigation.mjs';
+import { mountAssessment } from './law-compliance.mjs';
 
 const paths = {
   grid: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
@@ -131,6 +132,13 @@ function modulePage(module) {
     related.map((item) => '<a href="' + moduleHref(item.id) + '"><span class="related-icon">' + icon(item.icon) +
       '</span>' + escapeHtml(item.name) + icon('arrow') + '</a>').join('') + '</div></section>' +
     '<p class="scope-note">Diese Ansicht beschreibt das Modul. Fachliche Bearbeitungsfunktionen folgen in einer späteren Version.</p>';
+  if (module.id === 'law-compliance-reporting') {
+    const panel = document.createElement('section');
+    panel.className = 'detail-panel';
+    content.querySelector('.detail-header').after(panel);
+    content.querySelector('.scope-note').remove();
+    mountAssessment(panel);
+  }
 }
 
 function processes() {

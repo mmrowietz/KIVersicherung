@@ -4,7 +4,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import os
 from pathlib import Path
 
-from .api.routes import handle_api_request
+from .api.routes import handle_api_post, handle_api_request
 
 ROOT = Path(__file__).resolve().parent.parent
 WEBAPP_DIR = ROOT / "webapp"
@@ -19,6 +19,9 @@ class AppHandler(SimpleHTTPRequestHandler):
             if handle_api_request(self):
                 return
         super().do_GET()
+
+    def do_POST(self):
+        handle_api_post(self)
 
     def log_message(self, format_string, *args):
         print(f"[{self.log_date_time_string()}] {format_string % args}")
