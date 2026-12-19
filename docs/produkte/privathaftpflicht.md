@@ -65,6 +65,12 @@ Neue Produktinhalte oder ein geändertes Beitragsmodell erhalten eine neue Produ
 
 Das Modell ist im Speicher nutzbar. Speicherung, Rundungsregeln, konkrete Deckungen und freigegebene Faktorwerte sind noch offen. Die Tests verwenden ausschließlich fiktive Werte.
 
+## Beispieltarif für die Antragsstrecke
+
+Der Tarif `demo-1` in `backend/modules/products/demo_tariff.py` verwendet ausschließlich fiktive Faktoren. Die Webapp bietet die Berechnung unter **Produkte & Tarife** an. `POST /api/products/demo/premium` erwartet `postal_code` als fünfstelligen Text, `age` als ganze Zahl von 18 bis 100, `family` als Single oder Couple und `children` als ganze Zahl von 0 bis 10.
+
+Für die Demo bestimmt die erste Postleitziffer die Faktorgruppe. Bei Paaren gilt das Alter der zuerst erfassten Person. Die Ausgabe enthält die beiden Strangwerte und den auf Cent gerundeten Jahresbeitrag. Diese Annahmen dienen der Entwicklung und sind keine freigegebenen Tarifregeln.
+
 ## Beteiligte und Objekte
 
 | Objekt | Aufgabe im Entwurf |

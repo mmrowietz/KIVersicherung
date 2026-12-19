@@ -3,6 +3,7 @@
 import json
 
 from ..modules.registry import MODULES
+from ..modules.products.demo_tariff import calculate_demo
 from ..processes.catalog import process_catalog
 from ..modules.law_compliance_reporting.assessment import RULES, RULESET_ID, assess
 
@@ -36,7 +37,8 @@ def handle_api_request(handler):
 
 
 def handle_api_post(handler):
-    if handler.path.split("?", 1)[0] != "/api/law-compliance-reporting/assessments":
+    path = handler.path.split("?", 1)[0]
+    if path not in ("/api/law-compliance-reporting/assessments", "/api/products/demo/premium"):
         _send_json(handler, 404, {"error": "API-Route nicht gefunden"})
         return
     try:
@@ -44,7 +46,7 @@ def handle_api_post(handler):
         if not 0 < length <= 16384:
             raise ValueError("Die Anfrage muss zwischen 1 und 16384 Bytes groß sein.")
         payload = json.loads(handler.rfile.read(length).decode("utf-8"))
-        report = assess(payload)
+        report = calculate_demo(payload) if path == "/api/products/demo/premium" else assess(payload)
     except (ValueError, UnicodeDecodeError) as error:
         _send_json(handler, 400, {"error": str(error)})
         return

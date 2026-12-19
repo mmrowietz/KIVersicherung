@@ -2,6 +2,7 @@ import { parseRoute, moduleHref, findModule, filterModules } from './navigation.
 import { mountAssessment } from './law-compliance.mjs';
 import { architectureView } from './architecture-view.mjs';
 import { renderProcesses } from './process-view.mjs';
+import { mountDemoTariff } from './demo-tariff.mjs';
 
 const paths = {
   grid: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
@@ -141,6 +142,12 @@ function modulePage(module) {
     content.querySelector('.detail-header').after(panel);
     content.querySelector('.scope-note').remove();
     mountAssessment(panel);
+  }
+  if (module.id === 'products') {
+    const panel = document.createElement('section');
+    panel.className = 'detail-panel';
+    content.querySelector('.detail-header').after(panel);
+    mountDemoTariff(panel);
   }
 }
 

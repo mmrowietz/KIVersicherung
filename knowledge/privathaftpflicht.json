@@ -20,7 +20,8 @@
     "input_domain": "discrete",
     "factor_storage": "in-memory version-specific lookup tables using Decimal",
     "terms": ["Schadenbedarf × Produkt der Schadenbedarfsfaktoren", "Fixkosten × Produkt der Fixkostenfaktoren"],
-    "status": "formula agreed; factors and base values open"
+    "status": "formula agreed; fictional demo tariff demo-1 implemented",
+    "demo": "backend/modules/products/demo_tariff.py"
   },
   "open": [
     "Definition mitversicherter Kinder",
