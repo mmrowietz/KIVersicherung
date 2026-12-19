@@ -1,9 +1,11 @@
 """HTTP-Routen der Demo-API."""
 
 import json
+import sqlite3
 
 from ..modules.registry import MODULES
 from ..modules.products.demo_tariff import calculate_demo
+from ..database.calculation_history import record_calculation
 from ..processes.catalog import process_catalog
 from ..modules.law_compliance_reporting.assessment import RULES, RULESET_ID, assess
 
@@ -47,7 +49,12 @@ def handle_api_post(handler):
             raise ValueError("Die Anfrage muss zwischen 1 und 16384 Bytes groß sein.")
         payload = json.loads(handler.rfile.read(length).decode("utf-8"))
         report = calculate_demo(payload) if path == "/api/products/demo/premium" else assess(payload)
+        if path == "/api/products/demo/premium":
+            report["calculation_id"] = record_calculation(payload, report)
     except (ValueError, UnicodeDecodeError) as error:
         _send_json(handler, 400, {"error": str(error)})
+        return
+    except (sqlite3.Error, OSError):
+        _send_json(handler, 503, {"error": "Die Berechnungshistorie konnte nicht gespeichert werden."})
         return
     _send_json(handler, 200, report)

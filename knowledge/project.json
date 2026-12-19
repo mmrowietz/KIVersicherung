@@ -12,7 +12,8 @@
     "product_models": "backend/modules/products/models.py",
     "processes": "backend/processes/",
     "data_access": "backend/database/",
-    "database_status": "scaffold only",
+    "database_status": "SQLite calculation history implemented; other persistence planned",
+    "history": "backend/database/calculation_history.py",
     "process_status": "six definitions, dependency validation and in-memory step runner; no domain service integration",
     "process_api": "GET /api/processes",
     "process_ui": "#/processes and #/processes/{id}"

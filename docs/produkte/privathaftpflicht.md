@@ -71,6 +71,8 @@ Der Tarif `demo-1` in `backend/modules/products/demo_tariff.py` verwendet aussch
 
 Für die Demo bestimmt die erste Postleitziffer die Faktorgruppe. Bei Paaren gilt das Alter der zuerst erfassten Person. Die Ausgabe enthält die beiden Strangwerte und den auf Cent gerundeten Jahresbeitrag. Diese Annahmen dienen der Entwicklung und sind keine freigegebenen Tarifregeln.
 
+Jeder erfolgreiche Aufruf der Berechnungsroute speichert die Eingaben und Ergebnisse als neuen Historieneintrag. Die Antwort enthält die `calculation_id`. Eine spätere Antragsstrecke kann diese Referenz übernehmen.
+
 ## Beteiligte und Objekte
 
 | Objekt | Aufgabe im Entwurf |
