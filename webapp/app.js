@@ -3,6 +3,7 @@ import { mountAssessment } from './law-compliance.mjs';
 import { architectureView } from './architecture-view.mjs';
 import { renderProcesses } from './process-view.mjs';
 import { mountDemoTariff } from './demo-tariff.mjs';
+import { mountDatabaseExplorer } from './database-explorer.mjs';
 import { mountApplications } from './applications-view.mjs';
 import { renderAutomation } from './automation-view.mjs';
 
@@ -158,7 +159,7 @@ function renderRoute() {
   const module = route.page === 'module' ? findModule(state.modules, route.id) : null;
   renderNavigation(route);
   closeMenu();
-  const title = route.page === 'overview' ? 'Übersicht' : ['processes', 'process'].includes(route.page) ? 'Prozesswege' : route.page === 'architecture' ? 'Datenarchitektur' : route.page === 'automation' ? 'Automatisierung' : route.page === 'applications' ? 'Neuanträge' : module?.name || 'Seite nicht gefunden';
+  const title = route.page === 'overview' ? 'Übersicht' : ['processes', 'process'].includes(route.page) ? 'Prozesswege' : route.page === 'architecture' ? 'Datenarchitektur' : route.page === 'automation' ? 'Automatisierung' : route.page === 'applications' ? 'Neuanträge' : route.page === 'database' ? 'Datenbank-Explorer' : module?.name || 'Seite nicht gefunden';
   document.querySelector('#current-page').textContent = title;
   document.title = title + ' | KIVersicherung';
   if (route.page === 'overview') overview();
@@ -170,6 +171,10 @@ function renderRoute() {
     });
   }
   else if (route.page === 'architecture') content.innerHTML = architectureView();
+  else if (route.page === 'database') {
+    content.innerHTML = '<div id="database-view"></div>';
+    mountDatabaseExplorer(content.querySelector('#database-view'));
+  }
   else if (route.page === 'applications') {
     content.innerHTML = '<div id="applications-view"></div>';
     mountApplications(content.querySelector('#applications-view'));

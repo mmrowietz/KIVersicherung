@@ -42,3 +42,5 @@ Das Modul Law, Compliance & Reporting bietet eine vorläufige Prüfung der Proze
 Unter **Neuanträge** lässt sich der lokale Demo-Vertragsabschluss mit bitemporaler Historie ausprobieren. Bedienung und API stehen in [docs/neuantragsstrecke.md](docs/neuantragsstrecke.md).
 
 Die technischen und fachlichen Gültigkeitsintervalle sind in [docs/gueltigkeitsintervalle.md](docs/gueltigkeitsintervalle.md) beschrieben.
+
+Unter **Datenbank-Explorer** lassen sich lokale Tabellen und Datensätze lesend ansehen. Siehe [docs/datenbank-explorer.md](docs/datenbank-explorer.md).

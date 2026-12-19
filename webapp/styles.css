@@ -292,3 +292,14 @@ h2 { font-size: clamp(23px, 2.2vw, 30px); letter-spacing: -.035em; line-height: 
 .application-intervals { overflow-x: auto; margin: 1rem 0; }
 .application-intervals table { border-collapse: collapse; width: 100%; font-size: .85rem; }
 .application-intervals th, .application-intervals td { border: 1px solid var(--line); padding: .5rem; text-align: left; }
+.db-label { display: grid; gap: .35rem; font-size: .9rem; }
+.db-label input, .db-label select { font: inherit; padding: .6rem; border: 1px solid var(--line); border-radius: .45rem; }
+.db-tables, .db-search, .db-pagination { display: flex; flex-wrap: wrap; align-items: end; gap: .7rem; margin-top: 1rem; }
+.db-table-button, .db-pagination button { border: 1px solid var(--line); border-radius: .5rem; padding: .6rem .8rem; background: white; color: var(--accent); }
+.db-table-button small { display: block; color: var(--muted); }
+.db-scroll { overflow: auto; margin: 1rem 0; }
+.db-scroll table { border-collapse: collapse; width: 100%; font-size: .85rem; }
+.db-scroll th, .db-scroll td { border: 1px solid var(--line); padding: .5rem; text-align: left; vertical-align: top; }
+.db-scroll pre { white-space: pre-wrap; overflow-wrap: anywhere; min-width: 16rem; }
+.db-null { color: var(--muted); font-style: italic; }
+.db-schema { margin: 1rem 0; }

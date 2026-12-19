@@ -1,0 +1,87 @@
+"""Lesender Explorer für die lokal verwendeten SQLite-Datenbanken."""
+import sqlite3
+from contextlib import closing
+from pathlib import Path
+
+from ..automation.store import DEFAULT_PATH as AUTOMATION_PATH
+from .calculation_history import DEFAULT_PATH as CALCULATIONS_PATH
+
+DATABASES = {
+    "contracts": ("Verträge und Automatisierung", AUTOMATION_PATH),
+    "calculations": ("Beitragsberechnungen", CALCULATIONS_PATH),
+}
+
+
+def catalog(databases=DATABASES):
+    return [{"id": key, "name": name, "available": path.is_file()}
+            for key, (name, path) in databases.items()]
+
+
+def identifier(name):
+    return '"' + name.replace('"', '""') + '"'
+
+
+def connect_readonly(database, databases):
+    if database not in databases:
+        raise ValueError("Unbekannte Datenbank.")
+    path = Path(databases[database][1]).resolve()
+    if not path.is_file():
+        raise ValueError("Datenbank ist noch nicht vorhanden.")
+    db = sqlite3.connect(path.as_uri() + "?mode=ro", uri=True, timeout=5)
+    db.row_factory = sqlite3.Row
+    return db
+
+
+def _tables(db):
+    return [row["name"] for row in db.execute("""
+        SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'
+        ORDER BY name
+    """)]
+
+
+def _schema(db, table):
+    name = identifier(table)
+    columns = [{"name": row["name"], "type": row["type"], "nullable": not bool(row["notnull"]),
+                "primary_key": row["pk"]} for row in db.execute("PRAGMA table_info(" + name + ")")]
+    references = [{"column": row["from"], "table": row["table"], "target": row["to"]}
+                  for row in db.execute("PRAGMA foreign_key_list(" + name + ")")]
+    count = db.execute("SELECT COUNT(*) FROM " + name).fetchone()[0]
+    return {"name": table, "columns": columns, "references": references, "count": count}
+
+
+def tables(database, databases=DATABASES):
+    with closing(connect_readonly(database, databases)) as db:
+        return [_schema(db, table) for table in _tables(db)]
+
+
+def _value(value):
+    if isinstance(value, bytes):
+        return {"type": "blob", "bytes": len(value)}
+    return value
+
+
+def records(database, table, page=1, size=25, query="", databases=DATABASES):
+    if type(page) is not int or page < 1 or page > 1000000 or type(size) is not int or not 1 <= size <= 100:
+        raise ValueError("Ungültige Seitengröße oder Seitennummer.")
+    if not isinstance(query, str) or len(query) > 200:
+        raise ValueError("Der Suchtext darf höchstens 200 Zeichen enthalten.")
+    with closing(connect_readonly(database, databases)) as db:
+        if table not in _tables(db):
+            raise ValueError("Unbekannte Tabelle.")
+        schema = _schema(db, table)
+        columns = [column["name"] for column in schema["columns"]]
+        name = identifier(table)
+        where, params = "", []
+        if query:
+            where = " WHERE " + " OR ".join(
+                "instr(lower(CAST(" + identifier(column) + " AS TEXT)), lower(?)) > 0" for column in columns
+            )
+            params = [query] * len(columns)
+        total = db.execute("SELECT COUNT(*) FROM " + name + where, params).fetchone()[0]
+        keys = sorted((column for column in schema["columns"] if column["primary_key"]),
+                      key=lambda column: column["primary_key"])
+        order = " ORDER BY " + ", ".join(identifier(column["name"]) for column in keys) if keys else ""
+        rows = db.execute("SELECT * FROM " + name + where + order + " LIMIT ? OFFSET ?",
+                          [*params, size, (page - 1) * size]).fetchall()
+        return {"columns": columns, "rows": [{key: _value(row[key]) for key in columns} for row in rows],
+                "total": total, "page": page, "size": size}

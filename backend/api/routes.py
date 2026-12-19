@@ -2,12 +2,13 @@
 
 import json
 import sqlite3
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import parse_qs, unquote, urlsplit
 
 from ..modules.registry import MODULES
 from ..modules.products.demo_tariff import calculate_demo
 from ..database.calculation_history import record_calculation
 from ..database import applications
+from ..database import explorer
 from ..processes.policy_issuance import service as issuance
 from ..automation.store import history
 from ..processes.catalog import process_catalog
@@ -27,6 +28,28 @@ def _send_json(handler, status, payload):
 def handle_api_request(handler):
     url = urlsplit(handler.path)
     path = url.path
+    if path == "/api/database" or path.startswith("/api/database/"):
+        try:
+            parts = [unquote(part) for part in path.strip("/").split("/")]
+            if len(parts) == 2:
+                result = {"databases": explorer.catalog()}
+            elif len(parts) == 4 and parts[3] == "tables":
+                result = {"tables": explorer.tables(parts[2])}
+            elif len(parts) == 5 and parts[3] == "tables":
+                query = parse_qs(url.query)
+                result = explorer.records(parts[2], parts[4],
+                                          int(query.get("page", ["1"])[0]),
+                                          int(query.get("size", ["25"])[0]),
+                                          query.get("q", [""])[0])
+            else:
+                _send_json(handler, 404, {"error": "API-Route nicht gefunden"})
+                return True
+            _send_json(handler, 200, result)
+        except ValueError as error:
+            _send_json(handler, 400, {"error": str(error)})
+        except (sqlite3.Error, OSError):
+            _send_json(handler, 503, {"error": "Datenbank konnte nicht gelesen werden."})
+        return True
     if path == "/api/applications" or path.startswith("/api/policies/"):
         try:
             if path == "/api/applications":
