@@ -32,6 +32,20 @@ Jeder Strang besitzt einen Ausgangswert und die für ihn festgelegten Faktoren. 
 
 Noch festzulegen sind die Zuordnung der Parameter zu den Strängen, die Ausgangswerte, Faktorentabellen, Bezugsperiode und Rundung. Das Modell enthält bisher keine konkreten Beitragswerte.
 
+## Produktversionen je Sparte
+
+Jede Sparte führt eigene Produktversionen. Eine Produktversion enthält die zugehörigen Produktinhalte und das Beitragsmodell einschließlich der Faktoren und Berechnungsregeln.
+
+| Ebene | Verantwortung |
+|---|---|
+| Sparte | Fachliche Zuordnung, etwa Privathaftpflicht |
+| Produkt | Produktidentität innerhalb der Sparte |
+| Produktversion | Versionskennung, Gültigkeit, Produktinhalte und Beitragsmodell |
+| Angebot | Referenziert die verwendete Produktversion |
+| Police | Bewahrt den vereinbarten Vertragsstand und die zugehörige Produktversion |
+
+Neue Produktinhalte oder ein geändertes Beitragsmodell erhalten eine neue Produktversion. Bereits verwendete Versionen bleiben nachvollziehbar. Bestehende Policen wechseln bei Veröffentlichung einer neuen Version nicht automatisch. Ein Versionswechsel im Bestand benötigt einen gesondert definierten Prozess.
+
 ## Beteiligte und Objekte
 
 | Objekt | Aufgabe im Entwurf |

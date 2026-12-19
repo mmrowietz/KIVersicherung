@@ -1,6 +1,12 @@
 {
   "product": "Privathaftpflichtversicherung",
   "status": "domain draft",
+  "versioning": {
+    "scope": "Sparte",
+    "product_version_contains": ["Produktinhalte", "Beitragsmodell"],
+    "references": ["Angebot", "Police"],
+    "existing_versions": "used versions remain traceable"
+  },
   "insured_groups": ["Einzelpersonen", "Paare", "deren Kinder"],
   "parameters": {
     "postal_code": "Wohnort",

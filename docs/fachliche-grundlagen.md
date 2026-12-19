@@ -13,6 +13,8 @@
 
 Die Begriffe und Beziehungen sind Vorschläge zur fachlichen Abstimmung. Vertragskonditionen sollen als versionierte Stände erhalten bleiben.
 
+Produkte werden je Sparte versioniert. Produktinhalte und Beitragsmodelle gehören zur jeweiligen Produktversion. Angebote und Policen referenzieren den verwendeten Stand.
+
 ## Rollen als Entwurf
 
 | Rolle | Verantwortung |
