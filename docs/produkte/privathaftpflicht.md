@@ -4,6 +4,21 @@
 
 Erster Produktentwurf für KIVersicherung. Als Ausgangspunkt dient eine private Haftpflichtversicherung für natürliche Personen. Konkrete Deckung, Ausschlüsse, Beiträge und Prüfregeln sind noch festzulegen.
 
+## Festgelegter Personenkreis
+
+Wir bilden Einzelpersonen, Paare und deren Kinder ab. Der Familienstand wird für dieses Produkt in den Kategorien **Single** und **Couple** erfasst. Kinder werden über ihre Anzahl berücksichtigt.
+
+## Produktparameter
+
+| Parameter | Vorgesehene Erfassung |
+|---|---|
+| Postleitzahl | Postleitzahl des maßgeblichen Wohnorts |
+| Alter | Alter der versicherten Person oder Personen |
+| Familienstand | Single oder Couple |
+| Anzahl der Kinder | Ganze Zahl ab 0 |
+
+Die Parameter sind für die Produktmodellierung vorgesehen. Ihre konkrete Verwendung in der Beitragsberechnung und die fachliche Zulässigkeit sind noch zu prüfen. Für Paare ist noch festzulegen, wie die beiden Altersangaben einfließen. Ebenso offen bleiben die Definition mitversicherter Kinder und der maßgebliche Wohnort bei unterschiedlichen Adressen.
+
 ## Beteiligte und Objekte
 
 | Objekt | Aufgabe im Entwurf |
@@ -27,9 +42,9 @@ Erster Produktentwurf für KIVersicherung. Als Ausgangspunkt dient eine private 
 
 ## Offene Produktentscheidungen
 
-- Starten wir mit Einzelpersonen oder auch mit Familien und Paaren?
+- Welche Kinder gelten nach den Produktbedingungen als mitversichert?
 - Welche Deckungssummen, Selbstbehalte und Erweiterungen sollen angeboten werden?
-- Welche Angaben benötigt die Beitragsberechnung?
+- Wie wirken sich Postleitzahl, Alter, Familienstand und Kinderzahl auf die Beitragsberechnung aus?
 - Welche Fälle brauchen eine fachliche Prüfung?
 - Für welchen Markt und Rechtsraum soll das Produkt gelten?
 

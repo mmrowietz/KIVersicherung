@@ -17,6 +17,7 @@
     "process_ui": "#/processes and #/processes/{id}"
   },
   "documentation": [
+    "knowledge/privathaftpflicht.json",
     "docs/produkte/privathaftpflicht.md",
     "docs/fachliche-grundlagen.md",
     "docs/prozesse.md",
