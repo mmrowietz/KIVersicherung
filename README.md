@@ -35,4 +35,6 @@ Unter **Prozesswege** zeigt die Webapp die modularen Prozessdefinitionen und ihr
 
 Der erste fachliche Entwurf steht in [docs/fachliche-grundlagen.md](docs/fachliche-grundlagen.md).
 
+Die lokale Ereignishistorie und der Worker sind in [docs/automatisierung.md](docs/automatisierung.md) beschrieben.
+
 Das Modul Law, Compliance & Reporting bietet eine vorläufige Prüfung der Prozessdokumentation und einen JSON-Berichtsentwurf. Die Grenzen des Beispielkatalogs und die benötigten fachlichen Entscheidungen stehen in [docs/law-compliance-reporting.md](docs/law-compliance-reporting.md). Die Backend-Tests laufen mit `python3 -m unittest discover -s tests`.

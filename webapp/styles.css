@@ -217,6 +217,9 @@ h2 { font-size: clamp(23px, 2.2vw, 30px); letter-spacing: -.035em; line-height: 
 .process-module-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 9px; }
 .process-module-links a { padding: 7px 11px; border-radius: 18px; background: #edf4ed; color: var(--accent); text-decoration: none; font-size: 14px; }
 .process-module-links a:hover { text-decoration: underline; }
+.automation-list { display: grid; gap: 10px; margin-top: 16px; }
+.automation-list article { display: grid; gap: 4px; padding: 14px; border: 1px solid var(--line); border-radius: 10px; }
+.automation-list span, .automation-list small { color: var(--muted); }
 .notice { grid-column: 1 / -1; color: var(--muted); }
 .notice button { margin-top: 14px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 8px; background: #edf4ed; color: var(--accent); }
 .layer-flow { display: flex; align-items: stretch; gap: 8px; margin-top: 20px; }

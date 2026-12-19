@@ -6,6 +6,7 @@ import sqlite3
 from ..modules.registry import MODULES
 from ..modules.products.demo_tariff import calculate_demo
 from ..database.calculation_history import record_calculation
+from ..automation.store import history
 from ..processes.catalog import process_catalog
 from ..modules.law_compliance_reporting.assessment import RULES, RULESET_ID, assess
 
@@ -30,6 +31,12 @@ def handle_api_request(handler):
         return True
     if path == "/api/processes":
         _send_json(handler, 200, {"processes": process_catalog()})
+        return True
+    if path == "/api/automation/history":
+        try:
+            _send_json(handler, 200, {"events": history()})
+        except (sqlite3.Error, OSError):
+            _send_json(handler, 503, {"error": "Historie konnte nicht geladen werden."})
         return True
     if path == "/api/law-compliance-reporting/rules":
         _send_json(handler, 200, {"ruleset": RULESET_ID, "rules": RULES, "example": True})
