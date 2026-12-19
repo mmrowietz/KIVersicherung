@@ -10,6 +10,7 @@ const modules = [
 test('recognizes overview, process and module routes', () => {
   assert.deepEqual(parseRoute(''), { page: 'overview' });
   assert.deepEqual(parseRoute('#/overview'), { page: 'overview' });
+  assert.deepEqual(parseRoute('#/applications'), { page: 'applications' });
   assert.deepEqual(parseRoute('#/processes'), { page: 'processes' });
   assert.deepEqual(parseRoute(moduleHref('customers')), { page: 'module', id: 'customers' });
   assert.deepEqual(parseRoute('#/unknown'), { page: 'not-found' });

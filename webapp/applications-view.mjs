@@ -1,0 +1,105 @@
+const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (c) =>
+  ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+
+function today() {
+  const d = new Date();
+  return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-');
+}
+
+async function request(path, body) {
+  const response = await fetch(path, body === undefined ? {} : {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+  });
+  const result = await response.json();
+  if (!response.ok) throw new Error(result.error || 'Anfrage fehlgeschlagen.');
+  return result;
+}
+
+export function mountApplications(root) {
+  root.innerHTML = `
+    <div class="page-heading"><div class="eyebrow">Lokale Demo · Privathaftpflicht</div>
+      <h1>Neuanträge und Verträge</h1>
+      <p>Beitrag berechnen, Antrag erfassen und ausdrücklich als Police annehmen. Es entsteht kein rechtsverbindlicher Versicherungsschutz.</p>
+    </div>
+    <section class="detail-panel"><h2>Neuen Antrag erfassen</h2>
+      <form id="application-form" class="application-form">
+        <label>Postleitzahl <input name="postal_code" pattern="[0-9]{5}" maxlength="5" value="10115" required></label>
+        <label>Alter der ersten Person <input name="age" type="number" min="18" max="100" value="35" required></label>
+        <label>Familienstand <select name="family"><option value="Single">Single</option><option value="Couple">Paar</option></select></label>
+        <label>Kinder <input name="children" type="number" min="0" max="10" value="0" required></label>
+        <label>Gewünschter Versicherungsbeginn <input name="effective_at" type="date" value="${today()}" required></label>
+        <button type="submit" class="primary-button">Antrag erfassen und Beitrag speichern</button>
+      </form>
+    </section>
+    <p id="application-message" role="status" aria-live="polite"></p>
+    <section class="detail-panel"><h2>Erfasste Anträge und Policen</h2><div id="application-list"></div></section>`;
+  const message = root.querySelector('#application-message');
+  const list = root.querySelector('#application-list');
+  const showError = (error) => { message.textContent = error.message; };
+  async function refresh() {
+    const { applications } = await request('/api/applications');
+    list.innerHTML = applications.length ? applications.map((a) => `
+      <article class="application-card">
+        <h3>${a.policy_id ? 'Police' : 'Antrag'} · ${escapeHtml(a.policy_id || a.id)}</h3>
+        <p>Erfasst: ${escapeHtml(a.recorded_at)} · Beginn: ${escapeHtml(a.effective_at)}</p>
+        <p>${escapeHtml(a.inputs.postal_code)} · Alter ${escapeHtml(a.inputs.age)} · ${escapeHtml(a.inputs.family)} · Kinder ${escapeHtml(a.inputs.children)}</p>
+        <p>Tarif ${escapeHtml(a.quote.version)} · ${escapeHtml(a.quote.premium)} EUR / Jahr</p>
+        ${a.policy_id ? `
+          <form data-policy="${escapeHtml(a.policy_id)}" class="application-form">
+            <label>Storno wirksam ab <input name="effective_at" type="date" value="${today()}" required></label>
+            <button type="submit" class="primary-button">Storno erfassen / korrigieren</button>
+          </form>
+          <form data-view="${escapeHtml(a.policy_id)}" class="application-form">
+            <label>Wirksamkeitsdatum <input name="effective_at" type="date" value="${today()}" required></label>
+            <label>Kenntniszeitpunkt (ISO mit Zeitzone, optional) <input name="known_at" placeholder="2026-01-01T12:00:00Z"></label>
+            <button type="submit" class="primary-button">Vertragsstand anzeigen</button>
+          </form>
+          <button type="button" class="primary-button" data-history="${escapeHtml(a.policy_id)}">Historie anzeigen</button>
+          <pre class="application-result"></pre>
+        ` : `<button type="button" class="primary-button" data-issue="${escapeHtml(a.id)}">Antrag annehmen und Police erstellen</button>`}
+      </article>`).join('') : '<p>Noch keine Anträge erfasst.</p>';
+  }
+  root.querySelector('#application-form').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const f = new FormData(event.currentTarget);
+    try {
+      await request('/api/applications', { inputs: { postal_code: f.get('postal_code'), age: Number(f.get('age')),
+        family: f.get('family'), children: Number(f.get('children')) }, effective_at: f.get('effective_at') });
+      message.textContent = 'Antrag gespeichert.';
+      await refresh();
+    } catch (error) { showError(error); }
+  });
+  list.addEventListener('click', async (event) => {
+    const button = event.target.closest('button');
+    if (!button) return;
+    try {
+      if (button.dataset.issue) {
+        await request('/api/applications/' + button.dataset.issue + '/issue', {});
+        message.textContent = 'Police lokal erstellt.';
+        await refresh();
+      } else if (button.dataset.history) {
+        const data = await request('/api/policies/' + button.dataset.history + '/history');
+        button.closest('article').querySelector('.application-result').textContent = JSON.stringify(data.versions, null, 2);
+      }
+    } catch (error) { showError(error); }
+  });
+  list.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const form = event.target;
+    const f = new FormData(form);
+    try {
+      if (form.dataset.policy) {
+        await request('/api/policies/' + form.dataset.policy + '/cancel', { effective_at: f.get('effective_at') });
+        message.textContent = 'Stornostand gespeichert.';
+        await refresh();
+      } else if (form.dataset.view) {
+        const query = new URLSearchParams({ effective_at: f.get('effective_at') });
+        if (f.get('known_at')) query.set('known_at', f.get('known_at'));
+        const data = await request('/api/policies/' + form.dataset.view + '/at?' + query);
+        form.closest('article').querySelector('.application-result').textContent =
+          data.policy ? JSON.stringify(data.policy, null, 2) : 'Zu diesem Zeitpunkt kein wirksamer Vertragsstand.';
+      }
+    } catch (error) { showError(error); }
+  });
+  refresh().catch(showError);
+}

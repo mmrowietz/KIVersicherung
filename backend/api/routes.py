@@ -2,10 +2,13 @@
 
 import json
 import sqlite3
+from urllib.parse import parse_qs, urlsplit
 
 from ..modules.registry import MODULES
 from ..modules.products.demo_tariff import calculate_demo
 from ..database.calculation_history import record_calculation
+from ..database import applications
+from ..processes.policy_issuance import service as issuance
 from ..automation.store import history
 from ..processes.catalog import process_catalog
 from ..modules.law_compliance_reporting.assessment import RULES, RULESET_ID, assess
@@ -22,7 +25,34 @@ def _send_json(handler, status, payload):
 
 
 def handle_api_request(handler):
-    path = handler.path.split("?", 1)[0]
+    url = urlsplit(handler.path)
+    path = url.path
+    if path == "/api/applications" or path.startswith("/api/policies/"):
+        try:
+            if path == "/api/applications":
+                result = {"applications": applications.list_applications()}
+            else:
+                parts = path.strip("/").split("/")
+                if len(parts) != 4 or parts[3] not in ("history", "at"):
+                    _send_json(handler, 404, {"error": "API-Route nicht gefunden"})
+                    return True
+                history = applications.policy_history(parts[2])
+                if not history:
+                    _send_json(handler, 404, {"error": "Police nicht gefunden."})
+                    return True
+                if parts[3] == "history":
+                    result = {"versions": history}
+                else:
+                    query = parse_qs(url.query)
+                    result = {"policy": applications.policy_at(
+                        parts[2], query.get("effective_at", [None])[0], query.get("known_at", [None])[0]
+                    )}
+            _send_json(handler, 200, result)
+        except ValueError as error:
+            _send_json(handler, 400, {"error": str(error)})
+        except (sqlite3.Error, OSError):
+            _send_json(handler, 503, {"error": "Vertragsdaten konnten nicht geladen werden."})
+        return True
     if path == "/api/modules":
         _send_json(handler, 200, {"modules": MODULES})
         return True
@@ -47,7 +77,10 @@ def handle_api_request(handler):
 
 def handle_api_post(handler):
     path = handler.path.split("?", 1)[0]
-    if path not in ("/api/law-compliance-reporting/assessments", "/api/products/demo/premium"):
+    parts = path.strip("/").split("/")
+    issue = len(parts) == 4 and parts[:2] == ["api", "applications"] and parts[3] == "issue"
+    cancel = len(parts) == 4 and parts[:2] == ["api", "policies"] and parts[3] == "cancel"
+    if path not in ("/api/law-compliance-reporting/assessments", "/api/products/demo/premium", "/api/applications") and not issue and not cancel:
         _send_json(handler, 404, {"error": "API-Route nicht gefunden"})
         return
     try:
@@ -55,13 +88,24 @@ def handle_api_post(handler):
         if not 0 < length <= 16384:
             raise ValueError("Die Anfrage muss zwischen 1 und 16384 Bytes groß sein.")
         payload = json.loads(handler.rfile.read(length).decode("utf-8"))
-        report = calculate_demo(payload) if path == "/api/products/demo/premium" else assess(payload)
+        if path == "/api/applications":
+            report = issuance.submit(payload)
+        elif issue:
+            report = applications.issue(parts[2])
+        elif cancel:
+            if not isinstance(payload, dict):
+                raise ValueError("Ein Stornoobjekt wird benötigt.")
+            report = applications.cancel(parts[2], payload.get("effective_at"))
+        elif path == "/api/products/demo/premium":
+            report = calculate_demo(payload)
+        else:
+            report = assess(payload)
         if path == "/api/products/demo/premium":
             report["calculation_id"] = record_calculation(payload, report)
     except (ValueError, UnicodeDecodeError) as error:
         _send_json(handler, 400, {"error": str(error)})
         return
     except (sqlite3.Error, OSError):
-        _send_json(handler, 503, {"error": "Die Berechnungshistorie konnte nicht gespeichert werden."})
+        _send_json(handler, 503, {"error": "Die Daten konnten nicht gespeichert werden."})
         return
     _send_json(handler, 200, report)

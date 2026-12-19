@@ -3,15 +3,28 @@
   "status": "domain draft",
   "versioning": {
     "scope": "Sparte",
-    "product_version_contains": ["Produktinhalte", "Beitragsmodell"],
-    "references": ["Angebot", "Police"],
+    "product_version_contains": [
+      "Produktinhalte",
+      "Beitragsmodell"
+    ],
+    "references": [
+      "Angebot",
+      "Police"
+    ],
     "existing_versions": "used versions remain traceable"
   },
-  "insured_groups": ["Einzelpersonen", "Paare", "deren Kinder"],
+  "insured_groups": [
+    "Einzelpersonen",
+    "Paare",
+    "deren Kinder"
+  ],
   "parameters": {
     "postal_code": "Wohnort",
     "age": "Alter der versicherten Personen",
-    "family_status": ["Single", "Couple"],
+    "family_status": [
+      "Single",
+      "Couple"
+    ],
     "children_count": "Ganzzahl ab 0"
   },
   "premium_model": {
@@ -19,7 +32,10 @@
     "function": "P_v(x) = S_v * product_j s_vj(x_j) + K_v * product_j k_vj(x_j)",
     "input_domain": "discrete",
     "factor_storage": "in-memory version-specific lookup tables using Decimal",
-    "terms": ["Schadenbedarf × Produkt der Schadenbedarfsfaktoren", "Fixkosten × Produkt der Fixkostenfaktoren"],
+    "terms": [
+      "Schadenbedarf × Produkt der Schadenbedarfsfaktoren",
+      "Fixkosten × Produkt der Fixkostenfaktoren"
+    ],
     "status": "formula agreed; fictional demo tariff demo-1 implemented",
     "demo": "backend/modules/products/demo_tariff.py"
   },
@@ -29,5 +45,16 @@
     "Maßgeblicher Wohnort",
     "Beitragsregeln und fachliche Zulässigkeit"
   ],
-  "documentation": "docs/produkte/privathaftpflicht.md"
+  "documentation": "docs/produkte/privathaftpflicht.md",
+  "application_workflow": {
+    "status": "local fictional submission and issuance implemented",
+    "temporal_axes": [
+      "recorded_at UTC",
+      "effective_at calendar date"
+    ],
+    "store": "backend/database/applications.py",
+    "service": "backend/processes/policy_issuance/service.py",
+    "documentation": "docs/neuantragsstrecke.md",
+    "ui": "#/applications"
+  }
 }

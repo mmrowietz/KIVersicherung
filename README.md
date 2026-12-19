@@ -29,7 +29,7 @@ Die Weboberfläche bezieht den Modulkatalog aus `GET /api/modules`. Die Modulord
 
 Die Fensterstruktur und ihre Akzeptanzkriterien sind in [docs/webapp-navigation.md](docs/webapp-navigation.md) beschrieben. Die Tests der Navigation lassen sich mit `node --test tests/navigation.test.mjs` ausführen.
 
-Die Webapp zeigt unter **Datenarchitektur** die geplanten Schichten und Datenbeziehungen. Das Datenbankgerüst und die vorgesehenen Schnittstellen sind in [docs/datenarchitektur.md](docs/datenarchitektur.md) beschrieben. Die Datenbank ist noch nicht angebunden.
+Die Webapp zeigt unter **Datenarchitektur** die geplanten Schichten und Datenbeziehungen. Das Datenbankgerüst und die vorgesehenen Schnittstellen sind in [docs/datenarchitektur.md](docs/datenarchitektur.md) beschrieben. Die allgemeine Datenarchitektur ist teilweise umgesetzt. Lokale Berechnungs-, Antrags- und Vertragshistorien sind angebunden.
 
 Unter **Prozesswege** zeigt die Webapp die modularen Prozessdefinitionen und ihre beteiligten Fachmodule. Aufbau und Grenzen der Ausführung stehen in [docs/prozesse.md](docs/prozesse.md). Für Agenten enthält [knowledge/project.json](knowledge/project.json) die Einstiegspunkte und Prüfkommandos.
 
@@ -38,3 +38,5 @@ Der erste fachliche Entwurf steht in [docs/fachliche-grundlagen.md](docs/fachlic
 Die lokale Ereignishistorie und der Worker sind in [docs/automatisierung.md](docs/automatisierung.md) beschrieben.
 
 Das Modul Law, Compliance & Reporting bietet eine vorläufige Prüfung der Prozessdokumentation und einen JSON-Berichtsentwurf. Die Grenzen des Beispielkatalogs und die benötigten fachlichen Entscheidungen stehen in [docs/law-compliance-reporting.md](docs/law-compliance-reporting.md). Die Backend-Tests laufen mit `python3 -m unittest discover -s tests`.
+
+Unter **Neuanträge** lässt sich der lokale Demo-Vertragsabschluss mit bitemporaler Historie ausprobieren. Bedienung und API stehen in [docs/neuantragsstrecke.md](docs/neuantragsstrecke.md).

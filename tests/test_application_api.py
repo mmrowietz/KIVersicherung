@@ -1,0 +1,58 @@
+import io
+import json
+import tempfile
+import unittest
+from contextlib import ExitStack
+from functools import partial
+from pathlib import Path
+from unittest.mock import patch
+from urllib.parse import urlencode
+
+from backend.api.routes import handle_api_post, handle_api_request
+from backend.database import applications
+
+
+class Handler:
+    def __init__(self, path, body=None):
+        self.path = path
+        raw = json.dumps(body).encode() if body is not None else b""
+        self.headers = {"Content-Length": str(len(raw))}
+        self.rfile = io.BytesIO(raw)
+        self.wfile = io.BytesIO()
+        self.status = None
+
+    def send_response(self, status):
+        self.status = status
+
+    def send_header(self, *args):
+        pass
+
+    def end_headers(self):
+        pass
+
+
+class ApplicationApiTests(unittest.TestCase):
+    def test_complete_local_flow(self):
+        with tempfile.TemporaryDirectory() as directory, ExitStack() as stack:
+            path = Path(directory) / "demo.db"
+            for name in ("submit", "issue", "cancel", "list_applications", "policy_history", "policy_at"):
+                stack.enter_context(patch.object(applications, name, partial(getattr(applications, name), path=path)))
+
+            def call(url, body=None, expected=200):
+                handler = Handler(url, body)
+                (handle_api_request if body is None else handle_api_post)(handler)
+                self.assertEqual(handler.status, expected)
+                return json.loads(handler.wfile.getvalue())
+
+            app = call("/api/applications", {"inputs": {"postal_code": "10115", "age": 35,
+                       "family": "Single", "children": 0}, "effective_at": "2027-01-01"})
+            self.assertTrue(app["quote"]["contents"])
+            policy = call("/api/applications/" + app["id"] + "/issue", {})
+            call("/api/applications/" + app["id"] + "/issue", {}, expected=400)
+            base = "/api/policies/" + policy["policy_id"]
+            call(base + "/cancel", {"effective_at": "2027-02-01"})
+            query = urlencode({"effective_at": "2027-02-02", "known_at": policy["recorded_at"]})
+            self.assertEqual(call(base + "/at?" + query)["policy"]["status"], "active")
+            self.assertEqual(len(call(base + "/history")["versions"]), 2)
+            self.assertEqual(call("/api/applications")["applications"][0]["policy_id"], policy["policy_id"])
+            call(base + "/at?effective_at=invalid", expected=400)

@@ -10,7 +10,7 @@ Der lokale Worker wertet offene Einträge aus. Er speichert die Entscheidung mit
 
 ## Nutzung
 
-Der Vertragsservice kann nach einer fachlichen Änderung `backend.automation.store.record_policy_event` aufrufen. Solange die Vertragsverwaltung noch nicht persistiert, ist der gespeicherte Vertragsstand ein Ereignissnapshot. Bei der späteren Anbindung müssen Vertragsänderung und Outbox in derselben Datenbanktransaktion erfolgen.
+Der Vertragsservice kann nach einer fachlichen Änderung `backend.automation.store.record_policy_event` aufrufen. Die lokale Neuantragsstrecke speichert Vertragsversionen und Outbox bereits gemeinsam in einer Transaktion. Details stehen in [neuantragsstrecke.md](neuantragsstrecke.md).
 
 ```bash
 python3 -m backend.automation

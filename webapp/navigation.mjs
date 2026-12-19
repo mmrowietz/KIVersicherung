@@ -5,6 +5,7 @@ export function parseRoute(hash) {
   const process = /^processes\/([a-z0-9-]+)$/.exec(path);
   if (process) return { page: 'process', id: process[1] };
   if (path === 'architecture') return { page: 'architecture' };
+  if (path === 'applications') return { page: 'applications' };
   if (path === 'automation') return { page: 'automation' };
   const match = /^module\/([a-z0-9-]+)$/.exec(path);
   if (match) return { page: 'module', id: match[1] };

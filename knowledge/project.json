@@ -12,15 +12,19 @@
     "product_models": "backend/modules/products/models.py",
     "processes": "backend/processes/",
     "data_access": "backend/database/",
-    "database_status": "SQLite calculation history implemented; other persistence planned",
+    "database_status": "SQLite calculation history, applications, bitemporal policies and automation outbox implemented locally",
     "history": "backend/database/calculation_history.py",
     "automation": "backend/automation/",
     "automation_status": "local SQLite outbox and decisions; no delivery integration",
     "process_status": "six definitions, dependency validation and in-memory step runner; no domain service integration",
     "process_api": "GET /api/processes",
-    "process_ui": "#/processes and #/processes/{id}"
+    "process_ui": "#/processes and #/processes/{id}",
+    "application_store": "backend/database/applications.py",
+    "issuance_service": "backend/processes/policy_issuance/service.py",
+    "application_ui": "#/applications"
   },
   "documentation": [
+    "docs/neuantragsstrecke.md",
     "docs/automatisierung.md",
     "knowledge/privathaftpflicht.json",
     "docs/produkte/privathaftpflicht.md",
