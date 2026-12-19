@@ -1,0 +1,1 @@
+"""Modulübergreifende Prozessschicht."""

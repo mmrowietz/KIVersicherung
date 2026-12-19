@@ -2,10 +2,16 @@ export function parseRoute(hash) {
   const path = hash.replace(/^#\/?/, '').replace(/\/$/, '');
   if (!path || path === 'overview') return { page: 'overview' };
   if (path === 'processes') return { page: 'processes' };
+  const process = /^processes\/([a-z0-9-]+)$/.exec(path);
+  if (process) return { page: 'process', id: process[1] };
   if (path === 'architecture') return { page: 'architecture' };
   const match = /^module\/([a-z0-9-]+)$/.exec(path);
   if (match) return { page: 'module', id: match[1] };
   return { page: 'not-found' };
+}
+
+export function processHref(id) {
+  return '#/processes/' + encodeURIComponent(id);
 }
 
 export function moduleHref(id) {

@@ -1,6 +1,7 @@
 import { parseRoute, moduleHref, findModule, filterModules } from './navigation.mjs';
 import { mountAssessment } from './law-compliance.mjs';
 import { architectureView } from './architecture-view.mjs';
+import { renderProcesses } from './process-view.mjs';
 
 const paths = {
   grid: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
@@ -63,7 +64,7 @@ function renderNavigation(route) {
     '<span class="nav-icon">' + icon(module.icon) + '</span>' + escapeHtml(module.short) + '</a>'
   ).join('');
   document.querySelectorAll('[data-route]').forEach((link) => {
-    if (link.dataset.route === route.page) link.setAttribute('aria-current', 'page');
+    if (link.dataset.route === route.page || (link.dataset.route === 'processes' && route.page === 'process')) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   });
 }
@@ -143,29 +144,22 @@ function modulePage(module) {
   }
 }
 
-function processes() {
-  const steps = [['customers','Kundendaten erfassen'], ['offers','Angebot erstellen'], ['policies','Vertrag abschließen'], ['claims','Schaden bearbeiten'], ['billing','Zahlungen verwalten']];
-  content.innerHTML = '<div class="page-heading"><div class="eyebrow">Zusammenarbeit</div><h1>Prozesswege</h1>' +
-    '<p>Ein Beispiel für die Zusammenarbeit der Fachmodule.</p></div><section class="detail-panel"><h2>Vom Kunden zum Service</h2>' +
-    '<p class="panel-copy">Nach dem Vertragsabschluss können Schadenbearbeitung und Zahlungen unabhängig voneinander stattfinden.</p>' +
-    '<div class="process-list">' + steps.map(([id, label], index) => {
-      const module = findModule(state.modules, id);
-      return module ? '<a href="' + moduleHref(id) + '"><span class="step-number">0' + (index + 1) +
-        '</span><span class="related-icon">' + icon(module.icon) + '</span><span><strong>' +
-        escapeHtml(module.name) + '</strong><small>' + label + '</small></span>' + icon('arrow') + '</a>' : '';
-    }).join('') + '</div></section>';
-}
-
 function renderRoute() {
   const route = parseRoute(location.hash);
   const module = route.page === 'module' ? findModule(state.modules, route.id) : null;
   renderNavigation(route);
   closeMenu();
-  const title = route.page === 'overview' ? 'Übersicht' : route.page === 'processes' ? 'Prozesswege' : route.page === 'architecture' ? 'Datenarchitektur' : module?.name || 'Seite nicht gefunden';
+  const title = route.page === 'overview' ? 'Übersicht' : ['processes', 'process'].includes(route.page) ? 'Prozesswege' : route.page === 'architecture' ? 'Datenarchitektur' : module?.name || 'Seite nicht gefunden';
   document.querySelector('#current-page').textContent = title;
   document.title = title + ' | KIVersicherung';
   if (route.page === 'overview') overview();
-  else if (route.page === 'processes') processes();
+  else if (['processes', 'process'].includes(route.page)) {
+    content.innerHTML = '<div class="process-workspace"></div>';
+    renderProcesses(content.querySelector('.process-workspace'), route, state.modules, (name) => {
+      document.querySelector('#current-page').textContent = name;
+      document.title = name + ' | KIVersicherung';
+    });
+  }
   else if (route.page === 'architecture') content.innerHTML = architectureView();
   else if (module) modulePage(module);
   else content.innerHTML = '<div class="notice"><h1>Seite nicht gefunden</h1><a href="#/overview">Zur Übersicht</a></div>';

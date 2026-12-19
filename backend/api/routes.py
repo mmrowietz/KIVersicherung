@@ -3,6 +3,7 @@
 import json
 
 from ..modules.registry import MODULES
+from ..processes.catalog import process_catalog
 from ..modules.law_compliance_reporting.assessment import RULES, RULESET_ID, assess
 
 
@@ -23,6 +24,9 @@ def handle_api_request(handler):
         return True
     if path == "/api/health":
         _send_json(handler, 200, {"status": "ok", "service": "KIVersicherung"})
+        return True
+    if path == "/api/processes":
+        _send_json(handler, 200, {"processes": process_catalog()})
         return True
     if path == "/api/law-compliance-reporting/rules":
         _send_json(handler, 200, {"ruleset": RULESET_ID, "rules": RULES, "example": True})

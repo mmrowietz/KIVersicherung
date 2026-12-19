@@ -1,0 +1,29 @@
+{
+  "project": "KIVersicherung",
+  "entrypoints": {
+    "backend": "python3 -m backend",
+    "webapp": "http://127.0.0.1:8000",
+    "module_catalog": "backend/modules/registry.py",
+    "process_catalog": "backend/processes/catalog.py"
+  },
+  "architecture": {
+    "style": "modular monolith",
+    "modules": "backend/modules/",
+    "processes": "backend/processes/",
+    "data_access": "backend/database/",
+    "database_status": "scaffold only",
+    "process_status": "six definitions, dependency validation and in-memory step runner; no domain service integration",
+    "process_api": "GET /api/processes",
+    "process_ui": "#/processes and #/processes/{id}"
+  },
+  "documentation": [
+    "docs/prozesse.md",
+    "docs/datenarchitektur.md",
+    "docs/webapp-navigation.md",
+    "docs/law-compliance-reporting.md"
+  ],
+  "checks": [
+    "python3 -m unittest discover -s tests",
+    "node --test tests/*.test.mjs"
+  ]
+}
