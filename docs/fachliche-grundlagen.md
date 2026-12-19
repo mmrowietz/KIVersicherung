@@ -41,3 +41,5 @@ Für jeden Prozess Auslöser, Eingaben, Rollen, Voraussetzungen, Schritte, Entsc
 - Welche Übergänge dürfen automatisch erfolgen und welche benötigen eine Entscheidung?
 
 Die Vorschläge sind noch fachlich zu bestätigen.
+
+Der erste Produktentwurf behandelt die [Privathaftpflichtversicherung](produkte/privathaftpflicht.md).
