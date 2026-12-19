@@ -33,4 +33,6 @@ Die Webapp zeigt unter **Datenarchitektur** die geplanten Schichten und Datenbez
 
 Unter **Prozesswege** zeigt die Webapp die modularen Prozessdefinitionen und ihre beteiligten Fachmodule. Aufbau und Grenzen der Ausführung stehen in [docs/prozesse.md](docs/prozesse.md). Für Agenten enthält [knowledge/project.json](knowledge/project.json) die Einstiegspunkte und Prüfkommandos.
 
+Der erste fachliche Entwurf steht in [docs/fachliche-grundlagen.md](docs/fachliche-grundlagen.md).
+
 Das Modul Law, Compliance & Reporting bietet eine vorläufige Prüfung der Prozessdokumentation und einen JSON-Berichtsentwurf. Die Grenzen des Beispielkatalogs und die benötigten fachlichen Entscheidungen stehen in [docs/law-compliance-reporting.md](docs/law-compliance-reporting.md). Die Backend-Tests laufen mit `python3 -m unittest discover -s tests`.

@@ -1,0 +1,43 @@
+# Fachliche Grundlagen
+
+## Fachmodell als Entwurf
+
+| Objekt | Bedeutung | Beziehungen |
+|---|---|---|
+| Kunde | Person oder Organisation im Kundenbestand | Hat Angebote und Policen |
+| Produkt | Versicherbares Produkt | Enthält Tarifversionen |
+| Tarifversion | Zeitlich gültige Konditionen eines Produkts | Grundlage für Angebot und Police |
+| Angebot | Vorgeschlagene Konditionen | Gehört zu einem Kunden und einer Tarifversion |
+| Police | Dokumentierter Versicherungsvertrag | Gehört zu einem Kunden, verweist optional auf ein Angebot |
+| Schaden | Gemeldeter Schadenfall | Bezieht sich auf eine Police |
+
+Die Begriffe und Beziehungen sind Vorschläge zur fachlichen Abstimmung. Vertragskonditionen sollen als versionierte Stände erhalten bleiben.
+
+## Rollen als Entwurf
+
+| Rolle | Verantwortung |
+|---|---|
+| Sachbearbeitung | Angaben erfassen und Vorgänge bearbeiten |
+| Fachprüfung | Prüfbedarf beurteilen und Entscheidungen dokumentieren |
+| Bestandsverwaltung | Vertragsstände pflegen |
+| Abrechnung | Beitragspläne und Abrechnungen bearbeiten |
+
+## Status als Entwurf
+
+| Objekt | Zustände | Beispielübergang |
+|---|---|---|
+| Angebot | Entwurf, versendet, angenommen, abgelehnt, abgelaufen | Versendet → angenommen |
+| Police | In Vorbereitung, aktiv, beendet | In Vorbereitung → aktiv |
+| Schaden | Gemeldet, in Prüfung, entschieden, abgeschlossen | Gemeldet → in Prüfung |
+
+## Prozessvorlage
+
+Für jeden Prozess Auslöser, Eingaben, Rollen, Voraussetzungen, Schritte, Entscheidungen, Ausnahmen, Ergebnisse und Testfälle festhalten. Fachliche Regeln erhalten eine eindeutige Referenz und eine verantwortliche Rolle.
+
+## Offene Entscheidungen
+
+- Welche Produkte und Kundentypen gehören zum ersten Abschlussprozess?
+- Welche Prüfungen und Freigaben sind für diesen Umfang erforderlich?
+- Welche Übergänge dürfen automatisch erfolgen und welche benötigen eine Entscheidung?
+
+Die Vorschläge sind noch fachlich zu bestätigen.

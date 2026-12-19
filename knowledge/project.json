@@ -17,6 +17,7 @@
     "process_ui": "#/processes and #/processes/{id}"
   },
   "documentation": [
+    "docs/fachliche-grundlagen.md",
     "docs/prozesse.md",
     "docs/datenarchitektur.md",
     "docs/webapp-navigation.md",
