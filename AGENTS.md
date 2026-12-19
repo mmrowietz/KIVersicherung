@@ -9,3 +9,6 @@
 - Bei relevanten Änderungen die Dokumentation aktuell halten, insbesondere Startanleitung, API-Beschreibungen und betroffene Architekturentscheidungen.
 - Änderungen und Commits auf einen klaren Zweck beschränken. Größere Architekturentscheidungen kurz dokumentieren.
 - Den Nutzer gezielt nach fehlenden Informationen oder Entscheidungen fragen, wenn diese nötig sind, um Best Practices einzuhalten oder die Aufgabe sicher und passend umzusetzen. Bis dahin unabhängige Arbeit fortsetzen.
+- Lege Wissensdateien and und pflege sie. Sie dienen dazu, es KI Agenten vereinfachen, das Projekt zu verstehen und sind entsprechend zu designen. Sie müssen nicht von menschen gelesen werden.
+- Update nach jedem Entwicklungsschritt die wissensdateien
+- Aktualisiere nach jedem Entwicklungsschritt die Dokumentation
