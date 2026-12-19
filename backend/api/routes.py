@@ -33,15 +33,17 @@ def handle_api_request(handler):
                 result = {"applications": applications.list_applications()}
             else:
                 parts = path.strip("/").split("/")
-                if len(parts) != 4 or parts[3] not in ("history", "at"):
+                if len(parts) != 4 or parts[3] not in ("history", "intervals", "at"):
                     _send_json(handler, 404, {"error": "API-Route nicht gefunden"})
                     return True
-                history = applications.policy_history(parts[2])
-                if not history:
+                versions = applications.policy_history(parts[2])
+                if not versions:
                     _send_json(handler, 404, {"error": "Police nicht gefunden."})
                     return True
                 if parts[3] == "history":
-                    result = {"versions": history}
+                    result = {"versions": versions}
+                elif parts[3] == "intervals":
+                    result = {"intervals": applications.policy_intervals(parts[2])}
                 else:
                     query = parse_qs(url.query)
                     result = {"policy": applications.policy_at(
@@ -80,7 +82,8 @@ def handle_api_post(handler):
     parts = path.strip("/").split("/")
     issue = len(parts) == 4 and parts[:2] == ["api", "applications"] and parts[3] == "issue"
     cancel = len(parts) == 4 and parts[:2] == ["api", "policies"] and parts[3] == "cancel"
-    if path not in ("/api/law-compliance-reporting/assessments", "/api/products/demo/premium", "/api/applications") and not issue and not cancel:
+    withdraw = len(parts) == 4 and parts[:2] == ["api", "policies"] and parts[3] == "withdraw-cancellation"
+    if path not in ("/api/law-compliance-reporting/assessments", "/api/products/demo/premium", "/api/applications") and not issue and not cancel and not withdraw:
         _send_json(handler, 404, {"error": "API-Route nicht gefunden"})
         return
     try:
@@ -96,6 +99,8 @@ def handle_api_post(handler):
             if not isinstance(payload, dict):
                 raise ValueError("Ein Stornoobjekt wird benötigt.")
             report = applications.cancel(parts[2], payload.get("effective_at"))
+        elif withdraw:
+            report = applications.withdraw_cancellation(parts[2])
         elif path == "/api/products/demo/premium":
             report = calculate_demo(payload)
         else:

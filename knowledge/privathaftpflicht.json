@@ -55,6 +55,13 @@
     "store": "backend/database/applications.py",
     "service": "backend/processes/policy_issuance/service.py",
     "documentation": "docs/neuantragsstrecke.md",
-    "ui": "#/applications"
+    "ui": "#/applications",
+    "temporal_intervals": [
+      "technical_valid_from",
+      "technical_valid_to",
+      "business_valid_from",
+      "business_valid_to"
+    ],
+    "withdrawal": "Cancellation withdrawal retained in journal"
   }
 }

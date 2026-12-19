@@ -35,7 +35,7 @@ class ApplicationApiTests(unittest.TestCase):
     def test_complete_local_flow(self):
         with tempfile.TemporaryDirectory() as directory, ExitStack() as stack:
             path = Path(directory) / "demo.db"
-            for name in ("submit", "issue", "cancel", "list_applications", "policy_history", "policy_at"):
+            for name in ("submit", "issue", "cancel", "list_applications", "policy_history", "policy_at", "policy_intervals", "withdraw_cancellation"):
                 stack.enter_context(patch.object(applications, name, partial(getattr(applications, name), path=path)))
 
             def call(url, body=None, expected=200):
@@ -54,5 +54,8 @@ class ApplicationApiTests(unittest.TestCase):
             query = urlencode({"effective_at": "2027-02-02", "known_at": policy["recorded_at"]})
             self.assertEqual(call(base + "/at?" + query)["policy"]["status"], "active")
             self.assertEqual(len(call(base + "/history")["versions"]), 2)
+            self.assertTrue(call(base + "/intervals")["intervals"])
+            call(base + "/withdraw-cancellation", {})
+            self.assertEqual(call(base + "/at?effective_at=2027-02-02")["policy"]["status"], "active")
             self.assertEqual(call("/api/applications")["applications"][0]["policy_id"], policy["policy_id"])
             call(base + "/at?effective_at=invalid", expected=400)

@@ -21,9 +21,11 @@
     "process_ui": "#/processes and #/processes/{id}",
     "application_store": "backend/database/applications.py",
     "issuance_service": "backend/processes/policy_issuance/service.py",
-    "application_ui": "#/applications"
+    "application_ui": "#/applications",
+    "temporal_projection": "backend/database/applications.py: policy_intervals; half-open technical and business intervals"
   },
   "documentation": [
+    "docs/gueltigkeitsintervalle.md",
     "docs/neuantragsstrecke.md",
     "docs/automatisierung.md",
     "knowledge/privathaftpflicht.json",

@@ -15,7 +15,7 @@ Die Strecke dient ausschließlich der fiktiven lokalen Entwicklung. Sie erzeugt 
 
 Backend mit `python3 -m backend` starten und **Neuanträge** in der Seitenleiste öffnen. Eingaben und gewünschten Beginn erfassen. Der Antrag speichert den fiktiven Beitrag und die Leistungsinhalte der Tarifversion. Über **Antrag annehmen und Police erstellen** wird eine lokale Police erzeugt. Eine erneute Annahme wird abgewiesen.
 
-Bei einer Police kann ein Storno mit Wirksamkeitsdatum erfasst werden. Eine weitere Erfassung korrigiert den Stornotermin. Die Historie zeigt alle gespeicherten Stände. Unter **Vertragsstand anzeigen** lässt sich zusätzlich ein Kenntniszeitpunkt mit Zeitzone angeben. Ohne Angabe gilt der aktuelle Kenntnisstand.
+Bei einer Police kann ein Storno mit Wirksamkeitsdatum erfasst und zurückgenommen werden. Die expliziten Zeitintervalle sind in [gueltigkeitsintervalle.md](gueltigkeitsintervalle.md) beschrieben. Eine weitere Erfassung korrigiert den Stornotermin. Die Historie zeigt alle gespeicherten Stände. Unter **Vertragsstand anzeigen** lässt sich zusätzlich ein Kenntniszeitpunkt mit Zeitzone angeben. Ohne Angabe gilt der aktuelle Kenntnisstand.
 
 ## Zeitmodell
 
@@ -37,6 +37,8 @@ Die separate Beitragsrechner-Ansicht nutzt weiterhin `data/calculations.db`. Die
 | POST | `/api/applications` | `inputs` mit `postal_code`, `age`, `family`, `children` sowie `effective_at` |
 | POST | `/api/applications/{id}/issue` | Leeres JSON-Objekt zur Annahme |
 | POST | `/api/policies/{id}/cancel` | `effective_at` als Kalenderdatum |
+| GET | `/api/policies/{id}/intervals` | Technische und fachliche Intervalle |
+| POST | `/api/policies/{id}/withdraw-cancellation` | Stornoänderung zurücknehmen |
 | GET | `/api/policies/{id}/history` | Alle Vertragsversionen |
 | GET | `/api/policies/{id}/at` | `effective_at` und optional `known_at` als Queryparameter |
 

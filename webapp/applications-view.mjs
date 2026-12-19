@@ -55,6 +55,9 @@ export function mountApplications(root) {
             <button type="submit" class="primary-button">Vertragsstand anzeigen</button>
           </form>
           <button type="button" class="primary-button" data-history="${escapeHtml(a.policy_id)}">Historie anzeigen</button>
+          <button type="button" class="primary-button" data-intervals="${escapeHtml(a.policy_id)}">Gültigkeitsintervalle anzeigen</button>
+          <button type="button" class="primary-button" data-withdraw="${escapeHtml(a.policy_id)}">Stornoänderung zurücknehmen</button>
+          <div class="application-intervals"></div>
           <pre class="application-result"></pre>
         ` : `<button type="button" class="primary-button" data-issue="${escapeHtml(a.id)}">Antrag annehmen und Police erstellen</button>`}
       </article>`).join('') : '<p>Noch keine Anträge erfasst.</p>';
@@ -80,6 +83,20 @@ export function mountApplications(root) {
       } else if (button.dataset.history) {
         const data = await request('/api/policies/' + button.dataset.history + '/history');
         button.closest('article').querySelector('.application-result').textContent = JSON.stringify(data.versions, null, 2);
+      } else if (button.dataset.intervals) {
+        const { intervals } = await request('/api/policies/' + button.dataset.intervals + '/intervals');
+        button.closest('article').querySelector('.application-intervals').innerHTML = `
+          <p>Bis-Daten sind exklusiv. Offene Enden erscheinen als ∞.</p>
+          <table><thead><tr><th>Stand</th><th>Technisch von (UTC)</th><th>Technisch bis (UTC)</th>
+          <th>Fachlich von</th><th>Fachlich bis</th></tr></thead><tbody>
+          ${intervals.map((i) => `<tr><td>${escapeHtml(i.snapshot.status)}</td>
+          <td>${escapeHtml(i.technical_valid_from)}</td><td>${escapeHtml(i.technical_valid_to ?? '∞')}</td>
+          <td>${escapeHtml(i.business_valid_from)}</td><td>${escapeHtml(i.business_valid_to ?? '∞')}</td></tr>`).join('')}
+          </tbody></table>`;
+      } else if (button.dataset.withdraw) {
+        await request('/api/policies/' + button.dataset.withdraw + '/withdraw-cancellation', {});
+        message.textContent = 'Stornoänderung zurückgenommen.';
+        await refresh();
       }
     } catch (error) { showError(error); }
   });
