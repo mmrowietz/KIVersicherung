@@ -12,9 +12,9 @@
 
 ## Identität
 
-Die Kundenzuordnung verwendet alle sieben Felder gemeinsam. Leerraum wird vereinheitlicht, Unicode normalisiert und Groß- und Kleinschreibung für den Vergleich ignoriert. Straße und Hausnummer sowie Postleitzahl und Ort bilden die strukturierte Anschrift. Abweichende Merkmale ergeben eine andere Identität. Eine unscharfe Zusammenführung oder Änderung bestehender Kundenprofile ist noch nicht implementiert.
+Die Kundenzuordnung verwendet alle sieben Felder gemeinsam. Leerraum wird vereinheitlicht, Unicode normalisiert und Groß- und Kleinschreibung für den Vergleich ignoriert. Straße und Hausnummer sowie Postleitzahl und Ort bilden die strukturierte Anschrift. Bei möglichen Treffern wird die Identität geprüft. Kundenmerkmale können historisiert geändert werden. Details stehen in [kundenidentitaet.md](kundenidentitaet.md).
 
-Ein zusammengesetzter eindeutiger Index auf den normalisierten Kundenspalten sichert die Identität in `customers`. `applications.customer_id` und `issued_policies.customer_id` verweisen auf den Kunden. `customer_assignments` protokolliert die Zuordnung. Unter **Kundenverwaltung** zeigt die Webapp Kunden und zugehörige Policen.
+Die dauerhafte Kunden-ID wird unabhängig von den normalisierten, veränderlichen Merkmalen geführt. `applications.customer_id` und `issued_policies.customer_id` verweisen auf den Kunden. `customer_assignments` protokolliert die Zuordnung. Unter **Kundenverwaltung** zeigt die Webapp Kunden und zugehörige Policen.
 
 ## Vertragsgrenze
 

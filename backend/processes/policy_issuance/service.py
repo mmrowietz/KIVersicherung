@@ -30,4 +30,5 @@ def submit(payload):
     ]
     # Nur die tariflich verwendeten Eingaben übernehmen.
     inputs = {key: inputs[key] for key in ("postal_code", "age", "family", "children")}
-    return applications.submit(inputs, quote, start, customer=customer, end=end)
+    return applications.submit(inputs, quote, start, customer=customer, end=end,
+                               policy_reference=payload.get("policy_reference"))

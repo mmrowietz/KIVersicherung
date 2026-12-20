@@ -51,6 +51,31 @@ def handle_api_request(handler):
         except (sqlite3.Error, OSError):
             _send_json(handler, 503, {"error": "Kundendaten konnten nicht geladen werden."})
         return True
+    if path == "/api/customers/merges":
+        try:
+            _send_json(handler, 200, {"merges": applications.merge_history()})
+        except (sqlite3.Error, OSError):
+            _send_json(handler, 503, {"error": "Zusammenführungen konnten nicht geladen werden."})
+        return True
+    parts = path.strip("/").split("/")
+    if len(parts) == 4 and parts[:2] == ["api", "customers"] and parts[3] == "versions":
+        try:
+            query = parse_qs(url.query)
+            _send_json(handler, 200, applications.customer_versions(
+                parts[2], query.get("effective_at", [None])[0], query.get("known_at", [None])[0]))
+        except ValueError as error:
+            _send_json(handler, 400, {"error": str(error)})
+        except (sqlite3.Error, OSError):
+            _send_json(handler, 503, {"error": "Kundenhistorie konnte nicht geladen werden."})
+        return True
+    if len(parts) == 4 and parts[:2] == ["api", "applications"] and parts[3] == "identity":
+        try:
+            _send_json(handler, 200, applications.identity_details(parts[2]))
+        except ValueError as error:
+            _send_json(handler, 400, {"error": str(error)})
+        except (sqlite3.Error, OSError):
+            _send_json(handler, 503, {"error": "Identitätsprüfung konnte nicht geladen werden."})
+        return True
     if path == "/api/database" or path.startswith("/api/database/"):
         try:
             parts = [unquote(part) for part in path.strip("/").split("/")]
@@ -128,9 +153,13 @@ def handle_api_post(handler):
     parts = path.strip("/").split("/")
     issue = len(parts) == 4 and parts[:2] == ["api", "applications"] and parts[3] == "issue"
     assign = len(parts) == 4 and parts[:2] == ["api", "applications"] and parts[3] == "customer"
+    identity = len(parts) == 4 and parts[:2] == ["api", "applications"] and parts[3] == "identity"
+    change = len(parts) == 4 and parts[:2] == ["api", "customers"] and parts[3] == "changes"
+    merge = path == "/api/customers/merges"
+    reverse = len(parts) == 5 and parts[:3] == ["api", "customers", "merges"] and parts[4] == "reverse"
     cancel = len(parts) == 4 and parts[:2] == ["api", "policies"] and parts[3] == "cancel"
     withdraw = len(parts) == 4 and parts[:2] == ["api", "policies"] and parts[3] == "withdraw-cancellation"
-    if path not in ("/api/law-compliance-reporting/assessments", "/api/products/demo/premium", "/api/applications") and not issue and not assign and not cancel and not withdraw:
+    if path not in ("/api/law-compliance-reporting/assessments", "/api/products/demo/premium", "/api/applications") and not any((issue, assign, identity, change, merge, reverse, cancel, withdraw)):
         _send_json(handler, 404, {"error": "API-Route nicht gefunden"})
         return
     try:
@@ -145,7 +174,28 @@ def handle_api_post(handler):
         elif assign:
             if not isinstance(payload, dict):
                 raise ValueError("Ein Kundenobjekt wird benötigt.")
-            report = applications.assign_legacy(parts[2], payload.get("customer"))
+            report = applications.assign_legacy(parts[2], payload.get("customer"),
+                                                customer_id=payload.get("customer_id"), reason=payload.get("reason"))
+        elif identity:
+            if not isinstance(payload, dict):
+                raise ValueError("Eine Identitätsentscheidung wird benötigt.")
+            report = applications.resolve_identity(parts[2], payload.get("customer_id"),
+                                                   payload.get("create_new", False), payload.get("reason"))
+        elif change:
+            if not isinstance(payload, dict):
+                raise ValueError("Eine Kundenänderung wird benötigt.")
+            report = {"version_id": applications.change_customer(parts[2], payload.get("changes"),
+                                                                 payload.get("effective_at"), payload.get("reason"))}
+        elif merge:
+            if not isinstance(payload, dict):
+                raise ValueError("Eine Zusammenführung wird benötigt.")
+            report = {"merge_id": applications.merge_customers(payload.get("source_id"), payload.get("target_id"),
+                                                               payload.get("reason"))}
+        elif reverse:
+            if not isinstance(payload, dict):
+                raise ValueError("Eine Rücknahme wird benötigt.")
+            applications.reverse_merge(parts[3], payload.get("reason"))
+            report = {"reversed": True}
         elif cancel:
             if not isinstance(payload, dict):
                 raise ValueError("Ein Stornoobjekt wird benötigt.")

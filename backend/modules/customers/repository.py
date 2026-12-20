@@ -5,12 +5,9 @@ from .service import FIELDS, identity_parts
 from ...database.temporal import utc_now
 
 
-def get_or_create(db, customer):
+def create_customer(db, customer, effective):
+    from . import identity
     parts = identity_parts(customer)
-    conditions = " AND ".join("norm_" + field + " = ?" for field in FIELDS)
-    row = db.execute("SELECT id FROM customers WHERE " + conditions, parts).fetchone()
-    if row:
-        return row["id"]
     customer_id = str(uuid4())
     columns = ", ".join("norm_" + field for field in FIELDS)
     db.execute(f"""
@@ -18,7 +15,18 @@ def get_or_create(db, customer):
                                postal_code, city, email, recorded_at, {columns})
         VALUES ({', '.join('?' for _ in range(10 + len(FIELDS)))})
     """, (customer_id, customer_id, *(customer[field] for field in FIELDS), utc_now(), *parts))
+    identity.add_version(db, customer_id, customer, effective)
     return customer_id
+
+
+def get_or_create(db, customer, effective):
+    from . import identity
+    matches = identity.candidates(db, customer)
+    if len(matches) == 1 and next(iter(matches.values())) == "exact":
+        return next(iter(matches))
+    if matches:
+        raise ValueError("Die Kundenidentität muss zuerst geprüft werden.")
+    return create_customer(db, customer, effective)
 
 
 def migrate_identity(db):
@@ -40,18 +48,24 @@ def migrate_identity(db):
             db.execute("RELEASE customer_identity")
             raise
     columns = ", ".join("norm_" + field for field in FIELDS)
-    db.execute("CREATE UNIQUE INDEX IF NOT EXISTS customers_identity ON customers (" + columns + ")")
+    db.execute("DROP INDEX IF EXISTS customers_identity")
+    db.execute("CREATE INDEX IF NOT EXISTS customers_identity_lookup ON customers (" + columns + ")")
 
 
 def list_customers(db):
+    from . import identity
     rows = db.execute("""
         SELECT id, first_name, last_name, street, house_number, postal_code, city, email
         FROM customers ORDER BY last_name, first_name, id
     """).fetchall()
     result = []
     for row in rows:
+        root = identity.canonical(db, row["id"])
+        current = identity.version_at(db, root)
+        if root != row["id"]:
+            continue
         policies = [p["id"] for p in db.execute(
-            "SELECT id FROM issued_policies WHERE customer_id = ? ORDER BY id", (row["id"],)
-        )]
-        result.append(dict(row, policy_ids=policies))
+            "SELECT id, customer_id FROM issued_policies ORDER BY id"
+        ) if identity.canonical(db, p["customer_id"]) == root]
+        result.append(dict(row, **(current or {}), policy_ids=policies))
     return result

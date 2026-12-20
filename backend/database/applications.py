@@ -1,13 +1,14 @@
 """Lokale, append-only Vertragsstände mit Erfassungs- und Wirksamkeitszeit."""
 import json
 from datetime import date, datetime, timezone
-from itertools import groupby
+from .intervals import project_intervals as _project_intervals
 from uuid import uuid4
 
 from ..automation.store import DEFAULT_PATH, connect
 from .temporal import ensure_temporal
 from . import application_calculations as calculations
 from ..modules.customers import repository as customers
+from ..modules.customers import identity
 from ..modules.customers.service import normalize
 from ..modules.policies.limits import peak_overlap, rule_for
 from ..modules.products.catalog import product_version
@@ -122,6 +123,7 @@ def open_store(path=DEFAULT_PATH):
             ) WHERE technical_valid_to IS NULL
         """)
     db.commit()
+    identity.initialize(db)
     # Projektionen für vor der Erweiterung gespeicherte Verträge nachziehen.
     missing = db.execute("""
         SELECT DISTINCT v.policy_id FROM policy_versions v
@@ -154,18 +156,21 @@ def _decision(db, application_id, start, end, rule, outcome, reason, details=Non
 
 
 def _eligibility(db, customer_id, rule, start, end, exclude=None):
-    rows = db.execute("""
+    members = identity.members(db, customer_id)
+    if not members:
+        raise ValueError("Kunde nicht gefunden.")
+    rows = db.execute(f"""
         SELECT i.business_valid_from, i.business_valid_to
         FROM policy_time_intervals i
         JOIN policy_versions v ON v.id = i.version_id
         JOIN issued_policies p ON p.id = i.policy_id
         JOIN applications a ON a.id = p.application_id
-        WHERE p.customer_id = ? AND a.line_id = ? AND v.change_key = 'issue'
+        WHERE p.customer_id IN ({', '.join('?' for _ in members)}) AND a.line_id = ? AND v.change_key = 'issue'
           AND i.technical_valid_to IS NULL
           AND (i.business_valid_to IS NULL OR i.business_valid_to > ?)
           AND (? IS NULL OR i.business_valid_from < ?)
           AND (? IS NULL OR p.id <> ?)
-    """, (customer_id, rule["line"], start, end, end, exclude, exclude)).fetchall()
+    """, (*members, rule["line"], start, end, end, exclude, exclude)).fetchall()
     peak = peak_overlap([(row[0], row[1]) for row in rows], start, end)
     if peak >= rule["maximum"]:
         return "rejected", "Die zulässige Anzahl gleichzeitig aktiver Verträge dieser Sparte wird überschritten."
@@ -184,7 +189,7 @@ def _assess(db, customer_id, quote, inputs, start, end, exclude=None):
     return rule, outcome, reason, details
 
 
-def submit(inputs, quote, start, path=DEFAULT_PATH, *, customer=None, end=None):
+def submit(inputs, quote, start, path=DEFAULT_PATH, *, customer=None, end=None, policy_reference=None):
     start = effective_date(start)
     end = effective_date(end) if end is not None else None
     if end is not None and end <= start:
@@ -197,23 +202,164 @@ def submit(inputs, quote, start, path=DEFAULT_PATH, *, customer=None, end=None):
                    "inputs": inputs, "quote": quote}
     with open_store(path) as db:
         db.execute("BEGIN IMMEDIATE")
-        customer_id = customers.get_or_create(db, customer)
         db.execute("""
             INSERT INTO applications
             (id, recorded_at, effective_at, effective_until, customer_id, line_id, business_valid_to)
             VALUES (?, ?, ?, ?, ?, ?, ?)
-        """, (application["id"], application["recorded_at"], start, end, customer_id, rule["line"], end))
+        """, (application["id"], application["recorded_at"], start, end, None, rule["line"], end))
         calculation_id = calculations.insert(db, application["id"], application["recorded_at"], start, inputs, quote, end)
-        db.execute("""
-            INSERT INTO customer_assignments
-            (application_id, customer_id, recorded_at, effective_at, business_valid_to) VALUES (?, ?, ?, ?, ?)
-        """, (application["id"], customer_id, application["recorded_at"], start, end))
+        matches = identity.candidates(db, customer)
+        if policy_reference:
+            if not isinstance(policy_reference, str):
+                raise ValueError("Die Policenreferenz ist ungültig.")
+            reference = db.execute("SELECT customer_id FROM issued_policies WHERE id = ?", (policy_reference,)).fetchone()
+            if not reference or not reference["customer_id"]:
+                raise ValueError("Die Policenreferenz konnte keinem Kunden zugeordnet werden.")
+            matches.setdefault(identity.canonical(db, reference["customer_id"]), "reference")
+        identity.record_request(db, application["id"], customer, start, application["recorded_at"], matches)
         _decision(db, application["id"], start, end, rule, "submitted", "Antrag wurde eingereicht.")
-        rule, outcome, reason, details = _assess(db, customer_id, quote, inputs, start, end)
-        _decision(db, application["id"], start, end, rule, outcome, reason, details)
+        if not matches:
+            customer_id = customers.create_customer(db, customer, min(start, utc_now()[:10]))
+            identity.record_decision(db, application["id"], customer_id, "new", "Kein passender Kunde gefunden.", start)
+        else:
+            customer_id = None
+        if customer_id:
+            outcome, reason = _complete_identity(db, application["id"], customer_id, start, end, inputs, quote, rule)
+        else:
+            outcome, reason = "identity_review", "Mögliche bestehende Kunden müssen bestätigt werden."
+            _decision(db, application["id"], start, end, rule, outcome, reason)
     application.update(calculation_id=calculation_id, customer_id=customer_id, customer=customer, line_id=rule["line"],
                        effective_until=end, status=outcome, reason=reason)
     return application
+
+
+def _complete_identity(db, application_id, customer_id, start, end, inputs, quote, rule):
+    db.execute("UPDATE applications SET customer_id = ?, line_id = ? WHERE id = ?",
+               (customer_id, rule["line"], application_id))
+    db.execute("""
+        INSERT INTO customer_assignments
+        (application_id, customer_id, recorded_at, effective_at, business_valid_to) VALUES (?, ?, ?, ?, ?)
+    """, (application_id, customer_id, utc_now(), start, end))
+    rule, outcome, reason, details = _assess(db, customer_id, quote, inputs, start, end)
+    _decision(db, application_id, start, end, rule, outcome, reason, details)
+    return outcome, reason
+
+
+def resolve_identity(application_id, customer_id, create_new, reason, path=DEFAULT_PATH):
+    if not isinstance(reason, str) or not reason.strip() or len(reason) > 500:
+        raise ValueError("Eine Begründung mit höchstens 500 Zeichen wird benötigt.")
+    if type(create_new) is not bool or bool(customer_id) == create_new:
+        raise ValueError("Bestehenden Kunden wählen oder Neuanlage bestätigen.")
+    with open_store(path) as db:
+        db.execute("BEGIN IMMEDIATE")
+        row = db.execute("SELECT * FROM applications WHERE id = ?", (application_id,)).fetchone()
+        last = db.execute("SELECT outcome FROM application_decisions WHERE application_id = ? ORDER BY id DESC LIMIT 1",
+                          (application_id,)).fetchone()
+        if not row or not last or last["outcome"] != "identity_review" or row["customer_id"]:
+            raise ValueError("Der Antrag wartet auf keine Identitätsentscheidung.")
+        details = identity.request_details(db, application_id)
+        if create_new:
+            if any(c["match_kind"] in ("exact", "historical") for c in details["candidates"]):
+                raise ValueError("Für diese Merkmale besteht bereits ein vollständiger Treffer. Bitte Zuordnung klären.")
+            customer_id = customers.create_customer(db, details["submitted"], min(row["effective_at"], utc_now()[:10]))
+        else:
+            if not isinstance(customer_id, str) or not db.execute("SELECT 1 FROM customers WHERE id = ?", (customer_id,)).fetchone():
+                raise ValueError("Kunde nicht gefunden.")
+        identity.record_decision(db, application_id, customer_id, "manual_new" if create_new else "manual_existing",
+                                 reason.strip(), row["effective_at"])
+        app = _application(row, db)
+        rule = rule_for(app["quote"]["product"], app["quote"]["version"])
+        outcome, message = _complete_identity(db, application_id, customer_id, row["effective_at"],
+                                              row["effective_until"], app["inputs"], app["quote"], rule)
+    return {"customer_id": customer_id, "status": outcome, "reason": message}
+
+
+def identity_details(application_id, path=DEFAULT_PATH):
+    with open_store(path) as db:
+        return identity.request_details(db, application_id)
+
+
+def change_customer(customer_id, changes, effective, reason, path=DEFAULT_PATH):
+    effective = effective_date(effective)
+    with open_store(path) as db:
+        db.execute("BEGIN IMMEDIATE")
+        return identity.change(db, customer_id, changes, effective, reason)
+
+
+def customer_versions(customer_id, effective=None, known_at=None, path=DEFAULT_PATH):
+    if effective is not None:
+        effective = effective_date(effective)
+    if known_at is not None:
+        known_at = recorded_cutoff(known_at)
+    with open_store(path) as db:
+        if not db.execute("SELECT 1 FROM customers WHERE id = ?", (customer_id,)).fetchone():
+            raise ValueError("Kunde nicht gefunden.")
+        versions = [dict(r) for r in db.execute("""
+            SELECT i.technical_valid_from, i.technical_valid_to, i.business_valid_from, i.business_valid_to,
+                   v.*, r.reason AS change_reason
+            FROM customer_time_intervals i JOIN customer_versions v ON v.id = i.version_id
+            LEFT JOIN customer_change_reasons r ON r.version_id = v.id
+            WHERE i.customer_id = ? ORDER BY i.technical_valid_from, i.business_valid_from
+        """, (customer_id,))]
+        return {"current": identity.version_at(db, customer_id, effective, known_at), "intervals": versions}
+
+
+def merge_customers(source, target, reason, path=DEFAULT_PATH):
+    if not isinstance(reason, str) or not reason.strip() or len(reason) > 500:
+        raise ValueError("Eine Begründung mit höchstens 500 Zeichen wird benötigt.")
+    with open_store(path) as db:
+        db.execute("BEGIN IMMEDIATE")
+        for cid in (source, target):
+            if not isinstance(cid, str) or not db.execute("SELECT 1 FROM customers WHERE id = ?", (cid,)).fetchone():
+                raise ValueError("Kunde nicht gefunden.")
+        if source == target or identity.canonical(db, source) != source or identity.canonical(db, target) != target:
+            raise ValueError("Zwei unterschiedliche, eigenständige Kunden werden benötigt.")
+        members = identity.members(db, source) + identity.members(db, target)
+        rows = db.execute(f"""
+            SELECT a.line_id, a.id AS application_id, i.business_valid_from, i.business_valid_to
+            FROM issued_policies p JOIN applications a ON a.id = p.application_id
+            JOIN policy_time_intervals i ON i.policy_id = p.id JOIN policy_versions v ON v.id = i.version_id
+            WHERE p.customer_id IN ({', '.join('?' for _ in members)})
+              AND i.technical_valid_to IS NULL AND v.change_key = 'issue'
+        """, members).fetchall()
+        lines = {}
+        for row in rows:
+            quote = calculations.latest(db, row["application_id"])["quote"]
+            rule = rule_for(quote["product"], quote["version"])
+            spans, maximum = lines.get(row["line_id"], ([], rule["maximum"]))
+            spans.append((row["business_valid_from"], row["business_valid_to"]))
+            lines[row["line_id"]] = (spans, min(maximum, rule["maximum"]))
+        for spans, maximum in lines.values():
+            if peak_overlap(spans, min(s[0] for s in spans)) > maximum:
+                raise ValueError("Die Zusammenführung würde eine Vertragsgrenze verletzen.")
+        merge_id, recorded = str(uuid4()), utc_now()
+        db.execute("INSERT INTO customer_merges (id, source_id, target_id, reason, recorded_at, effective_at) VALUES (?, ?, ?, ?, ?, ?)",
+                   (merge_id, source, target, reason.strip(), recorded, recorded[:10]))
+        return merge_id
+
+
+def reverse_merge(merge_id, reason, path=DEFAULT_PATH):
+    if not isinstance(reason, str) or not reason.strip() or len(reason) > 500:
+        raise ValueError("Eine Begründung mit höchstens 500 Zeichen wird benötigt.")
+    with open_store(path) as db:
+        db.execute("BEGIN IMMEDIATE")
+        if not db.execute("SELECT 1 FROM customer_merges WHERE id = ?", (merge_id,)).fetchone():
+            raise ValueError("Zusammenführung nicht gefunden.")
+        if db.execute("SELECT 1 FROM customer_merge_reversals WHERE merge_id = ?", (merge_id,)).fetchone():
+            raise ValueError("Zusammenführung wurde bereits zurückgenommen.")
+        recorded = utc_now()
+        db.execute("""
+            INSERT INTO customer_merge_reversals (merge_id, reason, recorded_at, effective_at) VALUES (?, ?, ?, ?)
+        """, (merge_id, reason.strip(), recorded, recorded[:10]))
+
+
+def merge_history(path=DEFAULT_PATH):
+    with open_store(path) as db:
+        return [dict(row) for row in db.execute("""
+            SELECT m.*, r.recorded_at AS reversed_at, r.reason AS reversal_reason
+            FROM customer_merges m LEFT JOIN customer_merge_reversals r ON r.merge_id = m.id
+            ORDER BY m.recorded_at DESC
+        """)]
 
 
 def _application(row, db):
@@ -238,7 +384,8 @@ def list_applications(path=DEFAULT_PATH):
         """).fetchall()
         fields = ("first_name", "last_name", "street", "house_number", "postal_code", "city", "email")
         return [dict(_application(row, db), policy_id=row["policy_id"],
-                     customer={key: row[key] for key in fields} if row["customer_id"] else None,
+                     customer=(identity.version_at(db, identity.canonical(db, row["customer_id"]))
+                               or {key: row[key] for key in fields}) if row["customer_id"] else None,
                      status="issued" if row["policy_id"] else ("accepted" if row["outcome"] == "eligible" else row["outcome"] or "legacy"),
                      reason=row["reason"]) for row in rows]
 
@@ -260,7 +407,7 @@ def calculation_history(application_id, path=DEFAULT_PATH):
         return calculations.history(db, application_id)
 
 
-def assign_legacy(application_id, customer, path=DEFAULT_PATH):
+def assign_legacy(application_id, customer, path=DEFAULT_PATH, *, customer_id=None, reason=None):
     customer = normalize(customer)
     with open_store(path) as db:
         db.execute("BEGIN IMMEDIATE")
@@ -269,11 +416,21 @@ def assign_legacy(application_id, customer, path=DEFAULT_PATH):
             raise ValueError("Antrag nicht gefunden.")
         if row["customer_id"]:
             raise ValueError("Dem Antrag ist bereits ein Kunde zugeordnet.")
+        if db.execute("SELECT 1 FROM identity_requests WHERE application_id = ?", (application_id,)).fetchone():
+            raise ValueError("Bitte die vorhandene Identitätsprüfung verwenden.")
         app = _application(row, db)
         if customer["postal_code"] != app["inputs"]["postal_code"]:
             raise ValueError("Tarif-PLZ und Anschrift müssen übereinstimmen.")
         rule = rule_for(app["quote"]["product"], app["quote"]["version"])
-        customer_id = customers.get_or_create(db, customer)
+        matches = identity.candidates(db, customer)
+        if customer_id:
+            if not isinstance(reason, str) or not reason.strip() or len(reason) > 500:
+                raise ValueError("Eine Begründung wird benötigt.")
+            if not isinstance(customer_id, str) or not db.execute("SELECT 1 FROM customers WHERE id = ?", (customer_id,)).fetchone():
+                raise ValueError("Kunde nicht gefunden.")
+            customer_id = identity.canonical(db, customer_id)
+        else:
+            customer_id = customers.get_or_create(db, customer, min(app["effective_at"], utc_now()[:10]))
         policy = db.execute("SELECT id FROM issued_policies WHERE application_id = ?", (application_id,)).fetchone()
         if policy:
             spans = db.execute("""
@@ -299,6 +456,9 @@ def assign_legacy(application_id, customer, path=DEFAULT_PATH):
             INSERT INTO customer_assignments
             (application_id, customer_id, recorded_at, effective_at, business_valid_to) VALUES (?, ?, ?, ?, ?)
         """, (application_id, customer_id, utc_now(), app["effective_at"], app["effective_until"]))
+        identity.record_request(db, application_id, customer, app["effective_at"], utc_now(), matches)
+        identity.record_decision(db, application_id, customer_id, "legacy_assignment",
+                                 reason.strip() if reason else "Altzuordnung durch Bearbeitung bestätigt.", app["effective_at"])
         _decision(db, application_id, app["effective_at"], app["effective_until"], rule,
                   "issued" if policy else outcome, "Altvertrag zugeordnet." if policy else reason,
                   None if policy else details)
@@ -355,7 +515,7 @@ def issue(application_id, path=DEFAULT_PATH):
             raise ValueError("Für diesen Antrag wurde bereits eine Police erstellt.")
         application = _application(row, db)
         if not application["customer_id"] or not application["line_id"]:
-            raise ValueError("Dem Altantrag muss zuerst ein Kunde zugeordnet werden.")
+            raise ValueError("Die Kundenidentität muss zuerst geklärt werden.")
         decision = db.execute("""
             SELECT outcome FROM application_decisions WHERE application_id = ? ORDER BY id DESC LIMIT 1
         """, (application_id,)).fetchone()
@@ -447,47 +607,6 @@ def withdraw_cancellation(policy_id, path=DEFAULT_PATH):
         _refresh_intervals(db, policy_id)
         return dict(snapshot, version_id=version_id)
 
-
-def _project_intervals(rows):
-    """Projiziert das Änderungsjournal auf halboffene bitemporale Intervalle."""
-    changes, intervals, open_intervals = {}, [], {}
-    for recorded, batch in groupby(rows, key=lambda row: row["recorded_at"]):
-        for row in batch:
-            changes[row["change_key"]] = row
-        # Bei gleichem Wirksamkeitsdatum gewinnt die zuletzt erfasste Änderung.
-        timeline = {}
-        for row in sorted(changes.values(), key=lambda item: (item["recorded_at"], item["id"])):
-            if row["operation"] == "upsert":
-                timeline[row["effective_at"]] = row
-        dates = sorted(timeline)
-        current = {}
-        for index, start in enumerate(dates):
-            end = dates[index + 1] if index + 1 < len(dates) else None
-            row = timeline[start]
-            snapshot = json.loads(row["snapshot"])
-            limit = snapshot.get("effective_until") if snapshot.get("status") == "active" else None
-            if limit:
-                end = min(end, limit) if end else limit
-            if end is not None and end <= start:
-                continue
-            key = (row["id"], start, end)
-            if key in open_intervals:
-                current[key] = open_intervals[key]
-            else:
-                interval = {
-                    "version_id": row["id"], "change_key": row["change_key"],
-                    "source_recorded_at": row["recorded_at"],
-                    "technical_valid_from": recorded, "technical_valid_to": None,
-                    "business_valid_from": start, "business_valid_to": end,
-                    "snapshot": snapshot,
-                }
-                intervals.append(interval)
-                current[key] = interval
-        for key, interval in open_intervals.items():
-            if key not in current:
-                interval["technical_valid_to"] = recorded
-        open_intervals = current
-    return intervals
 
 
 def _refresh_intervals(db, policy_id):

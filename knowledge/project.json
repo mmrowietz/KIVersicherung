@@ -35,9 +35,10 @@
     "product_underwriting": "backend/modules/products/underwriting.py",
     "application_decisions": "application_decisions; GET /api/applications/{id}/decisions",
     "flat_calculations": "backend/database/application_calculations.py",
-    "customer_identity": "flat normalized columns with composite unique index"
+    "customer_identity": "backend/modules/customers/identity.py: temporal versions, review, merges and reversals"
   },
   "documentation": [
+    "docs/kundenidentitaet.md",
     "docs/flache-tarifparameter.md",
     "docs/antragspruefung.md",
     "docs/kunden-vertragsgrenzen.md",

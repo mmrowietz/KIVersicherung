@@ -20,8 +20,15 @@ class CustomerLimitTests(unittest.TestCase):
         self.quote = calculate_demo(self.inputs)
 
     def submit(self, start, end=None, customer=None):
-        return store.submit(self.inputs, self.quote, start, self.path,
-                            customer=customer or DEMO_CUSTOMER, end=end)
+        app = store.submit(self.inputs, self.quote, start, self.path,
+                           customer=customer or DEMO_CUSTOMER, end=end)
+        if app["status"] == "identity_review":
+            matches = store.identity_details(app["id"], self.path)["candidates"]
+            if len(matches) == 1 and matches[0]["match_kind"] == "exact":
+                decision = store.resolve_identity(app["id"], matches[0]["customer_id"], False,
+                                                  "Fiktiver Volltreffer bestätigt.", self.path)
+                app.update(decision)
+        return app
 
     def test_identity_normalization_and_overlap(self):
         first = self.submit("2027-01-01", "2027-06-01")
@@ -37,7 +44,9 @@ class CustomerLimitTests(unittest.TestCase):
         self.assertEqual(adjacent["status"], "accepted")
         store.issue(adjacent["id"], self.path)
         other = self.submit("2027-01-01", customer=dict(DEMO_CUSTOMER, email="other@example.invalid"))
-        self.assertNotEqual(other["customer_id"], first["customer_id"])
+        self.assertEqual(other["status"], "identity_review")
+        resolved = store.resolve_identity(other["id"], None, True, "Fiktiver separater Kunde.", self.path)
+        self.assertNotEqual(resolved["customer_id"], first["customer_id"])
         with closing(sqlite3.connect(self.path)) as db:
             self.assertEqual(db.execute("SELECT COUNT(*) FROM customers").fetchone()[0], 2)
             self.assertEqual(db.execute("SELECT COUNT(*) FROM application_decisions WHERE outcome='rejected'").fetchone()[0], 1)

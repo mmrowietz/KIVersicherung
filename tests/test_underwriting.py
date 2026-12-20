@@ -55,8 +55,10 @@ class UnderwritingTests(unittest.TestCase):
         older = dict(self.inputs, age=90)
         rejected = applications.submit(older, calculate_demo(older), "2027-01-01", self.path,
                                        customer=dict(DEMO_CUSTOMER, email="other@example.invalid"))
-        self.assertEqual(rejected["status"], "rejected")
+        self.assertEqual(rejected["status"], "identity_review")
+        resolved = applications.resolve_identity(rejected["id"], None, True, "Fiktiver separater Kunde.", self.path)
+        self.assertEqual(resolved["status"], "rejected")
         self.assertEqual([d["outcome"] for d in applications.decision_history(rejected["id"], self.path)],
-                         ["submitted", "rejected"])
+                         ["submitted", "identity_review", "rejected"])
         with self.assertRaises(ValueError):
             applications.issue(rejected["id"], self.path)

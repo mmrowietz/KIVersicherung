@@ -1,18 +1,81 @@
+const fields = { first_name: 'Vorname', last_name: 'Nachname', street: 'Straße', house_number: 'Hausnummer',
+  postal_code: 'Postleitzahl', city: 'Ort', email: 'E-Mail' };
 const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (c) =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
+async function request(path, body) {
+  const response = await fetch(path, body === undefined ? {} : {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+  });
+  const result = await response.json();
+  if (!response.ok) throw new Error(result.error || 'Anfrage fehlgeschlagen.');
+  return result;
+}
+
 export async function mountCustomers(root) {
-  root.innerHTML = '<h2>Gespeicherte Kunden</h2><p>Kunden werden bei der Antragserfassung zugeordnet.</p><div role="status">Wird geladen …</div>';
-  const list = root.querySelector('[role="status"]');
-  try {
-    const response = await fetch('/api/customers');
-    const data = await response.json();
-    if (!response.ok) throw new Error(data.error || 'Kunden konnten nicht geladen werden.');
-    list.innerHTML = data.customers.length ? data.customers.map((c) => `
+  root.innerHTML = '<h2>Gespeicherte Kunden</h2><p>Kunden behalten ihre ID bei Änderungen.</p>' +
+    '<p role="status" id="customer-message"></p><div id="customer-list"></div><div id="merge-list"></div>';
+  const list = root.querySelector('#customer-list');
+  const message = root.querySelector('#customer-message');
+  const merges = root.querySelector('#merge-list');
+  async function refresh() {
+    const { customers } = await request('/api/customers');
+    const options = customers.map((c) => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.first_name)} ${escapeHtml(c.last_name)} · ${escapeHtml(c.id)}</option>`).join('');
+    list.innerHTML = customers.map((c) => `
       <article class="application-card"><h3>${escapeHtml(c.first_name)} ${escapeHtml(c.last_name)}</h3>
       <p>${escapeHtml(c.street)} ${escapeHtml(c.house_number)}, ${escapeHtml(c.postal_code)} ${escapeHtml(c.city)}</p>
       <p>${escapeHtml(c.email)} · Kunden-ID ${escapeHtml(c.id)}</p>
-      <p>Policen: ${c.policy_ids.map(escapeHtml).join(', ') || 'Keine'}</p></article>`).join('')
-      : '<p>Noch keine Kunden erfasst.</p>';
-  } catch (error) { list.textContent = error.message; }
+      <p>Policen: ${c.policy_ids.map(escapeHtml).join(', ') || 'Keine'}</p>
+      <details><summary>Kundenmerkmale ändern</summary>
+        <form class="application-form" data-change="${escapeHtml(c.id)}">
+          ${Object.entries(fields).map(([key, label]) => `<label>${label} <input name="${key}" value="${escapeHtml(c[key])}" required></label>`).join('')}
+          <label>Fachlich gültig ab <input type="date" name="effective_at" required></label>
+          <label>Begründung <input name="reason" required maxlength="500"></label>
+          <button class="primary-button">Neue Version speichern</button>
+        </form></details>
+      <button type="button" class="primary-button" data-versions="${escapeHtml(c.id)}">Zeitverlauf anzeigen</button>
+      <pre class="application-result"></pre></article>`).join('') || '<p>Noch keine Kunden erfasst.</p>';
+    const history = await request('/api/customers/merges');
+    merges.innerHTML = `<h3>Kunden zusammenführen</h3>
+      <form class="application-form" data-merge>
+        <label>Quellkunde <select name="source_id" required><option value="">Auswählen</option>${options}</select></label>
+        <label>Zielkunde <select name="target_id" required><option value="">Auswählen</option>${options}</select></label>
+        <label>Begründung <input name="reason" required maxlength="500"></label>
+        <button class="primary-button">Zusammenführen</button>
+      </form><h3>Zusammenführungen</h3>` + history.merges.map((m) =>
+      `<article class="application-card"><p>${escapeHtml(m.source_id)} → ${escapeHtml(m.target_id)} · ${escapeHtml(m.reason)}</p>
+      ${m.reversed_at ? '<p>Zurückgenommen</p>' : `<form class="application-form" data-reverse="${escapeHtml(m.id)}">
+        <label>Begründung <input name="reason" required maxlength="500"></label>
+        <button class="primary-button">Zusammenführung zurücknehmen</button></form>`}</article>`).join('');
+  }
+  root.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const form = event.target;
+    const data = Object.fromEntries(new FormData(form));
+    try {
+      if (form.dataset.change) {
+        const { effective_at, reason } = data;
+        const changes = Object.fromEntries([...form.querySelectorAll('input[name]')]
+          .filter((input) => Object.hasOwn(fields, input.name) && input.value !== input.defaultValue)
+          .map((input) => [input.name, input.value]));
+        if (!Object.keys(changes).length) throw new Error('Bitte mindestens ein Merkmal ändern.');
+        await request('/api/customers/' + form.dataset.change + '/changes', { changes, effective_at, reason });
+      } else if (form.hasAttribute('data-merge')) {
+        await request('/api/customers/merges', data);
+      } else if (form.dataset.reverse) {
+        await request('/api/customers/merges/' + form.dataset.reverse + '/reverse', data);
+      } else return;
+      message.textContent = 'Änderung gespeichert.';
+      await refresh();
+    } catch (error) { message.textContent = error.message; }
+  });
+  root.addEventListener('click', async (event) => {
+    const button = event.target.closest('[data-versions]');
+    if (!button) return;
+    try {
+      const data = await request('/api/customers/' + button.dataset.versions + '/versions');
+      button.closest('article').querySelector('.application-result').textContent = JSON.stringify(data, null, 2);
+    } catch (error) { message.textContent = error.message; }
+  });
+  try { await refresh(); } catch (error) { message.textContent = error.message; }
 }

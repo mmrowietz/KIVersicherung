@@ -36,7 +36,7 @@ class ApplicationApiTests(unittest.TestCase):
     def test_complete_local_flow(self):
         with tempfile.TemporaryDirectory() as directory, ExitStack() as stack:
             path = Path(directory) / "demo.db"
-            for name in ("submit", "issue", "cancel", "list_applications", "policy_history", "policy_at", "policy_intervals", "withdraw_cancellation", "decision_history"):
+            for name in ("submit", "issue", "cancel", "list_applications", "policy_history", "policy_at", "policy_intervals", "withdraw_cancellation", "decision_history", "resolve_identity", "identity_details"):
                 stack.enter_context(patch.object(applications, name, partial(getattr(applications, name), path=path)))
 
             def call(url, body=None, expected=200):
@@ -64,7 +64,10 @@ class ApplicationApiTests(unittest.TestCase):
             rejected = call("/api/applications", {"inputs": {"postal_code": "10115", "age": 35,
                             "family": "Single", "children": 0}, "effective_at": "2027-02-01",
                             "customer": DEMO_CUSTOMER})
-            self.assertEqual(rejected["status"], "rejected")
+            self.assertEqual(rejected["status"], "identity_review")
+            confirmed = call("/api/applications/" + rejected["id"] + "/identity",
+                             {"customer_id": app["customer_id"], "create_new": False, "reason": "Fiktiv bestätigt."})
+            self.assertEqual(confirmed["status"], "rejected")
             open_store = applications.open_store
             with patch.object(applications, "open_store", lambda: open_store(path)):
                 customers = call("/api/customers")["customers"]

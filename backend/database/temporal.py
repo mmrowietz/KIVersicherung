@@ -10,6 +10,13 @@ def utc_now():
 # Fachliche Daten haben im lokalen Modell Tagesauflösung.
 BASES = {
     "customers": ("{r}.recorded_at", "substr({r}.recorded_at, 1, 10)"),
+    "customer_versions": ("{r}.recorded_at", "{r}.effective_at"),
+    "identity_requests": ("{r}.recorded_at", "{r}.effective_at"),
+    "identity_candidates": ("{r}.recorded_at", "{r}.effective_at"),
+    "identity_decisions": ("{r}.recorded_at", "{r}.effective_at"),
+    "customer_merges": ("{r}.recorded_at", "{r}.effective_at"),
+    "customer_merge_reversals": ("{r}.recorded_at", "{r}.effective_at"),
+    "customer_change_reasons": ("{r}.recorded_at", "{r}.effective_at"),
     "application_calculations": ("{r}.recorded_at", "{r}.effective_at"),
     "application_decisions": ("{r}.recorded_at", "{r}.effective_at"),
     "customer_assignments": ("{r}.recorded_at", "{r}.effective_at"),

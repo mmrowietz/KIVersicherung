@@ -45,6 +45,7 @@ export function mountApplications(root) {
         <label>Familienstand <select name="family"><option value="Single">Single</option><option value="Couple">Paar</option></select></label>
         <label>Kinder <input name="children" type="number" min="0" max="10" value="0" required></label>
         <label>Gewünschter Versicherungsbeginn <input name="effective_at" type="date" value="${today()}" required></label>
+        <label>Bestehende Policen-ID (optional) <input name="policy_reference"></label>
         <label>Vertragsende, exklusiv (optional) <input name="effective_until" type="date"></label>
         <button type="submit" class="primary-button">Antrag erfassen und Beitrag speichern</button>
       </form>
@@ -63,13 +64,18 @@ export function mountApplications(root) {
         <p>${escapeHtml(a.inputs.postal_code)} · Alter ${escapeHtml(a.inputs.age)} · ${escapeHtml(a.inputs.family)} · Kinder ${escapeHtml(a.inputs.children)}</p>
         <p>Tarif ${escapeHtml(a.quote.version)} · ${escapeHtml(a.quote.premium)} EUR / Jahr</p>
         <p>Kunde: ${a.customer ? escapeHtml(a.customer.first_name + ' ' + a.customer.last_name) : 'Noch nicht zugeordnet'}</p>
-        <p>Status: ${escapeHtml(({ submitted: 'Eingereicht', accepted: 'Angenommen', issued: 'Policiert', rejected: 'Abgelehnt', legacy: 'Altbestand' })[a.status] ?? a.status)} · ${escapeHtml(a.reason ?? '')}</p>
+        <p>Status: ${escapeHtml(({ submitted: 'Eingereicht', accepted: 'Angenommen', issued: 'Policiert', rejected: 'Abgelehnt', identity_review: 'Identität prüfen', legacy: 'Altbestand' })[a.status] ?? a.status)} · ${escapeHtml(a.reason ?? '')}</p>
         <button type="button" class="primary-button" data-decisions="${escapeHtml(a.id)}">Prüfhistorie anzeigen</button>
         <button type="button" class="primary-button" data-calculations="${escapeHtml(a.id)}">Berechnungen anzeigen</button>
         <pre class="application-decisions"></pre>
-        ${!a.customer_id ? `
+        ${a.status === 'identity_review' ? `
+          <button type="button" class="primary-button" data-identity="${escapeHtml(a.id)}">Identität prüfen</button>
+          <div class="identity-review"></div>
+        ` : !a.customer_id ? `
           <form data-assign="${escapeHtml(a.id)}" class="application-form">
             ${customerFields(true)}
+            <label>Bestätigte Kunden-ID (optional) <input name="customer_id"></label>
+            <label>Begründung <input name="reason" required maxlength="500"></label>
             <button type="submit" class="primary-button">Altkunden zuordnen</button>
           </form>
         ` : a.policy_id ? `
@@ -96,7 +102,8 @@ export function mountApplications(root) {
     try {
       await request('/api/applications', { inputs: { postal_code: f.get('postal_code'), age: Number(f.get('age')),
         family: f.get('family'), children: Number(f.get('children')) }, customer: customerData(f),
-        effective_at: f.get('effective_at'), effective_until: f.get('effective_until') || null })
+        effective_at: f.get('effective_at'), effective_until: f.get('effective_until') || null,
+        policy_reference: f.get('policy_reference') || null })
         .then((result) => { message.textContent = result.status === 'rejected' ? result.reason : 'Antrag gespeichert.'; });
       await refresh();
     } catch (error) { showError(error); }
@@ -109,6 +116,19 @@ export function mountApplications(root) {
         await request('/api/applications/' + button.dataset.issue + '/issue', {});
         message.textContent = 'Police lokal erstellt.';
         await refresh();
+      } else if (button.dataset.identity) {
+        const data = await request('/api/applications/' + button.dataset.identity + '/identity');
+        button.closest('article').querySelector('.identity-review').innerHTML = `
+          <p>Erfasst: ${Object.values(data.submitted).map(escapeHtml).join(' · ')}</p>
+          <form data-resolve="${escapeHtml(button.dataset.identity)}" class="application-form">
+            <label>Zuordnung <select name="customer_id" required>
+              <option value="">Bitte auswählen</option>
+              ${data.candidates.map((c) => `<option value="${escapeHtml(c.customer_id)}">${escapeHtml(c.first_name)} ${escapeHtml(c.last_name)} · ${escapeHtml(c.street)} ${escapeHtml(c.house_number)} · ${escapeHtml(c.email)} · ${escapeHtml(c.match_kind)} · ${escapeHtml(c.customer_id)}</option>`).join('')}
+              <option value="new">Eigenständigen Kunden anlegen</option>
+            </select></label>
+            <label>Begründung <input name="reason" required maxlength="500"></label>
+            <button class="primary-button">Entscheidung speichern</button>
+          </form>`;
       } else if (button.dataset.decisions) {
         const data = await request('/api/applications/' + button.dataset.decisions + '/decisions');
         button.closest('article').querySelector('.application-decisions').textContent = JSON.stringify(data.decisions, null, 2);
@@ -140,8 +160,17 @@ export function mountApplications(root) {
     const form = event.target;
     const f = new FormData(form);
     try {
-      if (form.dataset.assign) {
-        await request('/api/applications/' + form.dataset.assign + '/customer', { customer: customerData(f) });
+      if (form.dataset.resolve) {
+        await request('/api/applications/' + form.dataset.resolve + '/identity', {
+          customer_id: f.get('customer_id') === 'new' ? null : f.get('customer_id'),
+          create_new: f.get('customer_id') === 'new', reason: f.get('reason')
+        });
+        message.textContent = 'Identitätsentscheidung gespeichert.';
+        await refresh();
+      } else if (form.dataset.assign) {
+        await request('/api/applications/' + form.dataset.assign + '/customer', {
+          customer: customerData(f), customer_id: f.get('customer_id') || null, reason: f.get('reason')
+        });
         message.textContent = 'Kunde zugeordnet.';
         await refresh();
       } else if (form.dataset.policy) {
