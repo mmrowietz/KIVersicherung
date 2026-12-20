@@ -6,6 +6,22 @@ function today() {
   return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-');
 }
 
+function customerFields(withPostal = false) {
+  return `
+    <label>Vorname <input name="first_name" required maxlength="160"></label>
+    <label>Nachname <input name="last_name" required maxlength="160"></label>
+    <label>Straße <input name="street" required maxlength="160"></label>
+    <label>Hausnummer <input name="house_number" required maxlength="160"></label>
+    ${withPostal ? '<label>Postleitzahl <input name="postal_code" pattern="[0-9]{5}" maxlength="5" required></label>' : ''}
+    <label>Ort <input name="city" required maxlength="160"></label>
+    <label>E-Mail <input name="email" type="email" required maxlength="160"></label>`;
+}
+
+function customerData(form) {
+  return Object.fromEntries(['first_name', 'last_name', 'street', 'house_number', 'postal_code', 'city', 'email']
+    .map((key) => [key, form.get(key)]));
+}
+
 async function request(path, body) {
   const response = await fetch(path, body === undefined ? {} : {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
@@ -23,11 +39,13 @@ export function mountApplications(root) {
     </div>
     <section class="detail-panel"><h2>Neuen Antrag erfassen</h2>
       <form id="application-form" class="application-form">
+        ${customerFields()}
         <label>Postleitzahl <input name="postal_code" pattern="[0-9]{5}" maxlength="5" value="10115" required></label>
         <label>Alter der ersten Person <input name="age" type="number" min="18" max="100" value="35" required></label>
         <label>Familienstand <select name="family"><option value="Single">Single</option><option value="Couple">Paar</option></select></label>
         <label>Kinder <input name="children" type="number" min="0" max="10" value="0" required></label>
         <label>Gewünschter Versicherungsbeginn <input name="effective_at" type="date" value="${today()}" required></label>
+        <label>Vertragsende, exklusiv (optional) <input name="effective_until" type="date"></label>
         <button type="submit" class="primary-button">Antrag erfassen und Beitrag speichern</button>
       </form>
     </section>
@@ -41,10 +59,17 @@ export function mountApplications(root) {
     list.innerHTML = applications.length ? applications.map((a) => `
       <article class="application-card">
         <h3>${a.policy_id ? 'Police' : 'Antrag'} · ${escapeHtml(a.policy_id || a.id)}</h3>
-        <p>Erfasst: ${escapeHtml(a.recorded_at)} · Beginn: ${escapeHtml(a.effective_at)}</p>
+        <p>Erfasst: ${escapeHtml(a.recorded_at)} · Beginn: ${escapeHtml(a.effective_at)} · Ende: ${escapeHtml(a.effective_until ?? 'offen')}</p>
         <p>${escapeHtml(a.inputs.postal_code)} · Alter ${escapeHtml(a.inputs.age)} · ${escapeHtml(a.inputs.family)} · Kinder ${escapeHtml(a.inputs.children)}</p>
         <p>Tarif ${escapeHtml(a.quote.version)} · ${escapeHtml(a.quote.premium)} EUR / Jahr</p>
-        ${a.policy_id ? `
+        <p>Kunde: ${a.customer ? escapeHtml(a.customer.first_name + ' ' + a.customer.last_name) : 'Noch nicht zugeordnet'}</p>
+        <p>Status: ${escapeHtml(({ issued: 'Policiert', eligible: 'Prüfung bestanden', rejected: 'Abgelehnt', legacy: 'Altbestand' })[a.status] ?? a.status)} · ${escapeHtml(a.reason ?? '')}</p>
+        ${!a.customer_id ? `
+          <form data-assign="${escapeHtml(a.id)}" class="application-form">
+            ${customerFields(true)}
+            <button type="submit" class="primary-button">Altkunden zuordnen</button>
+          </form>
+        ` : a.policy_id ? `
           <form data-policy="${escapeHtml(a.policy_id)}" class="application-form">
             <label>Storno wirksam ab <input name="effective_at" type="date" value="${today()}" required></label>
             <button type="submit" class="primary-button">Storno erfassen / korrigieren</button>
@@ -59,7 +84,7 @@ export function mountApplications(root) {
           <button type="button" class="primary-button" data-withdraw="${escapeHtml(a.policy_id)}">Stornoänderung zurücknehmen</button>
           <div class="application-intervals"></div>
           <pre class="application-result"></pre>
-        ` : `<button type="button" class="primary-button" data-issue="${escapeHtml(a.id)}">Antrag annehmen und Police erstellen</button>`}
+        ` : a.status === 'rejected' ? '' : `<button type="button" class="primary-button" data-issue="${escapeHtml(a.id)}">Antrag annehmen und Police erstellen</button>`}
       </article>`).join('') : '<p>Noch keine Anträge erfasst.</p>';
   }
   root.querySelector('#application-form').addEventListener('submit', async (event) => {
@@ -67,8 +92,9 @@ export function mountApplications(root) {
     const f = new FormData(event.currentTarget);
     try {
       await request('/api/applications', { inputs: { postal_code: f.get('postal_code'), age: Number(f.get('age')),
-        family: f.get('family'), children: Number(f.get('children')) }, effective_at: f.get('effective_at') });
-      message.textContent = 'Antrag gespeichert.';
+        family: f.get('family'), children: Number(f.get('children')) }, customer: customerData(f),
+        effective_at: f.get('effective_at'), effective_until: f.get('effective_until') || null })
+        .then((result) => { message.textContent = result.status === 'rejected' ? result.reason : 'Antrag gespeichert.'; });
       await refresh();
     } catch (error) { showError(error); }
   });
@@ -105,7 +131,11 @@ export function mountApplications(root) {
     const form = event.target;
     const f = new FormData(form);
     try {
-      if (form.dataset.policy) {
+      if (form.dataset.assign) {
+        await request('/api/applications/' + form.dataset.assign + '/customer', { customer: customerData(f) });
+        message.textContent = 'Kunde zugeordnet.';
+        await refresh();
+      } else if (form.dataset.policy) {
         await request('/api/policies/' + form.dataset.policy + '/cancel', { effective_at: f.get('effective_at') });
         message.textContent = 'Stornostand gespeichert.';
         await refresh();

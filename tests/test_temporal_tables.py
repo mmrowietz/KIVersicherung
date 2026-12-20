@@ -1,3 +1,4 @@
+from demo_customers import DEMO_CUSTOMER
 import sqlite3
 import tempfile
 import unittest
@@ -22,7 +23,7 @@ class TemporalTablesTests(unittest.TestCase):
         self.quote = calculate_demo(self.inputs)
 
     def test_all_tables_have_time_columns_and_populated_starts(self):
-        app = submit(self.inputs, self.quote, "2027-01-01", self.path)
+        app = submit(self.inputs, self.quote, "2027-01-01", self.path, customer=DEMO_CUSTOMER)
         policy = issue(app["id"], self.path)
         cancel(policy["policy_id"], "2027-06-01", self.path)
         withdraw_cancellation(policy["policy_id"], self.path)

@@ -1,3 +1,4 @@
+from demo_customers import DEMO_CUSTOMER
 import io
 import json
 import tempfile
@@ -45,7 +46,7 @@ class ApplicationApiTests(unittest.TestCase):
                 return json.loads(handler.wfile.getvalue())
 
             app = call("/api/applications", {"inputs": {"postal_code": "10115", "age": 35,
-                       "family": "Single", "children": 0}, "effective_at": "2027-01-01"})
+                       "family": "Single", "children": 0}, "effective_at": "2027-01-01", "customer": DEMO_CUSTOMER})
             self.assertTrue(app["quote"]["contents"])
             policy = call("/api/applications/" + app["id"] + "/issue", {})
             call("/api/applications/" + app["id"] + "/issue", {}, expected=400)
@@ -58,4 +59,13 @@ class ApplicationApiTests(unittest.TestCase):
             call(base + "/withdraw-cancellation", {})
             self.assertEqual(call(base + "/at?effective_at=2027-02-02")["policy"]["status"], "active")
             self.assertEqual(call("/api/applications")["applications"][0]["policy_id"], policy["policy_id"])
+            rejected = call("/api/applications", {"inputs": {"postal_code": "10115", "age": 35,
+                            "family": "Single", "children": 0}, "effective_at": "2027-02-01",
+                            "customer": DEMO_CUSTOMER})
+            self.assertEqual(rejected["status"], "rejected")
+            open_store = applications.open_store
+            with patch.object(applications, "open_store", lambda: open_store(path)):
+                customers = call("/api/customers")["customers"]
+                self.assertEqual(len(customers), 1)
+                self.assertEqual(customers[0]["policy_ids"], [policy["policy_id"]])
             call(base + "/at?effective_at=invalid", expected=400)

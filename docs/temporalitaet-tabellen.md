@@ -12,6 +12,9 @@
 
 | Tabelle | Technisch von | Fachlich von |
 | --- | --- | --- |
+| `customers` | Kundenanlage | Tag der Kundenanlage |
+| `customer_assignments` | Zuordnung | Antragsbeginn |
+| `application_decisions` | Entscheidung | beantragter Zeitraum |
 | `applications` | Antragserfassung | gewünschter Beginn |
 | `issued_policies` | Policenerstellung | Versicherungsbeginn |
 | `policy_versions` | Erfassung der Änderung | Wirksamkeitsdatum der Änderung |

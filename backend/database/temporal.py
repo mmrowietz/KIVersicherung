@@ -9,6 +9,9 @@ def utc_now():
 # Ausdrücke beziehen sich auf die einzufügende bzw. zu migrierende Zeile.
 # Fachliche Daten haben im lokalen Modell Tagesauflösung.
 BASES = {
+    "customers": ("{r}.recorded_at", "substr({r}.recorded_at, 1, 10)"),
+    "application_decisions": ("{r}.recorded_at", "{r}.effective_at"),
+    "customer_assignments": ("{r}.recorded_at", "{r}.effective_at"),
     "premium_calculations": ("{r}.calculated_at", "substr({r}.calculated_at, 1, 10)"),
     "applications": ("{r}.recorded_at", "{r}.effective_at"),
     "issued_policies": (

@@ -9,6 +9,7 @@ from ..modules.products.demo_tariff import calculate_demo
 from ..database.calculation_history import record_calculation
 from ..database import applications
 from ..database import explorer
+from ..modules.customers import repository as customer_repository
 from ..processes.policy_issuance import service as issuance
 from ..automation.store import history
 from ..processes.catalog import process_catalog
@@ -28,6 +29,13 @@ def _send_json(handler, status, payload):
 def handle_api_request(handler):
     url = urlsplit(handler.path)
     path = url.path
+    if path == "/api/customers":
+        try:
+            with applications.open_store() as db:
+                _send_json(handler, 200, {"customers": customer_repository.list_customers(db)})
+        except (sqlite3.Error, OSError):
+            _send_json(handler, 503, {"error": "Kundendaten konnten nicht geladen werden."})
+        return True
     if path == "/api/database" or path.startswith("/api/database/"):
         try:
             parts = [unquote(part) for part in path.strip("/").split("/")]
@@ -104,9 +112,10 @@ def handle_api_post(handler):
     path = handler.path.split("?", 1)[0]
     parts = path.strip("/").split("/")
     issue = len(parts) == 4 and parts[:2] == ["api", "applications"] and parts[3] == "issue"
+    assign = len(parts) == 4 and parts[:2] == ["api", "applications"] and parts[3] == "customer"
     cancel = len(parts) == 4 and parts[:2] == ["api", "policies"] and parts[3] == "cancel"
     withdraw = len(parts) == 4 and parts[:2] == ["api", "policies"] and parts[3] == "withdraw-cancellation"
-    if path not in ("/api/law-compliance-reporting/assessments", "/api/products/demo/premium", "/api/applications") and not issue and not cancel and not withdraw:
+    if path not in ("/api/law-compliance-reporting/assessments", "/api/products/demo/premium", "/api/applications") and not issue and not assign and not cancel and not withdraw:
         _send_json(handler, 404, {"error": "API-Route nicht gefunden"})
         return
     try:
@@ -118,6 +127,10 @@ def handle_api_post(handler):
             report = issuance.submit(payload)
         elif issue:
             report = applications.issue(parts[2])
+        elif assign:
+            if not isinstance(payload, dict):
+                raise ValueError("Ein Kundenobjekt wird benötigt.")
+            report = applications.assign_legacy(parts[2], payload.get("customer"))
         elif cancel:
             if not isinstance(payload, dict):
                 raise ValueError("Ein Stornoobjekt wird benötigt.")

@@ -46,3 +46,5 @@ Die technischen und fachlichen Gültigkeitsintervalle sind in [docs/gueltigkeits
 Unter **Datenbank-Explorer** lassen sich lokale Tabellen und Datensätze lesend ansehen. Siehe [docs/datenbank-explorer.md](docs/datenbank-explorer.md).
 
 Alle lokalen Anwendungstabellen besitzen Zeitspalten. Zeitquellen und Migration stehen in [docs/temporalitaet-tabellen.md](docs/temporalitaet-tabellen.md).
+
+Kundenzuordnung und Vertragsgrenzen sind in [docs/kunden-vertragsgrenzen.md](docs/kunden-vertragsgrenzen.md) beschrieben.

@@ -27,7 +27,7 @@ Beispiel: Ein am 1. März erfasstes Storno wirkt ab 1. Februar. Eine Abfrage mit
 
 Die lokale SQLite-Datei `data/automation.db` enthält Anträge, Policen, Vertragsversionen und die vorhandene Ereignis-Outbox. Annahme und Storno speichern Vertragsstand, Ereignis und Outbox-Auftrag jeweils in einer Transaktion. Stornokorrekturen erhalten den Ursprung `correction` und gehen beim Worker zur Prüfung. Die Erststornierung erhält `regular`. Für `PolicyIssued` existiert noch keine Folgeregel. Der Worker versendet keine Nachrichten.
 
-Die separate Beitragsrechner-Ansicht nutzt weiterhin `data/calculations.db`. Die Antragsstrecke speichert ihre Berechnung samt Eingaben direkt im Antrag. Die Demo verwendet keine Namen oder Kontaktdaten. Kundenverwaltung, Dokumente, Beitragsplan, reale Annahmeprüfung und Versand sind noch offen. Storno vor Versicherungsbeginn ist in dieser Demo nicht abgebildet.
+Die separate Beitragsrechner-Ansicht nutzt weiterhin `data/calculations.db`. Die Antragsstrecke speichert ihre Berechnung samt Eingaben direkt im Antrag. Die Kundenzuordnung und Prüfung der Vertragsgrenze sind eingebunden. Dokumente, Beitragsplan, weitere Annahmeprüfungen und Versand sind noch offen. Storno vor Versicherungsbeginn ist in dieser Demo nicht abgebildet.
 
 ## API
 
@@ -43,3 +43,5 @@ Die separate Beitragsrechner-Ansicht nutzt weiterhin `data/calculations.db`. Die
 | GET | `/api/policies/{id}/at` | `effective_at` und optional `known_at` als Queryparameter |
 
 Die lokale Demo akzeptiert keine realen Vertragsabschlüsse. Die fachliche Freigabe und rechtlichen Voraussetzungen für einen produktiven Einsatz sind gesondert zu klären.
+
+Kundendaten, Ablehnungen und Altzuordnung sind in [kunden-vertragsgrenzen.md](kunden-vertragsgrenzen.md) beschrieben.

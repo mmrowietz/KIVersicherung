@@ -27,9 +27,14 @@
     "database_explorer_ui": "#/database",
     "temporal_tables": "backend/database/temporal.py",
     "temporal_migration": "backend/database/migrations/temporal_startup.py",
-    "outbox_history": "event_outbox_history"
+    "outbox_history": "event_outbox_history",
+    "customer_repository": "backend/modules/customers/repository.py",
+    "contract_limits": "backend/modules/policies/limits.py",
+    "customer_api": "GET /api/customers",
+    "customer_assignment": "applications.customer_id, issued_policies.customer_id, customer_assignments"
   },
   "documentation": [
+    "docs/kunden-vertragsgrenzen.md",
     "docs/temporalitaet-tabellen.md",
     "docs/datenbank-explorer.md",
     "docs/gueltigkeitsintervalle.md",

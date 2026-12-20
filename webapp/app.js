@@ -3,6 +3,7 @@ import { mountAssessment } from './law-compliance.mjs';
 import { architectureView } from './architecture-view.mjs';
 import { renderProcesses } from './process-view.mjs';
 import { mountDemoTariff } from './demo-tariff.mjs';
+import { mountCustomers } from './customers-view.mjs';
 import { mountDatabaseExplorer } from './database-explorer.mjs';
 import { mountApplications } from './applications-view.mjs';
 import { renderAutomation } from './automation-view.mjs';
@@ -139,6 +140,13 @@ function modulePage(module) {
     related.map((item) => '<a href="' + moduleHref(item.id) + '"><span class="related-icon">' + icon(item.icon) +
       '</span>' + escapeHtml(item.name) + icon('arrow') + '</a>').join('') + '</div></section>' +
     '<p class="scope-note">Diese Ansicht beschreibt das Modul. Fachliche Bearbeitungsfunktionen folgen in einer späteren Version.</p>';
+  if (module.id === 'customers') {
+    const panel = document.createElement('section');
+    panel.className = 'detail-panel';
+    content.querySelector('.detail-header').after(panel);
+    content.querySelector('.scope-note').remove();
+    mountCustomers(panel);
+  }
   if (module.id === 'law-compliance-reporting') {
     const panel = document.createElement('section');
     panel.className = 'detail-panel';

@@ -1,3 +1,4 @@
+from demo_customers import DEMO_CUSTOMER
 import sqlite3
 import tempfile
 import unittest
@@ -20,7 +21,7 @@ class ApplicationTests(unittest.TestCase):
         self.quote = calculate_demo(self.inputs)
 
     def test_submit_freezes_inputs_and_quote(self):
-        app = store.submit(self.inputs, self.quote, "2027-01-01", self.path)
+        app = store.submit(self.inputs, self.quote, "2027-01-01", self.path, customer=DEMO_CUSTOMER)
         saved = store.list_applications(self.path)[0]
         self.assertEqual(saved["id"], app["id"])
         self.assertEqual(saved["quote"], self.quote)
@@ -33,7 +34,7 @@ class ApplicationTests(unittest.TestCase):
             service.submit({"inputs": {}, "effective_at": "2027-01-01"})
 
     def test_bitemporal_history_and_correction(self):
-        app = store.submit(self.inputs, self.quote, "2027-01-01", self.path)
+        app = store.submit(self.inputs, self.quote, "2027-01-01", self.path, customer=DEMO_CUSTOMER)
         with patch.object(store, "utc_now", return_value="2026-12-01T10:00:00.000000+00:00"):
             policy = store.issue(app["id"], self.path)
         pid = policy["policy_id"]
@@ -55,7 +56,7 @@ class ApplicationTests(unittest.TestCase):
         self.assertEqual(len(history(self.path)), 3)
 
     def test_duplicate_and_atomic_event(self):
-        app = store.submit(self.inputs, self.quote, "2027-01-01", self.path)
+        app = store.submit(self.inputs, self.quote, "2027-01-01", self.path, customer=DEMO_CUSTOMER)
         with patch.object(store, "_event", side_effect=sqlite3.OperationalError("demo")):
             with self.assertRaises(sqlite3.Error):
                 store.issue(app["id"], self.path)
@@ -81,7 +82,7 @@ class ApplicationTests(unittest.TestCase):
                 store.effective_date(value)
 
     def test_future_change_withdrawn_before_effective_date(self):
-        app = store.submit(self.inputs, self.quote, "2027-01-01", self.path)
+        app = store.submit(self.inputs, self.quote, "2027-01-01", self.path, customer=DEMO_CUSTOMER)
         with patch.object(store, "utc_now", return_value="2026-12-01T10:00:00.000000+00:00"):
             pid = store.issue(app["id"], self.path)["policy_id"]
         with patch.object(store, "utc_now", return_value="2026-12-02T10:00:00.000000+00:00"):
