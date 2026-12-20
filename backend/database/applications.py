@@ -5,6 +5,7 @@ from itertools import groupby
 from uuid import uuid4
 
 from ..automation.store import DEFAULT_PATH, connect
+from .temporal import ensure_temporal
 
 
 def utc_now():
@@ -66,6 +67,8 @@ def open_store(path=DEFAULT_PATH):
             columns = {row["name"] for row in db.execute("PRAGMA table_info(policy_versions)")}
             if "operation" not in columns:
                 db.execute("ALTER TABLE policy_versions ADD COLUMN operation TEXT NOT NULL DEFAULT 'upsert'")
+    ensure_temporal(db, ("applications", "issued_policies", "policy_versions"))
+    db.commit()
     # Projektionen für vor der Erweiterung gespeicherte Verträge nachziehen.
     missing = db.execute("""
         SELECT DISTINCT v.policy_id FROM policy_versions v
@@ -88,7 +91,7 @@ def submit(inputs, quote, start, path=DEFAULT_PATH):
     application = {"id": str(uuid4()), "recorded_at": utc_now(), "effective_at": start,
                    "inputs": inputs, "quote": quote}
     with open_store(path) as db:
-        db.execute("INSERT INTO applications VALUES (?, ?, ?, ?, ?)",
+        db.execute("INSERT INTO applications (id, recorded_at, effective_at, inputs, quote) VALUES (?, ?, ?, ?, ?)",
                    (application["id"], application["recorded_at"], start, encode(inputs), encode(quote)))
     return application
 
@@ -114,7 +117,7 @@ def _event(db, policy_id, version_id, snapshot, kind, origin, recorded):
         (policy_id, recorded, encode(dict(snapshot, version_id=version_id))),
     ).lastrowid
     event_id = str(uuid4())
-    db.execute("INSERT INTO domain_events VALUES (?, ?, ?, ?, ?, ?, ?)",
+    db.execute("INSERT INTO domain_events (id, snapshot_id, policy_id, kind, origin, occurred_at, recorded_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
                (event_id, snapshot_id, policy_id, kind, origin, snapshot["effective_at"], recorded))
     db.execute("INSERT INTO event_outbox (event_id) VALUES (?)", (event_id,))
 
@@ -129,7 +132,10 @@ def issue(application_id, path=DEFAULT_PATH):
             raise ValueError("Für diesen Antrag wurde bereits eine Police erstellt.")
         application = _application(row)
         policy_id, recorded = str(uuid4()), utc_now()
-        db.execute("INSERT INTO issued_policies VALUES (?, ?)", (policy_id, application_id))
+        db.execute("""
+            INSERT INTO issued_policies (id, application_id, technical_valid_from, business_valid_from)
+            VALUES (?, ?, ?, ?)
+        """, (policy_id, application_id, recorded, application["effective_at"]))
         snapshot = {"policy_id": policy_id, "application_id": application_id, "status": "active",
                     "effective_at": application["effective_at"], "recorded_at": recorded,
                     "inputs": application["inputs"], "quote": application["quote"]}

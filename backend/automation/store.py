@@ -4,12 +4,13 @@ import json
 import sqlite3
 from datetime import datetime, timezone
 from pathlib import Path
+from ..database.temporal import ensure_temporal
 
 DEFAULT_PATH = Path(__file__).resolve().parents[2] / "data" / "automation.db"
 
 
 def now():
-    return datetime.now(timezone.utc).isoformat()
+    return datetime.now(timezone.utc).isoformat(timespec="microseconds")
 
 
 def connect(path=DEFAULT_PATH):
@@ -35,7 +36,15 @@ def connect(path=DEFAULT_PATH):
             action TEXT NOT NULL, outcome TEXT NOT NULL, reason TEXT NOT NULL,
             ruleset TEXT NOT NULL, decided_at TEXT NOT NULL
         );
+        CREATE TABLE IF NOT EXISTS event_outbox_history (
+            id INTEGER PRIMARY KEY, event_id TEXT NOT NULL REFERENCES event_outbox(event_id),
+            processed_at TEXT, technical_valid_from TEXT, technical_valid_to TEXT,
+            business_valid_from TEXT, business_valid_to TEXT
+        );
     """)
+    ensure_temporal(db, ("policy_snapshots", "domain_events", "event_outbox_history",
+                         "event_outbox", "action_decisions"))
+    db.commit()
     return db
 
 
@@ -63,7 +72,7 @@ def record_policy_event(event_id, policy_id, snapshot, kind, origin, occurred_at
             "INSERT INTO policy_snapshots (policy_id, recorded_at, snapshot) VALUES (?, ?, ?)",
             (policy_id, timestamp, encoded),
         ).lastrowid
-        db.execute("INSERT INTO domain_events VALUES (?, ?, ?, ?, ?, ?, ?)",
+        db.execute("INSERT INTO domain_events (id, snapshot_id, policy_id, kind, origin, occurred_at, recorded_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
                    (event_id, snapshot_id, policy_id, kind, origin, occurred_at, timestamp))
         db.execute("INSERT INTO event_outbox (event_id) VALUES (?)", (event_id,))
         return snapshot_id

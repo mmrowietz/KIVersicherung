@@ -62,6 +62,7 @@
       "business_valid_from",
       "business_valid_to"
     ],
-    "withdrawal": "Cancellation withdrawal retained in journal"
+    "withdrawal": "Cancellation withdrawal retained in journal",
+    "temporal_tables": "All local tables have technical and business validity columns; policy_time_intervals holds the authoritative policy projection"
   }
 }

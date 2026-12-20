@@ -31,3 +31,5 @@ JSON-Felder lassen sich aufklappen. In `policy_time_intervals` stehen die vier t
 Der Explorer kennt `data/automation.db` und `data/calculations.db`. Fehlende Dateien werden nicht erzeugt. Die Datenbanken werden im Lesemodus geöffnet. Änderungen erfolgen weiterhin über die fachlichen Prozesse. Es gibt keine freie SQL-Eingabe.
 
 Der lokale Arbeitsplatz kann gespeicherte Fachdaten anzeigen. Für einen Einsatz mit echten Kundendaten sind Berechtigungen und ein geeignetes Betriebskonzept noch zu klären.
+
+Alle Anwendungstabellen enthalten technische und fachliche Zeitgrenzen. Die Bedeutung je Tabelle steht in [temporalitaet-tabellen.md](temporalitaet-tabellen.md).

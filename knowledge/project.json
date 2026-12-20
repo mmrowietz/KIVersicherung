@@ -24,9 +24,13 @@
     "application_ui": "#/applications",
     "temporal_projection": "backend/database/applications.py: policy_intervals; half-open technical and business intervals",
     "database_explorer": "backend/database/explorer.py",
-    "database_explorer_ui": "#/database"
+    "database_explorer_ui": "#/database",
+    "temporal_tables": "backend/database/temporal.py",
+    "temporal_migration": "backend/database/migrations/temporal_startup.py",
+    "outbox_history": "event_outbox_history"
   },
   "documentation": [
+    "docs/temporalitaet-tabellen.md",
     "docs/datenbank-explorer.md",
     "docs/gueltigkeitsintervalle.md",
     "docs/neuantragsstrecke.md",

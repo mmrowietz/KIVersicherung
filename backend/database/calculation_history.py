@@ -1,10 +1,18 @@
 """Lokale Historie für Beitragsberechnungen."""
 
 import sqlite3
-from datetime import datetime, timezone
+from contextlib import closing
 from pathlib import Path
+from .temporal import ensure_temporal, utc_now
 
 DEFAULT_PATH = Path(__file__).resolve().parents[2] / "data" / "calculations.db"
+
+
+def migrate_existing(path=DEFAULT_PATH):
+    if path.is_file():
+        with closing(sqlite3.connect(path)) as db:
+            ensure_temporal(db, ("premium_calculations",))
+            db.commit()
 
 
 def record_calculation(inputs: dict, result: dict, path: Path = DEFAULT_PATH) -> int:
@@ -28,12 +36,13 @@ def record_calculation(inputs: dict, result: dict, path: Path = DEFAULT_PATH) ->
                 period TEXT NOT NULL
             )
         """)
+        ensure_temporal(connection, ("premium_calculations",))
         cursor = connection.execute("""
             INSERT INTO premium_calculations
             (calculated_at, product_id, product_version, postal_code, age, family, children,
              damage_cost, fixed_cost, premium, currency, period)
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-        """, (datetime.now(timezone.utc).isoformat(), result["product"], result["version"],
+        """, (utc_now(), result["product"], result["version"],
               inputs["postal_code"], inputs["age"], inputs["family"], inputs["children"],
               result["damage_cost"], result["fixed_cost"], result["premium"],
               result["currency"], result["period"]))

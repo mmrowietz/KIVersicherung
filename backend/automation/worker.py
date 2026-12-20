@@ -20,5 +20,14 @@ def process_next(path=DEFAULT_PATH):
             INSERT INTO action_decisions (event_id, action, outcome, reason, ruleset, decided_at)
             VALUES (?, ?, ?, ?, ?, ?)
         """, (event["id"], action, outcome, reason, RULESET, timestamp))
-        db.execute("UPDATE event_outbox SET processed_at = ? WHERE event_id = ?", (timestamp, event["id"]))
+        db.execute("""
+            INSERT INTO event_outbox_history
+            (event_id, processed_at, technical_valid_from, technical_valid_to, business_valid_from, business_valid_to)
+            SELECT event_id, processed_at, technical_valid_from, ?, business_valid_from, business_valid_to
+            FROM event_outbox WHERE event_id = ?
+        """, (timestamp, event["id"]))
+        db.execute("""
+            UPDATE event_outbox SET processed_at = ?, technical_valid_from = ?, technical_valid_to = NULL
+            WHERE event_id = ?
+        """, (timestamp, timestamp, event["id"]))
         return True

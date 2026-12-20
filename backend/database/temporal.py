@@ -1,0 +1,128 @@
+"""Zeitspalten und Migrationen für die lokalen fachlichen und technischen Tabellen."""
+from datetime import datetime, timezone
+
+
+def utc_now():
+    return datetime.now(timezone.utc).isoformat(timespec="microseconds")
+
+
+# Ausdrücke beziehen sich auf die einzufügende bzw. zu migrierende Zeile.
+# Fachliche Daten haben im lokalen Modell Tagesauflösung.
+BASES = {
+    "premium_calculations": ("{r}.calculated_at", "substr({r}.calculated_at, 1, 10)"),
+    "applications": ("{r}.recorded_at", "{r}.effective_at"),
+    "issued_policies": (
+        "COALESCE((SELECT recorded_at FROM policy_versions WHERE policy_id = {r}.id AND change_key = 'issue' ORDER BY id LIMIT 1), "
+        "(SELECT recorded_at FROM applications WHERE id = {r}.application_id))",
+        "(SELECT effective_at FROM applications WHERE id = {r}.application_id)",
+    ),
+    "policy_versions": ("{r}.recorded_at", "{r}.effective_at"),
+    "policy_snapshots": (
+        "{r}.recorded_at",
+        "COALESCE(CASE WHEN json_valid({r}.snapshot) THEN json_extract({r}.snapshot, '$.effective_at') END, substr({r}.recorded_at, 1, 10))",
+    ),
+    "domain_events": ("{r}.recorded_at", "COALESCE(date({r}.occurred_at), substr({r}.recorded_at, 1, 10))"),
+    "event_outbox": (
+        "COALESCE({r}.processed_at, (SELECT recorded_at FROM domain_events WHERE id = {r}.event_id))",
+        "(SELECT business_valid_from FROM domain_events WHERE id = {r}.event_id)",
+    ),
+    "event_outbox_history": (
+        "(SELECT recorded_at FROM domain_events WHERE id = {r}.event_id)",
+        "(SELECT business_valid_from FROM domain_events WHERE id = {r}.event_id)",
+    ),
+    "action_decisions": (
+        "{r}.decided_at",
+        "(SELECT business_valid_from FROM domain_events WHERE id = {r}.event_id)",
+    ),
+}
+COLUMNS = ("technical_valid_from", "technical_valid_to", "business_valid_from", "business_valid_to")
+
+
+def _stamp(expression):
+    # SQLite strftime rundet Sekundenbruchteile. Diese bleiben hier separat erhalten.
+    zone = "CASE WHEN substr(x, -6, 1) IN ('+', '-') THEN substr(x, -6) WHEN substr(x, -1) = 'Z' THEN 'Z' ELSE '' END"
+    digits = "min(6, length(x) - 20 - CASE WHEN substr(x, -6, 1) IN ('+', '-') THEN 6 WHEN substr(x, -1) = 'Z' THEN 1 ELSE 0 END)"
+    return f"""(SELECT COALESCE(
+        strftime('%Y-%m-%dT%H:%M:%S', substr(x, 1, 19) || ({zone})) || '.' ||
+        CASE WHEN substr(x, 20, 1) = '.' THEN
+            substr(substr(x, 21, max(0, {digits})) || '000000', 1, 6)
+        ELSE '000000' END || '+00:00',
+        strftime('%Y-%m-%dT%H:%M:%f', 'now') || '000+00:00'
+    ) FROM (SELECT {expression} AS x))"""
+
+
+def ensure_temporal(db, names):
+    """Erweitert vorhandene Tabellen und befüllt sie aus ihren Zeitquellen."""
+    db.execute("SAVEPOINT temporal_migration")
+    try:
+        _ensure_temporal(db, names)
+    except Exception:
+        db.execute("ROLLBACK TO temporal_migration")
+        db.execute("RELEASE temporal_migration")
+        raise
+    db.execute("RELEASE temporal_migration")
+
+
+def _ensure_temporal(db, names):
+    migrated = set()
+    for name in names:
+        columns = {row[1] for row in db.execute(f'PRAGMA table_info("{name}")')}
+        if not columns:
+            continue
+        newly_added = "technical_valid_from" not in columns
+        if newly_added:
+            migrated.add(name)
+        for column in COLUMNS:
+            if column not in columns:
+                db.execute(f'ALTER TABLE "{name}" ADD COLUMN "{column}" TEXT')
+        technical, business = BASES[name]
+        technical = _stamp(technical.format(r="r"))
+        business = business.format(r="r")
+        if newly_added and name == "event_outbox":
+            # Bereits verarbeitete Altzeilen besitzen einen bekannten Wechselzeitpunkt.
+            db.execute(f"""
+                INSERT INTO event_outbox_history
+                (event_id, processed_at, technical_valid_from, technical_valid_to, business_valid_from)
+                SELECT o.event_id, NULL, d.technical_valid_from, {_stamp("o.processed_at")}, d.business_valid_from
+                FROM event_outbox o JOIN domain_events d ON d.id = o.event_id
+                WHERE o.processed_at IS NOT NULL
+            """)
+        if newly_added:
+            db.execute(f"""
+                UPDATE "{name}" AS r SET technical_valid_from = {technical},
+                    business_valid_from = COALESCE({business}, substr({technical}, 1, 10))
+                WHERE technical_valid_from IS NULL OR business_valid_from IS NULL
+            """)
+        technical_new, business_new = BASES[name]
+        technical_new = _stamp(technical_new.format(r="NEW"))
+        business_new = business_new.format(r="NEW")
+        db.execute(f"""
+            CREATE TRIGGER IF NOT EXISTS temporal_insert_{name}
+            AFTER INSERT ON "{name}"
+            WHEN NEW.technical_valid_from IS NULL OR NEW.business_valid_from IS NULL
+            BEGIN
+                UPDATE "{name}" SET
+                    technical_valid_from = COALESCE(NEW.technical_valid_from, {technical_new}),
+                    business_valid_from = COALESCE(NEW.business_valid_from, {business_new}, substr({technical_new}, 1, 10))
+                WHERE rowid = NEW.rowid;
+            END
+        """)
+    if "policy_versions" in names:
+        if "policy_versions" in migrated:
+            db.execute("""
+            UPDATE policy_versions AS v SET technical_valid_to = (
+                SELECT n.technical_valid_from FROM policy_versions n
+                WHERE n.policy_id = v.policy_id AND n.change_key = v.change_key
+                  AND (n.recorded_at > v.recorded_at OR (n.recorded_at = v.recorded_at AND n.id > v.id))
+                ORDER BY n.recorded_at, n.id LIMIT 1
+            ) WHERE technical_valid_to IS NULL
+            """)
+        db.execute("""
+            CREATE TRIGGER IF NOT EXISTS temporal_close_policy_version
+            AFTER INSERT ON policy_versions
+            BEGIN
+                UPDATE policy_versions SET technical_valid_to = NEW.recorded_at
+                WHERE policy_id = NEW.policy_id AND change_key = NEW.change_key
+                  AND id <> NEW.id AND technical_valid_to IS NULL;
+            END
+        """)
