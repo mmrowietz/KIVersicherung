@@ -34,9 +34,11 @@ def handle_api_request(handler):
         _send_json(handler, 200, {"versions": version_rules()})
         return True
     parts = path.strip("/").split("/")
-    if len(parts) == 4 and parts[:2] == ["api", "applications"] and parts[3] == "decisions":
+    if len(parts) == 4 and parts[:2] == ["api", "applications"] and parts[3] in ("decisions", "calculations"):
         try:
-            _send_json(handler, 200, {"decisions": applications.decision_history(parts[2])})
+            result = (applications.decision_history(parts[2]) if parts[3] == "decisions"
+                      else applications.calculation_history(parts[2]))
+            _send_json(handler, 200, {parts[3]: result})
         except ValueError as error:
             _send_json(handler, 400, {"error": str(error)})
         except (sqlite3.Error, OSError):

@@ -33,9 +33,12 @@
     "customer_api": "GET /api/customers",
     "customer_assignment": "applications.customer_id, issued_policies.customer_id, customer_assignments",
     "product_underwriting": "backend/modules/products/underwriting.py",
-    "application_decisions": "application_decisions; GET /api/applications/{id}/decisions"
+    "application_decisions": "application_decisions; GET /api/applications/{id}/decisions",
+    "flat_calculations": "backend/database/application_calculations.py",
+    "customer_identity": "flat normalized columns with composite unique index"
   },
   "documentation": [
+    "docs/flache-tarifparameter.md",
     "docs/antragspruefung.md",
     "docs/kunden-vertragsgrenzen.md",
     "docs/temporalitaet-tabellen.md",

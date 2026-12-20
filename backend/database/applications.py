@@ -6,6 +6,7 @@ from uuid import uuid4
 
 from ..automation.store import DEFAULT_PATH, connect
 from .temporal import ensure_temporal
+from . import application_calculations as calculations
 from ..modules.customers import repository as customers
 from ..modules.customers.service import normalize
 from ..modules.policies.limits import peak_overlap, rule_for
@@ -47,8 +48,7 @@ def open_store(path=DEFAULT_PATH):
             email TEXT NOT NULL, recorded_at TEXT NOT NULL
         );
         CREATE TABLE IF NOT EXISTS applications (
-            id TEXT PRIMARY KEY, recorded_at TEXT NOT NULL, effective_at TEXT NOT NULL,
-            inputs TEXT NOT NULL, quote TEXT NOT NULL
+            id TEXT PRIMARY KEY, recorded_at TEXT NOT NULL, effective_at TEXT NOT NULL
         );
         CREATE TABLE IF NOT EXISTS issued_policies (
             id TEXT PRIMARY KEY, application_id TEXT NOT NULL UNIQUE REFERENCES applications(id)
@@ -109,8 +109,11 @@ def open_store(path=DEFAULT_PATH):
             columns = {row["name"] for row in db.execute("PRAGMA table_info(policy_versions)")}
             if "operation" not in columns:
                 db.execute("ALTER TABLE policy_versions ADD COLUMN operation TEXT NOT NULL DEFAULT 'upsert'")
-    ensure_temporal(db, ("customers", "applications", "issued_policies", "policy_versions",
+    customers.migrate_identity(db)
+    calculations.create_table(db)
+    ensure_temporal(db, ("customers", "applications", "application_calculations", "issued_policies", "policy_versions",
                          "application_decisions", "customer_assignments"))
+    calculations.migrate_legacy(db)
     if decision_migration:
         db.execute("""
             UPDATE application_decisions AS d SET technical_valid_to = (
@@ -197,10 +200,10 @@ def submit(inputs, quote, start, path=DEFAULT_PATH, *, customer=None, end=None):
         customer_id = customers.get_or_create(db, customer)
         db.execute("""
             INSERT INTO applications
-            (id, recorded_at, effective_at, effective_until, inputs, quote, customer_id, line_id, business_valid_to)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-        """, (application["id"], application["recorded_at"], start, end, encode(inputs), encode(quote),
-              customer_id, rule["line"], end))
+            (id, recorded_at, effective_at, effective_until, customer_id, line_id, business_valid_to)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
+        """, (application["id"], application["recorded_at"], start, end, customer_id, rule["line"], end))
+        calculation_id = calculations.insert(db, application["id"], application["recorded_at"], start, inputs, quote, end)
         db.execute("""
             INSERT INTO customer_assignments
             (application_id, customer_id, recorded_at, effective_at, business_valid_to) VALUES (?, ?, ?, ?, ?)
@@ -208,14 +211,15 @@ def submit(inputs, quote, start, path=DEFAULT_PATH, *, customer=None, end=None):
         _decision(db, application["id"], start, end, rule, "submitted", "Antrag wurde eingereicht.")
         rule, outcome, reason, details = _assess(db, customer_id, quote, inputs, start, end)
         _decision(db, application["id"], start, end, rule, outcome, reason, details)
-    application.update(customer_id=customer_id, customer=customer, line_id=rule["line"],
+    application.update(calculation_id=calculation_id, customer_id=customer_id, customer=customer, line_id=rule["line"],
                        effective_until=end, status=outcome, reason=reason)
     return application
 
 
-def _application(row):
+def _application(row, db):
+    calculation = calculations.latest(db, row["id"])
     return {"id": row["id"], "recorded_at": row["recorded_at"], "effective_at": row["effective_at"],
-            "inputs": json.loads(row["inputs"]), "quote": json.loads(row["quote"]),
+            "calculation_id": calculation["id"], "inputs": calculation["inputs"], "quote": calculation["quote"],
             "customer_id": row["customer_id"], "line_id": row["line_id"], "effective_until": row["effective_until"]}
 
 
@@ -233,7 +237,7 @@ def list_applications(path=DEFAULT_PATH):
             ORDER BY a.recorded_at DESC, a.id
         """).fetchall()
         fields = ("first_name", "last_name", "street", "house_number", "postal_code", "city", "email")
-        return [dict(_application(row), policy_id=row["policy_id"],
+        return [dict(_application(row, db), policy_id=row["policy_id"],
                      customer={key: row[key] for key in fields} if row["customer_id"] else None,
                      status="issued" if row["policy_id"] else ("accepted" if row["outcome"] == "eligible" else row["outcome"] or "legacy"),
                      reason=row["reason"]) for row in rows]
@@ -249,6 +253,13 @@ def decision_history(application_id, path=DEFAULT_PATH):
     return [dict(row, details=json.loads(row["details"]) if row["details"] else None) for row in rows]
 
 
+def calculation_history(application_id, path=DEFAULT_PATH):
+    with open_store(path) as db:
+        if not db.execute("SELECT 1 FROM applications WHERE id = ?", (application_id,)).fetchone():
+            raise ValueError("Antrag nicht gefunden.")
+        return calculations.history(db, application_id)
+
+
 def assign_legacy(application_id, customer, path=DEFAULT_PATH):
     customer = normalize(customer)
     with open_store(path) as db:
@@ -258,7 +269,7 @@ def assign_legacy(application_id, customer, path=DEFAULT_PATH):
             raise ValueError("Antrag nicht gefunden.")
         if row["customer_id"]:
             raise ValueError("Dem Antrag ist bereits ein Kunde zugeordnet.")
-        app = _application(row)
+        app = _application(row, db)
         if customer["postal_code"] != app["inputs"]["postal_code"]:
             raise ValueError("Tarif-PLZ und Anschrift müssen übereinstimmen.")
         rule = rule_for(app["quote"]["product"], app["quote"]["version"])
@@ -305,14 +316,28 @@ def _event(db, policy_id, version_id, snapshot, kind, origin, recorded):
     db.execute("INSERT INTO event_outbox (event_id) VALUES (?)", (event_id,))
 
 
+def _reference_calculation(db, snapshot):
+    """Neue Snapshots verweisen auf die flach gespeicherte Berechnung."""
+    snapshot = dict(snapshot)
+    if "calculation_id" not in snapshot:
+        snapshot["calculation_id"] = calculations.latest(db, snapshot["application_id"])["id"]
+    snapshot.pop("inputs", None)
+    snapshot.pop("quote", None)
+    return snapshot
+
+
 def _check_policy_span(db, policy_id, start, end):
     row = db.execute("""
-        SELECT p.customer_id, a.quote FROM issued_policies p
-        JOIN applications a ON a.id = p.application_id WHERE p.id = ?
+        SELECT p.customer_id, p.application_id, v.snapshot FROM issued_policies p
+        JOIN policy_versions v ON v.policy_id = p.id AND v.change_key = 'issue'
+        WHERE p.id = ?
     """, (policy_id,)).fetchone()
     if not row or not row["customer_id"]:
         raise ValueError("Der Police muss zuerst ein Kunde zugeordnet werden.")
-    quote = json.loads(row["quote"])
+    snapshot = json.loads(row["snapshot"])
+    quote = snapshot.get("quote")
+    if quote is None:
+        quote = calculations.by_id(db, snapshot["calculation_id"])["quote"]
     rule = rule_for(quote["product"], quote["version"])
     outcome, reason = _eligibility(db, row["customer_id"], rule, start, end, policy_id)
     if outcome == "rejected":
@@ -328,7 +353,7 @@ def issue(application_id, path=DEFAULT_PATH):
             raise ValueError("Antrag nicht gefunden.")
         if db.execute("SELECT 1 FROM issued_policies WHERE application_id = ?", (application_id,)).fetchone():
             raise ValueError("Für diesen Antrag wurde bereits eine Police erstellt.")
-        application = _application(row)
+        application = _application(row, db)
         if not application["customer_id"] or not application["line_id"]:
             raise ValueError("Dem Altantrag muss zuerst ein Kunde zugeordnet werden.")
         decision = db.execute("""
@@ -354,7 +379,7 @@ def issue(application_id, path=DEFAULT_PATH):
         snapshot = {"policy_id": policy_id, "application_id": application_id, "status": "active",
                     "customer_id": application["customer_id"], "effective_until": application["effective_until"],
                     "effective_at": application["effective_at"], "recorded_at": recorded,
-                    "inputs": application["inputs"], "quote": application["quote"]}
+                    "calculation_id": application["calculation_id"]}
         version_id = db.execute(
             "INSERT INTO policy_versions (policy_id, change_key, recorded_at, effective_at, snapshot) VALUES (?, ?, ?, ?, ?)",
             (policy_id, "issue", recorded, snapshot["effective_at"], encode(snapshot)),
@@ -363,7 +388,7 @@ def issue(application_id, path=DEFAULT_PATH):
         _refresh_intervals(db, policy_id)
         _decision(db, application_id, application["effective_at"], application["effective_until"],
                   rule, "issued", "Police wurde dem Kunden zugeordnet und erstellt.", details)
-        return dict(snapshot, version_id=version_id)
+        return dict(snapshot, version_id=version_id, inputs=application["inputs"], quote=application["quote"])
 
 
 def cancel(policy_id, effective, path=DEFAULT_PATH):
@@ -385,7 +410,7 @@ def cancel(policy_id, effective, path=DEFAULT_PATH):
             "SELECT 1 FROM policy_versions WHERE policy_id = ? AND change_key = 'cancellation'", (policy_id,)
         ).fetchone()
         recorded = utc_now()
-        snapshot = dict(json.loads(issue_row["snapshot"]), customer_id=customer_id, status="cancelled",
+        snapshot = dict(_reference_calculation(db, json.loads(issue_row["snapshot"])), customer_id=customer_id, status="cancelled",
                         effective_at=effective, recorded_at=recorded)
         version_id = db.execute(
             "INSERT INTO policy_versions (policy_id, change_key, recorded_at, effective_at, snapshot) VALUES (?, ?, ?, ?, ?)",
@@ -413,7 +438,7 @@ def withdraw_cancellation(policy_id, path=DEFAULT_PATH):
         _check_policy_span(db, policy_id, issue_row["effective_at"],
                            json.loads(issue_row["snapshot"]).get("effective_until"))
         recorded = utc_now()
-        snapshot = dict(json.loads(previous["snapshot"]), recorded_at=recorded, withdrawn=True)
+        snapshot = dict(_reference_calculation(db, json.loads(previous["snapshot"])), recorded_at=recorded, withdrawn=True)
         version_id = db.execute("""
             INSERT INTO policy_versions (policy_id, change_key, recorded_at, effective_at, snapshot, operation)
             VALUES (?, 'cancellation', ?, ?, ?, 'withdraw')
@@ -505,6 +530,10 @@ def policy_at(policy_id, effective, known_at=None, path=DEFAULT_PATH):
                 and (interval["business_valid_to"] is None or effective < interval["business_valid_to"])):
             result = dict(interval["snapshot"], **{key: value for key, value in interval.items()
                                                    if key != "snapshot"})
+            if "calculation_id" in result and "quote" not in result:
+                with open_store(path) as db:
+                    calculation = calculations.by_id(db, result["calculation_id"])
+                result.update(inputs=calculation["inputs"], quote=calculation["quote"])
             if not result.get("customer_id"):
                 with open_store(path) as db:
                     assignment = db.execute("""

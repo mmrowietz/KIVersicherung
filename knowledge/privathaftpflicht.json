@@ -65,7 +65,8 @@
     "withdrawal": "Cancellation withdrawal retained in journal",
     "temporal_tables": "All local tables have technical and business validity columns; policy_time_intervals holds the authoritative policy projection",
     "underwriting": "ProductVersion.acceptance_rules; submitted -> accepted/rejected -> issued",
-    "underwriting_documentation": "docs/antragspruefung.md"
+    "underwriting_documentation": "docs/antragspruefung.md",
+    "calculation_storage": "application_calculations: flat input and result columns; policy references calculation_id"
   },
   "contract_limit": {
     "maximum_simultaneous_active": 1,

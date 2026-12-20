@@ -14,6 +14,7 @@
 | --- | --- | --- |
 | `customers` | Kundenanlage | Tag der Kundenanlage |
 | `customer_assignments` | Zuordnung | Antragsbeginn |
+| `application_calculations` | Berechnungserfassung | gewünschter Beginn |
 | `application_decisions` | Entscheidung | beantragter Zeitraum |
 | `applications` | Antragserfassung | gewünschter Beginn |
 | `issued_policies` | Policenerstellung | Versicherungsbeginn |

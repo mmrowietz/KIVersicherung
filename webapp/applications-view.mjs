@@ -65,6 +65,7 @@ export function mountApplications(root) {
         <p>Kunde: ${a.customer ? escapeHtml(a.customer.first_name + ' ' + a.customer.last_name) : 'Noch nicht zugeordnet'}</p>
         <p>Status: ${escapeHtml(({ submitted: 'Eingereicht', accepted: 'Angenommen', issued: 'Policiert', rejected: 'Abgelehnt', legacy: 'Altbestand' })[a.status] ?? a.status)} · ${escapeHtml(a.reason ?? '')}</p>
         <button type="button" class="primary-button" data-decisions="${escapeHtml(a.id)}">Prüfhistorie anzeigen</button>
+        <button type="button" class="primary-button" data-calculations="${escapeHtml(a.id)}">Berechnungen anzeigen</button>
         <pre class="application-decisions"></pre>
         ${!a.customer_id ? `
           <form data-assign="${escapeHtml(a.id)}" class="application-form">
@@ -111,6 +112,9 @@ export function mountApplications(root) {
       } else if (button.dataset.decisions) {
         const data = await request('/api/applications/' + button.dataset.decisions + '/decisions');
         button.closest('article').querySelector('.application-decisions').textContent = JSON.stringify(data.decisions, null, 2);
+      } else if (button.dataset.calculations) {
+        const data = await request('/api/applications/' + button.dataset.calculations + '/calculations');
+        button.closest('article').querySelector('.application-decisions').textContent = JSON.stringify(data.calculations, null, 2);
       } else if (button.dataset.history) {
         const data = await request('/api/policies/' + button.dataset.history + '/history');
         button.closest('article').querySelector('.application-result').textContent = JSON.stringify(data.versions, null, 2);

@@ -50,3 +50,5 @@ Alle lokalen Anwendungstabellen besitzen Zeitspalten. Zeitquellen und Migration 
 Kundenzuordnung und Vertragsgrenzen sind in [docs/kunden-vertragsgrenzen.md](docs/kunden-vertragsgrenzen.md) beschrieben.
 
 Produktbasierte Antragsprüfung und Statushistorie sind in [docs/antragspruefung.md](docs/antragspruefung.md) beschrieben.
+
+Die flache Speicherung von Tarifparametern und Kundenmerkmalen ist in [docs/flache-tarifparameter.md](docs/flache-tarifparameter.md) beschrieben.

@@ -76,7 +76,8 @@ class CustomerLimitTests(unittest.TestCase):
         self.assertEqual(store.policy_at(p["policy_id"], "2027-06-01", path=self.path)["status"], "cancelled")
 
     def test_legacy_assignment_and_validation(self):
-        with closing(store.open_store(self.path)) as db:
+        with closing(sqlite3.connect(self.path)) as db:
+            db.execute("CREATE TABLE applications (id TEXT PRIMARY KEY, recorded_at TEXT NOT NULL, effective_at TEXT NOT NULL, inputs TEXT NOT NULL, quote TEXT NOT NULL)")
             db.execute("INSERT INTO applications (id, recorded_at, effective_at, inputs, quote) VALUES (?, ?, ?, ?, ?)",
                        ("legacy", "2026-01-01T00:00:00.000000+00:00", "2027-01-01",
                         store.encode(self.inputs), store.encode(self.quote)))
