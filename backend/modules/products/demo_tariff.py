@@ -2,7 +2,9 @@
 
 from datetime import date
 from decimal import Decimal as D, ROUND_HALF_UP
+from dataclasses import replace
 
+from .underwriting import AcceptanceRules, DecisionRule
 from .models import Coverage, FactorTable, PremiumModel, PremiumTerm, Product, ProductVersion
 
 
@@ -10,7 +12,7 @@ def table(name, values):
     return FactorTable(name, tuple((key, D(value)) for key, value in values))
 
 
-DEMO_VERSION = ProductVersion(
+LEGACY_DEMO_VERSION = ProductVersion(
     Product("phv-demo", "Privathaftpflicht", "Privathaftpflicht Demo"),
     "demo-1", date(2026, 1, 1),
     (Coverage("private-liability", "Private Haftpflicht", "Fiktiver Leistungsumfang für die Demo.", D("10000000")),),
@@ -27,10 +29,29 @@ DEMO_VERSION = ProductVersion(
         )),
         "EUR", "year",
     ),
+    AcceptanceRules(
+        "phv-legacy-limits-v1", "privathaftpflicht", 1,
+        (
+            DecisionRule("adult", "age", "gte", 18, "accepted", "Die Demo-Altersregel ist erfüllt."),
+        ),
+        "rejected", "Keine Annahmeregel ist erfüllt.",
+    ),
+)
+
+DEMO_VERSION = replace(
+    LEGACY_DEMO_VERSION, version="demo-2",
+    acceptance_rules=AcceptanceRules(
+        "phv-acceptance-demo-v2", "privathaftpflicht", 1,
+        (
+            DecisionRule("age-limit", "age", "gte", 90, "rejected", "Das fiktive Demo-Höchstalter ist erreicht."),
+            DecisionRule("adult", "age", "gte", 18, "accepted", "Die Demo-Altersregel ist erfüllt."),
+        ),
+        "rejected", "Keine Annahmeregel ist erfüllt.",
+    ),
 )
 
 
-def calculate_demo(inputs):
+def calculate_demo(inputs, version=DEMO_VERSION):
     if not isinstance(inputs, dict):
         raise ValueError("Ein Eingabeobjekt wird benötigt.")
     postal = inputs.get("postal_code")
@@ -46,10 +67,10 @@ def calculate_demo(inputs):
     # Für die Demo gilt bei Paaren das Alter der zuerst erfassten Person.
     factors = {"postal_group": postal[0], "age_band": "18-29" if age < 30 else "30-59" if age < 60 else "60-100",
                "family": family, "children": children}
-    model = DEMO_VERSION.premium_model
+    model = version.premium_model
     damage = model.damage_cost.calculate(factors)
     fixed = model.fixed_cost.calculate(factors)
     rounded = lambda value: str(value.quantize(D("0.01"), rounding=ROUND_HALF_UP))
-    return {"product": DEMO_VERSION.product.id, "version": DEMO_VERSION.version, "currency": model.currency,
+    return {"product": version.product.id, "version": version.version, "currency": model.currency,
             "period": model.period, "damage_cost": str(damage), "fixed_cost": str(fixed),
             "premium": rounded(damage + fixed), "example": True}

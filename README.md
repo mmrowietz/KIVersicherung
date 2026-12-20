@@ -48,3 +48,5 @@ Unter **Datenbank-Explorer** lassen sich lokale Tabellen und Datensätze lesend 
 Alle lokalen Anwendungstabellen besitzen Zeitspalten. Zeitquellen und Migration stehen in [docs/temporalitaet-tabellen.md](docs/temporalitaet-tabellen.md).
 
 Kundenzuordnung und Vertragsgrenzen sind in [docs/kunden-vertragsgrenzen.md](docs/kunden-vertragsgrenzen.md) beschrieben.
+
+Produktbasierte Antragsprüfung und Statushistorie sind in [docs/antragspruefung.md](docs/antragspruefung.md) beschrieben.

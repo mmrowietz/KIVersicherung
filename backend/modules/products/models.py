@@ -5,6 +5,8 @@ from datetime import date
 from decimal import Decimal
 from typing import Mapping
 
+from .underwriting import AcceptanceRules
+
 InputValue = str | int
 
 
@@ -90,9 +92,12 @@ class ProductVersion:
     valid_from: date
     contents: tuple[Coverage, ...]
     premium_model: PremiumModel
+    acceptance_rules: AcceptanceRules
     valid_until: date | None = None
 
     def __post_init__(self):
+        if not isinstance(self.acceptance_rules, AcceptanceRules):
+            raise ValueError("Jede Produktversion benötigt Annahme- und Ablehnungsregeln.")
         if not self.version or not self.contents:
             raise ValueError("Version und Leistungsinhalte werden benötigt.")
         if self.valid_until is not None and self.valid_until < self.valid_from:

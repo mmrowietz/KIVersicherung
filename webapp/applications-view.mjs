@@ -63,7 +63,9 @@ export function mountApplications(root) {
         <p>${escapeHtml(a.inputs.postal_code)} · Alter ${escapeHtml(a.inputs.age)} · ${escapeHtml(a.inputs.family)} · Kinder ${escapeHtml(a.inputs.children)}</p>
         <p>Tarif ${escapeHtml(a.quote.version)} · ${escapeHtml(a.quote.premium)} EUR / Jahr</p>
         <p>Kunde: ${a.customer ? escapeHtml(a.customer.first_name + ' ' + a.customer.last_name) : 'Noch nicht zugeordnet'}</p>
-        <p>Status: ${escapeHtml(({ issued: 'Policiert', eligible: 'Prüfung bestanden', rejected: 'Abgelehnt', legacy: 'Altbestand' })[a.status] ?? a.status)} · ${escapeHtml(a.reason ?? '')}</p>
+        <p>Status: ${escapeHtml(({ submitted: 'Eingereicht', accepted: 'Angenommen', issued: 'Policiert', rejected: 'Abgelehnt', legacy: 'Altbestand' })[a.status] ?? a.status)} · ${escapeHtml(a.reason ?? '')}</p>
+        <button type="button" class="primary-button" data-decisions="${escapeHtml(a.id)}">Prüfhistorie anzeigen</button>
+        <pre class="application-decisions"></pre>
         ${!a.customer_id ? `
           <form data-assign="${escapeHtml(a.id)}" class="application-form">
             ${customerFields(true)}
@@ -84,7 +86,7 @@ export function mountApplications(root) {
           <button type="button" class="primary-button" data-withdraw="${escapeHtml(a.policy_id)}">Stornoänderung zurücknehmen</button>
           <div class="application-intervals"></div>
           <pre class="application-result"></pre>
-        ` : a.status === 'rejected' ? '' : `<button type="button" class="primary-button" data-issue="${escapeHtml(a.id)}">Antrag annehmen und Police erstellen</button>`}
+        ` : a.status === 'rejected' ? '' : `<button type="button" class="primary-button" data-issue="${escapeHtml(a.id)}">Police erstellen</button>`}
       </article>`).join('') : '<p>Noch keine Anträge erfasst.</p>';
   }
   root.querySelector('#application-form').addEventListener('submit', async (event) => {
@@ -106,6 +108,9 @@ export function mountApplications(root) {
         await request('/api/applications/' + button.dataset.issue + '/issue', {});
         message.textContent = 'Police lokal erstellt.';
         await refresh();
+      } else if (button.dataset.decisions) {
+        const data = await request('/api/applications/' + button.dataset.decisions + '/decisions');
+        button.closest('article').querySelector('.application-decisions').textContent = JSON.stringify(data.decisions, null, 2);
       } else if (button.dataset.history) {
         const data = await request('/api/policies/' + button.dataset.history + '/history');
         button.closest('article').querySelector('.application-result').textContent = JSON.stringify(data.versions, null, 2);

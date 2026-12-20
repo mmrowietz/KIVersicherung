@@ -36,7 +36,7 @@ class ApplicationApiTests(unittest.TestCase):
     def test_complete_local_flow(self):
         with tempfile.TemporaryDirectory() as directory, ExitStack() as stack:
             path = Path(directory) / "demo.db"
-            for name in ("submit", "issue", "cancel", "list_applications", "policy_history", "policy_at", "policy_intervals", "withdraw_cancellation"):
+            for name in ("submit", "issue", "cancel", "list_applications", "policy_history", "policy_at", "policy_intervals", "withdraw_cancellation", "decision_history"):
                 stack.enter_context(patch.object(applications, name, partial(getattr(applications, name), path=path)))
 
             def call(url, body=None, expected=200):
@@ -48,6 +48,8 @@ class ApplicationApiTests(unittest.TestCase):
             app = call("/api/applications", {"inputs": {"postal_code": "10115", "age": 35,
                        "family": "Single", "children": 0}, "effective_at": "2027-01-01", "customer": DEMO_CUSTOMER})
             self.assertTrue(app["quote"]["contents"])
+            self.assertTrue(call("/api/products/versions")["versions"])
+            self.assertEqual(call("/api/applications/" + app["id"] + "/decisions")["decisions"][-1]["outcome"], "accepted")
             policy = call("/api/applications/" + app["id"] + "/issue", {})
             call("/api/applications/" + app["id"] + "/issue", {}, expected=400)
             base = "/api/policies/" + policy["policy_id"]

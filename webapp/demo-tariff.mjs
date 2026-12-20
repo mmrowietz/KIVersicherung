@@ -1,5 +1,5 @@
 export function mountDemoTariff(panel) {
-  panel.innerHTML = '<div class="eyebrow">Fiktiver Tarif · demo-1</div><h2>Beitrag berechnen</h2>' +
+  panel.innerHTML = '<div class="eyebrow">Fiktiver Tarif · demo-2</div><h2>Beitrag berechnen</h2>' +
     '<p class="panel-copy">Beispiel für die Antragsstrecke. Alle Faktoren und Leistungen sind fiktiv.</p>' +
     '<form class="assessment-form"><div class="form-grid">' +
     '<label>Postleitzahl<input name="postal_code" pattern="[0-9]{5}" maxlength="5" required placeholder="10115"></label>' +

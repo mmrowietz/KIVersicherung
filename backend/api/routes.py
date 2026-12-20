@@ -6,6 +6,7 @@ from urllib.parse import parse_qs, unquote, urlsplit
 
 from ..modules.registry import MODULES
 from ..modules.products.demo_tariff import calculate_demo
+from ..modules.products.catalog import version_rules
 from ..database.calculation_history import record_calculation
 from ..database import applications
 from ..database import explorer
@@ -29,6 +30,18 @@ def _send_json(handler, status, payload):
 def handle_api_request(handler):
     url = urlsplit(handler.path)
     path = url.path
+    if path == "/api/products/versions":
+        _send_json(handler, 200, {"versions": version_rules()})
+        return True
+    parts = path.strip("/").split("/")
+    if len(parts) == 4 and parts[:2] == ["api", "applications"] and parts[3] == "decisions":
+        try:
+            _send_json(handler, 200, {"decisions": applications.decision_history(parts[2])})
+        except ValueError as error:
+            _send_json(handler, 400, {"error": str(error)})
+        except (sqlite3.Error, OSError):
+            _send_json(handler, 503, {"error": "Prüfhistorie konnte nicht geladen werden."})
+        return True
     if path == "/api/customers":
         try:
             with applications.open_store() as db:

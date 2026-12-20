@@ -31,9 +31,12 @@
     "customer_repository": "backend/modules/customers/repository.py",
     "contract_limits": "backend/modules/policies/limits.py",
     "customer_api": "GET /api/customers",
-    "customer_assignment": "applications.customer_id, issued_policies.customer_id, customer_assignments"
+    "customer_assignment": "applications.customer_id, issued_policies.customer_id, customer_assignments",
+    "product_underwriting": "backend/modules/products/underwriting.py",
+    "application_decisions": "application_decisions; GET /api/applications/{id}/decisions"
   },
   "documentation": [
+    "docs/antragspruefung.md",
     "docs/kunden-vertragsgrenzen.md",
     "docs/temporalitaet-tabellen.md",
     "docs/datenbank-explorer.md",

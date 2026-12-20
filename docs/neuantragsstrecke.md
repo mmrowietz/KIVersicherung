@@ -13,7 +13,7 @@ Die Strecke dient ausschließlich der fiktiven lokalen Entwicklung. Sie erzeugt 
 
 ## Bedienung
 
-Backend mit `python3 -m backend` starten und **Neuanträge** in der Seitenleiste öffnen. Eingaben und gewünschten Beginn erfassen. Der Antrag speichert den fiktiven Beitrag und die Leistungsinhalte der Tarifversion. Über **Antrag annehmen und Police erstellen** wird eine lokale Police erzeugt. Eine erneute Annahme wird abgewiesen.
+Backend mit `python3 -m backend` starten und **Neuanträge** in der Seitenleiste öffnen. Eingaben und gewünschten Beginn erfassen. Der Antrag speichert den fiktiven Beitrag und die Leistungsinhalte der Tarifversion. Über **Antrag annehmen und Police erstellen** wird eine lokale Police erzeugt. Die produktbasierte Prüfung erfolgt bei Einreichung und erneut vor Policierung. Eine erneute Annahme wird abgewiesen. Details stehen in [antragspruefung.md](antragspruefung.md).
 
 Bei einer Police kann ein Storno mit Wirksamkeitsdatum erfasst und zurückgenommen werden. Die expliziten Zeitintervalle sind in [gueltigkeitsintervalle.md](gueltigkeitsintervalle.md) beschrieben. Eine weitere Erfassung korrigiert den Stornotermin. Die Historie zeigt alle gespeicherten Stände. Unter **Vertragsstand anzeigen** lässt sich zusätzlich ein Kenntniszeitpunkt mit Zeitzone angeben. Ohne Angabe gilt der aktuelle Kenntnisstand.
 
@@ -27,12 +27,13 @@ Beispiel: Ein am 1. März erfasstes Storno wirkt ab 1. Februar. Eine Abfrage mit
 
 Die lokale SQLite-Datei `data/automation.db` enthält Anträge, Policen, Vertragsversionen und die vorhandene Ereignis-Outbox. Annahme und Storno speichern Vertragsstand, Ereignis und Outbox-Auftrag jeweils in einer Transaktion. Stornokorrekturen erhalten den Ursprung `correction` und gehen beim Worker zur Prüfung. Die Erststornierung erhält `regular`. Für `PolicyIssued` existiert noch keine Folgeregel. Der Worker versendet keine Nachrichten.
 
-Die separate Beitragsrechner-Ansicht nutzt weiterhin `data/calculations.db`. Die Antragsstrecke speichert ihre Berechnung samt Eingaben direkt im Antrag. Die Kundenzuordnung und Prüfung der Vertragsgrenze sind eingebunden. Dokumente, Beitragsplan, weitere Annahmeprüfungen und Versand sind noch offen. Storno vor Versicherungsbeginn ist in dieser Demo nicht abgebildet.
+Die separate Beitragsrechner-Ansicht nutzt weiterhin `data/calculations.db`. Die Antragsstrecke speichert ihre Berechnung samt Eingaben direkt im Antrag. Die Kundenzuordnung und Prüfung der Vertragsgrenze sind eingebunden. Dokumente, Beitragsplan und Versand sind noch offen. Storno vor Versicherungsbeginn ist in dieser Demo nicht abgebildet.
 
 ## API
 
 | Methode | Pfad | Inhalt |
 | --- | --- | --- |
+| GET | `/api/applications/{id}/decisions` | Status- und Prüfhistorie |
 | GET | `/api/applications` | Anträge mit optionaler Policen-ID |
 | POST | `/api/applications` | `inputs` mit `postal_code`, `age`, `family`, `children` sowie `effective_at` |
 | POST | `/api/applications/{id}/issue` | Leeres JSON-Objekt zur Annahme |

@@ -18,7 +18,7 @@ Der eindeutige Identitätsschlüssel liegt in `customers`. `applications.custome
 
 ## Vertragsgrenze
 
-`backend/modules/policies/limits.py` ordnet Produkte einer Sparte und einer versionierten Höchstzahl zu. Für Privathaftpflicht gilt eins. Die Prüfung betrachtet die aktuell bekannten fachlich aktiven Vertragsintervalle. Ein Ende am selben Tag wie der nächste Beginn erzeugt keine Überschneidung. Ohne angegebenes Ende gilt der beantragte Zeitraum als offen.
+`backend/modules/policies/limits.py` ermittelt die Sparte und Höchstzahl aus den Regeln der verwendeten Produktversion. Für Privathaftpflicht gilt eins. Die Prüfung betrachtet die aktuell bekannten fachlich aktiven Vertragsintervalle. Ein Ende am selben Tag wie der nächste Beginn erzeugt keine Überschneidung. Ohne angegebenes Ende gilt der beantragte Zeitraum als offen.
 
 Bei Antragstellung und Policierung erfolgt eine Prüfung. Die Policierung prüft innerhalb einer Schreibtransaktion erneut. Auch Stornokorrekturen und Rücknahmen dürfen keine Überschneidung erzeugen. `application_decisions` hält Ergebnis, Begründung, Regelversion und Höchstzahl fest.
 

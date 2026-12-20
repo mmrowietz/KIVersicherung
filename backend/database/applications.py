@@ -9,6 +9,7 @@ from .temporal import ensure_temporal
 from ..modules.customers import repository as customers
 from ..modules.customers.service import normalize
 from ..modules.policies.limits import peak_overlap, rule_for
+from ..modules.products.catalog import product_version
 
 
 def utc_now():
@@ -82,12 +83,15 @@ def open_store(path=DEFAULT_PATH):
     additions = {
         "applications": {"customer_id": "TEXT REFERENCES customers(id)", "line_id": "TEXT", "effective_until": "TEXT"},
         "issued_policies": {"customer_id": "TEXT REFERENCES customers(id)"},
+        "application_decisions": {"details": "TEXT"},
     }
+    decision_migration = False
     for table, fields in additions.items():
         existing = {row["name"] for row in db.execute(f"PRAGMA table_info({table})")}
         for field, definition in fields.items():
             if field not in existing:
                 db.execute(f"ALTER TABLE {table} ADD COLUMN {field} {definition}")
+                decision_migration |= table == "application_decisions" and field == "details"
     db.execute("""
         CREATE TRIGGER IF NOT EXISTS issued_policy_requires_customer
         BEFORE INSERT ON issued_policies WHEN NEW.customer_id IS NULL
@@ -107,6 +111,13 @@ def open_store(path=DEFAULT_PATH):
                 db.execute("ALTER TABLE policy_versions ADD COLUMN operation TEXT NOT NULL DEFAULT 'upsert'")
     ensure_temporal(db, ("customers", "applications", "issued_policies", "policy_versions",
                          "application_decisions", "customer_assignments"))
+    if decision_migration:
+        db.execute("""
+            UPDATE application_decisions AS d SET technical_valid_to = (
+                SELECT n.technical_valid_from FROM application_decisions n
+                WHERE n.application_id = d.application_id AND n.id > d.id ORDER BY n.id LIMIT 1
+            ) WHERE technical_valid_to IS NULL
+        """)
     db.commit()
     # Projektionen für vor der Erweiterung gespeicherte Verträge nachziehen.
     missing = db.execute("""
@@ -125,12 +136,18 @@ def encode(value):
     return json.dumps(value, ensure_ascii=False, sort_keys=True, allow_nan=False)
 
 
-def _decision(db, application_id, start, end, rule, outcome, reason):
+def _decision(db, application_id, start, end, rule, outcome, reason, details=None):
+    recorded = utc_now()
+    db.execute("""
+        UPDATE application_decisions SET technical_valid_to = ?
+        WHERE application_id = ? AND technical_valid_to IS NULL
+    """, (recorded, application_id))
     db.execute("""
         INSERT INTO application_decisions
-        (application_id, recorded_at, effective_at, business_valid_to, outcome, reason, ruleset, maximum)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-    """, (application_id, utc_now(), start, end, outcome, reason, rule["ruleset"], rule["maximum"]))
+        (application_id, recorded_at, effective_at, business_valid_to, outcome, reason, ruleset, maximum, details)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    """, (application_id, recorded, start, end, outcome, reason, rule["ruleset"], rule["maximum"],
+          encode(details) if details is not None else None))
 
 
 def _eligibility(db, customer_id, rule, start, end, exclude=None):
@@ -149,7 +166,19 @@ def _eligibility(db, customer_id, rule, start, end, exclude=None):
     peak = peak_overlap([(row[0], row[1]) for row in rows], start, end)
     if peak >= rule["maximum"]:
         return "rejected", "Die zulässige Anzahl gleichzeitig aktiver Verträge dieser Sparte wird überschritten."
-    return "eligible", "Die Vertragsgrenze wird im beantragten Zeitraum eingehalten."
+    return "accepted", "Die Vertragsgrenze wird im beantragten Zeitraum eingehalten."
+
+
+def _assess(db, customer_id, quote, inputs, start, end, exclude=None):
+    version = product_version(quote["product"], quote["version"])
+    rule = rule_for(quote["product"], quote["version"])
+    outcome, reason, checks = version.acceptance_rules.evaluate(inputs)
+    details = {"product": quote["product"], "product_version": quote["version"], "checks": checks,
+               "product_outcome": outcome, "product_reason": reason}
+    if outcome == "accepted":
+        outcome, reason = _eligibility(db, customer_id, rule, start, end, exclude)
+        details["contract_limit"] = outcome
+    return rule, outcome, reason, details
 
 
 def submit(inputs, quote, start, path=DEFAULT_PATH, *, customer=None, end=None):
@@ -160,13 +189,12 @@ def submit(inputs, quote, start, path=DEFAULT_PATH, *, customer=None, end=None):
     customer = normalize(customer)
     if customer["postal_code"] != inputs["postal_code"]:
         raise ValueError("Tarif-PLZ und Anschrift müssen übereinstimmen.")
-    rule = rule_for(quote["product"])
+    rule = rule_for(quote["product"], quote["version"])
     application = {"id": str(uuid4()), "recorded_at": utc_now(), "effective_at": start,
                    "inputs": inputs, "quote": quote}
     with open_store(path) as db:
         db.execute("BEGIN IMMEDIATE")
         customer_id = customers.get_or_create(db, customer)
-        outcome, reason = _eligibility(db, customer_id, rule, start, end)
         db.execute("""
             INSERT INTO applications
             (id, recorded_at, effective_at, effective_until, inputs, quote, customer_id, line_id, business_valid_to)
@@ -177,7 +205,9 @@ def submit(inputs, quote, start, path=DEFAULT_PATH, *, customer=None, end=None):
             INSERT INTO customer_assignments
             (application_id, customer_id, recorded_at, effective_at, business_valid_to) VALUES (?, ?, ?, ?, ?)
         """, (application["id"], customer_id, application["recorded_at"], start, end))
-        _decision(db, application["id"], start, end, rule, outcome, reason)
+        _decision(db, application["id"], start, end, rule, "submitted", "Antrag wurde eingereicht.")
+        rule, outcome, reason, details = _assess(db, customer_id, quote, inputs, start, end)
+        _decision(db, application["id"], start, end, rule, outcome, reason, details)
     application.update(customer_id=customer_id, customer=customer, line_id=rule["line"],
                        effective_until=end, status=outcome, reason=reason)
     return application
@@ -205,8 +235,18 @@ def list_applications(path=DEFAULT_PATH):
         fields = ("first_name", "last_name", "street", "house_number", "postal_code", "city", "email")
         return [dict(_application(row), policy_id=row["policy_id"],
                      customer={key: row[key] for key in fields} if row["customer_id"] else None,
-                     status="issued" if row["policy_id"] else (row["outcome"] or "legacy"),
+                     status="issued" if row["policy_id"] else ("accepted" if row["outcome"] == "eligible" else row["outcome"] or "legacy"),
                      reason=row["reason"]) for row in rows]
+
+
+def decision_history(application_id, path=DEFAULT_PATH):
+    with open_store(path) as db:
+        if not db.execute("SELECT 1 FROM applications WHERE id = ?", (application_id,)).fetchone():
+            raise ValueError("Antrag nicht gefunden.")
+        rows = db.execute("""
+            SELECT * FROM application_decisions WHERE application_id = ? ORDER BY id
+        """, (application_id,)).fetchall()
+    return [dict(row, details=json.loads(row["details"]) if row["details"] else None) for row in rows]
 
 
 def assign_legacy(application_id, customer, path=DEFAULT_PATH):
@@ -221,7 +261,7 @@ def assign_legacy(application_id, customer, path=DEFAULT_PATH):
         app = _application(row)
         if customer["postal_code"] != app["inputs"]["postal_code"]:
             raise ValueError("Tarif-PLZ und Anschrift müssen übereinstimmen.")
-        rule = rule_for(app["quote"]["product"])
+        rule = rule_for(app["quote"]["product"], app["quote"]["version"])
         customer_id = customers.get_or_create(db, customer)
         policy = db.execute("SELECT id FROM issued_policies WHERE application_id = ?", (application_id,)).fetchone()
         if policy:
@@ -230,13 +270,14 @@ def assign_legacy(application_id, customer, path=DEFAULT_PATH):
                 JOIN policy_versions v ON v.id = i.version_id
                 WHERE i.policy_id = ? AND i.technical_valid_to IS NULL AND v.change_key = 'issue'
             """, (policy["id"],)).fetchall()
-            outcome, reason = "eligible", "Die Vertragsgrenze wird eingehalten."
+            outcome, reason = "accepted", "Die Vertragsgrenze wird eingehalten."
             for span in spans:
                 outcome, reason = _eligibility(db, customer_id, rule, span[0], span[1], policy["id"])
                 if outcome == "rejected":
                     break
         else:
-            outcome, reason = _eligibility(db, customer_id, rule, app["effective_at"], app["effective_until"])
+            rule, outcome, reason, details = _assess(db, customer_id, app["quote"], app["inputs"],
+                                                    app["effective_at"], app["effective_until"])
         if policy and outcome == "rejected":
             raise ValueError("Die Zuordnung kollidiert mit einem bestehenden Vertrag. Der Altbestand muss fachlich geklärt werden.")
         db.execute("UPDATE applications SET customer_id = ?, line_id = ? WHERE id = ?",
@@ -248,7 +289,8 @@ def assign_legacy(application_id, customer, path=DEFAULT_PATH):
             (application_id, customer_id, recorded_at, effective_at, business_valid_to) VALUES (?, ?, ?, ?, ?)
         """, (application_id, customer_id, utc_now(), app["effective_at"], app["effective_until"]))
         _decision(db, application_id, app["effective_at"], app["effective_until"], rule,
-                  "issued" if policy else outcome, "Altvertrag zugeordnet." if policy else reason)
+                  "issued" if policy else outcome, "Altvertrag zugeordnet." if policy else reason,
+                  None if policy else details)
     return {"customer_id": customer_id, "status": "issued" if policy else outcome, "reason": reason}
 
 
@@ -270,7 +312,8 @@ def _check_policy_span(db, policy_id, start, end):
     """, (policy_id,)).fetchone()
     if not row or not row["customer_id"]:
         raise ValueError("Der Police muss zuerst ein Kunde zugeordnet werden.")
-    rule = rule_for(json.loads(row["quote"])["product"])
+    quote = json.loads(row["quote"])
+    rule = rule_for(quote["product"], quote["version"])
     outcome, reason = _eligibility(db, row["customer_id"], rule, start, end, policy_id)
     if outcome == "rejected":
         raise ValueError(reason)
@@ -293,11 +336,12 @@ def issue(application_id, path=DEFAULT_PATH):
         """, (application_id,)).fetchone()
         if decision and decision["outcome"] == "rejected":
             raise ValueError("Der Antrag wurde abgelehnt.")
-        rule = rule_for(application["quote"]["product"])
-        outcome, reason = _eligibility(db, application["customer_id"], rule,
-                                       application["effective_at"], application["effective_until"])
+        rule, outcome, reason, details = _assess(db, application["customer_id"], application["quote"],
+                                                application["inputs"], application["effective_at"],
+                                                application["effective_until"])
         if outcome == "rejected":
-            _decision(db, application_id, application["effective_at"], application["effective_until"], rule, outcome, reason)
+            _decision(db, application_id, application["effective_at"], application["effective_until"],
+                      rule, outcome, reason, details)
             db.commit()
             raise ValueError(reason)
         policy_id, recorded = str(uuid4()), utc_now()
@@ -318,7 +362,7 @@ def issue(application_id, path=DEFAULT_PATH):
         _event(db, policy_id, version_id, snapshot, "PolicyIssued", "regular", recorded)
         _refresh_intervals(db, policy_id)
         _decision(db, application_id, application["effective_at"], application["effective_until"],
-                  rule, "issued", "Police wurde dem Kunden zugeordnet und erstellt.")
+                  rule, "issued", "Police wurde dem Kunden zugeordnet und erstellt.", details)
         return dict(snapshot, version_id=version_id)
 
 

@@ -20,4 +20,4 @@ class HistoryTests(unittest.TestCase):
                 rows = connection.execute(
                     "SELECT postal_code, age, product_version, premium FROM premium_calculations ORDER BY id"
                 ).fetchall()
-            self.assertEqual(rows, [("10115", 35, "demo-1", "50.38")] * 2)
+            self.assertEqual(rows, [("10115", 35, "demo-2", "50.38")] * 2)

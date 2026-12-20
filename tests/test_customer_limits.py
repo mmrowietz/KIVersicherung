@@ -34,7 +34,7 @@ class CustomerLimitTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             store.issue(overlap["id"], self.path)
         adjacent = self.submit("2027-06-01", customer=same)
-        self.assertEqual(adjacent["status"], "eligible")
+        self.assertEqual(adjacent["status"], "accepted")
         store.issue(adjacent["id"], self.path)
         other = self.submit("2027-01-01", customer=dict(DEMO_CUSTOMER, email="other@example.invalid"))
         self.assertNotEqual(other["customer_id"], first["customer_id"])
@@ -67,7 +67,7 @@ class CustomerLimitTests(unittest.TestCase):
         p = store.issue(first["id"], self.path)
         store.cancel(p["policy_id"], "2027-06-01", self.path)
         second = self.submit("2027-06-01")
-        self.assertEqual(second["status"], "eligible")
+        self.assertEqual(second["status"], "accepted")
         store.issue(second["id"], self.path)
         with self.assertRaises(ValueError):
             store.withdraw_cancellation(p["policy_id"], self.path)

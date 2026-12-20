@@ -2,6 +2,7 @@ import { parseRoute, moduleHref, findModule, filterModules } from './navigation.
 import { mountAssessment } from './law-compliance.mjs';
 import { architectureView } from './architecture-view.mjs';
 import { renderProcesses } from './process-view.mjs';
+import { mountProductRules } from './product-rules.mjs';
 import { mountDemoTariff } from './demo-tariff.mjs';
 import { mountCustomers } from './customers-view.mjs';
 import { mountDatabaseExplorer } from './database-explorer.mjs';
@@ -159,6 +160,10 @@ function modulePage(module) {
     panel.className = 'detail-panel';
     content.querySelector('.detail-header').after(panel);
     mountDemoTariff(panel);
+    const rules = document.createElement('section');
+    rules.className = 'detail-panel';
+    panel.after(rules);
+    mountProductRules(rules);
   }
 }
 

@@ -47,13 +47,13 @@ Noch festzulegen sind die Zuordnung der Parameter zu den Strängen, die Ausgangs
 
 ## Produktversionen je Sparte
 
-Jede Sparte führt eigene Produktversionen. Eine Produktversion enthält die zugehörigen Produktinhalte und das Beitragsmodell einschließlich der Faktoren und Berechnungsregeln.
+Jede Sparte führt eigene Produktversionen. Eine Produktversion enthält die zugehörigen Produktinhalte, das Beitragsmodell einschließlich der Faktoren und Berechnungsregeln sowie Annahme- und Ablehnungsregeln.
 
 | Ebene | Verantwortung |
 |---|---|
 | Sparte | Fachliche Zuordnung, etwa Privathaftpflicht |
 | Produkt | Produktidentität innerhalb der Sparte |
-| Produktversion | Versionskennung, Gültigkeit, Produktinhalte und Beitragsmodell |
+| Produktversion | Versionskennung, Gültigkeit, Produktinhalte, Beitragsmodell und Prüfregeln |
 | Angebot | Referenziert die verwendete Produktversion |
 | Police | Bewahrt den vereinbarten Vertragsstand und die zugehörige Produktversion |
 
@@ -67,11 +67,11 @@ Das Modell ist im Speicher nutzbar. Speicherung, Rundungsregeln, konkrete Deckun
 
 ## Beispieltarif für die Antragsstrecke
 
-Der Tarif `demo-1` in `backend/modules/products/demo_tariff.py` verwendet ausschließlich fiktive Faktoren. Die Webapp bietet die Berechnung unter **Produkte & Tarife** an. `POST /api/products/demo/premium` erwartet `postal_code` als fünfstelligen Text, `age` als ganze Zahl von 18 bis 100, `family` als Single oder Couple und `children` als ganze Zahl von 0 bis 10.
+Der aktuelle Tarif `demo-2` in `backend/modules/products/demo_tariff.py` verwendet ausschließlich fiktive Faktoren. Die Webapp bietet die Berechnung unter **Produkte & Tarife** an. `POST /api/products/demo/premium` erwartet `postal_code` als fünfstelligen Text, `age` als ganze Zahl von 18 bis 100, `family` als Single oder Couple und `children` als ganze Zahl von 0 bis 10.
 
 Für die Demo bestimmt die erste Postleitziffer die Faktorgruppe. Bei Paaren gilt das Alter der zuerst erfassten Person. Die Ausgabe enthält die beiden Strangwerte und den auf Cent gerundeten Jahresbeitrag. Diese Annahmen dienen der Entwicklung und sind keine freigegebenen Tarifregeln.
 
-Jeder erfolgreiche Aufruf der Berechnungsroute speichert die Eingaben und Ergebnisse als neuen Historieneintrag. Die Antwort enthält die `calculation_id`. Eine spätere Antragsstrecke kann diese Referenz übernehmen.
+Jeder erfolgreiche Aufruf der Berechnungsroute speichert die Eingaben und Ergebnisse als neuen Historieneintrag. Die Antwort enthält die `calculation_id`. Die Antragsstrecke speichert ihre Berechnung direkt beim Antrag.
 
 ## Beteiligte und Objekte
 
@@ -89,8 +89,8 @@ Jeder erfolgreiche Aufruf der Berechnungsroute speichert die Eingaben und Ergebn
 
 1. Versicherungsnehmer und gewünschten Personenkreis erfassen.
 2. Verfügbare Tarifversion auswählen.
-3. Angaben und vorgeschlagene Konditionen im Angebot festhalten.
-4. Offene Prüfpunkte zur fachlichen Entscheidung vorlegen.
+3. Antrag mit Angaben und Beitragsberechnung einreichen.
+4. Produktregeln und Vertragsgrenzen prüfen und Entscheidung speichern.
 5. Bei Annahme und erforderlicher Freigabe den Vertragsstand anlegen.
 6. Beitragsplan und Vertragsunterlagen vorbereiten.
 
@@ -105,3 +105,5 @@ Jeder erfolgreiche Aufruf der Berechnungsroute speichert die Eingaben und Ergebn
 ## Beispiel für die Ausarbeitung
 
 Eine fiktive Einzelperson fragt ein Angebot an. Die Sachbearbeitung erfasst die Angaben und wählt eine Tarifversion. Nach Annahme und erforderlicher Freigabe werden Police und Beitragsplan vorbereitet. Fehlen Angaben, bleibt der Vorgang zur Ergänzung offen.
+
+Die Pflichtregeln der Produktversion sind in [antragspruefung.md](../antragspruefung.md) beschrieben. Die Demo-Regeln sind fiktiv.
