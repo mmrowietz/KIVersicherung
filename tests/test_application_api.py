@@ -33,6 +33,14 @@ class Handler:
 
 
 class ApplicationApiTests(unittest.TestCase):
+    def test_database_specification_catalog(self):
+        handler = Handler("/api/database-specifications")
+        handle_api_request(handler)
+        self.assertEqual(handler.status, 200)
+        data = json.loads(handler.wfile.getvalue())
+        self.assertTrue(any(w["id"] == "policy-issuance" for w in data["workflows"]))
+        self.assertTrue(any(d["id"] == "policy_intervals" for d in data["datasets"]))
+
     def test_portfolio_changes(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "demo.db"

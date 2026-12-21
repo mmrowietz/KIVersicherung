@@ -1,0 +1,26 @@
+from ...database.specifications.types import WorkflowSpec, step
+
+SPEC = WorkflowSpec("policy-issuance", "1", (
+    step("customer", "partial", "separate", "Kundenangaben werden mit dem Antrag verarbeitet.",
+         reads=("customers", "customer_versions", "customer_intervals"),
+         rules=("Aktuelle Volltreffer werden zugeordnet. Unklare Treffer benötigen interne Prüfung.",)),
+    step("product", "implemented", "read_only", "Produktkatalog im Programm.",
+         reads=("products",), rules=("Gebundene Produktversion bestimmt Tarif und Prüfregeln.",)),
+    step("submit", "implemented", "atomic", "Antrag, Berechnung und Zuordnung gemeinsam speichern.",
+         reads=("customers", "customer_versions", "customer_intervals", "products"),
+         appends=("applications", "application_prices", "identity_review", "assignments", "application_decisions", "customer_versions"),
+         projects=("customer_intervals",), rules=("Bei Neuanlage Kundenidentität vergeben.",
+         "Jede Beitragsberechnung bleibt erhalten.")),
+    step("review", "implemented", "atomic", "Prüfung bei Einreichung und erneut vor Policierung.",
+         reads=("applications", "application_prices", "products", "policy_intervals", "assignments"),
+         appends=("application_decisions",), rules=("Produktregeln und gleichzeitige Vertragsanzahl prüfen.",)),
+    step("policy", "implemented", "atomic", "Policierung mit erneuter Prüfung und Outbox.",
+         reads=("applications", "application_prices", "application_decisions", "policy_intervals", "products"),
+         appends=("policies", "policy_versions", "application_decisions", "events"), projects=("policy_intervals",),
+         rules=("Keine zweite Police für denselben Antrag.", "Vertragsgrenze innerhalb der Transaktion erneut prüfen."),
+         events=("PolicyIssued",)),
+    step("billing", "planned", "planned", "Beitragsplan noch nicht implementiert.",
+         reads=("policies", "application_prices"), appends=("billing",)),
+    step("documents", "planned", "planned", "Vertragsunterlagen noch nicht implementiert.",
+         reads=("policies", "policy_versions"), appends=("documents",)),
+))

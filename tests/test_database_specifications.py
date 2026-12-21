@@ -1,0 +1,43 @@
+import sqlite3
+import tempfile
+import unittest
+from contextlib import closing
+from dataclasses import replace
+from pathlib import Path
+
+from backend.database.applications import open_store
+from backend.database.calculation_history import record_calculation
+from backend.database.specifications.catalog import WORKFLOWS, specification_catalog, validate_specifications
+from backend.database.specifications.datasets import DATASETS
+from backend.database.specifications.types import Access
+from backend.modules.products.demo_tariff import calculate_demo
+
+
+class DatabaseSpecificationTests(unittest.TestCase):
+    def test_catalog_covers_process_steps_and_physical_tables(self):
+        catalog = specification_catalog()
+        self.assertTrue(catalog["workflows"])
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory)
+            with closing(open_store(path / "contracts.db")) as db:
+                tables = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+            inputs = dict(postal_code="10115", age=35, family="Single", children=0)
+            record_calculation(inputs, calculate_demo(inputs), path / "prices.db")
+            with closing(sqlite3.connect(path / "prices.db")) as db:
+                tables.update(r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'"))
+            for dataset in DATASETS:
+                self.assertTrue(set(dataset.tables) <= tables, dataset.id)
+
+    def test_missing_steps_and_unknown_data_are_rejected(self):
+        original = WORKFLOWS[0]
+        with self.assertRaises(ValueError):
+            validate_specifications((replace(original, steps=original.steps[:-1]), *WORKFLOWS[1:]))
+        first = replace(original.steps[0], accesses=(Access("unknown", "read"),))
+        with self.assertRaises(ValueError):
+            validate_specifications((replace(original, steps=(first, *original.steps[1:])), *WORKFLOWS[1:]))
+
+    def test_read_only_steps_cannot_write(self):
+        original = WORKFLOWS[0]
+        first = replace(original.steps[0], transaction="read_only", accesses=(Access("customers", "append"),))
+        with self.assertRaises(ValueError):
+            validate_specifications((replace(original, steps=(first, *original.steps[1:])), *WORKFLOWS[1:]))

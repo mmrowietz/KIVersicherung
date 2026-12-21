@@ -12,6 +12,7 @@
 - Lege Wissensdateien and und pflege sie. Sie dienen dazu, es KI Agenten vereinfachen, das Projekt zu verstehen und sind entsprechend zu designen. Sie müssen nicht von menschen gelesen werden.
 - Update nach jedem Entwicklungsschritt die wissensdateien
 - Aktualisiere nach jedem Entwicklungsschritt die Dokumentation
+- Für neue oder geänderte Prozesse die Datenbankspezifikation je Schritt und den Datenbestandskatalog aktualisieren. Katalogisierte Prozesse nutzen `database_spec.py`, weitere Abläufe `operations.py`. Geplante und umgesetzte Zugriffe kennzeichnen und die Spezifikationsprüfung ausführen.
 - Fachliche Daten und Ereignisse vollständig und historisiert speichern, unabhängig von automatisierten Folgeaktionen. Automatisierungen entscheiden anhand versionierter Regeln. Entscheidungen und Ergebnisse nachvollziehbar protokollieren.
 - Informationen, die durch Prozesse entstehen, strukturiert und historisiert in einer Datenbank abbilden. Bei jeder Beitragsberechnung im Antrag die Eingaben, Produktversion, Ergebnisse und den Zeitpunkt speichern. Frühere Berechnungen bleiben erhalten.
 

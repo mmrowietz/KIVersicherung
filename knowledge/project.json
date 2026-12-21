@@ -51,7 +51,8 @@
     "compliance_plan": "docs/compliance-entwicklungsplan.md; planned legal source database, continuous updates and reviewable AI agent",
     "policy_management": "GET /api/policies; webapp/policies-view.mjs; insurer and local demo customer perspectives",
     "termination_reasons": "backend/modules/products/termination_reasons.py; line catalogs and product-version-specific allowed codes",
-    "new_business_identity": "System-assigned customer IDs; unique exact match automatic, ambiguous matches internally reviewed"
+    "new_business_identity": "System-assigned customer IDs; unique exact match automatic, ambiguous matches internally reviewed",
+    "process_database_specifications": "backend/database/specifications/; per-process database_spec.py, datasets, validation and process UI"
   },
   "documentation": [
     "docs/skalierbarkeit-bewertung.md",
@@ -76,7 +77,8 @@
     "docs/compliance-entwicklungsplan.md",
     "docs/policenverwaltung.md",
     "docs/beendigungsgruende.md",
-    "docs/neuantragszuordnung.md"
+    "docs/neuantragszuordnung.md",
+    "docs/prozess-datenbankspezifikation.md"
   ],
   "checks": [
     "python3 -m unittest discover -s tests",

@@ -10,6 +10,7 @@ from ..modules.products.catalog import version_rules
 from ..database.calculation_history import record_calculation
 from ..database import applications
 from ..database import explorer
+from ..database.specifications.catalog import specification_catalog
 from ..modules.customers import repository as customer_repository
 from ..processes.policy_issuance import service as issuance
 from ..automation.store import history
@@ -146,6 +147,9 @@ def handle_api_request(handler):
         return True
     if path == "/api/processes":
         _send_json(handler, 200, {"processes": process_catalog()})
+        return True
+    if path == "/api/database-specifications":
+        _send_json(handler, 200, specification_catalog())
         return True
     if path == "/api/automation/history":
         try:
