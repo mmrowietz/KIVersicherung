@@ -853,6 +853,71 @@ def policy_at(policy_id, effective, known_at=None, path=DEFAULT_PATH):
     return None
 
 
+def list_policies(customer_id=None, effective=None, path=DEFAULT_PATH):
+    effective = effective_date(effective) if effective is not None else utc_now()[:10]
+    with open_store(path) as db:
+        params = ()
+        condition = ""
+        if customer_id is not None:
+            if not isinstance(customer_id, str) or not db.execute(
+                "SELECT 1 FROM customers WHERE id = ?", (customer_id,)
+            ).fetchone():
+                raise ValueError("Kunde nicht gefunden.")
+            members = identity.members(db, customer_id)
+            condition = f"WHERE p.customer_id IN ({','.join('?' for _ in members)})"
+            params = tuple(members)
+        rows = db.execute(f"""
+            SELECT p.id, p.customer_id, v.effective_at, v.snapshot FROM issued_policies p
+            JOIN policy_versions v ON v.policy_id = p.id AND v.change_key = 'issue'
+            {condition} ORDER BY v.effective_at DESC, p.id
+        """, params).fetchall()
+        names, roots, result = {}, {}, []
+        for row in rows:
+            if row["customer_id"]:
+                cid = row["customer_id"]
+                if cid not in roots:
+                    roots[cid] = identity.canonical(db, cid)
+                root = roots[cid]
+                if root not in names:
+                    names[root] = identity.version_at(db, root)
+            issue = json.loads(row["snapshot"])
+            start, end = row["effective_at"], issue.get("effective_until")
+            query_day = max(effective, start)
+            if end and query_day >= end:
+                query_day = (date.fromisoformat(end) - timedelta(days=1)).isoformat()
+            interval = db.execute("""
+                SELECT i.business_valid_from, i.business_valid_to, v.snapshot
+                FROM policy_time_intervals i JOIN policy_versions v ON v.id = i.version_id
+                WHERE i.policy_id = ? AND i.technical_valid_to IS NULL AND i.business_valid_from <= ?
+                  AND (i.business_valid_to IS NULL OR ? < i.business_valid_to)
+            """, (row["id"], query_day, query_day)).fetchone()
+            if not interval:
+                continue
+            stand = json.loads(interval["snapshot"])
+            if stand.get("policy_calculation_id"):
+                calculation = calculations.unpack(db.execute(
+                    "SELECT * FROM policy_premium_calculations WHERE id = ?", (stand["policy_calculation_id"],)
+                ).fetchone())
+            elif "calculation_id" in stand:
+                calculation = calculations.by_id(db, stand["calculation_id"])
+            else:
+                calculation = {"quote": stand.get("quote"), "inputs": stand.get("inputs")}
+            inputs = ({f: stand["risk_" + f] for f in endorsements.RISK}
+                      if all("risk_" + f in stand for f in endorsements.RISK) else calculation["inputs"])
+            status = stand["status"]
+            if status == "active":
+                status = "scheduled" if effective < start else ("ended" if end and effective >= end else "active")
+            root = roots.get(row["customer_id"])
+            customer = names.get(root) or {}
+            result.append({"id": row["id"], "customer_id": root or row["customer_id"],
+                           "customer_name": " ".join(customer.get(f, "") for f in ("first_name", "last_name")).strip(),
+                           "effective_at": start, "effective_until": end, "status": status,
+                           "quote": calculation["quote"], "inputs": inputs,
+                           "business_valid_from": interval["business_valid_from"],
+                           "business_valid_to": interval["business_valid_to"]})
+    return result
+
+
 def policy_history(policy_id, path=DEFAULT_PATH):
     with open_store(path) as db:
         return [dict(json.loads(row["snapshot"]), version_id=row["id"], change_key=row["change_key"],

@@ -48,6 +48,9 @@ class ApplicationApiTests(unittest.TestCase):
                            "family": "Single", "children": 0}, "effective_at": "2027-01-01", "customer": DEMO_CUSTOMER})
                 policy = call("/api/applications/" + app["id"] + "/issue", {})
                 base = "/api/policies/" + policy["policy_id"]
+                self.assertEqual(call("/api/policies?customer_id=" + app["customer_id"] + "&effective_at=2027-01-01")
+                                 ["policies"][0]["id"], policy["policy_id"])
+                call("/api/policies?customer_id=unbekannt", expected=400)
                 call(base + "/changes", {"changes": {"family": "Couple"}, "effective_at": "2027-02-01", "reason": "Heirat"})
                 self.assertEqual(call(base + "/changes")["evaluations"][0]["repriced"], 1)
                 self.assertEqual(call(base + "/at?effective_at=2027-02-01")["policy"]["inputs"]["family"], "Couple")

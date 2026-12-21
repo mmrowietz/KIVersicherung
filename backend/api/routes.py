@@ -30,6 +30,16 @@ def _send_json(handler, status, payload):
 def handle_api_request(handler):
     url = urlsplit(handler.path)
     path = url.path
+    if path == "/api/policies":
+        try:
+            query = parse_qs(url.query)
+            _send_json(handler, 200, {"policies": applications.list_policies(
+                query.get("customer_id", [None])[0], query.get("effective_at", [None])[0])})
+        except ValueError as error:
+            _send_json(handler, 400, {"error": str(error)})
+        except (sqlite3.Error, OSError):
+            _send_json(handler, 503, {"error": "Policen konnten nicht geladen werden."})
+        return True
     if path == "/api/products/versions":
         _send_json(handler, 200, {"versions": version_rules()})
         return True

@@ -8,6 +8,7 @@ import { mountCustomers } from './customers-view.mjs';
 import { mountDatabaseExplorer } from './database-explorer.mjs';
 import { mountApplications } from './applications-view.mjs';
 import { renderAutomation } from './automation-view.mjs';
+import { mountPolicies } from './policies-view.mjs';
 
 const paths = {
   grid: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
@@ -148,6 +149,13 @@ function modulePage(module) {
     content.querySelector('.scope-note').remove();
     mountCustomers(panel);
   }
+  if (module.id === 'policies') {
+    content.querySelector('.scope-note').remove();
+    const panel = document.createElement('section');
+    panel.className = 'detail-panel';
+    panel.innerHTML = '<h2>Policen bearbeiten</h2><a class="primary-button" href="#/policies">Policenverwaltung öffnen</a>';
+    content.querySelector('.detail-header').after(panel);
+  }
   if (module.id === 'law-compliance-reporting') {
     const panel = document.createElement('section');
     panel.className = 'detail-panel';
@@ -172,7 +180,7 @@ function renderRoute() {
   const module = route.page === 'module' ? findModule(state.modules, route.id) : null;
   renderNavigation(route);
   closeMenu();
-  const title = route.page === 'overview' ? 'Übersicht' : ['processes', 'process'].includes(route.page) ? 'Prozesswege' : route.page === 'architecture' ? 'Datenarchitektur' : route.page === 'automation' ? 'Automatisierung' : route.page === 'applications' ? 'Neuanträge' : route.page === 'database' ? 'Datenbank-Explorer' : module?.name || 'Seite nicht gefunden';
+  const title = route.page === 'overview' ? 'Übersicht' : ['processes', 'process'].includes(route.page) ? 'Prozesswege' : route.page === 'architecture' ? 'Datenarchitektur' : route.page === 'automation' ? 'Automatisierung' : route.page === 'applications' ? 'Neuanträge' : route.page === 'policies' ? 'Policenverwaltung' : route.page === 'database' ? 'Datenbank-Explorer' : module?.name || 'Seite nicht gefunden';
   document.querySelector('#current-page').textContent = title;
   document.title = title + ' | KIVersicherung';
   if (route.page === 'overview') overview();
@@ -191,6 +199,10 @@ function renderRoute() {
   else if (route.page === 'applications') {
     content.innerHTML = '<div id="applications-view"></div>';
     mountApplications(content.querySelector('#applications-view'));
+  }
+  else if (route.page === 'policies') {
+    content.innerHTML = '<div id="policies-view"></div>';
+    mountPolicies(content.querySelector('#policies-view'));
   }
   else if (route.page === 'automation') {
     content.innerHTML = '<div id="automation-view"></div>';

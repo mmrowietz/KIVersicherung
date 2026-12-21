@@ -7,6 +7,7 @@ export function parseRoute(hash) {
   if (path === 'database') return { page: 'database' };
   if (path === 'architecture') return { page: 'architecture' };
   if (path === 'applications') return { page: 'applications' };
+  if (path === 'policies') return { page: 'policies' };
   if (path === 'automation') return { page: 'automation' };
   const match = /^module\/([a-z0-9-]+)$/.exec(path);
   if (match) return { page: 'module', id: match[1] };
