@@ -182,9 +182,10 @@ def request_details(db, application_id):
         raise ValueError("Identitätsprüfung nicht gefunden.")
     matches = db.execute("""
         SELECT c.customer_id, c.match_kind FROM identity_candidates c WHERE c.application_id = ?
+        ORDER BY c.customer_id
     """, (application_id,)).fetchall()
     result = []
-    for match in matches:
+    for index, match in enumerate(matches):
         version = db.execute("""
             SELECT v.* FROM customer_time_intervals i JOIN customer_versions v ON v.id = i.version_id
             WHERE i.customer_id = ? AND i.technical_valid_to IS NULL
@@ -192,7 +193,7 @@ def request_details(db, application_id):
             ORDER BY i.business_valid_from DESC LIMIT 1
         """, (match["customer_id"],)).fetchone()
         if version:
-            result.append({"customer_id": match["customer_id"], "match_kind": match["match_kind"],
+            result.append({"candidate_index": index, "customer_id": match["customer_id"], "match_kind": match["match_kind"],
                            **{f: version[f] for f in FIELDS}})
     decisions = [dict(r) for r in db.execute(
         "SELECT * FROM identity_decisions WHERE application_id = ? ORDER BY id", (application_id,))]

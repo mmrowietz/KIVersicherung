@@ -67,7 +67,7 @@
     "underwriting": "ProductVersion.acceptance_rules; submitted -> accepted/rejected -> issued",
     "underwriting_documentation": "docs/antragspruefung.md",
     "calculation_storage": "application_calculations: flat input and result columns; policy references calculation_id",
-    "identity_review": "Existing candidates require confirmation before underwriting and issuance"
+    "identity_review": "Unique current exact matches assigned automatically; partial, historical and ambiguous matches require internal review"
   },
   "contract_limit": {
     "maximum_simultaneous_active": 1,

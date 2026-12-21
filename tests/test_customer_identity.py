@@ -39,27 +39,30 @@ class CustomerIdentityTests(unittest.TestCase):
         self.assertEqual(review["status"], "identity_review")
         with self.assertRaises(ValueError):
             store.issue(review["id"], self.path)
-        resolved = store.resolve_identity(review["id"], cid, False, "Fiktive Zuordnung bestätigt.", self.path)
+        resolved = store.resolve_identity(review["id"], cid, False, self.path)
         self.assertEqual(resolved["customer_id"], cid)
         self.assertEqual(resolved["status"], "accepted")
         self.assertEqual(len(store.identity_details(review["id"], self.path)["decisions"]), 1)
 
-    def test_reference_and_merge_keep_contract_limit(self):
+    def test_reference_is_rejected_and_merge_keeps_contract_limit(self):
         first = self.submit()
         policy = store.issue(first["id"], self.path)
         changed = dict(DEMO_CUSTOMER, first_name="Anderer", last_name="Name", street="Anderer Weg",
                        email="different@example.invalid")
-        review = self.submit(changed, policy["policy_id"])
+        with self.assertRaises(ValueError):
+            self.submit(changed, policy["policy_id"])
+        changed["email"] = DEMO_CUSTOMER["email"]
+        review = self.submit(changed)
         self.assertEqual(review["status"], "identity_review")
-        resolved = store.resolve_identity(review["id"], first["customer_id"], False, "Referenz bestätigt.", self.path)
+        resolved = store.resolve_identity(review["id"], first["customer_id"], False, self.path)
         self.assertEqual(resolved["status"], "rejected")
 
         other = self.submit(changed)
-        other_id = other["customer_id"]
+        other_id = store.resolve_identity(other["id"], None, True, self.path)["customer_id"]
         merge = store.merge_customers(other_id, first["customer_id"], "Fiktive Dublette.", self.path)
         again = self.submit(changed)
         self.assertEqual(again["status"], "identity_review")
-        resolved = store.resolve_identity(again["id"], other_id, False, "Fiktiv bestätigt.", self.path)
+        resolved = store.resolve_identity(again["id"], other_id, False, self.path)
         self.assertEqual(resolved["status"], "rejected")
         store.reverse_merge(merge, "Fiktive Korrektur.", self.path)
         self.assertTrue(store.merge_history(self.path)[0]["reversed_at"])
@@ -74,10 +77,11 @@ class CustomerIdentityTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             store.merge_customers(second["customer_id"], first["customer_id"], "Fiktive Prüfung.", self.path)
 
-    def test_exact_and_historical_matches_require_confirmation(self):
+    def test_exact_is_assigned_and_historical_matches_require_confirmation(self):
         first = self.submit()
         exact = self.submit()
-        self.assertEqual(exact["status"], "identity_review")
+        self.assertEqual(exact["status"], "accepted")
+        self.assertEqual(exact["customer_id"], first["customer_id"])
         self.assertEqual(store.identity_details(exact["id"], self.path)["candidates"][0]["match_kind"], "exact")
         store.change_customer(first["customer_id"], {"last_name": "Neuername"}, self.today,
                               "Fiktive Namensänderung.", self.path)

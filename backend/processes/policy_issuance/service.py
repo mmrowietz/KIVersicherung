@@ -2,12 +2,16 @@
 from ...database import applications
 from ...modules.products.demo_tariff import DEMO_VERSION
 from ...modules.products.catalog import calculate_version, new_business_version
-from ...modules.customers.service import normalize
+from ...modules.customers.service import FIELDS, normalize
 
 
 def submit(payload):
     if not isinstance(payload, dict):
         raise ValueError("Ein Antragsobjekt wird benötigt.")
+    if set(payload) - {"product", "version", "inputs", "effective_at", "effective_until", "customer"}:
+        raise ValueError("Der Neuantrag enthält nicht vorgesehene Angaben.")
+    if not isinstance(payload.get("customer"), dict) or set(payload["customer"]) - set(FIELDS):
+        raise ValueError("Der Neuantrag enthält nicht vorgesehene Kundenangaben.")
     start = applications.effective_date(payload.get("effective_at"))
     selected = new_business_version(payload.get("product", DEMO_VERSION.product.id),
                                    payload.get("version", DEMO_VERSION.version))
@@ -30,5 +34,4 @@ def submit(payload):
     ]
     # Nur die tariflich verwendeten Eingaben übernehmen.
     inputs = {key: inputs[key] for key in ("postal_code", "age", "family", "children")}
-    return applications.submit(inputs, quote, start, customer=customer, end=end,
-                               policy_reference=payload.get("policy_reference"))
+    return applications.submit(inputs, quote, start, customer=customer, end=end)

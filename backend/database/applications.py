@@ -9,7 +9,7 @@ from .temporal import ensure_temporal
 from . import application_calculations as calculations
 from ..modules.customers import repository as customers
 from ..modules.customers import identity
-from ..modules.customers.service import normalize
+from ..modules.customers.service import FIELDS, normalize
 from ..modules.policies.limits import peak_overlap, rule_for
 from ..modules.policies import endorsements
 from ..modules.products.catalog import product_version
@@ -225,6 +225,8 @@ def _assess(db, customer_id, quote, inputs, start, end, exclude=None):
 
 
 def submit(inputs, quote, start, path=DEFAULT_PATH, *, customer=None, end=None, policy_reference=None):
+    if policy_reference is not None:
+        raise ValueError("Eine Policenreferenz kann im Neuantrag nicht vorgegeben werden.")
     start = effective_date(start)
     end = effective_date(end) if end is not None else None
     if end is not None and end <= start:
@@ -244,18 +246,16 @@ def submit(inputs, quote, start, path=DEFAULT_PATH, *, customer=None, end=None, 
         """, (application["id"], application["recorded_at"], start, end, None, rule["line"], end))
         calculation_id = calculations.insert(db, application["id"], application["recorded_at"], start, inputs, quote, end)
         matches = identity.candidates(db, customer)
-        if policy_reference:
-            if not isinstance(policy_reference, str):
-                raise ValueError("Die Policenreferenz ist ungültig.")
-            reference = db.execute("SELECT customer_id FROM issued_policies WHERE id = ?", (policy_reference,)).fetchone()
-            if not reference or not reference["customer_id"]:
-                raise ValueError("Die Policenreferenz konnte keinem Kunden zugeordnet werden.")
-            matches.setdefault(identity.canonical(db, reference["customer_id"]), "reference")
         identity.record_request(db, application["id"], customer, start, application["recorded_at"], matches)
         _decision(db, application["id"], start, end, rule, "submitted", "Antrag wurde eingereicht.")
+        exact = [cid for cid, kind in matches.items() if kind == "exact"]
         if not matches:
             customer_id = customers.create_customer(db, customer, min(start, utc_now()[:10]))
             identity.record_decision(db, application["id"], customer_id, "new", "Kein passender Kunde gefunden.", start)
+        elif len(exact) == 1 and not any(kind == "historical" for kind in matches.values()):
+            customer_id = exact[0]
+            identity.record_decision(db, application["id"], customer_id, "automatic_existing",
+                                     "Eindeutiger aktueller Volltreffer.", start)
         else:
             customer_id = None
         if customer_id:
@@ -280,9 +280,7 @@ def _complete_identity(db, application_id, customer_id, start, end, inputs, quot
     return outcome, reason
 
 
-def resolve_identity(application_id, customer_id, create_new, reason, path=DEFAULT_PATH):
-    if not isinstance(reason, str) or not reason.strip() or len(reason) > 500:
-        raise ValueError("Eine Begründung mit höchstens 500 Zeichen wird benötigt.")
+def resolve_identity(application_id, customer_id, create_new, path=DEFAULT_PATH):
     if type(create_new) is not bool or bool(customer_id) == create_new:
         raise ValueError("Bestehenden Kunden wählen oder Neuanlage bestätigen.")
     with open_store(path) as db:
@@ -301,12 +299,27 @@ def resolve_identity(application_id, customer_id, create_new, reason, path=DEFAU
             if not isinstance(customer_id, str) or not db.execute("SELECT 1 FROM customers WHERE id = ?", (customer_id,)).fetchone():
                 raise ValueError("Kunde nicht gefunden.")
         identity.record_decision(db, application_id, customer_id, "manual_new" if create_new else "manual_existing",
-                                 reason.strip(), row["effective_at"])
+                                 "Interne Prüfung bestätigt Neuanlage." if create_new else
+                                 "Interne Prüfung bestätigt bestehenden Kunden.", row["effective_at"])
         app = _application(row, db)
         rule = rule_for(app["quote"]["product"], app["quote"]["version"])
         outcome, message = _complete_identity(db, application_id, customer_id, row["effective_at"],
                                               row["effective_until"], app["inputs"], app["quote"], rule)
     return {"customer_id": customer_id, "status": outcome, "reason": message}
+
+
+def resolve_identity_choice(application_id, candidate_index=None, create_new=False, path=DEFAULT_PATH):
+    if type(create_new) is not bool or (create_new and candidate_index is not None):
+        raise ValueError("Eine gültige interne Zuordnung wird benötigt.")
+    if create_new:
+        return resolve_identity(application_id, None, True, path)
+    if type(candidate_index) is not int or candidate_index < 0:
+        raise ValueError("Bitte einen vorgeschlagenen Kunden auswählen.")
+    candidates = identity_details(application_id, path)["candidates"]
+    candidate = next((c for c in candidates if c["candidate_index"] == candidate_index), None)
+    if candidate is None:
+        raise ValueError("Der vorgeschlagene Kunde wurde nicht gefunden.")
+    return resolve_identity(application_id, candidate["customer_id"], False, path)
 
 
 def identity_details(application_id, path=DEFAULT_PATH):
@@ -556,6 +569,8 @@ def revoke_application(application_id, reason, path=DEFAULT_PATH):
 
 
 def assign_legacy(application_id, customer, path=DEFAULT_PATH, *, customer_id=None, reason=None):
+    if not isinstance(customer, dict) or set(customer) - set(FIELDS):
+        raise ValueError("Nicht vorgesehene Kundenangaben.")
     customer = normalize(customer)
     with open_store(path) as db:
         db.execute("BEGIN IMMEDIATE")

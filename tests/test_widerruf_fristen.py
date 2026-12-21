@@ -56,7 +56,7 @@ class TerminationTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             store.cancel(pid, self.day(30), self.path, reason="customer_request")
         second = self.submit()
-        store.resolve_identity(second["id"], app["customer_id"], False, "Bestätigt", self.path)
+        self.assertEqual(second["customer_id"], app["customer_id"])
         self.assertEqual(store.issue(second["id"], self.path)["status"], "active")
 
     def test_cancellation_notice_and_backdating_boundaries(self):
@@ -85,5 +85,5 @@ class TerminationTests(unittest.TestCase):
         pid = store.issue(app["id"], self.path)["policy_id"]
         store.change_policy(pid, {"family": "Couple"}, self.day(2), "Heirat", self.path)
         other = self.submit()
-        result = store.resolve_identity(other["id"], app["customer_id"], False, "Bestätigt", self.path)
-        self.assertEqual(result["status"], "rejected")
+        self.assertEqual(other["customer_id"], app["customer_id"])
+        self.assertEqual(other["status"], "rejected")

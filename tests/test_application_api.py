@@ -60,6 +60,15 @@ class ApplicationApiTests(unittest.TestCase):
                 self.assertEqual(result["outcome"], "accepted")
                 self.assertEqual(len(call("/api/applications/" + app["id"] + "/terminations")["terminations"]), 2)
                 self.assertEqual(call(base + "/at?effective_at=2027-03-02")["policy"]["status"], "revoked")
+                review = call("/api/applications", {"inputs": {"postal_code": "10115", "age": 35,
+                              "family": "Single", "children": 0}, "effective_at": "2027-01-01",
+                              "customer": dict(DEMO_CUSTOMER, last_name="Neuername")})
+                self.assertEqual(review["status"], "identity_review")
+                identity_url = "/api/applications/" + review["id"] + "/identity"
+                call(identity_url, {"customer_id": app["customer_id"], "reason": "Freitext"}, 400)
+                candidate = call(identity_url)["candidates"][0]
+                resolved = call(identity_url, {"candidate_index": candidate["candidate_index"], "create_new": False})
+                self.assertEqual(resolved["customer_id"], app["customer_id"])
 
     def test_complete_local_flow(self):
         with tempfile.TemporaryDirectory() as directory, ExitStack() as stack:
@@ -92,10 +101,8 @@ class ApplicationApiTests(unittest.TestCase):
             rejected = call("/api/applications", {"inputs": {"postal_code": "10115", "age": 35,
                             "family": "Single", "children": 0}, "effective_at": "2027-02-01",
                             "customer": DEMO_CUSTOMER})
-            self.assertEqual(rejected["status"], "identity_review")
-            confirmed = call("/api/applications/" + rejected["id"] + "/identity",
-                             {"customer_id": app["customer_id"], "create_new": False, "reason": "Fiktiv bestätigt."})
-            self.assertEqual(confirmed["status"], "rejected")
+            self.assertEqual(rejected["status"], "rejected")
+            self.assertEqual(rejected["customer_id"], app["customer_id"])
             open_store = applications.open_store
             with patch.object(applications, "open_store", lambda: open_store(path)):
                 customers = call("/api/customers")["customers"]

@@ -25,8 +25,7 @@ class CustomerLimitTests(unittest.TestCase):
         if app["status"] == "identity_review":
             matches = store.identity_details(app["id"], self.path)["candidates"]
             if len(matches) == 1 and matches[0]["match_kind"] == "exact":
-                decision = store.resolve_identity(app["id"], matches[0]["customer_id"], False,
-                                                  "Fiktiver Volltreffer bestätigt.", self.path)
+                decision = store.resolve_identity(app["id"], matches[0]["customer_id"], False, self.path)
                 app.update(decision)
         return app
 
@@ -45,7 +44,7 @@ class CustomerLimitTests(unittest.TestCase):
         store.issue(adjacent["id"], self.path)
         other = self.submit("2027-01-01", customer=dict(DEMO_CUSTOMER, email="other@example.invalid"))
         self.assertEqual(other["status"], "identity_review")
-        resolved = store.resolve_identity(other["id"], None, True, "Fiktiver separater Kunde.", self.path)
+        resolved = store.resolve_identity(other["id"], None, True, self.path)
         self.assertNotEqual(resolved["customer_id"], first["customer_id"])
         with closing(sqlite3.connect(self.path)) as db:
             self.assertEqual(db.execute("SELECT COUNT(*) FROM customers").fetchone()[0], 2)

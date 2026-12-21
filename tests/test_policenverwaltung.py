@@ -20,7 +20,7 @@ class PolicyOverviewTests(unittest.TestCase):
         app = store.submit(self.inputs, calculate_demo(self.inputs), self.day(start), self.path,
                            customer=customer, end=self.day(end) if end else None)
         if app["status"] == "identity_review":
-            store.resolve_identity(app["id"], None, True, "Eigenständiger Demo-Kunde", self.path)
+            store.resolve_identity(app["id"], None, True, self.path)
         return app, store.issue(app["id"], self.path)["policy_id"]
 
     def test_customer_and_insurer_overviews(self):

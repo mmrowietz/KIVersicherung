@@ -71,7 +71,7 @@ class BestandTests(unittest.TestCase):
     def test_move_updates_multiple_sequential_contracts(self):
         store.cancel(self.pid, self.day(30), self.path, reason="customer_request")
         app = store.submit(self.inputs, calculate_demo(self.inputs), self.day(30), self.path, customer=DEMO_CUSTOMER)
-        store.resolve_identity(app["id"], self.cid, False, "Volltreffer", self.path)
+        self.assertEqual(app["customer_id"], self.cid)
         second = store.issue(app["id"], self.path)["policy_id"]
         store.change_customer(self.cid, {"postal_code": "70115"}, self.day(10), "Umzug", self.path)
         self.assertEqual(self.at(15)["inputs"]["postal_code"], "70115")

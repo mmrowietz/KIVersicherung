@@ -192,13 +192,16 @@ def handle_api_post(handler):
         elif assign:
             if not isinstance(payload, dict):
                 raise ValueError("Ein Kundenobjekt wird benötigt.")
-            report = applications.assign_legacy(parts[2], payload.get("customer"),
-                                                customer_id=payload.get("customer_id"), reason=payload.get("reason"))
+            if set(payload) - {"customer"}:
+                raise ValueError("Kunden-ID und Begründung werden bei der Zuordnung nicht vorgegeben.")
+            report = applications.assign_legacy(parts[2], payload.get("customer"))
         elif identity:
             if not isinstance(payload, dict):
                 raise ValueError("Eine Identitätsentscheidung wird benötigt.")
-            report = applications.resolve_identity(parts[2], payload.get("customer_id"),
-                                                   payload.get("create_new", False), payload.get("reason"))
+            if set(payload) - {"candidate_index", "create_new"}:
+                raise ValueError("Bitte nur einen vorgeschlagenen Kandidaten oder die Neuanlage auswählen.")
+            report = applications.resolve_identity_choice(parts[2], payload.get("candidate_index"),
+                                                          payload.get("create_new", False))
         elif change:
             if not isinstance(payload, dict):
                 raise ValueError("Eine Kundenänderung wird benötigt.")
