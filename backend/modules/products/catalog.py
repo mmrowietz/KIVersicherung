@@ -1,0 +1,36 @@
+"""Auflösung unveränderlicher Produktversionen für historische Anträge."""
+from .demo_tariff import DEMO_VERSION, LEGACY_DEMO_VERSION, calculate_demo
+from dataclasses import asdict
+
+VERSIONS = {(p.product.id, p.version): p for p in (LEGACY_DEMO_VERSION, DEMO_VERSION)}
+CALCULATORS = {key: calculate_demo for key in VERSIONS}
+NEW_BUSINESS_VERSIONS = {(DEMO_VERSION.product.id, DEMO_VERSION.version)}
+
+
+def product_version(product, version):
+    try:
+        return VERSIONS[(product, version)]
+    except (KeyError, TypeError):
+        raise ValueError("Unbekannte Produktversion oder fehlende Prüfregeln.") from None
+
+
+def version_rules():
+    return [{"product": p.product.id, "name": p.product.name, "version": p.version,
+             "new_business": (p.product.id, p.version) in NEW_BUSINESS_VERSIONS,
+             "acceptance_rules": asdict(p.acceptance_rules),
+             "change_pricing_rules": asdict(p.change_pricing_rules),
+             "termination_terms": asdict(p.termination_terms)} for p in VERSIONS.values()]
+
+
+def calculate_version(product, version, inputs):
+    selected = product_version(product, version)
+    calculator = CALCULATORS.get((product, version))
+    if calculator is None:
+        raise ValueError("Für dieses Produkt fehlt eine Beitragsfunktion.")
+    return selected, calculator(inputs, selected)
+
+
+def new_business_version(product, version):
+    if not isinstance(product, str) or not isinstance(version, str) or (product, version) not in NEW_BUSINESS_VERSIONS:
+        raise ValueError("Diese Produktversion ist für Neuanträge nicht verfügbar.")
+    return product_version(product, version)

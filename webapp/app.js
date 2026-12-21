@@ -2,6 +2,12 @@ import { parseRoute, moduleHref, findModule, filterModules } from './navigation.
 import { mountAssessment } from './law-compliance.mjs';
 import { architectureView } from './architecture-view.mjs';
 import { renderProcesses } from './process-view.mjs';
+import { mountProductRules } from './product-rules.mjs';
+import { mountDemoTariff } from './demo-tariff.mjs';
+import { mountCustomers } from './customers-view.mjs';
+import { mountDatabaseExplorer } from './database-explorer.mjs';
+import { mountApplications } from './applications-view.mjs';
+import { renderAutomation } from './automation-view.mjs';
 
 const paths = {
   grid: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
@@ -135,12 +141,29 @@ function modulePage(module) {
     related.map((item) => '<a href="' + moduleHref(item.id) + '"><span class="related-icon">' + icon(item.icon) +
       '</span>' + escapeHtml(item.name) + icon('arrow') + '</a>').join('') + '</div></section>' +
     '<p class="scope-note">Diese Ansicht beschreibt das Modul. Fachliche Bearbeitungsfunktionen folgen in einer späteren Version.</p>';
+  if (module.id === 'customers') {
+    const panel = document.createElement('section');
+    panel.className = 'detail-panel';
+    content.querySelector('.detail-header').after(panel);
+    content.querySelector('.scope-note').remove();
+    mountCustomers(panel);
+  }
   if (module.id === 'law-compliance-reporting') {
     const panel = document.createElement('section');
     panel.className = 'detail-panel';
     content.querySelector('.detail-header').after(panel);
     content.querySelector('.scope-note').remove();
     mountAssessment(panel);
+  }
+  if (module.id === 'products') {
+    const panel = document.createElement('section');
+    panel.className = 'detail-panel';
+    content.querySelector('.detail-header').after(panel);
+    mountDemoTariff(panel);
+    const rules = document.createElement('section');
+    rules.className = 'detail-panel';
+    panel.after(rules);
+    mountProductRules(rules);
   }
 }
 
@@ -149,7 +172,7 @@ function renderRoute() {
   const module = route.page === 'module' ? findModule(state.modules, route.id) : null;
   renderNavigation(route);
   closeMenu();
-  const title = route.page === 'overview' ? 'Übersicht' : ['processes', 'process'].includes(route.page) ? 'Prozesswege' : route.page === 'architecture' ? 'Datenarchitektur' : module?.name || 'Seite nicht gefunden';
+  const title = route.page === 'overview' ? 'Übersicht' : ['processes', 'process'].includes(route.page) ? 'Prozesswege' : route.page === 'architecture' ? 'Datenarchitektur' : route.page === 'automation' ? 'Automatisierung' : route.page === 'applications' ? 'Neuanträge' : route.page === 'database' ? 'Datenbank-Explorer' : module?.name || 'Seite nicht gefunden';
   document.querySelector('#current-page').textContent = title;
   document.title = title + ' | KIVersicherung';
   if (route.page === 'overview') overview();
@@ -161,6 +184,18 @@ function renderRoute() {
     });
   }
   else if (route.page === 'architecture') content.innerHTML = architectureView();
+  else if (route.page === 'database') {
+    content.innerHTML = '<div id="database-view"></div>';
+    mountDatabaseExplorer(content.querySelector('#database-view'));
+  }
+  else if (route.page === 'applications') {
+    content.innerHTML = '<div id="applications-view"></div>';
+    mountApplications(content.querySelector('#applications-view'));
+  }
+  else if (route.page === 'automation') {
+    content.innerHTML = '<div id="automation-view"></div>';
+    renderAutomation(content.querySelector('#automation-view'));
+  }
   else if (module) modulePage(module);
   else content.innerHTML = '<div class="notice"><h1>Seite nicht gefunden</h1><a href="#/overview">Zur Übersicht</a></div>';
   window.scrollTo(0, 0);

@@ -12,3 +12,7 @@ Die Webapp verwendet einen Arbeitsplatz mit Seitenleiste, Kopfzeile und wechseln
 - Bei einem API-Fehler erscheint ein Hinweis mit der Möglichkeit, erneut zu laden.
 
 Die Modulansichten beschreiben den geplanten Funktionsumfang. Formulare zur Bearbeitung fachlicher Daten werden in späteren Schritten ergänzt.
+
+Die Navigation enthält außerdem die lokale Neuantragsstrecke unter `#/applications`. Siehe [neuantragsstrecke.md](neuantragsstrecke.md).
+
+Der Eintrag **Datenbank-Explorer** öffnet die lesende Tabellenansicht unter `#/database`.

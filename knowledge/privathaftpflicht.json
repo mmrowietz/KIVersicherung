@@ -1,0 +1,105 @@
+{
+  "product": "Privathaftpflichtversicherung",
+  "status": "domain draft",
+  "versioning": {
+    "scope": "Sparte",
+    "product_version_contains": [
+      "Produktinhalte",
+      "Beitragsmodell"
+    ],
+    "references": [
+      "Angebot",
+      "Police"
+    ],
+    "existing_versions": "used versions remain traceable"
+  },
+  "insured_groups": [
+    "Einzelpersonen",
+    "Paare",
+    "deren Kinder"
+  ],
+  "parameters": {
+    "postal_code": "Wohnort",
+    "age": "Alter der versicherten Personen",
+    "family_status": [
+      "Single",
+      "Couple"
+    ],
+    "children_count": "Ganzzahl ab 0"
+  },
+  "premium_model": {
+    "type": "sum_of_products",
+    "function": "P_v(x) = S_v * product_j s_vj(x_j) + K_v * product_j k_vj(x_j)",
+    "input_domain": "discrete",
+    "factor_storage": "in-memory version-specific lookup tables using Decimal",
+    "terms": [
+      "Schadenbedarf × Produkt der Schadenbedarfsfaktoren",
+      "Fixkosten × Produkt der Fixkostenfaktoren"
+    ],
+    "status": "fictional demo-2 current; demo-1 retained for history",
+    "demo": "backend/modules/products/demo_tariff.py"
+  },
+  "open": [
+    "Definition mitversicherter Kinder",
+    "Altersbezug bei Paaren",
+    "Maßgeblicher Wohnort",
+    "Beitragsregeln und fachliche Zulässigkeit"
+  ],
+  "documentation": "docs/produkte/privathaftpflicht.md",
+  "application_workflow": {
+    "status": "local fictional submission and issuance implemented",
+    "temporal_axes": [
+      "recorded_at UTC",
+      "effective_at calendar date"
+    ],
+    "store": "backend/database/applications.py",
+    "service": "backend/processes/policy_issuance/service.py",
+    "documentation": "docs/neuantragsstrecke.md",
+    "ui": "#/applications",
+    "temporal_intervals": [
+      "technical_valid_from",
+      "technical_valid_to",
+      "business_valid_from",
+      "business_valid_to"
+    ],
+    "withdrawal": "Cancellation withdrawal retained in journal",
+    "temporal_tables": "All local tables have technical and business validity columns; policy_time_intervals holds the authoritative policy projection",
+    "underwriting": "ProductVersion.acceptance_rules; submitted -> accepted/rejected -> issued",
+    "underwriting_documentation": "docs/antragspruefung.md",
+    "calculation_storage": "application_calculations: flat input and result columns; policy references calculation_id",
+    "identity_review": "Existing candidates require confirmation before underwriting and issuance"
+  },
+  "contract_limit": {
+    "maximum_simultaneous_active": 1,
+    "ruleset": "phv-acceptance-demo-v2",
+    "source": "backend/modules/products/demo_tariff.py"
+  },
+  "portfolio_changes": {
+    "implementation": "backend/modules/policies/endorsements.py",
+    "product_rules": "backend/modules/products/change_pricing.py",
+    "demo_reprice": [
+      "family",
+      "children",
+      "postal_code"
+    ],
+    "demo_unchanged_price": [
+      "street",
+      "house_number",
+      "city"
+    ],
+    "history": [
+      "policy_changes",
+      "policy_change_evaluations",
+      "policy_premium_calculations"
+    ],
+    "documentation": "docs/bestandsaenderungen.md"
+  },
+  "termination_terms": {
+    "version": "phv-termination-demo-v1",
+    "withdrawal_days_from_application_utc_date": 14,
+    "cancellation_notice_days": 14,
+    "cancellation_backdating_days": 30,
+    "documentation": "docs/widerruf-fristen.md",
+    "status": "fictional"
+  }
+}

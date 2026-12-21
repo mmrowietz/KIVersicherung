@@ -1,0 +1,243 @@
+const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (c) =>
+  ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+
+function today() {
+  const d = new Date();
+  return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-');
+}
+
+function dateAfter(days) {
+  const d = new Date();
+  d.setDate(d.getDate() + days);
+  return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-');
+}
+
+function customerFields(withPostal = false) {
+  return `
+    <label>Vorname <input name="first_name" required maxlength="160"></label>
+    <label>Nachname <input name="last_name" required maxlength="160"></label>
+    <label>Straße <input name="street" required maxlength="160"></label>
+    <label>Hausnummer <input name="house_number" required maxlength="160"></label>
+    ${withPostal ? '<label>Postleitzahl <input name="postal_code" pattern="[0-9]{5}" maxlength="5" required></label>' : ''}
+    <label>Ort <input name="city" required maxlength="160"></label>
+    <label>E-Mail <input name="email" type="email" required maxlength="160"></label>`;
+}
+
+function customerData(form) {
+  return Object.fromEntries(['first_name', 'last_name', 'street', 'house_number', 'postal_code', 'city', 'email']
+    .map((key) => [key, form.get(key)]));
+}
+
+async function request(path, body) {
+  const response = await fetch(path, body === undefined ? {} : {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+  });
+  const result = await response.json();
+  if (!response.ok) throw new Error(result.error || 'Anfrage fehlgeschlagen.');
+  return result;
+}
+
+export function mountApplications(root) {
+  root.innerHTML = `
+    <div class="page-heading"><div class="eyebrow">Lokale Demo · Privathaftpflicht</div>
+      <h1>Neuanträge und Verträge</h1>
+      <p>Beitrag berechnen, Antrag erfassen und ausdrücklich als Police annehmen. Es entsteht kein rechtsverbindlicher Versicherungsschutz.</p>
+    </div>
+    <section class="detail-panel"><h2>Neuen Antrag erfassen</h2>
+      <form id="application-form" class="application-form">
+        ${customerFields()}
+        <label>Postleitzahl <input name="postal_code" pattern="[0-9]{5}" maxlength="5" value="10115" required></label>
+        <label>Alter der ersten Person <input name="age" type="number" min="18" max="100" value="35" required></label>
+        <label>Familienstand <select name="family"><option value="Single">Single</option><option value="Couple">Paar</option></select></label>
+        <label>Kinder <input name="children" type="number" min="0" max="10" value="0" required></label>
+        <label>Gewünschter Versicherungsbeginn <input name="effective_at" type="date" value="${today()}" required></label>
+        <label>Bestehende Policen-ID (optional) <input name="policy_reference"></label>
+        <label>Vertragsende, exklusiv (optional) <input name="effective_until" type="date"></label>
+        <button type="submit" class="primary-button">Antrag erfassen und Beitrag speichern</button>
+      </form>
+    </section>
+    <p id="application-message" role="status" aria-live="polite"></p>
+    <section class="detail-panel"><h2>Erfasste Anträge und Policen</h2><div id="application-list"></div></section>`;
+  const message = root.querySelector('#application-message');
+  const list = root.querySelector('#application-list');
+  const showError = (error) => { message.textContent = error.message; };
+  async function refresh() {
+    const { applications } = await request('/api/applications');
+    const { versions } = await request('/api/products/versions');
+    list.innerHTML = applications.length ? applications.map((a) => `
+      <article class="application-card">
+        <h3>${a.policy_id ? 'Police' : 'Antrag'} · ${escapeHtml(a.policy_id || a.id)}</h3>
+        <p>Erfasst: ${escapeHtml(a.recorded_at)} · Beginn: ${escapeHtml(a.effective_at)} · Ende: ${escapeHtml(a.effective_until ?? 'offen')}</p>
+        <p>${escapeHtml(a.inputs.postal_code)} · Alter ${escapeHtml(a.inputs.age)} · ${escapeHtml(a.inputs.family)} · Kinder ${escapeHtml(a.inputs.children)}</p>
+        <p>Tarif ${escapeHtml(a.quote.version)} · ${escapeHtml(a.quote.premium)} EUR / Jahr</p>
+        ${versions.filter((v) => v.product === a.quote.product && v.version === a.quote.version).map((v) => `
+          <p>Produktfristen · Widerruf ${escapeHtml(v.termination_terms.application_withdrawal_days)} Tage ab Antrag ·
+          Stornovorfrist ${escapeHtml(v.termination_terms.cancellation_notice_days)} Tage ·
+          Rückdatierung bis ${escapeHtml(v.termination_terms.cancellation_backdating_days)} Tage</p>`).join('')}
+        <p>Kunde: ${a.customer ? escapeHtml(a.customer.first_name + ' ' + a.customer.last_name) : 'Noch nicht zugeordnet'}</p>
+        <p>Status: ${escapeHtml(({ submitted: 'Eingereicht', accepted: 'Angenommen', issued: 'Policiert', rejected: 'Abgelehnt', revoked: 'Widerrufen', identity_review: 'Identität prüfen', legacy: 'Altbestand' })[a.status] ?? a.status)} · ${escapeHtml(a.reason ?? '')}</p>
+        <button type="button" class="primary-button" data-decisions="${escapeHtml(a.id)}">Prüfhistorie anzeigen</button>
+        <button type="button" class="primary-button" data-calculations="${escapeHtml(a.id)}">Berechnungen anzeigen</button>
+        <button type="button" class="primary-button" data-terminations="${escapeHtml(a.id)}">Fristprüfungen anzeigen</button>
+        <pre class="application-decisions"></pre>
+        ${['accepted', 'issued', 'identity_review'].includes(a.status) ? `
+          <details><summary>Neugeschäftsantrag widerrufen</summary>
+            <form data-revoke="${escapeHtml(a.id)}" class="application-form">
+              <label>Begründung <input name="reason" required maxlength="500"></label>
+              <button class="primary-button">Widerruf prüfen und erfassen</button>
+            </form>
+          </details>` : ''}
+        ${a.status === 'identity_review' ? `
+          <button type="button" class="primary-button" data-identity="${escapeHtml(a.id)}">Identität prüfen</button>
+          <div class="identity-review"></div>
+        ` : a.status === 'revoked' ? '' : !a.customer_id ? `
+          <form data-assign="${escapeHtml(a.id)}" class="application-form">
+            ${customerFields(true)}
+            <label>Bestätigte Kunden-ID (optional) <input name="customer_id"></label>
+            <label>Begründung <input name="reason" required maxlength="500"></label>
+            <button type="submit" class="primary-button">Altkunden zuordnen</button>
+          </form>
+        ` : a.policy_id ? `
+          <form data-policy="${escapeHtml(a.policy_id)}" class="application-form">
+            <label>Storno wirksam ab <input name="effective_at" type="date" value="${dateAfter(
+              versions.find((v) => v.product === a.quote.product && v.version === a.quote.version)?.termination_terms.cancellation_notice_days ?? 0
+            )}" required></label>
+            <label>Stornogrund <input name="reason" required maxlength="500"></label>
+            <button type="submit" class="primary-button">Storno erfassen / korrigieren</button>
+          </form>
+          <details><summary>Familienstand oder Kinderzahl ändern</summary>
+            <form data-endorsement="${escapeHtml(a.policy_id)}" class="application-form">
+              <label>Familienstand <select name="family"><option value="">Unverändert</option>
+                <option value="Single">Single</option><option value="Couple">Paar</option></select></label>
+              <label>Kinderzahl (optional) <input name="children" type="number" min="0" max="10"></label>
+              <label>Wirksam ab <input name="effective_at" type="date" value="${today()}" required></label>
+              <label>Begründung <input name="reason" required maxlength="500"></label>
+              <button class="primary-button">Vertragsänderung speichern</button>
+            </form>
+          </details>
+          <button type="button" class="primary-button" data-changes="${escapeHtml(a.policy_id)}">Änderungen und Preisentscheidungen</button>
+          <form data-view="${escapeHtml(a.policy_id)}" class="application-form">
+            <label>Wirksamkeitsdatum <input name="effective_at" type="date" value="${today()}" required></label>
+            <label>Kenntniszeitpunkt (ISO mit Zeitzone, optional) <input name="known_at" placeholder="2026-01-01T12:00:00Z"></label>
+            <button type="submit" class="primary-button">Vertragsstand anzeigen</button>
+          </form>
+          <button type="button" class="primary-button" data-history="${escapeHtml(a.policy_id)}">Historie anzeigen</button>
+          <button type="button" class="primary-button" data-intervals="${escapeHtml(a.policy_id)}">Gültigkeitsintervalle anzeigen</button>
+          <button type="button" class="primary-button" data-withdraw="${escapeHtml(a.policy_id)}">Stornoänderung zurücknehmen</button>
+          <div class="application-intervals"></div>
+          <pre class="application-result"></pre>
+        ` : a.status === 'rejected' ? '' : `<button type="button" class="primary-button" data-issue="${escapeHtml(a.id)}">Police erstellen</button>`}
+      </article>`).join('') : '<p>Noch keine Anträge erfasst.</p>';
+  }
+  root.querySelector('#application-form').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const f = new FormData(event.currentTarget);
+    try {
+      await request('/api/applications', { inputs: { postal_code: f.get('postal_code'), age: Number(f.get('age')),
+        family: f.get('family'), children: Number(f.get('children')) }, customer: customerData(f),
+        effective_at: f.get('effective_at'), effective_until: f.get('effective_until') || null,
+        policy_reference: f.get('policy_reference') || null })
+        .then((result) => { message.textContent = result.status === 'rejected' ? result.reason : 'Antrag gespeichert.'; });
+      await refresh();
+    } catch (error) { showError(error); }
+  });
+  list.addEventListener('click', async (event) => {
+    const button = event.target.closest('button');
+    if (!button) return;
+    try {
+      if (button.dataset.issue) {
+        await request('/api/applications/' + button.dataset.issue + '/issue', {});
+        message.textContent = 'Police lokal erstellt.';
+        await refresh();
+      } else if (button.dataset.identity) {
+        const data = await request('/api/applications/' + button.dataset.identity + '/identity');
+        button.closest('article').querySelector('.identity-review').innerHTML = `
+          <p>Erfasst: ${Object.values(data.submitted).map(escapeHtml).join(' · ')}</p>
+          <form data-resolve="${escapeHtml(button.dataset.identity)}" class="application-form">
+            <label>Zuordnung <select name="customer_id" required>
+              <option value="">Bitte auswählen</option>
+              ${data.candidates.map((c) => `<option value="${escapeHtml(c.customer_id)}">${escapeHtml(c.first_name)} ${escapeHtml(c.last_name)} · ${escapeHtml(c.street)} ${escapeHtml(c.house_number)} · ${escapeHtml(c.email)} · ${escapeHtml(c.match_kind)} · ${escapeHtml(c.customer_id)}</option>`).join('')}
+              <option value="new">Eigenständigen Kunden anlegen</option>
+            </select></label>
+            <label>Begründung <input name="reason" required maxlength="500"></label>
+            <button class="primary-button">Entscheidung speichern</button>
+          </form>`;
+      } else if (button.dataset.decisions) {
+        const data = await request('/api/applications/' + button.dataset.decisions + '/decisions');
+        button.closest('article').querySelector('.application-decisions').textContent = JSON.stringify(data.decisions, null, 2);
+      } else if (button.dataset.calculations) {
+        const data = await request('/api/applications/' + button.dataset.calculations + '/calculations');
+        button.closest('article').querySelector('.application-decisions').textContent = JSON.stringify(data.calculations, null, 2);
+      } else if (button.dataset.terminations) {
+        const data = await request('/api/applications/' + button.dataset.terminations + '/terminations');
+        button.closest('article').querySelector('.application-decisions').textContent = JSON.stringify(data.terminations, null, 2);
+      } else if (button.dataset.history) {
+        const data = await request('/api/policies/' + button.dataset.history + '/history');
+        button.closest('article').querySelector('.application-result').textContent = JSON.stringify(data.versions, null, 2);
+      } else if (button.dataset.changes) {
+        const data = await request('/api/policies/' + button.dataset.changes + '/changes');
+        button.closest('article').querySelector('.application-result').textContent = JSON.stringify(data, null, 2);
+      } else if (button.dataset.intervals) {
+        const { intervals } = await request('/api/policies/' + button.dataset.intervals + '/intervals');
+        button.closest('article').querySelector('.application-intervals').innerHTML = `
+          <p>Bis-Daten sind exklusiv. Offene Enden erscheinen als ∞.</p>
+          <table><thead><tr><th>Stand</th><th>Technisch von (UTC)</th><th>Technisch bis (UTC)</th>
+          <th>Fachlich von</th><th>Fachlich bis</th></tr></thead><tbody>
+          ${intervals.map((i) => `<tr><td>${escapeHtml(i.snapshot.status)}</td>
+          <td>${escapeHtml(i.technical_valid_from)}</td><td>${escapeHtml(i.technical_valid_to ?? '∞')}</td>
+          <td>${escapeHtml(i.business_valid_from)}</td><td>${escapeHtml(i.business_valid_to ?? '∞')}</td></tr>`).join('')}
+          </tbody></table>`;
+      } else if (button.dataset.withdraw) {
+        await request('/api/policies/' + button.dataset.withdraw + '/withdraw-cancellation', {});
+        message.textContent = 'Stornoänderung zurückgenommen.';
+        await refresh();
+      }
+    } catch (error) { showError(error); }
+  });
+  list.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const form = event.target;
+    const f = new FormData(form);
+    try {
+      if (form.dataset.revoke) {
+        const result = await request('/api/applications/' + form.dataset.revoke + '/revoke', { reason: f.get('reason') });
+        message.textContent = result.reason;
+        await refresh();
+      } else if (form.dataset.resolve) {
+        await request('/api/applications/' + form.dataset.resolve + '/identity', {
+          customer_id: f.get('customer_id') === 'new' ? null : f.get('customer_id'),
+          create_new: f.get('customer_id') === 'new', reason: f.get('reason')
+        });
+        message.textContent = 'Identitätsentscheidung gespeichert.';
+        await refresh();
+      } else if (form.dataset.assign) {
+        await request('/api/applications/' + form.dataset.assign + '/customer', {
+          customer: customerData(f), customer_id: f.get('customer_id') || null, reason: f.get('reason')
+        });
+        message.textContent = 'Kunde zugeordnet.';
+        await refresh();
+      } else if (form.dataset.policy) {
+        await request('/api/policies/' + form.dataset.policy + '/cancel', { effective_at: f.get('effective_at'), reason: f.get('reason') });
+        message.textContent = 'Stornostand gespeichert.';
+        await refresh();
+      } else if (form.dataset.endorsement) {
+        const changes = {};
+        if (f.get('family')) changes.family = f.get('family');
+        if (f.get('children') !== '') changes.children = Number(f.get('children'));
+        if (!Object.keys(changes).length) throw new Error('Bitte eine Änderung angeben.');
+        await request('/api/policies/' + form.dataset.endorsement + '/changes', {
+          changes, effective_at: f.get('effective_at'), reason: f.get('reason')
+        });
+        message.textContent = 'Vertragsänderung gespeichert.';
+        await refresh();
+      } else if (form.dataset.view) {
+        const query = new URLSearchParams({ effective_at: f.get('effective_at') });
+        if (f.get('known_at')) query.set('known_at', f.get('known_at'));
+        const data = await request('/api/policies/' + form.dataset.view + '/at?' + query);
+        form.closest('article').querySelector('.application-result').textContent =
+          data.policy ? JSON.stringify(data.policy, null, 2) : 'Zu diesem Zeitpunkt kein wirksamer Vertragsstand.';
+      }
+    } catch (error) { showError(error); }
+  });
+  refresh().catch(showError);
+}
