@@ -1,3 +1,5 @@
+import { reasonSelect } from './termination-reasons.mjs';
+
 const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (c) =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
@@ -83,7 +85,7 @@ export function mountApplications(root) {
         ${['accepted', 'issued', 'identity_review'].includes(a.status) ? `
           <details><summary>Neugeschäftsantrag widerrufen</summary>
             <form data-revoke="${escapeHtml(a.id)}" class="application-form">
-              <label>Begründung <input name="reason" required maxlength="500"></label>
+              ${reasonSelect(versions.find((v) => v.product === a.quote.product && v.version === a.quote.version), 'withdrawal')}
               <button class="primary-button">Widerruf prüfen und erfassen</button>
             </form>
           </details>` : ''}
@@ -102,7 +104,7 @@ export function mountApplications(root) {
             <label>Storno wirksam ab <input name="effective_at" type="date" value="${dateAfter(
               versions.find((v) => v.product === a.quote.product && v.version === a.quote.version)?.termination_terms.cancellation_notice_days ?? 0
             )}" required></label>
-            <label>Stornogrund <input name="reason" required maxlength="500"></label>
+            ${reasonSelect(versions.find((v) => v.product === a.quote.product && v.version === a.quote.version), 'cancellation')}
             <button type="submit" class="primary-button">Storno erfassen / korrigieren</button>
           </form>
           <details><summary>Familienstand oder Kinderzahl ändern</summary>

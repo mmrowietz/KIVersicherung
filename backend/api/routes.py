@@ -217,7 +217,7 @@ def handle_api_post(handler):
         elif cancel:
             if not isinstance(payload, dict):
                 raise ValueError("Ein Stornoobjekt wird benötigt.")
-            report = applications.cancel(parts[2], payload.get("effective_at"), reason=payload.get("reason", "Storno erfasst."))
+            report = applications.cancel(parts[2], payload.get("effective_at"), reason=payload.get("reason"))
         elif endorsement:
             if not isinstance(payload, dict):
                 raise ValueError("Eine Vertragsänderung wird benötigt.")

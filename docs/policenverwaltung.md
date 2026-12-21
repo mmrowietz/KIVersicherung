@@ -26,3 +26,5 @@ Familienänderungen und Stornos nutzen die vorhandenen Produktregeln. Eine Ansch
 - `POST /api/policies/{id}/changes`, `POST /api/policies/{id}/cancel` und `POST /api/customers/{id}/changes` verwenden die bestehenden Änderungsprozesse.
 
 Die Übersicht zeigt Kundennamen aus dem aktuellen Kenntnisstand. Die zeitliche Auswahl bezieht sich auf den Vertragsstand. Für sehr große Bestände sind serverseitige Seitennavigation und eine separate, messbar optimierte Leseprojektion vorgesehen.
+
+Stornogründe werden aus dem Produktkatalog ausgewählt. Siehe [Beendigungsgründe](beendigungsgruende.md).

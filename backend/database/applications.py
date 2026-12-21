@@ -92,6 +92,8 @@ def open_store(path=DEFAULT_PATH):
         "applications": {"customer_id": "TEXT REFERENCES customers(id)", "line_id": "TEXT", "effective_until": "TEXT"},
         "issued_policies": {"customer_id": "TEXT REFERENCES customers(id)"},
         "application_decisions": {"details": "TEXT"},
+        "termination_requests": {"reason_code": "TEXT", "reason_catalog_version": "TEXT",
+                                 "line_reason_catalog_version": "TEXT"},
     }
     decision_migration = False
     for table, fields in additions.items():
@@ -166,14 +168,15 @@ def _decision(db, application_id, start, end, rule, outcome, reason, details=Non
 
 
 def _termination_request(db, application_id, policy_id, kind, recorded, effective, deadline,
-                         terms, outcome, reason, request_reason):
+                         terms, outcome, reason, request_reason, catalog):
     request_id = str(uuid4())
     db.execute("""
         INSERT INTO termination_requests
-        (id, application_id, policy_id, kind, recorded_at, effective_at, deadline, ruleset, outcome, reason, request_reason)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        (id, application_id, policy_id, kind, recorded_at, effective_at, deadline, ruleset, outcome, reason,
+         request_reason, reason_code, reason_catalog_version, line_reason_catalog_version)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     """, (request_id, application_id, policy_id, kind, recorded, effective, str(deadline),
-          terms.version, outcome, reason, request_reason))
+          terms.version, outcome, reason, request_reason.label, request_reason.code, catalog.version, catalog.line.version))
     return request_id
 
 
@@ -493,8 +496,6 @@ def calculation_history(application_id, path=DEFAULT_PATH):
 
 
 def revoke_application(application_id, reason, path=DEFAULT_PATH):
-    if not isinstance(reason, str) or not reason.strip() or len(reason) > 500:
-        raise ValueError("Eine Begründung mit höchstens 500 Zeichen wird benötigt.")
     with open_store(path) as db:
         db.execute("BEGIN IMMEDIATE")
         app = db.execute("SELECT * FROM applications WHERE id = ?", (application_id,)).fetchone()
@@ -502,7 +503,9 @@ def revoke_application(application_id, reason, path=DEFAULT_PATH):
             raise ValueError("Antrag nicht gefunden.")
         data = _application(app, db)
         quote = data["quote"]
-        terms = product_version(quote["product"], quote["version"]).termination_terms
+        product = product_version(quote["product"], quote["version"])
+        terms, catalog = product.termination_terms, product.termination_reasons
+        selected = catalog.resolve("withdrawal", reason)
         recorded = utc_now()
         deadline = terms.withdrawal_deadline(app["recorded_at"])
         policy = db.execute("SELECT id FROM issued_policies WHERE application_id = ?", (application_id,)).fetchone()
@@ -517,7 +520,7 @@ def revoke_application(application_id, reason, path=DEFAULT_PATH):
             outcome, message = "accepted", "Der Antragswiderruf liegt innerhalb der Produktfrist."
         request_id = _termination_request(db, application_id, policy["id"] if policy else None,
                                           "application_withdrawal", recorded, app["effective_at"], deadline,
-                                          terms, outcome, message, reason.strip())
+                                          terms, outcome, message, selected, catalog)
         if outcome == "accepted":
             rule = rule_for(quote["product"], quote["version"])
             _decision(db, application_id, app["effective_at"], app["effective_until"], rule, "revoked",
@@ -539,7 +542,8 @@ def revoke_application(application_id, reason, path=DEFAULT_PATH):
                             VALUES (?, ?, ?, ?, ?, 'withdraw')
                         """, (policy_id, key, recorded, row["effective_at"], row["snapshot"]))
                 snapshot = dict(_reference_calculation(db, json.loads(issue_row["snapshot"])),
-                                status="revoked", recorded_at=recorded, revocation_reason=reason.strip(),
+                                status="revoked", recorded_at=recorded, revocation_reason=selected.label,
+                                revocation_reason_code=selected.code, reason_catalog_version=catalog.version,
                                 termination_ruleset=terms.version)
                 version_id = db.execute("""
                     INSERT INTO policy_versions (policy_id, change_key, recorded_at, effective_at, snapshot)
@@ -696,10 +700,8 @@ def issue(application_id, path=DEFAULT_PATH):
         return dict(snapshot, version_id=version_id, inputs=application["inputs"], quote=application["quote"])
 
 
-def cancel(policy_id, effective, path=DEFAULT_PATH, reason="Storno erfasst."):
+def cancel(policy_id, effective, path=DEFAULT_PATH, reason=None):
     effective = effective_date(effective)
-    if not isinstance(reason, str) or not reason.strip() or len(reason) > 500:
-        raise ValueError("Eine Begründung mit höchstens 500 Zeichen wird benötigt.")
     with open_store(path) as db:
         db.execute("BEGIN IMMEDIATE")
         issue_row = db.execute(
@@ -723,7 +725,9 @@ def cancel(policy_id, effective, path=DEFAULT_PATH, reason="Storno erfasst."):
         issue_snapshot = json.loads(issue_row["snapshot"])
         quote = (issue_snapshot.get("quote") or
                  calculations.by_id(db, issue_snapshot["calculation_id"])["quote"])
-        terms = product_version(quote["product"], quote["version"]).termination_terms
+        product = product_version(quote["product"], quote["version"])
+        terms, catalog = product.termination_terms, product.termination_reasons
+        selected = catalog.resolve("cancellation", reason)
         deadline = (date.fromisoformat(effective) + timedelta(days=terms.cancellation_backdating_days)
                     if effective < recorded[:10] else
                     date.fromisoformat(effective) - timedelta(days=terms.cancellation_notice_days))
@@ -732,12 +736,13 @@ def cancel(policy_id, effective, path=DEFAULT_PATH, reason="Storno erfasst."):
                    "Das Stornodatum verletzt die produktbezogene Vor- oder Rückdatierungsfrist.")
         application_id = db.execute("SELECT application_id FROM issued_policies WHERE id = ?", (policy_id,)).fetchone()[0]
         _termination_request(db, application_id, policy_id, "cancellation", recorded, effective, deadline,
-                             terms, "accepted" if allowed else "rejected", message, reason.strip())
+                             terms, "accepted" if allowed else "rejected", message, selected, catalog)
         if not allowed:
             db.commit()
             raise ValueError(message)
         snapshot = dict(_reference_calculation(db, json.loads(issue_row["snapshot"])), customer_id=customer_id, status="cancelled",
-                        effective_at=effective, recorded_at=recorded, cancellation_reason=reason.strip(),
+                        effective_at=effective, recorded_at=recorded, cancellation_reason=selected.label,
+                        cancellation_reason_code=selected.code, reason_catalog_version=catalog.version,
                         termination_ruleset=terms.version)
         version_id = db.execute(
             "INSERT INTO policy_versions (policy_id, change_key, recorded_at, effective_at, snapshot) VALUES (?, ?, ?, ?, ?)",

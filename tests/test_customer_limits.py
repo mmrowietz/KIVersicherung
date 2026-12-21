@@ -74,14 +74,14 @@ class CustomerLimitTests(unittest.TestCase):
     def test_cancellation_releases_span_and_withdrawal_cannot_create_overlap(self):
         first = self.submit("2027-01-01")
         p = store.issue(first["id"], self.path)
-        store.cancel(p["policy_id"], "2027-06-01", self.path)
+        store.cancel(p["policy_id"], "2027-06-01", self.path, reason="customer_request")
         second = self.submit("2027-06-01")
         self.assertEqual(second["status"], "accepted")
         store.issue(second["id"], self.path)
         with self.assertRaises(ValueError):
             store.withdraw_cancellation(p["policy_id"], self.path)
         with self.assertRaises(ValueError):
-            store.cancel(p["policy_id"], "2027-07-01", self.path)
+            store.cancel(p["policy_id"], "2027-07-01", self.path, reason="customer_request")
         self.assertEqual(store.policy_at(p["policy_id"], "2027-06-01", path=self.path)["status"], "cancelled")
 
     def test_legacy_assignment_and_validation(self):

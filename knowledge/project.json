@@ -49,7 +49,8 @@
     "policy_changes": "backend/modules/policies/endorsements.py; product-specific pricing, bitemporal replay, local transactions",
     "termination_terms": "backend/modules/products/termination_terms.py; product-versioned withdrawal and cancellation deadlines",
     "compliance_plan": "docs/compliance-entwicklungsplan.md; planned legal source database, continuous updates and reviewable AI agent",
-    "policy_management": "GET /api/policies; webapp/policies-view.mjs; insurer and local demo customer perspectives"
+    "policy_management": "GET /api/policies; webapp/policies-view.mjs; insurer and local demo customer perspectives",
+    "termination_reasons": "backend/modules/products/termination_reasons.py; line catalogs and product-version-specific allowed codes"
   },
   "documentation": [
     "docs/skalierbarkeit-bewertung.md",
@@ -72,7 +73,8 @@
     "docs/bestandsaenderungen.md",
     "docs/widerruf-fristen.md",
     "docs/compliance-entwicklungsplan.md",
-    "docs/policenverwaltung.md"
+    "docs/policenverwaltung.md",
+    "docs/beendigungsgruende.md"
   ],
   "checks": [
     "python3 -m unittest discover -s tests",

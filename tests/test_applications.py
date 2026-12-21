@@ -39,9 +39,9 @@ class ApplicationTests(unittest.TestCase):
             policy = store.issue(app["id"], self.path)
         pid = policy["policy_id"]
         with patch.object(store, "utc_now", return_value="2027-03-01T10:00:00.000000+00:00"):
-            store.cancel(pid, "2027-02-01", self.path)
+            store.cancel(pid, "2027-02-01", self.path, reason="customer_request")
         with patch.object(store, "utc_now", return_value="2027-03-02T10:00:00.000000+00:00"):
-            store.cancel(pid, "2027-04-01", self.path)
+            store.cancel(pid, "2027-04-01", self.path, reason="customer_request")
         self.assertIsNone(store.policy_at(pid, "2026-12-31", path=self.path))
         self.assertIsNone(store.policy_at(pid, "2027-01-01", "2026-12-01T09:00:00Z", self.path))
         self.assertEqual(store.policy_at(pid, "2027-02-15", "2027-02-20T00:00:00Z", self.path)["status"], "active")
@@ -69,7 +69,7 @@ class ApplicationTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             store.issue(app["id"], self.path)
         with self.assertRaises(ValueError):
-            store.cancel(policy["policy_id"], "2026-12-31", self.path)
+            store.cancel(policy["policy_id"], "2026-12-31", self.path, reason="customer_request")
         self.assertEqual(len(history(self.path)), 1)
 
     def test_requires_timezone_and_valid_dates(self):
@@ -86,7 +86,7 @@ class ApplicationTests(unittest.TestCase):
         with patch.object(store, "utc_now", return_value="2026-12-01T10:00:00.000000+00:00"):
             pid = store.issue(app["id"], self.path)["policy_id"]
         with patch.object(store, "utc_now", return_value="2026-12-02T10:00:00.000000+00:00"):
-            store.cancel(pid, "2027-06-01", self.path)
+            store.cancel(pid, "2027-06-01", self.path, reason="customer_request")
         with patch.object(store, "utc_now", return_value="2026-12-03T10:00:00.000000+00:00"):
             store.withdraw_cancellation(pid, self.path)
         before = store.policy_at(pid, "2027-07-01", "2026-12-02T12:00:00Z", self.path)

@@ -101,5 +101,11 @@
     "cancellation_backdating_days": 30,
     "documentation": "docs/widerruf-fristen.md",
     "status": "fictional"
+  },
+  "termination_reasons": {
+    "catalog": "phv-demo-gruende-v1",
+    "line_catalog": "phv-gruende-v1",
+    "definition": "backend/modules/products/demo_tariff.py",
+    "documentation": "docs/beendigungsgruende.md"
   }
 }

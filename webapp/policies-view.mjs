@@ -1,3 +1,5 @@
+import { reasonSelect } from './termination-reasons.mjs';
+
 const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (c) =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
@@ -54,6 +56,7 @@ export function mountPolicies(root) {
       const c = customers.find((item) => item.id === p.customer_id);
       const notice = versions.find((v) => v.product === p.quote?.product && v.version === p.quote?.version)
         ?.termination_terms?.cancellation_notice_days ?? 0;
+      const product = versions.find((v) => v.product === p.quote?.product && v.version === p.quote?.version);
       const editable = ['active', 'scheduled'].includes(p.status);
       const addressFields = { street: 'Straße', house_number: 'Hausnummer', postal_code: 'Postleitzahl', city: 'Ort' };
       return `<article class="application-card" data-id="${escapeHtml(p.id)}">
@@ -78,7 +81,7 @@ export function mountPolicies(root) {
           <form class="application-form" data-action="cancel">
             <label>Wirksam ab <input name="effective_at" type="date"
               value="${escapeHtml(p.effective_at > dayAfter(notice) ? p.effective_at : dayAfter(notice))}" required></label>
-            <label>Begründung <input name="reason" required maxlength="500"></label>
+            ${reasonSelect(product, 'cancellation')}
             <button class="primary-button">Storno prüfen und erfassen</button>
           </form></details>` : ''}
         ${editable && c ? `<details><summary>Umzug melden</summary>

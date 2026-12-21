@@ -19,7 +19,13 @@ def version_rules():
              "new_business": (p.product.id, p.version) in NEW_BUSINESS_VERSIONS,
              "acceptance_rules": asdict(p.acceptance_rules),
              "change_pricing_rules": asdict(p.change_pricing_rules),
-             "termination_terms": asdict(p.termination_terms)} for p in VERSIONS.values()]
+             "termination_terms": asdict(p.termination_terms),
+             "termination_reasons": {
+                 "version": p.termination_reasons.version, "line_id": p.termination_reasons.line.line_id,
+                 "line_version": p.termination_reasons.line.version,
+                 **{kind: [asdict(o) for o in p.termination_reasons.options(kind)]
+                    for kind in ("cancellation", "withdrawal")},
+             }} for p in VERSIONS.values()]
 
 
 def calculate_version(product, version, inputs):

@@ -40,5 +40,5 @@ class PolicyOverviewTests(unittest.TestCase):
         store.change_policy(pid, {"family": "Couple"}, self.day(2), "Heirat", self.path)
         overview = store.list_policies(app["customer_id"], self.day(3), self.path)[0]
         self.assertEqual(overview["inputs"]["family"], "Couple")
-        store.revoke_application(app["id"], "Kundenwunsch", self.path)
+        store.revoke_application(app["id"], "customer_request", self.path)
         self.assertEqual(store.list_policies(app["customer_id"], self.day(3), self.path)[0]["status"], "revoked")
