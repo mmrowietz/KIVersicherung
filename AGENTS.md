@@ -14,3 +14,12 @@
 - Aktualisiere nach jedem Entwicklungsschritt die Dokumentation
 - Fachliche Daten und Ereignisse vollständig und historisiert speichern, unabhängig von automatisierten Folgeaktionen. Automatisierungen entscheiden anhand versionierter Regeln. Entscheidungen und Ergebnisse nachvollziehbar protokollieren.
 - Informationen, die durch Prozesse entstehen, strukturiert und historisiert in einer Datenbank abbilden. Bei jeder Beitragsberechnung im Antrag die Eingaben, Produktversion, Ergebnisse und den Zeitpunkt speichern. Frühere Berechnungen bleiben erhalten.
+
+## Skalierbarkeit und Technologieentscheidungen
+
+- Prozesse, Datenmodelle und Schnittstellen müssen auf den Betrieb einer realen Versicherung mit öffentlichem Webauftritt auslegbar sein. Bei Änderungen gleichzeitige Nutzung, wachsende Datenmengen und fachliche Historien berücksichtigen.
+- Zeitgemäße, etablierte Technologien anhand aktueller offizieller Dokumentation und der Projektanforderungen bewerten. Den Stand und die Gründe der Entscheidung festhalten.
+- Kostenfreie lokale Entwicklung bleibt möglich. Wenn das geeignete Zielsystem Kosten oder zusätzliche Betriebsinfrastruktur verursacht, eine geeignete lokale Lösung mit klaren Schnittstellen einsetzen.
+- Für jede solche Übergangslösung das Zielsystem, die Wechselabsicht, den Auslöser, betroffene Schnittstellen, Datenmigration und Abnahmetests dokumentieren. Fachlogik von konkreter Infrastruktur trennen.
+- Skalierungsentscheidungen anhand messbarer Anforderungen treffen. Fehlende Last-, Verfügbarkeits- und Kostenziele beim Nutzer erfragen, sobald sie eine Entscheidung beeinflussen.
+- Keine zusätzliche verteilte Infrastruktur ohne begründeten Bedarf einführen. Architekturentscheidungen und offene Annahmen bei Änderungen aktualisieren.

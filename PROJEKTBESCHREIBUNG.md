@@ -60,3 +60,11 @@ docs/
 ```
 
 Die `README.md` im Projektstamm soll das Projekt knapp vorstellen und auf den lokalen Start sowie die ausführlichere Dokumentation verweisen. `docs/README.md` dient als Inhaltsverzeichnis. Modulbeschreibungen sollen jeweils Zweck, Verantwortlichkeiten, zentrale Daten, Schnittstellen, Abhängigkeiten und relevante Geschäftsregeln festhalten. Architekturentscheidungen werden bei Bedarf kurz und mit Datum dokumentiert. Dokumentation wird zusammen mit der jeweils betroffenen Funktion aktualisiert.
+
+## 4. Skalierbarkeit und technologische Zielarchitektur
+
+Das Projekt soll schrittweise auf die Anforderungen einer realen Versicherung mit öffentlichem Webauftritt ausgerichtet werden. Dazu gehören gleichzeitige Vorgänge, wachsende Datenbestände und historisierte Fachprozesse.
+
+Für neue Komponenten werden zeitgemäße Technologien anhand aktueller Dokumentation und konkreter Anforderungen bewertet. Lokale Lösungen dürfen zusätzliche Betriebskosten vermeiden. Ihre Schnittstellen und Datenmodelle sollen den Wechsel zum vorgesehenen Zielsystem erleichtern.
+
+Bei einer Übergangslösung werden Zieltechnologie, Wechselabsicht, Auslöser, Migrationsweg und Abnahmekriterien dokumentiert. Die aktuelle Bewertung und priorisierte Entwicklungsschritte stehen in [docs/skalierbarkeit-bewertung.md](docs/skalierbarkeit-bewertung.md).

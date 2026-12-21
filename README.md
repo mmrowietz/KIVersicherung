@@ -54,3 +54,5 @@ Produktbasierte Antragsprüfung und Statushistorie sind in [docs/antragspruefung
 Die flache Speicherung von Tarifparametern und Kundenmerkmalen ist in [docs/flache-tarifparameter.md](docs/flache-tarifparameter.md) beschrieben.
 
 Kundenhistorie, Identitätsprüfung und Zusammenführungen sind in [docs/kundenidentitaet.md](docs/kundenidentitaet.md) beschrieben.
+
+Die neuen Skalierbarkeitsleitlinien und die aktuelle Neubewertung stehen in [docs/skalierbarkeit-bewertung.md](docs/skalierbarkeit-bewertung.md).

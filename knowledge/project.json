@@ -35,9 +35,20 @@
     "product_underwriting": "backend/modules/products/underwriting.py",
     "application_decisions": "application_decisions; GET /api/applications/{id}/decisions",
     "flat_calculations": "backend/database/application_calculations.py",
-    "customer_identity": "backend/modules/customers/identity.py: temporal versions, review, merges and reversals"
+    "customer_identity": "backend/modules/customers/identity.py: temporal versions, review, merges and reversals",
+    "scalability_guidelines": "AGENTS.md",
+    "scalability_assessment": "docs/skalierbarkeit-bewertung.md",
+    "target_candidates": [
+      "PostgreSQL",
+      "SQLAlchemy",
+      "Alembic",
+      "ASGI/FastAPI",
+      "OpenTelemetry"
+    ],
+    "target_status": "Proposed; local SQLite and standard-library HTTP server remain in use"
   },
   "documentation": [
+    "docs/skalierbarkeit-bewertung.md",
     "docs/kundenidentitaet.md",
     "docs/flache-tarifparameter.md",
     "docs/antragspruefung.md",
