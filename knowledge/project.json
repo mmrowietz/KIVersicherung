@@ -47,7 +47,8 @@
     ],
     "target_status": "Proposed; local SQLite and standard-library HTTP server remain in use",
     "policy_changes": "backend/modules/policies/endorsements.py; product-specific pricing, bitemporal replay, local transactions",
-    "termination_terms": "backend/modules/products/termination_terms.py; product-versioned withdrawal and cancellation deadlines"
+    "termination_terms": "backend/modules/products/termination_terms.py; product-versioned withdrawal and cancellation deadlines",
+    "compliance_plan": "docs/compliance-entwicklungsplan.md; planned legal source database, continuous updates and reviewable AI agent"
   },
   "documentation": [
     "docs/skalierbarkeit-bewertung.md",
@@ -68,7 +69,8 @@
     "docs/webapp-navigation.md",
     "docs/law-compliance-reporting.md",
     "docs/bestandsaenderungen.md",
-    "docs/widerruf-fristen.md"
+    "docs/widerruf-fristen.md",
+    "docs/compliance-entwicklungsplan.md"
   ],
   "checks": [
     "python3 -m unittest discover -s tests",

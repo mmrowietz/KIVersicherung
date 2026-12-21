@@ -24,7 +24,7 @@ Als erste fachliche Struktur schlage ich die folgenden Module vor. Sie bilden ty
 - **Dokumente und Kommunikation:** Dokumente Verträgen und Schadenfällen zuordnen sowie Vorlagen und Korrespondenz verwalten.
 - **Regeln und Berechtigungen:** Fachliche Regeln zentral pflegen und festlegen, welche Rollen Daten sehen oder Aktionen ausführen dürfen.
 - **Übersicht und Auswertungen:** Kennzahlen und den Bearbeitungsstand der Module auf einer Übersichtsseite darstellen.
-- **Law, Compliance & Reporting:** Prozesse anhand freigegebener Regeln auf Rechtmäßigkeit prüfen und Berichtsentwürfe für Aufsichtsbehörden erstellen. Rechtsraum, zuständige Behörde und Berichtsanforderungen sind noch festzulegen.
+- **Law, Compliance & Reporting:** Eine fortlaufend aktualisierte Datenbank relevanter Gesetze, Gerichtsentscheidungen und Aufsichtsveröffentlichungen planen. Ein KI-Agent soll Prozesse anhand dieser Quellen beurteilen und belegbare Berichtsentwürfe zur fachlichen Prüfung erstellen. Rechtsraum, zuständige Behörde und Berichtsanforderungen sind noch festzulegen. Der [Entwicklungsplan](docs/compliance-entwicklungsplan.md) beschreibt die Umsetzung.
 - **KI-Unterstützung:** Optional Funktionen wie Dokumentenzusammenfassungen oder Vorschläge für die Sachbearbeitung anbieten. Ergebnisse sollten als Vorschläge erkennbar und durch Mitarbeitende überprüfbar sein.
 
 **Mögliche Modulverknüpfungen:** Ein Angebot wird für einen Kunden erstellt. Bei Annahme entsteht daraus ein Vertrag. Ein Schadenfall und zugehörige Dokumente werden diesem Vertrag und Kunden zugeordnet. Beiträge und Zahlungen beziehen sich auf den Vertrag. Die Übersichtsseite zeigt den Status dieser Vorgänge.
