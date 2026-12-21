@@ -24,7 +24,7 @@ class UnderwritingTests(unittest.TestCase):
     def test_product_requires_acceptance_and_rejection_rules(self):
         with self.assertRaises(ValueError):
             ProductVersion(DEMO_VERSION.product, "bad", date(2027, 1, 1), DEMO_VERSION.contents,
-                           DEMO_VERSION.premium_model, None, DEMO_VERSION.change_pricing_rules)
+                           DEMO_VERSION.premium_model, None, DEMO_VERSION.change_pricing_rules, DEMO_VERSION.termination_terms)
         with self.assertRaises(ValueError):
             AcceptanceRules("v1", "line", 1, (DecisionRule("yes", "age", "gte", 18, "accepted", "Ja"),),
                             "accepted", "Standard")

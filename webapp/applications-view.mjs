@@ -6,6 +6,12 @@ function today() {
   return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-');
 }
 
+function dateAfter(days) {
+  const d = new Date();
+  d.setDate(d.getDate() + days);
+  return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-');
+}
+
 function customerFields(withPostal = false) {
   return `
     <label>Vorname <input name="first_name" required maxlength="160"></label>
@@ -57,21 +63,34 @@ export function mountApplications(root) {
   const showError = (error) => { message.textContent = error.message; };
   async function refresh() {
     const { applications } = await request('/api/applications');
+    const { versions } = await request('/api/products/versions');
     list.innerHTML = applications.length ? applications.map((a) => `
       <article class="application-card">
         <h3>${a.policy_id ? 'Police' : 'Antrag'} · ${escapeHtml(a.policy_id || a.id)}</h3>
         <p>Erfasst: ${escapeHtml(a.recorded_at)} · Beginn: ${escapeHtml(a.effective_at)} · Ende: ${escapeHtml(a.effective_until ?? 'offen')}</p>
         <p>${escapeHtml(a.inputs.postal_code)} · Alter ${escapeHtml(a.inputs.age)} · ${escapeHtml(a.inputs.family)} · Kinder ${escapeHtml(a.inputs.children)}</p>
         <p>Tarif ${escapeHtml(a.quote.version)} · ${escapeHtml(a.quote.premium)} EUR / Jahr</p>
+        ${versions.filter((v) => v.product === a.quote.product && v.version === a.quote.version).map((v) => `
+          <p>Produktfristen · Widerruf ${escapeHtml(v.termination_terms.application_withdrawal_days)} Tage ab Antrag ·
+          Stornovorfrist ${escapeHtml(v.termination_terms.cancellation_notice_days)} Tage ·
+          Rückdatierung bis ${escapeHtml(v.termination_terms.cancellation_backdating_days)} Tage</p>`).join('')}
         <p>Kunde: ${a.customer ? escapeHtml(a.customer.first_name + ' ' + a.customer.last_name) : 'Noch nicht zugeordnet'}</p>
-        <p>Status: ${escapeHtml(({ submitted: 'Eingereicht', accepted: 'Angenommen', issued: 'Policiert', rejected: 'Abgelehnt', identity_review: 'Identität prüfen', legacy: 'Altbestand' })[a.status] ?? a.status)} · ${escapeHtml(a.reason ?? '')}</p>
+        <p>Status: ${escapeHtml(({ submitted: 'Eingereicht', accepted: 'Angenommen', issued: 'Policiert', rejected: 'Abgelehnt', revoked: 'Widerrufen', identity_review: 'Identität prüfen', legacy: 'Altbestand' })[a.status] ?? a.status)} · ${escapeHtml(a.reason ?? '')}</p>
         <button type="button" class="primary-button" data-decisions="${escapeHtml(a.id)}">Prüfhistorie anzeigen</button>
         <button type="button" class="primary-button" data-calculations="${escapeHtml(a.id)}">Berechnungen anzeigen</button>
+        <button type="button" class="primary-button" data-terminations="${escapeHtml(a.id)}">Fristprüfungen anzeigen</button>
         <pre class="application-decisions"></pre>
+        ${['accepted', 'issued', 'identity_review'].includes(a.status) ? `
+          <details><summary>Neugeschäftsantrag widerrufen</summary>
+            <form data-revoke="${escapeHtml(a.id)}" class="application-form">
+              <label>Begründung <input name="reason" required maxlength="500"></label>
+              <button class="primary-button">Widerruf prüfen und erfassen</button>
+            </form>
+          </details>` : ''}
         ${a.status === 'identity_review' ? `
           <button type="button" class="primary-button" data-identity="${escapeHtml(a.id)}">Identität prüfen</button>
           <div class="identity-review"></div>
-        ` : !a.customer_id ? `
+        ` : a.status === 'revoked' ? '' : !a.customer_id ? `
           <form data-assign="${escapeHtml(a.id)}" class="application-form">
             ${customerFields(true)}
             <label>Bestätigte Kunden-ID (optional) <input name="customer_id"></label>
@@ -80,7 +99,9 @@ export function mountApplications(root) {
           </form>
         ` : a.policy_id ? `
           <form data-policy="${escapeHtml(a.policy_id)}" class="application-form">
-            <label>Storno wirksam ab <input name="effective_at" type="date" value="${today()}" required></label>
+            <label>Storno wirksam ab <input name="effective_at" type="date" value="${dateAfter(
+              versions.find((v) => v.product === a.quote.product && v.version === a.quote.version)?.termination_terms.cancellation_notice_days ?? 0
+            )}" required></label>
             <label>Stornogrund <input name="reason" required maxlength="500"></label>
             <button type="submit" class="primary-button">Storno erfassen / korrigieren</button>
           </form>
@@ -147,6 +168,9 @@ export function mountApplications(root) {
       } else if (button.dataset.calculations) {
         const data = await request('/api/applications/' + button.dataset.calculations + '/calculations');
         button.closest('article').querySelector('.application-decisions').textContent = JSON.stringify(data.calculations, null, 2);
+      } else if (button.dataset.terminations) {
+        const data = await request('/api/applications/' + button.dataset.terminations + '/terminations');
+        button.closest('article').querySelector('.application-decisions').textContent = JSON.stringify(data.terminations, null, 2);
       } else if (button.dataset.history) {
         const data = await request('/api/policies/' + button.dataset.history + '/history');
         button.closest('article').querySelector('.application-result').textContent = JSON.stringify(data.versions, null, 2);
@@ -175,7 +199,11 @@ export function mountApplications(root) {
     const form = event.target;
     const f = new FormData(form);
     try {
-      if (form.dataset.resolve) {
+      if (form.dataset.revoke) {
+        const result = await request('/api/applications/' + form.dataset.revoke + '/revoke', { reason: f.get('reason') });
+        message.textContent = result.reason;
+        await refresh();
+      } else if (form.dataset.resolve) {
         await request('/api/applications/' + form.dataset.resolve + '/identity', {
           customer_id: f.get('customer_id') === 'new' ? null : f.get('customer_id'),
           create_new: f.get('customer_id') === 'new', reason: f.get('reason')

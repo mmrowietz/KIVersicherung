@@ -95,9 +95,9 @@ class BestandTests(unittest.TestCase):
         self.assertEqual(self.at(1)["pricing_inputs"]["family"], "Single")
 
     def test_move_after_planned_cancellation_restored_on_withdrawal(self):
-        store.cancel(self.pid, self.day(10), self.path)
-        store.change_customer(self.cid, {"postal_code": "70115"}, self.day(20), "Umzug", self.path)
-        self.assertEqual(self.at(25)["status"], "cancelled")
+        store.cancel(self.pid, self.day(20), self.path)
+        store.change_customer(self.cid, {"postal_code": "70115"}, self.day(30), "Umzug", self.path)
+        self.assertEqual(self.at(35)["status"], "cancelled")
         store.withdraw_cancellation(self.pid, self.path)
-        self.assertEqual(self.at(25)["inputs"]["postal_code"], "70115")
-        self.assertEqual(self.at(25)["status"], "active")
+        self.assertEqual(self.at(35)["inputs"]["postal_code"], "70115")
+        self.assertEqual(self.at(35)["status"], "active")

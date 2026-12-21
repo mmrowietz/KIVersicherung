@@ -53,6 +53,10 @@ class ApplicationApiTests(unittest.TestCase):
                 self.assertEqual(call(base + "/at?effective_at=2027-02-01")["policy"]["inputs"]["family"], "Couple")
                 call(base + "/changes", {"changes": {"age": 12}, "effective_at": "2027-02-01", "reason": "Fehler"}, 400)
                 call(base + "/cancel", {"effective_at": "2027-03-01", "reason": "Kundenwunsch"})
+                result = call("/api/applications/" + app["id"] + "/revoke", {"reason": "Kundenwunsch"})
+                self.assertEqual(result["outcome"], "accepted")
+                self.assertEqual(len(call("/api/applications/" + app["id"] + "/terminations")["terminations"]), 2)
+                self.assertEqual(call(base + "/at?effective_at=2027-03-02")["policy"]["status"], "revoked")
 
     def test_complete_local_flow(self):
         with tempfile.TemporaryDirectory() as directory, ExitStack() as stack:

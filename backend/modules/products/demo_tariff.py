@@ -5,6 +5,7 @@ from decimal import Decimal as D, ROUND_HALF_UP
 from dataclasses import replace
 
 from .change_pricing import ChangePricingRules
+from .termination_terms import TerminationTerms
 from .underwriting import AcceptanceRules, DecisionRule
 from .models import Coverage, FactorTable, PremiumModel, PremiumTerm, Product, ProductVersion
 
@@ -39,6 +40,7 @@ LEGACY_DEMO_VERSION = ProductVersion(
     ),
     change_pricing_rules=ChangePricingRules("phv-change-demo-v1", ("family", "children", "postal_code"),
                                            ("street", "house_number", "city")),
+    termination_terms=TerminationTerms("phv-termination-demo-v1", 14, 14, 30),
 )
 
 DEMO_VERSION = replace(

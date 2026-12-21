@@ -93,5 +93,13 @@
       "policy_premium_calculations"
     ],
     "documentation": "docs/bestandsaenderungen.md"
+  },
+  "termination_terms": {
+    "version": "phv-termination-demo-v1",
+    "withdrawal_days_from_application_utc_date": 14,
+    "cancellation_notice_days": 14,
+    "cancellation_backdating_days": 30,
+    "documentation": "docs/widerruf-fristen.md",
+    "status": "fictional"
   }
 }

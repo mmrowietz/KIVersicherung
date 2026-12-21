@@ -7,6 +7,7 @@ from typing import Mapping
 
 from .underwriting import AcceptanceRules
 from .change_pricing import ChangePricingRules
+from .termination_terms import TerminationTerms
 
 InputValue = str | int
 
@@ -95,6 +96,7 @@ class ProductVersion:
     premium_model: PremiumModel
     acceptance_rules: AcceptanceRules
     change_pricing_rules: ChangePricingRules
+    termination_terms: TerminationTerms
     valid_until: date | None = None
 
     def __post_init__(self):
@@ -102,6 +104,8 @@ class ProductVersion:
             raise ValueError("Jede Produktversion benötigt Annahme- und Ablehnungsregeln.")
         if not isinstance(self.change_pricing_rules, ChangePricingRules):
             raise ValueError("Jede Produktversion benötigt Beitragsregeln für Bestandsänderungen.")
+        if not isinstance(self.termination_terms, TerminationTerms):
+            raise ValueError("Jede Produktversion benötigt Fristen für Widerruf und Storno.")
         if not self.version or not self.contents:
             raise ValueError("Version und Leistungsinhalte werden benötigt.")
         if self.valid_until is not None and self.valid_until < self.valid_from:

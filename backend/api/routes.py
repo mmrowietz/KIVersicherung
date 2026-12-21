@@ -34,10 +34,10 @@ def handle_api_request(handler):
         _send_json(handler, 200, {"versions": version_rules()})
         return True
     parts = path.strip("/").split("/")
-    if len(parts) == 4 and parts[:2] == ["api", "applications"] and parts[3] in ("decisions", "calculations"):
+    if len(parts) == 4 and parts[:2] == ["api", "applications"] and parts[3] in ("decisions", "calculations", "terminations"):
         try:
-            result = (applications.decision_history(parts[2]) if parts[3] == "decisions"
-                      else applications.calculation_history(parts[2]))
+            result = {"decisions": applications.decision_history, "calculations": applications.calculation_history,
+                      "terminations": applications.termination_history}[parts[3]](parts[2])
             _send_json(handler, 200, {parts[3]: result})
         except ValueError as error:
             _send_json(handler, 400, {"error": str(error)})
@@ -162,7 +162,8 @@ def handle_api_post(handler):
     cancel = len(parts) == 4 and parts[:2] == ["api", "policies"] and parts[3] == "cancel"
     withdraw = len(parts) == 4 and parts[:2] == ["api", "policies"] and parts[3] == "withdraw-cancellation"
     endorsement = len(parts) == 4 and parts[:2] == ["api", "policies"] and parts[3] == "changes"
-    if path not in ("/api/law-compliance-reporting/assessments", "/api/products/demo/premium", "/api/applications") and not any((issue, assign, identity, change, merge, reverse, cancel, withdraw, endorsement)):
+    revoke = len(parts) == 4 and parts[:2] == ["api", "applications"] and parts[3] == "revoke"
+    if path not in ("/api/law-compliance-reporting/assessments", "/api/products/demo/premium", "/api/applications") and not any((issue, assign, identity, change, merge, reverse, cancel, withdraw, endorsement, revoke)):
         _send_json(handler, 404, {"error": "API-Route nicht gefunden"})
         return
     try:
@@ -174,6 +175,10 @@ def handle_api_post(handler):
             report = issuance.submit(payload)
         elif issue:
             report = applications.issue(parts[2])
+        elif revoke:
+            if not isinstance(payload, dict):
+                raise ValueError("Ein Widerrufsobjekt wird benötigt.")
+            report = applications.revoke_application(parts[2], payload.get("reason"))
         elif assign:
             if not isinstance(payload, dict):
                 raise ValueError("Ein Kundenobjekt wird benötigt.")

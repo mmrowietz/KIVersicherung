@@ -1,6 +1,6 @@
 """Lokale, append-only Vertragsstände mit Erfassungs- und Wirksamkeitszeit."""
 import json
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timezone, timedelta
 from .intervals import project_intervals as _project_intervals
 from uuid import uuid4
 
@@ -81,6 +81,12 @@ def open_store(path=DEFAULT_PATH):
             customer_id TEXT NOT NULL REFERENCES customers(id), recorded_at TEXT NOT NULL,
             effective_at TEXT NOT NULL
         );
+        CREATE TABLE IF NOT EXISTS termination_requests (
+            id TEXT PRIMARY KEY, application_id TEXT NOT NULL REFERENCES applications(id),
+            policy_id TEXT REFERENCES issued_policies(id), kind TEXT NOT NULL,
+            recorded_at TEXT NOT NULL, effective_at TEXT NOT NULL, deadline TEXT NOT NULL,
+            ruleset TEXT NOT NULL, outcome TEXT NOT NULL, reason TEXT NOT NULL, request_reason TEXT NOT NULL
+        );
     """)
     additions = {
         "applications": {"customer_id": "TEXT REFERENCES customers(id)", "line_id": "TEXT", "effective_until": "TEXT"},
@@ -125,6 +131,8 @@ def open_store(path=DEFAULT_PATH):
         """)
     db.commit()
     identity.initialize(db)
+    ensure_temporal(db, ("termination_requests",))
+    db.commit()
     endorsements.initialize(db)
     # Projektionen für vor der Erweiterung gespeicherte Verträge nachziehen.
     missing = db.execute("""
@@ -157,6 +165,27 @@ def _decision(db, application_id, start, end, rule, outcome, reason, details=Non
           encode(details) if details is not None else None))
 
 
+def _termination_request(db, application_id, policy_id, kind, recorded, effective, deadline,
+                         terms, outcome, reason, request_reason):
+    request_id = str(uuid4())
+    db.execute("""
+        INSERT INTO termination_requests
+        (id, application_id, policy_id, kind, recorded_at, effective_at, deadline, ruleset, outcome, reason, request_reason)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    """, (request_id, application_id, policy_id, kind, recorded, effective, str(deadline),
+          terms.version, outcome, reason, request_reason))
+    return request_id
+
+
+def termination_history(application_id, path=DEFAULT_PATH):
+    with open_store(path) as db:
+        if not db.execute("SELECT 1 FROM applications WHERE id = ?", (application_id,)).fetchone():
+            raise ValueError("Antrag nicht gefunden.")
+        return [dict(row) for row in db.execute("""
+            SELECT * FROM termination_requests WHERE application_id = ? ORDER BY recorded_at, rowid
+        """, (application_id,))]
+
+
 def _eligibility(db, customer_id, rule, start, end, exclude=None):
     members = identity.members(db, customer_id)
     if not members:
@@ -167,7 +196,8 @@ def _eligibility(db, customer_id, rule, start, end, exclude=None):
         JOIN policy_versions v ON v.id = i.version_id
         JOIN issued_policies p ON p.id = i.policy_id
         JOIN applications a ON a.id = p.application_id
-        WHERE p.customer_id IN ({', '.join('?' for _ in members)}) AND a.line_id = ? AND v.change_key = 'issue'
+        WHERE p.customer_id IN ({', '.join('?' for _ in members)}) AND a.line_id = ?
+          AND json_extract(v.snapshot, '$.status') = 'active'
           AND i.technical_valid_to IS NULL
           AND (i.business_valid_to IS NULL OR i.business_valid_to > ?)
           AND (? IS NULL OR i.business_valid_from < ?)
@@ -311,7 +341,7 @@ def change_customer(customer_id, changes, effective, reason, path=DEFAULT_PATH):
                     WHERE i.policy_id = ? AND i.technical_valid_to IS NULL AND i.business_valid_from <= ?
                       AND (i.business_valid_to IS NULL OR ? < i.business_valid_to)
                 """, (policy["id"], start, start)).fetchone()
-                if active:
+                if active and json.loads(active["snapshot"]).get("status") != "revoked":
                     endorsements.add(db, policy["id"], "address", start, address, reason, version_id,
                                      allow_inactive=True)
         return version_id
@@ -375,7 +405,7 @@ def merge_customers(source, target, reason, path=DEFAULT_PATH):
             FROM issued_policies p JOIN applications a ON a.id = p.application_id
             JOIN policy_time_intervals i ON i.policy_id = p.id JOIN policy_versions v ON v.id = i.version_id
             WHERE p.customer_id IN ({', '.join('?' for _ in members)})
-              AND i.technical_valid_to IS NULL AND v.change_key = 'issue'
+              AND i.technical_valid_to IS NULL AND json_extract(v.snapshot, '$.status') = 'active'
         """, members).fetchall()
         lines = {}
         for row in rows:
@@ -441,7 +471,7 @@ def list_applications(path=DEFAULT_PATH):
         return [dict(_application(row, db), policy_id=row["policy_id"],
                      customer=(identity.version_at(db, identity.canonical(db, row["customer_id"]))
                                or {key: row[key] for key in fields}) if row["customer_id"] else None,
-                     status="issued" if row["policy_id"] else ("accepted" if row["outcome"] == "eligible" else row["outcome"] or "legacy"),
+                     status="revoked" if row["outcome"] == "revoked" else ("issued" if row["policy_id"] else ("accepted" if row["outcome"] == "eligible" else row["outcome"] or "legacy")),
                      reason=row["reason"]) for row in rows]
 
 
@@ -460,6 +490,65 @@ def calculation_history(application_id, path=DEFAULT_PATH):
         if not db.execute("SELECT 1 FROM applications WHERE id = ?", (application_id,)).fetchone():
             raise ValueError("Antrag nicht gefunden.")
         return calculations.history(db, application_id)
+
+
+def revoke_application(application_id, reason, path=DEFAULT_PATH):
+    if not isinstance(reason, str) or not reason.strip() or len(reason) > 500:
+        raise ValueError("Eine Begründung mit höchstens 500 Zeichen wird benötigt.")
+    with open_store(path) as db:
+        db.execute("BEGIN IMMEDIATE")
+        app = db.execute("SELECT * FROM applications WHERE id = ?", (application_id,)).fetchone()
+        if not app:
+            raise ValueError("Antrag nicht gefunden.")
+        data = _application(app, db)
+        quote = data["quote"]
+        terms = product_version(quote["product"], quote["version"]).termination_terms
+        recorded = utc_now()
+        deadline = terms.withdrawal_deadline(app["recorded_at"])
+        policy = db.execute("SELECT id FROM issued_policies WHERE application_id = ?", (application_id,)).fetchone()
+        last = db.execute("""
+            SELECT outcome FROM application_decisions WHERE application_id = ? ORDER BY id DESC LIMIT 1
+        """, (application_id,)).fetchone()
+        if last and last["outcome"] in ("revoked", "rejected"):
+            outcome, message = "rejected", "Der Antrag ist bereits widerrufen oder abgelehnt."
+        elif date.fromisoformat(recorded[:10]) > deadline:
+            outcome, message = "rejected", "Die produktbezogene Widerrufsfrist ist abgelaufen."
+        else:
+            outcome, message = "accepted", "Der Antragswiderruf liegt innerhalb der Produktfrist."
+        request_id = _termination_request(db, application_id, policy["id"] if policy else None,
+                                          "application_withdrawal", recorded, app["effective_at"], deadline,
+                                          terms, outcome, message, reason.strip())
+        if outcome == "accepted":
+            rule = rule_for(quote["product"], quote["version"])
+            _decision(db, application_id, app["effective_at"], app["effective_until"], rule, "revoked",
+                      "Neugeschäftsantrag widerrufen.", {"request_id": request_id, "ruleset": terms.version})
+            if policy:
+                policy_id = policy["id"]
+                issue_row = db.execute("""
+                    SELECT * FROM policy_versions WHERE policy_id = ? AND change_key = 'issue'
+                    ORDER BY recorded_at DESC, id DESC LIMIT 1
+                """, (policy_id,)).fetchone()
+                latest = {}
+                for row in db.execute("SELECT * FROM policy_versions WHERE policy_id = ? ORDER BY recorded_at, id",
+                                      (policy_id,)):
+                    latest[row["change_key"]] = row
+                for key, row in latest.items():
+                    if key != "issue" and row["operation"] == "upsert":
+                        db.execute("""
+                            INSERT INTO policy_versions (policy_id, change_key, recorded_at, effective_at, snapshot, operation)
+                            VALUES (?, ?, ?, ?, ?, 'withdraw')
+                        """, (policy_id, key, recorded, row["effective_at"], row["snapshot"]))
+                snapshot = dict(_reference_calculation(db, json.loads(issue_row["snapshot"])),
+                                status="revoked", recorded_at=recorded, revocation_reason=reason.strip(),
+                                termination_ruleset=terms.version)
+                version_id = db.execute("""
+                    INSERT INTO policy_versions (policy_id, change_key, recorded_at, effective_at, snapshot)
+                    VALUES (?, 'application_revocation', ?, ?, ?)
+                """, (policy_id, recorded, issue_row["effective_at"], encode(snapshot))).lastrowid
+                _event(db, policy_id, version_id, snapshot, "PolicyApplicationRevoked", "regular", recorded)
+                _refresh_intervals(db, policy_id)
+        return {"request_id": request_id, "outcome": outcome, "reason": message,
+                "deadline": str(deadline), "ruleset": terms.version}
 
 
 def assign_legacy(application_id, customer, path=DEFAULT_PATH, *, customer_id=None, reason=None):
@@ -491,7 +580,8 @@ def assign_legacy(application_id, customer, path=DEFAULT_PATH, *, customer_id=No
             spans = db.execute("""
                 SELECT i.business_valid_from, i.business_valid_to FROM policy_time_intervals i
                 JOIN policy_versions v ON v.id = i.version_id
-                WHERE i.policy_id = ? AND i.technical_valid_to IS NULL AND v.change_key = 'issue'
+                WHERE i.policy_id = ? AND i.technical_valid_to IS NULL
+                  AND json_extract(v.snapshot, '$.status') = 'active'
             """, (policy["id"],)).fetchall()
             outcome, reason = "accepted", "Die Vertragsgrenze wird eingehalten."
             for span in spans:
@@ -574,8 +664,8 @@ def issue(application_id, path=DEFAULT_PATH):
         decision = db.execute("""
             SELECT outcome FROM application_decisions WHERE application_id = ? ORDER BY id DESC LIMIT 1
         """, (application_id,)).fetchone()
-        if decision and decision["outcome"] == "rejected":
-            raise ValueError("Der Antrag wurde abgelehnt.")
+        if decision and decision["outcome"] in ("rejected", "revoked"):
+            raise ValueError("Der Antrag wurde abgelehnt oder widerrufen.")
         rule, outcome, reason, details = _assess(db, application["customer_id"], application["quote"],
                                                 application["inputs"], application["effective_at"],
                                                 application["effective_until"])
@@ -617,6 +707,9 @@ def cancel(policy_id, effective, path=DEFAULT_PATH, reason="Storno erfasst."):
         ).fetchone()
         if issue_row is None:
             raise ValueError("Police nicht gefunden.")
+        if db.execute("SELECT 1 FROM policy_versions WHERE policy_id = ? AND change_key = 'application_revocation'",
+                      (policy_id,)).fetchone():
+            raise ValueError("Der Neugeschäftsantrag wurde widerrufen.")
         if effective < issue_row["effective_at"]:
             raise ValueError("Das Stornodatum darf nicht vor dem Versicherungsbeginn liegen.")
         end = json.loads(issue_row["snapshot"]).get("effective_until")
@@ -627,8 +720,25 @@ def cancel(policy_id, effective, path=DEFAULT_PATH, reason="Storno erfasst."):
             "SELECT 1 FROM policy_versions WHERE policy_id = ? AND change_key = 'cancellation'", (policy_id,)
         ).fetchone()
         recorded = utc_now()
+        issue_snapshot = json.loads(issue_row["snapshot"])
+        quote = (issue_snapshot.get("quote") or
+                 calculations.by_id(db, issue_snapshot["calculation_id"])["quote"])
+        terms = product_version(quote["product"], quote["version"]).termination_terms
+        deadline = (date.fromisoformat(effective) + timedelta(days=terms.cancellation_backdating_days)
+                    if effective < recorded[:10] else
+                    date.fromisoformat(effective) - timedelta(days=terms.cancellation_notice_days))
+        allowed = terms.cancellation_allowed(recorded, effective)
+        message = ("Die produktbezogene Stornofrist ist eingehalten." if allowed else
+                   "Das Stornodatum verletzt die produktbezogene Vor- oder Rückdatierungsfrist.")
+        application_id = db.execute("SELECT application_id FROM issued_policies WHERE id = ?", (policy_id,)).fetchone()[0]
+        _termination_request(db, application_id, policy_id, "cancellation", recorded, effective, deadline,
+                             terms, "accepted" if allowed else "rejected", message, reason.strip())
+        if not allowed:
+            db.commit()
+            raise ValueError(message)
         snapshot = dict(_reference_calculation(db, json.loads(issue_row["snapshot"])), customer_id=customer_id, status="cancelled",
-                        effective_at=effective, recorded_at=recorded, cancellation_reason=reason.strip())
+                        effective_at=effective, recorded_at=recorded, cancellation_reason=reason.strip(),
+                        termination_ruleset=terms.version)
         version_id = db.execute(
             "INSERT INTO policy_versions (policy_id, change_key, recorded_at, effective_at, snapshot) VALUES (?, ?, ?, ?, ?)",
             (policy_id, "cancellation", recorded, effective, encode(snapshot)),

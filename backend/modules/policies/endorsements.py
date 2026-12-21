@@ -103,7 +103,10 @@ def rebuild(db, policy_id, recorded):
     for effective, _, key, kind, event in sorted(events, key=lambda e: (e[0], e[3] != "cancel", e[1], e[2])):
         if kind == "cancel":
             desired = dict(state, status="cancelled", effective_at=effective, recorded_at=recorded)
-            desired["cancellation_reason"] = json.loads(event["snapshot"]).get("cancellation_reason", "Storno erfasst.")
+            cancellation_snapshot = json.loads(event["snapshot"])
+            desired["cancellation_reason"] = cancellation_snapshot.get("cancellation_reason", "Storno erfasst.")
+            if "termination_ruleset" in cancellation_snapshot:
+                desired["termination_ruleset"] = cancellation_snapshot["termination_ruleset"]
         elif state["status"] != "active" or (state.get("effective_until") and effective >= state["effective_until"]):
             old = latest.get(key)
             if old and old["operation"] == "upsert":

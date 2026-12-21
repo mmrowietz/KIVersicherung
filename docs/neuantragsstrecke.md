@@ -47,3 +47,5 @@ Die separate Beitragsrechner-Ansicht nutzt weiterhin `data/calculations.db`. Die
 Die lokale Demo akzeptiert keine realen Vertragsabschlüsse. Die fachliche Freigabe und rechtlichen Voraussetzungen für einen produktiven Einsatz sind gesondert zu klären.
 
 Kundendaten, Ablehnungen und Altzuordnung sind in [kunden-vertragsgrenzen.md](kunden-vertragsgrenzen.md) beschrieben.
+
+Antragswiderruf und produktabhängige Stornofristen sind in [widerruf-fristen.md](widerruf-fristen.md) beschrieben.

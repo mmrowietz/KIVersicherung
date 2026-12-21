@@ -18,7 +18,8 @@ def version_rules():
     return [{"product": p.product.id, "name": p.product.name, "version": p.version,
              "new_business": (p.product.id, p.version) in NEW_BUSINESS_VERSIONS,
              "acceptance_rules": asdict(p.acceptance_rules),
-             "change_pricing_rules": asdict(p.change_pricing_rules)} for p in VERSIONS.values()]
+             "change_pricing_rules": asdict(p.change_pricing_rules),
+             "termination_terms": asdict(p.termination_terms)} for p in VERSIONS.values()]
 
 
 def calculate_version(product, version, inputs):
