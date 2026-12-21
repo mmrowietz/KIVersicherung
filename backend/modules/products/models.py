@@ -6,6 +6,7 @@ from decimal import Decimal
 from typing import Mapping
 
 from .underwriting import AcceptanceRules
+from .change_pricing import ChangePricingRules
 
 InputValue = str | int
 
@@ -93,11 +94,14 @@ class ProductVersion:
     contents: tuple[Coverage, ...]
     premium_model: PremiumModel
     acceptance_rules: AcceptanceRules
+    change_pricing_rules: ChangePricingRules
     valid_until: date | None = None
 
     def __post_init__(self):
         if not isinstance(self.acceptance_rules, AcceptanceRules):
             raise ValueError("Jede Produktversion benötigt Annahme- und Ablehnungsregeln.")
+        if not isinstance(self.change_pricing_rules, ChangePricingRules):
+            raise ValueError("Jede Produktversion benötigt Beitragsregeln für Bestandsänderungen.")
         if not self.version or not self.contents:
             raise ValueError("Version und Leistungsinhalte werden benötigt.")
         if self.valid_until is not None and self.valid_until < self.valid_from:

@@ -45,7 +45,8 @@
       "ASGI/FastAPI",
       "OpenTelemetry"
     ],
-    "target_status": "Proposed; local SQLite and standard-library HTTP server remain in use"
+    "target_status": "Proposed; local SQLite and standard-library HTTP server remain in use",
+    "policy_changes": "backend/modules/policies/endorsements.py; product-specific pricing, bitemporal replay, local transactions"
   },
   "documentation": [
     "docs/skalierbarkeit-bewertung.md",
@@ -64,7 +65,8 @@
     "docs/prozesse.md",
     "docs/datenarchitektur.md",
     "docs/webapp-navigation.md",
-    "docs/law-compliance-reporting.md"
+    "docs/law-compliance-reporting.md",
+    "docs/bestandsaenderungen.md"
   ],
   "checks": [
     "python3 -m unittest discover -s tests",

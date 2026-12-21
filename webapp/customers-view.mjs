@@ -13,7 +13,7 @@ async function request(path, body) {
 }
 
 export async function mountCustomers(root) {
-  root.innerHTML = '<h2>Gespeicherte Kunden</h2><p>Kunden behalten ihre ID bei Änderungen.</p>' +
+  root.innerHTML = '<h2>Gespeicherte Kunden</h2><p>Kunden behalten ihre ID bei Änderungen. Anschriftsänderungen werden für zugehörige Verträge berücksichtigt. Das Produkt entscheidet über eine neue Beitragsberechnung.</p>' +
     '<p role="status" id="customer-message"></p><div id="customer-list"></div><div id="merge-list"></div>';
   const list = root.querySelector('#customer-list');
   const message = root.querySelector('#customer-message');

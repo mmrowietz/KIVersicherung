@@ -73,5 +73,25 @@
     "maximum_simultaneous_active": 1,
     "ruleset": "phv-acceptance-demo-v2",
     "source": "backend/modules/products/demo_tariff.py"
+  },
+  "portfolio_changes": {
+    "implementation": "backend/modules/policies/endorsements.py",
+    "product_rules": "backend/modules/products/change_pricing.py",
+    "demo_reprice": [
+      "family",
+      "children",
+      "postal_code"
+    ],
+    "demo_unchanged_price": [
+      "street",
+      "house_number",
+      "city"
+    ],
+    "history": [
+      "policy_changes",
+      "policy_change_evaluations",
+      "policy_premium_calculations"
+    ],
+    "documentation": "docs/bestandsaenderungen.md"
   }
 }

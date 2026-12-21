@@ -81,8 +81,20 @@ export function mountApplications(root) {
         ` : a.policy_id ? `
           <form data-policy="${escapeHtml(a.policy_id)}" class="application-form">
             <label>Storno wirksam ab <input name="effective_at" type="date" value="${today()}" required></label>
+            <label>Stornogrund <input name="reason" required maxlength="500"></label>
             <button type="submit" class="primary-button">Storno erfassen / korrigieren</button>
           </form>
+          <details><summary>Familienstand oder Kinderzahl ändern</summary>
+            <form data-endorsement="${escapeHtml(a.policy_id)}" class="application-form">
+              <label>Familienstand <select name="family"><option value="">Unverändert</option>
+                <option value="Single">Single</option><option value="Couple">Paar</option></select></label>
+              <label>Kinderzahl (optional) <input name="children" type="number" min="0" max="10"></label>
+              <label>Wirksam ab <input name="effective_at" type="date" value="${today()}" required></label>
+              <label>Begründung <input name="reason" required maxlength="500"></label>
+              <button class="primary-button">Vertragsänderung speichern</button>
+            </form>
+          </details>
+          <button type="button" class="primary-button" data-changes="${escapeHtml(a.policy_id)}">Änderungen und Preisentscheidungen</button>
           <form data-view="${escapeHtml(a.policy_id)}" class="application-form">
             <label>Wirksamkeitsdatum <input name="effective_at" type="date" value="${today()}" required></label>
             <label>Kenntniszeitpunkt (ISO mit Zeitzone, optional) <input name="known_at" placeholder="2026-01-01T12:00:00Z"></label>
@@ -138,6 +150,9 @@ export function mountApplications(root) {
       } else if (button.dataset.history) {
         const data = await request('/api/policies/' + button.dataset.history + '/history');
         button.closest('article').querySelector('.application-result').textContent = JSON.stringify(data.versions, null, 2);
+      } else if (button.dataset.changes) {
+        const data = await request('/api/policies/' + button.dataset.changes + '/changes');
+        button.closest('article').querySelector('.application-result').textContent = JSON.stringify(data, null, 2);
       } else if (button.dataset.intervals) {
         const { intervals } = await request('/api/policies/' + button.dataset.intervals + '/intervals');
         button.closest('article').querySelector('.application-intervals').innerHTML = `
@@ -174,8 +189,18 @@ export function mountApplications(root) {
         message.textContent = 'Kunde zugeordnet.';
         await refresh();
       } else if (form.dataset.policy) {
-        await request('/api/policies/' + form.dataset.policy + '/cancel', { effective_at: f.get('effective_at') });
+        await request('/api/policies/' + form.dataset.policy + '/cancel', { effective_at: f.get('effective_at'), reason: f.get('reason') });
         message.textContent = 'Stornostand gespeichert.';
+        await refresh();
+      } else if (form.dataset.endorsement) {
+        const changes = {};
+        if (f.get('family')) changes.family = f.get('family');
+        if (f.get('children') !== '') changes.children = Number(f.get('children'));
+        if (!Object.keys(changes).length) throw new Error('Bitte eine Änderung angeben.');
+        await request('/api/policies/' + form.dataset.endorsement + '/changes', {
+          changes, effective_at: f.get('effective_at'), reason: f.get('reason')
+        });
+        message.textContent = 'Vertragsänderung gespeichert.';
         await refresh();
       } else if (form.dataset.view) {
         const query = new URLSearchParams({ effective_at: f.get('effective_at') });

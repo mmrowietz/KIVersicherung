@@ -33,6 +33,27 @@ class Handler:
 
 
 class ApplicationApiTests(unittest.TestCase):
+    def test_portfolio_changes(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "demo.db"
+            original = applications.open_store
+            with patch.object(applications, "open_store", lambda *args, **kwargs: original(path)):
+                def call(url, body=None, expected=200):
+                    handler = Handler(url, body)
+                    (handle_api_request if body is None else handle_api_post)(handler)
+                    self.assertEqual(handler.status, expected)
+                    return json.loads(handler.wfile.getvalue())
+
+                app = call("/api/applications", {"inputs": {"postal_code": "10115", "age": 35,
+                           "family": "Single", "children": 0}, "effective_at": "2027-01-01", "customer": DEMO_CUSTOMER})
+                policy = call("/api/applications/" + app["id"] + "/issue", {})
+                base = "/api/policies/" + policy["policy_id"]
+                call(base + "/changes", {"changes": {"family": "Couple"}, "effective_at": "2027-02-01", "reason": "Heirat"})
+                self.assertEqual(call(base + "/changes")["evaluations"][0]["repriced"], 1)
+                self.assertEqual(call(base + "/at?effective_at=2027-02-01")["policy"]["inputs"]["family"], "Couple")
+                call(base + "/changes", {"changes": {"age": 12}, "effective_at": "2027-02-01", "reason": "Fehler"}, 400)
+                call(base + "/cancel", {"effective_at": "2027-03-01", "reason": "Kundenwunsch"})
+
     def test_complete_local_flow(self):
         with tempfile.TemporaryDirectory() as directory, ExitStack() as stack:
             path = Path(directory) / "demo.db"

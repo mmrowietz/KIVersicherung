@@ -104,7 +104,7 @@ def handle_api_request(handler):
                 result = {"applications": applications.list_applications()}
             else:
                 parts = path.strip("/").split("/")
-                if len(parts) != 4 or parts[3] not in ("history", "intervals", "at"):
+                if len(parts) != 4 or parts[3] not in ("history", "intervals", "at", "changes"):
                     _send_json(handler, 404, {"error": "API-Route nicht gefunden"})
                     return True
                 versions = applications.policy_history(parts[2])
@@ -115,6 +115,8 @@ def handle_api_request(handler):
                     result = {"versions": versions}
                 elif parts[3] == "intervals":
                     result = {"intervals": applications.policy_intervals(parts[2])}
+                elif parts[3] == "changes":
+                    result = applications.policy_changes(parts[2])
                 else:
                     query = parse_qs(url.query)
                     result = {"policy": applications.policy_at(
@@ -159,7 +161,8 @@ def handle_api_post(handler):
     reverse = len(parts) == 5 and parts[:3] == ["api", "customers", "merges"] and parts[4] == "reverse"
     cancel = len(parts) == 4 and parts[:2] == ["api", "policies"] and parts[3] == "cancel"
     withdraw = len(parts) == 4 and parts[:2] == ["api", "policies"] and parts[3] == "withdraw-cancellation"
-    if path not in ("/api/law-compliance-reporting/assessments", "/api/products/demo/premium", "/api/applications") and not any((issue, assign, identity, change, merge, reverse, cancel, withdraw)):
+    endorsement = len(parts) == 4 and parts[:2] == ["api", "policies"] and parts[3] == "changes"
+    if path not in ("/api/law-compliance-reporting/assessments", "/api/products/demo/premium", "/api/applications") and not any((issue, assign, identity, change, merge, reverse, cancel, withdraw, endorsement)):
         _send_json(handler, 404, {"error": "API-Route nicht gefunden"})
         return
     try:
@@ -199,7 +202,11 @@ def handle_api_post(handler):
         elif cancel:
             if not isinstance(payload, dict):
                 raise ValueError("Ein Stornoobjekt wird benötigt.")
-            report = applications.cancel(parts[2], payload.get("effective_at"))
+            report = applications.cancel(parts[2], payload.get("effective_at"), reason=payload.get("reason", "Storno erfasst."))
+        elif endorsement:
+            if not isinstance(payload, dict):
+                raise ValueError("Eine Vertragsänderung wird benötigt.")
+            report = applications.change_policy(parts[2], payload.get("changes"), payload.get("effective_at"), payload.get("reason"))
         elif withdraw:
             report = applications.withdraw_cancellation(parts[2])
         elif path == "/api/products/demo/premium":

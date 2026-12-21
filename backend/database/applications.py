@@ -11,6 +11,7 @@ from ..modules.customers import repository as customers
 from ..modules.customers import identity
 from ..modules.customers.service import normalize
 from ..modules.policies.limits import peak_overlap, rule_for
+from ..modules.policies import endorsements
 from ..modules.products.catalog import product_version
 
 
@@ -124,6 +125,7 @@ def open_store(path=DEFAULT_PATH):
         """)
     db.commit()
     identity.initialize(db)
+    endorsements.initialize(db)
     # Projektionen für vor der Erweiterung gespeicherte Verträge nachziehen.
     missing = db.execute("""
         SELECT DISTINCT v.policy_id FROM policy_versions v
@@ -283,7 +285,60 @@ def change_customer(customer_id, changes, effective, reason, path=DEFAULT_PATH):
     effective = effective_date(effective)
     with open_store(path) as db:
         db.execute("BEGIN IMMEDIATE")
-        return identity.change(db, customer_id, changes, effective, reason)
+        previous = identity.version_at(db, customer_id, effective)
+        version_id = identity.change(db, customer_id, changes, effective, reason)
+        updated = identity.version_at(db, customer_id, effective)
+        address = {field: updated[field] for field in endorsements.ADDRESS
+                   if previous[field] != updated[field]}
+        if address:
+            members = identity.members(db, customer_id)
+            policies = db.execute(
+                f"SELECT id FROM issued_policies WHERE customer_id IN ({','.join('?' for _ in members)})",
+                members).fetchall()
+            for policy in policies:
+                issue = db.execute("""
+                    SELECT effective_at, snapshot FROM policy_versions WHERE policy_id = ? AND change_key = 'issue'
+                    ORDER BY recorded_at DESC, id DESC LIMIT 1
+                """, (policy["id"],)).fetchone()
+                if not issue:
+                    continue
+                start = max(effective, issue["effective_at"])
+                end = json.loads(issue["snapshot"]).get("effective_until")
+                if end and start >= end:
+                    continue
+                active = db.execute("""
+                    SELECT v.snapshot FROM policy_time_intervals i JOIN policy_versions v ON v.id = i.version_id
+                    WHERE i.policy_id = ? AND i.technical_valid_to IS NULL AND i.business_valid_from <= ?
+                      AND (i.business_valid_to IS NULL OR ? < i.business_valid_to)
+                """, (policy["id"], start, start)).fetchone()
+                if active:
+                    endorsements.add(db, policy["id"], "address", start, address, reason, version_id,
+                                     allow_inactive=True)
+        return version_id
+
+
+def change_policy(policy_id, changes, effective, reason, path=DEFAULT_PATH):
+    effective = effective_date(effective)
+    with open_store(path) as db:
+        db.execute("BEGIN IMMEDIATE")
+        return endorsements.add(db, policy_id, "family", effective, changes, reason)
+
+
+def policy_changes(policy_id, path=DEFAULT_PATH):
+    with open_store(path) as db:
+        if not db.execute("SELECT 1 FROM issued_policies WHERE id = ?", (policy_id,)).fetchone():
+            raise ValueError("Police nicht gefunden.")
+        return {
+            "changes": [dict(row) for row in db.execute(
+                "SELECT * FROM policy_changes WHERE policy_id = ? ORDER BY recorded_at, id", (policy_id,))],
+            "evaluations": [dict(row) for row in db.execute("""
+                SELECT e.* FROM policy_change_evaluations e JOIN policy_changes c ON c.id = e.change_id
+                WHERE c.policy_id = ? ORDER BY e.recorded_at, e.id
+            """, (policy_id,))],
+            "calculations": [calculations.unpack(row) for row in db.execute("""
+                SELECT * FROM policy_premium_calculations WHERE policy_id = ? ORDER BY recorded_at, id
+            """, (policy_id,))],
+        }
 
 
 def customer_versions(customer_id, effective=None, known_at=None, path=DEFAULT_PATH):
@@ -551,8 +606,10 @@ def issue(application_id, path=DEFAULT_PATH):
         return dict(snapshot, version_id=version_id, inputs=application["inputs"], quote=application["quote"])
 
 
-def cancel(policy_id, effective, path=DEFAULT_PATH):
+def cancel(policy_id, effective, path=DEFAULT_PATH, reason="Storno erfasst."):
     effective = effective_date(effective)
+    if not isinstance(reason, str) or not reason.strip() or len(reason) > 500:
+        raise ValueError("Eine Begründung mit höchstens 500 Zeichen wird benötigt.")
     with open_store(path) as db:
         db.execute("BEGIN IMMEDIATE")
         issue_row = db.execute(
@@ -571,11 +628,18 @@ def cancel(policy_id, effective, path=DEFAULT_PATH):
         ).fetchone()
         recorded = utc_now()
         snapshot = dict(_reference_calculation(db, json.loads(issue_row["snapshot"])), customer_id=customer_id, status="cancelled",
-                        effective_at=effective, recorded_at=recorded)
+                        effective_at=effective, recorded_at=recorded, cancellation_reason=reason.strip())
         version_id = db.execute(
             "INSERT INTO policy_versions (policy_id, change_key, recorded_at, effective_at, snapshot) VALUES (?, ?, ?, ?, ?)",
             (policy_id, "cancellation", recorded, effective, encode(snapshot)),
         ).lastrowid
+        if db.execute("SELECT 1 FROM policy_changes WHERE policy_id = ?", (policy_id,)).fetchone():
+            endorsements.rebuild(db, policy_id, recorded)
+        revised = db.execute("""
+            SELECT id, snapshot FROM policy_versions WHERE policy_id = ? AND change_key = 'cancellation'
+            ORDER BY recorded_at DESC, id DESC LIMIT 1
+        """, (policy_id,)).fetchone()
+        version_id, snapshot = revised["id"], json.loads(revised["snapshot"])
         _event(db, policy_id, version_id, snapshot, "PolicyCancelled",
                "correction" if previous else "regular", recorded)
         _refresh_intervals(db, policy_id)
@@ -603,6 +667,8 @@ def withdraw_cancellation(policy_id, path=DEFAULT_PATH):
             INSERT INTO policy_versions (policy_id, change_key, recorded_at, effective_at, snapshot, operation)
             VALUES (?, 'cancellation', ?, ?, ?, 'withdraw')
         """, (policy_id, recorded, previous["effective_at"], encode(snapshot))).lastrowid
+        if db.execute("SELECT 1 FROM policy_changes WHERE policy_id = ?", (policy_id,)).fetchone():
+            endorsements.rebuild(db, policy_id, recorded)
         _event(db, policy_id, version_id, snapshot, "PolicyCancellationWithdrawn", "correction", recorded)
         _refresh_intervals(db, policy_id)
         return dict(snapshot, version_id=version_id)
@@ -653,6 +719,15 @@ def policy_at(policy_id, effective, known_at=None, path=DEFAULT_PATH):
                 with open_store(path) as db:
                     calculation = calculations.by_id(db, result["calculation_id"])
                 result.update(inputs=calculation["inputs"], quote=calculation["quote"])
+            if result.get("policy_calculation_id"):
+                with open_store(path) as db:
+                    row = db.execute("SELECT * FROM policy_premium_calculations WHERE id = ?",
+                                     (result["policy_calculation_id"],)).fetchone()
+                    calculation = calculations.unpack(row)
+                result.update(inputs=calculation["inputs"], quote=calculation["quote"])
+            if all("risk_" + field in result for field in endorsements.RISK):
+                result["pricing_inputs"] = result.get("inputs")
+                result["inputs"] = {field: result["risk_" + field] for field in endorsements.RISK}
             if not result.get("customer_id"):
                 with open_store(path) as db:
                     assignment = db.execute("""
