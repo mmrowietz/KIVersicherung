@@ -24,7 +24,7 @@ export function processLayers(steps) {
 function moduleLinks(ids, modules) {
   return ids.map((id) => {
     const module = modules.find((item) => item.id === id);
-    return module ? '<a href="' + moduleHref(id) + '">' + escapeHtml(module.name) + '</a>' : '';
+    return module ? '<a href="/intern' + moduleHref(id) + '">' + escapeHtml(module.name) + '</a>' : '';
   }).join('');
 }
 
@@ -122,7 +122,7 @@ function detailView(container, process, modules, databaseSpecs) {
 export async function renderProcesses(container, route, modules, setTitle) {
   container.innerHTML = '<div class="notice">Prozesse werden geladen …</div>';
   try {
-    const response = await fetch('/api/processes');
+    const response = await fetch('/api/technical/processes');
     if (!response.ok) throw new Error('Prozesse konnten nicht geladen werden.');
     const { processes } = await response.json();
     if (!container.isConnected) return;
@@ -135,7 +135,7 @@ export async function renderProcesses(container, route, modules, setTitle) {
       }
       let databaseSpecs = null;
       try {
-        const specs = await fetch('/api/database-specifications');
+        const specs = await fetch('/api/technical/database-specifications');
         if (specs.ok) databaseSpecs = await specs.json();
       } catch { /* Prozessansicht bleibt auch ohne Spezifikation verfügbar. */ }
       if (!container.isConnected) return;

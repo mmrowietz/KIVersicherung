@@ -16,9 +16,12 @@ class AppHandler(SimpleHTTPRequestHandler):
         super().__init__(*args, directory=str(WEBAPP_DIR), **kwargs)
 
     def do_GET(self):
-        if self.path.split("?", 1)[0].startswith("/api/"):
+        path = self.path.split("?", 1)[0]
+        if path.startswith("/api/"):
             if handle_api_request(self):
                 return
+        if path.rstrip("/") in ("", "/kundenportal", "/intern", "/technik"):
+            self.path = "/index.html"
         super().do_GET()
 
     def do_POST(self):

@@ -1,0 +1,30 @@
+import { parseRoute } from '../navigation.mjs';
+
+export const AREAS = {
+  public: { path: '/', title: 'Öffentlicher Auftritt' },
+  customer: { path: '/kundenportal', title: 'Kundenportal' },
+  internal: { path: '/intern', title: 'Interne Steuerung' },
+  technical: { path: '/technik', title: 'Technischer Arbeitsplatz' },
+};
+
+export function areaLocation(pathname, hash = '') {
+  const path = pathname.replace(/\/$/, '') || '/';
+  const area = Object.keys(AREAS).find((key) => AREAS[key].path === path);
+  if (!area) return { area: 'missing' };
+  const fragment = hash.replace(/^#\/?/, '').replace(/\/$/, '');
+  if (area === 'public') {
+    if (['', 'start', 'produkte', 'antrag'].includes(fragment)) return { area, page: fragment || 'start' };
+    const legacy = parseRoute(hash);
+    if (legacy.page !== 'not-found') {
+      const technical = ['database', 'architecture', 'automation', 'processes', 'process'].includes(legacy.page);
+      return { area, redirect: (technical ? '/technik' : '/intern') + hash };
+    }
+    return { area, page: 'not-found' };
+  }
+  if (area === 'customer') return { area, page: ['', 'policies', 'profile'].includes(fragment) ? fragment || 'policies' : 'not-found' };
+  const route = fragment ? parseRoute(hash) : { page: area === 'technical' ? 'architecture' : 'overview' };
+  const allowed = area === 'technical'
+    ? ['architecture', 'database', 'automation', 'processes', 'process']
+    : ['overview', 'module', 'applications', 'policies'];
+  return { area, ...route, page: allowed.includes(route.page) ? route.page : 'not-found' };
+}

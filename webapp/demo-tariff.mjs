@@ -1,4 +1,4 @@
-export function mountDemoTariff(panel) {
+export function mountDemoTariff(panel, { publicChannel = false } = {}) {
   panel.innerHTML = '<div class="eyebrow">Fiktiver Tarif · demo-2</div><h2>Beitrag berechnen</h2>' +
     '<p class="panel-copy">Beispiel für die Antragsstrecke. Alle Faktoren und Leistungen sind fiktiv.</p>' +
     '<form class="assessment-form"><div class="form-grid">' +
@@ -15,7 +15,7 @@ export function mountDemoTariff(panel) {
     const data = new FormData(form);
     message.textContent = 'Berechnung läuft …';
     try {
-      const response = await fetch('/api/products/demo/premium', {
+      const response = await fetch(publicChannel ? '/api/public/products/demo/premium' : '/api/products/demo/premium', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ postal_code: data.get('postal_code'), age: Number(data.get('age')),

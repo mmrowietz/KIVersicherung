@@ -11,6 +11,7 @@ from ..database.calculation_history import record_calculation
 from ..database import applications
 from ..database import explorer
 from ..database.specifications.catalog import specification_catalog
+from .channels import channel_path
 from ..modules.customers import repository as customer_repository
 from ..processes.policy_issuance import service as issuance
 from ..automation.store import history
@@ -30,7 +31,7 @@ def _send_json(handler, status, payload):
 
 def handle_api_request(handler):
     url = urlsplit(handler.path)
-    path = url.path
+    path = channel_path(url.path, "GET")
     if path == "/api/policies":
         try:
             query = parse_qs(url.query)
@@ -165,7 +166,7 @@ def handle_api_request(handler):
 
 
 def handle_api_post(handler):
-    path = handler.path.split("?", 1)[0]
+    path = channel_path(handler.path.split("?", 1)[0], "POST")
     parts = path.strip("/").split("/")
     issue = len(parts) == 4 and parts[:2] == ["api", "applications"] and parts[3] == "issue"
     assign = len(parts) == 4 and parts[:2] == ["api", "applications"] and parts[3] == "customer"

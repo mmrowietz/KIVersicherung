@@ -11,7 +11,7 @@ function dayAfter(days = 0) {
   return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-');
 }
 
-async function request(path, body) {
+async function requestLocal(path, body) {
   const response = await fetch(path, body === undefined ? {} : {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
   });
@@ -24,12 +24,13 @@ export function policySummary(policy) {
   return `${statusLabels[policy.status] || policy.status} · ${policy.quote?.version || 'Tarif unbekannt'} · ${policy.quote?.premium ?? '–'} EUR / Jahr`;
 }
 
-export function mountPolicies(root) {
+export function mountPolicies(root, { customerOnly = false } = {}) {
+  const request = (path, body) => requestLocal(customerOnly ? path.replace('/api/', '/api/customer/') : path, body);
   root.innerHTML = `
     <div class="page-heading"><div class="eyebrow">Vertragsbestand · Lokale Demo</div>
       <h1>Policenverwaltung</h1><p>Verträge aus Sicht des Versicherers oder eines ausgewählten Demo-Kunden verwalten.</p></div>
     <section class="detail-panel">
-      <label>Perspektive <select id="policy-perspective"><option value="insurer">Versicherer</option>
+      <label ${customerOnly ? 'hidden' : ''}>Perspektive <select id="policy-perspective">${customerOnly ? '' : '<option value="insurer">Versicherer</option>'}
         <option value="customer">Kunde</option></select></label>
       <label id="policy-customer-label" hidden>Demo-Kunde <select id="policy-customer"></select></label>
       <label>Stand zum <input id="policy-date" type="date" value="${dayAfter()}" required></label>

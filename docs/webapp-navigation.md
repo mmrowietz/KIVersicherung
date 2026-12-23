@@ -16,3 +16,5 @@ Die Modulansichten beschreiben den geplanten Funktionsumfang. Formulare zur Bear
 Die Navigation enthält außerdem die lokale Neuantragsstrecke unter `#/applications`. Siehe [neuantragsstrecke.md](neuantragsstrecke.md).
 
 Der Eintrag **Datenbank-Explorer** öffnet die lesende Tabellenansicht unter `#/database`.
+
+Die Aufteilung in öffentlichen Auftritt, Kundenportal, interne Steuerung und technischen Arbeitsplatz ist in [Webapp-Bereiche](webapp-bereiche.md) beschrieben.

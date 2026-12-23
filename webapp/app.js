@@ -1,4 +1,4 @@
-import { parseRoute, moduleHref, findModule, filterModules } from './navigation.mjs';
+import { moduleHref, findModule, filterModules } from './navigation.mjs';
 import { mountAssessment } from './law-compliance.mjs';
 import { architectureView } from './architecture-view.mjs';
 import { renderProcesses } from './process-view.mjs';
@@ -9,6 +9,11 @@ import { mountDatabaseExplorer } from './database-explorer.mjs';
 import { mountApplications } from './applications-view.mjs';
 import { renderAutomation } from './automation-view.mjs';
 import { mountPolicies } from './policies-view.mjs';
+import { AREAS, areaLocation } from './shared/areas.mjs';
+import { internalLinks } from './internal-workspace/navigation.mjs';
+import { technicalLinks } from './technical-workspace/index.mjs';
+import { renderPublic } from './public-site/index.mjs';
+import { renderCustomerPortal } from './customer-portal/index.mjs';
 
 const paths = {
   grid: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
@@ -64,12 +69,28 @@ document.addEventListener('keydown', (event) => {
 });
 
 function renderNavigation(route) {
+  const area = route.area;
+  document.body.dataset.area = area;
+  const links = area === 'internal' ? internalLinks : area === 'technical' ? technicalLinks :
+    area === 'customer' ? [['policies', 'Meine Policen', 'file'], ['profile', 'Meine Daten', 'people']] :
+      [['start', 'Start', 'grid'], ['produkte', 'Produkte', 'layers'], ['antrag', 'Antrag stellen', 'file']];
+  document.querySelector('#area-heading').textContent = AREAS[area]?.title || 'Bereich';
+  document.querySelector('#area-navigation').innerHTML = links.map(([id, title, symbol]) =>
+    '<a class="nav-link" data-route="' + id + '" href="#/' + id + '"><span class="nav-icon">' +
+    icon(symbol) + '</span>' + escapeHtml(title) + '</a>').join('');
+  document.querySelector('#public-navigation').innerHTML = area === 'public' ? links.map(([id, title]) =>
+    '<a href="#/' + id + '"' + (route.page === id ? ' aria-current="page"' : '') + '>' + escapeHtml(title) + '</a>').join('') : '';
+  document.querySelector('#area-switch-links').innerHTML = Object.entries(AREAS).map(([key, item]) =>
+    '<a href="' + item.path + '"' + (key === area ? ' aria-current="true"' : '') + '>' + escapeHtml(item.title) + '</a>').join('');
+  document.querySelector('.brand').href = AREAS[area]?.path || '/';
+  document.querySelector('#module-heading').hidden = area !== 'internal';
+  document.querySelector('#module-nav').hidden = area !== 'internal';
   document.querySelector('#nav-count').textContent = state.modules.length;
-  document.querySelector('#module-nav').innerHTML = state.modules.map((module) =>
+  document.querySelector('#module-nav').innerHTML = area === 'internal' ? state.modules.map((module) =>
     '<a class="nav-link" href="' + moduleHref(module.id) + '"' +
     (route.page === 'module' && route.id === module.id ? ' aria-current="page"' : '') + '>' +
     '<span class="nav-icon">' + icon(module.icon) + '</span>' + escapeHtml(module.short) + '</a>'
-  ).join('');
+  ).join('') : '';
   document.querySelectorAll('[data-route]').forEach((link) => {
     if (link.dataset.route === route.page || (link.dataset.route === 'processes' && route.page === 'process')) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
@@ -103,7 +124,7 @@ function overview() {
   content.innerHTML = '<section class="intro-banner"><div><div class="banner-label">Virtuelle Versicherung</div>' +
     '<h1>Versicherungsübersicht</h1><p>Alle Fachmodule und ihre Verbindungen an einem Arbeitsplatz.</p></div>' +
     networkArt() + '</section>' +
-    '<a class="architecture-shortcut" href="#/architecture">Datenarchitektur ansehen ' + icon('arrow') + '</a>' +
+    '<a class="architecture-shortcut" href="/technik#/architecture">Technischen Arbeitsplatz öffnen ' + icon('arrow') + '</a>' +
     '<section class="module-section"><div class="section-title"><div><div class="eyebrow">Arbeitsbereiche</div>' +
     '<h2>Fachmodule</h2></div><span class="result-count" id="result-count"></span></div>' +
     '<div class="toolbar"><div class="filters" aria-label="Module filtern">' +
@@ -176,10 +197,20 @@ function modulePage(module) {
 }
 
 function renderRoute() {
-  const route = parseRoute(location.hash);
+  const route = areaLocation(location.pathname, location.hash);
+  if (route.redirect) { location.replace(route.redirect); return; }
   const module = route.page === 'module' ? findModule(state.modules, route.id) : null;
   renderNavigation(route);
   closeMenu();
+  if (route.area === 'public' || route.area === 'customer') {
+    const title = route.area === 'public' ? 'KI Versicherung' : 'Kundenportal';
+    document.querySelector('#current-page').textContent = title;
+    document.title = title + ' | KI Versicherung';
+    if (route.area === 'public') renderPublic(content, route.page);
+    else renderCustomerPortal(content, route.page);
+    window.scrollTo(0, 0);
+    return;
+  }
   const title = route.page === 'overview' ? 'Übersicht' : ['processes', 'process'].includes(route.page) ? 'Prozesswege' : route.page === 'architecture' ? 'Datenarchitektur' : route.page === 'automation' ? 'Automatisierung' : route.page === 'applications' ? 'Neuanträge' : route.page === 'policies' ? 'Policenverwaltung' : route.page === 'database' ? 'Datenbank-Explorer' : module?.name || 'Seite nicht gefunden';
   document.querySelector('#current-page').textContent = title;
   document.title = title + ' | KIVersicherung';
