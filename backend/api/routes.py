@@ -4,7 +4,7 @@ import json
 import sqlite3
 from urllib.parse import parse_qs, unquote, urlsplit
 
-from ..modules.registry import MODULES
+from ..modules.catalog import module_catalog
 from ..modules.products.demo_tariff import calculate_demo
 from ..modules.products.catalog import version_rules
 from ..database.calculation_history import record_calculation
@@ -141,7 +141,7 @@ def handle_api_request(handler):
             _send_json(handler, 503, {"error": "Vertragsdaten konnten nicht geladen werden."})
         return True
     if path == "/api/modules":
-        _send_json(handler, 200, {"modules": MODULES})
+        _send_json(handler, 200, {"modules": module_catalog()})
         return True
     if path == "/api/health":
         _send_json(handler, 200, {"status": "ok", "service": "KIVersicherung"})

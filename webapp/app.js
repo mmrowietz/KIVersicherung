@@ -12,6 +12,7 @@ import { mountPolicies } from './policies-view.mjs';
 import { AREAS, areaLocation } from './shared/areas.mjs';
 import { internalLinks } from './internal-workspace/navigation.mjs';
 import { technicalLinks } from './technical-workspace/index.mjs';
+import { moduleProfileView } from './technical-workspace/module-profile.mjs';
 import { renderPublic } from './public-site/index.mjs';
 import { renderCustomerPortal } from './customer-portal/index.mjs';
 
@@ -159,6 +160,7 @@ function modulePage(module) {
     '</h1><p>' + escapeHtml(module.description) + '</p></div></section>' +
     '<section class="detail-panel"><div class="eyebrow">Modulbeschreibung</div><h2>Funktionsbeschreibung</h2><ul class="responsibilities">' +
     (module.functions || module.responsibilities).map((item) => '<li>' + escapeHtml(item) + '</li>').join('') + '</ul></section>' +
+    moduleProfileView(module) +
     '<section class="detail-panel"><div class="eyebrow">Zusammenarbeit</div><h2>Verbundene Module</h2><div class="related-list">' +
     related.map((item) => '<a href="' + moduleHref(item.id) + '"><span class="related-icon">' + icon(item.icon) +
       '</span>' + escapeHtml(item.name) + icon('arrow') + '</a>').join('') + '</div></section>' +

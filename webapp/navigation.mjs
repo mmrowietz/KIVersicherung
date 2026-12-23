@@ -31,7 +31,10 @@ export function filterModules(modules, category, query) {
   const term = query.trim().toLocaleLowerCase('de');
   return modules.filter((module) => {
     const matchesCategory = category === 'all' || module.category === category;
-    const text = [module.name, module.description, ...module.responsibilities, ...(module.functions || []), ...module.connectsTo]
+    const text = [module.name, module.description, ...module.responsibilities, ...(module.functions || []), ...module.connectsTo,
+      ...(module.processes || []).map(p => p.title),
+      ...(module.objects || []).flatMap(o => [o.name, ...o.properties.flatMap(p => [p.name, p.description])]),
+      ...(module.restrictions || []).flatMap(r => [r.role, r.description])]
       .join(' ').toLocaleLowerCase('de');
     return matchesCategory && (!term || text.includes(term));
   });

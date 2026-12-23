@@ -13,3 +13,5 @@
 Der Katalog liegt unter `/technik#/modules`, einzelne Beschreibungen unter `/technik#/module/{id}`. Die API liefert die Angaben aus `backend/modules/registry.py` und `backend/modules/function_descriptions.py`. Die Funktionsbeschreibungen umfassen auch geplante Funktionen und sind keine Bestätigung ihrer Implementierung.
 
 Die operative Steuerung unter `/intern` enthält die verfügbaren Bearbeitungsansichten. Für Kunden, Produkte und Compliance verlinkt die technische Beschreibung zusätzlich auf die interne Ansicht.
+
+Strukturierte Prozesse, Objekte und Rollenregeln beschreibt [Modulprofile](modulprofile.md).

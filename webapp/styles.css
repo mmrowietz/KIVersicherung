@@ -325,3 +325,12 @@ body[data-area="public"] .content { max-width: 1150px; }
   body[data-area="public"] .topbar { flex-wrap: wrap; padding: 12px 20px; }
   body[data-area="public"] #public-navigation { order: 3; width: 100%; }
 }
+.profile-object { padding: 18px 0; border-top: 1px solid var(--border, #dce5df); }
+.profile-object h3 { display: inline-block; margin: 0 10px 8px 0; }
+.profile-properties { display: grid; grid-template-columns: minmax(110px, 1fr) 3fr; gap: 8px 16px; }
+.profile-properties dt { font-weight: 600; overflow-wrap: anywhere; }
+.profile-properties dd { margin: 0; }
+@media (max-width: 560px) {
+  .profile-properties { grid-template-columns: 1fr; gap: 3px; }
+  .profile-properties dd { margin-bottom: 10px; }
+}

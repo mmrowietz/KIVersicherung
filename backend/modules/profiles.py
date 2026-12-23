@@ -1,0 +1,150 @@
+"""Fachliche Modulprofile. Rollenregeln beschreiben fachliche Vorgaben, keine technische Durchsetzung."""
+
+
+def obj(name, state, /, **properties):
+    return {"name": name, "state": state, "properties": [
+        {"name": key, "description": value} for key, value in properties.items()
+    ]}
+
+
+def rule(role, state, description):
+    return {"role": role, "state": state, "description": description}
+
+
+PROFILES = {
+    "customers": {
+        "objects": [
+            obj("Kunde", "implemented", id="Dauerhafte Kundenkennung, vom System vergeben."),
+            obj("Kundenversion", "implemented", first_name="Vorname.", last_name="Nachname.",
+                street="Straße.", house_number="Hausnummer.", postal_code="Fünfstellige Postleitzahl.",
+                city="Wohnort.", email="E-Mail-Adresse.", validity="Technischer und fachlicher Zeitraum."),
+            obj("Identitätsentscheidung", "implemented", outcome="Zuordnung, Neuanlage oder Prüfentscheidung.",
+                candidates="Vorgeschlagene Bestandskunden."),
+        ],
+        "restrictions": [
+            rule("Kunde", "implemented", "Im Neuantrag werden Merkmale angegeben. Die Kunden-ID wird systemseitig zugeordnet."),
+            rule("Sachbearbeitung", "implemented", "Änderungen benötigen Wirksamkeitsdatum und Begründung. Identitätskonflikte können geprüft werden."),
+        ],
+    },
+    "products": {
+        "objects": [
+            obj("Produkt", "implemented", id="Produktkennung.", line="Versicherungssparte.", name="Produktname."),
+            obj("Produktversion", "implemented", version="Versionskennung.", valid_from="Beginn der Tarifgültigkeit.",
+                valid_until="Optionales Ende.", contents="Leistungsbausteine mit Beschreibung und gegebenenfalls Grenze.",
+                premium_model="Schadenbedarfs- und Fixkostenstrang mit diskreten Faktoren.",
+                acceptance_rules="Annahme- und Ablehnungsregeln einschließlich Vertragsgrenze.",
+                termination_terms="Fristen für Storno und Widerruf.",
+                change_pricing_rules="Entscheidung über Neuberechnung bei Änderungen."),
+            obj("Tarifparameter", "implemented", postal_code="Postleitzahl.", age="Alter in Jahren.",
+                family="Single oder Couple.", children="Anzahl der Kinder."),
+        ],
+        "restrictions": [
+            rule("Kunde", "implemented", "Berechnet den Beitrag mit zulässigen Eingabewerten. Tarifversion und Regeln werden vom System bestimmt."),
+            rule("Produktverantwortung", "proposed", "Neue Versionen mit Leistungen, Beitragsmodell, Annahmeregeln und Fristen vollständig pflegen."),
+        ],
+    },
+    "offers": {
+        "objects": [
+            obj("Beratungsbedarf", "proposed", customer="Bezug zum Kunden.", requirements="Gewünschte Deckung und Bedarf."),
+            obj("Angebot", "proposed", product_version="Gewählte Produktversion.", premium="Berechneter Beitrag.",
+                valid_until="Vorgeschlagenes Gültigkeitsende.", status="Bearbeitungsstand."),
+        ],
+        "restrictions": [
+            rule("Beratung", "proposed", "Angebote nur für passende Produktversionen erstellen und Beratungsbedarf dokumentieren."),
+            rule("Kunde", "proposed", "Angebote auswählen, sofern für das Produkt eine Angebotsphase vorgesehen ist."),
+        ],
+    },
+    "policies": {
+        "objects": [
+            obj("Antrag", "implemented", id="Antragskennung.", customer_id="Zugeordneter Kunde.",
+                inputs="Tarifparameter.", quote="Gespeicherte Berechnung mit Produktversion.",
+                status="Prüf- und Bearbeitungsstand.", effective_at="Gewünschter Beginn."),
+            obj("Police", "implemented", id="Policenkennung.", customer_id="Vertragszuordnung.",
+                status="Vertragszustand.", effective_at="Fachlicher Beginn.", effective_until="Exklusives fachliches Ende.",
+                recorded_at="Zeitpunkt der Erfassung.", validity="Technische und fachliche Gültigkeitsintervalle."),
+            obj("Vertragsänderung", "implemented", changes="Geänderte Vertragsmerkmale.", reason="Begründung.",
+                effective_at="Wirksamkeitsdatum.", price_decision="Entscheidung über Beitragsneuberechnung."),
+        ],
+        "restrictions": [
+            rule("Kunde", "implemented", "Bei Storno und Widerruf gelten produktbezogene Gründe und Fristen. Die Privathaftpflicht erlaubt keine zeitliche Überschneidung aktiver Verträge."),
+            rule("Sachbearbeitung", "implemented", "Änderungen werden historisiert. Produktregeln bestimmen, ob ein neuer Beitrag berechnet wird."),
+        ],
+    },
+    "claims": {
+        "objects": [
+            obj("Schadenfall", "proposed", id="Fallkennung.", policy_id="Betroffener Vertrag.",
+                occurred_at="Schadenzeitpunkt.", reported_at="Meldezeitpunkt.", status="Bearbeitungsstand."),
+            obj("Schadenentscheidung", "proposed", reason="Fachliche Begründung.", amount="Vorgeschlagene Leistung.",
+                documents="Zugeordnete Nachweise."),
+        ],
+        "restrictions": [
+            rule("Kunde", "proposed", "Schaden zum betroffenen Vertrag melden und Nachweise ergänzen."),
+            rule("Schadenbearbeitung", "proposed", "Leistungsentscheidung anhand Vertrag und Nachweisen begründen."),
+        ],
+    },
+    "billing": {
+        "objects": [
+            obj("Beitragsplan", "proposed", policy_id="Vertragsbezug.", due_at="Fälligkeit.", amount="Fälliger Betrag."),
+            obj("Rechnung", "proposed", id="Rechnungskennung.", amount="Rechnungsbetrag.",
+                status="Offen, bezahlt oder korrigiert.", payment="Zugeordneter Zahlungseingang."),
+        ],
+        "restrictions": [
+            rule("Abrechnung", "proposed", "Fälligkeiten aus Vertragsdaten ableiten und Korrekturen nachvollziehbar erfassen."),
+            rule("Kunde", "proposed", "Eigene Rechnungen und Zahlungsstände einsehen."),
+        ],
+    },
+    "documents": {
+        "objects": [
+            obj("Dokument", "proposed", id="Dokumentkennung.", reference="Zugeordneter Vorgang.",
+                type="Dokumentart.", created_at="Erstellungszeitpunkt."),
+            obj("Schreiben", "proposed", template="Vorlagenversion.", recipient="Empfängerbezug.",
+                status="Erstellungs- und Versandstand."),
+        ],
+        "restrictions": [
+            rule("Sachbearbeitung", "proposed", "Dokumente dem fachlich passenden Vorgang zuordnen."),
+            rule("Kunde", "proposed", "Eigene bereitgestellte Vertragsunterlagen abrufen."),
+        ],
+    },
+    "access": {
+        "objects": [
+            obj("Rolle", "proposed", name="Fachliche Rolle, etwa Sachbearbeitung.", scope="Zuständiger Arbeitsbereich."),
+            obj("Freigabeentscheidung", "proposed", subject="Betroffener Vorgang.", outcome="Fachliche Entscheidung.",
+                recorded_at="Zeitpunkt der Entscheidung."),
+        ],
+        "restrictions": [
+            rule("Fachverantwortung", "proposed", "Fachliche Zuständigkeiten und notwendige Freigaben festlegen."),
+        ],
+    },
+    "analytics": {
+        "objects": [
+            obj("Kennzahl", "proposed", definition="Berechnungsdefinition.", period="Berichtszeitraum.",
+                value="Ermittelter Wert."),
+            obj("Auswertung", "proposed", filters="Fachlicher Ausschnitt.", generated_at="Erstellungszeitpunkt."),
+        ],
+        "restrictions": [
+            rule("Fachsteuerung", "proposed", "Kennzahlen für den vereinbarten Bereich und Zeitraum auswerten."),
+        ],
+    },
+    "law-compliance-reporting": {
+        "objects": [
+            obj("Prüfung", "implemented", ruleset="Kennung des verwendeten Regelwerks.",
+                findings="Ergebnisse der regelbasierten Beispielprüfung.", outcome="Prüfergebnis."),
+            obj("Rechtsquelle", "proposed", reference="Gesetz oder Urteil mit Fundstelle.", version="Stand der Quelle."),
+            obj("Berichtsentwurf", "proposed", period="Berichtszeitraum.", authority="Vorgesehene Aufsicht.",
+                sources="Verwendete Quellen.", review="Fachlicher Prüfstand."),
+        ],
+        "restrictions": [
+            rule("Compliance", "implemented", "Die lokale Beispielprüfung liefert regelbasierte Hinweise zur fachlichen Bewertung."),
+            rule("Fachverantwortung", "proposed", "Berichtsentwürfe und rechtliche Bewertungen fachlich prüfen und Freigaben dokumentieren."),
+        ],
+    },
+    "ai": {
+        "objects": [
+            obj("Vorschlag", "proposed", task="Fachliche Aufgabe.", content="Erzeugter Vorschlag.",
+                sources="Bezugsinformationen.", review="Ergebnis menschlicher Prüfung."),
+        ],
+        "restrictions": [
+            rule("Fachbearbeitung", "proposed", "Vorschläge prüfen und fachliche Entscheidungen selbst verantworten."),
+        ],
+    },
+}
