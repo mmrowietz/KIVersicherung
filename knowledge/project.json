@@ -60,7 +60,10 @@
       "technical": "/technik",
       "routes": "webapp/shared/areas.mjs",
       "api": "backend/api/channels/"
-    }
+    },
+    "module_ui": "/technik#/modules and /technik#/module/{id}",
+    "module_functions": "backend/modules/function_descriptions.py",
+    "internal_ui": "/intern"
   },
   "documentation": [
     "docs/skalierbarkeit-bewertung.md",
@@ -87,7 +90,8 @@
     "docs/beendigungsgruende.md",
     "docs/neuantragszuordnung.md",
     "docs/prozess-datenbankspezifikation.md",
-    "docs/webapp-bereiche.md"
+    "docs/webapp-bereiche.md",
+    "docs/modulansichten.md"
   ],
   "checks": [
     "python3 -m unittest discover -s tests",

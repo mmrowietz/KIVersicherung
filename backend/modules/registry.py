@@ -1,4 +1,5 @@
 """Beschreibung der fachlichen Module für API und Weboberfläche."""
+from .function_descriptions import FUNCTION_DESCRIPTIONS
 
 MODULES = [
     {
@@ -123,3 +124,6 @@ MODULES = [
         "connectsTo": ["Dokumente & Kommunikation", "Schadenmanagement", "Angebote & Beratung"],
     },
 ]
+
+for module in MODULES:
+    module["functions"] = FUNCTION_DESCRIPTIONS[module["id"]]

@@ -12,3 +12,12 @@ test('Bereiche haben eigene Einstiege und bestehende Links bleiben erreichbar', 
   assert.equal(areaLocation('/kundenportal', '#/database').page, 'not-found');
   assert.equal(areaLocation('/intern', '#/processes/policy-issuance').page, 'not-found');
 });
+
+test('Module gehören in die Technik und operative Einstiege bleiben intern', () => {
+  assert.deepEqual(areaLocation('/technik', '#/modules'), { area: 'technical', page: 'modules' });
+  assert.deepEqual(areaLocation('/technik', '#/module/customers'), { area: 'technical', page: 'module', id: 'customers' });
+  assert.equal(areaLocation('/', '#/module/customers').redirect, '/technik#/module/customers');
+  assert.equal(areaLocation('/intern', '#/module/customers').redirect, '/technik#/module/customers');
+  assert.deepEqual(areaLocation('/intern', '#/work-customers'), { area: 'internal', page: 'work', id: 'customers' });
+  assert.equal(areaLocation('/technik', '#/work-customers').page, 'not-found');
+});

@@ -83,16 +83,17 @@ function renderNavigation(route) {
   document.querySelector('#area-switch-links').innerHTML = Object.entries(AREAS).map(([key, item]) =>
     '<a href="' + item.path + '"' + (key === area ? ' aria-current="true"' : '') + '>' + escapeHtml(item.title) + '</a>').join('');
   document.querySelector('.brand').href = AREAS[area]?.path || '/';
-  document.querySelector('#module-heading').hidden = area !== 'internal';
-  document.querySelector('#module-nav').hidden = area !== 'internal';
+  document.querySelector('#module-heading').hidden = area !== 'technical';
+  document.querySelector('#module-nav').hidden = area !== 'technical';
   document.querySelector('#nav-count').textContent = state.modules.length;
-  document.querySelector('#module-nav').innerHTML = area === 'internal' ? state.modules.map((module) =>
+  document.querySelector('#module-nav').innerHTML = area === 'technical' ? state.modules.map((module) =>
     '<a class="nav-link" href="' + moduleHref(module.id) + '"' +
     (route.page === 'module' && route.id === module.id ? ' aria-current="page"' : '') + '>' +
     '<span class="nav-icon">' + icon(module.icon) + '</span>' + escapeHtml(module.short) + '</a>'
   ).join('') : '';
   document.querySelectorAll('[data-route]').forEach((link) => {
-    if (link.dataset.route === route.page || (link.dataset.route === 'processes' && route.page === 'process')) link.setAttribute('aria-current', 'page');
+    if (link.dataset.route === route.page || (route.page === 'work' && link.dataset.route === 'work-' + route.id) ||
+      (link.dataset.route === 'processes' && route.page === 'process')) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   });
 }
@@ -120,12 +121,11 @@ function renderTiles() {
   document.querySelector('#result-count').textContent = visible.length + (visible.length === 1 ? ' Modul' : ' Module');
 }
 
-function overview() {
+function moduleOverview() {
   content.innerHTML = '<section class="intro-banner"><div><div class="banner-label">Virtuelle Versicherung</div>' +
-    '<h1>Versicherungsübersicht</h1><p>Alle Fachmodule und ihre Verbindungen an einem Arbeitsplatz.</p></div>' +
+    '<h1>Modulkatalog</h1><p>Funktionen und Verbindungen der Fachmodule.</p></div>' +
     networkArt() + '</section>' +
-    '<a class="architecture-shortcut" href="/technik#/architecture">Technischen Arbeitsplatz öffnen ' + icon('arrow') + '</a>' +
-    '<section class="module-section"><div class="section-title"><div><div class="eyebrow">Arbeitsbereiche</div>' +
+    '<section class="module-section"><div class="section-title"><div><div class="eyebrow">Modulübersicht</div>' +
     '<h2>Fachmodule</h2></div><span class="result-count" id="result-count"></span></div>' +
     '<div class="toolbar"><div class="filters" aria-label="Module filtern">' +
     [['all','Alle'], ['core','Kernprozesse'], ['support','Querschnitt'], ['optional','Optional']].map(([value,label]) =>
@@ -153,41 +153,48 @@ function modulePage(module) {
     name === 'Alle Module' ? state.modules.filter((item) => item.id !== module.id)
       : state.modules.filter((item) => item.name === name)
   );
-  content.innerHTML = '<a class="back-link" href="#/overview">← Zur Übersicht</a>' +
+  content.innerHTML = '<a class="back-link" href="#/modules">← Zum Modulkatalog</a>' +
     '<section class="detail-header ' + escapeHtml(module.category) + '"><span class="tile-icon">' + icon(module.icon) +
     '</span><div><span class="badge">' + escapeHtml(module.categoryLabel) + '</span><h1>' + escapeHtml(module.name) +
     '</h1><p>' + escapeHtml(module.description) + '</p></div></section>' +
-    '<section class="detail-panel"><div class="eyebrow">Modulbeschreibung</div><h2>Aufgaben</h2><ul class="responsibilities">' +
-    module.responsibilities.map((item) => '<li>' + escapeHtml(item) + '</li>').join('') + '</ul></section>' +
+    '<section class="detail-panel"><div class="eyebrow">Modulbeschreibung</div><h2>Funktionsbeschreibung</h2><ul class="responsibilities">' +
+    (module.functions || module.responsibilities).map((item) => '<li>' + escapeHtml(item) + '</li>').join('') + '</ul></section>' +
     '<section class="detail-panel"><div class="eyebrow">Zusammenarbeit</div><h2>Verbundene Module</h2><div class="related-list">' +
     related.map((item) => '<a href="' + moduleHref(item.id) + '"><span class="related-icon">' + icon(item.icon) +
       '</span>' + escapeHtml(item.name) + icon('arrow') + '</a>').join('') + '</div></section>' +
-    '<p class="scope-note">Diese Ansicht beschreibt das Modul. Fachliche Bearbeitungsfunktionen folgen in einer späteren Version.</p>';
-  if (module.id === 'customers') {
-    const panel = document.createElement('section');
-    panel.className = 'detail-panel';
-    content.querySelector('.detail-header').after(panel);
-    content.querySelector('.scope-note').remove();
-    mountCustomers(panel);
+    '<p class="scope-note">Die Beschreibung umfasst den vorgesehenen Funktionsumfang des Moduls.</p>';
+  if (['customers', 'products', 'law-compliance-reporting'].includes(module.id)) {
+    content.insertAdjacentHTML('beforeend', '<a class="architecture-shortcut" href="/intern#/work-' +
+      module.id + '">Fachliche Bearbeitung öffnen ' + icon('arrow') + '</a>');
   }
-  if (module.id === 'policies') {
-    content.querySelector('.scope-note').remove();
-    const panel = document.createElement('section');
-    panel.className = 'detail-panel';
-    panel.innerHTML = '<h2>Policen bearbeiten</h2><a class="primary-button" href="#/policies">Policenverwaltung öffnen</a>';
-    content.querySelector('.detail-header').after(panel);
-  }
-  if (module.id === 'law-compliance-reporting') {
-    const panel = document.createElement('section');
-    panel.className = 'detail-panel';
-    content.querySelector('.detail-header').after(panel);
-    content.querySelector('.scope-note').remove();
-    mountAssessment(panel);
-  }
-  if (module.id === 'products') {
-    const panel = document.createElement('section');
-    panel.className = 'detail-panel';
-    content.querySelector('.detail-header').after(panel);
+}
+
+function internalOverview() {
+  const links = [
+    ['#/applications', 'Neuanträge', 'Anträge erfassen und prüfen.', 'flow'],
+    ['#/policies', 'Policenverwaltung', 'Verträge verwalten und ändern.', 'file'],
+    ['#/work-customers', 'Kundenverwaltung', 'Kundendaten und Historien bearbeiten.', 'people'],
+    ['#/work-products', 'Produktverwaltung', 'Tarif und Produktregeln einsehen.', 'coins'],
+    ['#/work-law-compliance-reporting', 'Compliance', 'Fachliche Prüfungen durchführen.', 'shield'],
+    ['/technik#/modules', 'Modulkatalog', 'Technische Funktionsbeschreibungen öffnen.', 'layers'],
+  ];
+  content.innerHTML = '<section class="intro-banner"><div><div class="banner-label">Interne Steuerung</div>' +
+    '<h1>Versicherungsübersicht</h1><p>Operative Arbeitsbereiche der Versicherung.</p></div>' + networkArt() +
+    '</section><section class="module-section"><h2>Arbeitsbereiche</h2><div class="tile-grid">' +
+    links.map(([href, title, description, symbol]) => '<a class="tile core" href="' + href +
+      '"><span class="tile-icon">' + icon(symbol) + '</span><h3>' + title + '</h3><p>' + description + '</p></a>').join('') +
+    '</div></section>';
+}
+
+function workPage(id) {
+  const module = findModule(state.modules, id);
+  if (!module) { content.innerHTML = '<p>Arbeitsbereich nicht gefunden.</p>'; return; }
+  content.innerHTML = '<a class="back-link" href="#/overview">← Zur Übersicht</a><div class="page-heading"><h1>' +
+    escapeHtml(module.name) + '</h1></div><section class="detail-panel" id="work-panel"></section>';
+  const panel = content.querySelector('#work-panel');
+  if (id === 'customers') mountCustomers(panel);
+  if (id === 'law-compliance-reporting') mountAssessment(panel);
+  if (id === 'products') {
     mountDemoTariff(panel);
     const rules = document.createElement('section');
     rules.className = 'detail-panel';
@@ -199,7 +206,7 @@ function modulePage(module) {
 function renderRoute() {
   const route = areaLocation(location.pathname, location.hash);
   if (route.redirect) { location.replace(route.redirect); return; }
-  const module = route.page === 'module' ? findModule(state.modules, route.id) : null;
+  const module = ['module', 'work'].includes(route.page) ? findModule(state.modules, route.id) : null;
   renderNavigation(route);
   closeMenu();
   if (route.area === 'public' || route.area === 'customer') {
@@ -211,10 +218,12 @@ function renderRoute() {
     window.scrollTo(0, 0);
     return;
   }
-  const title = route.page === 'overview' ? 'Übersicht' : ['processes', 'process'].includes(route.page) ? 'Prozesswege' : route.page === 'architecture' ? 'Datenarchitektur' : route.page === 'automation' ? 'Automatisierung' : route.page === 'applications' ? 'Neuanträge' : route.page === 'policies' ? 'Policenverwaltung' : route.page === 'database' ? 'Datenbank-Explorer' : module?.name || 'Seite nicht gefunden';
+  const title = route.page === 'overview' ? 'Übersicht' : route.page === 'modules' ? 'Modulkatalog' : ['processes', 'process'].includes(route.page) ? 'Prozesswege' : route.page === 'architecture' ? 'Datenarchitektur' : route.page === 'automation' ? 'Automatisierung' : route.page === 'applications' ? 'Neuanträge' : route.page === 'policies' ? 'Policenverwaltung' : route.page === 'database' ? 'Datenbank-Explorer' : module?.name || 'Seite nicht gefunden';
   document.querySelector('#current-page').textContent = title;
   document.title = title + ' | KIVersicherung';
-  if (route.page === 'overview') overview();
+  if (route.page === 'overview') internalOverview();
+  else if (route.page === 'modules') moduleOverview();
+  else if (route.page === 'work') workPage(route.id);
   else if (['processes', 'process'].includes(route.page)) {
     content.innerHTML = '<div class="process-workspace"></div>';
     renderProcesses(content.querySelector('.process-workspace'), route, state.modules, (name) => {

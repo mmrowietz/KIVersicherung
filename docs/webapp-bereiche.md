@@ -4,8 +4,8 @@
 
 - `/` öffnet den öffentlichen Auftritt mit Produktübersicht, Tarifrechner und Neuantrag.
 - `/kundenportal` öffnet die lokale Kundenperspektive mit Policen und Kundendaten.
-- `/intern` bündelt Fachmodule, Anträge, Policen und Prozesswege.
-- `/technik` bündelt Architektur, Datenbank-Explorer und Automatisierung. Datenbankspezifikationen bleiben in den Prozessdetails erreichbar.
+- `/intern` bündelt die operative Bearbeitung von Anträgen, Policen, Kunden, Produkten und Compliance.
+- `/technik` bündelt Modulkatalog, Architektur, Datenbank-Explorer und Automatisierung. Datenbankspezifikationen bleiben in den Prozessdetails erreichbar.
 - Direkte Aufrufe und Neuladen der Einstiege funktionieren. Bisherige interne Hash-Links bleiben erreichbar.
 - Die Fachlogik bleibt gemeinsam. Bereichsspezifische API-Pfade verwenden dieselben Fachservices.
 
@@ -20,3 +20,5 @@ Die API-Bereiche unter `backend/api/channels/` ordnen Namen den gemeinsamen Fach
 Die Auswahl **Lokale Ansichten** dient dem Wechsel während der Entwicklung. Das Kundenportal verwendet eine Demo-Kundenauswahl. Für den produktiven Betrieb sind ein eigener Anmeldeprozess, Rollenfreigaben und die fachliche Festlegung der Selbstbedienungsaktionen erforderlich. Die Bereichspfade bilden derzeit keine getrennten Betriebsumgebungen.
 
 Bisherige Links wie `/#/applications` und `/#/database` werden auf den passenden Bereich weitergeleitet. Technische Prozessdetails zeigen weiterhin das Datenbankverhalten. Fachliche Bearbeitung und Datenhaltung bleiben im gemeinsamen Backend.
+
+Siehe [Modulansichten](modulansichten.md).

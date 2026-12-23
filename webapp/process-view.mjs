@@ -24,7 +24,7 @@ export function processLayers(steps) {
 function moduleLinks(ids, modules) {
   return ids.map((id) => {
     const module = modules.find((item) => item.id === id);
-    return module ? '<a href="/intern' + moduleHref(id) + '">' + escapeHtml(module.name) + '</a>' : '';
+    return module ? '<a href="/technik' + moduleHref(id) + '">' + escapeHtml(module.name) + '</a>' : '';
   }).join('');
 }
 

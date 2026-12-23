@@ -16,15 +16,19 @@ export function areaLocation(pathname, hash = '') {
     if (['', 'start', 'produkte', 'antrag'].includes(fragment)) return { area, page: fragment || 'start' };
     const legacy = parseRoute(hash);
     if (legacy.page !== 'not-found') {
-      const technical = ['database', 'architecture', 'automation', 'processes', 'process'].includes(legacy.page);
+      const technical = ['database', 'architecture', 'automation', 'processes', 'process', 'module', 'modules'].includes(legacy.page);
       return { area, redirect: (technical ? '/technik' : '/intern') + hash };
     }
     return { area, page: 'not-found' };
   }
   if (area === 'customer') return { area, page: ['', 'policies', 'profile'].includes(fragment) ? fragment || 'policies' : 'not-found' };
+  if (area === 'internal' && fragment.startsWith('module/')) return { area, redirect: '/technik' + hash };
+  if (area === 'internal' && /^work-(customers|products|law-compliance-reporting)$/.test(fragment)) {
+    return { area, page: 'work', id: fragment.slice(5) };
+  }
   const route = fragment ? parseRoute(hash) : { page: area === 'technical' ? 'architecture' : 'overview' };
   const allowed = area === 'technical'
-    ? ['architecture', 'database', 'automation', 'processes', 'process']
-    : ['overview', 'module', 'applications', 'policies'];
+    ? ['architecture', 'database', 'automation', 'processes', 'process', 'modules', 'module']
+    : ['overview', 'applications', 'policies'];
   return { area, ...route, page: allowed.includes(route.page) ? route.page : 'not-found' };
 }
