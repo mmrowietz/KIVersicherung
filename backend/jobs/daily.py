@@ -1,12 +1,14 @@
-"""Täglicher Lauf. Jeder Vertrag wird in einer eigenen Transaktion bearbeitet."""
+"""Tägliche Läufe. Jeder Vertrag wird in einer eigenen Transaktion bearbeitet."""
 import threading
 from contextlib import closing
 
 from ..database import clock, settlement
 from ..database.store import open_store
+from ..modules.billing import dunning
 from ..modules.billing import service as billing
 
 JOB = "follow-up-invoices"
+DUNNING_JOB = "dunning"
 CHECK_SECONDS = 3600
 
 
@@ -17,25 +19,33 @@ def _record(db, run_id, policy_id, outcome, detail, recorded, today, invoice_id=
     """, (run_id, policy_id, invoice_id, outcome, detail, recorded, today))
 
 
-def run(today=None, path=None):
-    """Erstellt fällige Folgerechnungen. Eine Wiederholung erzeugt keine weiteren Rechnungen."""
+def _follow_up(db, policy_id, today, recorded):
+    return [(invoice["number"], invoice["id"]) for invoice in settlement.follow_up(db, policy_id, today, recorded)]
+
+
+def _dunning(db, policy_id, today, recorded):
+    return [(f"Mahnstufe {notice['stage']}, Verfahren {notice['case_id']}", None)
+            for notice in settlement.dunning_notices(db, policy_id, today, recorded)]
+
+
+def _run(job, ruleset, find, handle, today, path):
     started = clock.utc_now()
     today = clock.effective_date(today or started[:10])
     created = failed = 0
     with closing(open_store(path)) as db:
         with db:
             run_id = db.execute("INSERT INTO job_runs (job, ruleset, recorded_at, effective_at) VALUES (?, ?, ?, ?)",
-                                (JOB, billing.FOLLOW_UP_RULESET, started, today)).lastrowid
-        policies = billing.policies_due_for_follow_up(db, today)
+                                (job, ruleset, started, today)).lastrowid
+        policies = find(db, today)
         for policy_id in policies:
             recorded = clock.utc_now()
             try:
                 with db:
                     db.execute("BEGIN IMMEDIATE")
-                    invoices = settlement.follow_up(db, policy_id, today, recorded)
-                    for invoice in invoices:
-                        _record(db, run_id, policy_id, "created", invoice["number"], recorded, today, invoice["id"])
-                created += len(invoices)
+                    results = handle(db, policy_id, today, recorded)
+                    for detail, invoice_id in results:
+                        _record(db, run_id, policy_id, "created", detail, recorded, today, invoice_id)
+                created += len(results)
             except Exception as error:  # Ein fehlerhafter Vertrag darf die übrigen nicht aufhalten.
                 failed += 1
                 with db:
@@ -43,22 +53,38 @@ def run(today=None, path=None):
         with db:
             db.execute("UPDATE job_runs SET finished_at = ?, checked = ?, created = ?, failed = ? WHERE id = ?",
                        (clock.utc_now(), len(policies), created, failed, run_id))
-    return {"run_id": run_id, "checked": len(policies), "created": created, "failed": failed}
+    return {"job": job, "run_id": run_id, "checked": len(policies), "created": created, "failed": failed}
+
+
+def run(today=None, path=None):
+    """Erstellt fällige Folgerechnungen. Eine Wiederholung erzeugt keine weiteren Rechnungen."""
+    return _run(JOB, billing.FOLLOW_UP_RULESET, billing.policies_due_for_follow_up, _follow_up, today, path)
+
+
+def run_dunning(today=None, path=None):
+    """Erstellt fällige Mahnungen. Eine Wiederholung am selben Tag erzeugt keine weiteren."""
+    return _run(DUNNING_JOB, dunning.RULES.version, dunning.policies_to_check, _dunning, today, path)
+
+
+JOBS = ((JOB, run), (DUNNING_JOB, run_dunning))
+
+
+def run_all(today=None, path=None):
+    return [job(today, path) for _, job in JOBS]
 
 
 def run_if_due(path=None):
-    """Startet den Lauf, sofern er heute noch nicht abgeschlossen wurde."""
+    """Startet jeden Lauf, der heute noch nicht abgeschlossen wurde."""
     with closing(open_store(path)) as db:
-        done = db.execute("SELECT 1 FROM job_runs WHERE job = ? AND effective_at = ? AND finished_at IS NOT NULL",
-                          (JOB, clock.utc_now()[:10])).fetchone()
-    return None if done else run(path=path)
+        done = {row[0] for row in db.execute(
+            "SELECT job FROM job_runs WHERE effective_at = ? AND finished_at IS NOT NULL", (clock.utc_now()[:10],))}
+    return [job(path=path) for name, job in JOBS if name not in done] or None
 
 
 def _loop(stop):
     while not stop.is_set():
         try:
-            result = run_if_due()
-            if result:
+            for result in run_if_due() or ():
                 print(summary(result))
         except Exception as error:  # Der Server bleibt erreichbar, der nächste Versuch folgt nach der Pause.
             print(f"Tageslauf fehlgeschlagen: {type(error).__name__}: {error}")
@@ -73,5 +99,6 @@ def start_background():
 
 
 def summary(result):
-    return (f"Tageslauf: {result['checked']} Verträge geprüft, {result['created']} Rechnungen erstellt, "
+    kind = {JOB: "Rechnungen", DUNNING_JOB: "Mahnungen"}[result["job"]]
+    return (f"Tageslauf: {result['checked']} Verträge geprüft, {result['created']} {kind} erstellt, "
             f"{result['failed']} Fehler.")

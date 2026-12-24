@@ -19,6 +19,7 @@ Die Fristen sind Arbeitsannahmen. Sie müssen vor einem Betrieb mit echten Daten
 | Verträge, Änderungen, Fristprüfungen | `issued_policies`, `policy_*` | Vertragsende | 10 Jahre zum Jahresende | Personenbezug entfernen |
 | Rechnungen und Policendokumente | `invoices`, `documents` | Ausstellung | 10 Jahre zum Jahresende | Löschen |
 | Zahlungsjournal | `payments` | Buchung | 10 Jahre zum Jahresende | Verwendungszweck und Begründung überschreiben |
+| Mahnverfahren und Mahnsperren | `dunning_*` | Ende des Verfahrens | 10 Jahre zum Jahresende | Begründung überschreiben |
 | Kundenmerkmale und Identitätsprüfung | `customers`, `customer_versions`, `identity_*` | letzter abhängiger Datensatz abgelaufen | keine eigene Frist | Anonymisieren |
 | Sitzungen und Anmeldeversuche | `sessions`, `login_attempts` | Ablauf | 30 Tage | Löschen |
 

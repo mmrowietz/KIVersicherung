@@ -54,5 +54,5 @@ Die manuelle Erfassung ersetzt vorerst eine Bankschnittstelle. Zielbild ist der 
 - Zahlungen ohne erkennbaren Vertrag lassen sich nicht erfassen.
 - Zwei gleiche Eingänge sind zulässig und werden nicht als doppelt erkannt. Die Oberfläche sperrt nur den Doppelklick.
 - Es gibt keine Verrechnung zwischen Verträgen und keine Freigabe durch eine zweite Person.
-- Mahnungen folgen mit Schritt 3 des [Umsetzungsplans](umsetzungsplan.md).
+- Überfällige Beträge führen zur [Mahnung](mahnung.md).
 - Die Verrechnungsreihenfolge ist eine Demoannahme und vor einem echten Betrieb rechtlich zu prüfen.

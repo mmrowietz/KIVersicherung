@@ -1,6 +1,7 @@
 """Abrechnung und Unterlagen nach einer Vertragsänderung, in derselben Transaktion."""
 import json
 
+from ..modules.billing import dunning
 from ..modules.billing import service as billing
 from ..modules.customers import identity
 from ..modules.documents import service as documents
@@ -16,6 +17,11 @@ def settle(db, policy_id, recorded):
     """Nachbelastung oder Gutschrift samt Dokument, sofern sich der geschuldete Beitrag geändert hat."""
     for invoice in billing.settle(db, policy_id, recorded):
         documents.create_invoice_document(db, invoice, holder(db, policy_id))
+    dunning.close_settled(db, policy_id, recorded[:10], recorded)
+
+
+def dunning_notices(db, policy_id, today, recorded):
+    return dunning.advance(db, policy_id, holder(db, policy_id), today, recorded)
 
 
 def follow_up(db, policy_id, today, recorded):

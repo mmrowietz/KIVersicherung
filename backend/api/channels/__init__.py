@@ -9,7 +9,9 @@ _POLICY_WRITE = (("POST", "policies/{}/cancel", "cancel"),
 
 _PAYMENT_WRITE = (("POST", "policies/{}/payments", "record_payment"),
                   ("POST", "policies/{}/payouts", "record_payout"),
-                  ("POST", "policies/{}/payments/{}/reverse", "reverse_payment"))
+                  ("POST", "policies/{}/payments/{}/reverse", "reverse_payment"),
+                  ("POST", "policies/{}/dunning-hold", "place_dunning_hold"),
+                  ("POST", "policies/{}/dunning-hold/release", "release_dunning_hold"))
 
 ROUTES = {
     "public": (

@@ -25,6 +25,17 @@ function paymentLine(payment, account) {
     .filter(Boolean).join(' · ');
 }
 
+const caseLabels = { running: 'läuft', completed: 'letzte Frist abgelaufen', ended: 'beendet' };
+
+function dunningLines(dunning) {
+  if (!dunning) return [];
+  const cases = dunning.cases.flatMap((item) => item.notices.map((notice, index) =>
+    `${notice.effective_at} · ${notice.stage}. Mahnung · ${notice.amount} ${notice.currency} · zahlbar bis ${notice.deadline}`
+    + (index === item.notices.length - 1 ? ` · ${caseLabels[item.status] || item.status}` : '')));
+  const hold = dunning.hold && `Mahnsperre ${dunning.hold.last_day ? 'bis ' + dunning.hold.last_day : 'ohne Enddatum'} · ${dunning.hold.reason}`;
+  return cases.length || hold ? ['', 'Mahnungen:', ...cases, ...(hold ? [hold] : [])] : [];
+}
+
 export function accountText(account) {
   const { currency } = account;
   const balance = Number(account.credit) > 0 ? `Guthaben: ${account.credit} ${currency}` : `Offen: ${account.balance} ${currency}`;
@@ -32,7 +43,8 @@ export function accountText(account) {
     ...account.invoices.map(invoiceLine), '',
     'Zahlungen:', ...(account.payments.length ? account.payments.map((p) => paymentLine(p, account)) : ['keine']), '',
     `Berechnet: ${account.billed} ${currency} · Bezahlt: ${account.paid} ${currency} · ${balance}`,
-    ...(isZero(account.overdue) ? [] : [`Davon überfällig: ${account.overdue} ${currency}`])
+    ...(isZero(account.overdue) ? [] : [`Davon überfällig: ${account.overdue} ${currency}`]),
+    ...dunningLines(account.dunning)
   ].join('\n');
 }
 
@@ -66,12 +78,19 @@ export function paymentForms(account, today) {
       <label>Art <select name="kind"><option value="correction">Korrektur</option>
         <option value="chargeback">Rücklastschrift</option></select></label>
       ${day}${reason}
-      <button class="primary-button">Gegenbuchung erfassen</button></form>` : ''}`;
+      <button class="primary-button">Gegenbuchung erfassen</button></form>` : ''}
+    ${account.dunning?.hold ? `<form class="application-form" data-payment="release"><h4>Mahnsperre aufheben</h4>
+      ${reason}<button class="primary-button">Mahnsperre aufheben</button></form>`
+    : `<form class="application-form" data-payment="hold"><h4>Mahnsperre setzen</h4>
+      <label>Letzter Tag (optional) <input name="last_day" type="date" min="${escapeHtml(today)}"></label>
+      ${reason}<button class="primary-button">Mahnsperre setzen</button></form>`}`;
 }
 
 export function submitPayment(request, policyId, action, form) {
   const base = '/api/policies/' + policyId;
   const effective_at = form.get('effective_at'), reason = form.get('reason');
+  if (action === 'hold') return request(base + '/dunning-hold', { reason, last_day: form.get('last_day') || null });
+  if (action === 'release') return request(base + '/dunning-hold/release', { reason });
   if (action === 'reverse') {
     return request(`${base}/payments/${form.get('payment_id')}/reverse`, { kind: form.get('kind'), effective_at, reason });
   }

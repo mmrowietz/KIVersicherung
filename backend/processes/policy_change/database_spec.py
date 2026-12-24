@@ -11,7 +11,7 @@ SPEC = WorkflowSpec("policy-change", "1", (
          projects=("policy_intervals",), rules=("Frühere technische Sichten erhalten.",
          "Spätere geplante Änderungen bei Rückdatierung fortschreiben."), events=("PolicyChanged", "PolicyChangeRevised")),
     step("notify", "implemented", "atomic", "Nachtrag und Nachbelastung oder Gutschrift in der Änderungstransaktion.",
-         reads=("policy_versions", "policy_intervals", "policy_prices", "application_prices", "customer_intervals", "billing"),
-         appends=("documents", "billing"),
+         reads=("policy_versions", "policy_intervals", "policy_prices", "application_prices", "customer_intervals", "billing", "payments", "dunning"),
+         appends=("documents", "billing", "dunning"),
          rules=("Taggenauer Ausgleich gegen den bisher berechneten Beitrag.", "Kein Versand.")),
 ))

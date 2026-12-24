@@ -46,3 +46,19 @@ test('Buchungen gehen an die passende Route', async () => {
     ['/api/policies/x/payments/p1/reverse', { kind: 'chargeback', effective_at: 'd', reason: 'r' }]
   ]);
 });
+
+test('Mahnungen und Mahnsperre werden angezeigt und an die passende Route gesendet', () => {
+  const notice = (stage) => ({ stage, amount: '30.00', currency: 'EUR', deadline: '2026-02-01', effective_at: '2026-01-18' });
+  const dunning = { cases: [{ status: 'completed', notices: [notice(1), notice(2)] }], hold: null };
+  const text = accountText({ ...account, dunning });
+  assert.match(text, /1\. Mahnung · 30\.00 EUR · zahlbar bis 2026-02-01\n/);
+  assert.match(text, /2\. Mahnung .* letzte Frist abgelaufen/);
+  assert.match(paymentForms({ ...account, dunning }, '2026-02-01'), /data-payment="hold"/);
+  const held = { ...account, dunning: { cases: [], hold: { reason: 'Klärung', last_day: null } } };
+  assert.match(accountText(held), /Mahnsperre ohne Enddatum · Klärung/);
+  assert.match(paymentForms(held, '2026-02-01'), /data-payment="release"/);
+  const calls = [];
+  submitPayment((...args) => calls.push(args), 'x', 'hold', new Map([['last_day', ''], ['reason', 'r']]));
+  submitPayment((...args) => calls.push(args), 'x', 'release', new Map([['reason', 'r']]));
+  assert.deepEqual(calls, [['/api/policies/x/dunning-hold', { reason: 'r', last_day: null }], ['/api/policies/x/dunning-hold/release', { reason: 'r' }]]);
+});
