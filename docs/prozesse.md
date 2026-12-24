@@ -12,7 +12,7 @@ Fachmodule besitzen ihre Daten und Geschäftsregeln. Die Prozessschicht beschrei
 
 ## Aufbau
 
-`backend/processes/` enthält gemeinsame Definitionstypen, Prüfung und Ausführungshilfen. Jeder Prozess besitzt eine eigene Definition. `GET /api/processes` liefert die Definitionen für die Webapp.
+`backend/processes/` enthält gemeinsame Definitionstypen, Prüfung und Ausführungshilfen. Jeder Prozess besitzt eine eigene Definition. `GET /api/technical/processes` liefert die Definitionen für die Webapp.
 
 Der Prozessrunner benötigt bereitgestellte Schrittbehandlungen. Er prüft Voraussetzungen und meldet einen Schritt erst nach erfolgreicher Behandlung als abgeschlossen. Speicherung, Transaktionen und die Anbindung der Fachservices werden mit der Datenbankimplementierung ergänzt.
 

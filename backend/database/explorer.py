@@ -3,16 +3,16 @@ import sqlite3
 from contextlib import closing
 from pathlib import Path
 
-from ..automation.store import DEFAULT_PATH as AUTOMATION_PATH
-from .calculation_history import DEFAULT_PATH as CALCULATIONS_PATH
-
-DATABASES = {
-    "contracts": ("Verträge und Automatisierung", AUTOMATION_PATH),
-    "calculations": ("Beitragsberechnungen", CALCULATIONS_PATH),
-}
+from .paths import calculations_path, contracts_path
 
 
-def catalog(databases=DATABASES):
+def default_databases():
+    return {"contracts": ("Verträge und Automatisierung", contracts_path()),
+            "calculations": ("Beitragsberechnungen", calculations_path())}
+
+
+def catalog(databases=None):
+    databases = databases or default_databases()
     return [{"id": key, "name": name, "available": path.is_file()}
             for key, (name, path) in databases.items()]
 
@@ -22,6 +22,7 @@ def identifier(name):
 
 
 def connect_readonly(database, databases):
+    databases = databases or default_databases()
     if database not in databases:
         raise ValueError("Unbekannte Datenbank.")
     path = Path(databases[database][1]).resolve()
@@ -49,7 +50,7 @@ def _schema(db, table):
     return {"name": table, "columns": columns, "references": references, "count": count}
 
 
-def tables(database, databases=DATABASES):
+def tables(database, databases=None):
     with closing(connect_readonly(database, databases)) as db:
         return [_schema(db, table) for table in _tables(db)]
 
@@ -60,7 +61,7 @@ def _value(value):
     return value
 
 
-def records(database, table, page=1, size=25, query="", databases=DATABASES):
+def records(database, table, page=1, size=25, query="", databases=None):
     if type(page) is not int or page < 1 or page > 1000000 or type(size) is not int or not 1 <= size <= 100:
         raise ValueError("Ungültige Seitengröße oder Seitennummer.")
     if not isinstance(query, str) or len(query) > 200:

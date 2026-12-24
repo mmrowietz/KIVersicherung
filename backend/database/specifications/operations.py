@@ -2,6 +2,11 @@
 from .types import WorkflowSpec, step
 
 OPERATIONS = (
+    WorkflowSpec("authentication", "1", (
+        step("login", "implemented", "atomic", "Passwort prüfen, Versuch festhalten und Sitzung anlegen.",
+             reads=("accounts",), appends=("accounts",), revises=("accounts",),
+             rules=("Nach fünf Fehlversuchen 15 Minuten gesperrt. Nur Hashwerte speichern.",)),
+    ), False),
     WorkflowSpec("identity-review", "1", (
         step("resolve", "implemented", "atomic", "Interne Zuordnung und Antragsprüfung gemeinsam speichern.",
              reads=("identity_review", "customers", "customer_versions", "policy_intervals", "application_prices"),
@@ -24,7 +29,7 @@ OPERATIONS = (
     WorkflowSpec("application-withdrawal", "1", (
         step("withdraw", "implemented", "atomic", "Fristprüfung, Entscheidung und gegebenenfalls Policenrücknahme.",
              reads=("applications", "application_prices", "products", "policy_versions", "policy_changes"),
-             appends=("termination_requests", "application_decisions", "policy_versions", "events"),
+             appends=("termination_requests", "application_decisions", "policy_versions", "events", "billing", "documents"),
              projects=("policy_intervals",), rules=("Nur Produktgründe und gültige Fristen akzeptieren.",
              "Bei wirksamem Widerruf bleibt frühere Kenntnis erhalten."), events=("PolicyApplicationRevoked",)),
     ), False),

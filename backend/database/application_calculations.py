@@ -13,6 +13,9 @@ def create_table(db):
             currency TEXT NOT NULL, period TEXT NOT NULL, contents TEXT, example INTEGER, extra TEXT
         )
     """)
+    # Die Übernahme von Altbeständen schreibt bereits mit dem aktuellen Spaltensatz.
+    if "birth_date" not in {row[1] for row in db.execute("PRAGMA table_info(application_calculations)")}:
+        db.execute("ALTER TABLE application_calculations ADD COLUMN birth_date TEXT")
     db.execute("CREATE INDEX IF NOT EXISTS application_calculations_history ON application_calculations(application_id, recorded_at, id)")
 
 
@@ -22,18 +25,21 @@ def insert(db, application_id, recorded, effective, inputs, quote, end=None):
     return db.execute("""
         INSERT INTO application_calculations
         (application_id, recorded_at, effective_at, business_valid_to, product_id, product_version,
-         postal_code, age, family, children, damage_cost, fixed_cost, premium, currency, period, contents, example, extra)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+         postal_code, age, family, children, damage_cost, fixed_cost, premium, currency, period, contents, example, extra, birth_date)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     """, (application_id, recorded, effective, end, quote["product"], quote["version"],
           inputs["postal_code"], inputs["age"], inputs["family"], inputs["children"],
           quote["damage_cost"], quote["fixed_cost"], quote["premium"], quote["currency"], quote["period"],
           json.dumps(quote["contents"], ensure_ascii=False) if "contents" in quote else None,
           int(quote["example"]) if "example" in quote else None,
-          json.dumps(extra, ensure_ascii=False) if extra else None)).lastrowid
+          json.dumps(extra, ensure_ascii=False) if extra else None,
+          inputs.get("birth_date"))).lastrowid
 
 
 def unpack(row):
     inputs = {key: row[key] for key in ("postal_code", "age", "family", "children")}
+    if row["birth_date"]:
+        inputs["birth_date"] = row["birth_date"]
     quote = {"product": row["product_id"], "version": row["product_version"],
              **{key: row[key] for key in ("damage_cost", "fixed_cost", "premium", "currency", "period")}}
     if row["contents"] is not None:

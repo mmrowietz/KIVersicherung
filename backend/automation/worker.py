@@ -1,10 +1,10 @@
 """Verarbeitet die Outbox zu nachvollziehbaren Entscheidungen."""
 
 from .rules import RULESET, decide
-from .store import DEFAULT_PATH, connect, now
+from .store import connect, now
 
 
-def process_next(path=DEFAULT_PATH):
+def process_next(path=None):
     with connect(path) as db:
         db.execute("BEGIN IMMEDIATE")
         event = db.execute("""

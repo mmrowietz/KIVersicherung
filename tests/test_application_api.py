@@ -1,58 +1,32 @@
 from demo_customers import DEMO_CUSTOMER
-import io
-import json
+import os
 import tempfile
 import unittest
-from contextlib import ExitStack
-from functools import partial
 from pathlib import Path
 from unittest.mock import patch
 from urllib.parse import urlencode
 
-from backend.api.routes import handle_api_post, handle_api_request
+from api_client import USERS, request
 from backend.database import applications
-
-
-class Handler:
-    def __init__(self, path, body=None):
-        self.path = path
-        raw = json.dumps(body).encode() if body is not None else b""
-        self.headers = {"Content-Length": str(len(raw))}
-        self.rfile = io.BytesIO(raw)
-        self.wfile = io.BytesIO()
-        self.status = None
-
-    def send_response(self, status):
-        self.status = status
-
-    def send_header(self, *args):
-        pass
-
-    def end_headers(self):
-        pass
 
 
 class ApplicationApiTests(unittest.TestCase):
     def test_database_specification_catalog(self):
-        handler = Handler("/api/database-specifications")
-        handle_api_request(handler)
+        handler = request("/api/technical/database-specifications", user=USERS["technical"])
         self.assertEqual(handler.status, 200)
-        data = json.loads(handler.wfile.getvalue())
+        data = handler.json()
         self.assertTrue(any(w["id"] == "policy-issuance" for w in data["workflows"]))
         self.assertTrue(any(d["id"] == "policy_intervals" for d in data["datasets"]))
 
     def test_portfolio_changes(self):
         with tempfile.TemporaryDirectory() as directory:
-            path = Path(directory) / "demo.db"
-            original = applications.open_store
-            with patch.object(applications, "open_store", lambda *args, **kwargs: original(path)):
+            with patch.dict(os.environ, {"KIV_DATA_DIR": directory}):
                 def call(url, body=None, expected=200):
-                    handler = Handler(url, body)
-                    (handle_api_request if body is None else handle_api_post)(handler)
-                    self.assertEqual(handler.status, expected)
-                    return json.loads(handler.wfile.getvalue())
+                    handler = request(url.replace("/api/", "/api/internal/", 1), body, USERS["internal"])
+                    self.assertEqual(handler.status, expected, handler.wfile.getvalue())
+                    return handler.json()
 
-                app = call("/api/applications", {"inputs": {"postal_code": "10115", "age": 35,
+                app = call("/api/applications", {"inputs": {"postal_code": "10115", "birth_date": "1990-05-01",
                            "family": "Single", "children": 0}, "effective_at": "2027-01-01", "customer": DEMO_CUSTOMER})
                 policy = call("/api/applications/" + app["id"] + "/issue", {})
                 base = "/api/policies/" + policy["policy_id"]
@@ -68,7 +42,7 @@ class ApplicationApiTests(unittest.TestCase):
                 self.assertEqual(result["outcome"], "accepted")
                 self.assertEqual(len(call("/api/applications/" + app["id"] + "/terminations")["terminations"]), 2)
                 self.assertEqual(call(base + "/at?effective_at=2027-03-02")["policy"]["status"], "revoked")
-                review = call("/api/applications", {"inputs": {"postal_code": "10115", "age": 35,
+                review = call("/api/applications", {"inputs": {"postal_code": "10115", "birth_date": "1990-05-01",
                               "family": "Single", "children": 0}, "effective_at": "2027-01-01",
                               "customer": dict(DEMO_CUSTOMER, last_name="Neuername")})
                 self.assertEqual(review["status"], "identity_review")
@@ -79,18 +53,13 @@ class ApplicationApiTests(unittest.TestCase):
                 self.assertEqual(resolved["customer_id"], app["customer_id"])
 
     def test_complete_local_flow(self):
-        with tempfile.TemporaryDirectory() as directory, ExitStack() as stack:
-            path = Path(directory) / "demo.db"
-            for name in ("submit", "issue", "cancel", "list_applications", "policy_history", "policy_at", "policy_intervals", "withdraw_cancellation", "decision_history", "resolve_identity", "identity_details"):
-                stack.enter_context(patch.object(applications, name, partial(getattr(applications, name), path=path)))
-
+        with tempfile.TemporaryDirectory() as directory, patch.dict(os.environ, {"KIV_DATA_DIR": directory}):
             def call(url, body=None, expected=200):
-                handler = Handler(url, body)
-                (handle_api_request if body is None else handle_api_post)(handler)
-                self.assertEqual(handler.status, expected)
-                return json.loads(handler.wfile.getvalue())
+                handler = request(url.replace("/api/", "/api/internal/", 1), body, USERS["internal"])
+                self.assertEqual(handler.status, expected, handler.wfile.getvalue())
+                return handler.json()
 
-            app = call("/api/applications", {"inputs": {"postal_code": "10115", "age": 35,
+            app = call("/api/applications", {"inputs": {"postal_code": "10115", "birth_date": "1990-05-01",
                        "family": "Single", "children": 0}, "effective_at": "2027-01-01", "customer": DEMO_CUSTOMER})
             self.assertTrue(app["quote"]["contents"])
             self.assertTrue(call("/api/products/versions")["versions"])
@@ -106,14 +75,12 @@ class ApplicationApiTests(unittest.TestCase):
             call(base + "/withdraw-cancellation", {})
             self.assertEqual(call(base + "/at?effective_at=2027-02-02")["policy"]["status"], "active")
             self.assertEqual(call("/api/applications")["applications"][0]["policy_id"], policy["policy_id"])
-            rejected = call("/api/applications", {"inputs": {"postal_code": "10115", "age": 35,
+            rejected = call("/api/applications", {"inputs": {"postal_code": "10115", "birth_date": "1990-05-01",
                             "family": "Single", "children": 0}, "effective_at": "2027-02-01",
                             "customer": DEMO_CUSTOMER})
             self.assertEqual(rejected["status"], "rejected")
             self.assertEqual(rejected["customer_id"], app["customer_id"])
-            open_store = applications.open_store
-            with patch.object(applications, "open_store", lambda: open_store(path)):
-                customers = call("/api/customers")["customers"]
-                self.assertEqual(len(customers), 1)
-                self.assertEqual(customers[0]["policy_ids"], [policy["policy_id"]])
+            customers = call("/api/customers")["customers"]
+            self.assertEqual(len(customers), 1)
+            self.assertEqual(customers[0]["policy_ids"], [policy["policy_id"]])
             call(base + "/at?effective_at=invalid", expected=400)

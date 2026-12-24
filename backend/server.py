@@ -24,6 +24,16 @@ class AppHandler(SimpleHTTPRequestHandler):
             self.path = "/index.html"
         super().do_GET()
 
+    def end_headers(self):
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("X-Frame-Options", "DENY")
+        self.send_header("Content-Security-Policy",
+                         "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'")
+        super().end_headers()
+
+    def list_directory(self, path):
+        self.send_error(404)
+
     def do_POST(self):
         handle_api_post(self)
 

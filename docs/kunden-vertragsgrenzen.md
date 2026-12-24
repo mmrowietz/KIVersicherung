@@ -24,9 +24,9 @@ Bei Antragstellung und Policierung erfolgt eine Prüfung. Die Policierung prüft
 
 ## API
 
-`POST /api/applications` erwartet zusätzlich zu `inputs` und `effective_at` ein Objekt `customer` mit `first_name`, `last_name`, `street`, `house_number`, `postal_code`, `city` und `email`. `effective_until` ist optional und exklusiv. Die Tarif-PLZ muss der Anschrift entsprechen. Ein fachlich abgelehnter Antrag wird mit `status: rejected` gespeichert.
+`POST /api/internal/applications` erwartet zusätzlich zu `inputs` und `effective_at` ein Objekt `customer` mit `first_name`, `last_name`, `street`, `house_number`, `postal_code`, `city` und `email`. `effective_until` ist optional und exklusiv. Die Tarif-PLZ muss der Anschrift entsprechen. Ein fachlich abgelehnter Antrag wird mit `status: rejected` gespeichert.
 
-`GET /api/customers` liefert Kunden und Policen-IDs. `POST /api/applications/{id}/customer` ordnet einem unzugeordneten Altantrag ein Kundenobjekt zu. Bei Konflikten mit einem bestehenden Vertrag bleibt ein Altvertrag zur fachlichen Klärung unzugeordnet.
+`GET /api/internal/customers` liefert Kunden und Policen-IDs. `POST /api/internal/applications/{id}/customer` ordnet einem unzugeordneten Altantrag ein Kundenobjekt zu. Bei Konflikten mit einem bestehenden Vertrag bleibt ein Altvertrag zur fachlichen Klärung unzugeordnet.
 
 ## Altbestand
 

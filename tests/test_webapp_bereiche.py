@@ -2,18 +2,25 @@ import unittest
 from unittest.mock import patch
 from http.server import SimpleHTTPRequestHandler
 
-from backend.api.channels import channel_path
+from backend.api.channels import ROUTES, match
+from backend.api.handlers import HANDLERS
 from backend.server import AppHandler
 
 
 class AreaTests(unittest.TestCase):
-    def test_channel_routes_use_shared_services(self):
-        self.assertEqual(channel_path("/api/public/applications", "POST"), "/api/applications")
-        self.assertEqual(channel_path("/api/customer/policies/id/changes", "POST"), "/api/policies/id/changes")
-        self.assertEqual(channel_path("/api/technical/database/contracts/tables", "GET"), "/api/database/contracts/tables")
-        self.assertEqual(channel_path("/api/internal/applications", "GET"), "/api/applications")
-        self.assertEqual(channel_path("/api/applications", "GET"), "/api/applications")
-        self.assertNotEqual(channel_path("/api/public/applications", "GET"), "/api/applications")
+    def test_only_listed_routes_exist(self):
+        self.assertEqual(match("POST", "/api/public/applications")[:2], ("public", "public_application"))
+        self.assertEqual(match("POST", "/api/customer/policies/id/changes")[2], ["id"])
+        for method, path in (("GET", "/api/applications"), ("GET", "/api/database"),
+                             ("GET", "/api/public/applications"), ("POST", "/api/public/applications/id/issue"),
+                             ("GET", "/api/public/products/versions"), ("GET", "/api/customer/customers/merges"),
+                             ("GET", "/api/customer/applications"), ("GET", "/api/internal/database"),
+                             ("GET", "/api/public/product-catalog/privathaftpflicht/phv-demo/demo-1")):
+            self.assertIsNone(match(method, path), path)
+
+    def test_every_route_has_a_handler(self):
+        missing = {name for routes in ROUTES.values() for _, _, name in routes} - set(HANDLERS)
+        self.assertEqual(missing, set())
 
     def test_area_entrypoints_serve_the_webapp(self):
         for path in ("/", "/kundenportal", "/intern/", "/technik"):

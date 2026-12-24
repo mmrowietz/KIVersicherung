@@ -18,4 +18,4 @@ Variable Leistungsinhalte bleiben als JSON erhalten. Bereits gespeicherte histor
 
 Beim Start werden ältere Antragszeilen in `application_calculations` übernommen. Nach erfolgreicher Übernahme werden die alten JSON-Spalten `inputs` und `quote` entfernt. Für das Entfernen wird SQLite ab Version 3.35 benötigt.
 
-Unter **Neuanträge → Berechnungen anzeigen** sind die gespeicherten Berechnungen abrufbar. Die API liefert sie unter `GET /api/applications/{id}/calculations`.
+Unter **Neuanträge → Berechnungen anzeigen** sind die gespeicherten Berechnungen abrufbar. Die API liefert sie unter `GET /api/internal/applications/{id}/calculations`.

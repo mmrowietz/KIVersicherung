@@ -1,18 +1,75 @@
-"""Bereichsnamen für gemeinsam genutzte Fachschnittstellen."""
-from .public import ROUTES as PUBLIC
-from .customer import ROUTES as CUSTOMER
-from .internal import ROUTES as INTERNAL
-from .technical import ROUTES as TECHNICAL
+"""Ausdrücklich freigegebene Routen je Bereich. Was hier fehlt, ist nicht erreichbar.
 
-CHANNEL_ROUTES = {"public": PUBLIC, "customer": CUSTOMER, "internal": INTERNAL, "technical": TECHNICAL}
+Ein Eintrag besteht aus Methode, Pfadmuster und Name der Behandlung. ``{}`` steht für genau ein Segment.
+"""
+_POLICY_READ = tuple(("GET", "policies/{}/" + part, "policy_" + part) for part in ("history", "intervals", "at", "changes", "invoices", "documents"))
+_POLICY_WRITE = (("POST", "policies/{}/cancel", "cancel"),
+                 ("POST", "policies/{}/withdraw-cancellation", "withdraw_cancellation"),
+                 ("POST", "policies/{}/changes", "change_policy"))
+
+ROUTES = {
+    "public": (
+        ("GET", "health", "health"),
+        ("GET", "product-catalog", "public_catalog"),
+        ("POST", "products/quote", "quote"),
+        ("POST", "products/demo/premium", "demo_premium"),
+        ("POST", "applications", "public_application"),
+    ),
+    "customer": (
+        ("GET", "policies", "own_policies"), *_POLICY_READ, *_POLICY_WRITE,
+        ("GET", "customers", "own_customers"),
+        ("POST", "customers/{}/changes", "change_own_customer"),
+        ("GET", "products/versions", "product_versions"),
+    ),
+    "internal": (
+        ("GET", "modules", "modules"),
+        ("GET", "applications", "applications"),
+        ("POST", "applications", "application"),
+        ("POST", "applications/{}/issue", "issue"),
+        ("POST", "applications/{}/revoke", "revoke"),
+        ("POST", "applications/{}/customer", "assign"),
+        ("GET", "applications/{}/identity", "identity"),
+        ("POST", "applications/{}/identity", "resolve_identity"),
+        ("GET", "applications/{}/decisions", "decisions"),
+        ("GET", "applications/{}/calculations", "calculations"),
+        ("GET", "applications/{}/terminations", "terminations"),
+        ("GET", "policies", "policies"), *_POLICY_READ, *_POLICY_WRITE,
+        ("GET", "customers", "customers"),
+        ("GET", "customers/merges", "merges"),
+        ("POST", "customers/merges", "merge"),
+        ("POST", "customers/merges/{}/reverse", "reverse_merge"),
+        ("GET", "customers/{}/versions", "customer_versions"),
+        ("POST", "customers/{}/changes", "change_customer"),
+        ("GET", "products/versions", "product_versions"),
+        ("GET", "product-catalog", "full_catalog"),
+        ("POST", "products/demo/premium", "demo_premium"),
+        ("GET", "law-compliance-reporting/rules", "compliance_rules"),
+        ("POST", "law-compliance-reporting/assessments", "assess"),
+    ),
+    "technical": (
+        ("GET", "health", "health"),
+        ("GET", "modules", "modules"),
+        ("GET", "processes", "processes"),
+        ("GET", "database-specifications", "specifications"),
+        ("GET", "automation/history", "automation_history"),
+        ("GET", "database", "databases"),
+        ("GET", "database/{}/tables", "tables"),
+        ("GET", "database/{}/tables/{}", "records"),
+        ("GET", "product-catalog", "full_catalog"),
+        ("GET", "product-catalog/{}/{}/{}", "product_details"),
+    ),
+}
 
 
-def channel_path(path, method):
-    parts = path.split("/", 3)
-    if len(parts) != 4 or parts[1] != "api" or parts[2] not in CHANNEL_ROUTES:
-        return path
-    resource, *rest = parts[3].split("/", 1)
-    target = CHANNEL_ROUTES[parts[2]].get((method, resource))
-    if target is None:
-        return "/api/unknown-channel-route"
-    return "/api/" + target + ("/" + rest[0] if rest else "")
+def match(method, path):
+    """Liefert Bereich, Behandlung und Pfadwerte oder ``None``."""
+    parts = path.strip("/").split("/")
+    if len(parts) < 3 or parts[0] != "api" or parts[1] not in ROUTES:
+        return None
+    area, resource = parts[1], parts[2:]
+    for route_method, pattern, name in ROUTES[area]:
+        wanted = pattern.replace("{}", "*").split("/")
+        if route_method == method and len(wanted) == len(resource) and all(
+                w == r or (w == "*" and r) for w, r in zip(wanted, resource)):
+            return area, name, [r for w, r in zip(wanted, resource) if w == "*"]
+    return None

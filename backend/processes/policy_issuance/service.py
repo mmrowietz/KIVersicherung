@@ -1,5 +1,6 @@
 """Fiktive lokale Antragsannahme mit eingefrorenem Tarifangebot."""
 from ...database import applications
+from ...modules.products.age import with_age
 from ...modules.products.demo_tariff import DEMO_VERSION
 from ...modules.products.catalog import calculate_version, new_business_version
 from ...modules.customers.service import FIELDS, normalize
@@ -26,6 +27,7 @@ def submit(payload):
     customer = normalize(payload.get("customer"))
     if not isinstance(inputs, dict) or inputs.get("postal_code") != customer["postal_code"]:
         raise ValueError("Tarif-PLZ und Anschrift müssen übereinstimmen.")
+    inputs = with_age(inputs, start)
     _, quote = calculate_version(selected.product.id, selected.version, inputs)
     quote["contents"] = [
         {"id": item.id, "title": item.title, "description": item.description,
@@ -33,5 +35,5 @@ def submit(payload):
         for item in selected.contents
     ]
     # Nur die tariflich verwendeten Eingaben übernehmen.
-    inputs = {key: inputs[key] for key in ("postal_code", "age", "family", "children")}
+    inputs = {key: inputs[key] for key in ("postal_code", "birth_date", "age", "family", "children")}
     return applications.submit(inputs, quote, start, customer=customer, end=end)

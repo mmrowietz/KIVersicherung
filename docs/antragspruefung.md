@@ -24,8 +24,8 @@ Der fiktive Tarif `demo-2` lehnt zur Demonstration ab Alter 90 ab. Die frühere 
 
 ## Schnittstellen
 
-- `GET /api/products/versions` zeigt Produktversionen und Prüfregeln.
-- `GET /api/applications/{id}/decisions` liefert die Status- und Prüfhistorie.
-- `POST /api/applications` reicht den Antrag direkt ein. Optional wählen `product` und `version` eine für Neuanträge freigegebene Version aus.
+- `GET /api/internal/products/versions` zeigt Produktversionen und Prüfregeln.
+- `GET /api/internal/applications/{id}/decisions` liefert die Status- und Prüfhistorie.
+- `POST /api/internal/applications` reicht den Antrag direkt ein. Optional wählen `product` und `version` eine für Neuanträge freigegebene Version aus.
 
 Unter **Produkte & Tarife** sind die Regeln sichtbar. Unter **Neuanträge** zeigt **Prüfhistorie anzeigen** die Entscheidungen. Es gibt keinen Entwurfsstatus und keine separate Angebotsphase.

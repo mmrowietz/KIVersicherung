@@ -1,10 +1,18 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { parseRoute } from '../webapp/navigation.mjs';
-import { policySummary } from '../webapp/policies-view.mjs';
+import { billingText, policySummary } from '../webapp/policies-view.mjs';
 
 test('Policenverwaltung hat eine eigene Route und zeigt den Vertragsstatus', () => {
   assert.deepEqual(parseRoute('#/policies'), { page: 'policies' });
   assert.equal(policySummary({ status: 'active', quote: { version: 'demo-2', premium: '50.00' } }),
     'Aktiv · demo-2 · 50.00 EUR / Jahr');
+});
+
+test('Rechnungen und Dokumente werden als Text zusammengefasst', () => {
+  const text = billingText([{ number: 'RE-2026-000001', kind: 'premium', amount: '50.00', currency: 'EUR', due_date: '2027-01-01' }],
+    [{ content: 'Versicherungsschein' }]);
+  assert.match(text, /RE-2026-000001 · Rechnung · 50\.00 EUR/);
+  assert.match(text, /Versicherungsschein/);
+  assert.match(billingText([], []), /keine Rechnungen/);
 });

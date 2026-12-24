@@ -29,11 +29,11 @@ Unter **Neuanträge** können intern vorgeschlagene Identitätskandidaten geprü
 
 | Methode | Pfad | Inhalt |
 | --- | --- | --- |
-| GET | `/api/applications/{id}/identity` | Kandidaten und Entscheidungen |
-| POST | `/api/applications/{id}/identity` | `candidate_index` oder `create_new: true` |
-| GET | `/api/customers/{id}/versions` | Zeitverlauf, optional `effective_at` und `known_at` |
-| POST | `/api/customers/{id}/changes` | `changes`, `effective_at`, `reason` |
-| GET / POST | `/api/customers/merges` | Historie bzw. `source_id`, `target_id`, `reason` |
-| POST | `/api/customers/merges/{id}/reverse` | `reason` |
+| GET | `/api/internal/applications/{id}/identity` | Kandidaten und Entscheidungen |
+| POST | `/api/internal/applications/{id}/identity` | `candidate_index` oder `create_new: true` |
+| GET | `/api/internal/customers/{id}/versions` | Zeitverlauf, optional `effective_at` und `known_at` |
+| POST | `/api/internal/customers/{id}/changes` | `changes`, `effective_at`, `reason` |
+| GET / POST | `/api/internal/customers/merges` | Historie bzw. `source_id`, `target_id`, `reason` |
+| POST | `/api/internal/customers/merges/{id}/reverse` | `reason` |
 
 Die lokale Demo enthält keine Benutzerrollen oder Nachweisprüfung. Für reale Identitätsentscheidungen sind fachliche Nachweise und ein geregelter Bearbeitungsprozess erforderlich.

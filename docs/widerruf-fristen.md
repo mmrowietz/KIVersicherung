@@ -26,7 +26,7 @@ Unter **Neuanträge** beim Antrag **Neugeschäftsantrag widerrufen** öffnen. Ü
 
 | Methode | Pfad | Inhalt |
 | --- | --- | --- |
-| GET | `/api/products/versions` | Produktversionen mit Fristen |
-| POST | `/api/applications/{id}/revoke` | `reason` |
-| GET | `/api/applications/{id}/terminations` | Historie der Fristprüfungen |
-| POST | `/api/policies/{id}/cancel` | `effective_at`, `reason` |
+| GET | `/api/internal/products/versions` | Produktversionen mit Fristen |
+| POST | `/api/internal/applications/{id}/revoke` | `reason` |
+| GET | `/api/internal/applications/{id}/terminations` | Historie der Fristprüfungen |
+| POST | `/api/internal/policies/{id}/cancel` | `effective_at`, `reason` |

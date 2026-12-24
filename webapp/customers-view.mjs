@@ -19,7 +19,7 @@ export async function mountCustomers(root) {
   const message = root.querySelector('#customer-message');
   const merges = root.querySelector('#merge-list');
   async function refresh() {
-    const { customers } = await request('/api/customers');
+    const { customers } = await request('/api/internal/customers');
     const options = customers.map((c) => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.first_name)} ${escapeHtml(c.last_name)} · ${escapeHtml(c.id)}</option>`).join('');
     list.innerHTML = customers.map((c) => `
       <article class="application-card"><h3>${escapeHtml(c.first_name)} ${escapeHtml(c.last_name)}</h3>
@@ -35,7 +35,7 @@ export async function mountCustomers(root) {
         </form></details>
       <button type="button" class="primary-button" data-versions="${escapeHtml(c.id)}">Zeitverlauf anzeigen</button>
       <pre class="application-result"></pre></article>`).join('') || '<p>Noch keine Kunden erfasst.</p>';
-    const history = await request('/api/customers/merges');
+    const history = await request('/api/internal/customers/merges');
     merges.innerHTML = `<h3>Kunden zusammenführen</h3>
       <form class="application-form" data-merge>
         <label>Quellkunde <select name="source_id" required><option value="">Auswählen</option>${options}</select></label>
@@ -59,11 +59,11 @@ export async function mountCustomers(root) {
           .filter((input) => Object.hasOwn(fields, input.name) && input.value !== input.defaultValue)
           .map((input) => [input.name, input.value]));
         if (!Object.keys(changes).length) throw new Error('Bitte mindestens ein Merkmal ändern.');
-        await request('/api/customers/' + form.dataset.change + '/changes', { changes, effective_at, reason });
+        await request('/api/internal/customers/' + form.dataset.change + '/changes', { changes, effective_at, reason });
       } else if (form.hasAttribute('data-merge')) {
-        await request('/api/customers/merges', data);
+        await request('/api/internal/customers/merges', data);
       } else if (form.dataset.reverse) {
-        await request('/api/customers/merges/' + form.dataset.reverse + '/reverse', data);
+        await request('/api/internal/customers/merges/' + form.dataset.reverse + '/reverse', data);
       } else return;
       message.textContent = 'Änderung gespeichert.';
       await refresh();
@@ -73,7 +73,7 @@ export async function mountCustomers(root) {
     const button = event.target.closest('[data-versions]');
     if (!button) return;
     try {
-      const data = await request('/api/customers/' + button.dataset.versions + '/versions');
+      const data = await request('/api/internal/customers/' + button.dataset.versions + '/versions');
       button.closest('article').querySelector('.application-result').textContent = JSON.stringify(data, null, 2);
     } catch (error) { message.textContent = error.message; }
   });

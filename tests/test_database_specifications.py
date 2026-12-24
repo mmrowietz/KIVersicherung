@@ -1,9 +1,13 @@
+import os
 import sqlite3
 import tempfile
 import unittest
 from contextlib import closing
 from dataclasses import replace
 from pathlib import Path
+from unittest.mock import patch
+
+from backend.auth import service as auth
 
 from backend.database.applications import open_store
 from backend.database.calculation_history import record_calculation
@@ -25,6 +29,10 @@ class DatabaseSpecificationTests(unittest.TestCase):
             record_calculation(inputs, calculate_demo(inputs), path / "prices.db")
             with closing(sqlite3.connect(path / "prices.db")) as db:
                 tables.update(r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'"))
+            with patch.dict(os.environ, {"KIV_DATA_DIR": directory}):
+                auth.create_user("spec", "nur-ein-test-kennwort", ["internal"])
+                with closing(sqlite3.connect(auth.auth_path())) as db:
+                    tables.update(r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'"))
             for dataset in DATASETS:
                 self.assertTrue(set(dataset.tables) <= tables, dataset.id)
 

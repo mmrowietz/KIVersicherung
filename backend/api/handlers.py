@@ -1,0 +1,290 @@
+"""Behandlungen der freigegebenen Routen. Jede erhält die Anfrage und liefert ein JSON-Objekt."""
+from dataclasses import dataclass
+from datetime import date
+from urllib.parse import unquote
+
+from ..automation.store import history
+from ..database import applications, explorer
+from ..database.calculation_history import record_calculation
+from ..database.specifications.catalog import specification_catalog
+from ..database.store import open_store
+from ..modules.billing import service as billing
+from ..modules.catalog import module_catalog
+from ..modules.customers import repository as customer_repository
+from ..modules.documents import service as documents
+from ..modules.products.age import with_age
+from ..modules.law_compliance_reporting.assessment import RULES, RULESET_ID, assess as run_assessment
+from ..modules.products.catalog import calculate_version, new_business_version, version_rules
+from ..modules.products.demo_tariff import calculate_demo
+from ..modules.products.presentation import product_catalog, product_details as details_of
+from ..processes.catalog import process_catalog
+from ..processes.policy_issuance import service as issuance
+
+
+@dataclass
+class Request:
+    params: list
+    query: dict
+    body: object = None
+    user: dict | None = None
+
+    def first(self, name, default=None):
+        return self.query.get(name, [default])[0]
+
+    def data(self, message):
+        if not isinstance(self.body, dict):
+            raise ValueError(message)
+        return self.body
+
+
+class NotFound(Exception):
+    pass
+
+
+def health(request):
+    return {"status": "ok", "service": "KIVersicherung"}
+
+
+def public_catalog(request):
+    return {"lines": product_catalog(public=True)}
+
+
+def full_catalog(request):
+    return {"lines": product_catalog()}
+
+
+def product_details(request):
+    try:
+        return {"product": details_of(*request.params)}
+    except ValueError as error:
+        raise NotFound(str(error)) from None
+
+
+def product_versions(request):
+    return {"versions": version_rules()}
+
+
+def quote(request):
+    payload = request.body
+    if not isinstance(payload, dict) or set(payload) != {"product", "version", "inputs"}:
+        raise ValueError("Produkt, Version und Tarifeingaben werden benötigt.")
+    new_business_version(payload["product"], payload["version"])
+    inputs = with_age(payload["inputs"], date.today().isoformat())
+    _, report = calculate_version(payload["product"], payload["version"], inputs)
+    report["calculation_id"] = record_calculation(inputs, report)
+    return report
+
+
+def demo_premium(request):
+    inputs = with_age(request.body, date.today().isoformat())
+    report = calculate_demo(inputs)
+    report["calculation_id"] = record_calculation(inputs, report)
+    return report
+
+
+def application(request):
+    return issuance.submit(request.body)
+
+
+def public_application(request):
+    """Die Antwort verrät weder Kundendatensätze noch das Ergebnis der Identitätsprüfung."""
+    created = issuance.submit(request.body)
+    return {"reference": created["id"], "status": "received",
+            **{key: created["quote"][key] for key in ("premium", "currency", "period")},
+            "message": "Ihr Antrag ist eingegangen und wird geprüft."}
+
+
+def applications_(request):
+    return {"applications": applications.list_applications()}
+
+
+def issue(request):
+    return applications.issue(request.params[0])
+
+
+def revoke(request):
+    return applications.revoke_application(request.params[0],
+                                           request.data("Ein Widerrufsobjekt wird benötigt.").get("reason"))
+
+
+def assign(request):
+    payload = request.data("Ein Kundenobjekt wird benötigt.")
+    if set(payload) - {"customer"}:
+        raise ValueError("Kunden-ID und Begründung werden bei der Zuordnung nicht vorgegeben.")
+    return applications.assign_legacy(request.params[0], payload.get("customer"))
+
+
+def identity(request):
+    return applications.identity_details(request.params[0])
+
+
+def resolve_identity(request):
+    payload = request.data("Eine Identitätsentscheidung wird benötigt.")
+    if set(payload) - {"candidate_index", "create_new"}:
+        raise ValueError("Bitte nur einen vorgeschlagenen Kandidaten oder die Neuanlage auswählen.")
+    return applications.resolve_identity_choice(request.params[0], payload.get("candidate_index"),
+                                                payload.get("create_new", False))
+
+
+def decisions(request):
+    return {"decisions": applications.decision_history(request.params[0])}
+
+
+def calculations(request):
+    return {"calculations": applications.calculation_history(request.params[0])}
+
+
+def terminations(request):
+    return {"terminations": applications.termination_history(request.params[0])}
+
+
+def policies(request):
+    return {"policies": applications.list_policies(request.first("customer_id"), request.first("effective_at"))}
+
+
+def own_policies(request):
+    return {"policies": applications.list_policies(request.user["customer_id"], request.first("effective_at"))}
+
+
+def _versions(policy_id):
+    versions = applications.policy_history(policy_id)
+    if not versions:
+        raise NotFound("Police nicht gefunden.")
+    return versions
+
+
+def policy_history(request):
+    return {"versions": _versions(request.params[0])}
+
+
+def policy_intervals(request):
+    _versions(request.params[0])
+    return {"intervals": applications.policy_intervals(request.params[0])}
+
+
+def policy_changes(request):
+    _versions(request.params[0])
+    return applications.policy_changes(request.params[0])
+
+
+def policy_at(request):
+    _versions(request.params[0])
+    return {"policy": applications.policy_at(request.params[0], request.first("effective_at"),
+                                             request.first("known_at"))}
+
+
+def policy_invoices(request):
+    _versions(request.params[0])
+    with open_store() as db:
+        return {"invoices": billing.list_invoices(db, request.params[0])}
+
+
+def policy_documents(request):
+    _versions(request.params[0])
+    with open_store() as db:
+        return {"documents": documents.list_documents(db, request.params[0])}
+
+
+def cancel(request):
+    payload = request.data("Ein Stornoobjekt wird benötigt.")
+    return applications.cancel(request.params[0], payload.get("effective_at"), reason=payload.get("reason"))
+
+
+def change_policy(request):
+    payload = request.data("Eine Vertragsänderung wird benötigt.")
+    return applications.change_policy(request.params[0], payload.get("changes"), payload.get("effective_at"),
+                                      payload.get("reason"))
+
+
+def withdraw_cancellation(request):
+    return applications.withdraw_cancellation(request.params[0])
+
+
+def customers(request):
+    with open_store() as db:
+        return {"customers": customer_repository.list_customers(db)}
+
+
+def own_customers(request):
+    own = applications.own_customer(request.user["customer_id"])
+    return {"customers": [own] if own else []}
+
+
+def merges(request):
+    return {"merges": applications.merge_history()}
+
+
+def merge(request):
+    payload = request.data("Eine Zusammenführung wird benötigt.")
+    return {"merge_id": applications.merge_customers(payload.get("source_id"), payload.get("target_id"),
+                                                     payload.get("reason"))}
+
+
+def reverse_merge(request):
+    applications.reverse_merge(request.params[0],
+                               request.data("Eine Rücknahme wird benötigt.").get("reason"))
+    return {"reversed": True}
+
+
+def customer_versions(request):
+    return applications.customer_versions(request.params[0], request.first("effective_at"), request.first("known_at"))
+
+
+def change_customer(request):
+    payload = request.data("Eine Kundenänderung wird benötigt.")
+    return {"version_id": applications.change_customer(request.params[0], payload.get("changes"),
+                                                       payload.get("effective_at"), payload.get("reason"))}
+
+
+def change_own_customer(request):
+    own = applications.own_customer(request.user["customer_id"])
+    if not own or request.params[0] != own["id"]:
+        raise NotFound("Kunde nicht gefunden.")
+    try:
+        return change_customer(request)
+    except ValueError as error:
+        if "anderen Kunden" in str(error):
+            raise ValueError("Die Änderung benötigt eine interne Prüfung.") from None
+        raise
+
+
+def modules(request):
+    return {"modules": module_catalog()}
+
+
+def processes(request):
+    return {"processes": process_catalog()}
+
+
+def specifications(request):
+    return specification_catalog()
+
+
+def automation_history(request):
+    return {"events": history()}
+
+
+def databases(request):
+    return {"databases": explorer.catalog()}
+
+
+def tables(request):
+    return {"tables": explorer.tables(unquote(request.params[0]))}
+
+
+def records(request):
+    return explorer.records(unquote(request.params[0]), unquote(request.params[1]),
+                            int(request.first("page", "1")), int(request.first("size", "25")),
+                            request.first("q", ""))
+
+
+def compliance_rules(request):
+    return {"ruleset": RULESET_ID, "rules": RULES, "example": True}
+
+
+def assess(request):
+    return run_assessment(request.body)
+
+
+HANDLERS = {name: value for name, value in globals().items() if callable(value)}
+HANDLERS["applications"] = applications_

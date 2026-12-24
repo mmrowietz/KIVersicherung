@@ -14,7 +14,7 @@ Die Produktnavigation zeigt Sparten, Produkte und Produktversionen. Sie gilt fü
 
 - `backend/modules/products/catalog.py` enthält die Produktversionen, Leistungen, Gültigkeiten und Annahmeregeln. Dort wird auch entschieden, welche Versionen für Neuanträge offen sind (`NEW_BUSINESS_VERSIONS`).
 - `backend/modules/products/presentation.py` baut daraus die hierarchischen Ansichten. Die Ansichtslogik trennt Katalogdaten von HTTP-Routen.
-- `backend/api/channels/` ordnet die Routen dem öffentlichen und dem technischen Kanal zu.
+- `backend/api/channels/` gibt je Bereich die zulässigen Routen ausdrücklich frei.
 - `webapp/shared/product-navigation.mjs` parst und erzeugt die Pfade `#/produkte/...` und `#/antrag/...` und sucht Sparte, Produkt und Version.
 - `webapp/shared/product-catalog-view.mjs` rendert Übersicht, Produkt, Version und Details als HTML. Nutzerbezogene Texte werden über `escapeText` maskiert.
 
@@ -37,8 +37,9 @@ Der Antragslink erscheint nur, wenn die Version für Neuanträge offen ist und d
 | --- | --- | --- |
 | GET | `/api/public/product-catalog` | Nur Versionen für Neuanträge |
 | GET | `/api/technical/product-catalog` | Alle Versionen mit Historie |
-| GET | `/api/product-catalog/{sparte}/{produkt}/{version}` | Details einer Version (technischer Kanal) |
-| POST | `/api/public/products/quote` bzw. `/api/products/quote` | Beitragsberechnung für `product`, `version` und `inputs`; die Berechnung wird gespeichert |
+| GET | `/api/internal/product-catalog` | Alle Versionen für die interne Produktverwaltung |
+| GET | `/api/technical/product-catalog/{sparte}/{produkt}/{version}` | Details einer Version (Rolle `technical`) |
+| POST | `/api/public/products/quote` | Beitragsberechnung für `product`, `version` und `inputs`; die Berechnung wird gespeichert |
 | POST | `/api/public/applications` | Antrag mit `product`, `version`, `customer`, `effective_at` und `inputs` |
 
 Die Berechnung prüft, dass die Version für Neuanträge offen ist, und speichert Eingaben, Version und Ergebnis in der Berechnungshistorie. Der Antrag verwendet dieselbe Produktversion wie die Auswahl.
@@ -47,7 +48,7 @@ Die Berechnung prüft, dass die Version für Neuanträge offen ist, und speicher
 
 - Das Antragsformular ist nur für `phv-demo` vorgesehen. Für weitere Produkte fehlt ein eigenes Eingabeformular.
 - Die Tarife und Leistungen sind fiktiv. Für einen produktiven Einsatz sind fachliche und rechtliche Prüfungen nötig.
-- Details für öffentliche Kunden (Einzelversion mit Historie) sind bewusst nicht freigegeben. Der Kanal `public` liefert nur den Katalog.
+- Versionsdetails und historische Versionen sind nur angemeldet abrufbar. Der Bereich `public` liefert ausschließlich Versionen für Neuanträge.
 
 ## Tests
 

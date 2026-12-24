@@ -6,8 +6,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from backend.database import explorer
-from backend.api.routes import handle_api_request
-from test_application_api import Handler
+from api_client import USERS, request
 
 
 class DatabaseExplorerTests(unittest.TestCase):
@@ -53,17 +52,14 @@ class DatabaseExplorerTests(unittest.TestCase):
                 db.execute("INSERT INTO parents VALUES (4, 'Delta')")
 
     def test_api_routes(self):
-        with patch.object(explorer, "DATABASES", self.databases), \
+        with patch.object(explorer, "default_databases", lambda: self.databases), \
              patch.object(explorer, "catalog", lambda: [{"id": "demo", "available": True}]), \
              patch.object(explorer, "tables", lambda key: explorer_tables(key, self.databases)), \
              patch.object(explorer, "records", lambda *args: explorer_records(*args, databases=self.databases)):
-            handler = Handler("/api/database/demo/tables/parents?page=2&size=2")
-            handle_api_request(handler)
+            handler = request("/api/technical/database/demo/tables/parents?page=2&size=2", user=USERS["technical"])
             self.assertEqual(handler.status, 200)
-            import json
-            self.assertEqual(json.loads(handler.wfile.getvalue())["rows"][0]["name"], "Gamma")
-            invalid = Handler("/api/database/demo/tables/parents?page=bad")
-            handle_api_request(invalid)
+            self.assertEqual(handler.json()["rows"][0]["name"], "Gamma")
+            invalid = request("/api/technical/database/demo/tables/parents?page=bad", user=USERS["technical"])
             self.assertEqual(invalid.status, 400)
 
 

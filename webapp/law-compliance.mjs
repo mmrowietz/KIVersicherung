@@ -7,7 +7,7 @@ const resultLabels = { documented: 'Nachweis angegeben', missing: 'Nachweis fehl
 export async function mountAssessment(container) {
   container.innerHTML = '<div class="notice">Prüfkatalog wird geladen …</div>';
   try {
-    const response = await fetch('/api/law-compliance-reporting/rules');
+    const response = await fetch('/api/internal/law-compliance-reporting/rules');
     if (!response.ok) throw new Error('Prüfkatalog konnte nicht geladen werden.');
     const { rules } = await response.json();
     if (!container.isConnected) return;
@@ -38,7 +38,7 @@ export async function mountAssessment(container) {
       message.textContent = 'Bericht wird erstellt …';
       result.replaceChildren();
       try {
-        const response = await fetch('/api/law-compliance-reporting/assessments', {
+        const response = await fetch('/api/internal/law-compliance-reporting/assessments', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ process: data.get('process'), jurisdiction: data.get('jurisdiction'), authority: data.get('authority'), answers }),

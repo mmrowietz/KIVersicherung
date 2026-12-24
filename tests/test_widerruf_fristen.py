@@ -6,7 +6,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from demo_customers import DEMO_CUSTOMER
-from backend.database import applications as store
+from backend.database import applications as store, application_store
 from backend.modules.products.demo_tariff import calculate_demo, DEMO_VERSION
 from backend.modules.products.termination_terms import TerminationTerms
 
@@ -25,9 +25,9 @@ class TerminationTests(unittest.TestCase):
         return store.submit(self.inputs, calculate_demo(self.inputs), self.day(0), self.path, customer=DEMO_CUSTOMER)
 
     def test_withdrawal_boundary_and_prevents_issue(self):
-        with patch.object(store, "utc_now", return_value=self.stamp(0)):
+        with patch.object(store.clock, "utc_now", return_value=self.stamp(0)):
             app = self.submit()
-        with patch.object(store, "utc_now", return_value=self.stamp(14)):
+        with patch.object(store.clock, "utc_now", return_value=self.stamp(14)):
             result = store.revoke_application(app["id"], "customer_request", self.path)
         self.assertEqual(result["outcome"], "accepted")
         with self.assertRaises(ValueError):
@@ -36,9 +36,9 @@ class TerminationTests(unittest.TestCase):
         self.assertEqual(len(store.termination_history(app["id"], self.path)), 1)
 
     def test_late_withdrawal_is_recorded_without_changing_status(self):
-        with patch.object(store, "utc_now", return_value=self.stamp(0)):
+        with patch.object(store.clock, "utc_now", return_value=self.stamp(0)):
             app = self.submit()
-        with patch.object(store, "utc_now", return_value=self.stamp(15)):
+        with patch.object(store.clock, "utc_now", return_value=self.stamp(15)):
             result = store.revoke_application(app["id"], "customer_request", self.path)
         self.assertEqual(result["outcome"], "rejected")
         self.assertEqual(store.list_applications(self.path)[0]["status"], "accepted")
@@ -62,7 +62,7 @@ class TerminationTests(unittest.TestCase):
     def test_cancellation_notice_and_backdating_boundaries(self):
         app = self.submit()
         pid = store.issue(app["id"], self.path)["policy_id"]
-        with patch.object(store, "utc_now", return_value=self.stamp(0)):
+        with patch.object(store.clock, "utc_now", return_value=self.stamp(0)):
             with self.assertRaises(ValueError):
                 store.cancel(pid, self.day(13), self.path, reason="customer_request")
             store.cancel(pid, self.day(14), self.path, reason="customer_request")
@@ -74,10 +74,10 @@ class TerminationTests(unittest.TestCase):
 
     def test_product_version_controls_deadlines(self):
         terms = TerminationTerms("other", 2, 3, 0)
-        with patch.object(store, "utc_now", return_value=self.stamp(0)):
+        with patch.object(store.clock, "utc_now", return_value=self.stamp(0)):
             app = self.submit()
-        with patch.object(store, "product_version", return_value=replace(DEMO_VERSION, termination_terms=terms)):
-            with patch.object(store, "utc_now", return_value=self.stamp(3)):
+        with patch.object(application_store, "product_version", return_value=replace(DEMO_VERSION, termination_terms=terms)):
+            with patch.object(store.clock, "utc_now", return_value=self.stamp(3)):
                 self.assertEqual(store.revoke_application(app["id"], "customer_request", self.path)["outcome"], "rejected")
 
     def test_contract_limit_remains_active_after_endorsement(self):

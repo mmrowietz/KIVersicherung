@@ -12,6 +12,14 @@ python3 -m backend
 
 Danach die angezeigte lokale Adresse im Browser öffnen (standardmäßig <http://127.0.0.1:8000>). Mit `PORT=8080 python3 -m backend` lässt sich ein anderer Port verwenden.
 
+Für Kundenportal, interne Steuerung und technischen Arbeitsplatz ist ein Konto nötig:
+
+```bash
+python3 -m backend.auth create mein-name --role internal --role technical
+```
+
+Details stehen in [docs/zugriff-und-konten.md](docs/zugriff-und-konten.md). Geburtsdatum und Löschkonzept beschreibt [docs/datenschutz-loeschkonzept.md](docs/datenschutz-loeschkonzept.md).
+
 ## Projektstruktur
 
 ```text
@@ -25,7 +33,7 @@ backend/                Lokaler Webserver und API
   modules/              Modulkatalog und fachliche Modulbereiche
 ```
 
-Die Weboberfläche bezieht den Modulkatalog aus `GET /api/modules`. Die Modulordner enthalten zunächst ihre fachlichen Zuständigkeiten; dort kann die jeweilige Backend-Logik schrittweise ergänzt werden.
+Die Weboberfläche bezieht den Modulkatalog aus `GET /api/internal/modules`. Die Modulordner enthalten zunächst ihre fachlichen Zuständigkeiten; dort kann die jeweilige Backend-Logik schrittweise ergänzt werden.
 
 Die Fensterstruktur und ihre Akzeptanzkriterien sind in [docs/webapp-navigation.md](docs/webapp-navigation.md) beschrieben. Die Tests der Navigation lassen sich mit `node --test tests/navigation.test.mjs` ausführen.
 
