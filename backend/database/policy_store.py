@@ -3,7 +3,7 @@ import json
 from datetime import date, timedelta
 
 from . import application_calculations as calculations
-from . import clock, events, projections, settlement
+from . import clock, consequences, events, projections, settlement
 from .clock import effective_date, recorded_cutoff
 from .store import encode, open_store
 from ..modules.customers import identity
@@ -39,32 +39,55 @@ def policy_changes(policy_id, path=None):
         }
 
 
+def current_cancellation(db, policy_id):
+    """Zuletzt erfasstes Vertragsende, sofern es nicht zurückgenommen wurde."""
+    row = db.execute("""
+        SELECT * FROM policy_versions WHERE policy_id = ? AND change_key = 'cancellation'
+        ORDER BY recorded_at DESC, id DESC LIMIT 1
+    """, (policy_id,)).fetchone()
+    return row if row and row["operation"] == "upsert" else None
+
+
+def _by_insurer(row):
+    return row is not None and json.loads(row["snapshot"]).get("cancelled_by") == "insurer"
+
+
+def open_cancellation(db, policy_id, effective):
+    """Gemeinsame Prüfungen jeder Kündigung. Liefert Erststand, Kunde und ob ein früheres Ende ersetzt wird."""
+    issue_row = db.execute(
+        "SELECT * FROM policy_versions WHERE policy_id = ? AND change_key = 'issue'", (policy_id,)
+    ).fetchone()
+    if issue_row is None:
+        raise ValueError("Police nicht gefunden.")
+    if db.execute("SELECT 1 FROM policy_versions WHERE policy_id = ? AND change_key = 'application_revocation'",
+                  (policy_id,)).fetchone():
+        raise ValueError("Der Neugeschäftsantrag wurde widerrufen.")
+    if _by_insurer(current_cancellation(db, policy_id)):
+        raise ValueError("Der Versicherer hat den Vertrag bereits gekündigt.")
+    if effective < issue_row["effective_at"]:
+        raise ValueError("Das Stornodatum darf nicht vor dem Versicherungsbeginn liegen.")
+    end = json.loads(issue_row["snapshot"]).get("effective_until")
+    if end and effective >= end:
+        raise ValueError("Das Stornodatum muss vor dem vereinbarten Vertragsende liegen.")
+    customer_id = _check_policy_span(db, policy_id, issue_row["effective_at"], effective)
+    previous = db.execute(
+        "SELECT 1 FROM policy_versions WHERE policy_id = ? AND change_key = 'cancellation'", (policy_id,)
+    ).fetchone() is not None
+    return issue_row, customer_id, previous
+
+
 def cancel(policy_id, effective, path=None, reason=None):
+    """Kündigung durch den Kunden."""
     effective = effective_date(effective)
     with open_store(path) as db:
         db.execute("BEGIN IMMEDIATE")
-        issue_row = db.execute(
-            "SELECT * FROM policy_versions WHERE policy_id = ? AND change_key = 'issue'", (policy_id,)
-        ).fetchone()
-        if issue_row is None:
-            raise ValueError("Police nicht gefunden.")
-        if db.execute("SELECT 1 FROM policy_versions WHERE policy_id = ? AND change_key = 'application_revocation'",
-                      (policy_id,)).fetchone():
-            raise ValueError("Der Neugeschäftsantrag wurde widerrufen.")
-        if effective < issue_row["effective_at"]:
-            raise ValueError("Das Stornodatum darf nicht vor dem Versicherungsbeginn liegen.")
-        end = json.loads(issue_row["snapshot"]).get("effective_until")
-        if end and effective >= end:
-            raise ValueError("Das Stornodatum muss vor dem vereinbarten Vertragsende liegen.")
-        customer_id = _check_policy_span(db, policy_id, issue_row["effective_at"], effective)
-        previous = db.execute(
-            "SELECT 1 FROM policy_versions WHERE policy_id = ? AND change_key = 'cancellation'", (policy_id,)
-        ).fetchone()
+        issue_row, customer_id, previous = open_cancellation(db, policy_id, effective)
         recorded = clock.utc_now()
         issue_snapshot = json.loads(issue_row["snapshot"])
         quote = (issue_snapshot.get("quote") or
                  calculations.by_id(db, issue_snapshot["calculation_id"])["quote"])
         product = product_version(quote["product"], quote["version"])
+        event = product.business_events.resolve("customer_cancellation", "customer")
         terms, catalog = product.termination_terms, product.termination_reasons
         selected = catalog.resolve("cancellation", reason)
         deadline = (date.fromisoformat(effective) + timedelta(days=terms.cancellation_backdating_days)
@@ -75,33 +98,18 @@ def cancel(policy_id, effective, path=None, reason=None):
                    "Das Stornodatum verletzt die produktbezogene Vor- oder Rückdatierungsfrist.")
         application_id = db.execute("SELECT application_id FROM issued_policies WHERE id = ?", (policy_id,)).fetchone()[0]
         _termination_request(db, application_id, policy_id, "cancellation", recorded, effective, deadline,
-                             terms, "accepted" if allowed else "rejected", message, selected, catalog)
+                             terms.version, "accepted" if allowed else "rejected", message, selected, catalog)
         if not allowed:
             db.commit()
             raise ValueError(message)
-        snapshot = dict(_reference_calculation(db, json.loads(issue_row["snapshot"])), customer_id=customer_id, status="cancelled",
+        snapshot = dict(_reference_calculation(db, issue_snapshot), customer_id=customer_id, status="cancelled",
                         effective_at=effective, recorded_at=recorded, cancellation_reason=selected.label,
                         cancellation_reason_code=selected.code, reason_catalog_version=catalog.version,
-                        termination_ruleset=terms.version)
-        version_id = db.execute(
-            "INSERT INTO policy_versions (policy_id, change_key, recorded_at, effective_at, snapshot) VALUES (?, ?, ?, ?, ?)",
-            (policy_id, "cancellation", recorded, effective, encode(snapshot)),
-        ).lastrowid
-        if db.execute("SELECT 1 FROM policy_changes WHERE policy_id = ?", (policy_id,)).fetchone():
-            endorsements.rebuild(db, policy_id, recorded)
-        revised = db.execute("""
-            SELECT id, snapshot FROM policy_versions WHERE policy_id = ? AND change_key = 'cancellation'
-            ORDER BY recorded_at DESC, id DESC LIMIT 1
-        """, (policy_id,)).fetchone()
-        version_id, snapshot = revised["id"], json.loads(revised["snapshot"])
-        events.record(db, policy_id, version_id, snapshot, "PolicyCancelled",
-               "correction" if previous else "regular", recorded)
-        projections.refresh_intervals(db, policy_id)
-        settlement.after_cancellation(db, policy_id, snapshot, recorded, updated=previous is not None)
-        return dict(snapshot, version_id=version_id)
+                        termination_ruleset=terms.version, cancelled_by="customer")
+        return consequences.apply(db, event, consequences.Context(policy_id, recorded, snapshot, previous))
 
 
-def withdraw_cancellation(policy_id, path=None):
+def withdraw_cancellation(policy_id, path=None, *, by_customer=False):
     with open_store(path) as db:
         db.execute("BEGIN IMMEDIATE")
         previous = db.execute("""
@@ -110,6 +118,8 @@ def withdraw_cancellation(policy_id, path=None):
         """, (policy_id,)).fetchone()
         if previous is None or previous["operation"] == "withdraw":
             raise ValueError("Keine zurücknehmbare Stornoänderung vorhanden.")
+        if by_customer and _by_insurer(previous):
+            raise ValueError("Eine Kündigung durch den Versicherer kann nur dieser zurücknehmen.")
         issue_row = db.execute("""
             SELECT effective_at, snapshot FROM policy_versions
             WHERE policy_id = ? AND change_key = 'issue'

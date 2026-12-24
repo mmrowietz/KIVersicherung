@@ -40,5 +40,5 @@ Offene Beträge kommen immer aus dem [Zahlungsstand](zahlungen.md). Das Verfahre
 
 - Mahnungen werden erstellt und angezeigt, aber nicht versendet.
 - Nicht erfasste Zahlungen führen zu einer Mahnung. Es gibt keine Karenz und keinen Mindestbetrag.
-- Die Kündigung wegen Zahlungsverzugs folgt mit Schritt 4 des [Umsetzungsplans](umsetzungsplan.md).
+- Nach der letzten Frist schlägt der Tageslauf eine [Kündigung](versichererkuendigung.md) vor. Die Entscheidung trifft ein Mensch.
 - Stufen, Fristen und Texte sind Demoannahmen und erfüllen keine gesetzlichen Vorgaben. Vor einem echten Betrieb sind sie rechtlich zu prüfen.

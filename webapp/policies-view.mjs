@@ -1,4 +1,5 @@
 import { reasonSelect } from './termination-reasons.mjs';
+import { insurerForms, proposalList, submitInsurer } from './insurer-termination.mjs';
 import { accountText, invoiceLabels, paymentForms, submitPayment } from './payments-view.mjs';
 
 const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (c) =>
@@ -44,6 +45,7 @@ export function mountPolicies(root, { customerOnly = false } = {}) {
       <p class="scope-note">Lokale Demo. Produktive Freigabeprozesse sind noch offen.</p>
     </section>
     <p id="policy-message" role="status" aria-live="polite"></p>
+    <section class="detail-panel" id="termination-proposals" hidden></section>
     <section class="detail-panel"><h2>Policenübersicht</h2><div id="policy-list"></div></section>`;
   const perspective = root.querySelector('#policy-perspective');
   const customer = root.querySelector('#policy-customer');
@@ -52,7 +54,17 @@ export function mountPolicies(root, { customerOnly = false } = {}) {
   const message = root.querySelector('#policy-message');
   let customers = [], versions = [];
 
+  const proposals = root.querySelector('#termination-proposals');
+
+  async function loadProposals() {
+    const internal = !customerOnly && perspective.value === 'insurer';
+    const items = internal ? (await request('/api/termination-proposals')).proposals : [];
+    proposals.innerHTML = proposalList(items);
+    proposals.hidden = !items.length;
+  }
+
   async function refresh() {
+    await loadProposals();
     root.querySelector('#policy-customer-label').hidden = customerOnly || perspective.value !== 'customer';
     const query = new URLSearchParams({ effective_at: date.value });
     if (perspective.value === 'customer') {
@@ -103,7 +115,9 @@ export function mountPolicies(root, { customerOnly = false } = {}) {
             <button class="primary-button">Anschrift ändern</button>
           </form></details>` : ''}
         ${customerOnly || perspective.value === 'customer' ? '' : `<details data-payments><summary>Zahlungen und Mahnsperre</summary>
-          <div data-payment-forms></div></details>`}
+          <div data-payment-forms></div></details>
+        <details data-insurer><summary>Kündigung durch den Versicherer</summary>
+          <div data-insurer-forms></div></details>`}
         <details><summary>Vertragsstand zu einem Datum</summary>
           <form class="application-form" data-action="view">
             <label>Wirksam am <input name="effective_at" type="date" value="${escapeHtml(date.value)}" required></label>
@@ -125,10 +139,25 @@ export function mountPolicies(root, { customerOnly = false } = {}) {
     card.querySelector('[data-payment-forms]').innerHTML = paymentForms(account, dayAfter());
   }
 
+  async function loadInsurerForms(card) {
+    const { options } = await request('/api/policies/' + card.dataset.id + '/insurer-cancellation');
+    card.querySelector('[data-insurer-forms]').innerHTML = insurerForms(options);
+  }
+
+  proposals.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    try {
+      await submitInsurer(request, event.target.dataset.policy, event.target.dataset.insurerAction, new FormData(event.target));
+      message.textContent = 'Entscheidung gespeichert.';
+      await refresh();
+    } catch (e) { message.textContent = e.message; }
+  });
+
   // „toggle“ steigt nicht auf, deshalb in der Erfassungsphase.
   list.addEventListener('toggle', (event) => {
-    if (!event.target.matches('[data-payments]') || !event.target.open) return;
-    loadPaymentForms(event.target.closest('[data-id]')).catch((e) => { message.textContent = e.message; });
+    if (!event.target.matches('[data-payments], [data-insurer]') || !event.target.open) return;
+    const load = event.target.matches('[data-insurer]') ? loadInsurerForms : loadPaymentForms;
+    load(event.target.closest('[data-id]')).catch((e) => { message.textContent = e.message; });
   }, true);
   root.addEventListener('change', (event) => {
     if ([perspective, customer, date].includes(event.target)) refresh().catch((e) => { message.textContent = e.message; });
@@ -167,7 +196,13 @@ export function mountPolicies(root, { customerOnly = false } = {}) {
           await submitPayment(request, id, form.dataset.payment, f);
         } finally { button.disabled = false; }
         message.textContent = 'Vorgang gespeichert.';
-        await Promise.all([loadPaymentForms(card), showBilling(card)]);
+        await Promise.all([loadPaymentForms(card), showBilling(card), loadProposals()]);
+        return;
+      }
+      if (form.dataset.insurerAction) {
+        await submitInsurer(request, id, form.dataset.insurerAction, f);
+        message.textContent = 'Kündigung gespeichert.';
+        await refresh();
         return;
       }
       if (form.dataset.action === 'cancel') {

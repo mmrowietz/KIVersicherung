@@ -2,13 +2,14 @@
 import threading
 from contextlib import closing
 
-from ..database import clock, settlement
+from ..database import clock, settlement, termination_store
 from ..database.store import open_store
 from ..modules.billing import dunning
 from ..modules.billing import service as billing
 
 JOB = "follow-up-invoices"
 DUNNING_JOB = "dunning"
+PROPOSAL_JOB = "termination-proposals"
 CHECK_SECONDS = 3600
 
 
@@ -26,6 +27,11 @@ def _follow_up(db, policy_id, today, recorded):
 def _dunning(db, policy_id, today, recorded):
     return [(f"Mahnstufe {notice['stage']}, Verfahren {notice['case_id']}", None)
             for notice in settlement.dunning_notices(db, policy_id, today, recorded)]
+
+
+def _proposals(db, policy_id, today, recorded):
+    return [(f"Kündigungsvorschlag {proposal['id']}, Verfahren {proposal['case_id']}", None)
+            for proposal in termination_store.propose(db, policy_id, today, recorded)]
 
 
 def _run(job, ruleset, find, handle, today, path):
@@ -66,7 +72,13 @@ def run_dunning(today=None, path=None):
     return _run(DUNNING_JOB, dunning.RULES.version, dunning.policies_to_check, _dunning, today, path)
 
 
-JOBS = ((JOB, run), (DUNNING_JOB, run_dunning))
+def run_proposals(today=None, path=None):
+    """Schlägt nach abgeschlossener Mahnung eine Kündigung vor. Die Entscheidung trifft ein Mensch."""
+    return _run(PROPOSAL_JOB, termination_store.PROPOSAL_RULESET, termination_store.policies_to_propose, _proposals,
+                today, path)
+
+
+JOBS = ((JOB, run), (DUNNING_JOB, run_dunning), (PROPOSAL_JOB, run_proposals))
 
 
 def run_all(today=None, path=None):
@@ -99,6 +111,6 @@ def start_background():
 
 
 def summary(result):
-    kind = {JOB: "Rechnungen", DUNNING_JOB: "Mahnungen"}[result["job"]]
+    kind = {JOB: "Rechnungen", DUNNING_JOB: "Mahnungen", PROPOSAL_JOB: "Kündigungsvorschläge"}[result["job"]]
     return (f"Tageslauf: {result['checked']} Verträge geprüft, {result['created']} {kind} erstellt, "
             f"{result['failed']} Fehler.")

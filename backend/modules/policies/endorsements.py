@@ -108,7 +108,7 @@ def rebuild(db, policy_id, recorded):
             desired = dict(state, status="cancelled", effective_at=effective, recorded_at=recorded)
             cancellation_snapshot = json.loads(event["snapshot"])
             desired["cancellation_reason"] = cancellation_snapshot.get("cancellation_reason", "Storno erfasst.")
-            for field in ("termination_ruleset", "cancellation_reason_code", "reason_catalog_version"):
+            for field in ("termination_ruleset", "cancellation_reason_code", "reason_catalog_version", "cancelled_by"):
                 if field in cancellation_snapshot:
                     desired[field] = cancellation_snapshot[field]
         elif state["status"] != "active" or (state.get("effective_until") and effective >= state["effective_until"]):

@@ -63,6 +63,14 @@ def create_cancellation_document(db, policy_id, snapshot, customer, recorded, *,
     ], recorded)
 
 
+def create_insurer_cancellation_document(db, policy_id, snapshot, customer, recorded):
+    _store(db, policy_id, "cancellation", "Kündigung durch den Versicherer " + policy_id, [
+        *_name_and_address(customer), "",
+        f"Wir kündigen den Vertrag zum {snapshot['effective_at']}. Ab diesem Tag besteht kein Versicherungsschutz mehr.",
+        f"Grund: {snapshot['cancellation_reason']}",
+    ], recorded)
+
+
 def create_reinstatement_document(db, policy_id, effective, customer, recorded):
     _store(db, policy_id, "reinstatement", "Rücknahme der Kündigung " + policy_id, [
         *_name_and_address(customer), "",

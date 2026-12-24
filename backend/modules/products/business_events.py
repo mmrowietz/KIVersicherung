@@ -1,0 +1,113 @@
+"""Zentrale Definition von Geschäftsvorfällen und ihren Folgen.
+
+Die Sparte definiert Vorfälle, das Produkt wählt daraus aus und kann einzelne Definitionen ersetzen.
+Hier stehen nur Regeln. Die Ausführung der Folgen liegt in ``backend/database/consequences.py``.
+"""
+from dataclasses import dataclass
+
+INITIATORS = ("customer", "insurer", "third_party")
+STATES = ("implemented", "planned")
+EFFECTIVE_RULES = {
+    "any_day": "Jeder Tag ab Ende der Vorfrist",
+    "insurance_year_end": "Nur zum Ende eines Versicherungsjahres",
+    "event_date": "Tag des Ereignisses",
+}
+PRECONDITIONS = {"completed_dunning": "Abgeschlossenes Mahnverfahren mit offener Rechnung und ohne Mahnsperre"}
+
+
+@dataclass(frozen=True)
+class Consequence:
+    code: str
+    description: str
+    state: str = "implemented"
+
+
+CONSEQUENCES = {item.code: item for item in (
+    Consequence("end_contract", "Vertrag endet zum Wirksamkeitsdatum. Spätere Änderungen werden zurückgenommen."),
+    Consequence("confirm_cancellation", "Kündigungsbestätigung erstellen."),
+    Consequence("insurer_cancellation_letter", "Kündigungsschreiben des Versicherers erstellen."),
+    Consequence("settle_premium", "Beitrag taggenau ausgleichen und ausgeglichene Mahnverfahren beenden."),
+    Consequence("pause_dunning", "Laufende Mahnungen anhalten.", "planned"),
+    Consequence("lock_portal_access", "Portalzugang des Kunden sperren.", "planned"),
+)}
+
+
+@dataclass(frozen=True)
+class BusinessEvent:
+    code: str
+    label: str
+    initiator: str
+    consequences: tuple[str, ...]  # Reihenfolge der Ausführung
+    state: str = "implemented"
+    effective_rule: str = "any_day"
+    notice_days: int | None = None  # None: Fristen stehen in den Produktfristen
+    preconditions: tuple[str, ...] = ()
+
+    def __post_init__(self):
+        if not self.code or not self.label or self.initiator not in INITIATORS or self.state not in STATES:
+            raise ValueError("Kennung, Bezeichnung, Auslöser und Stand eines Vorfalls werden benötigt.")
+        if self.effective_rule not in EFFECTIVE_RULES or not set(self.preconditions) <= set(PRECONDITIONS):
+            raise ValueError("Unbekannte Wirksamkeitsregel oder Voraussetzung.")
+        if self.notice_days is not None and (type(self.notice_days) is not int or not 0 <= self.notice_days <= 3650):
+            raise ValueError("Ungültige Vorfrist.")
+        if not self.consequences or len(set(self.consequences)) != len(self.consequences) \
+                or not set(self.consequences) <= set(CONSEQUENCES):
+            raise ValueError("Jeder Vorfall benötigt eindeutige, bekannte Folgen.")
+        if self.state == "implemented" and any(CONSEQUENCES[c].state != "implemented" for c in self.consequences):
+            raise ValueError("Ein umgesetzter Vorfall darf keine nur geplante Folge haben.")
+
+
+def _by_code(events):
+    result = {event.code: event for event in events}
+    if len(result) != len(events):
+        raise ValueError("Vorfälle benötigen eindeutige Kennungen.")
+    return result
+
+
+@dataclass(frozen=True)
+class LineEventCatalog:
+    line_id: str
+    version: str
+    events: tuple[BusinessEvent, ...]
+
+    def __post_init__(self):
+        if not self.line_id or not self.version or not self.events:
+            raise ValueError("Sparte, Katalogversion und Vorfälle werden benötigt.")
+        _by_code(self.events)
+
+
+@dataclass(frozen=True)
+class ProductEventCatalog:
+    product_id: str
+    version: str
+    line: LineEventCatalog
+    codes: tuple[str, ...]
+    overrides: tuple[BusinessEvent, ...] = ()
+
+    def __post_init__(self):
+        if not self.product_id or not self.version:
+            raise ValueError("Produkt und Katalogversion werden benötigt.")
+        if not self.codes or len(set(self.codes)) != len(self.codes) or not set(self.codes) <= set(_by_code(self.line.events)):
+            raise ValueError("Produktvorfälle müssen eindeutig in der Sparte definiert sein.")
+        if not set(_by_code(self.overrides)) <= set(self.codes):
+            raise ValueError("Abweichungen sind nur für ausgewählte Vorfälle möglich.")
+
+    def events(self, initiator=None):
+        """Wirksame Definitionen nach Anwendung der Produktabweichungen."""
+        merged = {**_by_code(self.line.events), **_by_code(self.overrides)}
+        return tuple(merged[code] for code in self.codes if initiator in (None, merged[code].initiator))
+
+    def resolve(self, code, initiator):
+        for event in self.events(initiator):
+            if isinstance(code, str) and event.code == code and event.state == "implemented":
+                return event
+        raise ValueError("Dieser Vorgang ist für die Produktversion nicht vorgesehen.")
+
+    def describe(self):
+        return {"version": self.version, "line_version": self.line.version, "events": [{
+            "code": e.code, "label": e.label, "initiator": e.initiator, "state": e.state,
+            "effective_rule": EFFECTIVE_RULES[e.effective_rule], "notice_days": e.notice_days,
+            "preconditions": [PRECONDITIONS[p] for p in e.preconditions],
+            "consequences": [{"code": c, "description": CONSEQUENCES[c].description, "state": CONSEQUENCES[c].state}
+                             for c in e.consequences],
+        } for e in self.events()]}

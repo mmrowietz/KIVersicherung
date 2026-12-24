@@ -1,0 +1,187 @@
+"""Kündigung durch den Versicherer: Vorschlag, Prüfung und Entscheidung durch einen Menschen."""
+import json
+from contextlib import closing
+from datetime import date, timedelta
+
+from . import application_calculations as calculations
+from . import clock, consequences, settlement
+from .clock import effective_date
+from .policy_store import current_cancellation, open_cancellation
+from .rules_store import _reference_calculation, _termination_request
+from .store import open_store
+from ..modules.billing import dunning, payments
+from ..modules.policies.periods import year_end_from
+from ..modules.products.catalog import product_version
+
+PROPOSAL_EVENT = "payment_default"
+PROPOSAL_RULESET = "termination-proposal-demo-v1"
+
+
+def _contract(db, policy_id):
+    row = db.execute("""
+        SELECT v.effective_at, v.snapshot FROM policy_versions v WHERE v.policy_id = ? AND v.change_key = 'issue'
+    """, (policy_id,)).fetchone()
+    if row is None:
+        raise ValueError("Police nicht gefunden.")
+    snapshot = json.loads(row["snapshot"])
+    quote = snapshot.get("quote") or calculations.by_id(db, snapshot["calculation_id"])["quote"]
+    catalog = product_version(quote["product"], quote["version"]).business_events
+    if catalog is None:
+        raise ValueError("Für diese Produktversion sind keine Vorgänge definiert.")
+    return row["effective_at"], snapshot, catalog
+
+
+def _active_on(db, policy_id, day):
+    return db.execute("""
+        SELECT 1 FROM policy_time_intervals i JOIN policy_versions v ON v.id = i.version_id
+        WHERE i.policy_id = ? AND i.technical_valid_to IS NULL AND i.business_valid_from <= ?
+          AND (i.business_valid_to IS NULL OR ? < i.business_valid_to)
+          AND json_extract(v.snapshot, '$.status') = 'active'
+    """, (policy_id, day, day)).fetchone() is not None
+
+
+def _review(db, policy_id, event, start, today, effective=None):
+    """Prüft Voraussetzungen und Frist. Ohne ``effective`` gilt das früheste zulässige Datum."""
+    start = date.fromisoformat(start)
+    earliest = max(start, date.fromisoformat(today) + timedelta(days=event.notice_days))
+    if event.effective_rule == "insurance_year_end":
+        earliest = year_end_from(start, earliest)
+    target = date.fromisoformat(effective) if effective else earliest
+    problem = None
+    if "completed_dunning" in event.preconditions and not dunning.completed_cases(db, policy_id, today):
+        problem = "Eine Kündigung wegen Zahlungsverzugs setzt eine abgeschlossene Mahnung ohne Mahnsperre voraus."
+    elif target < earliest:
+        problem = f"Die Kündigung ist frühestens zum {earliest} möglich."
+    elif event.effective_rule == "insurance_year_end" and year_end_from(start, target) != target:
+        problem = "Die ordentliche Kündigung ist nur zum Ende eines Versicherungsjahres möglich."
+    elif not _active_on(db, policy_id, str(target)):
+        problem = "Der Vertrag ist zu diesem Datum nicht aktiv."
+    return str(earliest), problem
+
+
+def _open_proposals(db, policy_id):
+    return db.execute("""
+        SELECT p.* FROM termination_proposals p WHERE p.policy_id = ?
+          AND NOT EXISTS (SELECT 1 FROM termination_proposal_decisions d WHERE d.proposal_id = p.id)
+        ORDER BY p.id
+    """, (policy_id,)).fetchall()
+
+
+def _proposable(db, policy_id, today):
+    """Abgeschlossene Mahnverfahren eines Vertrags, der noch nicht gekündigt ist."""
+    start, _, catalog = _contract(db, policy_id)
+    if current_cancellation(db, policy_id):
+        return []
+    try:
+        event = catalog.resolve(PROPOSAL_EVENT, "insurer")
+    except ValueError:  # Das Produkt sieht diese Kündigung nicht vor.
+        return []
+    _, problem = _review(db, policy_id, event, start, today)
+    return [] if problem else dunning.completed_cases(db, policy_id, today)
+
+
+def policies_to_propose(db, today):
+    return [row[0] for row in db.execute("""
+        SELECT DISTINCT c.policy_id FROM dunning_cases c JOIN dunning_notices n ON n.case_id = c.id
+        WHERE NOT EXISTS (SELECT 1 FROM dunning_closures e WHERE e.case_id = c.id)
+          AND NOT EXISTS (SELECT 1 FROM termination_proposals p WHERE p.case_id = c.id)
+        GROUP BY c.id HAVING MAX(n.stage) = ? AND MAX(n.deadline) < ? ORDER BY 1
+    """, (len(dunning.RULES.deadlines), today))]
+
+
+def propose(db, policy_id, today, recorded):
+    """Schlägt je Mahnverfahren höchstens einmal eine Kündigung vor."""
+    result = []
+    for case_id in _proposable(db, policy_id, today):
+        if db.execute("SELECT 1 FROM termination_proposals WHERE case_id = ?", (case_id,)).fetchone():
+            continue
+        proposal_id = db.execute("""
+            INSERT INTO termination_proposals (policy_id, case_id, event_code, ruleset, recorded_at, effective_at)
+            VALUES (?, ?, ?, ?, ?, ?)
+        """, (policy_id, case_id, PROPOSAL_EVENT, PROPOSAL_RULESET, recorded, today)).lastrowid
+        result.append({"id": proposal_id, "case_id": case_id})
+    return result
+
+
+def list_proposals(today=None, path=None):
+    """Offene Vorschläge, deren Voraussetzungen weiterhin erfüllt sind, je Vertrag einer."""
+    today = today or clock.utc_now()[:10]
+    result, seen = [], set()
+    with closing(open_store(path)) as db:
+        for row in db.execute("""
+            SELECT p.* FROM termination_proposals p
+            WHERE NOT EXISTS (SELECT 1 FROM termination_proposal_decisions d WHERE d.proposal_id = p.id)
+            ORDER BY p.id
+        """).fetchall():
+            if row["policy_id"] in seen or row["case_id"] not in _proposable(db, row["policy_id"], today):
+                continue
+            seen.add(row["policy_id"])
+            customer = settlement.holder(db, row["policy_id"])
+            current = payments.account(db, row["policy_id"], today)
+            result.append({"id": row["id"], "policy_id": row["policy_id"], "proposed_at": row["effective_at"],
+                           "customer_name": f"{customer['first_name']} {customer['last_name']}",
+                           "overdue": current["overdue"], "currency": current["currency"], "earliest": today})
+    return result
+
+
+def insurer_options(policy_id, today=None, path=None):
+    today = today or clock.utc_now()[:10]
+    with closing(open_store(path)) as db:
+        start, _, catalog = _contract(db, policy_id)
+        options = []
+        for event in catalog.events("insurer"):
+            earliest, problem = _review(db, policy_id, event, start, today)
+            options.append({"code": event.code, "label": event.label, "earliest": earliest,
+                            "allowed": problem is None, "message": problem})
+        return options
+
+
+def insurer_cancel(policy_id, reason, effective, actor, path=None):
+    effective = effective_date(effective)
+    with closing(open_store(path)) as db, db:
+        db.execute("BEGIN IMMEDIATE")
+        recorded = clock.utc_now()
+        today = recorded[:10]
+        start, _, catalog = _contract(db, policy_id)
+        event = catalog.resolve(reason, "insurer")
+        issue, customer_id, previous = open_cancellation(db, policy_id, effective)
+        earliest, problem = _review(db, policy_id, event, start, today, effective)
+        application_id = db.execute("SELECT application_id FROM issued_policies WHERE id = ?", (policy_id,)).fetchone()[0]
+        request_id = _termination_request(
+            db, application_id, policy_id, "insurer_cancellation", recorded, effective, earliest, catalog.version,
+            "rejected" if problem else "accepted", problem or "Voraussetzungen und Frist sind erfüllt.",
+            event, catalog, actor=actor)
+        if problem:
+            db.commit()
+            raise ValueError(problem)
+        cases = dunning.completed_cases(db, policy_id, today) if "completed_dunning" in event.preconditions else ()
+        proposals = [p["id"] for p in _open_proposals(db, policy_id) if p["case_id"] in cases]
+        result = consequences.apply(db, event, consequences.Context(policy_id, recorded, dict(
+            _reference_calculation(db, json.loads(issue["snapshot"])), customer_id=customer_id, status="cancelled",
+            effective_at=effective, recorded_at=recorded, cancellation_reason=event.label,
+            cancellation_reason_code=event.code, reason_catalog_version=catalog.version,
+            termination_ruleset=catalog.version, cancelled_by="insurer"), previous))
+        for proposal_id in proposals:
+            _decide(db, proposal_id, "approved", None, request_id, actor, recorded)
+        return result
+
+
+def _decide(db, proposal_id, outcome, reason, request_id, actor, recorded):
+    db.execute("""
+        INSERT INTO termination_proposal_decisions
+        (proposal_id, outcome, reason, request_id, recorded_by, recorded_at, effective_at) VALUES (?, ?, ?, ?, ?, ?, ?)
+    """, (proposal_id, outcome, reason, request_id, actor, recorded, recorded[:10]))
+
+
+def reject_proposal(policy_id, reason, actor, path=None):
+    """Lehnt die offenen Vorschläge des Vertrags ab. Für dasselbe Mahnverfahren entsteht kein neuer."""
+    reason = payments.text_input(reason, "Eine Begründung", required=True)
+    with closing(open_store(path)) as db, db:
+        db.execute("BEGIN IMMEDIATE")
+        proposals = [p["id"] for p in _open_proposals(db, policy_id)]
+        if not proposals:
+            raise ValueError("Für diesen Vertrag liegt kein offener Kündigungsvorschlag vor.")
+        recorded = clock.utc_now()
+        for proposal_id in proposals:
+            _decide(db, proposal_id, "rejected", reason, None, actor, recorded)
+        return {"ids": proposals, "outcome": "rejected"}

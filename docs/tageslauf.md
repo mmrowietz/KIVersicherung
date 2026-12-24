@@ -20,7 +20,7 @@ Der Befehl läuft immer und endet mit Fehlercode 1, wenn ein Vertrag nicht bearb
 
 ## Umsetzung
 
-- Der Tageslauf besteht aus den Läufen `follow-up-invoices` und `dunning` ([Mahnung](mahnung.md)). Beide werden getrennt protokolliert und nachgeholt.
+- Der Tageslauf besteht aus den Läufen `follow-up-invoices`, `dunning` ([Mahnung](mahnung.md)) und `termination-proposals` ([Kündigungsvorschläge](versichererkuendigung.md)). Alle werden getrennt protokolliert und nachgeholt.
 - `backend/jobs/daily.py` steuert die Läufe, `backend/modules/billing/service.py` bestimmt fällige Verträge und Beträge. Jeder Vertrag hat eine eigene Transaktion mit Rechnung, Zeitabschnitten, Dokument und Protokolleintrag.
 - `job_runs` enthält je Lauf Regelversion, Beginn, Ende und Anzahlen. `job_run_items` enthält je Rechnung oder Fehler eine Zeile.
 - Ein eindeutiger Index auf Vertrag und Zeitraumbeginn verhindert doppelte Beitragsrechnungen auch auf Datenbankebene.

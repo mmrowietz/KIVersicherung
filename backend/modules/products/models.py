@@ -9,6 +9,7 @@ from .underwriting import AcceptanceRules
 from .change_pricing import ChangePricingRules
 from .termination_terms import TerminationTerms
 from .termination_reasons import ProductReasonCatalog
+from .business_events import ProductEventCatalog
 
 InputValue = str | int
 
@@ -100,6 +101,7 @@ class ProductVersion:
     termination_terms: TerminationTerms
     termination_reasons: ProductReasonCatalog
     valid_until: date | None = None
+    business_events: ProductEventCatalog | None = None
 
     def __post_init__(self):
         if not isinstance(self.acceptance_rules, AcceptanceRules):
@@ -112,6 +114,10 @@ class ProductVersion:
                 or self.termination_reasons.product_id != self.product.id
                 or self.termination_reasons.line.line_id != self.acceptance_rules.line_id):
             raise ValueError("Beendigungsgründe müssen zu Produkt und Sparte passen.")
+        if self.business_events is not None and (
+                self.business_events.product_id != self.product.id
+                or self.business_events.line.line_id != self.acceptance_rules.line_id):
+            raise ValueError("Geschäftsvorfälle müssen zu Produkt und Sparte passen.")
         if not self.version or not self.contents:
             raise ValueError("Version und Leistungsinhalte werden benötigt.")
         if self.valid_until is not None and self.valid_until < self.valid_from:

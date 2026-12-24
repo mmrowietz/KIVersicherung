@@ -25,6 +25,7 @@ DATASETS = (
     DataSet("billing", ("invoices", "invoice_segments"), "append", "Beitragsrechnungen, Nachbelastungen, Gutschriften und ihre Zeitabschnitte"),
     DataSet("payments", ("payments",), "append", "Zahlungseingänge, Auszahlungen und Gegenbuchungen je Vertrag"),
     DataSet("dunning", ("dunning_cases", "dunning_case_items", "dunning_notices", "dunning_closures", "dunning_holds", "dunning_hold_releases"), "append", "Mahnverfahren mit Forderungen, Stufen, Ende und Mahnsperren"),
+    DataSet("termination_proposals", ("termination_proposals", "termination_proposal_decisions"), "append", "Kündigungsvorschläge des Tageslaufs und menschliche Entscheidungen"),
     DataSet("job_runs", ("job_runs", "job_run_items"), "history", "Zeitgesteuerte Läufe mit Ergebnis je Vertrag"),
     DataSet("documents", ("documents",), "append", "Versicherungsscheine, Nachträge, Mahnungen, Kündigungsbestätigungen und Rechnungsdokumente"),
     DataSet("reports", (), "planned", "Aufsichtsberichte und Freigaben", True),
