@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { eventHref, parseRoute } from '../webapp/navigation.mjs';
+import { eventHref, parseRoute, stateHref } from '../webapp/navigation.mjs';
 import { areaLocation } from '../webapp/shared/areas.mjs';
-import { catalogPage, eventCards, eventPage, processEvents } from '../webapp/technical-workspace/business-events.mjs';
+import { catalogPage, eventCards, eventPage, processEvents, statePage } from '../webapp/technical-workspace/business-events.mjs';
 import { eventSteps, lineActive, outcomeLabel, pathDiagram, pathTable, wrap } from '../webapp/technical-workspace/event-paths.mjs';
 
 const path = (code, from, to, step = 0, more = {}) => ({ key: `contract.${from}>${code}>contract.${to}`, subject: 'contract', from, to, step,
@@ -83,7 +83,7 @@ test('Tabelle nennt jeden Pfad mit Bedingung und Schlüssel', () => {
   const html = pathTable(contract, [end, keep]);
   assert.equal(html.match(/<tr>/g).length, 5);
   assert.match(html, /contract.active<wbr>&gt;end_it<wbr>&gt;contract.ended/);
-  assert.match(html, /Aktiv <small>\(bleibt\)<\/small><\/td><td>läuft noch/);
+  assert.match(html, /Aktiv<\/a> <small>\(bleibt\)<\/small><\/td><td>läuft noch/);
 });
 
 test('Katalog zeigt nur betroffene Gegenstände und unterscheidet Produktversionen', () => {
@@ -101,6 +101,51 @@ test('Übersicht und Einzelansicht beschreiben den Vorgang', () => {
   for (const text of ['Kunde', 'Ab heute', 'Folge &lt;1&gt;', 'auch nach Vertragsende', 'contract.ended']) assert.ok(html.includes(text), text);
   assert.doesNotMatch(html, /undefined|Neuer Tarif/);
   assert.equal(eventPage(data, 'fehlt'), null);
+});
+
+test('Jeder Zustand ist aus Grafik, Tabelle und Zustandsliste erreichbar', () => {
+  assert.equal(stateHref('contract', 'active'), '#/processes/vorgaenge/zustand/contract.active');
+  assert.deepEqual(parseRoute(stateHref('contract', 'ended_death')), { page: 'event-state', id: 'contract.ended_death' });
+  assert.equal(parseRoute('#/processes/vorgaenge/zustand/contract').page, 'not-found');
+  assert.equal(areaLocation('/technik', stateHref('contract', 'active')).page, 'event-state');
+  assert.equal(areaLocation('/intern', stateHref('contract', 'active')).page, 'not-found');
+  assert.equal(areaLocation('/', stateHref('contract', 'active')).redirect, '/technik#/processes/vorgaenge/zustand/contract.active');
+  const svg = pathDiagram(contract, eventSteps([end, keep], 'contract'));
+  assert.match(svg, /<a href="#\/processes\/vorgaenge\/zustand\/contract\.active" aria-label="Startzustand Aktiv" class="path-state"/);
+  assert.match(svg, /aria-label="Endzustand Beendet &lt;x&gt;" class="path-state"/);
+  assert.match(svg, /<g class="path-state same"[^]*Zustand bleibt[^]*<\/g>/);
+  assert.equal(pathTable(contract, [end]).match(/zustand\/contract/g).length, 4);
+  assert.match(catalogPage(data), /<dt><a href="#\/processes\/vorgaenge\/zustand\/contract\.active">Aktiv/);
+});
+
+test('Zustandsseite trennt Vorgänge nach Richtung und nennt alle verbundenen Prozesse', () => {
+  const loose = { ...review, processes: [] };
+  const own = { ...data, catalogs: [{ ...data.catalogs[0], catalog: { version: 'v1', events: [end, keep, loose] } }] };
+  const html = statePage(own, 'contract.expiring');
+  const [, comes, goes, stays, processes] = html.split('<section class="detail-panel">');
+  assert.match(comes, /So entsteht der Zustand[^]*Klärung: Aktiv → Läuft aus \(Regeln erfüllt\)/);
+  assert.doesNotMatch(comes, /Kündigung|nicht erfüllt/);
+  assert.match(goes, /So geht es weiter[^]*Kündigung &amp; Ende: Läuft aus → Beendet/);
+  assert.match(goes, /Klärung: Läuft aus → Beendet/);
+  assert.match(stays, /ohne Zustandswechsel[^]*Neuer Tarif/);
+  assert.match(processes, /Verbundene Prozesse[^]*#\/processes\/renewal">Verlängerung[^]*Führt weiter[^]*Kündigung &amp; Ende[^]*Zustand bleibt[^]*Neuer Tarif[^]*Ohne eigene Prozessansicht[^]*Führt hierher[^]*Klärung<\/a> <small>\(Tageslauf\)/);
+  assert.match(html, /zustand\/contract\.expiring" aria-current="page">Läuft aus/);
+  const markers = [...html.matchAll(/<marker id="([^"]+)"/g)].map((match) => match[1]);
+  assert.equal(new Set(markers).size, 3);
+  assert.doesNotMatch(html, /undefined|null|NaN/);
+  assert.match(statePage(own, 'contract.ended'), /Kein Vorgang führt aus diesem Zustand heraus/);
+  assert.match(statePage(own, 'contract.active'), /Kein Vorgang führt in diesen Zustand/);
+  assert.match(statePage(own, 'mandate.none'), /Kein Vorgang berührt diesen Zustand/);
+  for (const id of ['contract.fehlt', 'fehlt.active']) assert.equal(statePage(own, id), null);
+});
+
+test('Zustandsseite fasst Produktversionen mit gleichen Pfaden zusammen', () => {
+  const [first] = data.catalogs, second = { ...first, versions: ['3'], catalog: { version: 'v2', events: [end] } };
+  const count = (html) => html.match(/<h2>Verbundene Prozesse/g).length;
+  assert.equal(count(statePage({ ...data, catalogs: [first, second] }, 'contract.ended')), 1);
+  const html = statePage({ ...data, catalogs: [first, second] }, 'contract.active');
+  assert.equal(count(html), 2);
+  assert.match(html, /<h2>Haftpflicht, Demo \(3\)<\/h2>/);
 });
 
 test('Übergreifende und geplante Vorgänge sind als solche erkennbar', () => {

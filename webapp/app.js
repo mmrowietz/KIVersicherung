@@ -106,7 +106,7 @@ function renderNavigation(route) {
     if (link.dataset.route === route.page || (route.page === 'product-catalog' && link.dataset.route === 'produkte') ||
       (route.page === 'work' && link.dataset.route === 'work-' + route.id) ||
       (link.dataset.route === 'processes' && route.page === 'process') ||
-      (link.dataset.route === 'processes/vorgaenge' && ['events', 'event'].includes(route.page))) link.setAttribute('aria-current', 'page');
+      (link.dataset.route === 'processes/vorgaenge' && ['events', 'event', 'event-state'].includes(route.page))) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   });
 }
@@ -256,7 +256,7 @@ function renderRoute() {
     window.scrollTo(0, 0);
     return;
   }
-  const title = route.page === 'overview' ? 'Übersicht' : route.page === 'modules' ? 'Modulkatalog' : route.page === 'product-catalog' ? 'Sparten und Produkte' : ['processes', 'process'].includes(route.page) ? 'Prozesswege' : ['events', 'event'].includes(route.page) ? 'Vorgangskatalog' : route.page === 'architecture' ? 'Datenarchitektur' : route.page === 'automation' ? 'Automatisierung' : route.page === 'applications' ? 'Neuanträge' : route.page === 'policies' ? 'Policenverwaltung' : route.page === 'premium-adjustments' ? 'Beitragsanpassung' : route.page === 'claims' ? 'Schäden' : route.page === 'deliveries' ? 'Versand' : route.page === 'event-reviews' ? 'Prüfliste' : route.page === 'database' ? 'Datenbank-Explorer' : module?.name || 'Seite nicht gefunden';
+  const title = route.page === 'overview' ? 'Übersicht' : route.page === 'modules' ? 'Modulkatalog' : route.page === 'product-catalog' ? 'Sparten und Produkte' : ['processes', 'process'].includes(route.page) ? 'Prozesswege' : ['events', 'event', 'event-state'].includes(route.page) ? 'Vorgangskatalog' : route.page === 'architecture' ? 'Datenarchitektur' : route.page === 'automation' ? 'Automatisierung' : route.page === 'applications' ? 'Neuanträge' : route.page === 'policies' ? 'Policenverwaltung' : route.page === 'premium-adjustments' ? 'Beitragsanpassung' : route.page === 'claims' ? 'Schäden' : route.page === 'deliveries' ? 'Versand' : route.page === 'event-reviews' ? 'Prüfliste' : route.page === 'database' ? 'Datenbank-Explorer' : module?.name || 'Seite nicht gefunden';
   document.querySelector('#current-page').textContent = title;
   document.title = title + ' | KIVersicherung';
   if (route.page === 'overview') internalOverview();
@@ -270,9 +270,9 @@ function renderRoute() {
       document.title = name + ' | KIVersicherung';
     });
   }
-  else if (['events', 'event'].includes(route.page)) {
+  else if (['events', 'event', 'event-state'].includes(route.page)) {
     content.innerHTML = '<div id="events-view"></div>';
-    mountBusinessEvents(content.querySelector('#events-view'), route.id, (name) => {
+    mountBusinessEvents(content.querySelector('#events-view'), route, (name) => {
       document.querySelector('#current-page').textContent = name;
       document.title = name + ' | KIVersicherung';
     });

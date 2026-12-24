@@ -1,6 +1,6 @@
 /** Vorgangskatalog: Übersicht aller Vorgänge und Einzelansicht mit Pfaden, Voraussetzungen und Folgen. */
 import { escapeHtml, request } from '../shared/claims.mjs';
-import { eventHref, processHref } from '../navigation.mjs';
+import { eventHref, processHref, stateHref } from '../navigation.mjs';
 import { bindPaths, eventSteps, pathDiagram, pathTable } from './event-paths.mjs';
 
 const CATEGORIES = [['application', 'Angebot, Antrag und Abschluss'], ['customer', 'Kunde und Datenschutz'], ['change', 'Änderung am Vertrag'],
@@ -52,7 +52,7 @@ function subjectPanel(subject, events) {
     ${subject.note ? `<p class="panel-copy">${escapeHtml(subject.note)}</p>` : ''}
     <h3 class="step-subtitle">Pfade</h3>${pathTable(subject, events)}
     <details><summary>Bedeutung der Zustände</summary><dl class="profile-properties">${subject.states.map((state) =>
-      `<dt>${escapeHtml(state.label)} <code>${escapeHtml(`${subject.code}.${state.code}`)}</code></dt><dd>${escapeHtml(state.description)}</dd>`).join('')}</dl></details></section>`;
+      `<dt><a href="${escapeHtml(stateHref(subject.code, state.code))}">${escapeHtml(state.label)}</a> <code>${escapeHtml(`${subject.code}.${state.code}`)}</code></dt><dd>${escapeHtml(state.description)}</dd>`).join('')}</dl></details></section>`;
 }
 
 export function catalogPage({ subjects, catalogs, general }, selected = 0) {
@@ -90,13 +90,73 @@ export function eventPage({ subjects, catalogs, general }, code) {
       touched(subjects, [event]).map((subject) => subjectPanel(subject, [event])).join('')).join('');
 }
 
-export async function mountBusinessEvents(root, code, setTitle) {
+/** Pfade eines Zustands nach Richtung. Pfade, die ihn nicht verlassen, stehen für sich. */
+const DIRECTIONS = [
+  ['in', 'So entsteht der Zustand', 'Führt hierher', (path, code) => path.to === code && path.from !== code],
+  ['out', 'So geht es weiter', 'Führt weiter', (path, code) => path.from === code && path.to !== code],
+  ['stay', 'Vorgänge ohne Zustandswechsel', 'Zustand bleibt', (path, code) => path.from === code && path.to === code]];
+const EMPTY = { in: 'Kein Vorgang führt in diesen Zustand.', out: 'Kein Vorgang führt aus diesem Zustand heraus.' };
+
+function directed(events, subject, state, matches) {
+  return events.map((event) => ({ ...event, paths: event.paths.filter((path) => path.subject === subject.code && matches(path, state.code)) }))
+    .filter((event) => event.paths.length);
+}
+
+/** Alle Prozesse, deren Vorgänge den Zustand berühren. Vorgänge ohne grafischen Prozess stehen mit ihren Auslösern am Ende. */
+function stateProcesses(sections) {
+  const groups = new Map(), other = { title: 'Ohne eigene Prozessansicht', directions: [] };
+  for (const { text, events } of sections) {
+    for (const event of events) {
+      for (const process of event.processes.length ? event.processes : [null]) {
+        if (process && !groups.has(process.id)) groups.set(process.id, { ...process, directions: [] });
+        const { directions } = process ? groups.get(process.id) : other;
+        let direction = directions.find((item) => item.text === text);
+        if (!direction) directions.push(direction = { text, events: [] });
+        direction.events.push(event);
+      }
+    }
+  }
+  const all = [...groups.values(), ...(other.directions.length ? [other] : [])];
+  return `<section class="detail-panel"><h2>Verbundene Prozesse</h2>${all.length ? `<div class="db-scroll path-table" tabindex="0" role="region" aria-label="Verbundene Prozesse"><table>
+    <thead><tr><th>Prozess</th><th>Richtung</th><th>Vorgänge</th></tr></thead><tbody>${all.flatMap((group) => group.directions.map((direction) =>
+      `<tr><td>${group.id ? `<a href="${escapeHtml(processHref(group.id))}">${escapeHtml(group.title)}</a>` : group.title}</td><td>${direction.text}</td>
+      <td>${direction.events.map((event) => `<a href="${escapeHtml(eventHref(event.code))}">${escapeHtml(event.label)}</a>${
+        group.id || !event.triggers.length ? '' : ` <small>(${event.triggers.map(escapeHtml).join(', ')})</small>`}`).join('<br>')}</td></tr>`)).join('')}</tbody></table></div>`
+    : '<p class="panel-copy">Kein Vorgang berührt diesen Zustand.</p>'}</section>`;
+}
+
+/** Ein Zustand mit allen Vorgängen und Prozessen, die zu ihm hin oder von ihm weg führen. ``id`` ist ``gegenstand.zustand``. */
+export function statePage({ subjects, catalogs, general }, id) {
+  const [subjectCode, stateCode] = id.split('.');
+  const subject = subjects.find((item) => item.code === subjectCode), state = subject?.states.find((item) => item.code === stateCode);
+  if (!state) return null;
+  // Produktversionen mit gleichen Pfaden an diesem Zustand stehen zusammen.
+  const variants = new Map();
+  for (const entry of catalogs) {
+    const sections = DIRECTIONS.map(([key, title, text, matches]) => ({ key, title, text, events: directed(eventsOf(entry, general), subject, state, matches) }));
+    const same = JSON.stringify(sections.map((section) => section.events.map((event) => [event.code, event.paths])));
+    if (!variants.has(same)) variants.set(same, { sections, names: [] });
+    variants.get(same).names.push(versionsText(entry));
+  }
+  return `<a class="back-link" href="${eventHref()}">← Vorgangskatalog</a><div class="page-heading"><div class="eyebrow">Zustand <code>${escapeHtml(id)}</code></div>
+    <h1>${escapeHtml(`${subject.label}: ${state.label}`)}</h1><p>${escapeHtml(state.description)}</p></div>
+    <nav class="process-module-links" aria-label="${escapeHtml(`Zustände von ${subject.label}`)}">${subject.states.map((item) =>
+      `<a href="${escapeHtml(stateHref(subject.code, item.code))}"${item === state ? ' aria-current="page"' : ''}>${escapeHtml(item.label)}</a>`).join('')}</nav>
+    ${subject.note ? `<p class="panel-copy">${escapeHtml(subject.note)}</p>` : ''}` +
+    [...variants.values()].map(({ sections, names }) => (variants.size > 1 ? `<h2>${names.map(escapeHtml).join('<br>')}</h2>` : '') +
+      sections.map(({ key, title, events }) => (events.length || EMPTY[key] ? `<section class="detail-panel"><h2>${title}</h2>${events.length
+        ? `<div class="process-scroll" tabindex="0" role="region" aria-label="${escapeHtml(`Grafik: ${title}`)}">${pathDiagram(subject, eventSteps(events, subject.code), key)}</div>`
+        : `<p class="panel-copy">${EMPTY[key]}</p>`}</section>` : '')).join('') + stateProcesses(sections)).join('');
+}
+
+export async function mountBusinessEvents(root, { page, id }, setTitle) {
   root.innerHTML = '<div class="notice">Vorgänge werden geladen …</div>';
   try {
     const data = await loadEvents();
     if (!root.isConnected) return;
-    if (code) {
-      root.innerHTML = eventPage(data, code) || `<div class="notice">Vorgang nicht gefunden. <a href="${eventHref()}">Zum Vorgangskatalog</a></div>`;
+    if (id) {
+      const [view, name] = page === 'event-state' ? [statePage, 'Zustand'] : [eventPage, 'Vorgang'];
+      root.innerHTML = view(data, id) || `<div class="notice">${name} nicht gefunden. <a href="${eventHref()}">Zum Vorgangskatalog</a></div>`;
       const title = root.querySelector('h1');
       if (title) setTitle(title.textContent);
     } else {

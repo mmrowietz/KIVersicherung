@@ -217,6 +217,7 @@ h2 { font-size: clamp(23px, 2.2vw, 30px); letter-spacing: -.035em; line-height: 
 .process-module-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 9px; }
 .process-module-links a { padding: 7px 11px; border-radius: 18px; background: #edf4ed; color: var(--accent); text-decoration: none; font-size: 14px; }
 .process-module-links a:hover { text-decoration: underline; }
+.process-module-links a[aria-current] { background: var(--accent); color: white; }
 .automation-list { display: grid; gap: 10px; margin-top: 16px; }
 .automation-list article { display: grid; gap: 4px; padding: 14px; border: 1px solid var(--line); border-radius: 10px; }
 .automation-list span, .automation-list small { color: var(--muted); }
@@ -375,8 +376,8 @@ body[data-area="public"] .content { max-width: 1150px; }
 .path-state.same .diagram-node { fill: white; stroke-dasharray: 5 4; }
 .path-outcome { font-size: 12px; fill: #425a49; cursor: default; }
 .path-outcome:hover { fill: var(--accent); }
-.path-step { outline: none; }
-.path-step:focus-visible .diagram-node { stroke: var(--accent); stroke-width: 3; }
+.path-step, .path-state { outline: none; }
+.path-step:focus-visible .diagram-node, .path-state:focus-visible .diagram-node { stroke: var(--accent); stroke-width: 3; }
 .path-table td { min-width: 120px; }
 .path-table code { font-size: .78rem; color: var(--muted); }
 .path-jump { padding: 7px 13px; border: 0; border-radius: 18px; background: #edf4ed; color: var(--accent); font: inherit; font-size: 14px; }

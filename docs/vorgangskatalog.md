@@ -163,6 +163,15 @@ In der Grafik hat jeder Vorgang je Gegenstand genau eine Kachel. Seine Ausgänge
 
 Hat ein Ausgang keine Bedingung und gilt nur für einen Teil der Startzustände, nennt der Verbinder diese, etwa „Aus „Aktiv““. Beim Zeigen auf einen Zustand, Vorgang oder Ausgang hebt die Grafik nur die möglichen Pfade hervor.
 
+Jeder Zustand hat eine eigene Seite, `/technik#/processes/vorgaenge/zustand/{gegenstand}.{zustand}`, zum Beispiel `application.identity_review`. Sie ist aus Grafiken, Pfadtabellen und „Bedeutung der Zustände“ erreichbar und zeigt getrennt:
+
+- Vorgänge, die in den Zustand führen
+- Vorgänge, die aus ihm herausführen
+- Vorgänge, bei denen er bleibt
+- alle verbundenen Prozesse mit Richtung. Vorgänge ohne eigene Prozessansicht stehen dort mit ihren Auslösern.
+
+Von dort lässt sich Zustand für Zustand weitergehen. Weichen Produktversionen an einem Zustand voneinander ab, steht jede für sich.
+
 ## Neuen Vorfall ergänzen
 
 1. Fehlende Folge in `CONSEQUENCES` beschreiben und in `HANDLERS` umsetzen.

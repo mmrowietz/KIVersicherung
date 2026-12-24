@@ -5,6 +5,8 @@ export function parseRoute(hash) {
   if (path === 'processes/vorgaenge') return { page: 'events' };
   const event = /^processes\/vorgaenge\/([a-z0-9_]+)$/.exec(path);
   if (event) return { page: 'event', id: event[1] };
+  const state = /^processes\/vorgaenge\/zustand\/([a-z_]+\.[a-z_]+)$/.exec(path);
+  if (state) return { page: 'event-state', id: state[1] };
   const process = /^processes\/([a-z0-9-]+)$/.exec(path);
   if (process) return { page: 'process', id: process[1] };
   if (path === 'database') return { page: 'database' };
@@ -28,6 +30,11 @@ export function processHref(id) {
 
 export function eventHref(code) {
   return '#/processes/vorgaenge' + (code ? '/' + encodeURIComponent(code) : '');
+}
+
+/** Seite eines Zustands, etwa ``application.identity_review``. */
+export function stateHref(subject, state) {
+  return `${eventHref()}/zustand/${encodeURIComponent(subject)}.${encodeURIComponent(state)}`;
 }
 
 export function moduleHref(id) {

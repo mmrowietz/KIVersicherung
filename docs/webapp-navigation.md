@@ -4,6 +4,6 @@ Die Webapp verwendet einen Arbeitsplatz mit Seitenleiste, Kopfzeile und wechseln
 
 Direkte Einstiege und bisherige Modul-Links bleiben erreichbar. Auf kleinen Bildschirmen lässt sich die Seitenleiste über eine Schaltfläche öffnen und schließen.
 
-Die Neuantragsstrecke ist unter `/intern#/applications` erreichbar. Der lesende Datenbank-Explorer liegt unter `/technik#/database`, der [Vorgangskatalog](vorgangskatalog.md) unter `/technik#/processes/vorgaenge`.
+Die Neuantragsstrecke ist unter `/intern#/applications` erreichbar. Der lesende Datenbank-Explorer liegt unter `/technik#/database`, der [Vorgangskatalog](vorgangskatalog.md) unter `/technik#/processes/vorgaenge`. Darunter haben Vorgänge (`/{code}`) und Zustände (`/zustand/{gegenstand}.{zustand}`) eigene Adressen.
 
 Siehe [Webapp-Bereiche](webapp-bereiche.md) und [Modulansichten](modulansichten.md).
