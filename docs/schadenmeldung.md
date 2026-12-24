@@ -14,6 +14,8 @@ Teil 1 der Schadenbearbeitung (Schritt 13 im [Umsetzungsplan](umsetzungsplan.md)
 8. Schadendaten sind Teil von Auskunft und Löschung. Ein offener Schaden verhindert die Löschung des Vertrags.
 9. Jeder Schaden hat mindestens einen Teilschaden. Weitere lassen sich nachmelden und folgen der geltenden Zuordnung.
 
+Je Teilschaden entsteht mit der Meldung auch eine [Reserve](schadenreserven.md).
+
 ## Regeln
 
 | Regel | Festlegung |

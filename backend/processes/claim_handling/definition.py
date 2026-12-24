@@ -5,7 +5,7 @@ DEFINITION = Process(
     title="Schadenbearbeitung",
     description="Von der Schadenmeldung bis zum Bearbeitungsergebnis.",
     steps=(
-        Step("intake", "Schaden aufnehmen", "Ereignis und Teilschäden unverändert erfassen und ergänzen.", ("claims", "documents"), ()),
+        Step("intake", "Schaden aufnehmen", "Ereignis und Teilschäden unverändert erfassen, ergänzen und Reserven bilden.", ("claims", "documents"), ()),
         Step("policy", "Vertrag zuordnen", "Vertragsstand am Schadentag und Versicherungsschutz je Teilschaden feststellen.", ("policies", "claims"), ("intake",)),
         # Kein anderer Schritt hängt von der Auswertung ab, die Bearbeitung funktioniert auch ohne sie.
         Step("analysis", "Angaben auswerten", "Geplant: Angaben automatisch auswerten und Vorschläge für die Sachbearbeitung aufbereiten.", ("claims",), ("policy",)),

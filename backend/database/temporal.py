@@ -43,6 +43,7 @@ BASES = {
     "claim_notes": ("{r}.recorded_at", "{r}.effective_at"),
     "claim_reviews": ("{r}.recorded_at", "{r}.effective_at"),
     "claim_decisions": ("{r}.recorded_at", "{r}.effective_at"),
+    "claim_reserves": ("{r}.recorded_at", "{r}.effective_at"),
     "job_runs": ("{r}.recorded_at", "{r}.effective_at"),
     "job_run_items": ("{r}.recorded_at", "{r}.effective_at"),
     "invoice_segments": ("{r}.recorded_at", "{r}.period_from"),

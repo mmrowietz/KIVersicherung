@@ -21,6 +21,7 @@ FUNCTION_DESCRIPTIONS = {
         "Schadenmeldungen aus Portal und Sachbearbeitung mit Schadennummer und Teilschäden erfassen und ergänzen.",
         "Vertrag am Schadentag und Versicherungsschutz je Teilschaden feststellen und Änderungen der Zuordnung begründen.",
         "Schäden prüfen und je Teilschaden mit Betrag und Begründung entscheiden.",
+        "Reserven je Teilschaden pauschal nach Sparte und Produkt bilden und anpassen.",
         "Zahlung und automatische Auswertung der Angaben sind geplant.",
     ],
     "billing": [

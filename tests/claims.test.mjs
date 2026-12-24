@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { decisionText, itemList, outcomeText, reportBody, reportForm, statementList } from '../webapp/shared/claims.mjs';
 import { ownClaim, policyChoice } from '../webapp/customer-portal/claims.mjs';
-import { claimBody, claimRows, claimView, reviewSection } from '../webapp/internal-workspace/claims.mjs';
+import { claimBody, claimRows, claimView, reserveText, reviewSection } from '../webapp/internal-workspace/claims.mjs';
 import { areaLocation } from '../webapp/shared/areas.mjs';
 
 const kinds = [{ code: 'property_damage', label: 'Sachschaden' }, { code: 'key_loss', label: 'Schlüsselverlust' }];
@@ -13,7 +13,7 @@ const item = { id: 7, position: 1, damage_kind: 'property_damage', damage_label:
 const refusedItem = { ...item, position: 2, outcome: 'not_insured', decision_reason: 'Nicht im Tarif.' };
 const claim = { id: 'c1', number: 'SCH-2026-000001', policy_id: 'p1', occurred_on: '2026-12-01', items: [item], status: 'reported', status_label: 'Gemeldet',
   outcome: 'insured', recorded_at: statement.recorded_at };
-const internal = { ...claim, customer_name: 'Ada <i>', channel: 'customer', reviewer: null, reviews: [], decisions: [], statements: [statement],
+const internal = { ...claim, customer_name: 'Ada <i>', channel: 'customer', reviewer: null, reviews: [], decisions: [], reserves: [], statements: [statement],
   policies: ['p1', 'p2'], items: [{ ...item, coverage_limit: '10000000', currency: 'EUR', changed: null }], notes: [{ content: '<script>', recorded_by: 'anna', recorded_at: statement.recorded_at }],
   assignments: [{ ...claim, recorded_by: 'anna', reason: 'Tag <u>' }] };
 
@@ -100,6 +100,15 @@ test('empty items are skipped and incomplete decisions are sent for a hint', () 
     { position: 3, assessment_id: 9, outcome: 'rejected', reason: 'Kein Schaden' },
     { position: 4, assessment_id: 10, outcome: '', reason: 'Vergessen' }] });
   assert.deepEqual(claimBody('review', new FormData()), {});
+});
+
+test('reserves are shown internally with their history', () => {
+  const reserve = { amount: '1500.00', currency: 'EUR', basis_label: 'Geschätzt', position: 1, recorded_at: '2026-12-24T10:00:00+00:00' };
+  assert.match(claimView({ ...internal, items: [{ ...item, reserve }], reserves: [reserve] }, kinds), /Reserve 1500\.00 EUR[^]*Nr\. 1: 1500\.00 EUR, Geschätzt/);
+  assert.match(claimView(internal, kinds), /nächsten Vorgang/);
+  assert.match(reserveText([{ amount: '2300.00', currency: 'EUR' }]), /2300\.00 EUR/);
+  assert.equal(reserveText([]), '');
+  assert.doesNotMatch(ownClaim({ ...claim, items: [{ ...item, reserve }], statements: [statement] }), /Reserve/);
 });
 
 test('list names claims that are not shown', () => {

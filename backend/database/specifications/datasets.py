@@ -31,6 +31,7 @@ DATASETS = (
     DataSet("claims", ("claims", "claim_statements", "claim_items", "claim_assignments", "claim_item_assessments", "claim_notes"), "append", "Schäden mit Angaben des Kunden, Teilschäden, Vertragszuordnung, Deckungsprüfung und internen Notizen"),
     DataSet("claim_analyses", (), "planned", "Automatische Auswertungen der Schadenangaben mit Befunden und menschlicher Prüfung", True),
     DataSet("claim_decisions", ("claim_reviews", "claim_decisions"), "append", "Prüfungen und Entscheidungen je Teilschaden mit Betrag und Begründung"),
+    DataSet("claim_reserves", ("claim_reserves",), "append", "Schadenreserven je Teilschaden mit Grundlage, Verfahren und Regelversion"),
     DataSet("billing", ("invoices", "invoice_segments", "invoice_installments"), "append", "Beitragsrechnungen mit Raten, Nachbelastungen, Gutschriften und ihre Zeitabschnitte"),
     DataSet("payment_terms", ("payment_frequencies",), "append", "Vereinbarte Zahlweise mit Zuschlag und Regelversion je Vertrag"),
     DataSet("mandates", ("sepa_mandates", "sepa_mandate_endings"), "append", "Lastschriftmandate und ihr Ende, IBAN nur maskiert ausgeben"),

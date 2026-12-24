@@ -9,7 +9,8 @@ from .termination_terms import TerminationTerms
 from .termination_reasons import ProductReasonCatalog
 from .line_reasons import PRIVATE_LIABILITY_REASONS
 from .line_events import PRIVATE_LIABILITY_EVENTS
-from .line_claims import PRIVATE_LIABILITY_CLAIM_KINDS
+from .line_claims import PRIVATE_LIABILITY_CLAIM_KINDS, PRIVATE_LIABILITY_RESERVES
+from .claim_reserves import ReserveRules
 from .claim_rules import ClaimRules
 from .business_events import ProductEventCatalog
 from .payment_plan import PaymentPlanRules
@@ -71,6 +72,7 @@ LEGACY_DEMO_VERSION = ProductVersion(
     tariff_change_rules=TariffChangeRules("phv-tariff-change-demo-v1", ("demo-2", "demo-3")),
     adjustment_rules=PremiumAdjustmentRules("phv-adjustment-demo-v1", D("20")),
     claim_rules=ClaimRules("phv-claims-demo-v1", PRIVATE_LIABILITY_CLAIM_KINDS),
+    reserve_rules=ReserveRules("phv-reserve-demo-v1", PRIVATE_LIABILITY_RESERVES),
 )
 
 DEMO_VERSION = replace(

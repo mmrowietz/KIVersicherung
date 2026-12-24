@@ -71,6 +71,7 @@ CONSEQUENCES = {item.code: item for item in (
     Consequence("add_claim_item", "Weiteren Teilschaden mit den unveränderten Angaben anlegen."),
     Consequence("assign_claim_contract", "Vertrag und Schadentag festhalten."),
     Consequence("assess_claim_items", "Je Teilschaden Schadenart, Vertragsstand am Schadentag, Leistungsgrenze und Deckung festhalten."),
+    Consequence("update_claim_reserves", "Reserve je Teilschaden bilden oder an Deckung und Entscheidung anpassen."),
     Consequence("claim_receipt", "Eingangsbestätigung mit Schadennummer und Deckung je Teilschaden erstellen."),
     Consequence("claim_item_receipt", "Nachmeldung eines Teilschadens mit seiner Deckung bestätigen."),
     Consequence("claim_assignment_letter", "Kunden informieren, wenn sich Vertrag, Schadentag, Schadenart oder Deckung geändert haben "

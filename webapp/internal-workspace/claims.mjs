@@ -4,6 +4,8 @@ import { claimHeading, coverageText, decisionText, escapeHtml, handleForms, hand
 const BASE = '/api/internal/claims';
 const policyField = '<label>Policen-ID <input name="policy_id" required autocomplete="off"></label>';
 
+export const reserveText = (totals) => totals.length ? `Reserven aller Schäden: ${totals.map((sum) => `${sum.amount} ${sum.currency}`).join(', ')}` : '';
+
 export function claimRows(claims, total) {
   if (!claims.length) return '<p>Kein Schaden gefunden.</p>';
   return claims.map((claim) => `<article class="application-card"><h3>${escapeHtml(claimHeading(claim))}</h3>
@@ -21,7 +23,8 @@ function assignmentText(item) {
 const assessmentText = (item) => `Nr. ${item.position}, ${item.damage_label}, Tarif ${item.product_version}: ${coverageText(item)}`;
 
 function internalItem(item) {
-  return (item.coverage_limit ? `<br>${escapeHtml(`Leistungsgrenze ${item.coverage_limit} ${item.currency}, Tarif ${item.product_version}`)}` : '')
+  return (item.reserve ? `<br>${escapeHtml(`Reserve ${item.reserve.amount} ${item.reserve.currency}`)}` : '<br>Reserve entsteht mit dem nächsten Vorgang.')
+    + (item.coverage_limit ? `<br>${escapeHtml(`Leistungsgrenze ${item.coverage_limit} ${item.currency}, Tarif ${item.product_version}`)}` : '')
     + (item.changed ? `<div class="notice">${escapeHtml(`Der Vertragsstand weicht inzwischen ab. Heute gilt: ${coverageText(item.changed)} Tarif ${item.changed.product_version}.`)}
       Bitte die Zuordnung prüfen und mit Begründung neu speichern.</div>` : '');
 }
@@ -59,6 +62,8 @@ export function claimView(claim, kinds) {
     <h3>Teilschäden</h3>${itemList(claim.items, internalItem)}${itemForm(kinds)}
     <h3>Angaben des Kunden</h3>${statementList(claim.statements)}${supplementForm}
     ${reviewSection(claim)}
+    <h3>Verlauf der Reserven</h3><p>Für Kunden nicht sichtbar.</p>${list(claim.reserves.map((entry) => `<li>${escapeHtml(
+    `${entry.recorded_at.slice(0, 10)}, Nr. ${entry.position}: ${entry.amount} ${entry.currency}, ${entry.basis_label}`)}</li>`), 'Noch keine Reserve.')}
     <h3>Vertragszuordnung</h3>${list(claim.assignments.map((item) => `<li>${escapeHtml(assignmentText(item))}<ul>${
     item.items.map((entry) => `<li>${escapeHtml(assessmentText(entry))}</li>`).join('')}</ul></li>`))}
     <form class="application-form" data-claim="assignment">
@@ -104,7 +109,7 @@ export async function mountClaims(root) {
     <section class="detail-panel" data-claim-view hidden></section>
     <div data-overview><section class="detail-panel"><h2>Gemeldete Schäden</h2>
       <form class="application-form" data-claim="search"><label>Schadennummer oder Policen-ID <input name="search" maxlength="200"></label>
-        <button class="filter">Suchen</button></form><div data-list></div></section>
+        <button class="filter">Suchen</button></form><p data-reserves></p><div data-list></div></section>
       <section class="detail-panel"><h2>Schaden erfassen</h2><p>Der Schaden gehört dem Versicherungsnehmer am Schadentag.</p><div data-report></div></section></div>`;
   const find = (selector) => root.querySelector(selector);
   const status = find('[role="status"]'), view = find('[data-claim-view]'), overview = find('[data-overview]');
@@ -113,6 +118,7 @@ export async function mountClaims(root) {
   async function load() {
     const result = await request(BASE + (search ? '?search=' + encodeURIComponent(search) : ''));
     kinds = result.damage_kinds;
+    find('[data-reserves]').textContent = reserveText(result.reserve_totals);
     find('[data-list]').innerHTML = claimRows(result.claims, result.total);
   }
   function show(claim) {

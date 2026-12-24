@@ -12,7 +12,8 @@ Teil 2 der Schadenbearbeitung, baut auf der [Schadenmeldung](schadenmeldung.md) 
 6. Eine spätere Entscheidung ersetzt die frühere. Beide bleiben mit Begründung, Person und Zeitpunkt erhalten.
 7. Entscheidungen und Schreiben an den Kunden entstehen gemeinsam oder gar nicht.
 8. Kunden sehen Ergebnis, Betrag und Begründung, aber nicht, wer entschieden hat.
-9. Abgeschlossene Schäden verhindern die Löschung des Vertrags nicht mehr.
+9. Jede Entscheidung passt die [Reserve](schadenreserven.md) an.
+10. Abgeschlossene Schäden verhindern die Löschung des Vertrags nicht mehr.
 
 ## Regeln
 
@@ -59,6 +60,6 @@ Mehrere Teilschäden lassen sich zusammen entscheiden. Der Kunde erhält dann ei
 
 - Es wird noch nichts gezahlt. „Entschieden“ bleibt der Stand, bis Teil 3 die Zahlung ergänzt.
 - Ändert sich der Vertrag nach der Entscheidung rückwirkend, zeigt die interne Ansicht die Abweichung. Die Entscheidung ändert sich nicht automatisch.
-- Selbstbeteiligung, Mitverschulden, Vorschüsse, Reserven und eine Jahreshöchstleistung sind nicht abgebildet.
+- Selbstbeteiligung, Mitverschulden, Vorschüsse und eine Jahreshöchstleistung sind nicht abgebildet.
 - Die Kündigung nach einem Schaden fehlt noch, siehe [Kündigung durch den Versicherer](versichererkuendigung.md).
 - Begründungen und Texte sind fiktiv und rechtlich nicht geprüft. Es erfolgt kein Versand.

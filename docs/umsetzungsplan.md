@@ -133,6 +133,7 @@ Umsetzung in drei Pull Requests: Meldung und Vertragszuordnung (umgesetzt), Prü
 - Der Vertragsstand zum Schadentag bestimmt die Deckung. Ohne Schutz am Schadentag ist keine Leistung möglich.
 - Ein Schaden besteht aus einem oder mehreren Teilschäden. Deckung, Entscheidung und Zahlung beziehen sich auf den Teilschaden (Vorgabe vom 24. Dezember 2026).
 - Entscheidungen sind begründet und historisiert. Leistungsgrenzen des Produkts werden eingehalten.
+- Für jeden Teilschaden wird eine Reserve gebildet, vorerst pauschal je Schadenart nach Sparte und Produkt, siehe [Schadenreserven](schadenreserven.md). Später sollen statistische Modelle folgen (Vorgabe vom 24. Dezember 2026, Entscheidung E14).
 - Eine Zahlung setzt eine Freigabe durch eine zweite Person voraus.
 - Kunden können eigene Schäden melden und den Stand sehen, interne Notizen nicht.
 - Auf den Angaben der Kunden sollen später automatische Extraktion und Modellierung laufen, auch mit KI. Sie schätzen auch die Deckung ein, nennen die relevanten Leistungsversprechen und begründen, warum diese den Schaden decken. Die Ergebnisse werden für die Sachbearbeitung aufbereitet (Vorgabe vom 24. Dezember 2026). Die [Schnittstellen sind geplant](schadenauswertung.md), umgesetzt wird erst nach Entscheidung E13 in einem eigenen Pull Request.
@@ -194,6 +195,7 @@ Die Vorschläge zu E1 bis E9 sind freigegeben.
 | E11 | Nächstes Produkt sowie offene Punkte der Privathaftpflicht (mitversicherte Kinder, Alter bei Paaren, maßgeblicher Wohnort) | Offen, braucht deine Angaben. Bis dahin gelten die heutigen Demoregeln. |
 | E12 | Nutzerzahl, Verfügbarkeit, Budget | Offen, braucht deine Angaben. Bis dahin bleibt der Betrieb lokal. |
 | E13 | Automatische Auswertung von Schadenangaben: Ziele, KI-Dienst und Datenweitergabe, Budget, Verantwortung | Offen, braucht deine Angaben. Bis dahin sind nur die Schnittstellen geplant. |
+| E14 | Statistische Modelle für Schadenreserven: Datenmenge, Methodik, Verantwortung | Offen, braucht deine Angaben. Bis dahin gelten Pauschalen. |
 
 ## Meilensteine
 

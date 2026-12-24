@@ -1,5 +1,6 @@
 """Protokoll der Schäden: Angaben des Kunden, Teilschäden, Zuordnungen, Prüfungen und Entscheidungen des Versicherers und interne Notizen."""
 import json
+from decimal import Decimal
 from uuid import uuid4
 
 from .decisions import PAYABLE
@@ -78,6 +79,11 @@ def decide(db, decision, currency, actor, recorded):
                                            **_entry(actor, recorded, recorded[:10])})
 
 
+def reserve(db, item, values, actor, recorded):
+    return _insert(db, "claim_reserves", {"item_id": item["id"], "assessment_id": item["assessment_id"], **values,
+                                          **_entry(actor, recorded, recorded[:10])})
+
+
 def duplicate(db, members, policy_id, report):
     """Schadennummer einer gleichen Meldung oder ``None``."""
     marks = ", ".join("?" for _ in members)
@@ -100,15 +106,20 @@ def _items(db, claim_ids):
                i.estimated_amount, i.recorded_at, s.damage_kind, s.outcome, s.decision_reason, s.product_id, s.product_version,
                s.coverage_id, s.coverage_limit, s.currency, s.ruleset, s.id AS assessment_id,
                d.outcome AS decided_outcome, d.amount AS decided_amount, d.currency AS decided_currency,
-               d.reason AS decided_reason, d.recorded_at AS decided_at
+               d.reason AS decided_reason, d.recorded_at AS decided_at,
+               r.amount AS reserve_amount, r.currency AS reserve_currency, r.basis AS reserve_basis,
+               r.method AS reserve_method, r.ruleset AS reserve_ruleset
         FROM claim_items i JOIN claim_item_assessments s
             ON s.id = (SELECT MAX(id) FROM claim_item_assessments WHERE item_id = i.id)
         LEFT JOIN claim_decisions d ON d.id = (SELECT MAX(id) FROM claim_decisions WHERE assessment_id = s.id)
+        LEFT JOIN claim_reserves r ON r.id = (SELECT MAX(id) FROM claim_reserves WHERE item_id = i.id)
         WHERE i.claim_id IN (SELECT value FROM json_each(?)) ORDER BY i.claim_id, i.position
     """, (json.dumps(claim_ids),)):
-        item = {key: row[key] for key in row.keys() if key != "claim_id" and not key.startswith("decided_")}
+        item = {key: row[key] for key in row.keys() if key != "claim_id" and not key.startswith(("decided_", "reserve_"))}
         item["decision"] = {"outcome": row["decided_outcome"], "amount": row["decided_amount"], "currency": row["decided_currency"],
                             "reason": row["decided_reason"], "recorded_at": row["decided_at"]} if row["decided_outcome"] else None
+        item["reserve"] = {key: row["reserve_" + key] for key in ("amount", "currency", "basis", "method", "ruleset")
+                           } if row["reserve_amount"] is not None else None
         result[row["claim_id"]].append(item)
     return result
 
@@ -205,6 +216,22 @@ def decisions(db, claim_id):
         FROM claim_decisions d JOIN claim_item_assessments s ON s.id = d.assessment_id JOIN claim_items i ON i.id = s.item_id
         WHERE i.claim_id = ? ORDER BY d.id
     """, (claim_id,))]
+
+
+def reserves(db, claim_id):
+    """Verlauf der Reserven aller Teilschäden."""
+    return [dict(row) for row in db.execute("""
+        SELECT r.id, i.position, r.amount, r.currency, r.basis, r.method, r.ruleset, r.recorded_by, r.recorded_at
+        FROM claim_reserves r JOIN claim_items i ON i.id = r.item_id WHERE i.claim_id = ? ORDER BY r.id
+    """, (claim_id,))]
+
+
+def reserve_totals(db):
+    """Summe der geltenden Reserven aller Schäden je Währung, in Cent addiert."""
+    return [{"currency": row["currency"], "amount": str((Decimal(row["cents"]) / 100).quantize(Decimal("0.01")))} for row in db.execute("""
+        SELECT currency, SUM(CAST(ROUND(CAST(amount AS REAL) * 100) AS INTEGER)) AS cents FROM claim_reserves r
+        WHERE id = (SELECT MAX(id) FROM claim_reserves WHERE item_id = r.item_id) GROUP BY currency ORDER BY currency
+    """)]
 
 
 def notes(db, claim_id):

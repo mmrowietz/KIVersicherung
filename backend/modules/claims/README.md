@@ -5,6 +5,7 @@ Zuständigkeit: Schadenmeldungen, Fallbearbeitung, benötigte Unterlagen und nac
 - `models.py`: Eingaben und ihre Prüfung
 - `service.py`: Deckungsprüfung zum Schadentag
 - `decisions.py`: Entscheidungen je Teilschaden und Leistungsgrenze
+- `reserves.py`: Reserve je Teilschaden
 - `repository.py`: Protokoll, abgeleiteter Stand und Ansichten
 
-Transaktionen stehen in `backend/database/claim_store.py`. Regeln und Grenzen: `docs/schadenmeldung.md` und `docs/schadenentscheidung.md`. Die geplante automatische Auswertung der Angaben: `docs/schadenauswertung.md`.
+Transaktionen stehen in `backend/database/claim_store.py`. Regeln und Grenzen: `docs/schadenmeldung.md`, `docs/schadenentscheidung.md` und `docs/schadenreserven.md`. Die geplante automatische Auswertung der Angaben: `docs/schadenauswertung.md`.

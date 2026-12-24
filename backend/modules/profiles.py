@@ -101,6 +101,8 @@ PROFILES = {
             obj("Interne Notiz", "implemented", content="Text, für Kunden nicht sichtbar."),
             obj("Auswertung", "proposed", findings="Vorschläge aus den Angaben mit Textstelle.", analyzer="Verfahren und Version.",
                 review="Übernahme, Berichtigung oder Ablehnung durch eine Person."),
+            obj("Schadenreserve", "implemented", amount="Voraussichtlich noch zu zahlender Betrag.", basis="Schätzung, Entscheidung oder keine Leistung.",
+                method="Verfahren, derzeit pauschal je Schadenart."),
             obj("Schadenprüfung", "implemented", recorded_by="Prüfende Person."),
             obj("Schadenentscheidung", "implemented", assessment_id="Deckungsprüfung, auf der sie beruht.",
                 outcome="Leistung, Teilleistung, Ablehnung oder geschlossen.", amount="Betrag einer Leistung.", reason="Fachliche Begründung."),

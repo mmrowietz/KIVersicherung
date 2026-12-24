@@ -3,7 +3,7 @@ from contextlib import closing
 
 from . import clock, consequences
 from .store import open_store
-from ..modules.claims import decisions, models, repository, service
+from ..modules.claims import decisions, models, repository, reserves, service
 from ..modules.customers import identity
 from ..modules.customers.privacy import erasure_journal, measures
 from ..modules.policies import holders, tariffs
@@ -62,6 +62,7 @@ def _details(db, claim_id, customer_id=None):
                 assignments=[dict(entry, items=_with_labels(entry["items"])) for entry in repository.assignments(db, claim_id)],
                 reviews=repository.reviews(db, claim_id),
                 decisions=[_with_result(entry) for entry in repository.decisions(db, claim_id)],
+                reserves=[dict(entry, basis_label=reserves.BASES[entry["basis"]]) for entry in repository.reserves(db, claim_id)],
                 notes=repository.notes(db, claim_id))
 
 
@@ -204,4 +205,5 @@ def list_claims(search=None, path=None):
     search = models.text(search, "Der Suchbegriff", models.MAX_SHORT)
     with closing(open_store(path)) as db:
         claims, total = repository.recent(db, search, SHOWN_CLAIMS)
-        return {"claims": [_labelled(claim) for claim in claims], "total": total}
+        return {"claims": [_labelled(claim) for claim in claims], "total": total,
+                "reserve_totals": repository.reserve_totals(db)}

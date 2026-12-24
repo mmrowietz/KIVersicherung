@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from . import cancellation_journal, events, holder_requests, settlement, tariff_requests
 from .store import encode
 from ..modules.billing import installments, mandates, payments
-from ..modules.claims import decisions as claim_decisions, repository as claims, service as claim_service
+from ..modules.claims import decisions as claim_decisions, repository as claims, reserves, service as claim_service
 from ..modules.customers import deaths, identity
 from ..modules.customers.service import ADDRESS_FIELDS
 from ..modules.documents import service as documents
@@ -246,6 +246,15 @@ def _assess_claim_items(db, context):
         claims.assess(db, item_id, change["assignment_id"], day, kind, assessment, change["actor"], context.recorded)
 
 
+def _update_claim_reserves(db, context):
+    claim = claims.get(db, context.change["claim_id"])
+    rules = tariffs.at(db, claim["policy_id"], claim["occurred_on"]).reserve_rules
+    for item in claim["items"]:
+        reserve, known = reserves.required(rules, item), item["reserve"]
+        if known is None or any(known[key] != value for key, value in reserve.items()):
+            claims.reserve(db, item, reserve, context.change["actor"], context.recorded)
+
+
 def _claim_letter(db, context, occasion):
     claim = claims.get(db, context.change["claim_id"])
     rules = tariffs.at(db, claim["policy_id"], claim["occurred_on"]).claim_rules
@@ -328,6 +337,7 @@ HANDLERS = {
     "add_claim_item": _add_claim_item,
     "assign_claim_contract": _assign_claim_contract,
     "assess_claim_items": _assess_claim_items,
+    "update_claim_reserves": _update_claim_reserves,
     "claim_receipt": _claim_receipt,
     "claim_item_receipt": _claim_item_receipt,
     "claim_assignment_letter": _claim_assignment_letter,
