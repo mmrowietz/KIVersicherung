@@ -35,4 +35,6 @@ Bei der Policierung entstehen in derselben Transaktion die Erstrechnung, ein Ver
 
 Folgejahre berechnet der [Tageslauf](tageslauf.md).
 
-Offen: Zahlungseingänge, Versicherungsteuer, PDF und Versand. Vor der Erweiterung erstellte Policen haben keine Rechnung.
+Zahlungseingänge, Auszahlungen und offene Posten beschreibt [Zahlungen](zahlungen.md).
+
+Offen: Versicherungsteuer, PDF und Versand. Vor der Erweiterung erstellte Policen haben keine Rechnung.

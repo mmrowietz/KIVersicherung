@@ -7,6 +7,10 @@ _POLICY_WRITE = (("POST", "policies/{}/cancel", "cancel"),
                  ("POST", "policies/{}/withdraw-cancellation", "withdraw_cancellation"),
                  ("POST", "policies/{}/changes", "change_policy"))
 
+_PAYMENT_WRITE = (("POST", "policies/{}/payments", "record_payment"),
+                  ("POST", "policies/{}/payouts", "record_payout"),
+                  ("POST", "policies/{}/payments/{}/reverse", "reverse_payment"))
+
 ROUTES = {
     "public": (
         ("GET", "health", "health"),
@@ -17,6 +21,7 @@ ROUTES = {
     ),
     "customer": (
         ("GET", "policies", "own_policies"), *_POLICY_READ, *_POLICY_WRITE,
+        ("GET", "policies/{}/account", "policy_own_account"),
         ("GET", "customers", "own_customers"),
         ("POST", "customers/{}/changes", "change_own_customer"),
         ("GET", "products/versions", "product_versions"),
@@ -33,7 +38,8 @@ ROUTES = {
         ("GET", "applications/{}/decisions", "decisions"),
         ("GET", "applications/{}/calculations", "calculations"),
         ("GET", "applications/{}/terminations", "terminations"),
-        ("GET", "policies", "policies"), *_POLICY_READ, *_POLICY_WRITE,
+        ("GET", "policies", "policies"), *_POLICY_READ, *_POLICY_WRITE, *_PAYMENT_WRITE,
+        ("GET", "policies/{}/account", "policy_account"),
         ("GET", "customers", "customers"),
         ("GET", "customers/merges", "merges"),
         ("POST", "customers/merges", "merge"),

@@ -9,6 +9,7 @@ from ..database import applications, explorer
 from ..database.calculation_history import record_calculation
 from ..database.specifications.catalog import specification_catalog
 from ..database.store import open_store
+from ..modules.billing import payments
 from ..modules.billing import service as billing
 from ..modules.catalog import module_catalog
 from ..modules.customers import repository as customer_repository
@@ -178,6 +179,43 @@ def policy_invoices(request):
     _versions(request.params[0])
     with open_store() as db:
         return {"invoices": billing.list_invoices(db, request.params[0])}
+
+
+def policy_account(request):
+    _versions(request.params[0])
+    return {"account": applications.policy_account(request.params[0])}
+
+
+def policy_own_account(request):
+    return {"account": payments.customer_view(policy_account(request)["account"])}
+
+
+def _booking(request, required, optional=()):
+    payload = request.data("Buchungsdaten werden benötigt.")
+    if not set(required) <= set(payload) <= {*required, *optional}:
+        raise ValueError("Die Buchungsdaten sind unvollständig oder enthalten unbekannte Angaben.")
+    _versions(request.params[0])
+    return payload
+
+
+def record_payment(request):
+    payload = _booking(request, ("amount", "effective_at"), ("invoice_id", "reference"))
+    return {"payment": applications.record_payment(
+        request.params[0], payload["amount"], payload["effective_at"], request.user["username"],
+        payload.get("invoice_id"), payload.get("reference"))}
+
+
+def record_payout(request):
+    payload = _booking(request, ("amount", "effective_at", "reason"))
+    return {"payment": applications.record_payout(
+        request.params[0], payload["amount"], payload["effective_at"], request.user["username"], payload["reason"])}
+
+
+def reverse_payment(request):
+    payload = _booking(request, ("kind", "effective_at", "reason"))
+    return {"payment": applications.reverse_payment(
+        request.params[0], request.params[1], payload["kind"], payload["effective_at"], request.user["username"],
+        payload["reason"])}
 
 
 def policy_documents(request):

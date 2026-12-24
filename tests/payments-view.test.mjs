@@ -1,0 +1,48 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { accountText, amountInput, paymentForms, submitPayment } from '../webapp/payments-view.mjs';
+import { billingText } from '../webapp/policies-view.mjs';
+
+const account = {
+  currency: 'EUR', billed: '50.00', paid: '20.00', balance: '30.00', overdue: '30.00', credit: '0.00',
+  invoices: [{ id: 'i1', number: 'RE-1', kind: 'premium', amount: '50.00', open: '30.00', status: 'overdue', currency: 'EUR', due_date: '2026-01-01' }],
+  payments: [{ id: 'p1', kind: 'receipt', amount: '20.00', open: '0.00', currency: 'EUR', effective_at: '2026-01-05', invoice_id: 'i1', reference: '<b>x</b>' }]
+};
+
+test('Zahlungsstand nennt offenen Betrag, Status und Buchungen', () => {
+  const text = accountText(account);
+  assert.match(text, /RE-1 · Rechnung · 50\.00 EUR · fällig 2026-01-01 · überfällig, offen 30\.00 EUR/);
+  assert.match(text, /2026-01-05 · Zahlungseingang · 20\.00 EUR · für RE-1/);
+  assert.match(text, /Offen: 30\.00 EUR/);
+  assert.match(text, /Davon überfällig: 30\.00 EUR/);
+  assert.match(accountText({ ...account, balance: '-5.00', credit: '5.00', overdue: '0.00' }), /Guthaben: 5\.00 EUR$/);
+  assert.match(billingText(account.invoices, [{ content: 'Schein' }], account), /überfällig[\s\S]*Schein/);
+});
+
+test('Formulare bieten nur mögliche Buchungen an und maskieren Texte', () => {
+  const html = paymentForms(account, '2026-02-01');
+  assert.match(html, /data-payment="receipt"/);
+  assert.match(html, /data-payment="reverse"/);
+  assert.doesNotMatch(html, /data-payment="payout"|<b>/);
+  assert.match(paymentForms({ ...account, credit: '5.00' }, '2026-02-01'), /data-payment="payout"/);
+  assert.doesNotMatch(paymentForms({ ...account, payments: [{ ...account.payments[0], reversed: true }] }, '2026-02-01'), /data-payment="reverse"/);
+});
+
+test('Deutsche Beträge werden umgerechnet, mehrdeutige bleiben unverändert', () => {
+  assert.equal(amountInput('1.234,50'), '1234.50');
+  assert.equal(amountInput(' 50,5 '), '50.5');
+  assert.equal(amountInput('50.00'), '50.00');
+  assert.equal(amountInput('1.234'), '1.234');
+  assert.equal(amountInput('1,234,5'), '1,234,5');
+});
+
+test('Buchungen gehen an die passende Route', async () => {
+  const calls = [];
+  const request = (path, body) => calls.push([path, body]);
+  submitPayment(request, 'x', 'receipt', new Map([['amount', '5,00'], ['effective_at', 'd'], ['invoice_id', ''], ['reference', '']]));
+  submitPayment(request, 'x', 'reverse', new Map([['payment_id', 'p1'], ['kind', 'chargeback'], ['effective_at', 'd'], ['reason', 'r']]));
+  assert.deepEqual(calls, [
+    ['/api/policies/x/payments', { amount: '5.00', effective_at: 'd', invoice_id: null, reference: null }],
+    ['/api/policies/x/payments/p1/reverse', { kind: 'chargeback', effective_at: 'd', reason: 'r' }]
+  ]);
+});
