@@ -1,8 +1,10 @@
-"""Protokoll der Schäden: Angaben des Kunden, Teilschäden, Zuordnungen des Versicherers und interne Notizen."""
+"""Protokoll der Schäden: Angaben des Kunden, Teilschäden, Zuordnungen, Prüfungen und Entscheidungen des Versicherers und interne Notizen."""
 import json
 from uuid import uuid4
 
-STATUS = {"reported": "Gemeldet"}  # Weitere Stände folgen mit Prüfung und Entscheidung
+from .decisions import PAYABLE
+
+STATUS = {"reported": "Gemeldet", "in_review": "In Prüfung", "decided": "Entschieden", "closed": "Abgeschlossen"}
 
 # Die zuletzt erfasste Zuordnung gilt.
 _CURRENT = """
@@ -66,6 +68,16 @@ def assess(db, item_id, assignment_id, day, damage_kind, assessment, actor, reco
                                                   **assessment, **_entry(actor, recorded, day)})
 
 
+def start_review(db, claim_id, actor, recorded):
+    return _insert(db, "claim_reviews", {"claim_id": claim_id, **_entry(actor, recorded, recorded[:10])})
+
+
+def decide(db, decision, currency, actor, recorded):
+    return _insert(db, "claim_decisions", {"assessment_id": decision.assessment_id, "outcome": decision.outcome,
+                                           "amount": decision.amount, "currency": currency, "reason": decision.reason,
+                                           **_entry(actor, recorded, recorded[:10])})
+
+
 def duplicate(db, members, policy_id, report):
     """Schadennummer einer gleichen Meldung oder ``None``."""
     marks = ", ".join("?" for _ in members)
@@ -78,18 +90,35 @@ def duplicate(db, members, policy_id, report):
 
 
 def _items(db, claim_ids):
-    """Teilschäden je Schaden mit der geltenden Deckungsprüfung. ``reported_kind`` ist die gemeldete Schadenart."""
+    """Teilschäden je Schaden mit geltender Deckungsprüfung und Entscheidung. ``reported_kind`` ist die gemeldete Schadenart.
+
+    Eine Entscheidung gilt nur, solange ihre Deckungsprüfung die neueste ist.
+    """
     result = {claim_id: [] for claim_id in claim_ids}
     for row in db.execute("""
         SELECT i.claim_id, i.id, i.position, i.channel, i.damage_kind AS reported_kind, i.description, i.claimant,
                i.estimated_amount, i.recorded_at, s.damage_kind, s.outcome, s.decision_reason, s.product_id, s.product_version,
-               s.coverage_id, s.coverage_limit, s.currency, s.ruleset
+               s.coverage_id, s.coverage_limit, s.currency, s.ruleset, s.id AS assessment_id,
+               d.outcome AS decided_outcome, d.amount AS decided_amount, d.currency AS decided_currency,
+               d.reason AS decided_reason, d.recorded_at AS decided_at
         FROM claim_items i JOIN claim_item_assessments s
             ON s.id = (SELECT MAX(id) FROM claim_item_assessments WHERE item_id = i.id)
+        LEFT JOIN claim_decisions d ON d.id = (SELECT MAX(id) FROM claim_decisions WHERE assessment_id = s.id)
         WHERE i.claim_id IN (SELECT value FROM json_each(?)) ORDER BY i.claim_id, i.position
     """, (json.dumps(claim_ids),)):
-        result[row["claim_id"]].append({key: row[key] for key in row.keys() if key != "claim_id"})
+        item = {key: row[key] for key in row.keys() if key != "claim_id" and not key.startswith("decided_")}
+        item["decision"] = {"outcome": row["decided_outcome"], "amount": row["decided_amount"], "currency": row["decided_currency"],
+                            "reason": row["decided_reason"], "recorded_at": row["decided_at"]} if row["decided_outcome"] else None
+        result[row["claim_id"]].append(item)
     return result
+
+
+def _status(reviewer, items):
+    if reviewer is None:
+        return "reported"
+    if any(item["decision"] is None for item in items):
+        return "in_review"
+    return "decided" if any(item["decision"]["outcome"] in PAYABLE for item in items) else "closed"
 
 
 def outcome(items):
@@ -101,11 +130,24 @@ def outcome(items):
 def _rows(db, condition, params, limit=-1):
     rows = db.execute(f"""
         SELECT c.id, c.number, c.customer_id, c.channel, c.recorded_at, a.id AS assignment_id, a.policy_id,
-               a.effective_at AS occurred_on
+               a.effective_at AS occurred_on,
+               (SELECT recorded_by FROM claim_reviews WHERE claim_id = c.id ORDER BY id DESC LIMIT 1) AS reviewer,
+               (SELECT MAX(recorded_at) FROM claim_reviews WHERE claim_id = c.id) AS reviewed_at,
+               (SELECT MAX(d.recorded_at) FROM claim_decisions d JOIN claim_item_assessments s ON s.id = d.assessment_id
+                JOIN claim_items i ON i.id = s.item_id WHERE i.claim_id = c.id) AS decided_at,
+               (SELECT MAX(recorded_at) FROM claim_statements WHERE claim_id = c.id AND kind = 'supplement') AS supplemented_at
         {_CURRENT} WHERE {condition} ORDER BY c.recorded_at DESC, c.number DESC LIMIT ?
     """, (*params, limit)).fetchall()
     items = _items(db, [row["id"] for row in rows])
-    return [dict(row, status="reported", items=items[row["id"]], outcome=outcome(items[row["id"]])) for row in rows]
+    return [_claim(dict(row), items[row["id"]]) for row in rows]
+
+
+def _claim(row, items):
+    """``new_information``: Seit der letzten Prüfung oder Entscheidung kam eine Ergänzung hinzu."""
+    checked = max(row["reviewed_at"] or "", row.pop("decided_at") or "")
+    supplemented = row.pop("supplemented_at") or ""
+    return dict(row, status=_status(row["reviewer"], items), items=items, outcome=outcome(items),
+                new_information=bool(checked) and supplemented > checked)
 
 
 def get(db, claim_id):
@@ -151,23 +193,38 @@ def assignments(db, claim_id):
     return result
 
 
+def reviews(db, claim_id):
+    return [dict(row) for row in db.execute(
+        "SELECT id, recorded_by, recorded_at FROM claim_reviews WHERE claim_id = ? ORDER BY id", (claim_id,))]
+
+
+def decisions(db, claim_id):
+    """Alle Entscheidungen, auch ersetzte und aufgehobene."""
+    return [dict(row) for row in db.execute("""
+        SELECT d.id, i.position, d.assessment_id, d.outcome, d.amount, d.currency, d.reason, d.recorded_by, d.recorded_at
+        FROM claim_decisions d JOIN claim_item_assessments s ON s.id = d.assessment_id JOIN claim_items i ON i.id = s.item_id
+        WHERE i.claim_id = ? ORDER BY d.id
+    """, (claim_id,))]
+
+
 def notes(db, claim_id):
     return [dict(row) for row in db.execute(
         "SELECT id, content, recorded_by, recorded_at FROM claim_notes WHERE claim_id = ? ORDER BY id", (claim_id,))]
 
 
-def _on_policy(db, policy_id, members, columns):
-    return db.execute(f"SELECT {columns} {_CURRENT} WHERE a.policy_id = ? AND c.customer_id IN ({', '.join('?' for _ in members)})",
-                      (policy_id, *members)).fetchone()[0]
-
-
 def is_open(db, policy_id, members):
-    """Offener Schaden dieser Kunden zum Vertrag? Bis es einen Abschluss gibt, ist jeder Schaden offen."""
-    return bool(_on_policy(db, policy_id, members, "COUNT(*)"))
+    """Offener Schaden dieser Kunden zum Vertrag? Vorgesehene Leistungen und ungeprüfte Ergänzungen halten ihn offen."""
+    found = _rows(db, f"a.policy_id = ? AND c.customer_id IN ({', '.join('?' for _ in members)})", (policy_id, *members))
+    return any(claim["status"] != "closed" or claim["new_information"] for claim in found)
 
 
 def last_record(db, policy_id, members):
     """Tag des letzten Eintrags zu Schäden dieser Kunden am Vertrag."""
     parts = " UNION ALL ".join(f"SELECT MAX(recorded_at) AS recorded_at FROM {table} WHERE claim_id = c.id" for table in (
-        "claim_statements", "claim_items", "claim_assignments", "claim_notes"))
-    return _on_policy(db, policy_id, members, f"MAX(substr((SELECT MAX(recorded_at) FROM ({parts})), 1, 10))") or ""
+        "claim_statements", "claim_items", "claim_assignments", "claim_notes", "claim_reviews"))
+    parts += """ UNION ALL SELECT MAX(d.recorded_at) FROM claim_decisions d JOIN claim_item_assessments s ON s.id = d.assessment_id
+        JOIN claim_items i ON i.id = s.item_id WHERE i.claim_id = c.id"""
+    return db.execute(f"""
+        SELECT MAX(substr((SELECT MAX(recorded_at) FROM ({parts})), 1, 10)) {_CURRENT}
+        WHERE a.policy_id = ? AND c.customer_id IN ({', '.join('?' for _ in members)})
+    """, (policy_id, *members)).fetchone()[0] or ""

@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from . import cancellation_journal, events, holder_requests, settlement, tariff_requests
 from .store import encode
 from ..modules.billing import installments, mandates, payments
-from ..modules.claims import repository as claims, service as claim_service
+from ..modules.claims import decisions as claim_decisions, repository as claims, service as claim_service
 from ..modules.customers import deaths, identity
 from ..modules.customers.service import ADDRESS_FIELDS
 from ..modules.documents import service as documents
@@ -251,7 +251,9 @@ def _claim_letter(db, context, occasion):
     rules = tariffs.at(db, claim["policy_id"], claim["occurred_on"]).claim_rules
     items = [dict(item, label=rules.kind(item["damage_kind"]).label) for item in claim["items"]
              if occasion != "item" or item["id"] in context.change["kinds"]]
-    documents.create_claim_document(db, claim, items, settlement.recipient(db, claim["customer_id"]), context.recorded, occasion)
+    revoked = occasion == "assignment" and any(item["decision"] for item in context.change["previous"]["items"])
+    documents.create_claim_document(db, claim, items, settlement.recipient(db, claim["customer_id"]), context.recorded, occasion,
+                                    revoked=revoked)
 
 
 def _claim_receipt(db, context):
@@ -267,8 +269,31 @@ def _claim_assignment_letter(db, context):
         return (claim["policy_id"], claim["occurred_on"],
                 [(item["damage_kind"], item["outcome"], item["decision_reason"]) for item in claim["items"]])
 
-    if told(claims.get(db, context.change["claim_id"])) != told(context.change["previous"]):
+    previous = context.change["previous"]
+    if any(item["decision"] for item in previous["items"]) or told(claims.get(db, context.change["claim_id"])) != told(previous):
         _claim_letter(db, context, "assignment")
+
+
+def _start_claim_review(db, context):
+    claims.start_review(db, context.change["claim_id"], context.change["actor"], context.recorded)
+
+
+def _decide_claim_items(db, context):
+    change = context.change
+    currencies = {item["position"]: item["currency"] for item in change["previous"]["items"]}
+    for decision in change["decisions"]:
+        claims.decide(db, decision, currencies[decision.position], change["actor"], context.recorded)
+
+
+def _claim_decision_letter(db, context):
+    claim, previous = claims.get(db, context.change["claim_id"]), context.change["previous"]
+    rules = tariffs.at(db, claim["policy_id"], claim["occurred_on"]).claim_rules
+    replaced = {item["position"] for item in previous["items"] if item["decision"]}
+    positions = {decision.position for decision in context.change["decisions"]}
+    items = [dict(item, label=rules.kind(item["damage_kind"]).label, replaced=item["position"] in replaced,
+                  decision=dict(item["decision"], label=claim_decisions.OUTCOMES[item["decision"]["outcome"]]))
+             for item in claim["items"] if item["position"] in positions]
+    documents.create_claim_decision_document(db, claim, items, settlement.recipient(db, claim["customer_id"]), context.recorded)
 
 
 HANDLERS = {
@@ -306,6 +331,9 @@ HANDLERS = {
     "claim_receipt": _claim_receipt,
     "claim_item_receipt": _claim_item_receipt,
     "claim_assignment_letter": _claim_assignment_letter,
+    "start_claim_review": _start_claim_review,
+    "decide_claim_items": _decide_claim_items,
+    "claim_decision_letter": _claim_decision_letter,
 }
 
 

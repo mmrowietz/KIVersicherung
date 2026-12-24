@@ -35,11 +35,11 @@ def loss_day(value, recorded):
     return value
 
 
-def _estimate(value):
+def amount(value, label):
     if value in (None, ""):
         return None
     if not isinstance(value, str) or not _AMOUNT.fullmatch(value):
-        raise ValueError("Die geschätzte Höhe ist ein Betrag mit höchstens zwei Nachkommastellen.")
+        raise ValueError(f"{label} benötigt eine Zahl mit höchstens zwei Nachkommastellen.")
     return str(Decimal(value).quantize(Decimal("0.01")))
 
 
@@ -57,7 +57,7 @@ class Item:
             raise ValueError("Jeder Teilschaden benötigt eine Schadenart und eine Beschreibung.")
         return cls(text(values["damage_kind"], "Die Schadenart", MAX_SHORT, required=True),
                    text(values["description"], "Die Beschreibung eines Teilschadens", MAX_ITEM, required=True),
-                   text(values.get("claimant"), "Die Angabe zu Geschädigten", MAX_SHORT), _estimate(values.get("estimated_amount")))
+                   text(values.get("claimant"), "Die Angabe zu Geschädigten", MAX_SHORT), amount(values.get("estimated_amount"), "Die geschätzte Höhe"))
 
 
 @dataclass(frozen=True)

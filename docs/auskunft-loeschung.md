@@ -24,7 +24,7 @@
 | `security`: Sitzungen und Anmeldeversuche | Ablauf | 30 Tage | Löschen |
 | `backup`: Dateien unter `data/backups/` | Änderungsdatum | 90 Tage | Datei löschen |
 
-„Zum Jahresende“ heißt: löschbar ab dem 1. Januar nach Ablauf der vollen Jahre. Offene Beträge und Guthaben, offene [Schäden](schadenmeldung.md), laufende Verträge und Löschsperren verhindern die Löschung.
+„Zum Jahresende“ heißt: löschbar ab dem 1. Januar nach Ablauf der vollen Jahre. Offene Beträge und Guthaben, offene [Schäden](schadenentscheidung.md), laufende Verträge und Löschsperren verhindern die Löschung.
 
 Der Versicherungsschein und andere Vertragsunterlagen folgen abweichend vom ersten Entwurf dem Vertragsende. Ein laufender Vertrag braucht sie auch nach zehn Jahren.
 

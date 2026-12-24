@@ -5,7 +5,7 @@ _DEATH = ("settle_premium", "pause_dunning", "suspend_mandate", "lock_portal_acc
 _INSURER_CANCELLATION = ("end_contract", "insurer_cancellation_letter", "settle_premium")
 
 PRIVATE_LIABILITY_EVENTS = LineEventCatalog(
-    "privathaftpflicht", "phv-vorfaelle-v9", (
+    "privathaftpflicht", "phv-vorfaelle-v10", (
         BusinessEvent("customer_cancellation", "Kündigung durch den Kunden", "customer",
                       ("end_contract", "confirm_cancellation", "settle_premium")),
         BusinessEvent("payment_default", "Kündigung wegen Zahlungsverzugs", "insurer", _INSURER_CANCELLATION,
@@ -52,5 +52,9 @@ PRIVATE_LIABILITY_EVENTS = LineEventCatalog(
                       ("add_claim_item", "assess_claim_items", "claim_item_receipt"), effective_rule="event_date", category="claim"),
         BusinessEvent("claim_reassignment", "Änderung der Vertragszuordnung eines Schadens", "insurer",
                       ("assign_claim_contract", "assess_claim_items", "claim_assignment_letter"), effective_rule="event_date", category="claim"),
+        BusinessEvent("claim_review", "Prüfung eines Schadens", "insurer", ("start_claim_review",),
+                      effective_rule="processing_day", category="claim"),
+        BusinessEvent("claim_decision", "Entscheidung über Teilschäden", "insurer", ("decide_claim_items", "claim_decision_letter"),
+                      effective_rule="processing_day", preconditions=("current_claim_cover",), category="claim"),
     ),
 )

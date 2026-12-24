@@ -101,13 +101,15 @@ PROFILES = {
             obj("Interne Notiz", "implemented", content="Text, für Kunden nicht sichtbar."),
             obj("Auswertung", "proposed", findings="Vorschläge aus den Angaben mit Textstelle.", analyzer="Verfahren und Version.",
                 review="Übernahme, Berichtigung oder Ablehnung durch eine Person."),
-            obj("Schadenentscheidung", "proposed", reason="Fachliche Begründung.", amount="Vorgeschlagene Leistung.",
-                documents="Zugeordnete Nachweise."),
+            obj("Schadenprüfung", "implemented", recorded_by="Prüfende Person."),
+            obj("Schadenentscheidung", "implemented", assessment_id="Deckungsprüfung, auf der sie beruht.",
+                outcome="Leistung, Teilleistung, Ablehnung oder geschlossen.", amount="Betrag einer Leistung.", reason="Fachliche Begründung."),
         ],
         "restrictions": [
             rule("Kunde", "implemented", "Schäden zu eigenen Verträgen melden, ergänzen und ihren Stand einsehen."),
             rule("Schadenbearbeitung", "implemented", "Meldungen erfassen, Notizen schreiben und die Vertragszuordnung begründet ändern."),
-            rule("Schadenbearbeitung", "proposed", "Leistungsentscheidung anhand Vertrag und Nachweisen begründen."),
+            rule("Schadenbearbeitung", "implemented", "Nur die prüfende Person entscheidet, je Teilschaden und mit Begründung."),
+            rule("Schadenbearbeitung", "implemented", "Keine Leistung ohne Versicherungsschutz am Schadentag oder über der Leistungsgrenze."),
         ],
     },
     "billing": {

@@ -117,6 +117,7 @@ Ein Ergebnis je Prüfsumme, Verfahren und Version ist eindeutig, ein wiederholte
 - Feststellungen stehen getrennt davon (`claim_assignments`). Ein übernommener Vorschlag wird eine neue, begründete Zuordnung.
 - Teilschäden sind eine eigene Ebene (`claim_items`). Einschätzungen beziehen sich genau auf einen Teilschaden, eine vorgeschlagene Aufteilung wird als Nachmeldung übernommen.
 - Jede Deckungsprüfung hält Produktversion und Leistung fest (`claim_item_assessments`). Daraus ergeben sich die Leistungstexte, die am Schadentag galten.
+- Seit Teil 2 entscheidet eine Person je Teilschaden mit Begründung ([Schadenentscheidung](schadenentscheidung.md)). Eine Einschätzung kann dort angezeigt werden, sie ersetzt die Entscheidung nicht.
 - Schadenarten sind je Sparte ein fester Katalog und taugen als Zielwerte.
 - Prozessdefinition und Datenbankspezifikation führen den Schritt `analysis` als geplant. Kein anderer Schritt hängt davon ab.
 

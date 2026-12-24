@@ -36,6 +36,6 @@ Gründe, Fristen und Folgen stehen im [Vorgangskatalog](vorgangskatalog.md) der 
 ## Grenzen
 
 - Ein abgelehnter Vorschlag wird für dasselbe Mahnverfahren nicht wiederholt. Eine direkte Kündigung bleibt möglich.
-- Der Grund „nach Schaden“ folgt mit Schritt 13.
+- Der Grund „nach Schaden“ folgt mit Teil 3 von Schritt 13.
 - Es gibt keinen Versand, keinen Zugangsnachweis und keine Freigabe durch eine zweite Person.
 - Gründe, Fristen und Texte sind Demoannahmen und vor einem echten Betrieb rechtlich zu prüfen.

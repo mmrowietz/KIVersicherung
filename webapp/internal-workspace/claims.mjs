@@ -1,5 +1,5 @@
 /** Schäden in der internen Steuerung: erfassen, Vertragszuordnung prüfen und Notizen führen. */
-import { claimHeading, coverageText, escapeHtml, handleForms, handleItems, itemBodies, itemForm, itemList, kindOptions, outcomeText, reportBody, reportForm, request, statementList, supplementForm, today } from '../shared/claims.mjs';
+import { claimHeading, coverageText, decisionText, escapeHtml, handleForms, handleItems, itemBodies, itemForm, itemList, kindOptions, outcomeText, reportBody, reportForm, request, statementList, supplementForm, today } from '../shared/claims.mjs';
 
 const BASE = '/api/internal/claims';
 const policyField = '<label>Policen-ID <input name="policy_id" required autocomplete="off"></label>';
@@ -7,7 +7,8 @@ const policyField = '<label>Policen-ID <input name="policy_id" required autocomp
 export function claimRows(claims, total) {
   if (!claims.length) return '<p>Kein Schaden gefunden.</p>';
   return claims.map((claim) => `<article class="application-card"><h3>${escapeHtml(claimHeading(claim))}</h3>
-    <p>${escapeHtml(`Police ${claim.policy_id} · ${outcomeText(claim)}`)}</p>
+    <p>${escapeHtml([`Police ${claim.policy_id}`, outcomeText(claim), claim.reviewer && `Prüfung: ${claim.reviewer}`,
+    claim.new_information && 'Neue Angaben'].filter(Boolean).join(' · '))}</p>
     <button type="button" class="filter" data-open="${escapeHtml(claim.id)}">Schaden öffnen</button></article>`).join('')
     + (total > claims.length ? `<p>${total - claims.length} weitere Schäden. Bitte die Suche eingrenzen.</p>` : '');
 }
@@ -25,6 +26,30 @@ function internalItem(item) {
       Bitte die Zuordnung prüfen und mit Begründung neu speichern.</div>` : '');
 }
 
+const outcomes = [['full', 'Leistung'], ['partial', 'Teilleistung'], ['rejected', 'Ablehnung'], ['closed', 'Ohne Entscheidung schließen']];
+
+function decisionFields(item) {
+  const options = outcomes.filter(([code]) => item.outcome === 'insured' || !['full', 'partial'].includes(code));
+  return `<fieldset data-item><legend>Nr. ${Number(item.position)}, ${escapeHtml(item.damage_label)}</legend>
+    <input type="hidden" name="position" value="${Number(item.position)}"><input type="hidden" name="assessment_id" value="${Number(item.assessment_id)}">
+    <label>Entscheidung <select name="outcome"><option value="">${item.decision ? 'Unverändert' : 'Noch offen'}</option>${
+    options.map(([code, label]) => `<option value="${code}">${label}</option>`).join('')}</select></label>
+    <label>Betrag in EUR <input name="amount" inputmode="decimal" pattern="[0-9]{1,9}([.,][0-9]{1,2})?"></label>
+    <label>Begründung für den Kunden <input name="reason" maxlength="1000"></label></fieldset>`;
+}
+
+export function reviewSection(claim) {
+  const history = claim.decisions.map((entry) => `<li>${escapeHtml(`${entry.recorded_at.slice(0, 10)} von ${entry.recorded_by}, Nr. ${entry.position}: ${decisionText(entry)}`)}</li>`);
+  return `<h3>Prüfung und Entscheidung</h3>
+    ${claim.new_information ? '<div class="notice">Seit der letzten Prüfung gibt es neue Angaben.</div>' : ''}
+    <p>${escapeHtml(claim.reviewer ? `Prüfung: ${claim.reviewer} seit ${claim.reviewed_at.slice(0, 10)}` : 'Noch nicht in Prüfung.')}</p>
+    <form class="application-form" data-claim="review"><button class="filter">${
+    !claim.reviewer ? 'In Prüfung nehmen' : claim.new_information ? 'Neue Angaben geprüft' : 'Prüfung übernehmen'}</button></form>
+    ${claim.reviewer ? `<form class="application-form" data-claim="decisions"><div data-items>${claim.items.map(decisionFields).join('')}</div>
+      <button class="primary-button">Entscheidung speichern</button></form>` : ''}
+    ${history.length ? `<h4>Verlauf der Entscheidungen</h4><ul>${history.join('')}</ul>` : ''}`;
+}
+
 export function claimView(claim, kinds) {
   const list = (items, empty) => items.length ? `<ul>${items.join('')}</ul>` : `<p>${empty}</p>`;
   return `<button type="button" class="filter" data-close>Zur Liste</button>
@@ -33,6 +58,7 @@ export function claimView(claim, kinds) {
     <p>${escapeHtml(outcomeText(claim))}</p>
     <h3>Teilschäden</h3>${itemList(claim.items, internalItem)}${itemForm(kinds)}
     <h3>Angaben des Kunden</h3>${statementList(claim.statements)}${supplementForm}
+    ${reviewSection(claim)}
     <h3>Vertragszuordnung</h3>${list(claim.assignments.map((item) => `<li>${escapeHtml(assignmentText(item))}<ul>${
     item.items.map((entry) => `<li>${escapeHtml(assessmentText(entry))}</li>`).join('')}</ul></li>`))}
     <form class="application-form" data-claim="assignment">
@@ -49,9 +75,19 @@ export function claimView(claim, kinds) {
       <button class="primary-button">Notiz speichern</button></form>`;
 }
 
+/** Leere Teilschäden entfallen. Angaben ohne gewähltes Ergebnis gehen mit, damit der Server darauf hinweist. */
+function decisionBodies(form) {
+  const [assessments, chosen, amounts, reasons] = ['assessment_id', 'outcome', 'amount', 'reason'].map((name) => form.getAll(name));
+  return form.getAll('position').map((position, index) => ({ position: Number(position), assessment_id: Number(assessments[index]),
+    outcome: chosen[index], reason: reasons[index].trim(), ...(amounts[index].trim() && { amount: amounts[index].trim().replace(',', '.') }) }))
+    .filter((item) => item.outcome || item.amount || item.reason);
+}
+
 export function claimBody(action, form) {
   if (action === 'report') return reportBody(form);
   if (action === 'items') return itemBodies(form)[0];
+  if (action === 'review') return {};
+  if (action === 'decisions') return { items: decisionBodies(form) };
   const values = Object.fromEntries(form);
   if (action !== 'assignment') return values;
   const entries = Object.entries(values);
@@ -59,10 +95,11 @@ export function claimBody(action, form) {
     damage_kinds: Object.fromEntries(entries.filter(([name]) => name.startsWith('kind-')).map(([name, value]) => [name.slice(5), value])) };
 }
 
-const messages = { items: 'Teilschaden gespeichert.', statements: 'Ergänzung gespeichert.', notes: 'Notiz gespeichert.', assignment: 'Zuordnung gespeichert.' };
+const messages = { items: 'Teilschaden gespeichert.', statements: 'Ergänzung gespeichert.', notes: 'Notiz gespeichert.', assignment: 'Zuordnung gespeichert.',
+  review: 'Prüfung gespeichert.', decisions: 'Entscheidung gespeichert.' };
 
 export async function mountClaims(root) {
-  root.innerHTML = `<div class="page-heading"><h1>Schäden</h1><p>Meldungen erfassen und dem Vertrag am Schadentag zuordnen.</p></div>
+  root.innerHTML = `<div class="page-heading"><h1>Schäden</h1><p>Meldungen erfassen, prüfen und je Teilschaden entscheiden.</p></div>
     <p role="status" aria-live="polite"></p>
     <section class="detail-panel" data-claim-view hidden></section>
     <div data-overview><section class="detail-panel"><h2>Gemeldete Schäden</h2>
