@@ -12,7 +12,7 @@ from dataclasses import dataclass
 
 from ..modules.law_compliance_reporting.legal import formats
 
-HOSTS = ("www.gesetze-im-internet.de", "publications.europa.eu", "testphase.rechtsinformationen.bund.de")
+HOSTS = ("www.gesetze-im-internet.de", "publications.europa.eu", "testphase.rechtsinformationen.bund.de", "www.bafin.de", "www.eiopa.europa.eu")
 AGENT = "legal-source-import/1.0"
 TIMEOUT = 60
 ERRORS = (OSError, http.client.HTTPException, formats.FormatError)
@@ -37,8 +37,8 @@ class _Redirects(urllib.request.HTTPRedirectHandler):
         return super().redirect_request(request, response, code, message, headers, _checked(url))
 
 
-def fetch(url, etag="", accept="*/*"):
-    headers = {"User-Agent": AGENT, "Accept": accept, "Accept-Language": "deu"}
+def fetch(url, etag="", accept="*/*", language="deu"):
+    headers = {"User-Agent": AGENT, "Accept": accept, "Accept-Language": language}
     if etag:
         headers["If-None-Match"] = etag
     opener = urllib.request.build_opener(_Redirects)
@@ -71,8 +71,8 @@ class Pace:
             self._next = max(self._next, time.monotonic() + seconds)
 
 
-def patient(fetch_, pace, url, *args, attempts=3, **options):
-    """Hält die Abrufgrenze ein und wartet bei Status 429 so lange, wie der Anbieter verlangt."""
+def patient(fetch_, pace, url, *args, attempts=3, pause=30, **options):
+    """Hält die Abrufgrenze ein und wartet bei Status 429 so lange, wie der Anbieter verlangt, ohne brauchbare Angabe ``pause`` Sekunden."""
     for attempt in range(1, attempts + 1):
         pace.wait()
         try:
@@ -81,4 +81,4 @@ def patient(fetch_, pace, url, *args, attempts=3, **options):
             if error.code != 429 or attempt == attempts:
                 raise
             wait = error.headers.get("Retry-After", "")
-            pace.pause(min(int(wait), 120) if wait.isdigit() else 30)
+            pace.pause(min(int(wait), 120) if wait.isdigit() and int(wait) else pause)

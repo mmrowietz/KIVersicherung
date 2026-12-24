@@ -4,7 +4,6 @@ Jeder Lauf sucht neue Entscheidungen. Änderungen und Rückrufe des Bundes holt 
 bei der EU zeigt der Bearbeitungsstand je Entscheidung eine Änderung an.
 """
 import argparse
-import json
 import re
 import urllib.error
 import urllib.parse
@@ -14,7 +13,8 @@ from datetime import datetime, timedelta
 from ..database import clock, legal_store
 from ..modules.law_compliance_reporting.legal import decisions, formats
 from ..modules.law_compliance_reporting.legal.register import ACTS, DECISION_SEARCHES
-from .legal_web import ERRORS, Pace, fetch, patient
+from .legal_run import Run
+from .legal_web import ERRORS, fetch
 
 RIS = "https://testphase.rechtsinformationen.bund.de"
 CELLAR = "https://publications.europa.eu"
@@ -22,49 +22,6 @@ PAGE, MAX_RESULTS = 100, 10_000  # Mehr Treffer liefert die Suche des Bundes nic
 WORKERS = 4
 # Der Bund nennt etwa 600 Abrufe je Minute als Grenze, die EU keine.
 PACES = {"ris": 400, "eu": 400}
-
-
-class Run:
-    """Zählt Ergebnisse eines Laufs. Ein Fehler betrifft nur seine Entscheidung."""
-
-    def __init__(self, source):
-        self.source, self.pace, self.started = source, Pace(PACES[source]), clock.utc_now()
-        self.found, self.errors, self.counts = 0, [], {"new": 0, "changed": 0, "unchanged": 0, "withdrawn": 0}
-
-    def get(self, url, accept="*/*"):
-        return patient(fetch, self.pace, url, accept=accept).content
-
-    def json(self, url, accept="application/json"):
-        try:
-            return json.loads(self.get(url, accept))
-        except ValueError:
-            raise formats.FormatError("Die Antwort des Anbieters ist nicht lesbar.") from None
-
-    def each(self, items, work):
-        """Abruf und Zerlegung laufen nebeneinander, gespeichert wird nacheinander."""
-        def safe(item):
-            try:
-                return item, work(item), None
-            except ERRORS as error:
-                return item, None, error
-        pool = ThreadPoolExecutor(WORKERS)
-        try:
-            for index, (item, result, error) in enumerate(pool.map(safe, items), 1):
-                if error:
-                    self.errors.append(f"{item[0] if isinstance(item, tuple) else item}: {type(error).__name__}: {error}")
-                else:
-                    self.counts[legal_store.record_decision(self.source, **result, now=clock.utc_now(), format_version=decisions.VERSION)] += 1
-                if index % 200 == 0:
-                    print(f"  {index} von {len(items)}", flush=True)
-        finally:
-            pool.shutdown(cancel_futures=True)  # Bei einem Abbruch keine weiteren Abrufe
-
-    def finish(self, error=None):
-        result = "failed" if error else "partial" if self.errors else "complete"
-        detail = f"{type(error).__name__}: {error}" if error else "; ".join(self.errors[:5])
-        legal_store.record_decision_run(self.source, started=self.started, now=clock.utc_now(), result=result, detail=detail[:1000], found=self.found,
-                                        added=self.counts["new"], changed=self.counts["changed"], withdrawn=self.counts["withdrawn"], failed=len(self.errors))
-        return result
 
 
 def _search(run, term, court):
@@ -172,19 +129,22 @@ def import_eu(run):
     run.found = len(directory)
 
     def due(celex, entry):
-        state, version, readable = stored.get(celex, ("", "", False))
-        return not readable or version != decisions.VERSION or state != max(entry["states"])
+        # Ohne deutschen Text versucht es jeder Lauf erneut.
+        state, version, german = stored.get(celex, ("", "", False))
+        return not german or version != decisions.VERSION or state != max(entry["states"])
 
     def work(item):
         celex, entry = item
         url = f"{CELLAR}/resource/celex/{celex}"
-        try:
-            content = run.get(url, "application/xhtml+xml, text/html;q=0.9")
-        except urllib.error.HTTPError as error:
-            if error.code != 404:
-                raise
-            content = None  # Kein deutscher Text, wird bei jedem Lauf erneut versucht.
-        return {"decision_id": celex, "decision": decisions.eu_decision(content, celex, entry["ecli"], entry["decided_on"], entry["places"]),
+        content, language = None, "de"
+        for code, (name, _, _) in decisions.LANGUAGES.items():
+            try:
+                content, language = run.get(url, "application/xhtml+xml, text/html;q=0.9", language=name), code
+                break
+            except urllib.error.HTTPError as error:
+                if error.code != 404:
+                    raise
+        return {"decision_id": celex, "decision": decisions.eu_decision(content, celex, entry["ecli"], entry["decided_on"], entry["places"], language),
                 "url": f"https://eur-lex.europa.eu/legal-content/DE/TXT/?uri=CELEX:{celex}", "state": max(entry["states"])}
     run.each([item for item in sorted(directory.items()) if due(*item)], work)
 
@@ -194,7 +154,9 @@ IMPORTS = {"ris": import_ris, "eu": import_eu}
 
 def import_decisions(source):
     """Liefert den Lauf mit Ergebnis ``complete``, ``partial`` oder ``failed``."""
-    run, error = Run(source), None
+    def save(result, now):
+        return legal_store.record_decision(source, **result, now=now, format_version=decisions.VERSION)
+    run, error = Run(source, PACES[source], fetch, save, WORKERS), None
     try:
         IMPORTS[source](run)
     except ERRORS as caught:

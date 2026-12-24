@@ -1,6 +1,6 @@
 # Rechtsdatenbank
 
-Sie speichert Gesetze und EU-Rechtsakte im Wortlaut der Anbieter, je Paragraph, Artikel oder Anhang und mit allen abgerufenen Fassungen. Dazu kommen Entscheidungen der Bundesgerichte und des Gerichtshofs der EU, verknüpft mit den Vorschriften, die sie nennen. Umgesetzt sind Teil 1 und 2 aus dem [Entwicklungsplan](compliance-entwicklungsplan.md). Aufsichtspositionen, der tägliche Abruf und Interpretationen folgen. Die Inhalte sind keine Rechtsberatung, die Einordnung ist **nicht juristisch geprüft**.
+Sie speichert Gesetze und EU-Rechtsakte im Wortlaut der Anbieter, je Paragraph, Artikel oder Anhang und mit allen abgerufenen Fassungen. Dazu kommen Entscheidungen der Bundesgerichte und des Gerichtshofs der EU, verknüpft mit den Vorschriften, die sie nennen. Positionen von BaFin und EIOPA erhalten eine eigene Einordnung. Umgesetzt sind Teil 1 bis 3 aus dem [Entwicklungsplan](compliance-entwicklungsplan.md). Der tägliche Abruf und Interpretationen folgen. Die Inhalte sind keine Rechtsberatung, die Einordnung ist **nicht juristisch geprüft**.
 
 ## Abnahme
 
@@ -11,6 +11,9 @@ Sie speichert Gesetze und EU-Rechtsakte im Wortlaut der Anbieter, je Paragraph, 
 - Eine Entscheidung ist nur einmal gespeichert, auch wenn mehrere Suchbegriffe sie finden.
 - Zitate wie „§ 28 Abs. 2 VVG“ oder „Art. 22 DSGVO“ führen zur richtigen Vorschrift. Zweifelhafte Treffer nennen ihren Grund.
 - Zieht die Quelle eine Entscheidung zurück, ist ihr Text gelöscht. Kennung, Prüfsumme und Zeitpunkt bleiben.
+- Wortlaut und eigene Einordnung einer Aufsichtsposition sind getrennt gespeichert und angezeigt.
+- Entwurf, künftig anzuwendende, geltende und aufgehobene Positionen sind unterscheidbar. Jede nennt Herausgeber, Adresse und Datum.
+- Eine neue Fassung, eine geänderte Erklärung der BaFin oder ein passendes Urteil verlangt eine erneute Prüfung der Einordnung.
 
 ## Abruf
 
@@ -22,7 +25,11 @@ python3 -m backend.jobs.legal_import
 python3 -m backend.jobs.legal_decisions
 ```
 
-Der erste Befehl holt die Rechtsakte, mit Kürzeln nur einzelne, etwa `vvg dsgvo`. Der zweite holt Entscheidungen, mit `ris` nur die der Bundesgerichte, mit `eu` nur die des Gerichtshofs. Der erste Abruf dauert rund zwei Minuten für die Rechtsakte und fünf für die Entscheidungen, zusammen etwa 60 MB. Beide laufen nur auf Befehl, die tägliche Ausführung ist Teil 4. Gesendet werden Adressen, Kennungen und Suchbegriffe aus dem Quellenregister, keine eigenen Daten. Verweise auf andere als die eingetragenen Anbieter werden abgelehnt, der Abruf ist immer verschlüsselt.
+```bash
+python3 -m backend.jobs.legal_positions
+```
+
+Der erste Befehl holt die Rechtsakte, mit Kürzeln nur einzelne, etwa `vvg dsgvo`. Der zweite holt Entscheidungen, mit `ris` nur die der Bundesgerichte, mit `eu` nur die des Gerichtshofs. Der dritte holt Positionen der Aufsicht, mit `bafin` oder `eiopa` nur die einer Behörde. Der erste Abruf dauert rund zwei Minuten für die Rechtsakte, fünf für die Entscheidungen und eine für die BaFin, zusammen etwa 60 MB. Die EIOPA braucht mehrere Läufe. Alle laufen nur auf Befehl, die tägliche Ausführung ist Teil 4. Gesendet werden Adressen, Kennungen und Suchbegriffe aus dem Quellenregister, keine eigenen Daten. Verweise auf andere als die eingetragenen Anbieter werden abgelehnt, der Abruf ist immer verschlüsselt.
 
 ## Bestand
 
@@ -42,7 +49,7 @@ Ein weiterer Rechtsakt dieser Anbieter braucht nur einen Eintrag im Register. Di
 | Quelle | Auswahl | Bestand am 24. Dezember 2026 |
 | --- | --- | --- |
 | Rechtsinformationen des Bundes | Suchbegriffe in `DECISION_SEARCHES`, vor allem VVG, Haftpflichtversicherung und Datenschutz | 1333, davon 1285 BGH, 26 BVerfG, 22 BFH |
-| Amt für Veröffentlichungen der EU | Urteile und Beschlüsse, die einen beobachteten EU-Rechtsakt auslegen | 285, davon 42 ohne deutschen Text |
+| Amt für Veröffentlichungen der EU | Urteile und Beschlüsse, die einen beobachteten EU-Rechtsakt auslegen | 285, davon 42 nur auf Französisch |
 
 - **Auswahl:** Entscheidungen ab 2010 (Bund) und 2000 (EU). Oberlandes- und Landgerichte fehlen. Die Suchbegriffe sind ein Vorschlag und fachlich zu bestätigen.
 - **Zuordnung:** Normangaben des Gerichts oder Amts (`source`) und im Text erkannte Zitate (`text`) sind getrennt gespeichert. Zugeordnet wird nur, wenn der Rechtsakt beim Zitat steht. „§ 28 Abs. 2“ ohne Gesetz und Kommentarstellen wie „Prölss/Martin, VVG § 28 Rn. 5“ zählen nicht.
@@ -51,8 +58,40 @@ Ein weiterer Rechtsakt dieser Anbieter braucht nur einen Eintrag im Register. Di
 - **Regeln:** Jedes Zitat trägt die Regelversion `citations.VERSION`. Nach einer Änderung wertet der nächste Lauf alle gespeicherten Texte neu aus, ohne sie erneut abzurufen.
 - **Änderungen:** Der Bund führt ein Änderungsprotokoll. Der Lauf liest es tageweise ab dem letzten vollständigen Lauf, weil der Anbieter längere Zeiträume nicht zuverlässig beantwortet. Bei der EU zeigt der Bearbeitungsstand eine Änderung. Scheitert ein Dokument, bleibt der Beginn stehen und der nächste Lauf holt den Zeitraum nach.
 - **Rückruf:** Der Text aller Fassungen wird gelöscht und in der Datei überschrieben (`secure_delete`). Sicherungskopien von `data/legal.db` sind davon nicht erfasst und gesondert zu behandeln.
+- **Sprache:** Fehlt ein deutscher Text, wird die englische, sonst die französische Fassung gespeichert und gekennzeichnet. Jeder Lauf sucht erneut nach dem deutschen Text. Verbindlich ist die Verfahrenssprache.
 - **Grenzen:** Rechtskraft und Überholung durch spätere Entscheidungen werden nicht geprüft. Für die EU gibt es noch keinen Rückruf, weil das Verzeichnis keine Löschungen meldet.
 - **Anbieter:** Der Bund erlaubt etwa 600 Abrufe je Minute, der Lauf bleibt bei höchstens 400 und wartet nach Status 429. Der Dienst ist im Testbetrieb. Adresse, Format und Lizenz können sich ändern.
+
+## Aufsicht
+
+| Quelle | Auswahl | Bestand am 25. Dezember 2026 |
+| --- | --- | --- |
+| BaFin | Rundschreiben, Auslegungsentscheidungen, Merkblätter und Aufsichtsmitteilungen, die Themenseiten zur Versicherungsaufsicht verlinken, dazu Konsultationen ab 2024 | 50, davon 8 Entwürfe |
+| BaFin | Übernahmetabelle, Blatt EIOPA | 52 Leitlinien |
+| EIOPA | Leitlinien, Empfehlungen, aufsichtliche Stellungnahmen, Stellungnahmen und Konsultationen ab 2025, ohne Altersversorgung, Stresstests und Verwaltung | rund 140 gefunden, siehe Grenzen |
+
+- **Verbindlichkeit** folgt aus der Dokumentart (`positions.KINDS`): Leitlinien und Empfehlungen „Einhalten oder begründen“, Rundschreiben und Auslegungsentscheidungen „Verwaltungspraxis“, alles andere „Orientierung“.
+- **Status:** Konsultationen sind Entwürfe. „Aufgehoben“ gilt nur, wenn die Quelle es im Titel oder über das Dokument selbst sagt oder die BaFin es in der Übernahmetabelle vermerkt. „Geltend“ heißt daher: keine Aufhebung bekannt. Verlinkt die Quelle ein Dokument nicht mehr, weist die Ansicht darauf hin.
+- **Übernahme:** Die Erklärung der BaFin (`compliant`, `partially non-compliant`, `intend to comply`) wird im Wortlaut gespeichert und über die Nummer zugeordnet. Eine überarbeitete Leitlinie (`Rev1`) erbt die Erklärung zur alten nicht.
+- **Sprache:** Bei der EIOPA geht die amtliche deutsche Datei vor, neue Leitlinien gibt es meist nur auf Englisch. Artikel von EU-Rechtsakten erkennt `citations.in_foreign_text` auch auf Englisch und Französisch.
+- **PDF:** Den Text liest `pdftotext` (Paket `poppler-utils`). Ohne das Programm werden nur die Angaben der Seite gespeichert, der nächste Lauf mit Programm holt den Wortlaut nach. Tabellen, Fußnoten und Gliederung können abweichen, maßgeblich ist die verlinkte Datei.
+- **Grenzen:** Die Suche der BaFin ist für automatische Abrufe gesperrt (`robots.txt`), daher zählen nur verlinkte Dokumente. Die EIOPA lehnt viele Abrufe mit Status 429 ab. Der Lauf bleibt bei höchstens 6 Abrufen je Minute, wartet nach einer Ablehnung eine Minute und endet nach drei in Folge. Im abgebrochenen Probelauf kamen 7 Dokumente an, 4 davon mit Wortlaut. Die Sperre wird nicht umgangen. Fragen und Antworten der EIOPA, gemeinsame Leitlinien in der Übernahmetabelle und Verfügungen an einzelne Unternehmen fehlen.
+- **Nutzung:** [BaFin](https://www.bafin.de/DE/service/nutzungsbedingungen/nutzungsbedingungen_node.html) und [EIOPA](https://www.eiopa.europa.eu/legal-notice_en) erlauben Speichern und Wiedergabe mit Quellenangabe. Amtliche Texte werden nicht verändert.
+
+## Eigene Einordnung
+
+| Angabe | Auswahl |
+| --- | --- |
+| Übernahme | übernommen, teilweise, nicht, offen |
+| Verhältnis zum Recht | gibt das Gesetz wieder, konkretisiert, geht darüber hinaus, widerspricht einem Urteil, offen |
+| Haltung | umsetzen, begründet abweichen, beobachten, nicht anwendbar |
+| Betroffenheit | Sparten, Produkte, Prozesse und Strukturen aus den Katalogen der Anwendung |
+
+- Jedes Konto mit `internal` kann einen Entwurf mit Begründung speichern. „Umsetzen“ und „Begründet abweichen“ brauchen mindestens eine Betroffenheit.
+- Die Freigabe benötigt zusätzlich die Rolle `legal` und gilt nur für den neuesten Entwurf zur neuesten Fassung. Eine zweite Person ist nicht vorgeschrieben.
+- Änderungen sind neue Einträge. Frühere Einordnungen und Freigaben bleiben sichtbar und sind per Trigger unveränderlich.
+- Auch eine freigegebene Einordnung trägt „Nicht juristisch geprüft“, solange keine juristisch qualifizierte Person benannt ist (Entscheidung E10b).
+- **Erneut prüfen** ermittelt die Anwendung beim Lesen: neue Fassung, geänderte Erklärung der BaFin oder eine seitdem gespeicherte Entscheidung, die jünger als die Position ist und dieselbe Vorschrift nennt.
 
 ## Fassungen und Zeit
 
@@ -74,12 +113,17 @@ Erwägungsgründe, Fußnoten der EU-Texte und Bilder fehlen. Formeln stehen als 
 | `modules/law_compliance_reporting/legal/decisions.py` | Zerlegung von Entscheidungen in Abschnitte und Randnummern |
 | `modules/law_compliance_reporting/legal/citations.py` | Erkennung und Zuordnung zitierter Vorschriften |
 | `modules/law_compliance_reporting/legal/decision_repository.py` | SQL für Entscheidungen, Zitate und Rückrufe |
+| `modules/law_compliance_reporting/legal/positions.py` | Dokumentarten, Zerlegung von Seiten, PDF-Text und Übernahmetabelle |
+| `modules/law_compliance_reporting/legal/position_repository.py` | SQL für Aufsichtspositionen, Status und Anlässe zur erneuten Prüfung |
+| `modules/law_compliance_reporting/legal/classifications.py` | Eigene Einordnung: Auswahl, Prüfung, Historie, Freigabe |
 | `jobs/legal_web.py` | Netzabruf, erlaubte Anbieter, Abrufgrenze |
 | `jobs/legal_import.py` | Abruf der Rechtsakte |
 | `jobs/legal_decisions.py` | Abruf der Entscheidungen, Änderungen und Rückrufe |
-| `webapp/internal-workspace/legal.mjs`, `legal-decisions.mjs` | Ansicht **Rechtsdatenbank** unter `/intern` |
+| `jobs/legal_run.py` | Gemeinsamer Lauf mit Abrufgrenze, Ablehnungen und Protokoll |
+| `jobs/legal_positions.py`, `jobs/legal_pdf.py` | Abruf der Aufsichtspositionen, Text aus PDF |
+| `webapp/internal-workspace/legal.mjs`, `legal-decisions.mjs`, `legal-positions.mjs` | Ansicht **Rechtsdatenbank** unter `/intern` |
 
-Ändert sich die Zerlegung, ist `formats.VERSION` oder `decisions.VERSION` zu erhöhen. Dann wird auch eine unveränderte Quelle neu gelesen. Ergibt sich dabei ein anderer Text, entsteht eine neue Fassung.
+Ändert sich die Zerlegung, ist `formats.VERSION`, `decisions.VERSION` oder `positions.VERSION` zu erhöhen. Dann wird auch eine unveränderte Quelle neu gelesen. Ergibt sich dabei ein anderer Text, entsteht eine neue Fassung.
 
 | Tabelle | Inhalt |
 | --- | --- |
@@ -94,11 +138,16 @@ Erwägungsgründe, Fußnoten der EU-Texte und Bilder fehlen. Formeln stehen als 
 | `legal_decision_norms` | Normangaben der Quelle, unverändert |
 | `legal_citation_runs`, `legal_citations` | Auswertung je Regelversion mit zugeordneten Vorschriften |
 | `legal_decision_withdrawals` | Rückrufe |
-| `legal_decision_runs` | Jeder Lauf mit Ergebnis `complete`, `partial` oder `failed` |
+| `legal_runs` | Jeder Lauf für Entscheidungen und Aufsicht, unterschieden nach `source`, mit Ergebnis `complete`, `partial` oder `failed` |
+| `legal_positions` | Aufsichtsposition mit Quelle, Stand des letzten Abrufs und letztem Auffinden |
+| `legal_position_versions`, `legal_position_passages` | Fassung mit Art, Nummer, Status, Daten, Sprache und Adresse, dazu der Wortlaut |
+| `legal_position_citation_runs`, `legal_position_citations` | Genannte Vorschriften je Regelversion |
+| `legal_adoptions` | Erklärungen der BaFin zu Leitlinien, je Änderung eine Zeile |
+| `legal_classifications`, `legal_classification_scopes`, `legal_classification_releases` | Eigene Einordnung, Betroffenheit und Freigabe |
 
 ## Schnittstelle
 
-Nur lesend, für die Rolle `internal`:
+Für die Rolle `internal`:
 
 | Methode | Pfad | Inhalt |
 | --- | --- | --- |
@@ -108,6 +157,12 @@ Nur lesend, für die Rolle `internal`:
 | GET | `/api/internal/legal/acts/{id}/provisions/{key}/decisions` | Entscheidungen zu einer Vorschrift, angegebene vor zitierten, unklare zuletzt. `page` blättert |
 | GET | `/api/internal/legal/decisions` | Suche mit `q` in Aktenzeichen, ECLI, Titel und Leitsatz, dazu `court` und `page` |
 | GET | `/api/internal/legal/decisions/{id}` | Entscheidung mit Randnummern und genannten Vorschriften |
+| GET | `/api/internal/legal/acts/{id}/provisions/{key}/positions` | Aufsichtspositionen zu einer Vorschrift |
+| GET | `/api/internal/legal/positions` | Suche mit `q`, `source`, `kind`, `state`, `stance` und `page` |
+| GET | `/api/internal/legal/positions/{id}` | Position mit Wortlaut, Erklärung der BaFin, Einordnungen und Auswahl für das Formular |
+| GET | `/api/internal/legal/adoptions` | Übernahme der EIOPA-Leitlinien durch die BaFin |
+| POST | `/api/internal/legal/positions/{id}/classifications` | Einordnung als Entwurf speichern |
+| POST | `/api/internal/legal/positions/{id}/classifications/{nr}/release` | Entwurf freigeben, zusätzlich mit der Rolle `legal` |
 
 ## Entscheidung und Zielsystem
 
@@ -115,6 +170,6 @@ Die Rechtsdaten liegen getrennt vom Vertragsbestand, weil sie keine Kundendaten 
 
 - **Ziel:** eigenes Schema in PostgreSQL.
 - **Auslöser:** Umzug des Vertragsbestands nach PostgreSQL, mehrere Server oder eine Volltextsuche, die SQLite messbar nicht mehr schafft.
-- **Betroffen:** `legal_store.py`, `legal/repository.py`, `legal/decision_repository.py` und der Datenbank-Explorer. Abruf, Zerlegung und API bleiben.
+- **Betroffen:** `legal_store.py`, `legal/repository.py`, `legal/decision_repository.py`, `legal/position_repository.py`, `legal/classifications.py` und der Datenbank-Explorer. Abruf, Zerlegung und API bleiben.
 - **Migration:** Tabellen mit Kennungen und Zeitstempeln unverändert übernehmen, Prüfsummen neu berechnen und vergleichen.
-- **Abnahme:** `tests/test_rechtsdatenbank.py` und `tests/test_entscheidungen.py` laufen gegen das Zielsystem, Zahl und Prüfsummen der Fassungen stimmen überein.
+- **Abnahme:** `tests/test_rechtsdatenbank.py`, `tests/test_entscheidungen.py` und `tests/test_aufsicht.py` laufen gegen das Zielsystem, Zahl und Prüfsummen der Fassungen stimmen überein.

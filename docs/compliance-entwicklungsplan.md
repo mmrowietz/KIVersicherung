@@ -4,7 +4,7 @@
 
 Das Modul soll relevante Rechtsnormen, Gerichtsentscheidungen und aufsichtsrechtliche Veröffentlichungen in einer historisierten Rechtsquellendatenbank bereitstellen. Ein zu entwickelnder KI-Agent soll Unternehmensprozesse anhand dieser Quellen prüfen und nachvollziehbare Befunde sowie Berichtsentwürfe erstellen. Fachlich Verantwortliche prüfen und genehmigen die Ergebnisse. Umgesetzt sind der Abruf von Gesetzen und EU-Rechtsakten und eine beispielhafte Prüfung der Prozessdokumentation.
 
-**Stand 24. Dezember 2026: freigegeben, Teil 1 und 2 umgesetzt.** Der Stand der Umsetzung steht unter [Rechtsdatenbank](rechtsdatenbank.md). Umfang sind deutsches und europäisches Recht sowie Positionen der Aufsicht, etwa von BaFin und EIOPA (Vorgabe vom 24. Dezember 2026). Den Anfang macht, was für die Privathaftpflicht und den Betrieb eines Versicherers wichtig ist. Die Quellenliste erhebt keinen Anspruch auf Vollständigkeit. Ergebnisse sind keine Rechtsberatung.
+**Stand 24. Dezember 2026: freigegeben, Teil 1 bis 3 umgesetzt.** Der Stand der Umsetzung steht unter [Rechtsdatenbank](rechtsdatenbank.md). Umfang sind deutsches und europäisches Recht sowie Positionen der Aufsicht, etwa von BaFin und EIOPA (Vorgabe vom 24. Dezember 2026). Den Anfang macht, was für die Privathaftpflicht und den Betrieb eines Versicherers wichtig ist. Die Quellenliste erhebt keinen Anspruch auf Vollständigkeit. Ergebnisse sind keine Rechtsberatung.
 
 ## Getrennte Ebenen
 
@@ -30,7 +30,7 @@ Zugänge am 24. Dezember 2026 geprüft, soweit angegeben.
 | EU-Recht: [Amt für Veröffentlichungen](https://publications.europa.eu/webapi/rdf/sparql) (Datenbestand von EUR-Lex) | Geprüft. Offener Abfragedienst, Texte über die CELEX-Nummer auf Deutsch, `ETag`. Frühere und bereits beschlossene künftige konsolidierte Fassungen sind abrufbar. Der Rechtshinweis erlaubt die Weiterverwendung | **Start** |
 | EuGH und EuG: gleicher Zugang | Geprüft. Der Dienst nennt zu einem Rechtsakt die Entscheidungen, die ihn auslegen | **Start** |
 | [BaFin](https://www.bafin.de/DE/service/rss/rss_node.html) | Geprüft. Eigene RSS-Feeds für Rundschreiben, Aufsicht und Maßnahmen. [Speichern und Weitergabe](https://www.bafin.de/DE/service/nutzungsbedingungen/nutzungsbedingungen_node.html) mit Quellenangabe erlaubt, amtliche Werke dürfen nicht verändert werden, Inhalte Dritter ausgenommen | **Start** |
-| [EIOPA](https://www.eiopa.europa.eu/legal-notice_en) | Geprüft. Wiedergabe mit Quellenangabe erlaubt, Bearbeitungen brauchen bei Veröffentlichung einen Hinweis. Ein verlässlicher Feed ist noch nicht bestätigt, einzelne Seiten waren nicht erreichbar | **Start**, notfalls mit gepflegter Dokumentliste |
+| [EIOPA](https://www.eiopa.europa.eu/legal-notice_en) | Geprüft. Wiedergabe mit Quellenangabe erlaubt, Bearbeitungen brauchen bei Veröffentlichung einen Hinweis. Die Seitenübersicht nennt alle Dokumente mit Änderungsdatum. Der Anbieter lehnt viele automatische Abrufe ab, die Q&A sind nicht abrufbar | **Start**, Bestand wächst über mehrere Läufe |
 | Oberlandes- und Landgerichte | Je Land verschieden, nicht geprüft | **Bekannte Lücke.** Viel Versicherungsrecht entsteht dort |
 | Kommentare und Verlagsdatenbanken | Urheberrechtlich geschützt | Nur mit Lizenz |
 
@@ -118,7 +118,7 @@ Jeder Teil wird ein eigener Pull Request.
 | --- | --- | --- |
 | 1. Gesetze und EU-Rechtsakte (umgesetzt) | Quellenregister mit Verbindlichkeit, Import der ersten Normen aus Deutschland und der EU, Fassungen je Paragraph oder Artikel, Ansicht im Bereich Recht | Zweiter Import ohne Änderung erzeugt keine neue Fassung. Eine geänderte Vorschrift erzeugt genau eine. Jeder frühere Kenntnisstand ist abrufbar, künftige Fassungen sind als solche erkennbar |
 | 2. Urteile (umgesetzt) | Bundesgerichte und EuGH, erkannte Vorschriften, Verknüpfung mit Normen | Entscheidung nur einmal gespeichert, Zitate wie „§ 28 Abs. 2 VVG“ oder „Art. 22 DSGVO“ richtig zugeordnet, unklare Treffer gekennzeichnet |
-| 3. Aufsicht | Positionen von BaFin und EIOPA, eigene Einordnung mit Historie | Wortlaut und Einordnung sind getrennt. Entwurf, geltende und aufgehobene Position sind unterscheidbar. Jede Quellenangabe ist vollständig |
+| 3. Aufsicht (umgesetzt) | Positionen von BaFin und EIOPA, eigene Einordnung mit Historie | Wortlaut und Einordnung sind getrennt. Entwurf, geltende und aufgehobene Position sind unterscheidbar. Jede Quellenangabe ist vollständig |
 | 4. Laufende Aktualisierung | Täglicher Lauf über alle Quellen, Liste neuer und geänderter Dokumente, Anzeige von Ausfällen und Lücken | Nach einem Ausfall holt der nächste Lauf den ganzen Zeitraum nach. Eine gestörte Quelle hält die anderen nicht auf |
 | 5. Interpretationen | Leitsätze, eigene Interpretationen, Belegprüfung, Freigabe, Wirkung neuer Quellen | Falsches Zitat wird abgelehnt. Neue Quelle setzt betroffene Interpretationen und Einordnungen auf erneute Prüfung |
 | 6. Prüfaufträge | Versionierter Prüfgegenstand aus Katalog und Regeln, Befunde, Freigabe, feste Schnittstelle für den Agenten | Früherer Befund lässt sich mit seinen Quellenständen reproduzieren. Geänderte Quelle öffnet betroffene Befunde |

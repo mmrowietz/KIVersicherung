@@ -100,7 +100,7 @@ class Courts:
     def __init__(self):
         self.federal, self.union, self.changed, self.deleted, self.failing, self.calls, self.windows = {}, {}, [], [], set(), [], []
 
-    def __call__(self, url, etag="", accept="*/*"):
+    def __call__(self, url, etag="", accept="*/*", language="deu"):
         address = urllib.parse.urlsplit(url)
         query, name = dict(urllib.parse.parse_qsl(address.query)), address.path.rsplit("/", 1)[1].removesuffix(".xml")
         self.calls.append(name)
@@ -120,6 +120,10 @@ class Courts:
                 {"act": value("http://publications.europa.eu/resource/celex/32016R0679"), "celex": value(celex), "ecli": value("ECLI:EU:X"), "day": value("2023-12-07"),
                  "modified": value(state), "place": value("A22P1")} for celex, (state, _) in self.union.items()]}})
         content = self.federal.get(name) or self.union.get(name, ("", None))[1]
+        if isinstance(content, dict):  # Fassungen je Sprache
+            content = content.get(language)
+        elif language != "deu":
+            content = None
         if content is None:
             raise urllib.error.HTTPError(url, 404, "", Message(), None)
         return Response(content, "")
@@ -127,3 +131,76 @@ class Courts:
     @staticmethod
     def answer(value):
         return Response(json.dumps(value).encode(), "")
+
+
+def french_court_page(reason):
+    return (f"<html><body><p>ORDONNANCE DE LA COUR</p><p>«Renvoi – Modèle»</p><table><tr><td><p>1</p></td><td><p>{reason}</p></td></tr></table>"
+            "<p>Par ces motifs, la Cour dit pour droit:</p><p>L’article 6, paragraphe 1, de la directive 93/13/CEE s’oppose au modèle.</p><p>Signatures</p></body></html>").encode()
+
+
+def bafin(title, *paragraphs, day="20.12.2016", intro="", document=""):
+    """Erfundene Seite im Aufbau der BaFin."""
+    link = f'<a class="is-download" href="{document}?__blob=publicationFile&amp;v=2">Datei</a>' if document else ""
+    return (f'<html><body><nav><a href="/x">Menü</a></nav><h1 class="l-article__headline">{title}</h1><div class="l-article__text">{intro}</div>'
+            f'<p class="c-topline"><span class="c-topline__element">{day}</span></p><div class="l-article__content"><h2>1. Ziel</h2>'
+            f'{"".join(f"<p>{text}</p>" for text in paragraphs)}{link}<div class="c-related"><p>Mehr zum Thema</p></div></div><footer><p>Fuß</p></footer></body></html>').encode()
+
+
+def eiopa(title, *files, description="", day="24 November 2026", term="Publication date"):
+    """Erfundene Seite im Aufbau der EIOPA. ``files`` sind Titel, Sprache und Adresse."""
+    listed = "".join(f'<div class="ecl-file"><div class="ecl-file__title">{name}</div><a hreflang="{language}" href="{address}">Download</a></div>' for name, language, address in files)
+    return (f"<html><body><main><h1>{title}</h1><h2>Details</h2><dl><dt>{term}</dt><dd class='ecl-description-list__definition'><div>{day}</div></dd></dl>"
+            f"<h2>Description</h2><div><p>{description}</p></div><h2>Files</h2>{listed}</main></body></html>").encode()
+
+
+def adoptions(*rows, stand="18.11.2026"):
+    """Übernahmetabelle. Zeilen: Nummer, Titel, Tag der Veröffentlichung und Anwendung als Excel-Zahl, Erklärung, Hinweis."""
+    names = "BCEFGH"
+    lines = [("Jahr", f"Leitlinien (Stand: {stand})")] + [("Nummer", "Titel", "Datum", "Anwendung", "Übernahme", "Hinweise"), *rows]
+    strings = [value for line in lines for value in line]
+    cells, index = [], 0
+    for number, line in enumerate(lines, 1):
+        cells.append(f'<row r="{number}">' + "".join(f'<c r="{names[place]}{number}" t="s"><v>{index + place}</v></c>' for place in range(len(line))) + "</row>")
+        index += len(line)
+    space = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"'
+    return archive({
+        "xl/sharedStrings.xml": f"<sst {space}>" + "".join(f"<si><t>{escape(value)}</t></si>" for value in strings) + "</sst>",
+        "xl/workbook.xml": f'<workbook {space} xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name=" Leitlinien der EIOPA" r:id="r1"/></sheets></workbook>',
+        "xl/_rels/workbook.xml.rels": '<Relationships><Relationship Id="r1" Target="worksheets/sheet1.xml"/></Relationships>',
+        "xl/worksheets/sheet1.xml": f"<worksheet {space}><sheetData>{''.join(cells)}</sheetData></worksheet>"})
+
+
+class Supervisors:
+    """Ersetzt den Netzabruf der Aufsicht. ``rejected`` nennt Adressen, die der Anbieter mit Status 429 ablehnt."""
+    BAFIN, EIOPA = "https://www.bafin.de", "https://www.eiopa.europa.eu"
+    CIRCULAR = "/SharedDocs/Veroeffentlichungen/DE/Rundschreiben/2025/rs_09_25_va.html"
+    TABLE = "/SharedDocs/Downloads/DE/Aufsichtsrecht/LeitlinienESA/dl_uebernahme-verwaltungspraxis-esa"
+
+    def __init__(self):
+        self.pages, self.rejected, self.calls, self.changed = {}, set(), [], {}
+        self.links, self.drafts = [self.CIRCULAR], []
+        self.pages[self.BAFIN + self.TABLE + ".html"] = f'<a href="{self.TABLE}.xlsx?__blob=publicationFile&amp;v=1">Tabelle</a>'.encode()
+        self.pages[self.BAFIN + self.TABLE + ".xlsx"] = adoptions(("EIOPA-BoS-14/253", "Guidelines on system of governance", "41640", "42370", "compliant", ""))
+        self.pages[self.BAFIN + self.CIRCULAR] = bafin("Rundschreiben 09/2025 (VA) – Muster", "1 Nach § 23 VAG gilt das Muster.")
+
+    def guideline(self, name, page, changed="2026-01-01"):
+        self.pages[f"{self.EIOPA}/publications/{name}_en"], self.changed[f"publications/{name}"] = page, changed
+
+    def __call__(self, url, etag="", accept="*/*", language="deu"):
+        address = url.split("?")[0]
+        self.calls.append(address)
+        if address in self.rejected:
+            raise urllib.error.HTTPError(url, 429, "", Message(), None)
+        if address.endswith("Sitemap_NavNode.xml"):
+            content = f"<loc>{self.BAFIN}/DE/versicherer/thema_node</loc><loc>{self.BAFIN}/DE/bank_node</loc>".encode()
+        elif address.endswith("thema_node.html"):
+            content = "".join(f'<a href="{link}?nn=1">x</a>' for link in self.links).encode()
+        elif address.endswith("Sitemap_Download.xml"):
+            content = "".join(f"<loc>{self.BAFIN}{link}</loc>" for link in [*self.drafts, "/sonstiges.html"]).encode()
+        elif address.endswith("/sitemap.xml"):
+            content = "".join(f"<url><loc>{self.EIOPA}/{name}_en</loc><lastmod>{changed}</lastmod></url>" for name, changed in self.changed.items()).encode()
+        elif address in self.pages:
+            content = self.pages[address]
+        else:
+            raise urllib.error.HTTPError(url, 404, "", Message(), None)
+        return Response(content, "")

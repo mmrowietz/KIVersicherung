@@ -278,7 +278,8 @@ h2 { font-size: clamp(23px, 2.2vw, 30px); letter-spacing: -.035em; line-height: 
   .search { width: 100%; }
   .search input { width: 100%; }
   .breadcrumbs { gap: 6px; font-size: 12px; }
-  .topbar { gap: 8px; }
+  .topbar { gap: 8px; flex-wrap: wrap; height: auto; padding-block: 8px; }
+  .breadcrumbs { min-width: 0; }
   .detail-header { flex-direction: column; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -396,3 +397,12 @@ body[data-area="public"] .content { max-width: 1150px; }
 .legal-passage { display: grid; grid-template-columns: 34px minmax(0, 1fr); }
 .legal-number { color: var(--muted); font-size: 13px; line-height: 1.8; }
 .legal-cited { margin: 0; padding-left: 18px; line-height: 1.8; }
+.legal-facts { display: grid; grid-template-columns: minmax(110px, 170px) minmax(0, 1fr); gap: 6px 14px; margin: 0 0 12px; }
+.legal-facts dt { color: var(--muted); font-size: 14px; }
+.legal-facts dd { margin: 0; overflow-wrap: anywhere; }
+.legal-state-draft, .legal-state-future { background: #e6eefb; color: #274a86; }
+.legal-state-repealed { background: #eee; color: #555; }
+.legal-classify { margin-top: 14px; }
+.legal-classify fieldset { flex-basis: 100%; min-width: 0; }
+.legal-classify textarea { width: 100%; }
+.legal-wording { margin: 26px 0 10px; }

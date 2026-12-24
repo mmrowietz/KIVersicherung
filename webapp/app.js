@@ -195,7 +195,7 @@ function internalOverview() {
     ['#/work-customers', 'Kundenverwaltung', 'Kundendaten und Historien bearbeiten.', 'people'],
     ['#/work-products', 'Produktverwaltung', 'Tarif und Produktregeln einsehen.', 'coins'],
     ['#/work-law-compliance-reporting', 'Compliance', 'Fachliche Prüfungen durchführen.', 'shield'],
-    ['#/legal', 'Rechtsdatenbank', 'Gesetze und EU-Rechtsakte mit ihren Fassungen lesen.', 'file'],
+    ['#/legal', 'Rechtsdatenbank', 'Gesetze, Urteile und Positionen der Aufsicht lesen und einordnen.', 'file'],
     ['/technik#/modules', 'Modulkatalog', 'Technische Funktionsbeschreibungen öffnen.', 'layers'],
   ];
   content.innerHTML = '<section class="intro-banner"><div><div class="banner-label">Interne Steuerung</div>' +
