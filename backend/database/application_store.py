@@ -326,6 +326,10 @@ def issue(application_id, path=None):
                     "customer_id": application["customer_id"], "effective_until": application["effective_until"],
                     "effective_at": application["effective_at"], "recorded_at": recorded,
                     "calculation_id": application["calculation_id"]}
+        product = product_version(application["quote"]["product"], application["quote"]["version"])
+        renewal = product.renewal_rules if application["effective_until"] else None
+        if renewal:
+            snapshot["renewal_ruleset"] = renewal.version
         version_id = db.execute(
             "INSERT INTO policy_versions (policy_id, change_key, recorded_at, effective_at, snapshot) VALUES (?, ?, ?, ?, ?)",
             (policy_id, "issue", recorded, snapshot["effective_at"], encode(snapshot)),
@@ -336,8 +340,7 @@ def issue(application_id, path=None):
                   rule, "issued", "Police wurde dem Kunden zugeordnet und erstellt.", details)
         holder = dict(identity.version_at(db, application["customer_id"], max(application["effective_at"], recorded[:10])),
                       id=application["customer_id"])
-        installments.agree(db, policy_id, row["payment_frequency"],
-                           product_version(application["quote"]["product"], application["quote"]["version"]).payment_plan_rules,
+        installments.agree(db, policy_id, row["payment_frequency"], product.payment_plan_rules,
                            application["effective_at"], "application", recorded)
         invoice = billing.create_premium_invoice(db, snapshot, application["quote"], recorded)
         documents.create_policy_document(db, snapshot, application["quote"], holder, recorded)

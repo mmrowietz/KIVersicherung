@@ -90,9 +90,23 @@ def used_birth_date(db, policy_id, start):
     return changed[0] if changed else _base(db, policy_id)[1].get("birth_date")
 
 
+def state_before(db, policy_id, day):
+    """Letzter Vertragsstand vor ``day`` mit seinen Tarifmerkmalen und die Tarifberechnung bei Vertragsschluss."""
+    _, state, quote = _base(db, policy_id)
+    row = db.execute("""
+        SELECT v.snapshot FROM policy_time_intervals i JOIN policy_versions v ON v.id = i.version_id
+        WHERE i.policy_id = ? AND i.technical_valid_to IS NULL AND i.business_valid_from < ?
+        ORDER BY i.business_valid_from DESC LIMIT 1
+    """, (policy_id, day)).fetchone()
+    return {**state, **json.loads(row["snapshot"])}, quote
+
+
 def _superseded(change, changes):
-    """Ein später erfasster Wechsel des Versicherungsnehmers hebt frühere Planungen ab seinem Datum auf."""
-    return any(c["kind"] == "holder" and c["effective_at"] <= change["effective_at"]
+    """Ein später erfasster Wechsel des Versicherungsnehmers hebt frühere Planungen ab seinem Datum auf.
+
+    Die Laufzeit gehört zum Vertrag und bleibt bestehen.
+    """
+    return change["kind"] != "renewal" and any(c["kind"] == "holder" and c["effective_at"] <= change["effective_at"]
                and (c["recorded_at"], c["id"]) > (change["recorded_at"], change["id"]) for c in changes)
 
 
@@ -126,6 +140,12 @@ def _price(db, policy_id, change, snapshot, quote, recorded):
           result["currency"], result["period"], json.dumps(quote.get("contents", [])), int(result.get("example", False)), snapshot.get("birth_date")))
     snapshot["policy_calculation_id"] = cursor.lastrowid
     return result
+
+
+def _within_term(change, state):
+    """Eine Verlängerung schließt genau an das bisherige Ende an, andere Änderungen liegen davor."""
+    end = state.get("effective_until")
+    return end == change["effective_at"] if change["kind"] == "renewal" else not end or change["effective_at"] < end
 
 
 def _comparable(snapshot):
@@ -163,7 +183,7 @@ def rebuild(db, policy_id, recorded):
             for field in ("termination_ruleset", "cancellation_reason_code", "reason_catalog_version", "cancelled_by"):
                 if field in cancellation_snapshot:
                     desired[field] = cancellation_snapshot[field]
-        elif key in ineffective or state["status"] != "active" or (state.get("effective_until") and effective >= state["effective_until"]):
+        elif key in ineffective or state["status"] != "active" or not _within_term(event, state):
             old = latest.get(key)
             if old and old["operation"] == "upsert":
                 revision = db.execute("""
@@ -181,6 +201,9 @@ def rebuild(db, policy_id, recorded):
             if event["kind"] == "holder":
                 desired["customer_id"] = event["customer_id"]
                 changed.append("holder")
+            if event["kind"] == "renewal":
+                desired["effective_until"] = event["renewed_until"]
+                changed.append("renewal")
             for field in CHANGE_FIELDS:
                 value = event.get(field)
                 if value is not None:
@@ -257,13 +280,25 @@ def add(db, policy_id, kind, effective, changes, reason, customer_version_id=Non
         raise ValueError("Zum Wirksamkeitsdatum besteht kein aktiver Vertrag.")
     if json.loads(row["snapshot"]).get("erased"):
         raise ValueError(ERASED)
+    return _store(db, policy_id, kind, effective, changes, reason.strip(), customer_version_id, customer_id)
+
+
+def renew(db, policy_id, effective, until, reason):
+    """Verlängert den Vertrag ab seinem bisherigen Ende. Die Voraussetzungen prüft der Aufrufer."""
+    result = _store(db, policy_id, "renewal", effective, {"renewed_until": until}, reason)
+    if result["version_id"] is None:
+        raise ValueError("Der Vertrag läuft nicht bis zu diesem Ende.")
+    return result
+
+
+def _store(db, policy_id, kind, effective, changes, reason, customer_version_id=None, customer_id=None):
     change_id, recorded = str(uuid4()), utc_now()
     fields = tuple(changes)
     db.execute(f"""
         INSERT INTO policy_changes (id, policy_id, kind, recorded_at, effective_at, reason, customer_version_id, customer_id,
                                     {', '.join(fields)})
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, {', '.join('?' for _ in fields)})
-    """, (change_id, policy_id, kind, recorded, effective, reason.strip(), customer_version_id, customer_id, *(changes[f] for f in fields)))
+    """, (change_id, policy_id, kind, recorded, effective, reason, customer_version_id, customer_id, *(changes[f] for f in fields)))
     rebuild(db, policy_id, recorded)
     version = db.execute("""
         SELECT * FROM policy_versions WHERE policy_id = ? AND change_key = ? ORDER BY recorded_at DESC, id DESC LIMIT 1
@@ -271,6 +306,7 @@ def add(db, policy_id, kind, effective, changes, reason, customer_version_id=Non
     if version is None:
         # Eine geplante Stornierung kann die Änderung vorläufig unwirksam machen.
         return {"change_id": change_id, "version_id": None, "recorded_at": recorded}
-    events.record(db, policy_id, version["id"], json.loads(version["snapshot"]), "PolicyChanged",
-           "correction" if effective < recorded[:10] else "regular", recorded)
+    events.record(db, policy_id, version["id"], json.loads(version["snapshot"]),
+                  "PolicyRenewed" if kind == "renewal" else "PolicyChanged",
+                  "correction" if effective < recorded[:10] else "regular", recorded)
     return {"change_id": change_id, "version_id": version["id"], "recorded_at": recorded, "snapshot": json.loads(version["snapshot"])}

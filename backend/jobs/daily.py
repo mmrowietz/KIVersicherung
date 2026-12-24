@@ -2,11 +2,12 @@
 import threading
 from contextlib import closing
 
-from ..database import clock, settlement, termination_store
+from ..database import clock, renewal_store, settlement, termination_store
 from ..database.store import open_store
 from ..modules.billing import dunning
 from ..modules.billing import service as billing
 
+RENEWAL_JOB = "contract-renewals"
 JOB = "follow-up-invoices"
 DUNNING_JOB = "dunning"
 PROPOSAL_JOB = "termination-proposals"
@@ -18,6 +19,10 @@ def _record(db, run_id, policy_id, outcome, detail, recorded, today, invoice_id=
         INSERT INTO job_run_items (run_id, policy_id, invoice_id, outcome, detail, recorded_at, effective_at)
         VALUES (?, ?, ?, ?, ?, ?, ?)
     """, (run_id, policy_id, invoice_id, outcome, detail, recorded, today))
+
+
+def _renewals(db, policy_id, today, recorded):
+    return renewal_store.renew_due(db, policy_id, today)
 
 
 def _follow_up(db, policy_id, today, recorded):
@@ -62,6 +67,11 @@ def _run(job, ruleset, find, handle, today, path):
     return {"job": job, "run_id": run_id, "checked": len(policies), "created": created, "failed": failed}
 
 
+def run_renewals(today=None, path=None):
+    """Verlängert befristete Verträge vor ihrem Ende oder lässt sie nach abgelehnter Prüfung auslaufen."""
+    return _run(RENEWAL_JOB, renewal_store.RULESET, renewal_store.policies_due, _renewals, today, path)
+
+
 def run(today=None, path=None):
     """Erstellt fällige Folgerechnungen. Eine Wiederholung erzeugt keine weiteren Rechnungen."""
     return _run(JOB, billing.FOLLOW_UP_RULESET, billing.policies_due_for_follow_up, _follow_up, today, path)
@@ -78,7 +88,8 @@ def run_proposals(today=None, path=None):
                 today, path)
 
 
-JOBS = ((JOB, run), (DUNNING_JOB, run_dunning), (PROPOSAL_JOB, run_proposals))
+# Verlängerungen zuerst: Danach berechnet die Folgerechnung den neuen Zeitraum nicht noch einmal.
+JOBS = ((RENEWAL_JOB, run_renewals), (JOB, run), (DUNNING_JOB, run_dunning), (PROPOSAL_JOB, run_proposals))
 
 
 def run_all(today=None, path=None):
@@ -111,6 +122,6 @@ def start_background():
 
 
 def summary(result):
-    kind = {JOB: "Rechnungen", DUNNING_JOB: "Mahnungen", PROPOSAL_JOB: "Kündigungsvorschläge"}[result["job"]]
+    kind = {RENEWAL_JOB: "Entscheidungen zur Verlängerung", JOB: "Rechnungen", DUNNING_JOB: "Mahnungen", PROPOSAL_JOB: "Kündigungsvorschläge"}[result["job"]]
     return (f"Tageslauf: {result['checked']} Verträge geprüft, {result['created']} {kind} erstellt, "
             f"{result['failed']} Fehler.")

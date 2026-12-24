@@ -33,11 +33,19 @@ def _benefits(quote):
     return ["", "Leistungen:", *(lines or ["- siehe Produktbeschreibung"])]
 
 
+def _term(end, renews):
+    lines = [f"Ende: {end or 'offen'}"]
+    if end and renews:
+        lines.append("Der Vertrag verlängert sich danach jeweils, sofern er nicht gekündigt wird. "
+                     "Vorher prüfen wir Annahmeregeln und Beitrag erneut.")
+    return lines
+
+
 def create_policy_document(db, policy, quote, customer, recorded):
     _store(db, policy["policy_id"], "policy", "Versicherungsschein " + policy["policy_id"], customer, [
         f"Produkt: {quote['product']} · Tarif {quote['version']}",
         f"Beginn: {policy['effective_at']}",
-        f"Ende: {policy.get('effective_until') or 'offen'}",
+        *_term(policy.get("effective_until"), policy.get("renewal_ruleset")),
         f"Jahresbeitrag: {quote['premium']} {quote['currency']}",
         *_benefits(quote),
     ], recorded)
@@ -78,7 +86,8 @@ def create_insurer_cancellation_document(db, policy_id, snapshot, customer, reco
     ], recorded)
 
 
-def create_holder_documents(db, policy_id, change, premium, quote, end, previous, customer, recorded, *, updated=False):
+def create_holder_documents(db, policy_id, change, premium, quote, end, previous, customer, recorded, *, updated=False,
+                            renews=False):
     """Schreiben an beide Kunden. Keiner erfährt daraus, wer der andere ist. ``previous`` entfällt nach einem Todesfall."""
     start = change["effective_at"]
     prefix = "Aktualisiert: " if updated else ""
@@ -91,10 +100,27 @@ def create_holder_documents(db, policy_id, change, premium, quote, end, previous
     _store(db, policy_id, "policy", f"{prefix}Versicherungsschein {policy_id}", customer, [
         f"Produkt: {quote['product']} · Tarif {quote['version']}",
         f"Sie sind Versicherungsnehmer ab: {start}",
-        f"Ende: {end or 'offen'}",
+        *_term(end, renews),
         f"Familienstand: {'Paar' if change['family'] == 'Couple' else change['family']} · Kinder: {change['children']}",
         f"Jahresbeitrag: {premium} {quote['currency']}",
         *_benefits(quote),
+    ], recorded)
+
+
+def create_renewal_document(db, policy_id, start, until, premium, currency, notice_days, customer, recorded, *, updated=False):
+    title = ("Aktualisierte Mitteilung" if updated else "Mitteilung") + " zur Verlängerung der Police " + policy_id
+    _store(db, policy_id, "renewal", title, customer, [
+        f"Ihr Vertrag verlängert sich vom {start} bis zum {until} (ausschließlich).",
+        f"Jahresbeitrag ab dem {start}: {premium} {currency}. Er berücksichtigt Ihr Alter an diesem Tag.",
+        f"Sie können den Vertrag mit einer Frist von {notice_days} Tagen kündigen, auch zum {start}.",
+    ], recorded)
+
+
+def create_expiry_document(db, policy_id, end, reason, customer, recorded):
+    _store(db, policy_id, "expiry", "Mitteilung zum Vertragsende der Police " + policy_id, customer, [
+        f"Wir können Ihren Vertrag nicht verlängern. Er endet zum {end}. Ab diesem Tag besteht kein Versicherungsschutz mehr.",
+        f"Grund: {reason}",
+        "Offene Beträge für die Zeit davor bleiben zu zahlen.",
     ], recorded)
 
 

@@ -11,6 +11,7 @@ from .line_reasons import PRIVATE_LIABILITY_REASONS
 from .line_events import PRIVATE_LIABILITY_EVENTS
 from .business_events import ProductEventCatalog
 from .payment_plan import PaymentPlanRules
+from .renewal import RenewalRules
 from .underwriting import AcceptanceRules, DecisionRule
 from .models import Coverage, FactorTable, PremiumModel, PremiumTerm, Product, ProductVersion
 
@@ -43,7 +44,8 @@ LEGACY_DEMO_VERSION = ProductVersion(
         ),
         "rejected", "Keine Annahmeregel ist erfüllt.",
     ),
-    change_pricing_rules=ChangePricingRules("phv-change-demo-v3", ("family", "children", "postal_code", "birth_date", "holder"),
+    change_pricing_rules=ChangePricingRules("phv-change-demo-v4",
+                                           ("family", "children", "postal_code", "birth_date", "holder", "renewal"),
                                            ("street", "house_number", "city")),
     termination_terms=TerminationTerms("phv-termination-demo-v1", 14, 14, 30),
     termination_reasons=ProductReasonCatalog(
@@ -52,13 +54,14 @@ LEGACY_DEMO_VERSION = ProductVersion(
         ("customer_request", "duplicate_application"),
     ),
     business_events=ProductEventCatalog(
-        "phv-demo", "phv-demo-vorfaelle-v5", PRIVATE_LIABILITY_EVENTS,
+        "phv-demo", "phv-demo-vorfaelle-v6", PRIVATE_LIABILITY_EVENTS,
         ("customer_cancellation", "payment_default", "insurer_ordinary", "policyholder_death",
          "policyholder_death_continuation", "policyholder_death_retraction",
          "birth_date_correction", "payment_frequency_change", "mandate_grant", "mandate_revocation",
-         "policyholder_change"),
+         "policyholder_change", "contract_renewal", "contract_expiry"),
     ),
     payment_plan_rules=PaymentPlanRules("phv-payment-demo-v1", (("yearly", D("0")), ("quarterly", D("0")), ("monthly", D("0")))),
+    renewal_rules=RenewalRules("phv-renewal-demo-v1"),
 )
 
 DEMO_VERSION = replace(
@@ -71,7 +74,8 @@ DEMO_VERSION = replace(
         ),
         "rejected", "Keine Annahmeregel ist erfüllt.",
     ),
-    change_pricing_rules=ChangePricingRules("phv-change-demo-v3", ("family", "children", "postal_code", "birth_date", "holder"),
+    change_pricing_rules=ChangePricingRules("phv-change-demo-v4",
+                                           ("family", "children", "postal_code", "birth_date", "holder", "renewal"),
                                            ("street", "house_number", "city")),
 )
 

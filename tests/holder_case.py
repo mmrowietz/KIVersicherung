@@ -32,6 +32,7 @@ def empty_store():
 
 
 class HolderCase(unittest.TestCase):
+    risk, term_days = RISK, None  # Tarifmerkmale und Laufzeit, ohne Laufzeit unbefristet
     begins_in = 1  # Tage bis zum Versicherungsbeginn, negativ für einen laufenden Vertrag
 
     def setUp(self):
@@ -43,10 +44,11 @@ class HolderCase(unittest.TestCase):
         contracts_path().write_bytes(empty_store())
         self.start = date.today() + timedelta(days=self.begins_in)
         with self.at(str(min(self.start, date.today()))):
-            app = store.submit(RISK, calculate_demo(RISK), str(self.start), customer=DEMO_CUSTOMER)
+            self.term_end = str(self.start + timedelta(days=self.term_days)) if self.term_days else None
+            app = store.submit(self.risk, calculate_demo(self.risk), str(self.start), customer=DEMO_CUSTOMER, end=self.term_end)
             self.app, self.ada = app["id"], app["customer_id"]
             self.pid = store.issue(app["id"])["policy_id"]
-        self.premium = D(calculate_demo(RISK)["premium"])
+        self.premium = D(calculate_demo(self.risk)["premium"])
         self.switch = self.day(100)
 
     def day(self, offset):

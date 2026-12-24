@@ -7,7 +7,8 @@ from ..modules.billing import dunning
 from ..modules.billing import service as billing
 from ..modules.customers import deaths, identity
 from ..modules.documents import service as documents
-from ..modules.policies import holders
+from ..modules.policies import holders, renewals
+from ..modules.products.catalog import product_version
 
 
 def recipient(db, customer_id):
@@ -55,10 +56,22 @@ def endorsement_letters(db, policy_id, recorded):
         if change["kind"] == "holder":
             _holder_letters(db, policy_id, change, recorded)
             continue
+        if change["kind"] == "renewal":
+            _renewal_letter(db, policy_id, change, recorded)
+            continue
         documents.create_endorsement(db, policy_id, change, change["premium"], change["currency"],
                                      json.loads(change["snapshot"])["repriced"],
                                      holder(db, policy_id, change["effective_at"]),
                                      recorded, updated=bool(change["updated"]))
+
+
+def _renewal_letter(db, policy_id, change, recorded):
+    snapshot = json.loads(change["snapshot"])
+    quote = calculations.by_id(db, snapshot["calculation_id"])["quote"]
+    documents.create_renewal_document(
+        db, policy_id, change["effective_at"], change["renewed_until"], change["premium"], change["currency"],
+        product_version(quote["product"], quote["version"]).termination_terms.cancellation_notice_days,
+        holder(db, policy_id, change["effective_at"]), recorded, updated=bool(change["updated"]))
 
 
 def _holder_letters(db, policy_id, change, recorded):
@@ -68,7 +81,8 @@ def _holder_letters(db, policy_id, change, recorded):
     documents.create_holder_documents(db, policy_id, change, change["premium"], quote,
                                       json.loads(change["snapshot"]).get("effective_until"),
                                       None if deaths.active(db, previous) else recipient(db, previous),
-                                      recipient(db, change["customer_id"]), recorded, updated=bool(change["updated"]))
+                                      recipient(db, change["customer_id"]), recorded, updated=bool(change["updated"]),
+                                      renews=renewals.renews(db, policy_id))
 
 
 def after_change(db, policy_id, recorded):

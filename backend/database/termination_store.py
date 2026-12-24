@@ -11,6 +11,7 @@ from .policy_store import open_cancellation
 from .rules_store import _reference_calculation, _termination_request
 from .store import open_store
 from ..modules.billing import dunning, payments
+from ..modules.policies import renewals
 from ..modules.policies.periods import year_end_from
 from ..modules.products.catalog import product_version
 
@@ -41,21 +42,28 @@ def active_on(db, policy_id, day):
     """, (policy_id, day, day)).fetchone() is not None
 
 
+def _prevents_renewal(db, policy_id, target):
+    """Das vereinbarte Ende selbst ist zulässig, solange sich der Vertrag dann verlängern würde."""
+    return (str(target) == renewals.agreed_end(db, policy_id) and renewals.renews(db, policy_id)
+            and active_on(db, policy_id, str(target - timedelta(days=1))))
+
+
 def _review(db, policy_id, event, start, today, effective=None):
     """Prüft Voraussetzungen und Frist. Ohne ``effective`` gilt das früheste zulässige Datum."""
     start = date.fromisoformat(start)
+    terms = [date.fromisoformat(day) for day in renewals.term_starts(db, policy_id)]
     earliest = max(start, date.fromisoformat(today) + timedelta(days=event.notice_days))
     if event.effective_rule == "insurance_year_end":
-        earliest = year_end_from(start, earliest)
+        earliest = year_end_from(start, earliest, terms)
     target = date.fromisoformat(effective) if effective else earliest
     problem = None
     if "completed_dunning" in event.preconditions and not dunning.completed_cases(db, policy_id, today):
         problem = "Eine Kündigung wegen Zahlungsverzugs setzt eine abgeschlossene Mahnung ohne Mahnsperre voraus."
     elif target < earliest:
         problem = f"Die Kündigung ist frühestens zum {earliest} möglich."
-    elif event.effective_rule == "insurance_year_end" and year_end_from(start, target) != target:
+    elif event.effective_rule == "insurance_year_end" and year_end_from(start, target, terms) != target:
         problem = "Die ordentliche Kündigung ist nur zum Ende eines Versicherungsjahres möglich."
-    elif not active_on(db, policy_id, str(target)):
+    elif not active_on(db, policy_id, str(target)) and not _prevents_renewal(db, policy_id, target):
         problem = "Der Vertrag ist zu diesem Datum nicht aktiv."
     return str(earliest), problem
 

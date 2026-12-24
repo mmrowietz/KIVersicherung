@@ -5,10 +5,10 @@ from dataclasses import dataclass
 from . import cancellation_journal, events, holder_requests, settlement
 from .store import encode
 from ..modules.billing import installments, mandates, payments
-from ..modules.customers import deaths
+from ..modules.customers import deaths, identity
 from ..modules.customers.service import ADDRESS_FIELDS
 from ..modules.documents import service as documents
-from ..modules.policies import endorsements, holders
+from ..modules.policies import endorsements, holders, renewals
 from ..modules.products.business_events import CONSEQUENCES
 
 
@@ -137,8 +137,8 @@ def _restore_contract(db, context):
         since = db.execute("SELECT recorded_at FROM policy_changes WHERE id = ?", (contract["change_id"],)).fetchone()[0]
         owners = holders.change_owners(db, policy_id)
         rows = [row for row in db.execute(
-            "SELECT id, customer_id FROM policy_changes WHERE policy_id = ? AND recorded_at >= ? ORDER BY recorded_at, rowid",
-            (policy_id, since)) if not holders.same(db, owners[row["id"]], change["report"]["customer_id"])]
+            "SELECT id, kind, customer_id FROM policy_changes WHERE policy_id = ? AND recorded_at >= ? ORDER BY recorded_at, rowid",
+            (policy_id, since)) if row["kind"] != "renewal" and not holders.same(db, owners[row["id"]], change["report"]["customer_id"])]
         change["released"] = list(dict.fromkeys(row["customer_id"] for row in rows if row["customer_id"]))
         endorsements.withdraw(db, [row["id"] for row in rows], change["reason"], change["actor"], recorded)
         installments.restore_terms(db, policy_id, since, change["actor"], recorded, change["reason"])
@@ -158,6 +158,36 @@ def _death_retraction_letters(db, context):
     for customer_id in change.get("released", ()):
         documents.create_transfer_reversal_document(
             db, context.policy_id, settlement.recipient(db, customer_id), context.recorded)
+
+
+def _renew_contract(db, context):
+    """Verlängert den Vertrag und übernimmt gemeldete Umzüge, die erst im neuen Zeitraum gelten."""
+    policy_id, change, end = context.policy_id, context.change, context.snapshot["effective_at"]
+    result = endorsements.renew(db, policy_id, end, change["until"], "Vertragsverlängerung")
+    renewals.record(db, policy_id, change["customer_id"], "renewed", end, change, result["recorded_at"],
+                    result["change_id"], change["until"])
+    context.version_id, context.snapshot = result["version_id"], result["snapshot"]
+    change["steps"] = [result["recorded_at"]]
+    for day, address, version_id in identity.planned_changes(
+            db, identity.canonical(db, change["customer_id"]), endorsements.ADDRESS, end, change["until"]):
+        # Ein im neuen Zeitraum geplanter Wechsel ist vor der Verlängerung nicht möglich, der Kunde bleibt derselbe.
+        moved = endorsements.add(db, policy_id, "address", day, address, "Gemeldeter Umzug", version_id)
+        change["steps"].append(moved["recorded_at"])
+    context.recorded = change["steps"][-1]
+
+
+def _renewal_letter(db, context):
+    for recorded in context.change["steps"]:
+        settlement.endorsement_letters(db, context.policy_id, recorded)
+
+
+def _bill_renewal(db, context):
+    context.change["invoices"] = settlement.follow_up(db, context.policy_id, context.change["today"], context.recorded)
+
+
+def _expiry_letter(db, context):
+    documents.create_expiry_document(db, context.policy_id, context.snapshot["effective_at"], context.change["reason"],
+                                     settlement.recipient(db, context.change["customer_id"]), context.recorded)
 
 
 HANDLERS = {
@@ -181,6 +211,10 @@ HANDLERS = {
     "death_letter": _death_letter,
     "restore_contract": _restore_contract,
     "death_retraction_letters": _death_retraction_letters,
+    "renew_contract": _renew_contract,
+    "renewal_letter": _renewal_letter,
+    "bill_renewal": _bill_renewal,
+    "expiry_letter": _expiry_letter,
 }
 
 

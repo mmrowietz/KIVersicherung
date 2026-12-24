@@ -33,7 +33,7 @@ Stornogründe werden aus dem Produktkatalog ausgewählt. Siehe [Beendigungsgrün
 
 Bei der Policierung entstehen in derselben Transaktion die Erstrechnung, ein Versicherungsschein und ein Rechnungsdokument. Ein wirksamer Antragswiderruf erzeugt eine Gutschrift. Vertragsänderung, Kündigung und deren Rücknahme erzeugen Dokumente und bei Beitragsunterschied eine Nachbelastung oder Gutschrift, siehe [Abrechnung bei Vertragsänderungen](aenderungsabrechnung.md). Abruf über `GET /api/{internal|customer}/policies/{id}/invoices` und `.../documents`. Dokumente sind unveränderliche Texte mit Prüfsumme.
 
-Folgejahre berechnet der [Tageslauf](tageslauf.md).
+Folgejahre berechnet der [Tageslauf](tageslauf.md). Er verlängert auch befristete Verträge, siehe [Vertragsverlängerung](vertragsverlaengerung.md). Die Übersicht zeigt, ob sich ein Vertrag zum Ende verlängert.
 
 Zahlungseingänge, Auszahlungen und offene Posten beschreibt [Zahlungen](zahlungen.md), überfällige Beträge die [Mahnung](mahnung.md). Kündigungsvorschläge und die Kündigung durch den Versicherer stehen in [Versichererkündigung](versichererkuendigung.md).
 
