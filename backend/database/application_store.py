@@ -4,7 +4,7 @@ from datetime import date
 from uuid import uuid4
 
 from . import application_calculations as calculations
-from . import clock, events, projections, settlement
+from . import clock, events, offer_store, projections, settlement
 from .clock import effective_date
 from .store import encode, open_store
 from ..modules.billing import installments
@@ -34,7 +34,7 @@ def termination_history(application_id, path=None):
 
 
 def submit(inputs, quote, start, path=None, *, customer=None, end=None, policy_reference=None,
-           payment_frequency="yearly"):
+           payment_frequency="yearly", offer_id=None):
     if policy_reference is not None:
         raise ValueError("Eine Policenreferenz kann im Neuantrag nicht vorgegeben werden.")
     start = effective_date(start)
@@ -58,6 +58,8 @@ def submit(inputs, quote, start, path=None, *, customer=None, end=None, policy_r
              payment_frequency)
             VALUES (?, ?, ?, ?, ?, ?, ?, ?)
         """, (application["id"], application["recorded_at"], start, end, None, rule["line"], end, payment_frequency))
+        if offer_id is not None:
+            offer_store.accept(db, offer_id, application["id"], application["recorded_at"])
         calculation_id = calculations.insert(db, application["id"], application["recorded_at"], start, inputs, quote, end)
         matches = identity.candidates(db, customer)
         identity.record_request(db, application["id"], customer, start, application["recorded_at"], matches)

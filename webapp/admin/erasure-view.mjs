@@ -1,7 +1,7 @@
 // Löschläufe für die Rolle admin. Fristen und Zulässigkeit prüft das Backend bei der Ausführung erneut.
 import { request, escapeHtml } from './accounts-view.mjs';
 
-const kinds = { calculations: 'Anonyme Berechnungen', security: 'Sitzungen und Anmeldeversuche', backup: 'Sicherung',
+const kinds = { calculations: 'Berechnungen und abgelaufene Angebote', security: 'Sitzungen und Anmeldeversuche', backup: 'Sicherung',
   contract: 'Vertrag', billing: 'Alte Rechnungs- und Zahlungstexte', application: 'Antrag ohne Vertrag', customer: 'Kundendaten und Konto' };
 
 function itemText(item) {

@@ -7,7 +7,7 @@
 | Kunde | Person oder Organisation im Kundenbestand | Hat Angebote und Policen |
 | Produkt | Versicherbares Produkt | Enthält Tarifversionen |
 | Tarifversion | Zeitlich gültige Konditionen eines Produkts | Grundlage für Angebot und Police |
-| Angebot | Vorgeschlagene Konditionen | Gehört zu einem Kunden und einer Tarifversion |
+| Angebot | Vorgeschlagene Konditionen | Gehört zu einer Tarifversion. Der Kunde steht erst mit dem Antrag fest, siehe [Angebote](angebote.md) |
 | Police | Dokumentierter Versicherungsvertrag | Gehört zu einem Kunden, verweist optional auf ein Angebot |
 | Schaden | Gemeldetes Ereignis, siehe [Schadenmeldung](schadenmeldung.md) | Gehört zu einem Kunden, ist einer Police zugeordnet und enthält Teilschäden |
 | Schadenreserve | Voraussichtlich noch zu zahlender Betrag, siehe [Schadenreserven](schadenreserven.md) | Gehört zu einem Teilschaden |
@@ -31,7 +31,7 @@ Produkte werden je Sparte versioniert. Produktinhalte und Beitragsmodelle gehör
 
 | Objekt | Zustände | Beispielübergang |
 |---|---|---|
-| Angebot | Entwurf, versendet, angenommen, abgelehnt, abgelaufen | Versendet → angenommen |
+| Angebot | Offen, angenommen, abgelaufen | Offen → angenommen |
 | Police | In Vorbereitung, aktiv, beendet | In Vorbereitung → aktiv |
 | Schaden | Gemeldet, in Prüfung, entschieden, abgeschlossen | Gemeldet → in Prüfung |
 

@@ -27,6 +27,7 @@ DATASETS = (
     DataSet("events", ("policy_snapshots", "domain_events", "event_outbox"), "append", "Vertragsereignisse und transaktionale Outbox"),
     DataSet("automation", ("event_outbox", "event_outbox_history", "action_decisions", "action_decision_closures"), "history",
             "Auswertung der Ereignisse und Abschluss der Prüfliste"),
+    DataSet("offers", ("offers", "offer_acceptances"), "append", "Angebote mit festgehaltenem Beitrag, Gültigkeit und Annahme durch einen Antrag"),
     DataSet("standalone_prices", ("premium_calculations",), "append", "Separater Beitragsrechner in calculations.db"),
     DataSet("accounts", ("users", "sessions", "login_attempts", "account_events"), "history", "Konten, Kontoänderungen, Sitzungen und Anmeldeversuche in auth.db"),
     DataSet("claims", ("claims", "claim_statements", "claim_items", "claim_assignments", "claim_item_assessments", "claim_notes"), "append", "Schäden mit Angaben des Kunden, Teilschäden, Vertragszuordnung, Deckungsprüfung und internen Notizen"),

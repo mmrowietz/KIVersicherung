@@ -12,6 +12,7 @@ from ..database.paths import calculations_path, data_dir
 from ..database.store import open_store
 from ..modules.customers import identity
 from ..modules.customers.privacy import erasure_journal, inventory, retention
+from ..modules.offers import repository as offers
 
 RULES = retention.RULES
 _SCOPES = {"contract": ("contract", "application"), "application": ("application",), "billing": ("contract",),
@@ -44,11 +45,12 @@ def _calculations(cutoff, delete=False):
         return db.execute("SELECT COUNT(*) FROM premium_calculations WHERE calculated_at < ?", (cutoff,)).fetchone()[0]
 
 
-def _general_items(today):
+def _general_items(db, today):
     """Fällige Daten ohne Bezug zu einem Kunden. ``trigger_at`` ist der Stichtag, vor dem gelöscht wird."""
     calculations, security, backups = (retention.days_before(today, days) for days in (
         RULES.calculation_days, RULES.security_days, RULES.backup_days))
-    items = [{"kind": "calculations", "expected": _calculations(calculations), "trigger_at": calculations},
+    items = [{"kind": "calculations", "expected": _calculations(calculations) + offers.count_old(db, calculations),
+              "trigger_at": calculations},
              {"kind": "security", "expected": auth.expired_security_data(security), "trigger_at": security}]
     return [item for item in items if item["expected"]] + [
         {"kind": "backup", "file_name": name, "trigger_at": backups} for name in _old_backups(backups)]
@@ -58,9 +60,9 @@ def preview(actor, path=None):
     """Speichert, was heute löschbar wäre. Es wird nichts gelöscht."""
     recorded = clock.utc_now()
     today = recorded[:10]
-    general = _general_items(today)
     with closing(open_store(path)) as db, db:
         db.execute("BEGIN IMMEDIATE")
+        general = _general_items(db, today)
         units = [{key: getattr(unit, key) for key in ("kind", "customer_id", "policy_id", "application_id", "trigger_at",
                                                       "erasable_from")}
                  for unit in retention.all_units(db, today) if unit.due(today)]
@@ -86,9 +88,9 @@ def _erase_unit(db, item, today):
     return "erased", None, inventory.erase(db, who, _SCOPES[item["kind"]], cutoff)
 
 
-def _erase_general(item):
+def _erase_general(db, item):
     if item["kind"] == "calculations":
-        return "erased", None, _calculations(item["trigger_at"], delete=True)
+        return "erased", None, offers.erase_old(db, item["trigger_at"]) + _calculations(item["trigger_at"], delete=True)
     if item["kind"] == "security":
         return "erased", None, auth.delete_security_data(item["trigger_at"])
     if item["file_name"] not in _old_backups(item["trigger_at"]):
@@ -104,7 +106,7 @@ def _run_item(db, item):
         # Unter der Schreibsperre erneut lesen: Ein zweiter Aufruf kann den Eintrag bereits erledigt haben.
         if db.execute("SELECT 1 FROM erasure_results WHERE item_id = ?", (item["id"],)).fetchone():
             return None
-        outcome, reason, affected = (_erase_unit(db, item, recorded[:10]) if item["kind"] in _SCOPES else _erase_general(item))
+        outcome, reason, affected = (_erase_unit(db, item, recorded[:10]) if item["kind"] in _SCOPES else _erase_general(db, item))
         erasure_journal.finish(db, item["id"], outcome, reason, affected, recorded)
     return outcome
 

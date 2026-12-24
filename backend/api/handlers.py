@@ -107,10 +107,58 @@ def application(request):
 
 def public_application(request):
     """Die Antwort verrät weder Kundendatensätze noch das Ergebnis der Identitätsprüfung."""
-    created = issuance.submit(request.body)
+    return _received(issuance.submit(request.body))
+
+
+def _received(created):
     return {"reference": created["id"], "status": "received",
             **{key: created["quote"][key] for key in ("premium", "currency", "period")},
             "message": "Ihr Antrag ist eingegangen und wird geprüft."}
+
+
+def _offer_terms(offer):
+    """Öffentliche Sicht. Nach Annahme oder Ablauf nennt sie keine Angaben mehr, das Geburtsdatum nie."""
+    shown = {"reference": offer["id"], "status": offer["status"], "status_label": offer["status_label"]}
+    if offer["status"] != "open":
+        return shown
+    return {**shown, **{key: offer[key] for key in ("effective_at", "valid_until", "payment_frequency")},
+            **{key: offer["inputs"][key] for key in ("postal_code", "age", "family", "children")},
+            **{key: offer["quote"][key] for key in ("product", "version", "premium", "currency", "period", "contents")}}
+
+
+def _known_offer(action, *args):
+    try:
+        return action(*args)
+    except applications.UnknownOffer as error:
+        raise NotFound(str(error)) from None
+
+
+def _accept_offer(request):
+    return _known_offer(issuance.accept_offer, request.params[0], _fields(request, ("customer",))["customer"])
+
+
+def public_offer(request):
+    return _offer_terms(issuance.offer(request.body, "public"))
+
+
+def public_offer_details(request):
+    return _offer_terms(_known_offer(applications.get_offer, request.params[0]))
+
+
+def accept_public_offer(request):
+    return _received(_accept_offer(request))
+
+
+def offers(request):
+    return applications.list_offers()
+
+
+def offer(request):
+    return issuance.offer(request.body, "internal", request.user["username"])
+
+
+def accept_offer(request):
+    return _accept_offer(request)
 
 
 def applications_(request):

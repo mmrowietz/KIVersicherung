@@ -12,11 +12,12 @@
 8. Bei einem übertragenen Vertrag werden nur die Daten des Kunden gelöscht, dessen Frist abgelaufen ist. Der Vertrag des anderen bleibt änderbar.
 9. Jede Tabelle ist im Personenbezugskatalog eingeordnet. Eine neue Tabelle ohne Einordnung lässt die Tests fehlschlagen.
 
-## Fristen `retention-demo-v1`
+## Fristen `retention-demo-v2`
 
 | Eintrag | Auslöser | Frist | Maßnahme |
 | --- | --- | --- | --- |
-| `calculations`: anonyme Berechnungen | Berechnung | 90 Tage | Löschen |
+| `calculations`: Berechnungen ohne Personenbezug | Berechnung | 90 Tage | Löschen |
+| `calculations`: nie angenommene [Angebote](angebote.md) | Ablauf | 90 Tage | Postleitzahl und Geburtsdatum entfernen |
 | `application`: Antrag ohne Vertrag | letzte Entscheidung | 3 Jahre zum Jahresende | Überschreiben |
 | `contract`: Vertrag je Kunde | Vertragsende oder Übertragung, spätestens letzte Rechnung, Zahlung, letztes Dokument oder letzter Eintrag zu einem Schaden | 10 Jahre zum Jahresende | Überschreiben |
 | `billing`: Rechnungen, Mahnungen, Zahlungstexte, beendete Mandate und Mahnsperren im laufenden Vertrag | jeweiliger Eintrag oder sein Ende | 10 Jahre zum Jahresende | Überschreiben |
