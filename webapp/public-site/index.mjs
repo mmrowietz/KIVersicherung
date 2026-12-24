@@ -37,7 +37,7 @@ export async function renderPublic(root, page, selection = []) {
         ${[['first_name','Vorname'],['last_name','Nachname'],['street','Straße'],['house_number','Hausnummer'],
           ['postal_code','Postleitzahl'],['city','Ort'],['email','E-Mail']].map(([key,label]) =>
           `<label>${label}<input name="${key}" required maxlength="160" ${key === 'email' ? 'type="email"' : ''}></label>`).join('')}
-        <label>Alter<input name="age" type="number" min="18" max="100" required></label>
+        <label>Geburtsdatum<input name="birth_date" type="date" required></label>
         <label>Familienstand<select name="family"><option value="Single">Single</option><option value="Couple">Paar</option></select></label>
         <label>Kinder<input name="children" type="number" min="0" max="10" value="0" required></label>
         <label>Versicherungsbeginn<input name="effective_at" type="date" required></label>
@@ -51,7 +51,7 @@ export async function renderPublic(root, page, selection = []) {
       try {
         const response = await fetch('/api/public/applications', { method: 'POST', headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ product: selection[1], version: selection[2], customer, effective_at: f.get('effective_at'), inputs: { postal_code: customer.postal_code,
-            age: Number(f.get('age')), family: f.get('family'), children: Number(f.get('children')) } }) });
+            birth_date: f.get('birth_date'), family: f.get('family'), children: Number(f.get('children')) } }) });
         const data = await response.json();
         if (!response.ok) throw new Error(data.error);
         result.textContent = data.message + ' Referenz: ' + data.reference;

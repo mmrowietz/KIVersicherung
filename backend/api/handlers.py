@@ -1,5 +1,6 @@
 """Behandlungen der freigegebenen Routen. Jede erhält die Anfrage und liefert ein JSON-Objekt."""
 from dataclasses import dataclass
+from datetime import date
 from urllib.parse import unquote
 
 from ..automation.store import history
@@ -9,6 +10,7 @@ from ..database.specifications.catalog import specification_catalog
 from ..database.store import open_store
 from ..modules.catalog import module_catalog
 from ..modules.customers import repository as customer_repository
+from ..modules.products.age import with_age
 from ..modules.law_compliance_reporting.assessment import RULES, RULESET_ID, assess as run_assessment
 from ..modules.products.catalog import calculate_version, new_business_version, version_rules
 from ..modules.products.demo_tariff import calculate_demo
@@ -65,14 +67,16 @@ def quote(request):
     if not isinstance(payload, dict) or set(payload) != {"product", "version", "inputs"}:
         raise ValueError("Produkt, Version und Tarifeingaben werden benötigt.")
     new_business_version(payload["product"], payload["version"])
-    _, report = calculate_version(payload["product"], payload["version"], payload["inputs"])
-    report["calculation_id"] = record_calculation(payload["inputs"], report)
+    inputs = with_age(payload["inputs"], date.today().isoformat())
+    _, report = calculate_version(payload["product"], payload["version"], inputs)
+    report["calculation_id"] = record_calculation(inputs, report)
     return report
 
 
 def demo_premium(request):
-    report = calculate_demo(request.body)
-    report["calculation_id"] = record_calculation(request.body, report)
+    inputs = with_age(request.body, date.today().isoformat())
+    report = calculate_demo(inputs)
+    report["calculation_id"] = record_calculation(inputs, report)
     return report
 
 

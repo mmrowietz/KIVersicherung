@@ -3,7 +3,7 @@ export function mountDemoTariff(panel, { publicChannel = false, product, version
     '<p class="panel-copy">Beispiel für die Antragsstrecke. Alle Faktoren und Leistungen sind fiktiv.</p>' +
     '<form class="assessment-form"><div class="form-grid">' +
     '<label>Postleitzahl<input name="postal_code" pattern="[0-9]{5}" maxlength="5" required placeholder="10115"></label>' +
-    '<label>Alter<input name="age" type="number" min="18" max="100" step="1" required></label>' +
+    '<label>Geburtsdatum<input name="birth_date" type="date" required></label>' +
     '<label>Familienstand<select name="family"><option>Single</option><option>Couple</option></select></label>' +
     '<label>Anzahl der Kinder<input name="children" type="number" min="0" max="10" step="1" value="0" required></label>' +
     '</div><p class="panel-copy">Bei Paaren verwendet die Demo das Alter der zuerst erfassten Person.</p>' +
@@ -15,7 +15,7 @@ export function mountDemoTariff(panel, { publicChannel = false, product, version
     const data = new FormData(form);
     message.textContent = 'Berechnung läuft …';
     try {
-      const inputs = { postal_code: data.get('postal_code'), age: Number(data.get('age')),
+      const inputs = { postal_code: data.get('postal_code'), birth_date: data.get('birth_date'),
         family: data.get('family'), children: Number(data.get('children')) };
       const response = await fetch(publicChannel && product && version ? '/api/public/products/quote' :
         publicChannel ? '/api/public/products/demo/premium' : '/api/internal/products/demo/premium', {

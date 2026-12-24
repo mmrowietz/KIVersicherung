@@ -5,6 +5,7 @@ from uuid import uuid4
 from ...database import application_calculations, events, projections
 from ...database.temporal import ensure_temporal, utc_now
 from ...modules.products.catalog import calculate_version, product_version
+from ...modules.products.age import age_on
 from ...modules.products.change_pricing import CHANGE_FIELDS
 
 RISK = ("postal_code", "age", "family", "children")
@@ -56,6 +57,8 @@ def _base(db, policy_id):
         snapshot["calculation_id"] = calculation["id"]
     for field in RISK:
         snapshot["risk_" + field] = calculation["inputs"][field]
+    if calculation["inputs"].get("birth_date"):
+        snapshot["birth_date"] = calculation["inputs"]["birth_date"]
     from ..customers.identity import version_at
     customer_id = db.execute("SELECT customer_id FROM issued_policies WHERE id = ?", (policy_id,)).fetchone()[0]
     address = version_at(db, customer_id, row["effective_at"]) if customer_id else None
@@ -72,11 +75,11 @@ def _price(db, policy_id, change, snapshot, quote, recorded):
     cursor = db.execute("""
         INSERT INTO policy_premium_calculations
         (policy_id, change_id, recorded_at, effective_at, product_id, product_version, postal_code, age,
-         family, children, damage_cost, fixed_cost, premium, currency, period, contents, example, extra)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL)
+         family, children, damage_cost, fixed_cost, premium, currency, period, contents, example, extra, birth_date)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?)
     """, (policy_id, change["id"], recorded, change["effective_at"], result["product"], result["version"],
           *(inputs[f] for f in RISK), result["damage_cost"], result["fixed_cost"], result["premium"],
-          result["currency"], result["period"], json.dumps(quote.get("contents", [])), int(result.get("example", False))))
+          result["currency"], result["period"], json.dumps(quote.get("contents", [])), int(result.get("example", False)), snapshot.get("birth_date")))
     snapshot["policy_calculation_id"] = cursor.lastrowid
     return result
 
@@ -137,6 +140,9 @@ def rebuild(db, policy_id, recorded):
             old = latest.get(key)
             old_snapshot = json.loads(old["snapshot"]) if old else {}
             if reprice:
+                if desired.get("birth_date"):
+                    # Jede Neuberechnung verwendet das Alter zu ihrem Wirksamkeitsdatum.
+                    desired["risk_age"] = age_on(desired["birth_date"], effective)
                 same_risk = all(old_snapshot.get("risk_" + f) == desired.get("risk_" + f) for f in RISK)
                 if same_risk and old_snapshot.get("policy_calculation_id"):
                     desired["policy_calculation_id"] = old_snapshot["policy_calculation_id"]

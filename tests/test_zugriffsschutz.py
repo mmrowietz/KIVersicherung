@@ -9,7 +9,7 @@ from backend.auth import service as auth
 from demo_customers import DEMO_CUSTOMER
 
 PASSWORD = "nur-ein-test-kennwort"
-INPUTS = {"postal_code": "10115", "age": 35, "family": "Single", "children": 0}
+INPUTS = {"postal_code": "10115", "birth_date": "1990-05-01", "family": "Single", "children": 0}
 
 
 class AccessTests(unittest.TestCase):

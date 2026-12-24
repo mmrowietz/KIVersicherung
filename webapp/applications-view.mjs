@@ -49,7 +49,7 @@ export function mountApplications(root) {
       <form id="application-form" class="application-form">
         ${customerFields()}
         <label>Postleitzahl <input name="postal_code" pattern="[0-9]{5}" maxlength="5" value="10115" required></label>
-        <label>Alter der ersten Person <input name="age" type="number" min="18" max="100" value="35" required></label>
+        <label>Geburtsdatum der ersten Person <input name="birth_date" type="date" required></label>
         <label>Familienstand <select name="family"><option value="Single">Single</option><option value="Couple">Paar</option></select></label>
         <label>Kinder <input name="children" type="number" min="0" max="10" value="0" required></label>
         <label>Gewünschter Versicherungsbeginn <input name="effective_at" type="date" value="${today()}" required></label>
@@ -132,7 +132,7 @@ export function mountApplications(root) {
     event.preventDefault();
     const f = new FormData(event.currentTarget);
     try {
-      await request('/api/internal/applications', { inputs: { postal_code: f.get('postal_code'), age: Number(f.get('age')),
+      await request('/api/internal/applications', { inputs: { postal_code: f.get('postal_code'), birth_date: f.get('birth_date'),
         family: f.get('family'), children: Number(f.get('children')) }, customer: customerData(f),
         effective_at: f.get('effective_at'), effective_until: f.get('effective_until') || null,
       })

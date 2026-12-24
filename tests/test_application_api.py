@@ -26,7 +26,7 @@ class ApplicationApiTests(unittest.TestCase):
                     self.assertEqual(handler.status, expected, handler.wfile.getvalue())
                     return handler.json()
 
-                app = call("/api/applications", {"inputs": {"postal_code": "10115", "age": 35,
+                app = call("/api/applications", {"inputs": {"postal_code": "10115", "birth_date": "1990-05-01",
                            "family": "Single", "children": 0}, "effective_at": "2027-01-01", "customer": DEMO_CUSTOMER})
                 policy = call("/api/applications/" + app["id"] + "/issue", {})
                 base = "/api/policies/" + policy["policy_id"]
@@ -42,7 +42,7 @@ class ApplicationApiTests(unittest.TestCase):
                 self.assertEqual(result["outcome"], "accepted")
                 self.assertEqual(len(call("/api/applications/" + app["id"] + "/terminations")["terminations"]), 2)
                 self.assertEqual(call(base + "/at?effective_at=2027-03-02")["policy"]["status"], "revoked")
-                review = call("/api/applications", {"inputs": {"postal_code": "10115", "age": 35,
+                review = call("/api/applications", {"inputs": {"postal_code": "10115", "birth_date": "1990-05-01",
                               "family": "Single", "children": 0}, "effective_at": "2027-01-01",
                               "customer": dict(DEMO_CUSTOMER, last_name="Neuername")})
                 self.assertEqual(review["status"], "identity_review")
@@ -59,7 +59,7 @@ class ApplicationApiTests(unittest.TestCase):
                 self.assertEqual(handler.status, expected, handler.wfile.getvalue())
                 return handler.json()
 
-            app = call("/api/applications", {"inputs": {"postal_code": "10115", "age": 35,
+            app = call("/api/applications", {"inputs": {"postal_code": "10115", "birth_date": "1990-05-01",
                        "family": "Single", "children": 0}, "effective_at": "2027-01-01", "customer": DEMO_CUSTOMER})
             self.assertTrue(app["quote"]["contents"])
             self.assertTrue(call("/api/products/versions")["versions"])
@@ -75,7 +75,7 @@ class ApplicationApiTests(unittest.TestCase):
             call(base + "/withdraw-cancellation", {})
             self.assertEqual(call(base + "/at?effective_at=2027-02-02")["policy"]["status"], "active")
             self.assertEqual(call("/api/applications")["applications"][0]["policy_id"], policy["policy_id"])
-            rejected = call("/api/applications", {"inputs": {"postal_code": "10115", "age": 35,
+            rejected = call("/api/applications", {"inputs": {"postal_code": "10115", "birth_date": "1990-05-01",
                             "family": "Single", "children": 0}, "effective_at": "2027-02-01",
                             "customer": DEMO_CUSTOMER})
             self.assertEqual(rejected["status"], "rejected")
