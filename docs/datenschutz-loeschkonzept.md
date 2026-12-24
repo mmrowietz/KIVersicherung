@@ -6,7 +6,7 @@
 - Ein Antrag verwendet das Alter zum Versicherungsbeginn, eine Neuberechnung das Alter zum Wirksamkeitsdatum der Änderung. Ein Geburtstag allein löst keine Neuberechnung aus.
 - Anonyme Berechnungen (`calculations.db`) speichern nur das Alter, nicht das Geburtsdatum.
 - Altbestände behalten das damals erfasste Alter.
-- Offen: Das Geburtsdatum liegt bei der Beitragsberechnung. Es gehört noch nicht zum Kundenstammsatz und wird beim Identitätsabgleich nicht verwendet.
+- Das Geburtsdatum gehört zur Kundenversion und wird beim Identitätsabgleich verwendet, siehe [Kundenidentität](kundenidentitaet.md). Es steht außerdem in `application_calculations`, `policy_premium_calculations`, `identity_requests`, `policy_changes`, in Vertragsständen und in Nachträgen.
 
 ## Löschkonzept (Entwurf, noch nicht umgesetzt)
 
@@ -31,7 +31,7 @@ Dabei sind auch Kopien zu erfassen: `policy_snapshots`, `domain_events`, `identi
 
 ### Auskunft, Berichtigung, Löschersuchen
 
-- Berichtigung erfolgt wie bisher als neue Kundenversion.
+- Berichtigung erfolgt als neue Kundenversion. Für das Geburtsdatum gibt es einen eigenen Vorgang mit Neuberechnung der Verträge.
 - Für Auskunft und Löschersuchen fehlt noch ein Ablauf. Ein Ersuchen innerhalb laufender Aufbewahrungsfristen führt zur Einschränkung der Verarbeitung statt zur Löschung.
 
 ## Vor der Umsetzung zu entscheiden

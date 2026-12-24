@@ -32,7 +32,7 @@ def follow_up(db, policy_id, today, recorded):
     return invoices
 
 
-def _endorsements(db, policy_id, recorded):
+def endorsement_letters(db, policy_id, recorded):
     """Ein Nachtrag je Änderung, deren Vertragsstand in diesem Vorgang neu gespeichert wurde."""
     for change in db.execute("""
         SELECT c.*, v.snapshot, EXISTS (
@@ -50,7 +50,7 @@ def _endorsements(db, policy_id, recorded):
 
 
 def after_change(db, policy_id, recorded):
-    _endorsements(db, policy_id, recorded)
+    endorsement_letters(db, policy_id, recorded)
     settle(db, policy_id, recorded)
 
 

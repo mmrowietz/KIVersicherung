@@ -67,5 +67,5 @@ def list_customers(db):
         policies = [p["id"] for p in db.execute(
             "SELECT id, customer_id FROM issued_policies ORDER BY id"
         ) if identity.canonical(db, p["customer_id"]) == root]
-        result.append(dict(row, **(current or {}), policy_ids=policies))
+        result.append(dict(row, **(current or {"birth_date": None}), policy_ids=policies))
     return result

@@ -17,13 +17,14 @@ PROFILES = {
             obj("Kunde", "implemented", id="Dauerhafte Kundenkennung, vom System vergeben."),
             obj("Kundenversion", "implemented", first_name="Vorname.", last_name="Nachname.",
                 street="Straße.", house_number="Hausnummer.", postal_code="Fünfstellige Postleitzahl.",
-                city="Wohnort.", email="E-Mail-Adresse.", validity="Technischer und fachlicher Zeitraum."),
+                city="Wohnort.", email="E-Mail-Adresse.", birth_date="Geburtsdatum, bei Altbeständen möglicherweise fehlend.", validity="Technischer und fachlicher Zeitraum."),
             obj("Identitätsentscheidung", "implemented", outcome="Zuordnung, Neuanlage oder Prüfentscheidung.",
                 candidates="Vorgeschlagene Bestandskunden."),
         ],
         "restrictions": [
             rule("Kunde", "implemented", "Im Neuantrag werden Merkmale angegeben. Die Kunden-ID wird systemseitig zugeordnet."),
             rule("Sachbearbeitung", "implemented", "Änderungen benötigen Wirksamkeitsdatum und Begründung. Identitätskonflikte können geprüft werden."),
+            rule("Sachbearbeitung", "implemented", "Nur sie kann ein Geburtsdatum berichtigen. Verträge werden ab Versicherungsbeginn neu berechnet."),
         ],
     },
     "products": {

@@ -3,13 +3,15 @@ import json
 from uuid import uuid4
 
 from . import application_calculations as calculations
-from . import clock, settlement
+from . import clock, consequences, settlement
 from .clock import effective_date, recorded_cutoff
 from .store import open_store
 from ..modules.customers import identity
 from ..modules.customers import repository as customers
 from ..modules.policies import endorsements
+from ..modules.customers.service import birth_dates_conflict
 from ..modules.policies.limits import peak_overlap, rule_for
+from ..modules.products.catalog import product_version
 
 
 def change_customer(customer_id, changes, effective, reason, path=None):
@@ -49,6 +51,35 @@ def change_customer(customer_id, changes, effective, reason, path=None):
         return version_id
 
 
+def correct_birth_date(customer_id, birth_date, reason, path=None):
+    """Berichtigt das Geburtsdatum und führt je Vertrag die im Produkt definierten Folgen aus."""
+    with open_store(path) as db:
+        db.execute("BEGIN IMMEDIATE")
+        version_id = identity.correct_birth_date(db, customer_id, birth_date, reason)
+        members = identity.members(db, customer_id)
+        repriced = []
+        for row in db.execute(f"""
+            SELECT p.id, p.application_id FROM issued_policies p
+            WHERE p.customer_id IN ({','.join('?' for _ in members)}) AND NOT EXISTS (
+                SELECT 1 FROM policy_versions r WHERE r.policy_id = p.id AND r.change_key = 'application_revocation')
+            ORDER BY p.id
+        """, members).fetchall():
+            start, known = endorsements.birth_date_basis(db, row["id"])
+            if known == birth_date:  # Der Vertrag rechnet bereits mit diesem Datum.
+                continue
+            quote = calculations.latest(db, row["application_id"])["quote"]
+            catalog = product_version(quote["product"], quote["version"]).business_events
+            event = next((e for e in catalog.events("insurer", "change") if e.code == "birth_date_correction"),
+                         None) if catalog else None
+            if event is None:  # Das Produkt sieht keine Vertragsfolge vor.
+                continue
+            consequences.apply(db, event, consequences.Context(
+                row["id"], clock.utc_now(), {"effective_at": start},
+                change={"birth_date": birth_date, "reason": reason, "customer_version_id": version_id}))
+            repriced.append(row["id"])
+        return {"version_id": version_id, "policies": repriced}
+
+
 def customer_versions(customer_id, effective=None, known_at=None, path=None):
     if effective is not None:
         effective = effective_date(effective)
@@ -77,6 +108,8 @@ def merge_customers(source, target, reason, path=None):
                 raise ValueError("Kunde nicht gefunden.")
         if source == target or identity.canonical(db, source) != source or identity.canonical(db, target) != target:
             raise ValueError("Zwei unterschiedliche, eigenständige Kunden werden benötigt.")
+        if birth_dates_conflict(*(identity.version_at(db, cid)["birth_date"] for cid in (source, target))):
+            raise ValueError("Die Geburtsdaten weichen ab. Bitte zuerst prüfen und berichtigen.")
         members = identity.members(db, source) + identity.members(db, target)
         rows = db.execute(f"""
             SELECT a.line_id, a.id AS application_id, i.business_valid_from, i.business_valid_to

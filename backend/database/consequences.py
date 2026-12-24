@@ -15,6 +15,7 @@ class Context:
     snapshot: dict  # Vertragsstand nach dem Vorfall
     previous: bool = False  # Ein früheres Vertragsende wird ersetzt
     version_id: int | None = None
+    change: dict | None = None  # Auslösende Kundenänderung: birth_date, reason, customer_version_id
 
 
 def _end_contract(db, context):
@@ -50,11 +51,24 @@ def _settle_premium(db, context):
     settlement.settle(db, context.policy_id, context.recorded)
 
 
+def _reprice_birth_date(db, context):
+    result = endorsements.add(db, context.policy_id, "birth_date", context.snapshot["effective_at"],
+                              {"birth_date": context.change["birth_date"]}, context.change["reason"],
+                              context.change["customer_version_id"], allow_inactive=True)
+    context.recorded, context.version_id = result["recorded_at"], result["version_id"]
+
+
+def _endorsement_letters(db, context):
+    settlement.endorsement_letters(db, context.policy_id, context.recorded)
+
+
 HANDLERS = {
     "end_contract": _end_contract,
     "confirm_cancellation": _confirm_cancellation,
     "insurer_cancellation_letter": _insurer_cancellation_letter,
     "settle_premium": _settle_premium,
+    "reprice_birth_date": _reprice_birth_date,
+    "endorsement_letters": _endorsement_letters,
 }
 
 

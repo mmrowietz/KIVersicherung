@@ -27,6 +27,9 @@ Geschäftsvorfälle wie Kündigung oder Todesfall werden zentral definiert, zusa
 | `payment_default` | Versicherer | Vertragsende, Kündigungsschreiben, Beitragsausgleich | umgesetzt |
 | `insurer_ordinary` | Versicherer | Vertragsende, Kündigungsschreiben, Beitragsausgleich | umgesetzt |
 | `policyholder_death` | Dritte | Vertragsende, Beitragsausgleich, Mahnungen anhalten, Portalzugang sperren | Entwurf |
+| `birth_date_correction` | Versicherer | Neuberechnung ab Versicherungsbeginn, Nachtrag, Beitragsausgleich | umgesetzt |
+
+`category` trennt Beendigungen (`termination`) von Änderungen (`change`). Kündigungsabläufe sehen nur Beendigungen.
 
 Die Folgen des Todesfalls sind ein Entwurf und nicht ausführbar. Schritt 8 des [Umsetzungsplans](umsetzungsplan.md) legt sie fest.
 
@@ -43,5 +46,5 @@ Regeln stehen im Produktmodul, die Ausführung in der Datenbankschicht. So bleib
 
 ## Grenzen
 
-- Widerruf, Rücknahme einer Kündigung, Vertrags- und Kundenänderung laufen noch nicht über den Katalog. Sie werden mit den Schritten umgestellt, die sie berühren.
+- Widerruf, Rücknahme einer Kündigung, Vertrags- und Anschriftsänderung laufen noch nicht über den Katalog. Sie werden mit den Schritten umgestellt, die sie berühren.
 - Fristen der Kundenkündigung stehen weiter in den [Produktfristen](widerruf-fristen.md), ihre Gründe im [Gründekatalog](beendigungsgruende.md).

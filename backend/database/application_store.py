@@ -10,7 +10,7 @@ from .store import encode, open_store
 from ..modules.billing import service as billing
 from ..modules.customers import identity
 from ..modules.customers import repository as customers
-from ..modules.customers.service import FIELDS, normalize
+from ..modules.customers.service import FIELDS, birth_dates_conflict, normalize
 from ..modules.documents import service as documents
 from ..modules.policies.limits import rule_for
 from ..modules.products.catalog import product_version
@@ -33,6 +33,8 @@ def submit(inputs, quote, start, path=None, *, customer=None, end=None, policy_r
     end = effective_date(end) if end is not None else None
     if end is not None and end <= start:
         raise ValueError("Das fachliche Ende muss nach dem Beginn liegen.")
+    if isinstance(customer, dict):
+        customer = dict(customer, birth_date=inputs.get("birth_date"))
     customer = normalize(customer)
     if customer["postal_code"] != inputs["postal_code"]:
         raise ValueError("Tarif-PLZ und Anschrift müssen übereinstimmen.")
@@ -71,6 +73,7 @@ def submit(inputs, quote, start, path=None, *, customer=None, end=None, policy_r
 
 
 def _complete_identity(db, application_id, customer_id, start, end, inputs, quote, rule):
+    identity.adopt_birth_date(db, customer_id, inputs.get("birth_date"))
     db.execute("UPDATE applications SET customer_id = ?, line_id = ? WHERE id = ?",
                (customer_id, rule["line"], application_id))
     db.execute("""
@@ -244,6 +247,7 @@ def assign_legacy(application_id, customer, path=None, *, customer_id=None, reas
         app = _application(row, db)
         if customer["postal_code"] != app["inputs"]["postal_code"]:
             raise ValueError("Tarif-PLZ und Anschrift müssen übereinstimmen.")
+        customer["birth_date"] = app["inputs"].get("birth_date")
         rule = rule_for(app["quote"]["product"], app["quote"]["version"])
         matches = identity.candidates(db, customer)
         if customer_id:
@@ -254,6 +258,7 @@ def assign_legacy(application_id, customer, path=None, *, customer_id=None, reas
             customer_id = identity.canonical(db, customer_id)
         else:
             customer_id = customers.get_or_create(db, customer, min(app["effective_at"], clock.utc_now()[:10]))
+        identity.adopt_birth_date(db, customer_id, app["inputs"].get("birth_date"))
         rule, outcome, reason, details = _assess(db, customer_id, app["quote"], app["inputs"],
                                                 app["effective_at"], app["effective_until"])
         db.execute("UPDATE applications SET customer_id = ?, line_id = ? WHERE id = ?",
@@ -293,6 +298,9 @@ def issue(application_id, path=None):
                       rule, outcome, reason, details)
             db.commit()
             raise ValueError(reason)
+        current = identity.version_at(db, identity.canonical(db, application["customer_id"]))
+        if current and birth_dates_conflict(current["birth_date"], application["inputs"].get("birth_date")):
+            raise ValueError("Das Geburtsdatum wurde seit dem Antrag berichtigt. Bitte einen neuen Antrag erfassen.")
         policy_id, recorded = str(uuid4()), clock.utc_now()
         db.execute("""
             INSERT INTO issued_policies

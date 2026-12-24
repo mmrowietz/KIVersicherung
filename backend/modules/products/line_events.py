@@ -4,7 +4,7 @@ from .business_events import BusinessEvent, LineEventCatalog
 _INSURER_CANCELLATION = ("end_contract", "insurer_cancellation_letter", "settle_premium")
 
 PRIVATE_LIABILITY_EVENTS = LineEventCatalog(
-    "privathaftpflicht", "phv-vorfaelle-v1", (
+    "privathaftpflicht", "phv-vorfaelle-v2", (
         BusinessEvent("customer_cancellation", "Kündigung durch den Kunden", "customer",
                       ("end_contract", "confirm_cancellation", "settle_premium")),
         BusinessEvent("payment_default", "Kündigung wegen Zahlungsverzugs", "insurer", _INSURER_CANCELLATION,
@@ -15,5 +15,8 @@ PRIVATE_LIABILITY_EVENTS = LineEventCatalog(
         BusinessEvent("policyholder_death", "Tod des Versicherungsnehmers", "third_party",
                       ("end_contract", "settle_premium", "pause_dunning", "lock_portal_access"),
                       state="planned", effective_rule="event_date"),
+        BusinessEvent("birth_date_correction", "Berichtigung des Geburtsdatums", "insurer",
+                      ("reprice_birth_date", "endorsement_letters", "settle_premium"),
+                      effective_rule="contract_start", category="change"),
     ),
 )

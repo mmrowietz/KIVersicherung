@@ -83,7 +83,7 @@ class BestandTests(unittest.TestCase):
 
     def test_product_can_keep_family_price(self):
         rules = ChangePricingRules("alternative-v1", ("postal_code",),
-                                   ("family", "children", "street", "house_number", "city"))
+                                   ("family", "children", "street", "house_number", "city", "birth_date"))
         with patch("backend.modules.policies.endorsements.product_version",
                    return_value=replace(DEMO_VERSION, change_pricing_rules=rules)):
             store.change_policy(self.pid, {"family": "Couple"}, self.day(1), "Heirat", self.path)

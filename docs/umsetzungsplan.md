@@ -19,7 +19,7 @@ Stand 24. Dezember 2026, Grundlage ist `main` nach Pull Request 5. **Status: fre
 | 2 | Zahlungen und offene Posten (umgesetzt, siehe [Zahlungen](zahlungen.md)) | M | – | – |
 | 3 | Mahnung (umgesetzt, siehe [Mahnung](mahnung.md)) | M | 1, 2 | E2 |
 | 4 | Kündigung durch den Versicherer (umgesetzt, siehe [Versichererkündigung](versichererkuendigung.md)) | M | 3 | E2 |
-| 5 | Geburtsdatum am Kunden | M | – | E3 |
+| 5 | Geburtsdatum am Kunden (umgesetzt, siehe [Kundenidentität](kundenidentitaet.md)) | M | – | E3 |
 | 6 | Zahlweise und Bankverbindung | M | 1, 2 | E4 |
 | 7 | Versicherungsnehmerwechsel | L | 2, 5 | E5 |
 | 8 | Todesfall | M | 3, 7 | E5 |

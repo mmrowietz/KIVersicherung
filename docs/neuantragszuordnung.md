@@ -4,7 +4,7 @@
 
 - Neuanträge enthalten keine Begründung und keine vom Kunden vorgegebene Kunden-ID oder Policenreferenz.
 - Das System vergibt bei einem neuen Kunden eine ID und ordnet einen eindeutigen aktuellen Volltreffer einem bestehenden Kunden zu.
-- Mehrdeutige oder historische Treffer gehen zur internen Prüfung. Die Entscheidung wird mit einem systemseitigen Grund historisiert.
+- Mehrdeutige oder historische Treffer sowie Treffer mit abweichendem Geburtsdatum gehen zur internen Prüfung. Die Entscheidung wird mit einem systemseitigen Grund historisiert.
 - Die Vertragsgrenze wird nach der Zuordnung geprüft. Eine Prüfung darf keinen zusätzlichen Kunden mit identischen Merkmalen erzeugen.
 - Die Webapp trennt Antragseingabe und interne Identitätsprüfung. Die interne Prüfung benötigt keine freie Begründung.
 

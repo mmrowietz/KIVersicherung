@@ -312,6 +312,13 @@ def change_customer(request):
                                                        payload.get("effective_at"), payload.get("reason"))}
 
 
+def correct_birth_date(request):
+    payload = request.data("Ein Geburtsdatum wird benötigt.")
+    if set(payload) != {"birth_date", "reason"}:
+        raise ValueError("Geburtsdatum und Begründung werden benötigt.")
+    return applications.correct_birth_date(request.params[0], payload["birth_date"], payload["reason"])
+
+
 def change_own_customer(request):
     own = applications.own_customer(request.user["customer_id"])
     if not own or request.params[0] != own["id"]:
