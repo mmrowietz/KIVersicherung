@@ -5,7 +5,7 @@ from . import application_calculations as calculations
 from . import clock
 from ..modules.billing import dunning
 from ..modules.billing import service as billing
-from ..modules.customers import identity
+from ..modules.customers import deaths, identity
 from ..modules.documents import service as documents
 from ..modules.policies import holders
 
@@ -66,7 +66,8 @@ def _holder_letters(db, policy_id, change, recorded):
                           (change["id"],)).fetchone()[0]
     quote = calculations.by_id(db, json.loads(change["snapshot"])["calculation_id"])["quote"]
     documents.create_holder_documents(db, policy_id, change, change["premium"], quote,
-                                      json.loads(change["snapshot"]).get("effective_until"), recipient(db, previous),
+                                      json.loads(change["snapshot"]).get("effective_until"),
+                                      None if deaths.active(db, previous) else recipient(db, previous),
                                       recipient(db, change["customer_id"]), recorded, updated=bool(change["updated"]))
 
 

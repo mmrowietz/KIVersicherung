@@ -74,6 +74,7 @@ def used_birth_date(db, policy_id, start):
     """Das zuletzt verwendete Geburtsdatum des Kunden, dessen Zeit an ``start`` beginnt."""
     changed = db.execute("""
         SELECT birth_date FROM policy_changes WHERE policy_id = ? AND birth_date IS NOT NULL AND effective_at = ?
+          AND id NOT IN (SELECT change_id FROM policy_change_withdrawals)
         ORDER BY recorded_at DESC, rowid DESC LIMIT 1
     """, (policy_id, start)).fetchone()
     return changed[0] if changed else _base(db, policy_id)[1].get("birth_date")
@@ -83,6 +84,23 @@ def _superseded(change, changes):
     """Ein später erfasster Wechsel des Versicherungsnehmers hebt frühere Planungen ab seinem Datum auf."""
     return any(c["kind"] == "holder" and c["effective_at"] <= change["effective_at"]
                and (c["recorded_at"], c["id"]) > (change["recorded_at"], change["id"]) for c in changes)
+
+
+def _ineffective(db, policy_id, changes):
+    """Zurückgenommene Änderungen und solche, die ein wirksamer späterer Wechsel aufhebt."""
+    withdrawn = {row[0] for row in db.execute("""
+        SELECT w.change_id FROM policy_change_withdrawals w JOIN policy_changes c ON c.id = w.change_id WHERE c.policy_id = ?
+    """, (policy_id,))}
+    effective = [c for c in changes if c["id"] not in withdrawn]
+    return withdrawn | {c["id"] for c in effective if _superseded(c, effective)}
+
+
+def withdraw(db, change_ids, reason, actor, recorded):
+    """Nimmt Änderungen zurück. Sie bleiben gespeichert, der Vertragsstand ist danach neu abzuleiten."""
+    db.executemany("""
+        INSERT INTO policy_change_withdrawals (change_id, reason, recorded_by, recorded_at, effective_at)
+        VALUES (?, ?, ?, ?, ?)
+    """, [(change_id, reason, actor, recorded, recorded[:10]) for change_id in change_ids])
 
 
 def _price(db, policy_id, change, snapshot, quote, recorded):
@@ -119,7 +137,7 @@ def rebuild(db, policy_id, recorded):
     timeline = [(c["effective_at"], c["recorded_at"], c["id"], "change", c) for c in changes]
     if cancellation and cancellation["operation"] == "upsert":
         timeline.append((cancellation["effective_at"], cancellation["recorded_at"], "cancellation", "cancel", cancellation))
-    superseded = {c["id"] for c in changes if _superseded(c, changes)}
+    ineffective = _ineffective(db, policy_id, changes)
     for effective, _, key, kind, event in sorted(timeline, key=lambda e: (e[0], e[3] != "cancel", e[1], e[2])):
         if kind == "cancel":
             desired = dict(state, status="cancelled", effective_at=effective, recorded_at=recorded)
@@ -128,7 +146,7 @@ def rebuild(db, policy_id, recorded):
             for field in ("termination_ruleset", "cancellation_reason_code", "reason_catalog_version", "cancelled_by"):
                 if field in cancellation_snapshot:
                     desired[field] = cancellation_snapshot[field]
-        elif key in superseded or state["status"] != "active" or (state.get("effective_until") and effective >= state["effective_until"]):
+        elif key in ineffective or state["status"] != "active" or (state.get("effective_until") and effective >= state["effective_until"]):
             old = latest.get(key)
             if old and old["operation"] == "upsert":
                 revision = db.execute("""

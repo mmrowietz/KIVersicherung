@@ -1,9 +1,10 @@
 """Zentraler Katalog der Geschäftsvorfälle je Sparte und Produkt."""
 import unittest
 from dataclasses import replace
+from unittest.mock import patch
 
 from backend.database.consequences import HANDLERS
-from backend.modules.products.business_events import CONSEQUENCES, BusinessEvent, ProductEventCatalog
+from backend.modules.products.business_events import CONSEQUENCES, BusinessEvent, Consequence, ProductEventCatalog
 from backend.modules.products.catalog import VERSIONS
 from backend.modules.products.demo_tariff import DEMO_VERSION
 from backend.modules.products.line_events import PRIVATE_LIABILITY_EVENTS as LINE
@@ -33,13 +34,18 @@ class EventCatalogTests(unittest.TestCase):
     def test_wrong_initiator_and_planned_events_cannot_be_executed(self):
         catalog = DEMO_VERSION.business_events
         for code, initiator in (("payment_default", "customer"), ("customer_cancellation", "insurer"),
-                                ("policyholder_death", "third_party"), (None, "insurer")):
+                                ("policyholder_death", "customer"), (None, "insurer")):
             with self.assertRaises(ValueError):
                 catalog.resolve(code, initiator)
+        draft = replace(LINE.events[0], state="planned")
+        with self.assertRaises(ValueError):
+            ProductEventCatalog("p", "1", LINE, (draft.code,), (draft,)).resolve(draft.code, "customer")
 
     def test_invalid_definitions_are_rejected(self):
+        with patch.dict(CONSEQUENCES, {"later": Consequence("later", "Später.", "planned")}), self.assertRaises(ValueError):
+            BusinessEvent("a", "A", "insurer", ("later",))
         for values in ({"consequences": ("unknown",)}, {"consequences": ()}, {"initiator": "nobody"},
-                       {"consequences": ("lock_portal_access",)}, {"notice_days": -1}, {"effective_rule": "x"}):
+                       {"notice_days": -1}, {"effective_rule": "x"}):
             with self.assertRaises(ValueError, msg=values):
                 BusinessEvent(**{"code": "a", "label": "A", "initiator": "insurer", "consequences": ("end_contract",), **values})
         with self.assertRaises(ValueError):
@@ -47,7 +53,7 @@ class EventCatalogTests(unittest.TestCase):
 
     def test_technical_catalog_explains_events_and_consequences(self):
         events = {e["code"]: e for e in product_details("privathaftpflicht", "phv-demo", "demo-2")["business_events"]["events"]}
-        self.assertEqual(events["policyholder_death"]["state"], "planned")
+        self.assertEqual(events["policyholder_death"]["state"], "implemented")
         self.assertIn("taggenau", events["payment_default"]["consequences"][2]["description"])
 
 

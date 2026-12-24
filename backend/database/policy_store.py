@@ -3,10 +3,11 @@ import json
 from datetime import date, timedelta
 
 from . import application_calculations as calculations
-from . import clock, consequences, events, projections, settlement
+from . import cancellation_journal, clock, consequences, settlement
+from .cancellation_journal import current_cancellation
 from .clock import effective_date, recorded_cutoff
-from .store import encode, open_store
-from ..modules.customers import identity
+from .store import open_store
+from ..modules.customers import deaths, identity
 from ..modules.customers import repository as customers
 from ..modules.policies import endorsements, holders
 from ..modules.products.catalog import product_version
@@ -28,6 +29,7 @@ def change_policy(policy_id, changes, effective, reason, path=None, *, customer_
     with open_store(path) as db:
         db.execute("BEGIN IMMEDIATE")
         _check_own_period(db, policy_id, customer_id, effective)
+        require_living_holder(db, policy_id)
         result = endorsements.add(db, policy_id, "family", effective, changes, reason)
         settlement.after_change(db, policy_id, result["recorded_at"])
         return result
@@ -56,17 +58,15 @@ def policy_changes(policy_id, path=None, *, customer_id=None):
                 "calculations": [calculations.unpack(row) for row in result["calculations"] if row["change_id"] in own]}
 
 
-def current_cancellation(db, policy_id):
-    """Zuletzt erfasstes Vertragsende, sofern es nicht zurückgenommen wurde."""
-    row = db.execute("""
-        SELECT * FROM policy_versions WHERE policy_id = ? AND change_key = 'cancellation'
-        ORDER BY recorded_at DESC, id DESC LIMIT 1
-    """, (policy_id,)).fetchone()
-    return row if row and row["operation"] == "upsert" else None
+def _cancelled_by(row):
+    return json.loads(row["snapshot"]).get("cancelled_by") if row is not None else None
 
 
-def _by_insurer(row):
-    return row is not None and json.loads(row["snapshot"]).get("cancelled_by") == "insurer"
+def require_living_holder(db, policy_id):
+    """Während einer Todesfallmeldung ändern nur Fortführung oder Rücknahme den Vertrag."""
+    if _cancelled_by(current_cancellation(db, policy_id)) == "death":
+        raise ValueError("Der Vertrag endet durch eine Todesfallmeldung. Nur deren Rücknahme hebt das auf.")
+    deaths.require_none(db, holders.holder_at(db, policy_id, clock.utc_now()[:10]))
 
 
 def open_cancellation(db, policy_id, effective):
@@ -79,7 +79,8 @@ def open_cancellation(db, policy_id, effective):
     if db.execute("SELECT 1 FROM policy_versions WHERE policy_id = ? AND change_key = 'application_revocation'",
                   (policy_id,)).fetchone():
         raise ValueError("Der Neugeschäftsantrag wurde widerrufen.")
-    if _by_insurer(current_cancellation(db, policy_id)):
+    require_living_holder(db, policy_id)
+    if _cancelled_by(current_cancellation(db, policy_id)) == "insurer":
         raise ValueError("Der Versicherer hat den Vertrag bereits gekündigt.")
     if effective < issue_row["effective_at"]:
         raise ValueError("Das Stornodatum darf nicht vor dem Versicherungsbeginn liegen.")
@@ -133,13 +134,11 @@ def cancel(policy_id, effective, path=None, reason=None, *, customer_id=None):
 def withdraw_cancellation(policy_id, path=None, *, by_customer=False):
     with open_store(path) as db:
         db.execute("BEGIN IMMEDIATE")
-        previous = db.execute("""
-            SELECT * FROM policy_versions WHERE policy_id = ? AND change_key = 'cancellation'
-            ORDER BY recorded_at DESC, id DESC LIMIT 1
-        """, (policy_id,)).fetchone()
-        if previous is None or previous["operation"] == "withdraw":
+        previous = current_cancellation(db, policy_id)
+        if previous is None:
             raise ValueError("Keine zurücknehmbare Stornoänderung vorhanden.")
-        if by_customer and _by_insurer(previous):
+        require_living_holder(db, policy_id)
+        if by_customer and _cancelled_by(previous) == "insurer":
             raise ValueError("Eine Kündigung durch den Versicherer kann nur dieser zurücknehmen.")
         issue_row = db.execute("""
             SELECT effective_at, snapshot FROM policy_versions
@@ -148,17 +147,9 @@ def withdraw_cancellation(policy_id, path=None, *, by_customer=False):
         _check_policy_span(db, policy_id, issue_row["effective_at"],
                            json.loads(issue_row["snapshot"]).get("effective_until"))
         recorded = clock.utc_now()
-        snapshot = dict(_reference_calculation(db, json.loads(previous["snapshot"])), recorded_at=recorded, withdrawn=True)
-        version_id = db.execute("""
-            INSERT INTO policy_versions (policy_id, change_key, recorded_at, effective_at, snapshot, operation)
-            VALUES (?, 'cancellation', ?, ?, ?, 'withdraw')
-        """, (policy_id, recorded, previous["effective_at"], encode(snapshot))).lastrowid
-        if db.execute("SELECT 1 FROM policy_changes WHERE policy_id = ?", (policy_id,)).fetchone():
-            endorsements.rebuild(db, policy_id, recorded)
-        events.record(db, policy_id, version_id, snapshot, "PolicyCancellationWithdrawn", "correction", recorded)
-        projections.refresh_intervals(db, policy_id)
+        result = cancellation_journal.withdraw(db, policy_id, previous, recorded)
         settlement.after_reinstatement(db, policy_id, previous["effective_at"], recorded)
-        return dict(snapshot, version_id=version_id)
+        return result
 
 
 def _own_snapshot(db, first, customer_id):

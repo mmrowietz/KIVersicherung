@@ -1,20 +1,24 @@
 """Geschäftsvorfälle je Sparte. Alle Fristen und Folgen sind fiktive Demoregeln."""
 from .business_events import BusinessEvent, LineEventCatalog
 
+_DEATH = ("settle_premium", "pause_dunning", "suspend_mandate", "lock_portal_access", "death_letter")
 _INSURER_CANCELLATION = ("end_contract", "insurer_cancellation_letter", "settle_premium")
 
 PRIVATE_LIABILITY_EVENTS = LineEventCatalog(
-    "privathaftpflicht", "phv-vorfaelle-v4", (
+    "privathaftpflicht", "phv-vorfaelle-v5", (
         BusinessEvent("customer_cancellation", "Kündigung durch den Kunden", "customer",
                       ("end_contract", "confirm_cancellation", "settle_premium")),
         BusinessEvent("payment_default", "Kündigung wegen Zahlungsverzugs", "insurer", _INSURER_CANCELLATION,
                       notice_days=0, preconditions=("completed_dunning",)),
         BusinessEvent("insurer_ordinary", "Ordentliche Kündigung durch den Versicherer", "insurer",
                       _INSURER_CANCELLATION, effective_rule="insurance_year_end", notice_days=90),
-        # Entwurf. Folgen und Fristen werden mit Schritt 8 des Umsetzungsplans festgelegt.
         BusinessEvent("policyholder_death", "Tod des Versicherungsnehmers", "third_party",
-                      ("end_contract", "settle_premium", "pause_dunning", "lock_portal_access"),
-                      state="planned", effective_rule="event_date"),
+                      ("end_contract", *_DEATH), effective_rule="day_after_event"),
+        BusinessEvent("policyholder_death_continuation", "Fortführung nach Tod des Versicherungsnehmers", "third_party",
+                      ("transfer_contract", "holder_change_letters", *_DEATH), effective_rule="report_day", category="change"),
+        BusinessEvent("policyholder_death_retraction", "Rücknahme einer Todesfallmeldung", "insurer",
+                      ("restore_contract", "endorsement_letters", "settle_premium", "death_retraction_letters"),
+                      effective_rule="reverted_event", category="change"),
         BusinessEvent("birth_date_correction", "Berichtigung des Geburtsdatums", "insurer",
                       ("reprice_birth_date", "endorsement_letters", "settle_premium"),
                       effective_rule="contract_start", category="change"),

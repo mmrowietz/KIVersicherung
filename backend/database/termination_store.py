@@ -6,7 +6,8 @@ from datetime import date, timedelta
 from . import application_calculations as calculations
 from . import clock, consequences, settlement
 from .clock import effective_date
-from .policy_store import current_cancellation, open_cancellation
+from .cancellation_journal import current_cancellation
+from .policy_store import open_cancellation
 from .rules_store import _reference_calculation, _termination_request
 from .store import open_store
 from ..modules.billing import dunning, payments
@@ -17,7 +18,7 @@ PROPOSAL_EVENT = "payment_default"
 PROPOSAL_RULESET = "termination-proposal-demo-v1"
 
 
-def _contract(db, policy_id):
+def contract_terms(db, policy_id):
     row = db.execute("""
         SELECT v.effective_at, v.snapshot FROM policy_versions v WHERE v.policy_id = ? AND v.change_key = 'issue'
     """, (policy_id,)).fetchone()
@@ -31,7 +32,7 @@ def _contract(db, policy_id):
     return row["effective_at"], snapshot, catalog
 
 
-def _active_on(db, policy_id, day):
+def active_on(db, policy_id, day):
     return db.execute("""
         SELECT 1 FROM policy_time_intervals i JOIN policy_versions v ON v.id = i.version_id
         WHERE i.policy_id = ? AND i.technical_valid_to IS NULL AND i.business_valid_from <= ?
@@ -54,7 +55,7 @@ def _review(db, policy_id, event, start, today, effective=None):
         problem = f"Die Kündigung ist frühestens zum {earliest} möglich."
     elif event.effective_rule == "insurance_year_end" and year_end_from(start, target) != target:
         problem = "Die ordentliche Kündigung ist nur zum Ende eines Versicherungsjahres möglich."
-    elif not _active_on(db, policy_id, str(target)):
+    elif not active_on(db, policy_id, str(target)):
         problem = "Der Vertrag ist zu diesem Datum nicht aktiv."
     return str(earliest), problem
 
@@ -69,7 +70,7 @@ def _open_proposals(db, policy_id):
 
 def _proposable(db, policy_id, today):
     """Abgeschlossene Mahnverfahren eines Vertrags, der noch nicht gekündigt ist."""
-    start, _, catalog = _contract(db, policy_id)
+    start, _, catalog = contract_terms(db, policy_id)
     if current_cancellation(db, policy_id):
         return []
     try:
@@ -127,7 +128,7 @@ def list_proposals(today=None, path=None):
 def insurer_options(policy_id, today=None, path=None):
     today = today or clock.utc_now()[:10]
     with closing(open_store(path)) as db:
-        start, _, catalog = _contract(db, policy_id)
+        start, _, catalog = contract_terms(db, policy_id)
         options = []
         for event in catalog.events("insurer", "termination"):
             earliest, problem = _review(db, policy_id, event, start, today)
@@ -142,7 +143,7 @@ def insurer_cancel(policy_id, reason, effective, actor, path=None):
         db.execute("BEGIN IMMEDIATE")
         recorded = clock.utc_now()
         today = recorded[:10]
-        start, _, catalog = _contract(db, policy_id)
+        start, _, catalog = contract_terms(db, policy_id)
         event = catalog.resolve(reason, "insurer")
         issue, customer_id, previous = open_cancellation(db, policy_id, effective)
         earliest, problem = _review(db, policy_id, event, start, today, effective)

@@ -25,7 +25,7 @@ export function termsForms({ payment_terms: terms, mandate }) {
       <button class="primary-button">Zahlweise ändern</button></form>` : ''}
     <p>${active ? `Mandat ${escapeHtml(active.reference)} · ${escapeHtml(active.account_holder)} · ${escapeHtml(active.iban)} · erteilt ${escapeHtml(active.effective_at)}`
     : 'Kein Lastschriftmandat erteilt.'}</p>
-    ${ended.length ? `<ul>${ended.map((m) => `<li>${escapeHtml(m.reference)} · ${escapeHtml(m.iban)} · ${{ revoked: 'widerrufen', holder_change: 'durch Wechsel beendet' }[m.ended_kind] || 'ersetzt'} ${escapeHtml(m.ended_at)}</li>`).join('')}</ul>` : ''}
+    ${ended.length ? `<ul>${ended.map((m) => `<li>${escapeHtml(m.reference)} · ${escapeHtml(m.iban)} · ${{ revoked: 'widerrufen', holder_change: 'durch Wechsel beendet', death: 'ruht wegen Todesfallmeldung seit' }[m.ended_kind] || 'ersetzt'} ${escapeHtml(m.ended_at)}</li>`).join('')}</ul>` : ''}
     <form class="application-form" data-terms="mandate" autocomplete="off">
       <p>In dieser Demo wird nichts eingezogen. Bitte nur Beispiel-IBANs verwenden.</p>
       <label>Kontoinhaber <input name="account_holder" required maxlength="200"></label>

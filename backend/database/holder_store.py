@@ -5,11 +5,12 @@ from contextlib import closing
 from . import application_calculations as calculations
 from . import clock, consequences, holder_requests, settlement
 from .clock import effective_date
-from .policy_store import current_cancellation
+from .cancellation_journal import current_cancellation
+from .policy_store import require_living_holder
 from .rules_store import _assess
 from .store import open_store
 from ..modules.billing import payments
-from ..modules.customers import identity
+from ..modules.customers import deaths, identity
 from ..modules.customers import repository as customers
 from ..modules.customers.service import normalize
 from ..modules.policies import endorsements, holders
@@ -77,34 +78,46 @@ def _features(db, customer_id, birth_date, family, children, effective):
             **{field: current[field] for field in endorsements.ADDRESS}}
 
 
+def prepare(db, policy_id, effective, family, children, reason, actor, recorded, customer_id=None, customer=None,
+            create_new=False, birth_date=None):
+    """Prüft einen Wechsel. Eine fachliche Ablehnung wird mit Regelversion und Grund gespeichert und beendet den Vorgang."""
+    contract, quote, product = _contract(db, policy_id)
+    end = _check_date(db, policy_id, contract, product, effective, recorded[:10])
+    new = _customer(db, customer_id, customer, create_new, recorded[:10])
+    deaths.require_none(db, new)
+    previous = holders.holder_at(db, policy_id, effective)
+    if holders.same(db, previous, new):
+        raise ValueError("Dieser Kunde ist zum gewählten Datum bereits Versicherungsnehmer.")
+    features = _features(db, new, birth_date, family, children, effective)
+    inputs = {"postal_code": features["postal_code"], "age": age_on(features["birth_date"], effective),
+              "family": family, "children": children, "birth_date": features["birth_date"]}
+    rule, outcome, message, details = _assess(db, new, quote, inputs, effective, end, policy_id)
+    request = {"previous_customer_id": previous, "customer_id": new, "decision_reason": message,
+               "ruleset": rule["ruleset"], "details": details, "reason": reason, "actor": actor, "features": features}
+    if outcome != "accepted":
+        holder_requests.record(db, policy_id, request, "rejected", recorded, effective)
+        db.commit()
+        raise ValueError(message)
+    return product.business_events, request
+
+
 def change_holder(policy_id, effective, family, children, reason, actor, customer_id=None, customer=None,
                   create_new=False, birth_date=None, path=None):
-    """Überträgt den Vertrag. Eine fachliche Ablehnung bleibt mit Regelversion und Grund gespeichert."""
+    """Überträgt den Vertrag."""
     effective = effective_date(effective)
     reason = payments.text_input(reason, "Eine Begründung", required=True)
     with closing(open_store(path)) as db, db:
         db.execute("BEGIN IMMEDIATE")
         recorded = clock.utc_now()
-        contract, quote, product = _contract(db, policy_id)
-        event = product.business_events.resolve("policyholder_change", "customer", "change")
-        end = _check_date(db, policy_id, contract, product, effective, recorded[:10])
-        new = _customer(db, customer_id, customer, create_new, recorded[:10])
-        previous = holders.holder_at(db, policy_id, effective)
-        if holders.same(db, previous, new):
-            raise ValueError("Dieser Kunde ist zum gewählten Datum bereits Versicherungsnehmer.")
-        features = _features(db, new, birth_date, family, children, effective)
-        inputs = {"postal_code": features["postal_code"], "age": age_on(features["birth_date"], effective),
-                  "family": family, "children": children, "birth_date": features["birth_date"]}
-        rule, outcome, message, details = _assess(db, new, quote, inputs, effective, end, policy_id)
-        request = {"previous_customer_id": previous, "customer_id": new, "decision_reason": message,
-                   "ruleset": rule["ruleset"], "details": details, "reason": reason, "actor": actor, "features": features}
-        if outcome != "accepted":
-            holder_requests.record(db, policy_id, request, "rejected", recorded, effective)
-            db.commit()
-            raise ValueError(message)
+        _contract(db, policy_id)
+        require_living_holder(db, policy_id)
+        catalog, request = prepare(db, policy_id, effective, family, children, reason, actor, recorded,
+                                   customer_id, customer, create_new, birth_date)
+        event = catalog.resolve("policyholder_change", "customer", "change")
         result = consequences.apply(db, event, consequences.Context(
             policy_id, recorded, {"effective_at": effective}, change=request))
-        return {"policy_id": policy_id, "customer_id": new, "effective_at": effective, "version_id": result["version_id"]}
+        return {"policy_id": policy_id, "customer_id": request["customer_id"], "effective_at": effective,
+                "version_id": result["version_id"]}
 
 
 def policy_holders(policy_id, path=None):

@@ -47,5 +47,6 @@ Die IBAN liegt im Klartext in der lokalen Datenbank und ihren Sicherungen. Zielb
 ## Grenzen
 
 - Kein Einzug, keine Vorabankündigung und kein Dateiformat für Banken.
+- Während einer [Todesfallmeldung](todesfall.md) ruht das Mandat des Kunden.
 - Ein Mandat endet nicht automatisch mit dem Vertrag, wohl aber mit einem [Versicherungsnehmerwechsel](versicherungsnehmerwechsel.md).
 - Rechtliche Anforderungen an Form und Nachweis des Mandats sind nicht geprüft.

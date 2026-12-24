@@ -20,6 +20,7 @@ Die Fristen sind Arbeitsannahmen. Sie müssen vor einem Betrieb mit echten Daten
 | Rechnungen und Policendokumente | `invoices`, `documents` | Ausstellung | 10 Jahre zum Jahresende | Löschen |
 | Zahlungsjournal | `payments` | Buchung | 10 Jahre zum Jahresende | Verwendungszweck und Begründung überschreiben |
 | Versicherungsnehmerwechsel | `policy_holder_requests`, `policy_changes` | Vertragsende | 10 Jahre zum Jahresende | Begründung und Merkmale überschreiben, je Kunde getrennt |
+| Todesfallmeldungen | `customer_death_*`, `policy_change_withdrawals` | Vertragsende, bei Rücknahme deren Datum | 10 Jahre zum Jahresende | Ansprechpartner, Angabe zur Meldung und Begründung überschreiben. Der Ansprechpartner ist kein Kunde und bei Auskunft und Löschung getrennt zu behandeln, auch in `documents` der Art `death` |
 | Lastschriftmandate | `sepa_mandates`, `sepa_mandate_endings` | Ende des Mandats, spätestens Vertragsende | 10 Jahre zum Jahresende | Kontoinhaber, IBAN und Begründung überschreiben |
 | Mahnverfahren, Mahnsperren und Kündigungsvorschläge | `dunning_*`, `termination_proposal*` | Ende des Verfahrens | 10 Jahre zum Jahresende | Begründung überschreiben |
 | Kundenmerkmale und Identitätsprüfung | `customers`, `customer_versions`, `identity_*` | letzter abhängiger Datensatz abgelaufen | keine eigene Frist | Anonymisieren |

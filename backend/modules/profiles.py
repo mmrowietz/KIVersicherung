@@ -20,10 +20,13 @@ PROFILES = {
                 city="Wohnort.", email="E-Mail-Adresse.", birth_date="Geburtsdatum, bei Altbeständen möglicherweise fehlend.", validity="Technischer und fachlicher Zeitraum."),
             obj("Identitätsentscheidung", "implemented", outcome="Zuordnung, Neuanlage oder Prüfentscheidung.",
                 candidates="Vorgeschlagene Bestandskunden."),
+            obj("Todesfallmeldung", "implemented", date_of_death="Todestag, letzter versicherter Tag.", evidence="Angabe zur Meldung.",
+                contact="Name und Anschrift des Ansprechpartners.", retraction="Rücknahme mit Begründung."),
         ],
         "restrictions": [
             rule("Kunde", "implemented", "Im Neuantrag werden Merkmale angegeben. Die Kunden-ID wird systemseitig zugeordnet."),
             rule("Sachbearbeitung", "implemented", "Änderungen benötigen Wirksamkeitsdatum und Begründung. Identitätskonflikte können geprüft werden."),
+            rule("Sachbearbeitung", "implemented", "Nur sie kann einen Todesfall melden oder zurücknehmen. Bis dahin sind Änderungen für den Kunden gesperrt."),
             rule("Sachbearbeitung", "implemented", "Nur sie kann ein Geburtsdatum berichtigen. Verträge werden ab Versicherungsbeginn neu berechnet."),
         ],
     },

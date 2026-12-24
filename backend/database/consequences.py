@@ -2,11 +2,14 @@
 import json
 from dataclasses import dataclass
 
-from . import events, holder_requests, projections, settlement
+from . import cancellation_journal, events, holder_requests, settlement
 from .store import encode
-from ..modules.billing import installments, mandates
+from ..modules.billing import installments, mandates, payments
+from ..modules.customers import deaths
+from ..modules.customers.service import ADDRESS_FIELDS
 from ..modules.documents import service as documents
-from ..modules.policies import endorsements
+from ..modules.policies import endorsements, holders
+from ..modules.products.business_events import CONSEQUENCES
 
 
 @dataclass
@@ -25,16 +28,14 @@ def _end_contract(db, context):
         INSERT INTO policy_versions (policy_id, change_key, recorded_at, effective_at, snapshot)
         VALUES (?, 'cancellation', ?, ?, ?)
     """, (policy_id, recorded, context.snapshot["effective_at"], encode(context.snapshot)))
-    if db.execute("SELECT 1 FROM policy_changes WHERE policy_id = ?", (policy_id,)).fetchone():
-        endorsements.rebuild(db, policy_id, recorded)
+    cancellation_journal.refresh(db, policy_id, recorded)
     revised = db.execute("""
         SELECT id, snapshot FROM policy_versions WHERE policy_id = ? AND change_key = 'cancellation'
         ORDER BY recorded_at DESC, id DESC LIMIT 1
     """, (policy_id,)).fetchone()
     context.version_id, context.snapshot = revised["id"], json.loads(revised["snapshot"])
     events.record(db, policy_id, context.version_id, context.snapshot, "PolicyCancelled",
-                  "correction" if context.previous else "regular", recorded)
-    projections.refresh_intervals(db, policy_id)
+                  "correction" if context.previous or context.snapshot.get("cancelled_by") == "death" else "regular", recorded)
 
 
 def _confirm_cancellation(db, context):
@@ -68,6 +69,7 @@ def _transfer_contract(db, context):
     result = endorsements.add(db, context.policy_id, "holder", context.snapshot["effective_at"], change["features"],
                               "Wechsel des Versicherungsnehmers", customer_id=change["customer_id"])
     context.recorded, context.version_id, context.snapshot = result["recorded_at"], result["version_id"], result["snapshot"]
+    change["change_id"] = result["change_id"]
     holder_requests.record(db, context.policy_id, change, "accepted", context.recorded, context.snapshot["effective_at"],
                            result["change_id"])
 
@@ -106,6 +108,58 @@ def _mandate_revocation_letter(db, context):
                                       settlement.holder(db, context.policy_id), context.recorded, revoked=True)
 
 
+def _pause_dunning(db, context):
+    deaths.restrict(db, context.change["report"]["id"], "dunning", context.recorded, context.policy_id)
+
+
+def _suspend_mandate(db, context):
+    deaths.restrict(db, context.change["report"]["id"], "mandate", context.recorded, context.policy_id)
+
+
+def _lock_portal_access(db, context):
+    deaths.restrict(db, context.change["report"]["id"], "portal", context.recorded)
+
+
+def _death_letter(db, context):
+    report = context.change["report"]
+    deceased = settlement.recipient(db, report["customer_id"])
+    documents.create_death_letter(
+        db, context.policy_id, {field: report["contact_" + field] for field in ADDRESS_FIELDS}, deceased,
+        context.snapshot["effective_at"], context.snapshot["status"] == "active",
+        payments.account(db, context.policy_id, context.recorded[:10], deceased["id"]), context.recorded)
+
+
+def _restore_contract(db, context):
+    """Hebt das Ergebnis einer Todesfallmeldung auf. Bei einer Fortführung auch alles, was die neuen Kunden veranlasst haben."""
+    policy_id, recorded, change = context.policy_id, context.recorded, context.change
+    contract, current = change["contract"], cancellation_journal.current_cancellation(db, policy_id)
+    if contract["change_id"]:
+        since = db.execute("SELECT recorded_at FROM policy_changes WHERE id = ?", (contract["change_id"],)).fetchone()[0]
+        owners = holders.change_owners(db, policy_id)
+        rows = [row for row in db.execute(
+            "SELECT id, customer_id FROM policy_changes WHERE policy_id = ? AND recorded_at >= ? ORDER BY recorded_at, rowid",
+            (policy_id, since)) if not holders.same(db, owners[row["id"]], change["report"]["customer_id"])]
+        change["released"] = list(dict.fromkeys(row["customer_id"] for row in rows if row["customer_id"]))
+        endorsements.withdraw(db, [row["id"] for row in rows], change["reason"], change["actor"], recorded)
+        installments.restore_terms(db, policy_id, since, change["actor"], recorded, change["reason"])
+    restored = contract["previous_version_id"] and db.execute(
+        "SELECT * FROM policy_versions WHERE id = ?", (contract["previous_version_id"],)).fetchone()
+    if current:
+        cancellation_journal.withdraw(db, policy_id, current, recorded, restored)
+    else:
+        cancellation_journal.refresh(db, policy_id, recorded)
+    change["restored_end"] = restored["effective_at"] if restored else None
+
+
+def _death_retraction_letters(db, context):
+    change = context.change
+    documents.create_death_retraction_document(
+        db, context.policy_id, settlement.recipient(db, change["report"]["customer_id"]), change["restored_end"], context.recorded)
+    for customer_id in change.get("released", ()):
+        documents.create_transfer_reversal_document(
+            db, context.policy_id, settlement.recipient(db, customer_id), context.recorded)
+
+
 HANDLERS = {
     "end_contract": _end_contract,
     "confirm_cancellation": _confirm_cancellation,
@@ -121,10 +175,18 @@ HANDLERS = {
     "mandate_letter": _mandate_letter,
     "end_mandate": _end_mandate,
     "mandate_revocation_letter": _mandate_revocation_letter,
+    "pause_dunning": _pause_dunning,
+    "suspend_mandate": _suspend_mandate,
+    "lock_portal_access": _lock_portal_access,
+    "death_letter": _death_letter,
+    "restore_contract": _restore_contract,
+    "death_retraction_letters": _death_retraction_letters,
 }
 
 
-def apply(db, event, context):
+def apply(db, event, context, *, ended=False):
+    """``ended``: Der Vertrag ist für den Kunden schon beendet, nur dafür vorgesehene Folgen treten ein."""
     for code in event.consequences:
-        HANDLERS[code](db, context)
+        if not ended or CONSEQUENCES[code].after_end:
+            HANDLERS[code](db, context)
     return dict(context.snapshot, version_id=context.version_id)

@@ -10,7 +10,7 @@ Abnahmekriterien:
 2. Die Datenbank weist jedes Anlegen oder Ändern eines Vertrags ohne vorhandenen Kunden ab, auch bei abgeschalteter Fremdschlüsselprüfung.
 3. Ein Kunde mit Vertrag kann weder gelöscht noch auf eine andere ID umgeschrieben werden.
 4. Scheitert die Policierung an irgendeiner Stelle, wird nichts gespeichert.
-5. Änderung, Umzug, Storno, Rücknahme, Widerruf, Zusammenführung und deren Rücknahme erhalten die Zuordnung. Nur ein [Versicherungsnehmerwechsel](versicherungsnehmerwechsel.md) ändert sie, ab seinem Datum und lückenlos.
+5. Änderung, Umzug, Storno, Rücknahme, Widerruf, Zusammenführung und deren Rücknahme erhalten die Zuordnung. Nur ein [Versicherungsnehmerwechsel](versicherungsnehmerwechsel.md) ändert sie, ab seinem Datum und lückenlos. Das gilt auch für die Fortführung nach einem [Todesfall](todesfall.md) und deren Rücknahme.
 6. Ein Bestand mit Verträgen ohne Kunden wird nicht übernommen: Die Migration bricht mit Meldung ab und ändert keine Zuordnung.
 
 Umsetzung: Trigger und Bestandsprüfung in `backend/database/migrations/v004_contract_customer.py`, Tests in `tests/test_vertrag_kundenzuordnung.py`. Ein späteres Zielsystem muss dieselbe Regel als `NOT NULL` mit Fremdschlüssel abbilden.

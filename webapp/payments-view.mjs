@@ -38,7 +38,8 @@ function dunningLines(dunning) {
   const cases = dunning.cases.flatMap((item) => item.notices.map((notice, index) =>
     `${notice.effective_at} · ${notice.stage}. Mahnung · ${notice.amount} ${notice.currency} · zahlbar bis ${notice.deadline}`
     + (index === item.notices.length - 1 ? ` · ${caseLabels[item.status] || item.status}` : '')));
-  const hold = dunning.hold && `Mahnsperre ${dunning.hold.last_day ? 'bis ' + dunning.hold.last_day : 'ohne Enddatum'} · ${dunning.hold.reason}`;
+  const hold = dunning.hold && (dunning.hold.kind === 'death' ? `Mahnungen ruhen seit ${dunning.hold.effective_at} · ${dunning.hold.reason}`
+    : `Mahnsperre ${dunning.hold.last_day ? 'bis ' + dunning.hold.last_day : 'ohne Enddatum'} · ${dunning.hold.reason}`);
   return cases.length || hold ? ['', 'Mahnungen:', ...cases, ...(hold ? [hold] : [])] : [];
 }
 
@@ -88,7 +89,7 @@ export function paymentForms(account, today) {
         <option value="chargeback">Rücklastschrift</option></select></label>
       ${day}${reason}
       <button class="primary-button">Gegenbuchung erfassen</button></form>` : ''}
-    ${account.dunning?.hold ? `<form class="application-form" data-payment="release"><h4>Mahnsperre aufheben</h4>
+    ${account.dunning?.hold?.kind === 'death' ? '<p>Mahnungen ruhen wegen einer Todesfallmeldung.</p>' : account.dunning?.hold ? `<form class="application-form" data-payment="release"><h4>Mahnsperre aufheben</h4>
       ${reason}<button class="primary-button">Mahnsperre aufheben</button></form>`
     : `<form class="application-form" data-payment="hold"><h4>Mahnsperre setzen</h4>
       <label>Letzter Tag (optional) <input name="last_day" type="date" min="${escapeHtml(today)}"></label>
