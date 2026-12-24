@@ -12,6 +12,7 @@ import { mountPolicies } from './policies-view.mjs';
 import { AREAS, areaLocation } from './shared/areas.mjs';
 import { internalLinks } from './internal-workspace/navigation.mjs';
 import { mountPremiumAdjustments } from './internal-workspace/premium-adjustments.mjs';
+import { mountClaims } from './internal-workspace/claims.mjs';
 import { technicalLinks } from './technical-workspace/index.mjs';
 import { moduleProfileView } from './technical-workspace/module-profile.mjs';
 import { mountProductCatalog } from './technical-workspace/product-catalog.mjs';
@@ -79,7 +80,7 @@ function renderNavigation(route) {
   document.body.dataset.area = area;
   const links = area === 'internal' ? internalLinks : area === 'technical' ? technicalLinks :
     area === 'admin' ? [['accounts', 'Konten', 'lock'], ['erasure', 'Löschläufe', 'shield']] :
-    area === 'customer' ? [['policies', 'Meine Policen', 'file'], ['profile', 'Meine Daten', 'people']] :
+    area === 'customer' ? [['policies', 'Meine Policen', 'file'], ['claims', 'Meine Schäden', 'shield'], ['profile', 'Meine Daten', 'people']] :
       [['start', 'Start', 'grid'], ['produkte', 'Produkte', 'layers'], ['antrag', 'Antrag stellen', 'file']];
   document.querySelector('#area-heading').textContent = AREAS[area]?.title || 'Bereich';
   document.querySelector('#area-navigation').innerHTML = links.map(([id, title, symbol]) =>
@@ -182,6 +183,7 @@ function internalOverview() {
   const links = [
     ['#/applications', 'Neuanträge', 'Anträge erfassen und prüfen.', 'flow'],
     ['#/policies', 'Policenverwaltung', 'Verträge verwalten und ändern.', 'file'],
+    ['#/claims', 'Schäden', 'Schäden erfassen und Verträgen zuordnen.', 'shield'],
     ['#/premium-adjustments', 'Beitragsanpassung', 'Beiträge im Bestand ändern und freigeben.', 'chart'],
     ['#/work-customers', 'Kundenverwaltung', 'Kundendaten und Historien bearbeiten.', 'people'],
     ['#/work-products', 'Produktverwaltung', 'Tarif und Produktregeln einsehen.', 'coins'],
@@ -248,7 +250,7 @@ function renderRoute() {
     window.scrollTo(0, 0);
     return;
   }
-  const title = route.page === 'overview' ? 'Übersicht' : route.page === 'modules' ? 'Modulkatalog' : route.page === 'product-catalog' ? 'Sparten und Produkte' : ['processes', 'process'].includes(route.page) ? 'Prozesswege' : route.page === 'architecture' ? 'Datenarchitektur' : route.page === 'automation' ? 'Automatisierung' : route.page === 'applications' ? 'Neuanträge' : route.page === 'policies' ? 'Policenverwaltung' : route.page === 'premium-adjustments' ? 'Beitragsanpassung' : route.page === 'database' ? 'Datenbank-Explorer' : module?.name || 'Seite nicht gefunden';
+  const title = route.page === 'overview' ? 'Übersicht' : route.page === 'modules' ? 'Modulkatalog' : route.page === 'product-catalog' ? 'Sparten und Produkte' : ['processes', 'process'].includes(route.page) ? 'Prozesswege' : route.page === 'architecture' ? 'Datenarchitektur' : route.page === 'automation' ? 'Automatisierung' : route.page === 'applications' ? 'Neuanträge' : route.page === 'policies' ? 'Policenverwaltung' : route.page === 'premium-adjustments' ? 'Beitragsanpassung' : route.page === 'claims' ? 'Schäden' : route.page === 'database' ? 'Datenbank-Explorer' : module?.name || 'Seite nicht gefunden';
   document.querySelector('#current-page').textContent = title;
   document.title = title + ' | KIVersicherung';
   if (route.page === 'overview') internalOverview();
@@ -278,6 +280,10 @@ function renderRoute() {
   else if (route.page === 'premium-adjustments') {
     content.innerHTML = '<div id="adjustments-view"></div>';
     mountPremiumAdjustments(content.querySelector('#adjustments-view'), state.user.username);
+  }
+  else if (route.page === 'claims') {
+    content.innerHTML = '<div id="claims-view"></div>';
+    mountClaims(content.querySelector('#claims-view'));
   }
   else if (route.page === 'automation') {
     content.innerHTML = '<div id="automation-view"></div>';

@@ -1,10 +1,12 @@
 import { mountPolicies } from '../policies-view.mjs';
+import { mountOwnClaims } from './claims.mjs';
 
 const escapeHtml = (v) => String(v ?? '').replace(/[&<>"']/g, c =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
 export function renderCustomerPortal(root, page) {
   if (page === 'policies') { mountPolicies(root, { customerOnly: true }); return; }
+  if (page === 'claims') { mountOwnClaims(root); return; }
   if (page !== 'profile') { root.innerHTML = '<p>Seite nicht gefunden.</p>'; return; }
   root.innerHTML = '<div class="page-heading"><h1>Meine Kundendaten</h1><p>Angaben zu Ihrem Konto</p></div>' +
     '<section class="detail-panel"><select id="profile-customer" hidden></select>' +

@@ -20,7 +20,7 @@ Die Einstufung ist qualitativ. Sie ist kein Nachweis einer bestimmten Nutzerzahl
 | Identität und Historienabfragen | Teilweise umgesetzt | Kandidatensuche und Intervallprojektionen lesen beziehungsweise berechnen lokale Bestände. Die Kandidatensuche durchläuft Versionen, und Vertragsabfragen laden teilweise ganze Projektionen. Abfragepläne, Indizes und Lastverhalten sind nicht vermessen. |
 | Webauftritt und API | Teilweise umgesetzt | Die Webapp und JSON-Routen funktionieren lokal. Der Standardbibliotheks-HTTP-Server ist als lokale Entwicklungsumgebung ausgelegt. Ein Betriebsmodell für mehrere Webinstanzen, veröffentlichte API-Verträge und Lastmessungen fehlen. |
 | Folgeprozesse | Teilweise umgesetzt | Outbox, Ereignisse und Regelentscheidungen sind persistiert. Der lokale Worker protokolliert Entscheidungen. Zustellung, Wiederholungsstrategie für externe Wirkungen und zeitgesteuerte Ausführung sind noch nicht vollständig umgesetzt. |
-| Fachliche Breite | Teilweise umgesetzt | Privathaftpflicht und Neuanträge sind als Demo ausgearbeitet. Schaden, Abrechnung und Dokumenterstellung sind überwiegend Gerüste. Ein vollständiger Versicherungsbetrieb ist damit noch nicht abgebildet. |
+| Fachliche Breite | Teilweise umgesetzt | Privathaftpflicht und Neuanträge sind als Demo ausgearbeitet. Schäden lassen sich melden und zuordnen, Prüfung, Entscheidung und Zahlung fehlen. PDF und Versand fehlen ebenfalls. Ein vollständiger Versicherungsbetrieb ist damit noch nicht abgebildet. |
 | Betrieb und Qualität | Offen | Unit- und Routentests existieren. Reproduzierbare Bereitstellung, automatisierte Lasttests, Betriebskennzahlen und verbindliche Kapazitätsziele sind im Repository noch nicht eingerichtet. |
 
 ## Zielbild und Wechselabsicht

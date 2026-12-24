@@ -8,14 +8,14 @@ INTERNAL_KINDS = ("death",)  # Schreiben an Dritte, im Kundenportal nicht sichtb
 NOTICE = "Fiktives Demodokument ohne Rechtswirkung. Steuern werden nicht gesondert ausgewiesen."
 
 
-def _store(db, policy_id, kind, title, customer, lines, recorded, invoice_id=None):
+def _store(db, policy_id, kind, title, customer, lines, recorded, invoice_id=None, claim_id=None):
     """``customer`` ist der Empfänger mit ``id`` und Anschrift. Nur er sieht das Dokument im Portal."""
     content = "\n".join([title, "", *_name_and_address(customer), "", *lines, "", NOTICE]) + "\n"
     document_id = str(uuid4())
     db.execute("""
-        INSERT INTO documents (id, policy_id, customer_id, invoice_id, kind, title, content, sha256, recorded_at, effective_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    """, (document_id, policy_id, customer["id"], invoice_id, kind, title, content,
+        INSERT INTO documents (id, policy_id, customer_id, invoice_id, claim_id, kind, title, content, sha256, recorded_at, effective_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    """, (document_id, policy_id, customer["id"], invoice_id, claim_id, kind, title, content,
           hashlib.sha256(content.encode()).hexdigest(), recorded, recorded[:10]))
     return document_id
 
@@ -129,6 +129,19 @@ def create_adjustment_document(db, policy_id, adjustment, customer, recorded, *,
         *([f"Sie können den Vertrag bis einschließlich {until} zum {day} kündigen. Die übliche Kündigungsfrist gilt dafür nicht."]
           if until else []),
     ], recorded)
+
+
+def create_claim_document(db, claim, kind, customer, recorded, *, updated=False):
+    title = ("Geänderte Zuordnung zum Schaden " if updated else "Eingangsbestätigung zum Schaden ") + claim["number"]
+    _store(db, claim["policy_id"], "claim", title, customer, [
+        "Wir haben die Zuordnung Ihres Schadens geändert." if updated else "Wir haben Ihre Schadenmeldung erhalten.",
+        f"Schadentag: {claim['occurred_on']}",
+        f"Schadenart: {kind}",
+        f"Police: {claim['policy_id']}",
+        f"Deckungsprüfung: {claim['decision_reason']}",
+        "Wir prüfen Ihre Angaben noch. Dieses Schreiben ist keine Zusage einer Leistung." if claim["outcome"] == "insured" else
+        "Nach heutigem Stand können wir für diesen Schaden keine Leistung erbringen. Ist eine Angabe falsch, ergänzen Sie bitte Ihre Meldung.",
+    ], recorded, claim_id=claim["id"])
 
 
 def create_expiry_document(db, policy_id, end, reason, customer, recorded):

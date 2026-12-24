@@ -6,7 +6,7 @@ Hier stehen nur Regeln. Die Ausführung der Folgen liegt in ``backend/database/c
 from dataclasses import dataclass
 
 INITIATORS = ("customer", "insurer", "third_party")
-CATEGORIES = ("termination", "change", "term")  # term: Ablauf einer vereinbarten Laufzeit
+CATEGORIES = ("termination", "change", "term", "claim")  # term: Ablauf einer vereinbarten Laufzeit, claim: Schaden
 STATES = ("implemented", "planned")
 EFFECTIVE_RULES = {
     "any_day": "Jeder Tag ab Ende der Vorfrist",
@@ -65,6 +65,10 @@ CONSEQUENCES = {item.code: item for item in (
     Consequence("renew_contract", "Vertrag um die Laufzeit der Produktregel verlängern und mit dem Alter zu diesem Tag neu berechnen."),
     Consequence("renewal_letter", "Mitteilung mit neuem Zeitraum, Beitrag und Kündigungsfrist erstellen."),
     Consequence("bill_renewal", "Rechnung für das erste Jahr des neuen Zeitraums erstellen."),
+    Consequence("open_claim", "Schaden mit Schadennummer und den unveränderten Angaben der Meldung anlegen."),
+    Consequence("assign_claim_contract", "Vertragsstand am Schadentag, Leistungsgrenze und Ergebnis der Deckungsprüfung festhalten."),
+    Consequence("claim_receipt", "Eingangsbestätigung mit Schadennummer und Ergebnis der Deckungsprüfung erstellen."),
+    Consequence("claim_assignment_letter", "Kunden informieren, wenn sich Vertrag, Schadentag, Schadenart oder Deckung geändert haben."),
     Consequence("expiry_letter", "Mitteilung über das Vertragsende und den Grund erstellen."),
 )}
 

@@ -5,7 +5,7 @@ _DEATH = ("settle_premium", "pause_dunning", "suspend_mandate", "lock_portal_acc
 _INSURER_CANCELLATION = ("end_contract", "insurer_cancellation_letter", "settle_premium")
 
 PRIVATE_LIABILITY_EVENTS = LineEventCatalog(
-    "privathaftpflicht", "phv-vorfaelle-v8", (
+    "privathaftpflicht", "phv-vorfaelle-v9", (
         BusinessEvent("customer_cancellation", "Kündigung durch den Kunden", "customer",
                       ("end_contract", "confirm_cancellation", "settle_premium")),
         BusinessEvent("payment_default", "Kündigung wegen Zahlungsverzugs", "insurer", _INSURER_CANCELLATION,
@@ -46,5 +46,9 @@ PRIVATE_LIABILITY_EVENTS = LineEventCatalog(
                       category="term"),
         BusinessEvent("contract_expiry", "Auslaufen nach abgelehnter Verlängerung", "insurer", ("expiry_letter",),
                       effective_rule="term_end", notice_days=30, category="term"),
+        BusinessEvent("claim_report", "Schadenmeldung", "customer",
+                      ("open_claim", "assign_claim_contract", "claim_receipt"), effective_rule="event_date", category="claim"),
+        BusinessEvent("claim_reassignment", "Änderung der Vertragszuordnung eines Schadens", "insurer",
+                      ("assign_claim_contract", "claim_assignment_letter"), effective_rule="event_date", category="claim"),
     ),
 )

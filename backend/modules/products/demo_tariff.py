@@ -9,6 +9,8 @@ from .termination_terms import TerminationTerms
 from .termination_reasons import ProductReasonCatalog
 from .line_reasons import PRIVATE_LIABILITY_REASONS
 from .line_events import PRIVATE_LIABILITY_EVENTS
+from .line_claims import PRIVATE_LIABILITY_CLAIM_KINDS
+from .claim_rules import ClaimRules
 from .business_events import ProductEventCatalog
 from .payment_plan import PaymentPlanRules
 from .renewal import RenewalRules
@@ -57,16 +59,18 @@ LEGACY_DEMO_VERSION = ProductVersion(
         ("customer_request", "duplicate_application"),
     ),
     business_events=ProductEventCatalog(
-        "phv-demo", "phv-demo-vorfaelle-v8", PRIVATE_LIABILITY_EVENTS,
+        "phv-demo", "phv-demo-vorfaelle-v9", PRIVATE_LIABILITY_EVENTS,
         ("customer_cancellation", "payment_default", "insurer_ordinary", "policyholder_death",
          "policyholder_death_continuation", "policyholder_death_retraction",
          "birth_date_correction", "payment_frequency_change", "mandate_grant", "mandate_revocation",
-         "policyholder_change", "tariff_change", "premium_adjustment", "special_cancellation", "contract_renewal", "contract_expiry"),
+         "policyholder_change", "tariff_change", "premium_adjustment", "special_cancellation", "contract_renewal", "contract_expiry",
+         "claim_report", "claim_reassignment"),
     ),
     payment_plan_rules=PaymentPlanRules("phv-payment-demo-v1", (("yearly", D("0")), ("quarterly", D("0")), ("monthly", D("0")))),
     renewal_rules=RenewalRules("phv-renewal-demo-v1"),
     tariff_change_rules=TariffChangeRules("phv-tariff-change-demo-v1", ("demo-2", "demo-3")),
     adjustment_rules=PremiumAdjustmentRules("phv-adjustment-demo-v1", D("20")),
+    claim_rules=ClaimRules("phv-claims-demo-v1", PRIVATE_LIABILITY_CLAIM_KINDS),
 )
 
 DEMO_VERSION = replace(

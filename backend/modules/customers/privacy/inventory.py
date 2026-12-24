@@ -53,6 +53,9 @@ _DURING = """EXISTS (SELECT 1 FROM json_each(:spans) s WHERE json_extract(s.valu
 _REPORTS = f"report_id IN (SELECT id FROM customer_death_reports WHERE {_in('customer_id', 'customers')})"
 _INVOICES = f"invoice_id IN (SELECT id FROM invoices WHERE {_OWN})"
 _CASES = f"case_id IN (SELECT id FROM dunning_cases WHERE {_OWN})"
+# Ein Schaden gehört zum Kunden und zum zuletzt zugeordneten Vertrag.
+_CLAIMS = f"""(SELECT c.id FROM claims c WHERE {_in('c.customer_id', 'customers')} AND {_in(
+    '(SELECT policy_id FROM claim_assignments WHERE claim_id = c.id ORDER BY id DESC LIMIT 1)', 'policies')})"""
 _MERGED = f"({_in('source_id', 'customers')} OR {_in('target_id', 'customers')})"
 _EITHER = f"({_in('previous_customer_id', 'customers')} OR {_in('customer_id', 'customers')})"
 
@@ -155,6 +158,13 @@ TABLES = (
           OR id IN (SELECT hold_id FROM dunning_hold_releases WHERE recorded_at < :cutoff))"""),
     Table("dunning_hold_releases", "contract", "Aufgehobene Mahnsperren",
           f"hold_id IN (SELECT id FROM dunning_holds WHERE {_DURING})", {"reason": ERASED}, early="recorded_at < :cutoff"),
+    Table("claims", "contract", "Schäden", f"id IN {_CLAIMS}"),
+    Table("claim_statements", "contract", "Angaben zu Schäden", f"claim_id IN {_CLAIMS}",
+          {"description": ERASED, "location": ERASED, "claimant": ERASED}, withheld=lambda row: ("claimant",)),
+    Table("claim_assignments", "contract", "Vertragszuordnung von Schäden", f"claim_id IN {_CLAIMS}", {"reason": ERASED},
+          withheld=lambda row: ("reason",)),
+    Table("claim_notes", "contract", "Interne Notizen zu Schäden", f"claim_id IN {_CLAIMS}", {"content": ERASED},
+          withheld=lambda row: ("content",)),
     Table("documents", "contract", "Dokumente", _OWN,
           {"content": ERASED, "sha256": hashlib.sha256(ERASED.encode()).hexdigest()}, only="kind <> 'death'",
           early="recorded_at < :cutoff AND (invoice_id IS NOT NULL OR kind = 'dunning')"),

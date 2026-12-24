@@ -1,14 +1,23 @@
 from ...database.specifications.types import WorkflowSpec, step
 
-SPEC = WorkflowSpec("claim-handling", "1", (
-    step("intake", "planned", "planned", "Schaden und Unterlagen erfassen.",
-         appends=("claims", "documents")),
-    step("policy", "planned", "planned", "Vertrag zum Schadenzeitpunkt bestimmen.",
-         reads=("policies", "policy_intervals"), revises=("claims",)),
+_CONTRACT = ("customers", "customer_merges", "policies", "policy_versions", "policy_changes", "policy_intervals", "application_prices",
+             "products", "privacy_requests", "erasure_runs")
+
+SPEC = WorkflowSpec("claim-handling", "2", (
+    step("intake", "implemented", "atomic", "Meldung mit Eingangsbestätigung speichern, später Ergänzungen und interne Notizen.",
+         reads=(*_CONTRACT, "claims", "customer_versions", "customer_intervals"), appends=("claims", "documents"),
+         rules=("Vorgang claim_report der Produktversion am Schadentag.",
+                "Angaben des Kunden bleiben unverändert, eine gleiche Meldung wird abgelehnt.")),
+    step("policy", "implemented", "atomic", "Versicherungsschutz am Schadentag prüfen und mit Regelversion festhalten.",
+         reads=(*_CONTRACT, "claims", "customer_versions", "customer_intervals"), appends=("claims", "documents"),
+         rules=("Regel phv-claims-demo-v1. Die erste Zuordnung entsteht in der Transaktion der Meldung.",
+                "Vorgang claim_reassignment, nur mit Begründung und zu Verträgen dieses Kunden.")),
+    step("analysis", "planned", "planned", "Vorschläge aus den Angaben ableiten, siehe docs/schadenauswertung.md.",
+         reads=("claims", "products"), appends=("claim_analyses",)),
     step("review", "planned", "planned", "Sachverhalt und Compliance prüfen.",
-         reads=("claims", "legal_sources"), appends=("claims",)),
+         reads=("claims", "claim_analyses", "legal_sources"), appends=("claim_decisions",)),
     step("decision", "planned", "planned", "Entscheidung und Nachweise historisieren.",
-         reads=("claims",), appends=("claims", "documents")),
+         reads=("claims", "claim_decisions"), appends=("claim_decisions", "documents")),
     step("payment", "planned", "planned", "Nur freigegebene Leistungen abrechnen.",
-         reads=("claims",), appends=("billing",)),
+         reads=("claims", "claim_decisions"), appends=("billing",)),
 ))

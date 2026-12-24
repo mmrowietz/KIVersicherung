@@ -6,6 +6,7 @@ from decimal import Decimal
 from . import erasure_journal, inventory, measures
 from .. import identity
 from ...billing import payments
+from ...claims import repository as claims
 from ...policies import holders
 
 
@@ -27,6 +28,7 @@ RULES = RetentionRules("retention-demo-v1", application_years=3, contract_years=
                        backup_days=90)
 RUNNING = "Vertrag läuft"
 OPEN_AMOUNT = "Offener Betrag oder Guthaben"
+OPEN_CLAIM = "Offener Schaden"
 HOLD = "Löschsperre"
 DEPENDENT = "Verträge oder Anträge sind noch nicht gelöscht"
 
@@ -113,12 +115,12 @@ def _contract(db, root, members, policy_id, today, held):
             units.append(Unit("billing", root, policy_id, trigger_at=cutoff, erasable_from=today,
                               blocked=held or (OPEN_AMOUNT if overdue > 0 else None)))
         return units
-    trigger = max(end, _last_record(db, policy_id, members))
+    trigger = max(end, _last_record(db, policy_id, members), claims.last_record(db, policy_id, members))
     if not trigger:  # Übertragung ohne Unterlagen, etwa eine sofort zurückgenommene.
         trigger = db.execute("SELECT substr(MAX(recorded_at), 1, 10) FROM policy_changes WHERE policy_id = ?",
                              (policy_id,)).fetchone()[0]
     return [Unit("contract", root, policy_id, trigger_at=trigger, erasable_from=erasable_from(trigger, RULES.contract_years),
-                 blocked=held or (OPEN_AMOUNT if balance else None))]
+                 blocked=held or (OPEN_CLAIM if claims.is_open(db, policy_id, members) else OPEN_AMOUNT if balance else None))]
 
 
 def _application(db, root, application_id, held=None):

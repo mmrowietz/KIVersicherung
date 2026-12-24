@@ -9,7 +9,7 @@
 | Tarifversion | Zeitlich gültige Konditionen eines Produkts | Grundlage für Angebot und Police |
 | Angebot | Vorgeschlagene Konditionen | Gehört zu einem Kunden und einer Tarifversion |
 | Police | Dokumentierter Versicherungsvertrag | Gehört zu einem Kunden, verweist optional auf ein Angebot |
-| Schaden | Gemeldeter Schadenfall | Bezieht sich auf eine Police |
+| Schaden | Gemeldeter Schadenfall, siehe [Schadenmeldung](schadenmeldung.md) | Gehört zu einem Kunden und ist einer Police zugeordnet |
 
 Die Begriffe und Beziehungen sind Vorschläge zur fachlichen Abstimmung. Vertragskonditionen sollen als versionierte Stände erhalten bleiben.
 

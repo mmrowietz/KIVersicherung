@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from . import cancellation_journal, events, holder_requests, settlement, tariff_requests
 from .store import encode
 from ..modules.billing import installments, mandates, payments
+from ..modules.claims import repository as claims, service as claim_service
 from ..modules.customers import deaths, identity
 from ..modules.customers.service import ADDRESS_FIELDS
 from ..modules.documents import service as documents
@@ -216,6 +217,37 @@ def _adjustment_letter(db, context):
     settlement.endorsement_letters(db, context.policy_id, context.recorded)
 
 
+
+def _open_claim(db, context):
+    change = context.change
+    change["claim_id"] = claims.create(db, change["customer_id"], change["report"], change["channel"], change["actor"],
+                                       context.recorded)
+
+
+def _assign_claim_contract(db, context):
+    change, day = context.change, context.snapshot["effective_at"]
+    assessment = claim_service.assess(db, context.policy_id, change["customer_id"], day, change["damage_kind"])
+    claims.assign(db, change["claim_id"], context.policy_id, day, change["damage_kind"], assessment, change["reason"],
+                  change["actor"], context.recorded)
+
+
+def _claim_letter(db, context, *, updated):
+    claim = claims.get(db, context.change["claim_id"])
+    kind = tariffs.at(db, claim["policy_id"], claim["occurred_on"]).claim_rules.kind(claim["damage_kind"])
+    documents.create_claim_document(db, claim, kind.label, settlement.recipient(db, claim["customer_id"]), context.recorded,
+                                    updated=updated)
+
+
+def _claim_receipt(db, context):
+    _claim_letter(db, context, updated=False)
+
+
+def _claim_assignment_letter(db, context):
+    claim, previous = claims.get(db, context.change["claim_id"]), context.change["previous"]
+    if any(claim[key] != previous[key] for key in ("policy_id", "occurred_on", "damage_kind", "outcome", "decision_reason")):
+        _claim_letter(db, context, updated=True)
+
+
 HANDLERS = {
     "end_contract": _end_contract,
     "confirm_cancellation": _confirm_cancellation,
@@ -244,6 +276,10 @@ HANDLERS = {
     "expiry_letter": _expiry_letter,
     "adjust_premium": _adjust_premium,
     "adjustment_letter": _adjustment_letter,
+    "open_claim": _open_claim,
+    "assign_claim_contract": _assign_claim_contract,
+    "claim_receipt": _claim_receipt,
+    "claim_assignment_letter": _claim_assignment_letter,
 }
 
 

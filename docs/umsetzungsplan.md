@@ -1,6 +1,6 @@
 # Umsetzungsplan
 
-Stand 24. Dezember 2026, Grundlage ist `main` nach Pull Request 5. **Status: freigegeben.** Die Vorschläge E1 bis E9 gelten. E10 bis E12 sind offen.
+Stand 24. Dezember 2026, Grundlage ist `main` nach Pull Request 5. **Status: freigegeben.** Die Vorschläge E1 bis E9 gelten. E10 bis E13 sind offen.
 
 ## Arbeitsweise
 
@@ -27,7 +27,7 @@ Stand 24. Dezember 2026, Grundlage ist `main` nach Pull Request 5. **Status: fre
 | 10 | Vertragsverlängerung (umgesetzt, siehe [Beschreibung](vertragsverlaengerung.md)) | M | 1 | E1 |
 | 11 | Tarifwechsel (umgesetzt, siehe [Beschreibung](tarifwechsel.md)) | M | – | E7 |
 | 12 | Beitragsanpassung im Bestand (umgesetzt, siehe [Beschreibung](beitragsanpassung.md)) | L | 1, 11 | E7 |
-| 13 | Schadenbearbeitung | L | 2 | E8 |
+| 13 | Schadenbearbeitung (Teil 1 umgesetzt, siehe [Schadenmeldung](schadenmeldung.md)) | L | 2 | E8, E13 |
 | 14 | Dokumente als PDF, Versand, Versicherungsteuer | L | – | E9 |
 | 15 | Bearbeitung offener Automatisierungsentscheidungen | S | – | – |
 | 16 | Aufsichtsbericht | M | 2, 13 | E10 |
@@ -128,12 +128,13 @@ Setzt das frühere Löschkonzept um. Der geltende Stand steht unter [Auskunft, S
 
 ### 13. Schadenbearbeitung
 
-Umsetzung in drei Pull Requests: Meldung und Vertragszuordnung, Prüfung und Entscheidung, Zahlung.
+Umsetzung in drei Pull Requests: Meldung und Vertragszuordnung (umgesetzt), Prüfung und Entscheidung, Zahlung.
 
 - Der Vertragsstand zum Schadentag bestimmt die Deckung. Ohne Schutz am Schadentag ist keine Leistung möglich.
 - Entscheidungen sind begründet und historisiert. Leistungsgrenzen des Produkts werden eingehalten.
 - Eine Zahlung setzt eine Freigabe durch eine zweite Person voraus.
 - Kunden können eigene Schäden melden und den Stand sehen, interne Notizen nicht.
+- Auf den Angaben der Kunden sollen später automatische Extraktion und Modellierung laufen, auch mit KI. Die Ergebnisse werden für die Sachbearbeitung aufbereitet (Vorgabe vom 24. Dezember 2026). Die [Schnittstellen sind geplant](schadenauswertung.md), umgesetzt wird erst nach Entscheidung E13 in einem eigenen Pull Request.
 
 ## Block E: Unterlagen und Bearbeitung
 
@@ -191,6 +192,7 @@ Die Vorschläge zu E1 bis E9 sind freigegeben.
 | E10 | Rechtsraum, Quellen, Kennzahlen, KI-Dienst | Offen, braucht deine Angaben. Bis dahin zurückgestellt. |
 | E11 | Nächstes Produkt sowie offene Punkte der Privathaftpflicht (mitversicherte Kinder, Alter bei Paaren, maßgeblicher Wohnort) | Offen, braucht deine Angaben. Bis dahin gelten die heutigen Demoregeln. |
 | E12 | Nutzerzahl, Verfügbarkeit, Budget | Offen, braucht deine Angaben. Bis dahin bleibt der Betrieb lokal. |
+| E13 | Automatische Auswertung von Schadenangaben: Ziele, KI-Dienst und Datenweitergabe, Budget, Verantwortung | Offen, braucht deine Angaben. Bis dahin sind nur die Schnittstellen geplant. |
 
 ## Meilensteine
 
