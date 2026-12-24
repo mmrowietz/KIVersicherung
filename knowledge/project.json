@@ -49,7 +49,7 @@
     "target_status": "Proposed; local SQLite and standard-library HTTP server remain in use",
     "policy_changes": "backend/modules/policies/endorsements.py; product-specific pricing, bitemporal replay, local transactions",
     "termination_terms": "backend/modules/products/termination_terms.py; product-versioned withdrawal and cancellation deadlines",
-    "compliance_plan": "docs/compliance-entwicklungsplan.md; planned legal source database, continuous updates and reviewable AI agent",
+    "compliance_plan": "docs/compliance-entwicklungsplan.md; PROPOSAL awaiting user approval (E10a-E10e), no code yet: separate data/legal.db, scope German + EU law + supervisory positions (user decision); layers source > classification (binding level by document type + own stance, kept apart from the wording) > interpretation (verbatim-checked quotes) > assessment, 8 parts/PRs, sources gesetze-im-internet.de XML + rechtsinformationen.bund.de API (changelog) + publications.europa.eu SPARQL/CELEX + BaFin RSS + EIOPA; do NOT crawl rechtsprechung-im-internet.de (robots.txt)",
     "policy_management": "GET /api/internal/policies; webapp/policies-view.mjs; insurer and local demo customer perspectives",
     "termination_reasons": "backend/modules/products/termination_reasons.py; line catalogs and product-version-specific allowed codes",
     "new_business_identity": "System-assigned customer IDs; unique exact match automatic, ambiguous matches internally reviewed",
