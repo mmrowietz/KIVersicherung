@@ -18,6 +18,7 @@ import { renderPublic } from './public-site/index.mjs';
 import { renderCustomerPortal } from './customer-portal/index.mjs';
 import { currentUser, hasRole, logout, renderLogin, renderPasswordChange } from './shared/auth.mjs';
 import { mountAccounts } from './admin/accounts-view.mjs';
+import { mountErasure } from './admin/erasure-view.mjs';
 
 const paths = {
   grid: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
@@ -76,7 +77,7 @@ function renderNavigation(route) {
   const area = route.area;
   document.body.dataset.area = area;
   const links = area === 'internal' ? internalLinks : area === 'technical' ? technicalLinks :
-    area === 'admin' ? [['accounts', 'Konten', 'lock']] :
+    area === 'admin' ? [['accounts', 'Konten', 'lock'], ['erasure', 'Löschläufe', 'shield']] :
     area === 'customer' ? [['policies', 'Meine Policen', 'file'], ['profile', 'Meine Daten', 'people']] :
       [['start', 'Start', 'grid'], ['produkte', 'Produkte', 'layers'], ['antrag', 'Antrag stellen', 'file']];
   document.querySelector('#area-heading').textContent = AREAS[area]?.title || 'Bereich';
@@ -227,11 +228,12 @@ function renderRoute() {
     renderPasswordChange(content, true, start);
     return;
   }
-  if (route.area === 'admin') {
-    document.querySelector('#current-page').textContent = 'Kontenverwaltung';
-    document.title = 'Kontenverwaltung | KIVersicherung';
-    content.innerHTML = '<div id="accounts-view"></div>';
-    mountAccounts(content.querySelector('#accounts-view'));
+  if (route.area === 'admin' && route.page !== 'not-found') {
+    const [title, mount] = route.page === 'erasure' ? ['Löschläufe', mountErasure] : ['Kontenverwaltung', mountAccounts];
+    document.querySelector('#current-page').textContent = title;
+    document.title = title + ' | KIVersicherung';
+    content.innerHTML = '<div id="admin-view"></div>';
+    mount(content.querySelector('#admin-view'));
     window.scrollTo(0, 0);
     return;
   }

@@ -98,6 +98,22 @@ def change_owners(db, policy_id):
             for row in db.execute("SELECT id, recorded_at, effective_at FROM policy_changes WHERE policy_id = ?", (policy_id,))}
 
 
+def owners_when_recorded(db, policy_id):
+    """Wer bei der Erfassung eines Eintrags als Versicherungsnehmer galt, als Zeitpunkte statt Tage.
+
+    Eine rückwirkend erfasste Übertragung ändert nicht, wen ein früher erfasster Eintrag betraf. Dasselbe gilt für
+    Einträge während einer später zurückgenommenen Übertragung.
+    """
+    first = db.execute("SELECT customer_id FROM issued_policies WHERE id = ?", (policy_id,)).fetchone()[0]
+    transfers = _transfers(db, policy_id)
+    starts = {t["id"]: max(t["recorded_at"], t["effective_at"]) for t in transfers}
+    spans = []
+    for moment in sorted({"", *starts.values(), *(t["withdrawn_at"] for t in transfers if t["withdrawn_at"])}):
+        _append(spans, next((t["customer_id"] for t in reversed(transfers) if starts[t["id"]] <= moment
+                             and not (t["withdrawn_at"] and t["withdrawn_at"] <= moment)), first), moment)
+    return spans
+
+
 def same(db, first, second):
     """Derselbe Kunde, auch nach einer Zusammenführung?"""
     return first == second or identity.canonical(db, first) == identity.canonical(db, second)

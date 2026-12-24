@@ -10,8 +10,9 @@ from .policy_store import require_living_holder
 from .rules_store import _assess
 from .store import open_store
 from ..modules.billing import payments
-from ..modules.customers import deaths, identity
+from ..modules.customers import identity
 from ..modules.customers import repository as customers
+from ..modules.customers.privacy import measures
 from ..modules.customers.service import normalize
 from ..modules.policies import endorsements, holders
 from ..modules.products.age import age_on, parse_birth_date
@@ -84,7 +85,7 @@ def prepare(db, policy_id, effective, family, children, reason, actor, recorded,
     contract, quote, product = _contract(db, policy_id)
     end = _check_date(db, policy_id, contract, product, effective, recorded[:10])
     new = _customer(db, customer_id, customer, create_new, recorded[:10])
-    deaths.require_none(db, new)
+    measures.require_open(db, new)
     previous = holders.holder_at(db, policy_id, effective)
     if holders.same(db, previous, new):
         raise ValueError("Dieser Kunde ist zum gewählten Datum bereits Versicherungsnehmer.")

@@ -54,8 +54,9 @@ def migrate_identity(db):
 
 def list_customers(db):
     from . import identity
+    from .privacy.erasure_journal import erased_customers
     from ..policies import holders
-    owned = {}
+    owned, erased = {}, erased_customers(db)
     for policy_id, customer_id in holders.current(db, utc_now()[:10]):
         owned.setdefault(identity.canonical(db, customer_id), []).append(policy_id)
     rows = db.execute("""
@@ -66,7 +67,7 @@ def list_customers(db):
     for row in rows:
         root = identity.canonical(db, row["id"])
         current = identity.version_at(db, root)
-        if root != row["id"]:
+        if root != row["id"] or root in erased:
             continue
         result.append(dict(row, **(current or {"birth_date": None}), policy_ids=owned.get(root, [])))
     return result

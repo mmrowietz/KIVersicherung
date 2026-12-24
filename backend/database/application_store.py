@@ -9,13 +9,19 @@ from .clock import effective_date
 from .store import encode, open_store
 from ..modules.billing import installments
 from ..modules.billing import service as billing
-from ..modules.customers import deaths, identity
+from ..modules.customers import identity
+from ..modules.customers.privacy import erasure_journal, measures
 from ..modules.customers import repository as customers
 from ..modules.customers.service import FIELDS, birth_dates_conflict, normalize
 from ..modules.documents import service as documents
 from ..modules.policies.limits import rule_for
 from ..modules.products.catalog import product_version
 from .rules_store import _decision, _termination_request, _assess, _application, _reference_calculation
+
+
+def _require_data(db, application_id):
+    if erasure_journal.application_erased(db, application_id):
+        raise ValueError("Die Angaben zur Person in diesem Antrag wurden gelöscht.")
 
 
 def termination_history(application_id, path=None):
@@ -99,6 +105,7 @@ def resolve_identity(application_id, customer_id, create_new, path=None):
                           (application_id,)).fetchone()
         if not row or not last or last["outcome"] != "identity_review" or row["customer_id"]:
             raise ValueError("Der Antrag wartet auf keine Identitätsentscheidung.")
+        _require_data(db, application_id)
         details = identity.request_details(db, application_id)
         if create_new:
             if any(c["match_kind"] in ("exact", "historical") for c in details["candidates"]):
@@ -248,6 +255,7 @@ def assign_legacy(application_id, customer, path=None, *, customer_id=None, reas
             raise ValueError("Dem Antrag ist bereits ein Kunde zugeordnet.")
         if db.execute("SELECT 1 FROM identity_requests WHERE application_id = ?", (application_id,)).fetchone():
             raise ValueError("Bitte die vorhandene Identitätsprüfung verwenden.")
+        _require_data(db, application_id)
         app = _application(row, db)
         if customer["postal_code"] != app["inputs"]["postal_code"]:
             raise ValueError("Tarif-PLZ und Anschrift müssen übereinstimmen.")
@@ -286,10 +294,11 @@ def issue(application_id, path=None):
             raise ValueError("Antrag nicht gefunden.")
         if db.execute("SELECT 1 FROM issued_policies WHERE application_id = ?", (application_id,)).fetchone():
             raise ValueError("Für diesen Antrag wurde bereits eine Police erstellt.")
+        _require_data(db, application_id)
         application = _application(row, db)
         if not application["customer_id"] or not application["line_id"]:
             raise ValueError("Die Kundenidentität muss zuerst geklärt werden.")
-        deaths.require_none(db, application["customer_id"])
+        measures.require_open(db, application["customer_id"])
         decision = db.execute("""
             SELECT outcome FROM application_decisions WHERE application_id = ? ORDER BY id DESC LIMIT 1
         """, (application_id,)).fetchone()

@@ -1,0 +1,294 @@
+"""Personenbezugskatalog: Wo personenbezogene Daten stehen, zu wem sie gehören und was sie bei der Löschung ersetzt.
+
+Auskunft und Löschung lesen denselben Katalog. Jede Tabelle des Vertragsbestands steht in ``TABLES`` oder
+``WITHOUT_PERSON``. Eine neue Tabelle ist hier einzuordnen, sonst schlägt ``tests/test_datenschutz.py`` fehl.
+"""
+import hashlib
+import json
+from collections.abc import Callable
+from dataclasses import dataclass, field
+
+from .. import identity
+from ..service import ADDRESS_FIELDS, FIELDS
+from ...billing.mandates import mask_iban
+from ...policies import holders
+
+ERASED = "gelöscht"
+ERASED_ACCOUNT = "gelöschtes Konto"
+OTHER_PERSON = "andere Person"
+WITHHELD = "nicht enthalten, kann Angaben zu Dritten enthalten"
+
+_TIME_COLUMNS = {"technical_valid_from", "technical_valid_to", "business_valid_from", "business_valid_to"}
+_CUSTOMER_COLUMNS = {"customer_id", "previous_customer_id", "source_id", "target_id"}
+_NAMES = {name: "" if name == "first_name" else ERASED for name in FIELDS}
+# Schlüssel in gespeicherten Vertragsständen, auch in älteren Formaten.
+_SNAPSHOT = {**_NAMES, **{"address_" + name: ERASED for name in ("street", "house_number", "postal_code", "city")},
+             "risk_postal_code": ERASED, "birth_date": None, "cancellation_reason": ERASED, "revocation_reason": ERASED}
+
+
+@dataclass(frozen=True)
+class Subject:
+    """Datensätze, die zu einer Person gehören. Mehrere Kennungen nach einer Zusammenführung."""
+    customers: tuple = ()
+    policies: tuple = ()
+    applications: tuple = ()
+    versions: tuple = ()
+    snapshots: tuple = ()
+    changes: tuple = ()
+    spans: tuple = ()
+
+    def params(self):
+        return {name: json.dumps(getattr(self, name)) for name in self.__dataclass_fields__}
+
+
+def _in(column, name):
+    return f"{column} IN (SELECT value FROM json_each(:{name}))"
+
+
+_OWN = f"{_in('policy_id', 'policies')} AND {_in('customer_id', 'customers')}"
+# Einträge ohne eigenen Kundenbezug gehören dem, der bei ihrer Erfassung Versicherungsnehmer war.
+_DURING = """EXISTS (SELECT 1 FROM json_each(:spans) s WHERE json_extract(s.value, '$.policy_id') = policy_id
+    AND recorded_at >= json_extract(s.value, '$.from')
+    AND (json_extract(s.value, '$.to') IS NULL OR recorded_at < json_extract(s.value, '$.to')))"""
+_REPORTS = f"report_id IN (SELECT id FROM customer_death_reports WHERE {_in('customer_id', 'customers')})"
+_INVOICES = f"invoice_id IN (SELECT id FROM invoices WHERE {_OWN})"
+_CASES = f"case_id IN (SELECT id FROM dunning_cases WHERE {_OWN})"
+_MERGED = f"({_in('source_id', 'customers')} OR {_in('target_id', 'customers')})"
+_EITHER = f"({_in('previous_customer_id', 'customers')} OR {_in('customer_id', 'customers')})"
+
+
+@dataclass(frozen=True)
+class Table:
+    """``link`` wählt die Zeilen einer Person. ``early`` ist die Bedingung für eine Löschung vor dem Vertragsende."""
+    name: str
+    scope: str
+    label: str
+    link: str
+    personal: dict = field(default_factory=dict)
+    disclosed: bool = True
+    only: str = "1"
+    withheld: Callable = lambda row: ()
+    early: str | None = None
+
+
+def _reason_of_transfer(row):
+    return ("reason",) if row["kind"] == "holder" else ()
+
+
+TABLES = (
+    Table("customers", "customer", "Kundendatensatz", _in("id", "customers"),
+          {**_NAMES, **{"norm_" + name: value for name, value in _NAMES.items()}}),
+    Table("customer_versions", "customer", "Kundenmerkmale im Zeitverlauf", _in("customer_id", "customers"),
+          {**_NAMES, "birth_date": None}),
+    Table("customer_change_reasons", "customer", "Gründe für Änderungen der Kundenmerkmale",
+          f"version_id IN (SELECT id FROM customer_versions WHERE {_in('customer_id', 'customers')})", {"reason": ERASED}),
+    Table("customer_merges", "customer", "Zusammenführungen", _MERGED, {"reason": ERASED}, withheld=lambda row: ("reason",)),
+    Table("customer_merge_reversals", "customer", "Rücknahmen von Zusammenführungen",
+          f"merge_id IN (SELECT id FROM customer_merges WHERE {_MERGED})", {"reason": ERASED},
+          withheld=lambda row: ("reason",)),
+    Table("customer_death_reports", "customer", "Todesfallmeldungen", _in("customer_id", "customers"),
+          {"evidence": ERASED, **{"contact_" + name: _NAMES[name] for name in ADDRESS_FIELDS}},
+          withheld=lambda row: ("evidence", *("contact_" + name for name in ADDRESS_FIELDS))),
+    Table("customer_death_retractions", "customer", "Rücknahmen von Todesfallmeldungen", _REPORTS, {"reason": ERASED},
+          withheld=lambda row: ("reason",)),
+    Table("customer_death_contracts", "customer", "Folgen einer Todesfallmeldung je Vertrag", _REPORTS),
+    Table("customer_death_measures", "customer", "Maßnahmen einer Todesfallmeldung", _REPORTS),
+    Table("customer_privacy_requests", "customer", "Datenschutzersuchen", _in("customer_id", "customers"), {"reason": ERASED}),
+    Table("customer_privacy_measures", "customer", "Einschränkungen und Löschsperren", _in("customer_id", "customers"),
+          {"reason": ERASED}),
+    Table("customer_privacy_measure_endings", "customer", "Aufhebungen von Einschränkungen und Löschsperren",
+          f"measure_id IN (SELECT id FROM customer_privacy_measures WHERE {_in('customer_id', 'customers')})",
+          {"reason": ERASED}),
+    # Abgelehnte Übertragungen führen zu keinem Vertrag, die Begründung bleibt sonst am Kunden hängen.
+    Table("policy_holder_requests", "customer", "Übertragungen", _EITHER, {"reason": ERASED}, disclosed=False),
+
+    Table("applications", "application", "Anträge", _in("id", "applications")),
+    Table("identity_requests", "application", "Angaben zur Person im Antrag", _in("application_id", "applications"),
+          {**_NAMES, "birth_date": None}),
+    Table("identity_decisions", "application", "Zuordnung des Antrags zum Kunden", _in("application_id", "applications")),
+    Table("application_calculations", "application", "Beitragsberechnungen im Antrag", _in("application_id", "applications"),
+          {"postal_code": ERASED, "birth_date": None}),
+    Table("application_decisions", "application", "Entscheidungen zum Antrag", _in("application_id", "applications")),
+    Table("termination_requests", "application", "Widerrufe ohne Vertrag",
+          f"policy_id IS NULL AND {_in('application_id', 'applications')}", {"request_reason": ERASED}),
+
+    Table("issued_policies", "contract", "Verträge", _in("id", "policies")),
+    Table("policy_versions", "contract", "Vertragsstände", _in("id", "versions"), {"snapshot": _SNAPSHOT}),
+    Table("policy_snapshots", "contract", "Vertragsstände in Ereignissen", _in("id", "snapshots"), {"snapshot": _SNAPSHOT},
+          disclosed=False),
+    Table("policy_changes", "contract", "Vertragsänderungen", _in("id", "changes"),
+          {"reason": ERASED, "street": ERASED, "house_number": ERASED, "postal_code": ERASED, "city": ERASED,
+           "birth_date": None}, withheld=_reason_of_transfer),
+    # Die Begründung einer Übertragung kann beide Personen nennen. Sie endet mit der ersten Löschung.
+    Table("policy_changes", "contract", "Übertragung an eine andere Person", f"""id IN (
+        SELECT change_id FROM policy_holder_requests WHERE {_in('policy_id', 'policies')}
+        AND {_in('previous_customer_id', 'customers')})""", {"reason": ERASED}, disclosed=False),
+    Table("policy_change_withdrawals", "contract", "Rücknahmen von Vertragsänderungen", _in("change_id", "changes"),
+          {"reason": ERASED}, withheld=lambda row: ("reason",)),
+    Table("policy_change_evaluations", "contract", "Preisentscheidungen zu Vertragsänderungen", _in("version_id", "versions")),
+    Table("policy_holder_requests", "contract", "Übertragungen", f"{_in('policy_id', 'policies')} AND {_EITHER}",
+          {"reason": ERASED}, withheld=lambda row: ("reason",)),
+    Table("policy_premium_calculations", "contract", "Neuberechnungen des Beitrags", _in("change_id", "changes"),
+          {"postal_code": ERASED, "birth_date": None}),
+    Table("termination_requests", "contract", "Kündigungen und Widerrufe", _DURING, {"request_reason": ERASED}),
+    Table("termination_proposals", "contract", "Kündigungsvorschläge", _DURING),
+    Table("termination_proposal_decisions", "contract", "Entscheidungen zu Kündigungsvorschlägen",
+          f"proposal_id IN (SELECT id FROM termination_proposals WHERE {_DURING})", {"reason": ERASED}),
+    Table("invoices", "contract", "Rechnungen", _OWN),
+    Table("invoice_installments", "contract", "Raten", _INVOICES),
+    Table("invoice_segments", "contract", "Zeitabschnitte der Rechnungen", _INVOICES),
+    Table("payments", "contract", "Zahlungen", _OWN, {"reference": ERASED, "reason": ERASED}, early="recorded_at < :cutoff"),
+    Table("payment_frequencies", "contract", "Zahlweise", _DURING, {"reason": ERASED}),
+    Table("sepa_mandates", "contract", "Lastschriftmandate", _OWN, {"account_holder": ERASED, "iban": ERASED},
+          early="id IN (SELECT mandate_id FROM sepa_mandate_endings WHERE recorded_at < :cutoff)"),
+    Table("sepa_mandate_endings", "contract", "Ende von Lastschriftmandaten",
+          f"mandate_id IN (SELECT id FROM sepa_mandates WHERE {_OWN})", {"reason": ERASED}, early="recorded_at < :cutoff"),
+    Table("dunning_cases", "contract", "Mahnverfahren", _OWN),
+    Table("dunning_case_items", "contract", "Forderungen im Mahnverfahren", _CASES),
+    Table("dunning_notices", "contract", "Mahnungen", _CASES),
+    Table("dunning_closures", "contract", "Ende von Mahnverfahren", _CASES),
+    Table("dunning_holds", "contract", "Mahnsperren", _DURING, {"reason": ERASED}, early="""(last_day < :cutoff
+          OR id IN (SELECT hold_id FROM dunning_hold_releases WHERE recorded_at < :cutoff))"""),
+    Table("dunning_hold_releases", "contract", "Aufgehobene Mahnsperren",
+          f"hold_id IN (SELECT id FROM dunning_holds WHERE {_DURING})", {"reason": ERASED}, early="recorded_at < :cutoff"),
+    Table("documents", "contract", "Dokumente", _OWN,
+          {"content": ERASED, "sha256": hashlib.sha256(ERASED.encode()).hexdigest()}, only="kind <> 'death'",
+          early="recorded_at < :cutoff AND (invoice_id IS NOT NULL OR kind = 'dunning')"),
+    Table("job_run_items", "contract", "Meldungen des Tageslaufs", f"outcome = 'failed' AND {_DURING}", {"detail": ERASED},
+          disclosed=False),
+)
+
+# Tabellen ohne eigene Angaben zu einer Person und warum die Auskunft sie nicht einzeln nennt.
+WITHOUT_PERSON = {
+    "customer_time_intervals": "Aus den Kundenversionen abgeleitet",
+    "policy_time_intervals": "Aus den Vertragsständen abgeleitet",
+    "customer_assignments": "Kennungen, siehe Anträge",
+    "identity_candidates": "Kennungen möglicher Bestandskunden, auch von Dritten",
+    "domain_events": "Kennungen und Zeitpunkte",
+    "event_outbox": "Kennungen und Zeitpunkte",
+    "event_outbox_history": "Kennungen und Zeitpunkte",
+    "action_decisions": "Regelergebnisse ohne Angaben zur Person",
+    "job_runs": "Summen der Läufe",
+    "erasure_runs": "Läufe ohne Angaben zur Person",
+    "erasure_run_decisions": "Freigaben ohne Angaben zur Person",
+    "erasure_items": "Kennungen und Fristen",
+    "erasure_results": "Ergebnisse ohne Angaben zur Person",
+}
+
+
+def _holder(snapshot, first):
+    return json.loads(snapshot).get("customer_id") or first
+
+
+def subject(db, members, policy_id=None):
+    """Alle Datensätze der Person oder nur die zu einem ihrer Verträge."""
+    members = tuple(members)
+    policies = (policy_id,) if policy_id else tuple(holders.ever_held(db, members))
+    versions, snapshots, changes, spans = [], [], [], []
+    for policy in policies:
+        first = db.execute("SELECT customer_id FROM issued_policies WHERE id = ?", (policy,)).fetchone()[0]
+        for table, found in (("policy_versions", versions), ("policy_snapshots", snapshots)):
+            found += [row["id"] for row in db.execute(f"SELECT id, snapshot FROM {table} WHERE policy_id = ?", (policy,))
+                      if _holder(row["snapshot"], first) in members]
+        changes += [change for change, owner in holders.change_owners(db, policy).items() if owner in members]
+        spans += [dict(span, policy_id=policy) for span in holders.owners_when_recorded(db, policy)
+                  if span["customer_id"] in members]
+    marks = ", ".join("?" for _ in members)
+    applications = tuple(row[0] for row in db.execute(f"""
+        SELECT a.id FROM applications a LEFT JOIN issued_policies p ON p.application_id = a.id
+        WHERE a.customer_id IN ({marks}) AND (? IS NULL OR p.id = ?)
+    """, (*members, policy_id, policy_id)))
+    return Subject(members, policies, applications, tuple(versions), tuple(snapshots), tuple(changes), tuple(spans))
+
+
+def _scrub(value):
+    """Überschreibt personenbezogene Schlüssel auf jeder Ebene."""
+    if isinstance(value, dict):
+        return {key: _SNAPSHOT[key] if key in _SNAPSHOT and item is not None else _scrub(item) for key, item in value.items()}
+    return [_scrub(item) for item in value] if isinstance(value, list) else value
+
+
+def _where(table, early):
+    return f"{table.link} AND {table.early}" if early else table.link
+
+
+def _tables(scopes, early):
+    return [table for table in TABLES if table.scope in scopes and table.personal and (table.early or not early)]
+
+
+def _changes(table):
+    """Bedingung: Mindestens eine Angabe ist noch nicht ersetzt."""
+    return " OR ".join(f"{column} IS NOT NULL" if value is None else f"{column} <> :{column}"
+                       for column, value in table.personal.items())
+
+
+def _assignments(table):
+    # Leere Angaben bleiben leer.
+    return ", ".join(f"{column} = CASE WHEN {column} IS NULL THEN NULL ELSE :{column} END" for column in table.personal)
+
+
+def count_early(db, who, cutoff):
+    """Noch nicht gelöschte Einträge eines laufenden Vertrags, deren eigene Frist abgelaufen ist."""
+    return sum(db.execute(f"SELECT COUNT(*) FROM {table.name} WHERE {_where(table, True)} AND ({_changes(table)})",
+                          {**who.params(), "cutoff": cutoff, **table.personal}).fetchone()[0]
+               for table in _tables(("contract",), True))
+
+
+def erase(db, who, scopes, cutoff=None):
+    """Überschreibt alle personenbezogenen Angaben. Liefert die Zahl der geänderten Zeilen."""
+    total = 0
+    for table in _tables(scopes, cutoff is not None):
+        params = {**who.params(), "cutoff": cutoff}
+        where = _where(table, cutoff is not None)
+        if "snapshot" in table.personal:
+            for row in db.execute(f"SELECT id, snapshot FROM {table.name} WHERE {where}", params).fetchall():
+                content = json.dumps(dict(_scrub(json.loads(row["snapshot"])), erased=True), ensure_ascii=False, sort_keys=True)
+                total += db.execute(f"UPDATE {table.name} SET snapshot = ? WHERE id = ? AND snapshot <> ?",
+                                    (content, row["id"], content)).rowcount
+            continue
+        total += db.execute(f"UPDATE {table.name} SET {_assignments(table)} WHERE {where} AND ({_changes(table)})",
+                            {**params, **table.personal}).rowcount
+    return total
+
+
+def erase_usernames(db, usernames):
+    """Ersetzt Benutzernamen eines Kundenkontos als Erfasser. Buchungen erfasst nur der Versicherer."""
+    for (name,) in db.execute("SELECT name FROM sqlite_master WHERE type = 'table'").fetchall():
+        if name != "payments" and "recorded_by" in {row[1] for row in db.execute(f'PRAGMA table_info("{name}")')}:
+            db.executemany(f'UPDATE "{name}" SET recorded_by = ? WHERE recorded_by = ?',
+                           [(ERASED_ACCOUNT, username) for username in usernames])
+
+
+def _public(table, row, who, usernames):
+    hidden = table.withheld(row)
+    result = {}
+    for column in row.keys():
+        value = row[column]
+        if column in _TIME_COLUMNS or column.startswith("norm_") or column == "identity_key":
+            continue
+        if column == "recorded_by" and value not in usernames:
+            continue
+        if column in _CUSTOMER_COLUMNS and value is not None and value not in who.customers:
+            value = OTHER_PERSON
+        elif column in hidden and value is not None:
+            value = WITHHELD
+        elif column == "iban":
+            value = mask_iban(value)
+        elif column in ("snapshot", "details") and value:
+            value = json.loads(value)
+        result[column] = value
+    return result
+
+
+def disclose(db, customer_id, usernames=()):
+    """Alle gespeicherten Daten der Person nach Bestand, ohne Angaben zu anderen Personen."""
+    who = subject(db, identity.members(db, customer_id))
+    result = []
+    for table in TABLES:
+        if table.disclosed:
+            rows = db.execute(f"SELECT * FROM {table.name} WHERE {table.link} AND {table.only} ORDER BY rowid",
+                              who.params()).fetchall()
+            if rows:
+                result.append({"name": table.name, "label": table.label,
+                               "records": [_public(table, row, who, usernames) for row in rows]})
+    return who, result

@@ -10,6 +10,7 @@ from ...modules.products.change_pricing import CHANGE_FIELDS
 
 RISK = ("postal_code", "age", "family", "children")
 ADDRESS = ("street", "house_number", "postal_code", "city")
+ERASED = "Die personenbezogenen Daten dieses Vertragszeitraums wurden gelöscht."
 HOLDER_FIELDS = ("family", "children", *ADDRESS, "birth_date")
 
 
@@ -68,6 +69,15 @@ def _base(db, policy_id):
             snapshot["address_" + field] = address[field]
     snapshot["status"] = "active"
     return row, snapshot, calculation["quote"]
+
+
+def erased_at(db, policy_id, day):
+    """Gehört das Datum zu einem Zeitraum, dessen personenbezogene Daten gelöscht sind?"""
+    return db.execute("""
+        SELECT 1 FROM policy_time_intervals i JOIN policy_versions v ON v.id = i.version_id
+        WHERE i.policy_id = ? AND i.technical_valid_to IS NULL AND i.business_valid_from <= ?
+          AND (i.business_valid_to IS NULL OR ? < i.business_valid_to) AND json_extract(v.snapshot, '$.erased')
+    """, (policy_id, day, day)).fetchone() is not None
 
 
 def used_birth_date(db, policy_id, start):
@@ -139,6 +149,13 @@ def rebuild(db, policy_id, recorded):
         timeline.append((cancellation["effective_at"], cancellation["recorded_at"], "cancellation", "cancel", cancellation))
     ineffective = _ineffective(db, policy_id, changes)
     for effective, _, key, kind, event in sorted(timeline, key=lambda e: (e[0], e[3] != "cancel", e[1], e[2])):
+        old = latest.get(key)
+        if old and old["operation"] == "upsert" and key not in ineffective:
+            old_snapshot = json.loads(old["snapshot"])
+            # Gelöschte Stände und die Übertragung danach gelten weiter. Ihre Grundlagen sind nicht mehr vorhanden.
+            if old_snapshot.get("erased") or (state.get("erased") and event.get("kind") == "holder"):
+                state = old_snapshot
+                continue
         if kind == "cancel":
             desired = dict(state, status="cancelled", effective_at=effective, recorded_at=recorded)
             cancellation_snapshot = json.loads(event["snapshot"])
@@ -238,6 +255,8 @@ def add(db, policy_id, kind, effective, changes, reason, customer_version_id=Non
     """, (policy_id, effective, effective)).fetchone()
     if not row or (not allow_inactive and json.loads(row["snapshot"]).get("status") != "active"):
         raise ValueError("Zum Wirksamkeitsdatum besteht kein aktiver Vertrag.")
+    if json.loads(row["snapshot"]).get("erased"):
+        raise ValueError(ERASED)
     change_id, recorded = str(uuid4()), utc_now()
     fields = tuple(changes)
     db.execute(f"""

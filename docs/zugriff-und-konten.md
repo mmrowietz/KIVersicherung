@@ -35,6 +35,8 @@ Alle weiteren Konten legt ein Admin in der App unter `/verwaltung` an.
 - Von einem Admin vergebene Passwörter müssen bei der ersten Anmeldung geändert werden. Bis dahin sind die geschützten Bereiche gesperrt.
 - Jeder Angemeldete kann sein Passwort ändern. Andere Sitzungen des Kontos enden dabei.
 - Eine [Todesfallmeldung](todesfall.md) sperrt den Kundenbereich aller Konten dieses Kunden bis zu ihrer Rücknahme. Weitere Rollen bleiben nutzbar. Die Kontenverwaltung zeigt „Portalzugang gesperrt“ ohne Grund.
+- Dasselbe gilt bei [eingeschränkter Verarbeitung](auskunft-loeschung.md). Nach der Löschung eines Kunden wird sein reines Kundenkonto entfernt und sein Benutzername in Protokollen ersetzt.
+- Löschläufe erstellt und gibt nur die Rolle `admin` frei (`/verwaltung#/erasure`).
 - Sperren und Zurücksetzen beenden alle Sitzungen. Zurücksetzen hebt auch eine Anmeldesperre auf.
 - Jede Änderung wird mit Zeitpunkt, Rollen und handelnder Person in `account_events` festgehalten, ohne Passwörter. Die Oberfläche zeigt die letzten 200 Einträge.
 

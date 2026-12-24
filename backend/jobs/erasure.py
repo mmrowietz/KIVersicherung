@@ -1,0 +1,147 @@
+"""Löschlauf über Vertragsbestand, Berechnungen, Konten und Sicherungen.
+
+Er wird nur durch einen Admin ausgelöst: erst Vorschau, dann Freigabe. Der Tageslauf ruft ihn nicht auf.
+"""
+import sqlite3
+from contextlib import closing
+from datetime import datetime, timezone
+
+from ..auth import service as auth
+from ..database import clock
+from ..database.paths import calculations_path, data_dir
+from ..database.store import open_store
+from ..modules.customers import identity
+from ..modules.customers.privacy import erasure_journal, inventory, retention
+
+RULES = retention.RULES
+_SCOPES = {"contract": ("contract", "application"), "application": ("application",), "billing": ("contract",),
+           "customer": ("customer",)}
+
+
+def _backup_dir():
+    return data_dir() / "backups"
+
+
+def _old_backups(cutoff):
+    """Datenbankdateien im Sicherungsordner, seit dem Stichtag unverändert. Verknüpfungen werden nicht verfolgt."""
+    root = _backup_dir()
+    if not root.is_dir() or root.is_symlink():
+        return []
+    return sorted(str(path.relative_to(root)) for path in root.rglob("*.db")
+                  if path.is_file() and not path.is_symlink() and root.resolve() in path.resolve().parents
+                  and datetime.fromtimestamp(path.stat().st_mtime, timezone.utc).date().isoformat() < cutoff)
+
+
+def _calculations(cutoff, delete=False):
+    if not calculations_path().is_file():
+        return 0
+    with closing(sqlite3.connect(calculations_path(), timeout=10)) as db, db:
+        db.execute("PRAGMA secure_delete = ON")
+        if not db.execute("SELECT 1 FROM sqlite_master WHERE name = 'premium_calculations'").fetchone():
+            return 0
+        if delete:
+            return db.execute("DELETE FROM premium_calculations WHERE calculated_at < ?", (cutoff,)).rowcount
+        return db.execute("SELECT COUNT(*) FROM premium_calculations WHERE calculated_at < ?", (cutoff,)).fetchone()[0]
+
+
+def _general_items(today):
+    """Fällige Daten ohne Bezug zu einem Kunden. ``trigger_at`` ist der Stichtag, vor dem gelöscht wird."""
+    calculations, security, backups = (retention.days_before(today, days) for days in (
+        RULES.calculation_days, RULES.security_days, RULES.backup_days))
+    items = [{"kind": "calculations", "expected": _calculations(calculations), "trigger_at": calculations},
+             {"kind": "security", "expected": auth.expired_security_data(security), "trigger_at": security}]
+    return [item for item in items if item["expected"]] + [
+        {"kind": "backup", "file_name": name, "trigger_at": backups} for name in _old_backups(backups)]
+
+
+def preview(actor, path=None):
+    """Speichert, was heute löschbar wäre. Es wird nichts gelöscht."""
+    recorded = clock.utc_now()
+    today = recorded[:10]
+    general = _general_items(today)
+    with closing(open_store(path)) as db, db:
+        db.execute("BEGIN IMMEDIATE")
+        units = [{key: getattr(unit, key) for key in ("kind", "customer_id", "policy_id", "application_id", "trigger_at",
+                                                      "erasable_from")}
+                 for unit in retention.all_units(db, today) if unit.due(today)]
+        run_id = erasure_journal.create(db, RULES.version, general + units, actor, recorded, today)
+    return {"run_id": run_id, "items": len(general) + len(units)}
+
+
+def _erase_unit(db, item, today):
+    """Prüft den Eintrag erneut. Liefert Ergebnis, Grund und Zahl der Zeilen."""
+    unit = retention.find(db, item, today)
+    if unit is None or not unit.due(today):
+        return "skipped", (unit and unit.blocked) or "Nicht mehr fällig", 0
+    members = identity.members(db, item["customer_id"]) if item["customer_id"] else []
+    if item["kind"] == "application":
+        who = inventory.Subject(customers=tuple(members), applications=(item["application_id"],))
+    else:
+        who = inventory.subject(db, members, item["policy_id"])
+    if item["kind"] == "customer":
+        if any(not other.erased for other in retention.customer_units(db, item["customer_id"], today)[:-1]):
+            return "skipped", retention.DEPENDENT, 0
+        inventory.erase_usernames(db, auth.customer_usernames(members))
+    cutoff = item["trigger_at"] if item["kind"] == "billing" else None
+    return "erased", None, inventory.erase(db, who, _SCOPES[item["kind"]], cutoff)
+
+
+def _erase_general(item):
+    if item["kind"] == "calculations":
+        return "erased", None, _calculations(item["trigger_at"], delete=True)
+    if item["kind"] == "security":
+        return "erased", None, auth.delete_security_data(item["trigger_at"])
+    if item["file_name"] not in _old_backups(item["trigger_at"]):
+        return "skipped", "Datei fehlt oder wurde geändert", 0
+    (_backup_dir() / item["file_name"]).unlink()
+    return "erased", None, 1
+
+
+def _run_item(db, item):
+    recorded = clock.utc_now()
+    with db:
+        db.execute("BEGIN IMMEDIATE")
+        # Unter der Schreibsperre erneut lesen: Ein zweiter Aufruf kann den Eintrag bereits erledigt haben.
+        if db.execute("SELECT 1 FROM erasure_results WHERE item_id = ?", (item["id"],)).fetchone():
+            return None
+        outcome, reason, affected = (_erase_unit(db, item, recorded[:10]) if item["kind"] in _SCOPES else _erase_general(item))
+        erasure_journal.finish(db, item["id"], outcome, reason, affected, recorded)
+    return outcome
+
+
+def approve(run_id, actor, path=None):
+    """Gibt eine Vorschau frei und führt sie aus. Ein erneuter Aufruf setzt einen unvollständigen Lauf fort."""
+    counts = {"erased": 0, "skipped": 0, "failed": 0}
+    with closing(open_store(path)) as db:
+        db.execute("PRAGMA secure_delete = ON")
+        with db:
+            db.execute("BEGIN IMMEDIATE")
+            decided = erasure_journal.decision(db, run_id) if type(run_id) is int else None
+            if not (decided and decided["outcome"] == "approved" and erasure_journal.pending(db, run_id)):
+                erasure_journal.decide(db, run_id, "approved", None, actor, clock.utc_now())
+        for item in erasure_journal.pending(db, run_id):
+            try:
+                outcome = _run_item(db, item)
+            except (sqlite3.Error, OSError, ValueError, KeyError, TypeError) as error:
+                # Ohne Ergebnis bleibt der Eintrag offen. Die Meldung nennt nur die Fehlerart, keine Inhalte.
+                print(f"Löschlauf {run_id}, Eintrag {item['id']}: {type(error).__name__}")
+                outcome = "failed"
+            if outcome:
+                counts[outcome] += 1
+        erased = [member for root in erasure_journal.erased_customers(db) for member in identity.members(db, root)]
+    auth.erase_customers(erased)
+    return dict(counts, run_id=run_id)
+
+
+def reject(run_id, reason, actor, path=None):
+    from ..modules.billing.payments import text_input
+    reason = text_input(reason, "Eine Begründung", required=True)
+    with closing(open_store(path)) as db, db:
+        db.execute("BEGIN IMMEDIATE")
+        erasure_journal.decide(db, run_id, "rejected", reason, actor, clock.utc_now())
+    return {"run_id": run_id}
+
+
+def runs(path=None):
+    with closing(open_store(path)) as db:
+        return erasure_journal.runs(db)

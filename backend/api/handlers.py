@@ -9,9 +9,11 @@ from ..database import applications, explorer
 from ..database.calculation_history import record_calculation
 from ..database.specifications.catalog import specification_catalog
 from ..database.store import open_store
+from ..jobs import erasure
 from ..modules.billing import dunning, payments
 from ..modules.billing import service as billing
 from ..modules.catalog import module_catalog
+from ..modules.customers import identity as customer_identity
 from ..modules.customers import repository as customer_repository
 from ..modules.documents import service as documents
 from ..modules.policies import holders
@@ -317,9 +319,75 @@ def reject_termination_proposal(request):
 
 
 def customers(request):
-    deceased = applications.death_dates()
+    deceased, restricted = applications.death_dates(), applications.restricted_dates()
     with open_store() as db:
-        return {"customers": [dict(c, date_of_death=deceased.get(c["id"])) for c in customer_repository.list_customers(db)]}
+        found = customer_repository.list_customers(db)
+    return {"customers": [_restricted(dict(c, date_of_death=deceased.get(c["id"])), restricted.get(c["id"])) for c in found]}
+
+
+def _restricted(customer, since):
+    """Bei eingeschränkter Verarbeitung bleiben nur Name und Kennung sichtbar."""
+    hidden = ("street", "house_number", "postal_code", "city", "email", "birth_date") if since else ()
+    return dict(customer, restricted_since=since, **{key: None for key in hidden})
+
+
+def _fields(request, required):
+    payload = request.data("Angaben zum Vorgang werden benötigt.")
+    if set(payload) != set(required):
+        raise ValueError("Die Angaben sind unvollständig oder enthalten unbekannte Angaben.")
+    return payload
+
+
+def privacy_overview(request):
+    return applications.privacy_overview(request.params[0])
+
+
+def disclose_customer(request):
+    payload = _fields(request, ("reason",))
+    with open_store() as db:
+        ids = customer_identity.members(db, request.params[0])
+    result = applications.disclose(request.params[0], payload["reason"], request.user["username"],
+                                   auth.customer_usernames(ids))
+    return {"disclosure": dict(result, accounts=auth.customer_accounts(result["customer_ids"]))}
+
+
+def request_erasure(request):
+    payload = _fields(request, ("reason",))
+    return applications.request_erasure(request.params[0], payload["reason"], request.user["username"])
+
+
+def place_privacy_measure(request):
+    payload = _fields(request, ("kind", "reason"))
+    return applications.place_measure(request.params[0], payload["kind"], payload["reason"], request.user["username"])
+
+
+def lift_privacy_measure(request):
+    payload = _fields(request, ("kind", "reason"))
+    return applications.lift_measure(request.params[0], payload["kind"], payload["reason"], request.user["username"])
+
+
+def erasure_runs(request):
+    return {"runs": erasure.runs()}
+
+
+def preview_erasure(request):
+    return erasure.preview(request.user["username"])
+
+
+def _run_id(request):
+    if not request.params[0].isascii() or not request.params[0].isdigit():
+        raise ValueError("Löschlauf nicht gefunden.")
+    return int(request.params[0])
+
+
+def approve_erasure(request):
+    if _fields(request, ("confirm",))["confirm"] is not True:
+        raise ValueError("Die Löschung ist unwiderruflich und muss ausdrücklich bestätigt werden.")
+    return erasure.approve(_run_id(request), request.user["username"])
+
+
+def reject_erasure(request):
+    return erasure.reject(_run_id(request), _fields(request, ("reason",))["reason"], request.user["username"])
 
 
 def own_customers(request):
