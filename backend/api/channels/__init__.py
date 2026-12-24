@@ -130,6 +130,7 @@ ROUTES = {
         ("GET", "health", "health"),
         ("GET", "modules", "modules"),
         ("GET", "processes", "processes"),
+        ("GET", "business-events", "business_events"),
         ("GET", "database-specifications", "specifications"),
         ("GET", "automation/history", "automation_history"),
         ("GET", "database", "databases"),

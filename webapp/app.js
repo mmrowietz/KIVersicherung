@@ -17,6 +17,7 @@ import { mountPremiumAdjustments } from './internal-workspace/premium-adjustment
 import { mountClaims } from './internal-workspace/claims.mjs';
 import { technicalLinks } from './technical-workspace/index.mjs';
 import { moduleProfileView } from './technical-workspace/module-profile.mjs';
+import { mountBusinessEvents } from './technical-workspace/business-events.mjs';
 import { mountProductCatalog } from './technical-workspace/product-catalog.mjs';
 import { renderPublic } from './public-site/index.mjs';
 import { renderCustomerPortal } from './customer-portal/index.mjs';
@@ -104,7 +105,8 @@ function renderNavigation(route) {
   document.querySelectorAll('[data-route]').forEach((link) => {
     if (link.dataset.route === route.page || (route.page === 'product-catalog' && link.dataset.route === 'produkte') ||
       (route.page === 'work' && link.dataset.route === 'work-' + route.id) ||
-      (link.dataset.route === 'processes' && route.page === 'process')) link.setAttribute('aria-current', 'page');
+      (link.dataset.route === 'processes' && route.page === 'process') ||
+      (link.dataset.route === 'processes/vorgaenge' && ['events', 'event'].includes(route.page))) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   });
 }
@@ -254,7 +256,7 @@ function renderRoute() {
     window.scrollTo(0, 0);
     return;
   }
-  const title = route.page === 'overview' ? 'Übersicht' : route.page === 'modules' ? 'Modulkatalog' : route.page === 'product-catalog' ? 'Sparten und Produkte' : ['processes', 'process'].includes(route.page) ? 'Prozesswege' : route.page === 'architecture' ? 'Datenarchitektur' : route.page === 'automation' ? 'Automatisierung' : route.page === 'applications' ? 'Neuanträge' : route.page === 'policies' ? 'Policenverwaltung' : route.page === 'premium-adjustments' ? 'Beitragsanpassung' : route.page === 'claims' ? 'Schäden' : route.page === 'deliveries' ? 'Versand' : route.page === 'event-reviews' ? 'Prüfliste' : route.page === 'database' ? 'Datenbank-Explorer' : module?.name || 'Seite nicht gefunden';
+  const title = route.page === 'overview' ? 'Übersicht' : route.page === 'modules' ? 'Modulkatalog' : route.page === 'product-catalog' ? 'Sparten und Produkte' : ['processes', 'process'].includes(route.page) ? 'Prozesswege' : ['events', 'event'].includes(route.page) ? 'Vorgangskatalog' : route.page === 'architecture' ? 'Datenarchitektur' : route.page === 'automation' ? 'Automatisierung' : route.page === 'applications' ? 'Neuanträge' : route.page === 'policies' ? 'Policenverwaltung' : route.page === 'premium-adjustments' ? 'Beitragsanpassung' : route.page === 'claims' ? 'Schäden' : route.page === 'deliveries' ? 'Versand' : route.page === 'event-reviews' ? 'Prüfliste' : route.page === 'database' ? 'Datenbank-Explorer' : module?.name || 'Seite nicht gefunden';
   document.querySelector('#current-page').textContent = title;
   document.title = title + ' | KIVersicherung';
   if (route.page === 'overview') internalOverview();
@@ -264,6 +266,13 @@ function renderRoute() {
   else if (['processes', 'process'].includes(route.page)) {
     content.innerHTML = '<div class="process-workspace"></div>';
     renderProcesses(content.querySelector('.process-workspace'), route, state.modules, (name) => {
+      document.querySelector('#current-page').textContent = name;
+      document.title = name + ' | KIVersicherung';
+    });
+  }
+  else if (['events', 'event'].includes(route.page)) {
+    content.innerHTML = '<div id="events-view"></div>';
+    mountBusinessEvents(content.querySelector('#events-view'), route.id, (name) => {
       document.querySelector('#current-page').textContent = name;
       document.title = name + ' | KIVersicherung';
     });
