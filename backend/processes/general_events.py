@@ -47,7 +47,7 @@ class GeneralEvent:
 
 
 _NEW_CUSTOMER = T("customer_record", ("none",), "active", "Kein passender Kunde vorhanden")
-_CHECKED = (T("application", ("identity_review",), "accepted"), T("application", ("identity_review",), "rejected", "Annahmeregeln oder Vertragsgrenze nicht erfüllt"))
+_CHECKED = (T("application", ("identity_review",), "accepted", "Annahmeregeln und Vertragsgrenze erfüllt"), T("application", ("identity_review",), "rejected", "Annahmeregeln oder Vertragsgrenze nicht erfüllt"))
 _LOCKS = T("portal_access", ("open",), "locked")
 _SESSIONS_END = T("session", ("active",), "ended")
 _SECOND_PERSON = "Freigabe durch eine zweite Person"
@@ -69,7 +69,7 @@ EVENTS = (
     GeneralEvent("application_submission", "Antrag", "application", "customer",
                  ("Antrag und Beitragsberechnung speichern.", "Person mit bestehenden Kunden abgleichen, sonst Kunden anlegen.",
                   "Annahmeregeln und Vertragsgrenze prüfen und die Entscheidung speichern."),
-                 (T("application", ("none",), "accepted"), T("application", ("none",), "rejected", "Annahmeregeln oder Vertragsgrenze nicht erfüllt"),
+                 (T("application", ("none",), "accepted", "Annahmeregeln und Vertragsgrenze erfüllt"), T("application", ("none",), "rejected", "Annahmeregeln oder Vertragsgrenze nicht erfüllt"),
                   T("application", ("none",), "identity_review", "Ähnlicher Kunde vorhanden"), _NEW_CUSTOMER),
                  "Zum beantragten Versicherungsbeginn"),
     GeneralEvent("identity_resolution", "Klärung der Kundenidentität", "application", "insurer",
@@ -77,7 +77,7 @@ EVENTS = (
                  (*_CHECKED, T("customer_record", ("none",), "active", "Neuanlage bestätigt"))),
     GeneralEvent("application_assignment", "Zuordnung eines Altantrags", "application", "insurer",
                  ("Kunden zuordnen oder anlegen.", "Annahmeregeln und Vertragsgrenze prüfen und die Entscheidung speichern."),
-                 (T("application", ("unassigned",), "accepted"),
+                 (T("application", ("unassigned",), "accepted", "Annahmeregeln und Vertragsgrenze erfüllt"),
                   T("application", ("unassigned",), "rejected", "Annahmeregeln oder Vertragsgrenze nicht erfüllt"), _NEW_CUSTOMER),
                  preconditions=("Antrag ohne Kunden und ohne laufende Identitätsprüfung",)),
     GeneralEvent("application_rejection", "Ablehnung vor dem Vertragsbeginn", "application", "insurer",
@@ -99,7 +99,7 @@ EVENTS = (
                  (T("processing", ("open", "restricted"), None),), preconditions=(_REASON,)),
     GeneralEvent("erasure_request", "Löschersuchen", "customer", "customer",
                  ("Ersuchen mit Ergebnis und Frist speichern.", "Verarbeitung bis zur Löschung einschränken."),
-                 (T("processing", ("open",), "restricted"), T("processing", ("restricted",), None),
+                 (T("processing", ("open",), "restricted", "Kein laufender Vertrag"), T("processing", ("restricted",), None),
                   T("processing", ("open",), "open", "Laufender Vertrag, das Ersuchen wird abgelehnt"), _LOCKS), preconditions=(_REASON,)),
     GeneralEvent("processing_restriction", "Einschränkung der Verarbeitung", "customer", "insurer",
                  ("Maßnahme speichern. Änderungen und Portalzugang sind gesperrt.",),
@@ -134,7 +134,7 @@ EVENTS = (
                  (T("invoice", ("none",), "open"),), "30 Tage vor dem Versicherungsjahr", ("Vertrag läuft in diesem Jahr",)),
     GeneralEvent("payment_receipt", "Zahlungseingang", "billing", "customer",
                  ("Zahlung buchen und offene Forderungen ausgleichen, die älteste zuerst.", "Ausgeglichene Mahnverfahren beenden."),
-                 (T("payment", ("none",), "booked"), T("invoice", ("open",), "settled"), T("invoice", ("open",), "open", "Teilzahlung"),
+                 (T("payment", ("none",), "booked"), T("invoice", ("open",), "settled", "Vollständig bezahlt"), T("invoice", ("open",), "open", "Teilzahlung"),
                   T("dunning_case", ("first_notice", "second_notice"), "ended", "Gemahnte Forderungen sind ausgeglichen")), "Am Buchungstag"),
     GeneralEvent("payment_payout", "Auszahlung eines Guthabens", "billing", "insurer", ("Auszahlung mit Begründung buchen.",),
                  (T("payment", ("none",), "booked"),), "Am Buchungstag", ("Höchstens das vorhandene Guthaben", _REASON)),
@@ -174,7 +174,7 @@ EVENTS = (
     # Dokumente und Prüflisten
     GeneralEvent("document_delivery", "Zustellversuch", "operation", "insurer",
                  ("Portal oder Post wählen.", "Dokument zustellen und das Ergebnis festhalten."),
-                 (T("delivery", ("pending",), "delivered"), T("delivery", ("pending",), "pending", "Versuch gescheitert, weitere sind möglich"),
+                 (T("delivery", ("pending",), "delivered", "Zustellung erfolgreich"), T("delivery", ("pending",), "pending", "Versuch gescheitert, weitere sind möglich"),
                   T("delivery", ("pending",), "failed", "Dritter Versuch gescheitert")), DAILY, ("Empfänger ist nicht gesperrt",)),
     GeneralEvent("delivery_retry", "Erneute Freigabe des Versands", "operation", "insurer", ("Drei weitere Versuche freigeben.",),
                  (T("delivery", ("failed",), "pending"),), preconditions=(_REASON,)),
@@ -182,7 +182,7 @@ EVENTS = (
                  (T("delivery", ("failed", "held"), "closed"),), preconditions=(_REASON,)),
     GeneralEvent("event_evaluation", "Auswertung eines Vertragsereignisses", "operation", "insurer",
                  ("Prüfen, ob die erwarteten Dokumente entstanden sind.", "Ergebnis mit Regelversion speichern."),
-                 (T("contract_event", ("pending",), "completed"),
+                 (T("contract_event", ("pending",), "completed", "Erwartete Dokumente sind entstanden"),
                   T("contract_event", ("pending",), "review", "Import, unbekanntes Ereignis, fehlendes Dokument oder entfallene Kundenänderung")), DAILY),
     GeneralEvent("event_review_closure", "Abschluss eines Eintrags der Prüfliste", "operation", "insurer",
                  ("Abschluss mit Begründung speichern. Am Vertrag ändert sich nichts.",),
@@ -197,7 +197,7 @@ EVENTS = (
                  (T("account", ("start_password",), "active"), T("account", ("active",), None), _SESSIONS_END, T("session", ("none",), "active")),
                  preconditions=("Bisheriges Passwort",)),
     GeneralEvent("account_creation", "Anlage eines Kontos", "account", "insurer", ("Konto mit Rollen und Startpasswort anlegen.",),
-                 (T("account", ("none",), "start_password"), T("account", ("none",), "active", "Anlage über die Kommandozeile")),
+                 (T("account", ("none",), "start_password", "Anlage über die Kontenverwaltung"), T("account", ("none",), "active", "Anlage über die Kommandozeile")),
                  preconditions=(_ADMIN,)),
     GeneralEvent("account_role_change", "Änderung der Rollen", "account", "insurer", ("Rollen ersetzen und protokollieren.",),
                  (T("account", ("start_password", "active", "disabled"), None),), preconditions=(_ADMIN, "Ein aktiver Admin bleibt erhalten")),
@@ -205,11 +205,11 @@ EVENTS = (
                  (T("account", ("start_password", "active"), "disabled"), _SESSIONS_END),
                  preconditions=(_ADMIN, "Ein aktiver Admin bleibt erhalten")),
     GeneralEvent("account_enabling", "Freigabe eines Kontos", "account", "insurer", ("Sperre aufheben.",),
-                 (T("account", ("disabled",), "active"), T("account", ("disabled",), "start_password", "Startpasswort wurde noch nicht geändert")),
+                 (T("account", ("disabled",), "active", "Eigenes Passwort war gesetzt"), T("account", ("disabled",), "start_password", "Startpasswort wurde noch nicht geändert")),
                  preconditions=(_ADMIN,)),
     GeneralEvent("password_reset", "Zurücksetzen eines Passworts", "account", "insurer",
                  ("Startpasswort setzen.", "Alle Sitzungen beenden und eine Anmeldesperre aufheben."),
-                 (T("account", ("start_password", "active"), "start_password"),
+                 (T("account", ("start_password", "active"), "start_password", "Über die Kontenverwaltung"),
                   T("account", ("start_password", "active"), "active", "Über die Kommandozeile"),
                   T("account", ("disabled",), None, "Die Sperre bleibt bestehen"), _SESSIONS_END), preconditions=(_ADMIN,)),
     # Recht und Aufsicht

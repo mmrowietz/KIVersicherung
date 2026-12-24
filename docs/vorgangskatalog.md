@@ -151,9 +151,17 @@ Die Zustände der übrigen Gegenstände, etwa Angebot, Kundendatensatz, Rechnung
 
 Ein Pfadschlüssel besteht aus Startzustand, Vorfall und Endzustand, zum Beispiel `contract.active>policyholder_death>contract.ended_death`. Ein Vorfall kann mehrere Gegenstände betreffen. Bleibt der Zustand gleich, etwa beim Tarifwechsel, steht das ebenfalls als Pfad im Katalog.
 
+Führt ein Vorfall denselben Startzustand zu mehreren Endzuständen, braucht jeder dieser Pfade eine eigene Bedingung, zum Beispiel „Annahmeregeln und Vertragsgrenze erfüllt“ und „Annahmeregeln oder Vertragsgrenze nicht erfüllt“. Sonst lädt der Katalog nicht.
+
 Die Pfade zeigen, was möglich ist. Ob ein Vorgang im Einzelfall zulässig ist, entscheiden weiter Fristen und Voraussetzungen. Zustände werden aus den gespeicherten Daten abgeleitet und nicht zusätzlich gespeichert. Der Zustand eines Vertrags folgt dem erfassten Ende, auch wenn es noch bevorsteht.
 
 Im technischen Arbeitsplatz stehen die Vorgänge unter **Prozesswege** als Kacheln je Bereich. Jede Prozessansicht nennt ihre eigenen Vorgänge. **Vorgangskatalog** (`/technik#/processes/vorgaenge`) zeigt alle Pfade je Gegenstand, `/technik#/processes/vorgaenge/{code}` einen Vorgang mit Voraussetzungen und Folgen. Die Daten liefert `GET /api/technical/business-events`. Produktversionen mit gleichem Katalog sind zusammengefasst, `general` enthält die übergreifenden Vorgänge.
+
+In der Grafik hat jeder Vorgang je Gegenstand genau eine Kachel. Seine Ausgänge stehen an den Verbindern zu den Endzuständen:
+
+`Identität offen → Klärung der Kundenidentität → Annahmeregeln und Vertragsgrenze erfüllt → Angenommen`
+
+Hat ein Ausgang keine Bedingung und gilt nur für einen Teil der Startzustände, nennt der Verbinder diese, etwa „Aus „Aktiv““. Beim Zeigen auf einen Zustand, Vorgang oder Ausgang hebt die Grafik nur die möglichen Pfade hervor.
 
 ## Neuen Vorfall ergänzen
 

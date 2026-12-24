@@ -2,27 +2,39 @@
 import { escapeHtml } from '../shared/claims.mjs';
 import { eventHref } from '../navigation.mjs';
 
-const WIDTH = 910, STATE = { width: 192, height: 46 }, STEP = { x: 273, width: 364, height: 40 }, TOP = 34, GAP = 7;
+const WIDTH = 950, STATE = { width: 192, height: 46 }, STEP = { x: 242, width: 200, line: 16 }, LANE = { x: 478, width: 232, line: 14 }, TOP = 34, GAP = 12;
 const UNCHANGED = { code: '', label: 'Zustand bleibt' };
 
-/** Übergänge der Vorgänge an einem Gegenstand. Pfade eines Vorgangs mit gleichem Ziel stehen in einem Schritt. */
+/** Je Vorgang ein Schritt an einem Gegenstand. Seine Ausgänge unterscheiden sich in Bedingung oder Endzustand. */
 export function eventSteps(events, subject) {
-  const steps = new Map();
-  for (const event of events) {
-    const own = event.paths.filter((path) => path.subject === subject);
+  return events.map((event) => {
+    const own = event.paths.filter((path) => path.subject === subject), outcomes = new Map();
     for (const path of own) {
       const stays = path.unchanged && own.filter((other) => other.step === path.step).length > 1;
-      const to = stays ? UNCHANGED.code : path.to, key = `${event.code}/${to}`;
-      if (!steps.has(key)) steps.set(key, { event, from: [], to, conditions: new Set() });
-      steps.get(key).from.push(path.from);
-      steps.get(key).conditions.add(path.condition);
+      const to = stays ? UNCHANGED.code : path.to, key = `${to}/${path.condition}`;
+      if (!outcomes.has(key)) outcomes.set(key, { from: [], to, condition: path.condition });
+      outcomes.get(key).from.push(path.from);
     }
-  }
-  return [...steps.values()].map(({ conditions, ...step }) =>
-    ({ ...step, condition: conditions.size > 1 ? 'Bedingung je Startzustand, siehe Tabelle' : [...conditions][0] }));
+    return { event, from: [...new Set(own.map((path) => path.from))], outcomes: [...outcomes.values()] };
+  }).filter((step) => step.outcomes.length);
 }
 
-const shorten = (text, limit) => (text.length > limit ? `${text.slice(0, limit - 1).trimEnd()}…` : text);
+/** Text am Verbinder. Ohne Bedingung nennt er die Startzustände, falls der Ausgang nicht für alle gilt. */
+export function outcomeLabel(step, outcome, label) {
+  if (outcome.condition) return outcome.condition;
+  return outcome.from.length < step.from.length ? `Aus ${outcome.from.map((code) => `„${label(code)}“`).join(', ')}` : '';
+}
+
+export function wrap(text, limit) {
+  const lines = [];
+  for (const word of text.split(' ').filter(Boolean)) {
+    if (lines.length && `${lines.at(-1)} ${word}`.length <= limit) lines[lines.length - 1] += ` ${word}`;
+    else lines.push(word);
+  }
+  return lines;
+}
+
+const textLines = (lines, x, y, pitch) => lines.map((line, i) => `<tspan x="${x}" y="${y + i * pitch}">${escapeHtml(line)}</tspan>`).join('');
 
 function column(states, x, height, side) {
   const pitch = height / states.length;
@@ -38,40 +50,59 @@ function stateNode({ state, side, x, y }) {
     <title>${escapeHtml(state.description || 'Der Startzustand gilt weiter.')}</title></g>`;
 }
 
-/** Links Startzustände, in der Mitte Vorgänge, rechts Endzustände. */
+/** Links Startzustände, in der Mitte je Vorgang eine Kachel, rechts Endzustände. Die Ausgänge stehen an den Verbindern. */
 export function pathDiagram(subject, steps) {
   const order = [...subject.states.map((state) => state.code), UNCHANGED.code];
-  const rank = (step) => order.indexOf(step.to) * 100 + step.from.reduce((sum, code) => sum + order.indexOf(code), 0) / step.from.length;
-  const sorted = [...steps].sort((a, b) => rank(a) - rank(b));
+  const label = (code) => (code ? subject.states.find((state) => state.code === code).label : UNCHANGED.label);
+  const mean = (codes) => codes.reduce((sum, code) => sum + order.indexOf(code), 0) / codes.length;
+  const rank = (step) => mean(step.outcomes.map((outcome) => outcome.to)) * 100 + mean(step.from);
+  const rows = [...steps].sort((a, b) => rank(a) - rank(b)).map((step) => {
+    const title = wrap(step.event.label, 25);
+    const outcomes = [...step.outcomes].sort((a, b) => order.indexOf(a.to) - order.indexOf(b.to)).map((outcome) => {
+      const text = outcomeLabel(step, outcome, label), lines = wrap(text, 38);
+      return { ...outcome, text, lines, height: lines.length * LANE.line + 14 };
+    });
+    const tile = title.length * STEP.line + 16, lanes = outcomes.reduce((sum, outcome) => sum + outcome.height, 0);
+    return { ...step, title, outcomes, tile, lanes, height: Math.max(tile, lanes) + GAP };
+  });
   const starts = subject.states.filter((state) => steps.some((step) => step.from.includes(state.code)));
-  const ends = [...subject.states, UNCHANGED].filter((state) => steps.some((step) => step.to === state.code));
-  const height = Math.max(sorted.length * (STEP.height + GAP), Math.max(starts.length, ends.length) * (STATE.height + GAP));
+  const ends = [...subject.states, UNCHANGED].filter((state) => steps.some((step) => step.outcomes.some((outcome) => outcome.to === state.code)));
+  const content = rows.reduce((sum, row) => sum + row.height, 0);
+  const height = Math.max(content, Math.max(starts.length, ends.length) * (STATE.height + 7)), slack = (height - content) / rows.length;
   const left = column(starts, 6, height, 'from'), right = column(ends, WIDTH - STATE.width - 6, height, 'to');
-  const pitch = height / sorted.length, marker = `path-arrow-${subject.code}`;
-  const lines = [], nodes = [];
-  sorted.forEach((step, i) => {
-    const y = TOP + pitch * i + pitch / 2, end = right[step.to], endY = end.y + STATE.height / 2;
-    const middle = STEP.x + STEP.width;
-    const line = (states, d, arrow) => lines.push(`<path class="path-line" data-step="${i}" data-states="${escapeHtml(states)}" d="${d}"${
-      arrow ? ` marker-end="url(#${marker})"` : ''}/>`);
+  const marker = `path-arrow-${subject.code}`, lines = [], nodes = [];
+  let top = TOP;
+  rows.forEach((step, i) => {
+    const y = top + (step.height + slack) / 2, edge = STEP.x + STEP.width, laneEnd = LANE.x + LANE.width;
+    top += step.height + slack;
     for (const code of step.from) {
       const start = left[code], startX = start.x + STATE.width, startY = start.y + STATE.height / 2;
-      line(`from:${code}`, `M${startX} ${startY} C${startX + 45} ${startY} ${STEP.x - 45} ${y} ${STEP.x} ${y}`);
+      lines.push(`<path class="path-line" data-step="${i}" data-from="${escapeHtml(code)}" d="M${startX} ${startY} C${startX + 26} ${startY} ${STEP.x - 26} ${y} ${STEP.x} ${y}"/>`);
     }
-    line(`to:${step.to}`, `M${middle} ${y} C${middle + 42} ${y} ${end.x - 48} ${endY} ${end.x - 2} ${endY}`, true);
-    const label = (code) => (code ? subject.states.find((state) => state.code === code).label : UNCHANGED.label);
-    const text = `${step.event.label}: ${step.from.map(label).join(', ')} → ${label(step.to)}${step.condition ? `. ${step.condition}` : ''}${step.event.state === 'planned' ? ' (geplant)' : ''}`;
-    nodes.push(`<a href="${escapeHtml(eventHref(step.event.code))}" class="path-step${step.event.state === 'planned' ? ' planned' : ''}" data-step="${i}" aria-label="${escapeHtml(text)}">
-      <rect class="diagram-node" x="${STEP.x}" y="${y - STEP.height / 2}" width="${STEP.width}" height="${STEP.height}" rx="9"/>
-      <text class="map-table" x="${STEP.x + 12}" y="${y + (step.condition ? -3 : 4)}">${escapeHtml(step.event.label)}</text>
-      ${step.condition ? `<text class="path-condition" x="${STEP.x + 12}" y="${y + 13}">${escapeHtml(shorten(step.condition, 62))}</text>` : ''}
+    let lane = y - step.lanes / 2;
+    step.outcomes.forEach((outcome, j) => {
+      // Der Text steht über seiner Linie, ohne Text läuft sie in der Mitte.
+      const lineY = lane + (outcome.lines.length ? outcome.height - 7 : outcome.height / 2), end = right[outcome.to], endY = end.y + STATE.height / 2;
+      const ids = `data-step="${i}" data-outcome="${j}" data-from="${escapeHtml(outcome.from.join(' '))}" data-to="${escapeHtml(outcome.to)}"`;
+      lines.push(`<path class="path-line" ${ids} d="M${edge} ${y} C${edge + 20} ${y} ${LANE.x - 20} ${lineY} ${LANE.x} ${lineY} H${laneEnd} C${laneEnd + 24} ${lineY} ${end.x - 26} ${endY} ${end.x - 2} ${endY}" marker-end="url(#${marker})"/>`);
+      if (outcome.lines.length) {
+        nodes.push(`<text class="path-outcome" ${ids}>${textLines(outcome.lines, LANE.x + 4, lineY - 6 - (outcome.lines.length - 1) * LANE.line, LANE.line)}</text>`);
+      }
+      lane += outcome.height;
+    });
+    const planned = step.event.state === 'planned';
+    const text = `${step.event.label}${planned ? ' (geplant)' : ''}: ${step.outcomes.map((outcome) =>
+      `${outcome.from.map(label).join(', ')} → ${label(outcome.to)}${outcome.condition ? ` (${outcome.condition})` : ''}`).join('; ')}`;
+    nodes.push(`<a href="${escapeHtml(eventHref(step.event.code))}" class="path-step${planned ? ' planned' : ''}" data-step="${i}" aria-label="${escapeHtml(text)}">
+      <rect class="diagram-node" x="${STEP.x}" y="${y - step.tile / 2}" width="${STEP.width}" height="${step.tile}" rx="9"/>
+      <text class="map-table">${textLines(step.title, STEP.x + 12, y - (step.title.length - 1) * STEP.line / 2 + 4.5, STEP.line)}</text>
       <title>${escapeHtml(text)}</title></a>`);
   });
   const heading = (x, text) => `<text class="map-database" x="${x}" y="20">${text}</text>`;
   return `<svg class="data-diagram path-diagram" viewBox="0 0 ${WIDTH} ${height + TOP + 8}" role="group" aria-label="${
     escapeHtml(`${subject.label}: Pfade von Startzuständen zu Endzuständen`)}">
     <defs><marker id="${marker}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0 10 5 0 10z"/></marker></defs>
-    ${heading(20, 'Startzustand')}${heading(STEP.x + 12, 'Vorgang')}${heading(WIDTH - STATE.width + 8, 'Endzustand')}
+    ${heading(20, 'Startzustand')}${heading(STEP.x + 12, 'Vorgang')}${heading(LANE.x + 4, 'Ausgang')}${heading(WIDTH - STATE.width + 8, 'Endzustand')}
     ${lines.join('')}${[...Object.values(left), ...Object.values(right)].map(stateNode).join('')}${nodes.join('')}</svg>`;
 }
 
@@ -86,16 +117,26 @@ export function pathTable(subject, events) {
     <tbody>${rows.join('')}</tbody></table></div>`;
 }
 
-/** Hebt beim Zeigen und Fokussieren alle Linien eines Vorgangs oder Zustands hervor. */
+/** Gehört eine Linie zum gewählten Vorgang, Ausgang oder Zustand? Linien ohne ``to`` führen vom Startzustand zum Vorgang. */
+export function lineActive(line, picked, lines) {
+  const froms = (item) => item.from.split(' '), leaves = line.to !== undefined;
+  if (picked.outcome !== undefined) {
+    return line.step === picked.step && (leaves ? line.outcome === picked.outcome : froms(picked).includes(line.from));
+  }
+  if (picked.step !== undefined) return line.step === picked.step;
+  const [side, code] = [picked.state.slice(0, picked.state.indexOf(':')), picked.state.slice(picked.state.indexOf(':') + 1)];
+  if (side === 'from') return froms(line).includes(code);
+  return leaves ? line.to === code
+    : lines.some((other) => other.step === line.step && other.to === code && froms(other).includes(line.from));
+}
+
+/** Hebt beim Zeigen und Fokussieren alle Linien eines Vorgangs, Ausgangs oder Zustands hervor. */
 export function bindPaths(root) {
   const mark = (event) => {
-    const node = event?.target.closest?.('.path-step, .path-state'), svg = node?.closest('svg');
-    const steps = new Set(!node ? [] : node.dataset.step ? [node.dataset.step]
-      : [...svg.querySelectorAll('.path-line')].filter((line) => line.dataset.states === node.dataset.state).map((line) => line.dataset.step));
+    const node = event?.target.closest?.('.path-step, .path-outcome, .path-state'), svg = node?.closest('svg');
+    const lines = svg ? [...svg.querySelectorAll('.path-line')].map((line) => line.dataset) : [];
     for (const line of root.querySelectorAll('.path-line')) {
-      const active = svg?.contains(line) && steps.has(line.dataset.step)
-        && (!node.dataset.state || line.dataset.states === node.dataset.state || !line.dataset.states.startsWith(node.dataset.state.split(':')[0]));
-      line.classList.toggle('hover', !!active);
+      line.classList.toggle('hover', !!svg?.contains(line) && lineActive(line.dataset, node.dataset, lines));
     }
   };
   root.addEventListener('pointerover', mark);

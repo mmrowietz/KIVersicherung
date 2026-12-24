@@ -209,10 +209,18 @@ class Transition:
 
 
 def paths(event_code, transitions):
-    """Alle Pfade eines Vorfalls. ``step`` nennt den Übergang, zu dem ein Pfad gehört."""
+    """Alle Pfade eines Vorfalls. ``step`` nennt den Übergang, zu dem ein Pfad gehört.
+
+    Die Bedingung beschriftet in der Webapp den Verbinder zum Endzustand. Sie muss die Ausgänge daher unterscheiden.
+    """
     result = [{"key": f"{t.subject}.{source}>{event_code}>{t.subject}.{target}", "subject": t.subject, "from": source, "to": target,
                "unchanged": t.target is None, "condition": t.condition, "step": step}
               for step, t in enumerate(transitions) for source, target in t.pairs()]
     if len({path["key"] for path in result}) != len(result):
         raise ValueError("Jeder Pfad eines Vorfalls darf nur einmal vorkommen.")
+    outcomes = {}
+    for path in result:
+        outcomes.setdefault((path["subject"], path["from"]), []).append(path["condition"])
+    if any(len(conditions) > 1 and ("" in conditions or len(set(conditions)) != len(conditions)) for conditions in outcomes.values()):
+        raise ValueError("Führt ein Startzustand zu mehreren Ausgängen, benötigt jeder Ausgang seine eigene Bedingung.")
     return result
