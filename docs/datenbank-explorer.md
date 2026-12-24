@@ -20,9 +20,9 @@ JSON-Felder lassen sich aufklappen. In `policy_time_intervals` stehen die vier t
 
 | Methode | Pfad | Inhalt |
 | --- | --- | --- |
-| GET | `/api/database` | Bekannte Datenbanken und Verfügbarkeit |
-| GET | `/api/database/{id}/tables` | Tabellen, Spalten, Beziehungen und Zeilenzahlen |
-| GET | `/api/database/{id}/tables/{name}` | Datensätze mit `page`, `size` und `q` |
+| GET | `/api/technical/database` | Bekannte Datenbanken und Verfügbarkeit |
+| GET | `/api/technical/database/{id}/tables` | Tabellen, Spalten, Beziehungen und Zeilenzahlen |
+| GET | `/api/technical/database/{id}/tables/{name}` | Datensätze mit `page`, `size` und `q` |
 
 `page` beginnt bei 1. `size` liegt zwischen 1 und 100. `q` erlaubt bis zu 200 Zeichen. Die Groß- und Kleinschreibung der SQLite-Suche folgt den SQLite-Standardfunktionen.
 

@@ -9,7 +9,7 @@
 - Direkte Aufrufe und Neuladen der Einstiege funktionieren. Bisherige interne Hash-Links bleiben erreichbar.
 - Die Fachlogik bleibt gemeinsam. Bereichsspezifische API-Pfade verwenden dieselben Fachservices.
 
-Die lokale Demo ermöglicht den Wechsel zwischen Perspektiven. Anmeldung, produktive Kundenidentität und Freigaben sind noch offen.
+Kundenportal, interne Steuerung und technischer Arbeitsplatz benötigen eine Anmeldung mit passender Rolle, siehe [Zugriff und Konten](zugriff-und-konten.md). Produktive Kundenidentität und Freigaben sind noch offen.
 
 ## Struktur
 
@@ -17,7 +17,7 @@ Die öffentliche Website liegt in `webapp/public-site/`, das Kundenportal in `we
 
 Die API-Bereiche unter `backend/api/channels/` ordnen Namen den gemeinsamen Fachschnittstellen zu. Beispielsweise verwendet `POST /api/public/applications` die bestehende Antragslogik. `GET /api/customer/policies` nutzt die Policenübersicht. `GET /api/technical/database-specifications` liefert die Prozessspezifikationen. Die bisherigen API-Pfade bleiben verfügbar.
 
-Die Auswahl **Lokale Ansichten** dient dem Wechsel während der Entwicklung. Das Kundenportal verwendet eine Demo-Kundenauswahl. Für den produktiven Betrieb sind ein eigener Anmeldeprozess, Rollenfreigaben und die fachliche Festlegung der Selbstbedienungsaktionen erforderlich. Die Bereichspfade bilden derzeit keine getrennten Betriebsumgebungen.
+Die Auswahl **Lokale Ansichten** dient dem Wechsel während der Entwicklung. Das Kundenportal zeigt den Kunden des angemeldeten Kontos. Für den produktiven Betrieb sind eine Selbstregistrierung mit Identitätsprüfung, feinere Rollenfreigaben und die fachliche Festlegung der Selbstbedienungsaktionen erforderlich. Die Bereichspfade bilden derzeit keine getrennten Betriebsumgebungen.
 
 Bisherige Links wie `/#/applications` und `/#/database` werden auf den passenden Bereich weitergeleitet. Technische Prozessdetails zeigen weiterhin das Datenbankverhalten. Fachliche Bearbeitung und Datenhaltung bleiben im gemeinsamen Backend.
 

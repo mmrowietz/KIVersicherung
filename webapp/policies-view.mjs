@@ -34,13 +34,13 @@ export function mountPolicies(root, { customerOnly = false } = {}) {
   const request = (path, body) => requestLocal(path.replace('/api/', customerOnly ? '/api/customer/' : '/api/internal/'), body);
   root.innerHTML = `
     <div class="page-heading"><div class="eyebrow">Vertragsbestand · Lokale Demo</div>
-      <h1>Policenverwaltung</h1><p>Verträge aus Sicht des Versicherers oder eines ausgewählten Demo-Kunden verwalten.</p></div>
+      <h1>Policenverwaltung</h1><p>Verträge, Änderungen, Rechnungen und Dokumente.</p></div>
     <section class="detail-panel">
       <label ${customerOnly ? 'hidden' : ''}>Perspektive <select id="policy-perspective">${customerOnly ? '' : '<option value="insurer">Versicherer</option>'}
         <option value="customer">Kunde</option></select></label>
       <label id="policy-customer-label" hidden>Kunde <select id="policy-customer"></select></label>
       <label>Stand zum <input id="policy-date" type="date" value="${dayAfter()}" required></label>
-      <p class="scope-note">Die Kundenauswahl simuliert die Perspektive lokal. Eine Anmeldung und produktive Freigaben sind noch offen.</p>
+      <p class="scope-note">Lokale Demo. Produktive Freigabeprozesse sind noch offen.</p>
     </section>
     <p id="policy-message" role="status" aria-live="polite"></p>
     <section class="detail-panel"><h2>Policenübersicht</h2><div id="policy-list"></div></section>`;

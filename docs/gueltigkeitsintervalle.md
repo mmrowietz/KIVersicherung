@@ -30,6 +30,6 @@ Die Datumsangaben sind beispielhaft. Technische Zeitpunkte werden tatsächlich a
 
 ## Zugriff
 
-Unter **Neuanträge** zeigt **Gültigkeitsintervalle anzeigen** beide Achsen. `GET /api/policies/{id}/intervals` liefert die Projektion. `GET /api/policies/{id}/at` wählt mit `effective_at` und optional `known_at` eine Sicht aus. `POST /api/policies/{id}/withdraw-cancellation` nimmt eine Stornoänderung mit leerem JSON-Objekt zurück.
+Unter **Neuanträge** zeigt **Gültigkeitsintervalle anzeigen** beide Achsen. `GET /api/internal/policies/{id}/intervals` liefert die Projektion. `GET /api/internal/policies/{id}/at` wählt mit `effective_at` und optional `known_at` eine Sicht aus. `POST /api/internal/policies/{id}/withdraw-cancellation` nimmt eine Stornoänderung mit leerem JSON-Objekt zurück.
 
 Die Rücknahme ist in der Demo auf Stornoänderungen begrenzt. Sie erzeugt ein eigenes Ereignis zur fachlichen Prüfung. Es erfolgt kein Versand. Bestehende Datenbanken werden beim Öffnen um die Operationsspalte erweitert und ihre Intervallprojektionen werden nachgezogen.

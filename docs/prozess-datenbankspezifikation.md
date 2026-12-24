@@ -53,6 +53,6 @@ Für geplante Datenbestände bleiben die Tabellen zunächst leer und `planned` w
 
 ## Zugriff und Prüfung
 
-Die Webapp zeigt das Datenbankverhalten unter **Prozesswege** beim ausgewählten Schritt. `GET /api/database-specifications` liefert Datenbestände und sämtliche Prozessspezifikationen als JSON. Dazu zählen auch operative Abläufe außerhalb der Prozessgrafik.
+Die Webapp zeigt das Datenbankverhalten unter **Prozesswege** beim ausgewählten Schritt. `GET /api/technical/database-specifications` liefert Datenbestände und sämtliche Prozessspezifikationen als JSON. Dazu zählen auch operative Abläufe außerhalb der Prozessgrafik.
 
 `python3 -m unittest discover -s tests` prüft die Vollständigkeit des Prozesskatalogs, Zugriffsarten und physische Tabellennamen. `node --test tests/*.test.mjs` prüft die Darstellung. Für Änderungen an ausführbarem Verhalten sind weiterhin passende Fachtests erforderlich.

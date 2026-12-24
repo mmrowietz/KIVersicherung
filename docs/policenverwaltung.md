@@ -2,7 +2,7 @@
 
 ## Umfang und Abnahme
 
-Die lokale Demo bietet eine gemeinsame Policenverwaltung mit einer Versicherer- und einer Kundenperspektive. Die Kundenperspektive verwendet eine ausdrücklich ausgewählte Demo-Kunden-ID. Ein produktives Kundenportal und eine Anmeldung sind noch nicht umgesetzt.
+Die lokale Demo bietet eine gemeinsame Policenverwaltung mit einer Versicherer- und einer Kundenperspektive. Die Kundenperspektive verwendet eine ausdrücklich ausgewählte Demo-Kunden-ID. Im Kundenportal bestimmt das angemeldete Konto den Kunden. Ein produktives Kundenportal ist noch nicht umgesetzt.
 
 - Die Versichereransicht zeigt alle Policen und deren fachlichen Stand.
 - Die Kundenansicht zeigt die Policen des ausgewählten Kunden.
@@ -20,11 +20,17 @@ Familienänderungen und Stornos nutzen die vorhandenen Produktregeln. Eine Ansch
 
 ## Schnittstellen
 
-- `GET /api/policies` liefert die Übersicht. Optional sind `customer_id` und `effective_at` als Queryparameter.
-- `GET /api/policies/{id}/at` liefert den Stand mit optionalem `known_at`.
-- `GET /api/policies/{id}/history` und `GET /api/policies/{id}/changes` liefern Historie und Preisentscheidungen.
-- `POST /api/policies/{id}/changes`, `POST /api/policies/{id}/cancel` und `POST /api/customers/{id}/changes` verwenden die bestehenden Änderungsprozesse.
+- `GET /api/internal/policies` liefert die Übersicht. Optional sind `customer_id` und `effective_at` als Queryparameter.
+- `GET /api/internal/policies/{id}/at` liefert den Stand mit optionalem `known_at`.
+- `GET /api/internal/policies/{id}/history` und `GET /api/internal/policies/{id}/changes` liefern Historie und Preisentscheidungen.
+- `POST /api/internal/policies/{id}/changes`, `POST /api/internal/policies/{id}/cancel` und `POST /api/internal/customers/{id}/changes` verwenden die bestehenden Änderungsprozesse.
 
 Die Übersicht zeigt Kundennamen aus dem aktuellen Kenntnisstand. Die zeitliche Auswahl bezieht sich auf den Vertragsstand. Für sehr große Bestände sind serverseitige Seitennavigation und eine separate, messbar optimierte Leseprojektion vorgesehen.
 
 Stornogründe werden aus dem Produktkatalog ausgewählt. Siehe [Beendigungsgründe](beendigungsgruende.md).
+
+## Rechnungen und Dokumente
+
+Bei der Policierung entstehen in derselben Transaktion die Erstrechnung, ein Versicherungsschein und ein Rechnungsdokument. Ein wirksamer Antragswiderruf erzeugt eine Gutschrift. Abruf über `GET /api/{internal|customer}/policies/{id}/invoices` und `.../documents`. Dokumente sind unveränderliche Texte mit Prüfsumme.
+
+Offen: Vertragsänderungen, Storno, Folgejahre, Zahlungseingänge, Versicherungsteuer, PDF und Versand. Vor der Erweiterung erstellte Policen haben keine Rechnung.

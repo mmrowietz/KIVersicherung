@@ -24,11 +24,11 @@ Unter **Neuanträge** stehen bei Policen Storno, Familienänderung und die Anzei
 
 | Methode | Pfad | Inhalt |
 | --- | --- | --- |
-| POST | `/api/policies/{id}/cancel` | `effective_at`, `reason` |
-| POST | `/api/policies/{id}/withdraw-cancellation` | Leeres JSON-Objekt |
-| POST | `/api/policies/{id}/changes` | `changes` mit `family` und/oder `children`, `effective_at`, `reason` |
-| POST | `/api/customers/{id}/changes` | `changes` mit Kundenmerkmalen, `effective_at`, `reason` |
-| GET | `/api/policies/{id}/changes` | Vorgänge, Preisentscheidungen und Berechnungen |
-| GET | `/api/policies/{id}/at` | `effective_at`, optional `known_at` |
+| POST | `/api/internal/policies/{id}/cancel` | `effective_at`, `reason` |
+| POST | `/api/internal/policies/{id}/withdraw-cancellation` | Leeres JSON-Objekt |
+| POST | `/api/internal/policies/{id}/changes` | `changes` mit `family` und/oder `children`, `effective_at`, `reason` |
+| POST | `/api/internal/customers/{id}/changes` | `changes` mit Kundenmerkmalen, `effective_at`, `reason` |
+| GET | `/api/internal/policies/{id}/changes` | Vorgänge, Preisentscheidungen und Berechnungen |
+| GET | `/api/internal/policies/{id}/at` | `effective_at`, optional `known_at` |
 
 Die Demo erzeugt keine rechtsverbindlichen Erklärungen, Abrechnungen, Erstattungen oder Schreiben. Fachliche Stornogründe, Fristen, Beitragsabgrenzung und Dokumentversand benötigen vor einem produktiven Einsatz eigene Regeln und Prozesse.

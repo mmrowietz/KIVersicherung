@@ -33,16 +33,16 @@ Die separate Beitragsrechner-Ansicht nutzt weiterhin `data/calculations.db`. Die
 
 | Methode | Pfad | Inhalt |
 | --- | --- | --- |
-| GET | `/api/applications/{id}/calculations` | Berechnungshistorie |
-| GET | `/api/applications/{id}/decisions` | Status- und Prüfhistorie |
-| GET | `/api/applications` | Anträge mit optionaler Policen-ID |
-| POST | `/api/applications` | `inputs` mit `postal_code`, `age`, `family`, `children` sowie `effective_at` |
-| POST | `/api/applications/{id}/issue` | Leeres JSON-Objekt zur Annahme |
-| POST | `/api/policies/{id}/cancel` | `effective_at` als Kalenderdatum |
-| GET | `/api/policies/{id}/intervals` | Technische und fachliche Intervalle |
-| POST | `/api/policies/{id}/withdraw-cancellation` | Stornoänderung zurücknehmen |
-| GET | `/api/policies/{id}/history` | Alle Vertragsversionen |
-| GET | `/api/policies/{id}/at` | `effective_at` und optional `known_at` als Queryparameter |
+| GET | `/api/internal/applications/{id}/calculations` | Berechnungshistorie |
+| GET | `/api/internal/applications/{id}/decisions` | Status- und Prüfhistorie |
+| GET | `/api/internal/applications` | Anträge mit optionaler Policen-ID |
+| POST | `/api/internal/applications` | `inputs` mit `postal_code`, `birth_date`, `family`, `children` sowie `effective_at` |
+| POST | `/api/internal/applications/{id}/issue` | Leeres JSON-Objekt zur Annahme |
+| POST | `/api/internal/policies/{id}/cancel` | `effective_at` als Kalenderdatum |
+| GET | `/api/internal/policies/{id}/intervals` | Technische und fachliche Intervalle |
+| POST | `/api/internal/policies/{id}/withdraw-cancellation` | Stornoänderung zurücknehmen |
+| GET | `/api/internal/policies/{id}/history` | Alle Vertragsversionen |
+| GET | `/api/internal/policies/{id}/at` | `effective_at` und optional `known_at` als Queryparameter |
 
 Die lokale Demo akzeptiert keine realen Vertragsabschlüsse. Die fachliche Freigabe und rechtlichen Voraussetzungen für einen produktiven Einsatz sind gesondert zu klären.
 

@@ -10,6 +10,6 @@
 
 ## Verarbeitung
 
-`POST /api/applications` nimmt Kundenmerkmale entgegen. Zusätzliche Kunden-IDs, Policenreferenzen und Begründungen werden zurückgewiesen. Die Zuordnung wird in `customer_assignments` und `identity_decisions` protokolliert. Die Gründe entstehen im System.
+`POST /api/internal/applications` nimmt Kundenmerkmale entgegen. Zusätzliche Kunden-IDs, Policenreferenzen und Begründungen werden zurückgewiesen. Die Zuordnung wird in `customer_assignments` und `identity_decisions` protokolliert. Die Gründe entstehen im System.
 
-Die interne Klärung verwendet `GET /api/applications/{id}/identity` für Vorschläge und `POST /api/applications/{id}/identity` mit `candidate_index` oder `create_new: true`. Die lokale Demo bildet keine Benutzerrollen ab. Für einen produktiven Kundenkanal ist ein eigener, fachlich geregelter interner Prüfprozess erforderlich.
+Die interne Klärung verwendet `GET /api/internal/applications/{id}/identity` für Vorschläge und `POST /api/internal/applications/{id}/identity` mit `candidate_index` oder `create_new: true`. Die lokale Demo bildet keine Benutzerrollen ab. Für einen produktiven Kundenkanal ist ein eigener, fachlich geregelter interner Prüfprozess erforderlich.
