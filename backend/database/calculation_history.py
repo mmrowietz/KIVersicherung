@@ -3,20 +3,20 @@
 import sqlite3
 from contextlib import closing
 from pathlib import Path
+from .paths import calculations_path
 from .temporal import ensure_temporal, utc_now
 
-DEFAULT_PATH = Path(__file__).resolve().parents[2] / "data" / "calculations.db"
-
-
-def migrate_existing(path=DEFAULT_PATH):
+def migrate_existing(path=None):
+    path = path or calculations_path()
     if path.is_file():
         with closing(sqlite3.connect(path)) as db:
             ensure_temporal(db, ("premium_calculations",))
             db.commit()
 
 
-def record_calculation(inputs: dict, result: dict, path: Path = DEFAULT_PATH) -> int:
+def record_calculation(inputs: dict, result: dict, path: Path | None = None) -> int:
     """Speichert jede Berechnung als eigenen Datensatz."""
+    path = path or calculations_path()
     path.parent.mkdir(parents=True, exist_ok=True)
     with sqlite3.connect(path) as connection:
         connection.execute("""

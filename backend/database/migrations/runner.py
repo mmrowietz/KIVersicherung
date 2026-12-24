@@ -1,0 +1,40 @@
+"""Versionierte Migrationen. Der Stand steht in PRAGMA user_version."""
+import sqlite3
+import threading
+from contextlib import closing
+from datetime import datetime, timezone
+
+from . import v001_baseline
+
+MIGRATIONS = (v001_baseline,)
+LATEST = len(MIGRATIONS)
+_lock = threading.Lock()
+
+
+def version(db):
+    return db.execute("PRAGMA user_version").fetchone()[0]
+
+
+def _backup(db, path, current):
+    """Sichert einen vorhandenen Bestand, bevor sein Schema geändert wird."""
+    if not db.execute("SELECT 1 FROM sqlite_master WHERE type = 'table'").fetchone():
+        return
+    directory = path.parent / "backups"
+    directory.mkdir(exist_ok=True)
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%f")
+    with closing(sqlite3.connect(directory / f"{path.stem}-v{current}-{stamp}.db")) as copy:
+        db.backup(copy)
+
+
+def migrate(db, path):
+    if version(db) >= LATEST:
+        return
+    with _lock:
+        current = version(db)
+        if current >= LATEST:
+            return
+        _backup(db, path, current)
+        for number, migration in enumerate(MIGRATIONS[current:], current + 1):
+            migration.apply(db)
+            db.execute(f"PRAGMA user_version = {number}")
+            db.commit()

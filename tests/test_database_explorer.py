@@ -53,7 +53,7 @@ class DatabaseExplorerTests(unittest.TestCase):
                 db.execute("INSERT INTO parents VALUES (4, 'Delta')")
 
     def test_api_routes(self):
-        with patch.object(explorer, "DATABASES", self.databases), \
+        with patch.object(explorer, "default_databases", lambda: self.databases), \
              patch.object(explorer, "catalog", lambda: [{"id": "demo", "available": True}]), \
              patch.object(explorer, "tables", lambda key: explorer_tables(key, self.databases)), \
              patch.object(explorer, "records", lambda *args: explorer_records(*args, databases=self.databases)):

@@ -2,7 +2,7 @@
 import json
 from uuid import uuid4
 
-from ...database import application_calculations
+from ...database import application_calculations, events, projections
 from ...database.temporal import ensure_temporal, utc_now
 from ...modules.products.catalog import calculate_version, product_version
 from ...modules.products.change_pricing import CHANGE_FIELDS
@@ -97,10 +97,10 @@ def rebuild(db, policy_id, recorded):
     """, (policy_id,)):
         latest[row["change_key"]] = dict(row)
     cancellation = latest.get("cancellation")
-    events = [(c["effective_at"], c["recorded_at"], c["id"], "change", c) for c in changes]
+    timeline = [(c["effective_at"], c["recorded_at"], c["id"], "change", c) for c in changes]
     if cancellation and cancellation["operation"] == "upsert":
-        events.append((cancellation["effective_at"], cancellation["recorded_at"], "cancellation", "cancel", cancellation))
-    for effective, _, key, kind, event in sorted(events, key=lambda e: (e[0], e[3] != "cancel", e[1], e[2])):
+        timeline.append((cancellation["effective_at"], cancellation["recorded_at"], "cancellation", "cancel", cancellation))
+    for effective, _, key, kind, event in sorted(timeline, key=lambda e: (e[0], e[3] != "cancel", e[1], e[2])):
         if kind == "cancel":
             desired = dict(state, status="cancelled", effective_at=effective, recorded_at=recorded)
             cancellation_snapshot = json.loads(event["snapshot"])
@@ -115,9 +115,8 @@ def rebuild(db, policy_id, recorded):
                     INSERT INTO policy_versions (policy_id, change_key, recorded_at, effective_at, snapshot, operation)
                     VALUES (?, ?, ?, ?, ?, 'withdraw')
                 """, (policy_id, key, recorded, effective, old["snapshot"])).lastrowid
-                from ...database.applications import _event
                 withdrawn = dict(json.loads(old["snapshot"]), effective_at=effective, recorded_at=recorded, withdrawn=True)
-                _event(db, policy_id, revision, withdrawn, "PolicyChangeRevised", "correction", recorded)
+                events.record(db, policy_id, revision, withdrawn, "PolicyChangeRevised", "correction", recorded)
             continue
         else:
             desired = dict(state, effective_at=effective, recorded_at=recorded)
@@ -158,11 +157,9 @@ def rebuild(db, policy_id, recorded):
                       int(desired["repriced"]), desired["pricing_reason"],
                       desired.get("policy_calculation_id") if desired["repriced"] else None))
                 if old:
-                    from ...database.applications import _event
-                    _event(db, policy_id, version_id, desired, "PolicyChangeRevised", "correction", recorded)
+                    events.record(db, policy_id, version_id, desired, "PolicyChangeRevised", "correction", recorded)
         state = desired
-    from ...database.applications import _refresh_intervals
-    _refresh_intervals(db, policy_id)
+    projections.refresh_intervals(db, policy_id)
 
 
 def add(db, policy_id, kind, effective, changes, reason, customer_version_id=None, *, allow_inactive=False):
@@ -204,7 +201,6 @@ def add(db, policy_id, kind, effective, changes, reason, customer_version_id=Non
     if version is None:
         # Eine geplante Stornierung kann die Änderung vorläufig unwirksam machen.
         return {"change_id": change_id, "version_id": None}
-    from ...database.applications import _event
-    _event(db, policy_id, version["id"], json.loads(version["snapshot"]), "PolicyChanged",
+    events.record(db, policy_id, version["id"], json.loads(version["snapshot"]), "PolicyChanged",
            "correction" if effective < recorded[:10] else "regular", recorded)
     return {"change_id": change_id, "version_id": version["id"], "snapshot": json.loads(version["snapshot"])}

@@ -35,12 +35,12 @@ class ApplicationTests(unittest.TestCase):
 
     def test_bitemporal_history_and_correction(self):
         app = store.submit(self.inputs, self.quote, "2027-01-01", self.path, customer=DEMO_CUSTOMER)
-        with patch.object(store, "utc_now", return_value="2026-12-01T10:00:00.000000+00:00"):
+        with patch.object(store.clock, "utc_now", return_value="2026-12-01T10:00:00.000000+00:00"):
             policy = store.issue(app["id"], self.path)
         pid = policy["policy_id"]
-        with patch.object(store, "utc_now", return_value="2027-03-01T10:00:00.000000+00:00"):
+        with patch.object(store.clock, "utc_now", return_value="2027-03-01T10:00:00.000000+00:00"):
             store.cancel(pid, "2027-02-01", self.path, reason="customer_request")
-        with patch.object(store, "utc_now", return_value="2027-03-02T10:00:00.000000+00:00"):
+        with patch.object(store.clock, "utc_now", return_value="2027-03-02T10:00:00.000000+00:00"):
             store.cancel(pid, "2027-04-01", self.path, reason="customer_request")
         self.assertIsNone(store.policy_at(pid, "2026-12-31", path=self.path))
         self.assertIsNone(store.policy_at(pid, "2027-01-01", "2026-12-01T09:00:00Z", self.path))
@@ -57,11 +57,11 @@ class ApplicationTests(unittest.TestCase):
 
     def test_duplicate_and_atomic_event(self):
         app = store.submit(self.inputs, self.quote, "2027-01-01", self.path, customer=DEMO_CUSTOMER)
-        with patch.object(store, "_event", side_effect=sqlite3.OperationalError("demo")):
+        with patch.object(store.events, "record", side_effect=sqlite3.OperationalError("demo")):
             with self.assertRaises(sqlite3.Error):
                 store.issue(app["id"], self.path)
         self.assertIsNone(store.list_applications(self.path)[0]["policy_id"])
-        with patch.object(store, "_refresh_intervals", side_effect=sqlite3.OperationalError("demo")):
+        with patch.object(store.projections, "refresh_intervals", side_effect=sqlite3.OperationalError("demo")):
             with self.assertRaises(sqlite3.Error):
                 store.issue(app["id"], self.path)
         self.assertEqual(len(history(self.path)), 0)
@@ -83,11 +83,11 @@ class ApplicationTests(unittest.TestCase):
 
     def test_future_change_withdrawn_before_effective_date(self):
         app = store.submit(self.inputs, self.quote, "2027-01-01", self.path, customer=DEMO_CUSTOMER)
-        with patch.object(store, "utc_now", return_value="2026-12-01T10:00:00.000000+00:00"):
+        with patch.object(store.clock, "utc_now", return_value="2026-12-01T10:00:00.000000+00:00"):
             pid = store.issue(app["id"], self.path)["policy_id"]
-        with patch.object(store, "utc_now", return_value="2026-12-02T10:00:00.000000+00:00"):
+        with patch.object(store.clock, "utc_now", return_value="2026-12-02T10:00:00.000000+00:00"):
             store.cancel(pid, "2027-06-01", self.path, reason="customer_request")
-        with patch.object(store, "utc_now", return_value="2026-12-03T10:00:00.000000+00:00"):
+        with patch.object(store.clock, "utc_now", return_value="2026-12-03T10:00:00.000000+00:00"):
             store.withdraw_cancellation(pid, self.path)
         before = store.policy_at(pid, "2027-07-01", "2026-12-02T12:00:00Z", self.path)
         after = store.policy_at(pid, "2027-07-01", "2026-12-03T10:00:00Z", self.path)
