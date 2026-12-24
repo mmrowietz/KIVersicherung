@@ -10,7 +10,7 @@
 
 ## Produktregeln
 
-Jede Produktversion benötigt `change_pricing_rules`. Die Regel klassifiziert alle unterstützten Änderungsmerkmale und besitzt eine Versionskennung. Im fiktiven Privathaftpflichttarif lösen Familienstand, Kinderzahl und Postleitzahl eine Neuberechnung aus. Straße, Hausnummer und Ort allein behalten den Beitrag. Name und E-Mail sind keine Tarifparameter. Die Berechnung verwendet die am Vertrag gebundene Produktversion. Eine Neuberechnung speichert die Eingaben und das Ergebnis separat in `policy_premium_calculations`. `policy_change_evaluations` protokolliert auch Entscheidungen ohne Neuberechnung.
+Jede Produktversion benötigt `change_pricing_rules`. Die Regel klassifiziert alle unterstützten Änderungsmerkmale und besitzt eine Versionskennung. Im fiktiven Privathaftpflichttarif lösen Familienstand, Kinderzahl, Postleitzahl und ein berichtigtes Geburtsdatum eine Neuberechnung aus. Straße, Hausnummer und Ort allein behalten den Beitrag. Name und E-Mail sind keine Tarifparameter. Die Berechnung verwendet die am Vertrag gebundene Produktversion. Eine Neuberechnung speichert die Eingaben und das Ergebnis separat in `policy_premium_calculations`. `policy_change_evaluations` protokolliert auch Entscheidungen ohne Neuberechnung.
 
 ## Zeitmodell
 
@@ -28,6 +28,7 @@ Unter **Neuanträge** stehen bei Policen Storno, Familienänderung und die Anzei
 | POST | `/api/internal/policies/{id}/withdraw-cancellation` | Leeres JSON-Objekt |
 | POST | `/api/internal/policies/{id}/changes` | `changes` mit `family` und/oder `children`, `effective_at`, `reason` |
 | POST | `/api/internal/customers/{id}/changes` | `changes` mit Kundenmerkmalen, `effective_at`, `reason` |
+| POST | `/api/internal/customers/{id}/birth-date` | `birth_date`, `reason`, siehe [Kundenidentität](kundenidentitaet.md) |
 | GET | `/api/internal/policies/{id}/changes` | Vorgänge, Preisentscheidungen und Berechnungen |
 | GET | `/api/internal/policies/{id}/at` | `effective_at`, optional `known_at` |
 

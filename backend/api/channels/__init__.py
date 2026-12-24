@@ -53,6 +53,7 @@ ROUTES = {
         ("POST", "customers/merges/{}/reverse", "reverse_merge"),
         ("GET", "customers/{}/versions", "customer_versions"),
         ("POST", "customers/{}/changes", "change_customer"),
+        ("POST", "customers/{}/birth-date", "correct_birth_date"),
         ("GET", "products/versions", "product_versions"),
         ("GET", "product-catalog", "full_catalog"),
         ("POST", "products/demo/premium", "demo_premium"),

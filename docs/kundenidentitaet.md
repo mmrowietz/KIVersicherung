@@ -7,6 +7,8 @@
 - Eine interne Entscheidung speichert Auswahl, systemseitigen Entscheidungsgrund und Zeitpunkt. Bis zur Klärung wird nicht policiert.
 - Änderungen können mit einem fachlichen Datum erfasst werden. Frühere technische Sichten bleiben abrufbar.
 - Bestätigte Zusammenführungen bleiben nachvollziehbar. Vertragsgrenzen berücksichtigen zusammengeführte IDs.
+- Das Geburtsdatum gehört zur Kundenversion. Fehlende Altwerte bleiben als fehlend erkennbar, ein abweichendes Datum verhindert die automatische Zuordnung.
+- Eine Berichtigung des Geburtsdatums verlangt eine Begründung und berechnet betroffene Verträge neu.
 - Bestandsdaten werden übernommen. Tests prüfen Umzug, Namens- und E-Mail-Änderung, Mehrdeutigkeit und Vertragsgrenzen.
 
 ## Ablauf
@@ -16,6 +18,29 @@ Die Kunden-ID bleibt unverändert. `customer_versions` enthält Namen, Anschrift
 Die Suche berücksichtigt aktuelle, frühere und geplante Kundenstände. Ein eindeutiger aktueller Volltreffer wird automatisch zugeordnet. Teiltreffer, historische und mehrdeutige Volltreffer gehen in die interne Identitätsprüfung. Ohne Treffer vergibt das System eine neue Kunden-ID. Eine Neuanlage bei vollständigem historischem Treffer wird abgewiesen.
 
 Die Auswahl und Regelversion werden in `identity_decisions` gespeichert. Nach der Zuordnung läuft die Produktprüfung einschließlich Vertragsgrenze. Eine Policierung vor der Klärung wird abgewiesen. Neuanträge enthalten keine Kunden-ID, Policenreferenz oder manuelle Begründung. Details stehen in [Neuantragszuordnung](neuantragszuordnung.md).
+
+## Geburtsdatum
+
+Das Geburtsdatum ändert sich nicht mit der Zeit. Es gilt deshalb immer ab der ersten Kundenversion, auch nach einer Berichtigung. Der frühere Kenntnisstand bleibt über `known_at` abrufbar.
+
+| Fall | Verhalten |
+| --- | --- |
+| Neuer Kunde | Datum aus dem Antrag |
+| Volltreffer, Datum gleich | Automatische Zuordnung |
+| Volltreffer, Datum fehlt beim Kunden | Automatische Zuordnung, Datum wird aus dem Antrag ergänzt |
+| Volltreffer, Datum weicht ab | Interne Prüfung mit Trefferart `conflict`. Möglich ist ein eigenständiger Kunde oder erst die Berichtigung, dann die Zuordnung |
+| Datum fehlt, frühere Anträge widersprechen sich | Interne Prüfung bei Abweichung. Das Datum bleibt fehlend, bis es jemand berichtigt |
+| Zusammenführung mit abweichendem Datum | Abgelehnt, bis eines der Daten berichtigt ist |
+
+Die Regelversion ist `identity-v2`. Migration v010 übernimmt das Datum für Altkunden nur, wenn alle ihre Anträge dasselbe nennen (Entscheidung E3).
+
+**Berichtigung:** `POST /api/internal/customers/{id}/birth-date` mit `birth_date` und `reason`, nur im internen Bereich. Die Folgen stehen im [Vorgangskatalog](vorgangskatalog.md) unter `birth_date_correction`: Neuberechnung ab Versicherungsbeginn, Nachtrag, Beitragsausgleich. Kundenversion und alle Verträge ändern sich gemeinsam oder gar nicht.
+
+- Widerrufene Verträge und Verträge, die das richtige Datum bereits verwenden, bleiben unverändert. Bei gekündigten Verträgen wird die Zeit bis zum Vertragsende neu berechnet.
+- Liegt das berichtigte Alter außerhalb des Tarifs (18 bis 100), wird die ganze Berichtigung abgelehnt. Für diesen Fall gibt es noch keinen fachlichen Ablauf.
+- Ein offener Antrag mit dem alten Datum kann nicht mehr policiert werden. Er ist neu zu erfassen.
+- Annahmeregeln werden bei der Berichtigung nicht erneut geprüft, wie bei anderen Vertragsänderungen.
+- Wird das Datum nur aus einem neuen Antrag ergänzt, bleiben bestehende Verträge unverändert.
 
 ## Zusammenführungen
 
@@ -33,6 +58,7 @@ Unter **Neuanträge** können intern vorgeschlagene Identitätskandidaten geprü
 | POST | `/api/internal/applications/{id}/identity` | `candidate_index` oder `create_new: true` |
 | GET | `/api/internal/customers/{id}/versions` | Zeitverlauf, optional `effective_at` und `known_at` |
 | POST | `/api/internal/customers/{id}/changes` | `changes`, `effective_at`, `reason` |
+| POST | `/api/internal/customers/{id}/birth-date` | `birth_date`, `reason` |
 | GET / POST | `/api/internal/customers/merges` | Historie bzw. `source_id`, `target_id`, `reason` |
 | POST | `/api/internal/customers/merges/{id}/reverse` | `reason` |
 

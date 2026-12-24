@@ -39,6 +39,8 @@ async function request(path, body) {
   return result;
 }
 
+const matchLabels = { exact: 'Volltreffer', historical: 'früherer Stand', conflict: 'Geburtsdatum weicht ab', partial: 'teilweise gleich' };
+
 export function mountApplications(root) {
   root.innerHTML = `
     <div class="page-heading"><div class="eyebrow">Lokale Demo · Privathaftpflicht</div>
@@ -151,11 +153,11 @@ export function mountApplications(root) {
       } else if (button.dataset.identity) {
         const data = await request('/api/internal/applications/' + button.dataset.identity + '/identity');
         button.closest('article').querySelector('.identity-review').innerHTML = `
-          <p>Erfasst: ${Object.values(data.submitted).map(escapeHtml).join(' · ')}</p>
+          <p>Erfasst: ${Object.values(data.submitted).filter(Boolean).map(escapeHtml).join(' · ')}</p>
           <form data-resolve="${escapeHtml(button.dataset.identity)}" class="application-form">
             <label>Interne Kundenzuordnung <select name="candidate_index" required>
               <option value="">Bitte auswählen</option>
-              ${data.candidates.map((c) => `<option value="${escapeHtml(c.candidate_index)}">${escapeHtml(c.first_name)} ${escapeHtml(c.last_name)} · ${escapeHtml(c.street)} ${escapeHtml(c.house_number)} · ${escapeHtml(c.email)} · ${escapeHtml(c.match_kind)}</option>`).join('')}
+              ${data.candidates.map((c) => `<option value="${escapeHtml(c.candidate_index)}">${escapeHtml(c.first_name)} ${escapeHtml(c.last_name)} · ${escapeHtml(c.street)} ${escapeHtml(c.house_number)} · ${escapeHtml(c.email)} · geb. ${escapeHtml(c.birth_date || 'unbekannt')} · ${escapeHtml(matchLabels[c.match_kind] || c.match_kind)}</option>`).join('')}
               <option value="new">Eigenständigen Kunden anlegen</option>
             </select></label>
             <button class="primary-button">Entscheidung speichern</button>

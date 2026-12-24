@@ -12,6 +12,17 @@ async function request(path, body) {
   return result;
 }
 
+export function birthDateSection(c) {
+  return `<p>Geburtsdatum: ${escapeHtml(c.birth_date || 'fehlt')}</p>
+      <details><summary>Geburtsdatum ${c.birth_date ? 'berichtigen' : 'ergänzen'}</summary>
+        <form class="application-form" data-birth-date="${escapeHtml(c.id)}">
+          <p>Alter und Beitrag aller Verträge werden ab Versicherungsbeginn neu berechnet.</p>
+          <label>Geburtsdatum <input type="date" name="birth_date" value="${escapeHtml(c.birth_date)}" required></label>
+          <label>Begründung <input name="reason" required maxlength="500"></label>
+          <button class="primary-button">Geburtsdatum speichern</button>
+        </form></details>`;
+}
+
 export async function mountCustomers(root) {
   root.innerHTML = '<h2>Gespeicherte Kunden</h2><p>Kunden behalten ihre ID bei Änderungen. Anschriftsänderungen werden für zugehörige Verträge berücksichtigt. Das Produkt entscheidet über eine neue Beitragsberechnung.</p>' +
     '<p role="status" id="customer-message"></p><div id="customer-list"></div><div id="merge-list"></div>';
@@ -33,6 +44,7 @@ export async function mountCustomers(root) {
           <label>Begründung <input name="reason" required maxlength="500"></label>
           <button class="primary-button">Neue Version speichern</button>
         </form></details>
+      ${birthDateSection(c)}
       <button type="button" class="primary-button" data-versions="${escapeHtml(c.id)}">Zeitverlauf anzeigen</button>
       <pre class="application-result"></pre></article>`).join('') || '<p>Noch keine Kunden erfasst.</p>';
     const history = await request('/api/internal/customers/merges');
@@ -60,6 +72,8 @@ export async function mountCustomers(root) {
           .map((input) => [input.name, input.value]));
         if (!Object.keys(changes).length) throw new Error('Bitte mindestens ein Merkmal ändern.');
         await request('/api/internal/customers/' + form.dataset.change + '/changes', { changes, effective_at, reason });
+      } else if (form.dataset.birthDate) {
+        await request('/api/internal/customers/' + form.dataset.birthDate + '/birth-date', data);
       } else if (form.hasAttribute('data-merge')) {
         await request('/api/internal/customers/merges', data);
       } else if (form.dataset.reverse) {

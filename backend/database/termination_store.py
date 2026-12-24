@@ -129,7 +129,7 @@ def insurer_options(policy_id, today=None, path=None):
     with closing(open_store(path)) as db:
         start, _, catalog = _contract(db, policy_id)
         options = []
-        for event in catalog.events("insurer"):
+        for event in catalog.events("insurer", "termination"):
             earliest, problem = _review(db, policy_id, event, start, today)
             options.append({"code": event.code, "label": event.label, "earliest": earliest,
                             "allowed": problem is None, "message": problem})

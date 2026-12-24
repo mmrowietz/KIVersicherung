@@ -42,7 +42,7 @@ LEGACY_DEMO_VERSION = ProductVersion(
         ),
         "rejected", "Keine Annahmeregel ist erfüllt.",
     ),
-    change_pricing_rules=ChangePricingRules("phv-change-demo-v1", ("family", "children", "postal_code"),
+    change_pricing_rules=ChangePricingRules("phv-change-demo-v2", ("family", "children", "postal_code", "birth_date"),
                                            ("street", "house_number", "city")),
     termination_terms=TerminationTerms("phv-termination-demo-v1", 14, 14, 30),
     termination_reasons=ProductReasonCatalog(
@@ -51,8 +51,9 @@ LEGACY_DEMO_VERSION = ProductVersion(
         ("customer_request", "duplicate_application"),
     ),
     business_events=ProductEventCatalog(
-        "phv-demo", "phv-demo-vorfaelle-v1", PRIVATE_LIABILITY_EVENTS,
-        ("customer_cancellation", "payment_default", "insurer_ordinary", "policyholder_death"),
+        "phv-demo", "phv-demo-vorfaelle-v2", PRIVATE_LIABILITY_EVENTS,
+        ("customer_cancellation", "payment_default", "insurer_ordinary", "policyholder_death",
+         "birth_date_correction"),
     ),
 )
 
@@ -66,7 +67,7 @@ DEMO_VERSION = replace(
         ),
         "rejected", "Keine Annahmeregel ist erfüllt.",
     ),
-    change_pricing_rules=ChangePricingRules("phv-change-demo-v1", ("family", "children", "postal_code"),
+    change_pricing_rules=ChangePricingRules("phv-change-demo-v2", ("family", "children", "postal_code", "birth_date"),
                                            ("street", "house_number", "city")),
 )
 

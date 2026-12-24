@@ -16,7 +16,7 @@ export function renderCustomerPortal(root, page) {
   let customers = [];
   function show() {
     const customer = customers.find(c => c.id === select.value);
-    panel.innerHTML = customer ? `<form class="application-form">
+    panel.innerHTML = customer ? `<p>Geburtsdatum: ${escapeHtml(customer.birth_date || 'nicht erfasst')}. Eine Berichtigung ist nur über den Versicherer möglich.</p><form class="application-form">
       ${Object.entries(fields).map(([key,label]) => `<label>${label}<input name="${key}" value="${escapeHtml(customer[key])}" required></label>`).join('')}
       <label>Wirksam ab<input name="effective_at" type="date" required></label>
       <label>Begründung<input name="reason" maxlength="500" required></label>

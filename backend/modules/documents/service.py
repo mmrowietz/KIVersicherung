@@ -37,7 +37,8 @@ def create_policy_document(db, policy, quote, customer, recorded):
 
 
 CHANGE_LABELS = (("family", "Familienstand"), ("children", "Kinder"), ("street", "Straße"),
-                 ("house_number", "Hausnummer"), ("postal_code", "Postleitzahl"), ("city", "Ort"))
+                 ("house_number", "Hausnummer"), ("postal_code", "Postleitzahl"), ("city", "Ort"),
+                 ("birth_date", "Geburtsdatum"))
 
 
 def create_endorsement(db, policy_id, change, premium, currency, repriced, customer, recorded, *, updated=False):

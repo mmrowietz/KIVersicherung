@@ -2,7 +2,11 @@
 import re
 import unicodedata
 
+from ..products.age import parse_birth_date
+
 FIELDS = ("first_name", "last_name", "street", "house_number", "postal_code", "city", "email")
+# Das Geburtsdatum darf bei Altbeständen fehlen und gehört nicht zum Suchschlüssel.
+VERSION_FIELDS = (*FIELDS, "birth_date")
 
 
 def normalize(payload):
@@ -21,8 +25,15 @@ def normalize(payload):
         raise ValueError("Die Anschrift benötigt eine fünfstellige Postleitzahl.")
     if not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", result["email"]):
         raise ValueError("Die E-Mail-Adresse ist ungültig.")
+    born = payload.get("birth_date")
+    result["birth_date"] = parse_birth_date(born).isoformat() if born is not None else None
     return result
 
 
 def identity_parts(customer):
     return [customer[field].casefold() for field in FIELDS]
+
+
+def birth_dates_conflict(first, second):
+    """Ein fehlendes Geburtsdatum widerspricht keinem bekannten."""
+    return bool(first and second and first != second)

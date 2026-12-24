@@ -18,8 +18,10 @@ OPERATIONS = (
     WorkflowSpec("identity-review", "1", (
         step("resolve", "implemented", "atomic", "Interne Zuordnung und Antragsprüfung gemeinsam speichern.",
              reads=("identity_review", "customers", "customer_versions", "policy_intervals", "application_prices"),
-             appends=("identity_review", "assignments", "application_decisions"), revises=("applications",),
-             rules=("Vollständige historische Treffer nicht erneut anlegen.",)),
+             appends=("identity_review", "assignments", "application_decisions", "customer_versions"),
+             revises=("applications",), projects=("customer_intervals",),
+             rules=("Vollständige historische Treffer nicht erneut anlegen.",
+                    "Fehlendes Geburtsdatum ergänzen, abweichendes ablehnen.")),
     ), False),
     WorkflowSpec("customer-change", "1", (
         step("change", "implemented", "atomic", "Kundenversion und betroffene Vertragsänderungen gemeinsam speichern.",
@@ -29,11 +31,21 @@ OPERATIONS = (
              rules=("Anschrift berücksichtigt betroffene Verträge und Produktpreisregeln.",
                     "Je betroffenem Vertrag Nachtrag und Beitragsausgleich speichern."),
              events=("PolicyChanged", "PolicyChangeRevised")),
+        step("correct-birth-date", "implemented", "atomic", "Geburtsdatum berichtigen und Folgen aus dem Vorgangskatalog je Vertrag ausführen.",
+             reads=("customers", "customer_versions", "customer_intervals", "customer_merges", "policies", "policy_versions",
+                    "policy_changes", "policy_intervals", "policy_prices", "applications", "application_prices", "products",
+                    "billing", "payments", "dunning"),
+             appends=("customer_versions", "policy_changes", "policy_versions", "policy_prices", "events", "billing", "dunning", "documents"),
+             projects=("customer_intervals", "policy_intervals"),
+             rules=("Gilt ab der ersten Kundenversion und ab Versicherungsbeginn.",
+                    "Alle Verträge des Kunden oder keiner. Widerrufene Verträge bleiben unverändert.",
+                    "Nur intern, immer mit Begründung."),
+             events=("PolicyChanged", "PolicyChangeRevised")),
     ), False),
     WorkflowSpec("customer-merge", "1", (
         step("merge", "implemented", "atomic", "Zusammenführung und Rücknahme jeweils historisieren.",
-             reads=("customers", "customer_merges", "policy_intervals", "products"), appends=("customer_merges",),
-             rules=("Zusammenführung bei kollidierenden Vertragsgrenzen ablehnen.",)),
+             reads=("customers", "customer_versions", "customer_merges", "policy_intervals", "products"), appends=("customer_merges",),
+             rules=("Zusammenführung bei kollidierenden Vertragsgrenzen oder abweichendem Geburtsdatum ablehnen.",)),
     ), False),
     WorkflowSpec("follow-up-billing", "1", (
         step("start", "implemented", "atomic", "Beginn und Regelversion des Tageslaufs festhalten.", appends=("job_runs",)),
@@ -104,8 +116,8 @@ OPERATIONS = (
     WorkflowSpec("legacy-assignment", "1", (
         step("assign", "implemented", "atomic", "Altantrag ohne Vertrag einem Kunden zuordnen.",
              reads=("customers", "customer_versions", "policy_intervals", "application_prices"),
-             appends=("assignments", "identity_review", "application_decisions"),
-             revises=("applications",), rules=("Nur bisher unzugeordnete Anträge bearbeiten. Verträge ohne Kunden gibt es nicht.",)),
+             appends=("assignments", "identity_review", "application_decisions", "customer_versions"),
+             projects=("customer_intervals",), revises=("applications",), rules=("Nur bisher unzugeordnete Anträge bearbeiten. Verträge ohne Kunden gibt es nicht.",)),
     ), False),
     WorkflowSpec("premium-calculation", "1", (
         step("calculate", "implemented", "atomic", "Jede eigenständige Beitragsberechnung speichern.",

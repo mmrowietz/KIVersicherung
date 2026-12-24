@@ -5,7 +5,7 @@ from uuid import uuid4
 from ...database import application_calculations, events, projections
 from ...database.temporal import ensure_temporal, utc_now
 from ...modules.products.catalog import calculate_version, product_version
-from ...modules.products.age import age_on
+from ...modules.products.age import age_on, parse_birth_date
 from ...modules.products.change_pricing import CHANGE_FIELDS
 
 RISK = ("postal_code", "age", "family", "children")
@@ -69,6 +69,16 @@ def _base(db, policy_id):
     return row, snapshot, calculation["quote"]
 
 
+def birth_date_basis(db, policy_id):
+    """Versicherungsbeginn und das zuletzt für den Vertrag verwendete Geburtsdatum."""
+    issue, snapshot, _ = _base(db, policy_id)
+    corrected = db.execute("""
+        SELECT birth_date FROM policy_changes WHERE policy_id = ? AND birth_date IS NOT NULL
+        ORDER BY recorded_at DESC, rowid DESC LIMIT 1
+    """, (policy_id,)).fetchone()
+    return issue["effective_at"], corrected[0] if corrected else snapshot.get("birth_date")
+
+
 def _price(db, policy_id, change, snapshot, quote, recorded):
     inputs = {field: snapshot["risk_" + field] for field in RISK}
     _, result = calculate_version(quote["product"], quote["version"], inputs)
@@ -129,7 +139,8 @@ def rebuild(db, policy_id, recorded):
             for field in CHANGE_FIELDS:
                 value = event.get(field)
                 if value is not None:
-                    column = "risk_" + field if field in RISK else "address_" + field
+                    column = ("birth_date" if field == "birth_date" else
+                              "risk_" + field if field in RISK else "address_" + field)
                     if desired.get(column) != value:
                         desired[column] = value
                         changed.append(field)
@@ -171,7 +182,7 @@ def rebuild(db, policy_id, recorded):
 def add(db, policy_id, kind, effective, changes, reason, customer_version_id=None, *, allow_inactive=False):
     if not isinstance(reason, str) or not reason.strip() or len(reason) > 500:
         raise ValueError("Eine Begründung mit höchstens 500 Zeichen wird benötigt.")
-    allowed = {"family": ("family", "children"), "address": ADDRESS}
+    allowed = {"family": ("family", "children"), "address": ADDRESS, "birth_date": ("birth_date",)}
     if kind not in allowed or not isinstance(changes, dict) or not changes or set(changes) - set(allowed[kind]):
         raise ValueError("Ungültige Vertragsänderung.")
     if "family" in changes and changes["family"] not in ("Single", "Couple"):
@@ -183,6 +194,8 @@ def add(db, policy_id, kind, effective, changes, reason, customer_version_id=Non
             raise ValueError("Ungültige Anschrift.")
     if "postal_code" in changes and (len(changes["postal_code"]) != 5 or not changes["postal_code"].isascii() or not changes["postal_code"].isdigit()):
         raise ValueError("Ungültige Postleitzahl.")
+    if "birth_date" in changes:
+        parse_birth_date(changes["birth_date"])
     issue, _, _ = _base(db, policy_id)
     if effective < issue["effective_at"]:
         raise ValueError("Die Änderung liegt vor Versicherungsbeginn.")
