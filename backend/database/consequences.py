@@ -2,9 +2,11 @@
 import json
 from dataclasses import dataclass
 
-from . import cancellation_journal, events, holder_requests, settlement, tariff_requests
+from . import cancellation_journal, events, holder_requests, projections, settlement, tariff_requests
+from .rules_store import _decision, _reference_calculation
 from .store import encode
 from ..modules.billing import installments, mandates, payments
+from ..modules.billing import service as billing
 from ..modules.claims import decisions as claim_decisions, payments as claim_payments, repository as claims, reserves, service as claim_service
 from ..modules.customers import deaths, identity
 from ..modules.customers.service import ADDRESS_FIELDS
@@ -15,13 +17,97 @@ from ..modules.products.business_events import CONSEQUENCES
 
 @dataclass
 class Context:
-    policy_id: str
+    policy_id: str | None  # ``None``: Zum Antrag besteht noch kein Vertrag
     recorded: str
     snapshot: dict  # Vertragsstand nach dem Vorfall
     previous: bool = False  # Ein früheres Vertragsende wird ersetzt
     version_id: int | None = None
     change: dict | None = None  # Angaben des auslösenden Vorgangs
     code: str | None = None  # Schlüssel des Vorfalls, zugleich Anlass der Vertragsbewegung
+
+
+def _issue_contract(db, context):
+    policy_id, recorded, snapshot, change = context.policy_id, context.recorded, context.snapshot, context.change
+    application = change["application"]
+    db.execute("""
+        INSERT INTO issued_policies
+        (id, application_id, customer_id, technical_valid_from, business_valid_from, business_valid_to)
+        VALUES (?, ?, ?, ?, ?, ?)
+    """, (policy_id, application["id"], application["customer_id"], recorded, application["effective_at"],
+          application["effective_until"]))
+    context.version_id = db.execute("""
+        INSERT INTO policy_versions (policy_id, change_key, recorded_at, effective_at, snapshot, change_code)
+        VALUES (?, 'issue', ?, ?, ?, ?)
+    """, (policy_id, recorded, snapshot["effective_at"], encode(snapshot), context.code)).lastrowid
+    events.record(db, policy_id, context.version_id, snapshot, "PolicyIssued", "regular", recorded)
+    projections.refresh_intervals(db, policy_id)
+    _decision(db, application["id"], application["effective_at"], application["effective_until"], change["rule"], "issued",
+              "Police wurde dem Kunden zugeordnet und erstellt.", change["details"])
+
+
+def _policy_letter(db, context):
+    documents.create_policy_document(db, context.snapshot, context.change["application"]["quote"], context.change["holder"],
+                                     context.recorded)
+
+
+def _first_invoice(db, context):
+    invoice = billing.create_premium_invoice(db, context.snapshot, context.change["application"]["quote"], context.recorded)
+    documents.create_invoice_document(db, invoice, context.change["holder"])
+
+
+def _revoke_application(db, context):
+    change = context.change
+    application = change["application"]
+    _decision(db, application["id"], application["effective_at"], application["effective_until"], change["rule"], "revoked",
+              "Neugeschäftsantrag widerrufen.", {"request_id": change["request_id"], "ruleset": change["terms"].version})
+
+
+def _revoke_contract(db, context):
+    policy_id, recorded, change = context.policy_id, context.recorded, context.change
+    latest = {row["change_key"]: row for row in db.execute(
+        "SELECT * FROM policy_versions WHERE policy_id = ? ORDER BY recorded_at, id", (policy_id,))}
+    for key, row in latest.items():
+        if key != "issue" and row["operation"] == "upsert":
+            db.execute("""
+                INSERT INTO policy_versions (policy_id, change_key, recorded_at, effective_at, snapshot, operation, change_code)
+                VALUES (?, ?, ?, ?, ?, 'withdraw', ?)
+            """, (policy_id, key, recorded, row["effective_at"], row["snapshot"], context.code))
+    issue, reason = latest["issue"], change["reason"]
+    context.snapshot = dict(_reference_calculation(db, json.loads(issue["snapshot"])), status="revoked", recorded_at=recorded,
+                            revocation_reason=reason.label, revocation_reason_code=reason.code,
+                            reason_catalog_version=change["reason_catalog"].version, termination_ruleset=change["terms"].version)
+    context.version_id = db.execute("""
+        INSERT INTO policy_versions (policy_id, change_key, recorded_at, effective_at, snapshot, change_code)
+        VALUES (?, 'application_revocation', ?, ?, ?, ?)
+    """, (policy_id, recorded, issue["effective_at"], encode(context.snapshot), context.code)).lastrowid
+    events.record(db, policy_id, context.version_id, context.snapshot, "PolicyApplicationRevoked", "regular", recorded)
+    projections.refresh_intervals(db, policy_id)
+
+
+def _withdraw_cancellation(db, context):
+    context.snapshot = cancellation_journal.withdraw(db, context.policy_id, context.change["cancellation"], context.recorded,
+                                                     change_code=context.code)
+    context.version_id = context.snapshot["version_id"]
+
+
+def _reinstatement_letter(db, context):
+    documents.create_reinstatement_document(db, context.policy_id, context.change["cancellation"]["effective_at"],
+                                            settlement.holder(db, context.policy_id), context.recorded)
+
+
+def _endorse(db, context, kind, **options):
+    change = context.change
+    change["result"] = endorsements.add(db, context.policy_id, kind, context.snapshot["effective_at"], change["values"],
+                                        change["reason"], change_code=context.code, **options)
+    context.recorded, context.version_id = change["result"]["recorded_at"], change["result"]["version_id"]
+
+
+def _change_address(db, context):
+    _endorse(db, context, "address", customer_version_id=context.change["customer_version_id"], allow_inactive=True)
+
+
+def _change_household(db, context):
+    _endorse(db, context, "family")
 
 
 def _end_contract(db, context):
@@ -327,7 +413,33 @@ def _book_claim_repayment(db, context):
     claim_payments.repay(db, change["item"], change["amount"], change["actor"], context.recorded)
 
 
+def _reject_claim_payment(db, context):
+    change = context.change
+    claim_payments.decide(db, change["payment"]["id"], "rejected", change["reason"], change["actor"], context.recorded)
+
+
+def _add_claim_statement(db, context):
+    change = context.change
+    claims.supplement(db, change["claim_id"], change["description"], change["channel"], change["actor"], context.recorded)
+
+
+def _add_claim_note(db, context):
+    claims.note(db, context.change["claim_id"], context.change["content"], context.change["actor"], context.recorded)
+
+
 HANDLERS = {
+    "issue_contract": _issue_contract,
+    "policy_letter": _policy_letter,
+    "first_invoice": _first_invoice,
+    "revoke_application": _revoke_application,
+    "revoke_contract": _revoke_contract,
+    "withdraw_cancellation": _withdraw_cancellation,
+    "reinstatement_letter": _reinstatement_letter,
+    "change_address": _change_address,
+    "change_household": _change_household,
+    "reject_claim_payment": _reject_claim_payment,
+    "add_claim_statement": _add_claim_statement,
+    "add_claim_note": _add_claim_note,
     "end_contract": _end_contract,
     "confirm_cancellation": _confirm_cancellation,
     "insurer_cancellation_letter": _insurer_cancellation_letter,
@@ -377,6 +489,8 @@ def apply(db, event, context, *, ended=False):
     """``ended``: Der Vertrag ist für den Kunden schon beendet, nur dafür vorgesehene Folgen treten ein."""
     context.code = event.code
     for code in event.consequences:
+        if context.policy_id is None and not CONSEQUENCES[code].without_contract:
+            continue
         if not ended or CONSEQUENCES[code].after_end:
             HANDLERS[code](db, context)
     return dict(context.snapshot, version_id=context.version_id)

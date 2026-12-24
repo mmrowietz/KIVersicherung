@@ -4,19 +4,16 @@ from datetime import date
 from uuid import uuid4
 
 from . import application_calculations as calculations
-from . import clock, events, offer_store, projections, settlement
+from . import clock, consequences, offer_store
 from .clock import effective_date
-from .store import encode, open_store
-from ..modules.billing import installments
-from ..modules.billing import service as billing
+from .store import open_store
 from ..modules.customers import identity
 from ..modules.customers.privacy import erasure_journal, measures
 from ..modules.customers import repository as customers
 from ..modules.customers.service import FIELDS, birth_dates_conflict, normalize
-from ..modules.documents import service as documents
 from ..modules.policies.limits import rule_for
 from ..modules.products.catalog import product_version
-from .rules_store import _decision, _termination_request, _assess, _application, _reference_calculation
+from .rules_store import _decision, _termination_request, _assess, _application
 
 
 def _require_data(db, application_id):
@@ -211,35 +208,11 @@ def revoke_application(application_id, reason, path=None):
                                           terms.version, outcome, message, selected, catalog)
         if outcome == "accepted":
             rule = rule_for(quote["product"], quote["version"])
-            _decision(db, application_id, app["effective_at"], app["effective_until"], rule, "revoked",
-                      "Neugeschäftsantrag widerrufen.", {"request_id": request_id, "ruleset": terms.version})
-            if policy:
-                policy_id = policy["id"]
-                issue_row = db.execute("""
-                    SELECT * FROM policy_versions WHERE policy_id = ? AND change_key = 'issue'
-                    ORDER BY recorded_at DESC, id DESC LIMIT 1
-                """, (policy_id,)).fetchone()
-                latest = {}
-                for row in db.execute("SELECT * FROM policy_versions WHERE policy_id = ? ORDER BY recorded_at, id",
-                                      (policy_id,)):
-                    latest[row["change_key"]] = row
-                for key, row in latest.items():
-                    if key != "issue" and row["operation"] == "upsert":
-                        db.execute("""
-                            INSERT INTO policy_versions (policy_id, change_key, recorded_at, effective_at, snapshot, operation, change_code)
-                            VALUES (?, ?, ?, ?, ?, 'withdraw', 'application_withdrawal')
-                        """, (policy_id, key, recorded, row["effective_at"], row["snapshot"]))
-                snapshot = dict(_reference_calculation(db, json.loads(issue_row["snapshot"])),
-                                status="revoked", recorded_at=recorded, revocation_reason=selected.label,
-                                revocation_reason_code=selected.code, reason_catalog_version=catalog.version,
-                                termination_ruleset=terms.version)
-                version_id = db.execute("""
-                    INSERT INTO policy_versions (policy_id, change_key, recorded_at, effective_at, snapshot, change_code)
-                    VALUES (?, 'application_revocation', ?, ?, ?, 'application_withdrawal')
-                """, (policy_id, recorded, issue_row["effective_at"], encode(snapshot))).lastrowid
-                events.record(db, policy_id, version_id, snapshot, "PolicyApplicationRevoked", "regular", recorded)
-                projections.refresh_intervals(db, policy_id)
-                settlement.settle(db, policy_id, recorded)
+            event = product.business_events.resolve("application_withdrawal", "customer", "application")
+            consequences.apply(db, event, consequences.Context(
+                policy["id"] if policy else None, recorded, {"effective_at": app["effective_at"]},
+                change={"application": data, "rule": rule, "reason": selected, "reason_catalog": catalog, "terms": terms,
+                        "request_id": request_id}))
         return {"request_id": request_id, "outcome": outcome, "reason": message,
                 "deadline": str(deadline), "ruleset": terms.version}
 
@@ -318,12 +291,6 @@ def issue(application_id, path=None):
         if current and birth_dates_conflict(current["birth_date"], application["inputs"].get("birth_date")):
             raise ValueError("Das Geburtsdatum wurde seit dem Antrag berichtigt. Bitte einen neuen Antrag erfassen.")
         policy_id, recorded = str(uuid4()), clock.utc_now()
-        db.execute("""
-            INSERT INTO issued_policies
-            (id, application_id, customer_id, technical_valid_from, business_valid_from, business_valid_to)
-            VALUES (?, ?, ?, ?, ?, ?)
-        """, (policy_id, application_id, application["customer_id"], recorded,
-              application["effective_at"], application["effective_until"]))
         snapshot = {"policy_id": policy_id, "application_id": application_id, "status": "active",
                     "customer_id": application["customer_id"], "effective_until": application["effective_until"],
                     "effective_at": application["effective_at"], "recorded_at": recorded,
@@ -332,20 +299,10 @@ def issue(application_id, path=None):
         renewal = product.renewal_rules if application["effective_until"] else None
         if renewal:
             snapshot["renewal_ruleset"] = renewal.version
-        version_id = db.execute(
-            "INSERT INTO policy_versions (policy_id, change_key, recorded_at, effective_at, snapshot, change_code) "
-            "VALUES (?, ?, ?, ?, ?, 'contract_issue')",
-            (policy_id, "issue", recorded, snapshot["effective_at"], encode(snapshot)),
-        ).lastrowid
-        events.record(db, policy_id, version_id, snapshot, "PolicyIssued", "regular", recorded)
-        projections.refresh_intervals(db, policy_id)
-        _decision(db, application_id, application["effective_at"], application["effective_until"],
-                  rule, "issued", "Police wurde dem Kunden zugeordnet und erstellt.", details)
         holder = dict(identity.version_at(db, application["customer_id"], max(application["effective_at"], recorded[:10])),
                       id=application["customer_id"])
-        installments.agree(db, policy_id, row["payment_frequency"], product.payment_plan_rules,
-                           application["effective_at"], "application", recorded)
-        invoice = billing.create_premium_invoice(db, snapshot, application["quote"], recorded)
-        documents.create_policy_document(db, snapshot, application["quote"], holder, recorded)
-        documents.create_invoice_document(db, invoice, holder)
-        return dict(snapshot, version_id=version_id, inputs=application["inputs"], quote=application["quote"])
+        event = product.business_events.resolve("contract_issue", "insurer", "application")
+        result = consequences.apply(db, event, consequences.Context(policy_id, recorded, snapshot, change={
+            "application": application, "rule": rule, "details": details, "holder": holder, "actor": "application",
+            "frequency": row["payment_frequency"], "rules": product.payment_plan_rules, "reason": None}))
+        return dict(result, inputs=application["inputs"], quote=application["quote"])

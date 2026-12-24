@@ -97,13 +97,3 @@ def _holder_letters(db, policy_id, change, recorded):
                                       None if deaths.active(db, previous) else recipient(db, previous),
                                       recipient(db, change["customer_id"]), recorded, updated=bool(change["updated"]),
                                       renews=renewals.renews(db, policy_id))
-
-
-def after_change(db, policy_id, recorded):
-    endorsement_letters(db, policy_id, recorded)
-    settle(db, policy_id, recorded)
-
-
-def after_reinstatement(db, policy_id, effective, recorded):
-    documents.create_reinstatement_document(db, policy_id, effective, holder(db, policy_id), recorded)
-    after_change(db, policy_id, recorded)

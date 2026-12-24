@@ -1,0 +1,112 @@
+"""Vollständiger Vorgangskatalog: Vorgänge der Produkte und übergreifende Vorgänge, je mit Auslösern und Prozess.
+
+Jede schreibende Route und jeder Tageslauf nennt hier seine Vorgänge. ``tests/test_vorgangspfade.py`` prüft das.
+"""
+from ..api.channels import ROUTES
+from ..jobs import daily
+from ..modules.products import presentation
+from . import general_events
+from .catalog import process_catalog
+
+AREAS = {"public": "Öffentlicher Auftritt", "customer": "Kundenportal", "internal": "Interne Steuerung", "admin": "Kontenverwaltung"}
+_CANCELLATIONS = ("payment_default", "insurer_ordinary", "insurer_after_claim")
+_DEATH = ("policyholder_death", "policyholder_death_continuation")
+_SUBMISSION = ("application_submission",)
+
+# Behandlung einer schreibenden Route und die Vorgänge, die sie auslösen kann.
+ROUTE_EVENTS = {
+    "quote": ("premium_calculation",), "demo_premium": ("premium_calculation",),
+    "public_application": _SUBMISSION, "application": _SUBMISSION,
+    "public_offer": ("offer_creation",), "offer": ("offer_creation",),
+    "accept_public_offer": ("offer_acceptance", *_SUBMISSION), "accept_offer": ("offer_acceptance", *_SUBMISSION),
+    "issue": ("contract_issue", "application_rejection"), "revoke": ("application_withdrawal",),
+    "assign": ("application_assignment",), "resolve_identity": ("identity_resolution",),
+    "cancel": ("customer_cancellation",), "cancel_after_increase": ("special_cancellation",),
+    "change_policy": ("household_change",), "change_tariff": ("tariff_change",),
+    "change_payment_frequency": ("payment_frequency_change",), "grant_mandate": ("mandate_grant",), "revoke_mandate": ("mandate_revocation",),
+    "withdraw_cancellation": ("cancellation_withdrawal",), "withdraw_own_cancellation": ("cancellation_withdrawal",),
+    "change_holder": ("policyholder_change",), "insurer_cancel": _CANCELLATIONS,
+    "reject_termination_proposal": ("termination_proposal_rejection",),
+    "record_payment": ("payment_receipt",), "record_payout": ("payment_payout",), "reverse_payment": ("payment_reversal",),
+    "place_dunning_hold": ("dunning_hold_placement",), "release_dunning_hold": ("dunning_hold_release",),
+    "preview_adjustment": ("adjustment_preview",), "approve_adjustment": ("adjustment_approval",), "reject_adjustment": ("adjustment_rejection",),
+    "report_claim": ("claim_report",), "supplement_claim": ("claim_supplement",), "add_claim_item": ("claim_item_report",),
+    "add_claim_note": ("claim_note",), "assign_claim": ("claim_reassignment",), "start_claim_review": ("claim_review",),
+    "decide_claim": ("claim_decision",), "propose_claim_payment": ("claim_payment_proposal",),
+    "approve_claim_payment": ("claim_payment_approval",), "reject_claim_payment": ("claim_payment_rejection",),
+    "record_claim_repayment": ("claim_repayment",),
+    "close_event_review": ("event_review_closure",), "retry_delivery": ("delivery_retry",), "close_delivery": ("delivery_closure",),
+    "change_own_customer": ("customer_change", "address_change"), "change_customer": ("customer_change", "address_change"),
+    "merge": ("customer_merge",), "reverse_merge": ("customer_merge_reversal",), "correct_birth_date": ("birth_date_correction",),
+    "report_death": _DEATH, "retract_death": ("policyholder_death_retraction",),
+    "disclose_customer": ("customer_disclosure",), "request_erasure": ("erasure_request",),
+    "place_privacy_measure": ("processing_restriction", "erasure_hold_placement"),
+    "lift_privacy_measure": ("processing_release", "erasure_hold_release"),
+    "assess": ("compliance_assessment",),
+    "create_account": ("account_creation",), "change_account_roles": ("account_role_change",), "disable_account": ("account_disabling",),
+    "enable_account": ("account_enabling",), "reset_account_password": ("password_reset",),
+    "preview_erasure": ("erasure_preview",), "approve_erasure": ("erasure_approval",), "reject_erasure": ("erasure_rejection",),
+}
+JOB_EVENTS = {
+    daily.RENEWAL_JOB: ("contract_renewal", "contract_expiry"), daily.ADJUSTMENT_JOB: ("premium_adjustment",),
+    daily.JOB: ("invoice_creation",), daily.DUNNING_JOB: ("dunning_notice",), daily.PROPOSAL_JOB: ("termination_proposal",),
+    daily.EVENT_JOB: ("event_evaluation",), daily.DELIVERY_JOB: ("document_delivery",),
+}
+AUTH_EVENTS = {"login": ("login",), "logout": ("logout",), "password": ("password_change",)}  # /api/auth/…
+
+# python3 -m backend.auth
+CLI_EVENTS = ("account_creation", "account_role_change", "account_disabling", "account_enabling", "password_reset")
+
+# Grafische Prozesse und ihre Vorgänge.
+PROCESS_EVENTS = {
+    "policy-issuance": ("premium_calculation", "offer_creation", "offer_acceptance", "application_submission", "identity_resolution",
+                        "application_assignment", "application_rejection", "contract_issue", "application_withdrawal"),
+    "claim-handling": ("claim_report", "claim_item_report", "claim_supplement", "claim_reassignment", "claim_analysis",
+                       "claim_analysis_review", "claim_review", "claim_note", "claim_decision", "claim_payment_proposal",
+                       "claim_payment_approval", "claim_payment_rejection", "claim_repayment"),
+    "policy-change": ("customer_change", "address_change", "household_change", "birth_date_correction", "tariff_change",
+                      "payment_frequency_change", "mandate_grant", "mandate_revocation", "policyholder_change",
+                      "policyholder_death_continuation", "policyholder_death_retraction", "adjustment_preview", "adjustment_approval",
+                      "adjustment_rejection", "premium_adjustment"),
+    "cancellation": ("customer_cancellation", "special_cancellation", "termination_proposal", "termination_proposal_rejection",
+                     *_CANCELLATIONS, "policyholder_death", "cancellation_withdrawal"),
+    "renewal": ("contract_renewal", "contract_expiry"),
+    "supervisory-report": ("supervisory_report_draft", "supervisory_report_approval"),
+}
+
+
+def triggers():
+    """Je Vorgang die Stellen, an denen er ausgelöst wird."""
+    result = {}
+
+    def add(codes, label):
+        for code in codes:
+            if label not in result.setdefault(code, []):
+                result[code].append(label)
+    for area, routes in ROUTES.items():
+        for method, _, name in routes:
+            if method == "POST":
+                add(ROUTE_EVENTS[name], AREAS[area])
+    for codes in AUTH_EVENTS.values():
+        add(codes, "Anmeldung")
+    for codes in JOB_EVENTS.values():
+        add(codes, "Tageslauf")
+    add(CLI_EVENTS, "Kommandozeile")
+    return result
+
+
+def event_catalog():
+    """Vorgänge je Produkt samt den übergreifenden. ``executed_by`` nennt, ob der Katalog die Folgen steuert."""
+    known, result = triggers(), presentation.event_catalog()
+    titles, processes = {item["id"]: item["title"] for item in process_catalog()}, {}
+    for process, codes in PROCESS_EVENTS.items():
+        for code in codes:
+            processes.setdefault(code, []).append({"id": process, "title": titles[process]})
+
+    def complete(events, executed_by):
+        return [dict(event, executed_by=executed_by, triggers=known.get(event["code"], []), processes=processes.get(event["code"], []))
+                for event in events]
+    for entry in result["catalogs"]:
+        entry["catalog"] = dict(entry["catalog"], events=complete(entry["catalog"]["events"], "catalog"))
+    return dict(result, processes=PROCESS_EVENTS, general={"version": general_events.VERSION,
+                                 "events": complete([event.describe() for event in general_events.EVENTS], "process")})

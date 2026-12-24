@@ -23,8 +23,9 @@ from ..modules.products.age import with_age
 from ..modules.law_compliance_reporting.assessment import RULES, RULESET_ID, assess as run_assessment
 from ..modules.products.catalog import calculate_version, new_business_version, version_rules
 from ..modules.products.demo_tariff import calculate_demo
-from ..modules.products.presentation import event_catalog, product_catalog, product_details as details_of
+from ..modules.products.presentation import product_catalog, product_details as details_of
 from ..processes.catalog import process_catalog
+from ..processes.event_catalog import event_catalog
 from ..processes.policy_issuance import service as issuance
 
 

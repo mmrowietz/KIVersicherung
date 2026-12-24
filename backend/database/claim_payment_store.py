@@ -26,8 +26,9 @@ def approve_claim_payment(claim_id, payment_id, actor, path=None):
 
 def reject_claim_payment(claim_id, payment_id, reason, actor, path=None):
     reason = models.text(reason, "Eine Begründung", models.MAX_SHORT, required=True)
-    return write_claim(claim_id, lambda db, claim, members, recorded: payments.decide(
-        db, payments.find(claim, payment_id)[1]["id"], "rejected", reason, actor, recorded), path=path)
+    return write_claim(claim_id, lambda db, claim, members, recorded: apply_event(
+        db, "claim_payment_rejection", claim, recorded, {
+            "payment": payments.find(claim, payment_id)[1], "reason": reason, "actor": actor}), path=path)
 
 
 def record_claim_repayment(claim_id, position, amount, actor, path=None):

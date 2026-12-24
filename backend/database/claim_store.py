@@ -83,9 +83,9 @@ def _require_contract(db, policy_id, members):
         raise ValueError("Die Daten dieses Vertrags wurden gelöscht.")
 
 
-def apply_event(db, code, claim, recorded, change):
-    """Vorgang des Versicherers zu einem bestehenden Schaden."""
-    _apply(db, code, "insurer", claim["policy_id"], claim["occurred_on"], recorded, {"claim_id": claim["id"], **change})
+def apply_event(db, code, claim, recorded, change, initiator="insurer"):
+    """Vorgang zu einem bestehenden Schaden."""
+    _apply(db, code, initiator, claim["policy_id"], claim["occurred_on"], recorded, {"claim_id": claim["id"], **change})
 
 
 def require_current_cover(db, claim, item):
@@ -130,8 +130,9 @@ def write_claim(claim_id, action, customer_id=None, path=None):
 
 def supplement_claim(claim_id, description, actor, *, customer_id=None, path=None):
     description = models.text(description, "Eine Ergänzung", models.MAX_DESCRIPTION, required=True)
-    return write_claim(claim_id, lambda db, claim, members, recorded: repository.supplement(
-        db, claim_id, description, "internal" if customer_id is None else "customer", actor, recorded), customer_id, path)
+    return write_claim(claim_id, lambda db, claim, members, recorded: apply_event(db, "claim_supplement", claim, recorded, {
+        "description": description, "channel": "internal" if customer_id is None else "customer", "actor": actor}, "customer"),
+        customer_id, path)
 
 
 def add_claim_item(claim_id, details, actor, *, customer_id=None, path=None):
@@ -152,7 +153,8 @@ def add_claim_item(claim_id, details, actor, *, customer_id=None, path=None):
 
 def add_claim_note(claim_id, content, actor, path=None):
     content = models.text(content, "Eine Notiz", models.MAX_DESCRIPTION, required=True)
-    return write_claim(claim_id, lambda db, claim, members, recorded: repository.note(db, claim_id, content, actor, recorded), path=path)
+    return write_claim(claim_id, lambda db, claim, members, recorded: apply_event(
+        db, "claim_note", claim, recorded, {"content": content, "actor": actor}), path=path)
 
 
 def assign_claim(claim_id, policy_id, occurred_on, reason, actor, damage_kinds=None, path=None):

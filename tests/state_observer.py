@@ -1,18 +1,28 @@
 """Leitet die Zustände des Vorgangskatalogs aus den gespeicherten Daten ab und hält beobachtete Übergänge fest."""
-from contextlib import contextmanager
+import sqlite3
+from contextlib import closing, contextmanager
 from unittest.mock import patch
 
-from backend.database import consequences
+from backend.auth import service as auth
+from backend.database import applications as store
+from backend.database import consequences, delivery_store
 from backend.database.cancellation_journal import current_cancellation
+from backend.database.paths import auth_path, calculations_path
 from backend.database.policy_store import _cancelled_by
-from backend.modules.billing import installments, mandates
+from backend.modules.billing import dunning, installments, mandates, payments
 from backend.modules.claims import repository as claims
+from backend.modules.customers import deaths, identity
+from backend.modules.customers.privacy import erasure_journal, measures
+from backend.modules.documents import deliveries
 from backend.modules.policies import holders, renewals
+from backend.modules.products.states import SUBJECTS
 
 _ENDS = {"customer": "cancelled_customer", "insurer": "cancelled_insurer", "death": "ended_death"}
 
 
 def _contract(db, policy_id):
+    if db.execute("SELECT 1 FROM policy_versions WHERE policy_id = ? AND change_key = 'application_revocation'", (policy_id,)).fetchone():
+        return "revoked"
     cancellation = current_cancellation(db, policy_id)
     if cancellation:
         return _ENDS[_cancelled_by(cancellation)]
@@ -58,12 +68,15 @@ def observe():
 
     def apply(db, event, context, **options):
         day = max(context.recorded[:10], context.snapshot["effective_at"])
-        customer = holders.holder_at(db, context.policy_id, context.recorded[:10])
-        before = _states(db, event, context, day, customer)
+        if context.policy_id is None:  # Nur der Antrag ist betroffen, siehe ``snapshot``.
+            return original(db, event, context, **options)
+        issuing = event.code == "contract_issue"
+        customer = None if issuing else holders.holder_at(db, context.policy_id, context.recorded[:10])
+        before = {} if issuing else _states(db, event, context, day, customer)
         result = original(db, event, context, **options)
         after = _states(db, event, context, day, customer)
         for key, state in after.items():
-            start = before.get(key, "none" if event.category == "claim" else None)
+            start = before.get(key, "none" if event.category == "claim" or issuing and key[0] != "mandate" else None)
             if event.code == "contract_expiry" and key[0] == "contract":  # Der Tageslauf speichert die Ablehnung vor dem Vorgang.
                 start = "active"
             if start:
@@ -79,3 +92,76 @@ def undeclared(events, seen):
     known = {(event.code, path["subject"], path["from"], path["to"]) for event in events for path in event.paths()}
     return sorted({entry for entry in seen if entry not in known and (entry[2] != entry[3] or entry[1] == "contract" and any(
         (entry[0], "contract") == item[:2] for item in known))})
+
+
+def _general(db, today):
+    """Zustände der Gegenstände außerhalb des Vertrags, jeweils mit Kennung."""
+    rows = lambda sql: db.execute(sql).fetchall()
+    for row in rows("SELECT o.id, a.application_id FROM offers o LEFT JOIN offer_acceptances a ON a.offer_id = o.id"):
+        yield "offer", row["id"], "accepted" if row["application_id"] else "open"
+    for row in rows("SELECT r.id, d.outcome FROM erasure_runs r LEFT JOIN erasure_run_decisions d ON d.run_id = r.id"):
+        newer = db.execute("SELECT 1 FROM erasure_runs WHERE id > ?", (row["id"],)).fetchone()
+        yield "erasure_run", row["id"], row["outcome"] or ("outdated" if newer else "pending")
+    for (customer,) in rows("SELECT id FROM customers"):
+        root = identity.canonical(db, customer)
+        yield "customer_record", customer, ("erased" if erasure_journal.customer_erased(db, customer) else "merged" if root != customer
+                                            else "deceased" if deaths.active(db, customer) else "active")
+        if root == customer:
+            yield "processing", customer, "restricted" if measures.active(db, customer, "restriction") else "open"
+            yield "erasure_hold", customer, "active" if measures.active(db, customer, "hold") else "none"
+            yield "portal_access", customer, "locked" if measures.portal_locked(db, customer) else "open"
+    for (policy,) in rows("SELECT id FROM issued_policies"):
+        yield "dunning_hold", policy, "active" if dunning._active_hold(db, policy, today) else "none"
+        for party in holders.parties(db, policy, today):
+            for invoice in payments.account(db, policy, today, party)["invoices"]:
+                if float(invoice["amount"]) > 0:
+                    yield "invoice", invoice["id"], "open" if float(invoice["open"]) else "settled"
+        for document, state in deliveries.by_policy(db, policy).items():
+            if state["state"] != "pending":
+                yield "delivery", document, state["state"]
+    for order in deliveries.open_orders(db):
+        yield "delivery", order["document_id"], delivery_store._current(db, order)["state"]
+    for row in rows("SELECT id, EXISTS (SELECT 1 FROM payments r WHERE r.related_payment_id = p.id) FROM payments p WHERE related_payment_id IS NULL"):
+        yield "payment", row[0], "reversed" if row[1] else "booked"
+    for row in rows("SELECT id, (SELECT MAX(stage) FROM dunning_notices WHERE case_id = c.id), "
+                    "EXISTS (SELECT 1 FROM dunning_closures WHERE case_id = c.id) FROM dunning_cases c"):
+        yield "dunning_case", row[0], "ended" if row[2] else {1: "first_notice", 2: "second_notice"}[row[1]]
+    for subject, table, decisions, key, start in (
+            ("termination_proposal", "termination_proposals", "termination_proposal_decisions", "proposal_id", "open"),
+            ("adjustment_run", "premium_adjustments", "premium_adjustment_decisions", "adjustment_id", "pending")):
+        for row in rows(f"SELECT t.id, d.outcome FROM {table} t LEFT JOIN {decisions} d ON d.{key} = t.id"):
+            yield subject, row["id"], row["outcome"] or start
+    for row in rows("SELECT o.event_id, d.outcome, c.id AS closed FROM event_outbox o LEFT JOIN action_decisions d ON d.event_id = o.event_id "
+                    "LEFT JOIN action_decision_closures c ON c.decision_id = d.id"):
+        yield "contract_event", row["event_id"], "closed" if row["closed"] else row["outcome"] or "pending"
+
+
+def snapshot(today):
+    """Alle Zustände außerhalb von Vertrag und Schaden, je Gegenstand und Kennung."""
+    with closing(store.open_store()) as db:
+        result = {(subject, key): state for subject, key, state in _general(db, today)}
+    for app in store.list_applications():
+        result["application", app["id"]] = "unassigned" if app["status"] == "legacy" else app["status"]
+    if auth_path().is_file():
+        for user in auth.list_users():
+            result["account", user["username"]] = ("disabled" if user["disabled_at"] else
+                                                   "start_password" if user["must_change_password"] else "active")
+        with closing(sqlite3.connect(auth_path())) as db:
+            for token, revoked in db.execute("SELECT token_hash, revoked_at FROM sessions"):
+                result["session", token] = "ended" if revoked else "active"
+    if calculations_path().is_file():
+        with closing(sqlite3.connect(calculations_path())) as db:
+            for (key,) in db.execute("SELECT id FROM premium_calculations"):
+                result["premium_calculation", key] = "stored"
+    return result
+
+
+def compare(before, after, removed=("account", "premium_calculation")):
+    """Übergänge zwischen zwei Aufnahmen. Neue Einträge beginnen bei ``none``, sofern der Gegenstand diesen Zustand kennt."""
+    for (subject, key), state in after.items():
+        start = before.get((subject, key), "none" if "none" in {s.code for s in SUBJECTS[subject].states} else None)
+        if start:
+            yield subject, start, state
+    for (subject, key), state in before.items():
+        if (subject, key) not in after and subject in removed:
+            yield subject, state, "none"

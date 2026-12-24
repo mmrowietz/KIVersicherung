@@ -1,5 +1,5 @@
 import { moduleHref, processHref } from './navigation.mjs';
-import { eventCards, loadEvents } from './technical-workspace/business-events.mjs';
+import { eventCards, loadEvents, processEvents } from './technical-workspace/business-events.mjs';
 
 function escapeHtml(value) {
   return String(value).replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
@@ -59,10 +59,10 @@ function catalogView(processes) {
 }
 
 /** Vorgänge stehen unter den Prozessen. Ohne sie bleibt die Prozessübersicht nutzbar. */
-async function showEvents(container) {
+async function showEvents(container, view) {
   const section = container.querySelector('#process-events');
   try {
-    section.innerHTML = eventCards(await loadEvents());
+    section.innerHTML = view(await loadEvents());
   } catch (error) {
     section.innerHTML = '<div class="notice">' + escapeHtml(error.message) + '</div>';
   }
@@ -98,7 +98,7 @@ function detailView(container, process, modules, databaseSpecs) {
     layers.map((layer) => '<div class="process-column">' + layer.map((step) =>
       '<button class="process-node" data-step="' + escapeHtml(step.id) + '" aria-pressed="false">' +
       '<small>Schritt ' + (process.steps.indexOf(step) + 1) + '</small><strong>' + escapeHtml(step.title) + '</strong></button>'
-    ).join('') + '</div>').join('') + '</div></div></section><section class="detail-panel" id="step-details"></section>';
+    ).join('') + '</div>').join('') + '</div></div></section><section class="detail-panel" id="step-details"></section><section id="process-events"></section>';
 
   const canvas = container.querySelector('.process-canvas');
   const buttons = [...canvas.querySelectorAll('[data-step]')];
@@ -139,7 +139,7 @@ export async function renderProcesses(container, route, modules, setTitle) {
     if (!container.isConnected) return;
     if (route.page === 'processes') {
       container.innerHTML = catalogView(processes);
-      await showEvents(container);
+      await showEvents(container, eventCards);
     } else {
       const process = processes.find((item) => item.id === route.id);
       if (!process) {
@@ -154,6 +154,7 @@ export async function renderProcesses(container, route, modules, setTitle) {
       if (!container.isConnected) return;
       setTitle(process.title);
       detailView(container, process, modules, databaseSpecs);
+      await showEvents(container, (data) => processEvents(data, process.id));
     }
   } catch {
     if (container.isConnected) container.innerHTML = '<div class="notice">Prozesse konnten nicht geladen werden. <a href="#/processes">Zur Prozessübersicht</a></div>';

@@ -10,6 +10,8 @@ from backend.modules.products.demo_tariff import DEMO_VERSION
 from backend.modules.products.line_events import PRIVATE_LIABILITY_EVENTS as LINE
 from backend.modules.products.presentation import product_details
 
+LINE_EVENTS = {event.code: event for event in LINE.events}
+
 
 class EventCatalogTests(unittest.TestCase):
     def test_every_implemented_consequence_has_exactly_one_handler(self):
@@ -20,7 +22,7 @@ class EventCatalogTests(unittest.TestCase):
             self.assertTrue(version.business_events.events(), version.version)
 
     def test_product_selects_and_overrides_line_events(self):
-        original = LINE.events[2]
+        original = LINE_EVENTS["insurer_ordinary"]
         shorter = replace(original, notice_days=30)
         catalog = ProductEventCatalog("p", "1", LINE, (original.code,), (shorter,))
         self.assertEqual(catalog.resolve(original.code, "insurer").notice_days, 30)
@@ -37,7 +39,7 @@ class EventCatalogTests(unittest.TestCase):
                                 ("policyholder_death", "customer"), (None, "insurer")):
             with self.assertRaises(ValueError):
                 catalog.resolve(code, initiator)
-        draft = replace(LINE.events[0], state="planned")
+        draft = replace(LINE_EVENTS["customer_cancellation"], state="planned")
         with self.assertRaises(ValueError):
             ProductEventCatalog("p", "1", LINE, (draft.code,), (draft,)).resolve(draft.code, "customer")
 

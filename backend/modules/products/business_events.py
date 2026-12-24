@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from .states import Transition, paths
 
 INITIATORS = ("customer", "insurer", "third_party")
-CATEGORIES = ("termination", "change", "term", "claim")  # term: Ablauf einer vereinbarten Laufzeit, claim: Schaden
+CATEGORIES = ("application", "termination", "change", "term", "claim")  # application: Antrag und Abschluss, term: Ablauf einer Laufzeit
 STATES = ("implemented", "planned")
 RECENT_CLAIM_DAYS = 30  # So lange nach der Entscheidung ist eine Kündigung nach Schaden möglich
 EFFECTIVE_RULES = {
@@ -26,6 +26,9 @@ EFFECTIVE_RULES = {
     "adjustment_day": "Beginn des ersten Versicherungsjahres ab dem Stichtag",
     "announced_adjustment": "Zum mitgeteilten Tag der Beitragserhöhung, solange die Frist ab der Mitteilung läuft",
     "contract_start": "Rückwirkend ab Versicherungsbeginn",
+    "agreed_start": "Zum beantragten Versicherungsbeginn",
+    "chosen_day": "Ab dem gewählten Tag, während der Vertrag läuft",
+    "customer_move": "Ab dem Tag des Umzugs, solange der Kunde Versicherungsnehmer ist",
 }
 PRECONDITIONS = {
     "completed_dunning": "Abgeschlossenes Mahnverfahren mit offener Rechnung und ohne Mahnsperre",
@@ -35,6 +38,9 @@ PRECONDITIONS = {
     "payable_claim_decision": "Geltende Entscheidung mit offenem Betrag und unveränderter Deckung",
     "open_claim_reclaim": "Neu entschiedener Teilschaden, für den mehr gezahlt als entschieden ist",
     "premium_increase": "Mitgeteilte Beitragsanpassung mit höherem Beitrag",
+    "accepted_application": "Angenommener Antrag mit geklärter Identität, Annahmeregeln und Vertragsgrenze erneut geprüft",
+    "withdrawal_period": "Innerhalb der Widerrufsfrist der Produktversion",
+    "own_cancellation": "Erfasste Kündigung. Die des Versicherers nimmt nur dieser zurück",
 }
 
 
@@ -44,6 +50,7 @@ class Consequence:
     description: str
     state: str = "implemented"
     after_end: bool = False  # Gilt auch für Verträge, die für den Kunden bereits beendet sind
+    without_contract: bool = False  # Tritt auch ein, wenn noch kein Vertrag besteht
 
 
 CONSEQUENCES = {item.code: item for item in (
@@ -90,6 +97,18 @@ CONSEQUENCES = {item.code: item for item in (
     Consequence("book_claim_repayment", "Rückzahlung auf eine Rückforderung buchen."),
     Consequence("claim_decision_letter", "Kunden über Ergebnis, Betrag und Begründung je Teilschaden informieren."),
     Consequence("expiry_letter", "Mitteilung über das Vertragsende und den Grund erstellen."),
+    Consequence("issue_contract", "Vertrag zum Antrag anlegen und den Antrag als policiert festhalten."),
+    Consequence("policy_letter", "Versicherungsschein erstellen."),
+    Consequence("first_invoice", "Rechnung für das erste Versicherungsjahr erstellen."),
+    Consequence("revoke_application", "Antrag als widerrufen festhalten.", without_contract=True),
+    Consequence("revoke_contract", "Vertrag ab Beginn aufheben. Alle Änderungen werden zurückgenommen."),
+    Consequence("withdraw_cancellation", "Erfasstes Vertragsende aufheben. Dadurch entfallene Änderungen gelten wieder."),
+    Consequence("reinstatement_letter", "Fortbestand des Vertrags bestätigen."),
+    Consequence("change_address", "Anschrift im Vertrag ändern und den Beitrag nach Produktregel neu berechnen."),
+    Consequence("change_household", "Familienstand oder Kinderzahl ändern und den Beitrag nach Produktregel neu berechnen."),
+    Consequence("reject_claim_payment", "Ablehnung des Zahlungsvorschlags mit Begründung festhalten."),
+    Consequence("add_claim_statement", "Ergänzung unverändert zum Schaden speichern."),
+    Consequence("add_claim_note", "Interne Notiz zum Schaden speichern."),
 )}
 
 
@@ -181,6 +200,6 @@ class ProductEventCatalog:
             "paths": e.paths(),
             "preconditions": [PRECONDITIONS[p] for p in e.preconditions],
             "consequences": [{"code": c, "description": CONSEQUENCES[c].description, "state": CONSEQUENCES[c].state,
-                              "after_end": CONSEQUENCES[c].after_end}
+                              "after_end": CONSEQUENCES[c].after_end, "without_contract": CONSEQUENCES[c].without_contract}
                              for c in e.consequences],
         } for e in self.events()]}

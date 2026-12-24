@@ -3,7 +3,7 @@ import json
 from datetime import date, timedelta
 
 from . import application_calculations as calculations
-from . import cancellation_journal, clock, consequences, settlement
+from . import clock, consequences
 from .cancellation_journal import current_cancellation
 from .clock import effective_date, recorded_cutoff
 from .store import open_store
@@ -30,9 +30,11 @@ def change_policy(policy_id, changes, effective, reason, path=None, *, customer_
         db.execute("BEGIN IMMEDIATE")
         _check_own_period(db, policy_id, customer_id, effective)
         require_living_holder(db, policy_id)
-        result = endorsements.add(db, policy_id, "family", effective, changes, reason)
-        settlement.after_change(db, policy_id, result["recorded_at"])
-        return result
+        event = tariffs.at(db, policy_id, effective).business_events.resolve("household_change", "customer", "change")
+        context = consequences.Context(policy_id, clock.utc_now(), {"effective_at": effective},
+                                       change={"values": changes, "reason": reason})
+        consequences.apply(db, event, context)
+        return context.change["result"]
 
 
 def policy_changes(policy_id, path=None, *, customer_id=None):
@@ -190,9 +192,9 @@ def withdraw_cancellation(policy_id, path=None, *, by_customer=False):
         """, (policy_id,)).fetchone()
         _check_policy_span(db, policy_id, issue_row["effective_at"], renewals.agreed_end(db, policy_id))
         recorded = clock.utc_now()
-        result = cancellation_journal.withdraw(db, policy_id, previous, recorded)
-        settlement.after_reinstatement(db, policy_id, previous["effective_at"], recorded)
-        return result
+        event = tariffs.at(db, policy_id, recorded[:10]).business_events.resolve("cancellation_withdrawal", "customer", "change")
+        return consequences.apply(db, event, consequences.Context(
+            policy_id, recorded, {"effective_at": previous["effective_at"]}, change={"cancellation": previous}))
 
 
 def _own_snapshot(db, first, customer_id):
