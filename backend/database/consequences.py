@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from . import cancellation_journal, events, holder_requests, settlement, tariff_requests
 from .store import encode
 from ..modules.billing import installments, mandates, payments
-from ..modules.claims import decisions as claim_decisions, repository as claims, reserves, service as claim_service
+from ..modules.claims import decisions as claim_decisions, payments as claim_payments, repository as claims, reserves, service as claim_service
 from ..modules.customers import deaths, identity
 from ..modules.customers.service import ADDRESS_FIELDS
 from ..modules.documents import service as documents
@@ -305,6 +305,27 @@ def _claim_decision_letter(db, context):
     documents.create_claim_decision_document(db, claim, items, settlement.recipient(db, claim["customer_id"]), context.recorded)
 
 
+def _propose_claim_payment(db, context):
+    change = context.change
+    claim_payments.propose(db, change["item"], change["recipient"], change["actor"], context.recorded)
+
+
+def _pay_claim_item(db, context):
+    change = context.change
+    claim_payments.decide(db, change["payment"]["id"], "approved", None, change["actor"], context.recorded)
+
+
+def _claim_payment_letter(db, context):
+    claim = claims.get(db, context.change["claim_id"])
+    documents.create_claim_payment_document(db, claim, context.change["item"], context.change["payment"],
+                                            settlement.recipient(db, claim["customer_id"]), context.recorded)
+
+
+def _book_claim_repayment(db, context):
+    change = context.change
+    claim_payments.repay(db, change["item"], change["amount"], change["actor"], context.recorded)
+
+
 HANDLERS = {
     "end_contract": _end_contract,
     "confirm_cancellation": _confirm_cancellation,
@@ -344,6 +365,10 @@ HANDLERS = {
     "start_claim_review": _start_claim_review,
     "decide_claim_items": _decide_claim_items,
     "claim_decision_letter": _claim_decision_letter,
+    "propose_claim_payment": _propose_claim_payment,
+    "pay_claim_item": _pay_claim_item,
+    "claim_payment_letter": _claim_payment_letter,
+    "book_claim_repayment": _book_claim_repayment,
 }
 
 

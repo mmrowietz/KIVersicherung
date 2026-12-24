@@ -2,7 +2,8 @@
 from dataclasses import dataclass
 
 # Ohne diese Vorgänge lässt sich ein Schaden nicht bearbeiten.
-CLAIM_EVENTS = {"claim_report", "claim_item_report", "claim_reassignment", "claim_review", "claim_decision"}
+CLAIM_EVENTS = {"claim_report", "claim_item_report", "claim_reassignment", "claim_review", "claim_decision",
+                "claim_payment_proposal", "claim_payment_approval", "claim_repayment"}
 
 
 @dataclass(frozen=True)

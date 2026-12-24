@@ -388,6 +388,25 @@ def decide_claim(request):
     return _claim(applications.decide_claim, request.params[0], _fields(request, ("items",))["items"], request.user["username"])
 
 
+def propose_claim_payment(request):
+    return _claim(applications.propose_claim_payment, request.params[0], actor=request.user["username"],
+                  **_fields(request, ("position", "decision_id", "recipient"), ("recipient_name",)))
+
+
+def approve_claim_payment(request):
+    _fields(request, ())
+    return _claim(applications.approve_claim_payment, *request.params, request.user["username"])
+
+
+def reject_claim_payment(request):
+    return _claim(applications.reject_claim_payment, *request.params, _fields(request, ("reason",))["reason"], request.user["username"])
+
+
+def record_claim_repayment(request):
+    return _claim(applications.record_claim_repayment, request.params[0], actor=request.user["username"],
+                  **_fields(request, ("position", "amount")))
+
+
 def withdraw_cancellation(request):
     return applications.withdraw_cancellation(request.params[0])
 

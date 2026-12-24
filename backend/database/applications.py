@@ -8,6 +8,7 @@ from .payment_store import (record_payment, record_payout, reverse_payment, poli
 from .termination_store import (insurer_cancel, insurer_options, list_proposals, reject_proposal)
 from .tariff_store import (change_tariff, tariff_options)
 from .adjustment_store import (preview as preview_adjustment, approve_adjustment, reject_adjustment, list_adjustments, adjustment_details)
+from .claim_payment_store import (propose_claim_payment, approve_claim_payment, reject_claim_payment, record_claim_repayment)
 from .claim_store import (report_claim, supplement_claim, add_claim_item, add_claim_note, assign_claim, start_claim_review, decide_claim, claim_details, own_claims, list_claims, damage_kinds)
 from .holder_store import (change_holder, policy_holders)
 from .customer_store import (change_customer, correct_birth_date, customer_versions, merge_customers, reverse_merge, merge_history, own_customer)

@@ -8,6 +8,7 @@ from dataclasses import dataclass
 INITIATORS = ("customer", "insurer", "third_party")
 CATEGORIES = ("termination", "change", "term", "claim")  # term: Ablauf einer vereinbarten Laufzeit, claim: Schaden
 STATES = ("implemented", "planned")
+RECENT_CLAIM_DAYS = 30  # So lange nach der Entscheidung ist eine Kündigung nach Schaden möglich
 EFFECTIVE_RULES = {
     "any_day": "Jeder Tag ab Ende der Vorfrist",
     "insurance_year_end": "Nur zum Ende eines Versicherungsjahres",
@@ -28,6 +29,9 @@ PRECONDITIONS = {
     "completed_dunning": "Abgeschlossenes Mahnverfahren mit offener Rechnung und ohne Mahnsperre",
     "second_person_approval": "Freigabe durch eine zweite Person",
     "current_claim_cover": "In Prüfung, mit unveränderter Deckung. Leistung nur mit Versicherungsschutz und innerhalb der Grenze",
+    "recent_claim_benefit": f"Entschiedene Leistung an den heutigen Versicherungsnehmer in den letzten {RECENT_CLAIM_DAYS} Tagen",
+    "payable_claim_decision": "Geltende Entscheidung mit offenem Betrag und unveränderter Deckung",
+    "open_claim_reclaim": "Neu entschiedener Teilschaden, für den mehr gezahlt als entschieden ist",
     "premium_increase": "Mitgeteilte Beitragsanpassung mit höherem Beitrag",
 }
 
@@ -78,6 +82,10 @@ CONSEQUENCES = {item.code: item for item in (
                 "oder eine Entscheidung entfällt."),
     Consequence("start_claim_review", "Prüfung mit der zuständigen Person festhalten."),
     Consequence("decide_claim_items", "Entscheidung je Teilschaden mit Betrag, Begründung und Deckungsprüfung festhalten."),
+    Consequence("propose_claim_payment", "Zahlung des offenen Betrags mit Empfänger zur Freigabe vorschlagen."),
+    Consequence("pay_claim_item", "Freigabe festhalten und die Zahlung buchen."),
+    Consequence("claim_payment_letter", "Kunden über Betrag und Art des Empfängers informieren."),
+    Consequence("book_claim_repayment", "Rückzahlung auf eine Rückforderung buchen."),
     Consequence("claim_decision_letter", "Kunden über Ergebnis, Betrag und Begründung je Teilschaden informieren."),
     Consequence("expiry_letter", "Mitteilung über das Vertragsende und den Grund erstellen."),
 )}

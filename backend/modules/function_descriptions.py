@@ -22,7 +22,8 @@ FUNCTION_DESCRIPTIONS = {
         "Vertrag am Schadentag und Versicherungsschutz je Teilschaden feststellen und Änderungen der Zuordnung begründen.",
         "Schäden prüfen und je Teilschaden mit Betrag und Begründung entscheiden.",
         "Reserven je Teilschaden pauschal nach Sparte und Produkt bilden und anpassen.",
-        "Zahlung und automatische Auswertung der Angaben sind geplant.",
+        "Zahlungen vorschlagen, durch eine zweite Person freigeben und Rückzahlungen buchen.",
+        "Automatische Auswertung der Angaben ist geplant.",
     ],
     "billing": [
         "Fällige Beiträge und Rechnungen aus Vertragsdaten ableiten.",

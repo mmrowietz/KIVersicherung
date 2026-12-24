@@ -3,7 +3,7 @@ import json
 from decimal import Decimal
 from uuid import uuid4
 
-from .decisions import PAYABLE
+from . import payments
 
 STATUS = {"reported": "Gemeldet", "in_review": "In Prüfung", "decided": "Entschieden", "closed": "Abgeschlossen"}
 
@@ -95,16 +95,23 @@ def duplicate(db, members, policy_id, report):
     return row["number"] if row else None
 
 
+_ITEM_COLUMNS = ("id", "position", "channel", "reported_kind", "description", "claimant", "estimated_amount", "recorded_at",
+                 "damage_kind", "outcome", "decision_reason", "product_id", "product_version", "coverage_id", "coverage_limit",
+                 "currency", "ruleset", "assessment_id", "decision_id", "decided_by")
+
+
 def _items(db, claim_ids):
     """Teilschäden je Schaden mit geltender Deckungsprüfung und Entscheidung. ``reported_kind`` ist die gemeldete Schadenart.
 
     Eine Entscheidung gilt nur, solange ihre Deckungsprüfung die neueste ist.
     """
     result = {claim_id: [] for claim_id in claim_ids}
+    paid, repaid = payments.by_item(db, claim_ids)
     for row in db.execute("""
         SELECT i.claim_id, i.id, i.position, i.channel, i.damage_kind AS reported_kind, i.description, i.claimant,
                i.estimated_amount, i.recorded_at, s.damage_kind, s.outcome, s.decision_reason, s.product_id, s.product_version,
                s.coverage_id, s.coverage_limit, s.currency, s.ruleset, s.id AS assessment_id,
+               d.id AS decision_id, d.recorded_by AS decided_by,
                d.outcome AS decided_outcome, d.amount AS decided_amount, d.currency AS decided_currency,
                d.reason AS decided_reason, d.recorded_at AS decided_at,
                r.amount AS reserve_amount, r.currency AS reserve_currency, r.basis AS reserve_basis,
@@ -115,11 +122,13 @@ def _items(db, claim_ids):
         LEFT JOIN claim_reserves r ON r.id = (SELECT MAX(id) FROM claim_reserves WHERE item_id = i.id)
         WHERE i.claim_id IN (SELECT value FROM json_each(?)) ORDER BY i.claim_id, i.position
     """, (json.dumps(claim_ids),)):
-        item = {key: row[key] for key in row.keys() if key != "claim_id" and not key.startswith(("decided_", "reserve_"))}
+        item = {key: row[key] for key in row.keys() if key in _ITEM_COLUMNS}
         item["decision"] = {"outcome": row["decided_outcome"], "amount": row["decided_amount"], "currency": row["decided_currency"],
                             "reason": row["decided_reason"], "recorded_at": row["decided_at"]} if row["decided_outcome"] else None
         item["reserve"] = {key: row["reserve_" + key] for key in ("amount", "currency", "basis", "method", "ruleset")
                            } if row["reserve_amount"] is not None else None
+        item["payments"] = paid.get(item["id"], [])
+        item.update(payments.summary(item["decision"], item["payments"], repaid.get(item["id"], payments.ZERO)))
         result[row["claim_id"]].append(item)
     return result
 
@@ -129,7 +138,7 @@ def _status(reviewer, items):
         return "reported"
     if any(item["decision"] is None for item in items):
         return "in_review"
-    return "decided" if any(item["decision"]["outcome"] in PAYABLE for item in items) else "closed"
+    return "closed" if all(payments.settled(item) for item in items) else "decided"
 
 
 def outcome(items):
@@ -239,10 +248,19 @@ def notes(db, claim_id):
         "SELECT id, content, recorded_by, recorded_at FROM claim_notes WHERE claim_id = ? ORDER BY id", (claim_id,))]
 
 
+def _on_policy(db, policy_id, members):
+    return _rows(db, f"a.policy_id = ? AND c.customer_id IN ({', '.join('?' for _ in members)})", (policy_id, *members))
+
+
 def is_open(db, policy_id, members):
-    """Offener Schaden dieser Kunden zum Vertrag? Vorgesehene Leistungen und ungeprüfte Ergänzungen halten ihn offen."""
-    found = _rows(db, f"a.policy_id = ? AND c.customer_id IN ({', '.join('?' for _ in members)})", (policy_id, *members))
-    return any(claim["status"] != "closed" or claim["new_information"] for claim in found)
+    """Offener Schaden dieser Kunden zum Vertrag? Ausstehende Zahlungen, Rückforderungen und ungeprüfte Ergänzungen halten ihn offen."""
+    return any(claim["status"] != "closed" or claim["new_information"] for claim in _on_policy(db, policy_id, members))
+
+
+def benefit_since(db, policy_id, members, day):
+    """Wurde seit diesem Tag eine noch geltende Leistung an diese Kunden zum Vertrag entschieden?"""
+    return any(item["decision"] and item["decision"]["amount"] and item["decision"]["recorded_at"][:10] >= day
+               for claim in _on_policy(db, policy_id, members) for item in claim["items"])
 
 
 def last_record(db, policy_id, members):
@@ -250,7 +268,11 @@ def last_record(db, policy_id, members):
     parts = " UNION ALL ".join(f"SELECT MAX(recorded_at) AS recorded_at FROM {table} WHERE claim_id = c.id" for table in (
         "claim_statements", "claim_items", "claim_assignments", "claim_notes", "claim_reviews"))
     parts += """ UNION ALL SELECT MAX(d.recorded_at) FROM claim_decisions d JOIN claim_item_assessments s ON s.id = d.assessment_id
-        JOIN claim_items i ON i.id = s.item_id WHERE i.claim_id = c.id"""
+        JOIN claim_items i ON i.id = s.item_id WHERE i.claim_id = c.id
+        UNION ALL SELECT MAX(p.recorded_at) FROM claim_payments p JOIN claim_items i ON i.id = p.item_id WHERE i.claim_id = c.id
+        UNION ALL SELECT MAX(r.recorded_at) FROM claim_payment_decisions r JOIN claim_payments p ON p.id = r.payment_id
+        JOIN claim_items i ON i.id = p.item_id WHERE i.claim_id = c.id
+        UNION ALL SELECT MAX(b.recorded_at) FROM claim_repayments b JOIN claim_items i ON i.id = b.item_id WHERE i.claim_id = c.id"""
     return db.execute(f"""
         SELECT MAX(substr((SELECT MAX(recorded_at) FROM ({parts})), 1, 10)) {_CURRENT}
         WHERE a.policy_id = ? AND c.customer_id IN ({', '.join('?' for _ in members)})

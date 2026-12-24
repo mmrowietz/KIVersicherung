@@ -16,7 +16,7 @@ Für jeden gemeldeten Teilschaden bildet der Versicherer eine Reserve: den Betra
 | Lage des Teilschadens | Reserve | Grundlage |
 | --- | --- | --- |
 | Versichert, noch nicht entschieden | Pauschale der Schadenart, höchstens die Leistungsgrenze | `estimate` |
-| Leistung oder Teilleistung entschieden | Entschiedener Betrag | `decision` |
+| Leistung oder Teilleistung entschieden | Entschiedener Betrag abzüglich [Zahlungen](schadenzahlung.md) | `decision` |
 | Abgelehnt oder geschlossen | 0 | `no_benefit` |
 | Kein Versicherungsschutz | 0 | `not_insured` |
 
@@ -29,13 +29,15 @@ Fiktive Pauschalen der Privathaftpflicht (`phv-reserven-v1`):
 | Vermögensschaden | 3.000 EUR |
 | Schlüsselverlust | 800 EUR |
 
+Auch die Pauschale mindert sich um bereits Gezahltes, etwa wenn eine Entscheidung entfallen ist. Eine Rückforderung ergibt keine negative Reserve.
+
 Die geschätzte Höhe aus der Meldung ändert die Pauschale nicht.
 
 ## Umsetzung
 
 - `backend/modules/products/claim_reserves.py`: Beträge der Sparte (`LineReserves`) und Regel der Produktversion (`ReserveRules`). Die Werte stehen in `line_claims.py`.
 - `backend/modules/claims/reserves.py`: Reserve aus dem Stand des Teilschadens.
-- Folge `update_claim_reserves` im [Vorgangskatalog](vorgangskatalog.md) für Meldung, Nachmeldung, Zuordnung, Prüfung und Entscheidung. Sie speichert nur Änderungen.
+- Folge `update_claim_reserves` im [Vorgangskatalog](vorgangskatalog.md) für Meldung, Nachmeldung, Zuordnung, Prüfung, Entscheidung und Zahlung. Sie speichert nur Änderungen.
 - Migration v020: `claim_reserves`, wird nur ergänzt. Für Schäden aus der Zeit davor entsteht die Reserve mit dem nächsten Vorgang, etwa der Prüfung.
 - **Interne Steuerung → Schäden** zeigt die Summe aller Reserven, die Reserve je Teilschaden und ihren Verlauf.
 
