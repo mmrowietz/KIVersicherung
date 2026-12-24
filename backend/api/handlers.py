@@ -8,8 +8,10 @@ from ..database import applications, explorer
 from ..database.calculation_history import record_calculation
 from ..database.specifications.catalog import specification_catalog
 from ..database.store import open_store
+from ..modules.billing import service as billing
 from ..modules.catalog import module_catalog
 from ..modules.customers import repository as customer_repository
+from ..modules.documents import service as documents
 from ..modules.products.age import with_age
 from ..modules.law_compliance_reporting.assessment import RULES, RULESET_ID, assess as run_assessment
 from ..modules.products.catalog import calculate_version, new_business_version, version_rules
@@ -169,6 +171,18 @@ def policy_at(request):
     _versions(request.params[0])
     return {"policy": applications.policy_at(request.params[0], request.first("effective_at"),
                                              request.first("known_at"))}
+
+
+def policy_invoices(request):
+    _versions(request.params[0])
+    with open_store() as db:
+        return {"invoices": billing.list_invoices(db, request.params[0])}
+
+
+def policy_documents(request):
+    _versions(request.params[0])
+    with open_store() as db:
+        return {"documents": documents.list_documents(db, request.params[0])}
 
 
 def cancel(request):

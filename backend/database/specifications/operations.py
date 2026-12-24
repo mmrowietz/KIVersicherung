@@ -29,7 +29,7 @@ OPERATIONS = (
     WorkflowSpec("application-withdrawal", "1", (
         step("withdraw", "implemented", "atomic", "Fristprüfung, Entscheidung und gegebenenfalls Policenrücknahme.",
              reads=("applications", "application_prices", "products", "policy_versions", "policy_changes"),
-             appends=("termination_requests", "application_decisions", "policy_versions", "events"),
+             appends=("termination_requests", "application_decisions", "policy_versions", "events", "billing", "documents"),
              projects=("policy_intervals",), rules=("Nur Produktgründe und gültige Fristen akzeptieren.",
              "Bei wirksamem Widerruf bleibt frühere Kenntnis erhalten."), events=("PolicyApplicationRevoked",)),
     ), False),

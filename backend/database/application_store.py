@@ -7,9 +7,11 @@ from . import application_calculations as calculations
 from . import clock, events, projections
 from .clock import effective_date
 from .store import encode, open_store
+from ..modules.billing import service as billing
 from ..modules.customers import identity
 from ..modules.customers import repository as customers
 from ..modules.customers.service import FIELDS, normalize
+from ..modules.documents import service as documents
 from ..modules.policies.limits import rule_for
 from ..modules.products.catalog import product_version
 from .rules_store import _decision, _termination_request, _eligibility, _assess, _application, _reference_calculation
@@ -221,6 +223,9 @@ def revoke_application(application_id, reason, path=None):
                 """, (policy_id, recorded, issue_row["effective_at"], encode(snapshot))).lastrowid
                 events.record(db, policy_id, version_id, snapshot, "PolicyApplicationRevoked", "regular", recorded)
                 projections.refresh_intervals(db, policy_id)
+                holder = identity.version_at(db, identity.canonical(db, data["customer_id"]))
+                for credit in billing.credit_open_invoices(db, policy_id, recorded):
+                    documents.create_invoice_document(db, credit, holder)
         return {"request_id": request_id, "outcome": outcome, "reason": message,
                 "deadline": str(deadline), "ruleset": terms.version}
 
@@ -329,4 +334,8 @@ def issue(application_id, path=None):
         projections.refresh_intervals(db, policy_id)
         _decision(db, application_id, application["effective_at"], application["effective_until"],
                   rule, "issued", "Police wurde dem Kunden zugeordnet und erstellt.", details)
+        holder = identity.version_at(db, application["customer_id"], max(application["effective_at"], recorded[:10]))
+        invoice = billing.create_premium_invoice(db, snapshot, application["quote"], recorded)
+        documents.create_policy_document(db, snapshot, application["quote"], holder, recorded)
+        documents.create_invoice_document(db, invoice, holder)
         return dict(snapshot, version_id=version_id, inputs=application["inputs"], quote=application["quote"])

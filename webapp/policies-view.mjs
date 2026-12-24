@@ -24,6 +24,12 @@ export function policySummary(policy) {
   return `${statusLabels[policy.status] || policy.status} · ${policy.quote?.version || 'Tarif unbekannt'} · ${policy.quote?.premium ?? '–'} EUR / Jahr`;
 }
 
+export function billingText(invoices, documents) {
+  if (!invoices.length && !documents.length) return 'Für diese Police liegen keine Rechnungen oder Dokumente vor.';
+  const lines = invoices.map((i) => `${i.number} · ${i.kind === 'credit' ? 'Gutschrift' : 'Rechnung'} · ${i.amount} ${i.currency} · fällig ${i.due_date}`);
+  return [...lines, '', ...documents.map((d) => d.content)].join('\n');
+}
+
 export function mountPolicies(root, { customerOnly = false } = {}) {
   const request = (path, body) => requestLocal(path.replace('/api/', customerOnly ? '/api/customer/' : '/api/internal/'), body);
   root.innerHTML = `
@@ -68,6 +74,7 @@ export function mountPolicies(root, { customerOnly = false } = {}) {
         <p>Familienstand: ${escapeHtml(p.inputs?.family)} · Kinder: ${escapeHtml(p.inputs?.children)} · PLZ: ${escapeHtml(p.inputs?.postal_code)}</p>
         <button type="button" class="primary-button" data-history>Historie</button>
         <button type="button" class="primary-button" data-changes>Änderungen und Preisentscheidungen</button>
+        <button type="button" class="primary-button" data-billing>Rechnungen und Dokumente</button>
         ${editable ? `
         <details><summary>Familienstand oder Kinderzahl ändern</summary>
           <form class="application-form" data-action="family">
@@ -109,11 +116,18 @@ export function mountPolicies(root, { customerOnly = false } = {}) {
   });
   list.addEventListener('click', async (event) => {
     const button = event.target.closest('button');
-    if (!button || (!button.hasAttribute('data-history') && !button.hasAttribute('data-changes'))) return;
+    if (!button || !['history', 'changes', 'billing'].some((name) => button.hasAttribute('data-' + name))) return;
     const card = button.closest('[data-id]');
     try {
-      const data = await request('/api/policies/' + card.dataset.id + (button.hasAttribute('data-history') ? '/history' : '/changes'));
-      card.querySelector('.application-result').textContent = JSON.stringify(data, null, 2);
+      const base = '/api/policies/' + card.dataset.id;
+      const result = card.querySelector('.application-result');
+      if (button.hasAttribute('data-billing')) {
+        const [{ invoices }, { documents }] = await Promise.all([request(base + '/invoices'), request(base + '/documents')]);
+        result.textContent = billingText(invoices, documents);
+        return;
+      }
+      const data = await request(base + (button.hasAttribute('data-history') ? '/history' : '/changes'));
+      result.textContent = JSON.stringify(data, null, 2);
     } catch (e) { message.textContent = e.message; }
   });
   list.addEventListener('submit', async (event) => {

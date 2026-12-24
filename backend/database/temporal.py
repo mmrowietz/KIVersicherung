@@ -17,6 +17,8 @@ BASES = {
     "customer_merges": ("{r}.recorded_at", "{r}.effective_at"),
     "customer_merge_reversals": ("{r}.recorded_at", "{r}.effective_at"),
     "customer_change_reasons": ("{r}.recorded_at", "{r}.effective_at"),
+    "invoices": ("{r}.recorded_at", "{r}.effective_at"),
+    "documents": ("{r}.recorded_at", "{r}.effective_at"),
     "policy_changes": ("{r}.recorded_at", "{r}.effective_at"),
     "termination_requests": ("{r}.recorded_at", "{r}.effective_at"),
     "policy_premium_calculations": ("{r}.recorded_at", "{r}.effective_at"),
