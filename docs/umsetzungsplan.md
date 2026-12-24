@@ -15,7 +15,7 @@ Stand 24. Dezember 2026, Grundlage ist `main` nach Pull Request 5. **Status: fre
 | Nr. | Schritt | Umfang | Braucht | Entscheidung |
 | --- | --- | --- | --- | --- |
 | 1 | Folgerechnung und Tageslauf (umgesetzt, siehe [Tageslauf](tageslauf.md)) | M | – | E1 |
-| 2 | Zahlungen und offene Posten | M | – | – |
+| 2 | Zahlungen und offene Posten (umgesetzt, siehe [Zahlungen](zahlungen.md)) | M | – | – |
 | 3 | Mahnung | M | 1, 2 | E2 |
 | 4 | Kündigung durch den Versicherer | M | 3 | E2 |
 | 5 | Geburtsdatum am Kunden | M | – | E3 |

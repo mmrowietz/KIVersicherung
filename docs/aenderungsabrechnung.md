@@ -27,6 +27,6 @@ Der Ausgleich gegen den Sollbetrag ersetzt eigene Rechenregeln je Vorgang. Rück
 
 - Ausgeglichen werden bereits berechnete Versicherungsjahre. Änderungen für spätere Jahre fließen in die [Folgerechnung](tageslauf.md) ein.
 - Policen ohne Erstrechnung erhalten nur Dokumente.
-- Zahlungen werden nicht erfasst. Eine Gutschrift ist deshalb keine Auszahlung.
+- Eine Gutschrift ist keine Auszahlung. Sie wird verrechnet oder gesondert ausgezahlt, siehe [Zahlungen](zahlungen.md).
 - Reine Namens- und E-Mail-Änderungen ändern den Vertrag nicht und erhalten keinen Nachtrag.
 - Versicherungsteuer, PDF und Versand fehlen. Taggenaue Abrechnung und Fälligkeiten sind Demoannahmen und vor einem echten Betrieb fachlich zu prüfen.

@@ -1,4 +1,5 @@
 import { reasonSelect } from './termination-reasons.mjs';
+import { accountText, invoiceLabels, paymentForms, submitPayment } from './payments-view.mjs';
 
 const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (c) =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -24,11 +25,9 @@ export function policySummary(policy) {
   return `${statusLabels[policy.status] || policy.status} · ${policy.quote?.version || 'Tarif unbekannt'} · ${policy.quote?.premium ?? '–'} EUR / Jahr`;
 }
 
-const invoiceLabels = { premium: 'Rechnung', adjustment: 'Nachbelastung', credit: 'Gutschrift' };
-
-export function billingText(invoices, documents) {
-  if (!invoices.length && !documents.length) return 'Für diese Police liegen keine Rechnungen oder Dokumente vor.';
-  const lines = invoices.map((i) => `${i.number} · ${invoiceLabels[i.kind] || i.kind} · ${i.amount} ${i.currency} · fällig ${i.due_date}`);
+export function billingText(invoices, documents, account) {
+  if (!invoices.length && !documents.length && !account?.payments.length) return 'Für diese Police liegen keine Rechnungen oder Dokumente vor.';
+  const lines = account ? [accountText(account)] : invoices.map((i) => `${i.number} · ${invoiceLabels[i.kind] || i.kind} · ${i.amount} ${i.currency} · fällig ${i.due_date}`);
   return [...lines, '', ...documents.map((d) => d.content)].join('\n');
 }
 
@@ -103,6 +102,8 @@ export function mountPolicies(root, { customerOnly = false } = {}) {
             <label>Begründung <input name="reason" required maxlength="500"></label>
             <button class="primary-button">Anschrift ändern</button>
           </form></details>` : ''}
+        ${customerOnly || perspective.value === 'customer' ? '' : `<details data-payments><summary>Zahlungen erfassen und korrigieren</summary>
+          <div data-payment-forms></div></details>`}
         <details><summary>Vertragsstand zu einem Datum</summary>
           <form class="application-form" data-action="view">
             <label>Wirksam am <input name="effective_at" type="date" value="${escapeHtml(date.value)}" required></label>
@@ -113,6 +114,22 @@ export function mountPolicies(root, { customerOnly = false } = {}) {
     }).join('') || '<p>Keine Policen vorhanden.</p>';
   }
 
+  async function showBilling(card) {
+    const base = '/api/policies/' + card.dataset.id;
+    const [{ documents }, { account }] = await Promise.all([request(base + '/documents'), request(base + '/account')]);
+    card.querySelector('.application-result').textContent = billingText(account.invoices, documents, account);
+  }
+
+  async function loadPaymentForms(card) {
+    const { account } = await request('/api/policies/' + card.dataset.id + '/account');
+    card.querySelector('[data-payment-forms]').innerHTML = paymentForms(account, dayAfter());
+  }
+
+  // „toggle“ steigt nicht auf, deshalb in der Erfassungsphase.
+  list.addEventListener('toggle', (event) => {
+    if (!event.target.matches('[data-payments]') || !event.target.open) return;
+    loadPaymentForms(event.target.closest('[data-id]')).catch((e) => { message.textContent = e.message; });
+  }, true);
   root.addEventListener('change', (event) => {
     if ([perspective, customer, date].includes(event.target)) refresh().catch((e) => { message.textContent = e.message; });
   });
@@ -124,8 +141,7 @@ export function mountPolicies(root, { customerOnly = false } = {}) {
       const base = '/api/policies/' + card.dataset.id;
       const result = card.querySelector('.application-result');
       if (button.hasAttribute('data-billing')) {
-        const [{ invoices }, { documents }] = await Promise.all([request(base + '/invoices'), request(base + '/documents')]);
-        result.textContent = billingText(invoices, documents);
+        await showBilling(card);
         return;
       }
       const data = await request(base + (button.hasAttribute('data-history') ? '/history' : '/changes'));
@@ -142,6 +158,16 @@ export function mountPolicies(root, { customerOnly = false } = {}) {
         if (f.get('known_at')) query.set('known_at', f.get('known_at'));
         const data = await request('/api/policies/' + id + '/at?' + query);
         card.querySelector('.application-result').textContent = JSON.stringify(data.policy, null, 2);
+        return;
+      }
+      if (form.dataset.payment) {
+        const button = form.querySelector('button');
+        button.disabled = true; // Ein Doppelklick darf nicht zweimal buchen.
+        try {
+          await submitPayment(request, id, form.dataset.payment, f);
+        } finally { button.disabled = false; }
+        message.textContent = 'Buchung gespeichert.';
+        await Promise.all([loadPaymentForms(card), showBilling(card)]);
         return;
       }
       if (form.dataset.action === 'cancel') {

@@ -1,0 +1,81 @@
+/** Zahlungsstand eines Vertrags und interne Erfassung von Buchungen. */
+const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (c) =>
+  ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+
+export const invoiceLabels = { premium: 'Rechnung', adjustment: 'Nachbelastung', credit: 'Gutschrift' };
+const statusLabels = { open: 'offen', partial: 'teilweise bezahlt', overdue: 'überfällig', settled: 'ausgeglichen', credit: 'Guthaben' };
+const paymentLabels = { receipt: 'Zahlungseingang', payout: 'Auszahlung', chargeback: 'Rücklastschrift', correction: 'Korrektur' };
+
+const isZero = (amount) => Number(amount) === 0;
+const positive = (amount) => amount.replace(/^-/, '');
+
+function invoiceLine(invoice) {
+  const rest = isZero(invoice.open) || invoice.status === 'open' ? '' : ` ${positive(invoice.open)} ${invoice.currency}`;
+  const label = { partial: 'teilweise bezahlt, offen', overdue: 'überfällig, offen', credit: 'davon noch Guthaben' }[invoice.status]
+    || statusLabels[invoice.status] || invoice.status;
+  return `${invoice.number} · ${invoiceLabels[invoice.kind] || invoice.kind} · ${invoice.amount} ${invoice.currency} · fällig ${invoice.due_date} · ${label}${rest}`;
+}
+
+function paymentLine(payment, account) {
+  const invoice = account.invoices.find((i) => i.id === payment.invoice_id);
+  const reclaim = payment.kind === 'payout' && Number(payment.open) > 0
+    ? `zurückzufordern ${payment.open} ${payment.currency}` : '';
+  return [payment.effective_at, paymentLabels[payment.kind] || payment.kind, `${payment.amount} ${payment.currency}`,
+    invoice && `für ${invoice.number}`, payment.reversed && 'zurückgebucht', reclaim, payment.reference, payment.reason]
+    .filter(Boolean).join(' · ');
+}
+
+export function accountText(account) {
+  const { currency } = account;
+  const balance = Number(account.credit) > 0 ? `Guthaben: ${account.credit} ${currency}` : `Offen: ${account.balance} ${currency}`;
+  return [
+    ...account.invoices.map(invoiceLine), '',
+    'Zahlungen:', ...(account.payments.length ? account.payments.map((p) => paymentLine(p, account)) : ['keine']), '',
+    `Berechnet: ${account.billed} ${currency} · Bezahlt: ${account.paid} ${currency} · ${balance}`,
+    ...(isZero(account.overdue) ? [] : [`Davon überfällig: ${account.overdue} ${currency}`])
+  ].join('\n');
+}
+
+/** Deutsche Eingaben wie „1.234,50“ in die Schreibweise der API übertragen. Mehrdeutiges bleibt zur Prüfung stehen. */
+export function amountInput(value) {
+  const text = String(value ?? '').trim();
+  if (!text.includes(',')) return text;
+  return /^(\d+|\d{1,3}(\.\d{3})+),\d{1,2}$/.test(text) ? text.replaceAll('.', '').replace(',', '.') : text;
+}
+
+export function paymentForms(account, today) {
+  const day = `<label>Buchungsdatum <input name="effective_at" type="date" value="${escapeHtml(today)}" required></label>`;
+  const amount = (value = '') => `<label>Betrag in ${escapeHtml(account.currency)}
+    <input name="amount" inputmode="decimal" value="${escapeHtml(value)}" required></label>`;
+  const reason = '<label>Begründung <input name="reason" required maxlength="200"></label>';
+  const invoices = account.invoices.filter((i) => Number(i.open) > 0);
+  const bookings = account.payments.filter((p) => !p.reversed && !p.related_payment_id);
+  return `
+    <form class="application-form" data-payment="receipt"><h4>Zahlungseingang</h4>
+      ${amount()}${day}
+      <label>Rechnung <select name="invoice_id"><option value="">Älteste fällige zuerst</option>
+        ${invoices.map((i) => `<option value="${escapeHtml(i.id)}">${escapeHtml(i.number)} · offen ${escapeHtml(i.open)}</option>`).join('')}</select></label>
+      <label>Verwendungszweck (optional) <input name="reference" maxlength="200"></label>
+      <button class="primary-button">Zahlung erfassen</button></form>
+    ${Number(account.credit) > 0 ? `<form class="application-form" data-payment="payout"><h4>Guthaben auszahlen</h4>
+      ${amount(account.credit)}${day}${reason}
+      <button class="primary-button">Auszahlung erfassen</button></form>` : ''}
+    ${bookings.length ? `<form class="application-form" data-payment="reverse"><h4>Buchung zurückbuchen</h4>
+      <label>Buchung <select name="payment_id" required>
+        ${bookings.map((p) => `<option value="${escapeHtml(p.id)}">${escapeHtml(paymentLine(p, account))}</option>`).join('')}</select></label>
+      <label>Art <select name="kind"><option value="correction">Korrektur</option>
+        <option value="chargeback">Rücklastschrift</option></select></label>
+      ${day}${reason}
+      <button class="primary-button">Gegenbuchung erfassen</button></form>` : ''}`;
+}
+
+export function submitPayment(request, policyId, action, form) {
+  const base = '/api/policies/' + policyId;
+  const effective_at = form.get('effective_at'), reason = form.get('reason');
+  if (action === 'reverse') {
+    return request(`${base}/payments/${form.get('payment_id')}/reverse`, { kind: form.get('kind'), effective_at, reason });
+  }
+  const amount = amountInput(form.get('amount'));
+  if (action === 'payout') return request(base + '/payouts', { amount, effective_at, reason });
+  return request(base + '/payments', { amount, effective_at, invoice_id: form.get('invoice_id') || null, reference: form.get('reference') || null });
+}

@@ -18,6 +18,7 @@ BASES = {
     "customer_merge_reversals": ("{r}.recorded_at", "{r}.effective_at"),
     "customer_change_reasons": ("{r}.recorded_at", "{r}.effective_at"),
     "invoices": ("{r}.recorded_at", "{r}.effective_at"),
+    "payments": ("{r}.recorded_at", "{r}.effective_at"),
     "job_runs": ("{r}.recorded_at", "{r}.effective_at"),
     "job_run_items": ("{r}.recorded_at", "{r}.effective_at"),
     "invoice_segments": ("{r}.recorded_at", "{r}.period_from"),

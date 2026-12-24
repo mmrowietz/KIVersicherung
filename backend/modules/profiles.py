@@ -85,12 +85,14 @@ PROFILES = {
     "billing": {
         "objects": [
             obj("Beitragsplan", "proposed", policy_id="Vertragsbezug.", due_at="Fälligkeit.", amount="Fälliger Betrag."),
-            obj("Rechnung", "proposed", id="Rechnungskennung.", amount="Rechnungsbetrag.",
-                status="Offen, bezahlt oder korrigiert.", payment="Zugeordneter Zahlungseingang."),
+            obj("Rechnung", "implemented", id="Rechnungskennung.", amount="Rechnungsbetrag.",
+                status="Offen, teilweise bezahlt, überfällig oder ausgeglichen.", open="Offener Betrag."),
+            obj("Buchung", "implemented", kind="Eingang, Auszahlung, Rücklastschrift oder Korrektur.",
+                amount="Betrag.", effective_at="Buchungsdatum.", invoice_id="Optional angegebene Rechnung."),
         ],
         "restrictions": [
-            rule("Abrechnung", "proposed", "Fälligkeiten aus Vertragsdaten ableiten und Korrekturen nachvollziehbar erfassen."),
-            rule("Kunde", "proposed", "Eigene Rechnungen und Zahlungsstände einsehen."),
+            rule("Abrechnung", "implemented", "Zahlungen erfassen und Guthaben auszahlen. Korrekturen sind begründete Gegenbuchungen."),
+            rule("Kunde", "implemented", "Eigene Rechnungen und Zahlungsstände einsehen."),
         ],
     },
     "documents": {
