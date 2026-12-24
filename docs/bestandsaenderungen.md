@@ -10,7 +10,7 @@
 
 ## Produktregeln
 
-Jede Produktversion benötigt `change_pricing_rules`. Die Regel klassifiziert alle unterstützten Änderungsmerkmale und besitzt eine Versionskennung. Im fiktiven Privathaftpflichttarif lösen Familienstand, Kinderzahl, Postleitzahl und ein berichtigtes Geburtsdatum eine Neuberechnung aus. Straße, Hausnummer und Ort allein behalten den Beitrag. Name und E-Mail sind keine Tarifparameter. Die Berechnung verwendet die am Vertrag gebundene Produktversion. Eine Neuberechnung speichert die Eingaben und das Ergebnis separat in `policy_premium_calculations`. `policy_change_evaluations` protokolliert auch Entscheidungen ohne Neuberechnung.
+Jede Produktversion benötigt `change_pricing_rules`. Die Regel klassifiziert alle unterstützten Änderungsmerkmale und besitzt eine Versionskennung. Im fiktiven Privathaftpflichttarif lösen Familienstand, Kinderzahl, Postleitzahl und ein berichtigtes Geburtsdatum eine Neuberechnung aus. Straße, Hausnummer und Ort allein behalten den Beitrag. Name und E-Mail sind keine Tarifparameter. Die Berechnung verwendet die Produktversion, die der Vertrag am Wirksamkeitsdatum hat. Sie ändert sich nur durch einen [Tarifwechsel](tarifwechsel.md). Eine Neuberechnung speichert die Eingaben und das Ergebnis separat in `policy_premium_calculations`. `policy_change_evaluations` protokolliert auch Entscheidungen ohne Neuberechnung.
 
 ## Zeitmodell
 

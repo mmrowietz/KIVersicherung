@@ -48,6 +48,7 @@ BASES = {
     "erasure_items": ("{r}.recorded_at", "{r}.effective_at"),
     "erasure_results": ("{r}.recorded_at", "{r}.effective_at"),
     "policy_change_withdrawals": ("{r}.recorded_at", "{r}.effective_at"),
+    "policy_tariff_requests": ("{r}.recorded_at", "{r}.effective_at"),
     "policy_renewals": ("{r}.recorded_at", "{r}.effective_at"),
     "policy_changes": ("{r}.recorded_at", "{r}.effective_at"),
     "termination_requests": ("{r}.recorded_at", "{r}.effective_at"),

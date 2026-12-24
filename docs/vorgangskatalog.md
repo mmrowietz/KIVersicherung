@@ -34,6 +34,7 @@ Geschäftsvorfälle wie Kündigung oder Todesfall werden zentral definiert, zusa
 | `mandate_grant` | Kunde | Mandat speichern und bisheriges beenden, Bestätigung | umgesetzt |
 | `mandate_revocation` | Kunde | Mandat beenden, Bestätigung | umgesetzt |
 | `policyholder_change` | Kunde, Erfassung nur intern | Vertrag übertragen und neu berechnen, Schreiben an beide Kunden, Beitragsausgleich | umgesetzt |
+| `tariff_change` | Kunde, Erfassung auch intern | Vertrag mit der neuen Produktversion führen und neu berechnen, Nachtrag, Beitragsausgleich | umgesetzt |
 | `contract_renewal` | Versicherer, durch den Tageslauf | Vertrag verlängern und neu berechnen, Mitteilung, Rechnung | umgesetzt |
 | `contract_expiry` | Versicherer, durch den Tageslauf | Mitteilung über das Vertragsende | umgesetzt |
 
@@ -50,7 +51,7 @@ Eine Folge mit `after_end` gilt auch für Verträge, die für den Kunden schon b
 
 ## Architekturentscheidung
 
-Regeln stehen im Produktmodul, die Ausführung in der Datenbankschicht. So bleibt der Katalog ohne Datenbank prüfbar. Der Katalog ist Code und keine Pflegeoberfläche, wie die übrigen Produktregeln. Die bestehenden Produktversionen `demo-1` und `demo-2` wurden um den Katalog ergänzt, ihre Tarife und Kundenfristen sind unverändert.
+Regeln stehen im Produktmodul, die Ausführung in der Datenbankschicht. So bleibt der Katalog ohne Datenbank prüfbar. Der Katalog ist Code und keine Pflegeoberfläche, wie die übrigen Produktregeln. Ein Vorgang folgt dem Katalog der Produktversion, die der Vertrag an diesem Tag hat, siehe [Tarifwechsel](tarifwechsel.md). Die bestehenden Produktversionen `demo-1` und `demo-2` wurden um den Katalog ergänzt, ihre Tarife und Kundenfristen sind unverändert.
 
 ## Grenzen
 

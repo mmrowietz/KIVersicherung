@@ -19,6 +19,7 @@ DATASETS = (
     DataSet("policy_versions", ("policy_versions",), "bitemporal", "Vertragsjournal einschließlich Rücknahmen"),
     DataSet("policy_intervals", ("policy_time_intervals",), "projection", "Technische und fachliche Vertragsintervalle"),
     DataSet("policy_changes", ("policy_changes", "policy_change_evaluations", "policy_change_withdrawals"), "append", "Änderungsvorgänge, Preisentscheidungen und Rücknahmen"),
+    DataSet("tariff_requests", ("policy_tariff_requests",), "append", "Geprüfte Tarifwechsel mit beiden Beiträgen, Ergebnis und Regelversion"),
     DataSet("renewals", ("policy_renewals",), "append", "Entscheidungen über Verlängerung oder Auslaufen je Vertragsende"),
     DataSet("policy_prices", ("policy_premium_calculations",), "append", "Neuberechnete Vertragsbeiträge"),
     DataSet("termination_requests", ("termination_requests",), "append", "Storno- und Widerrufsprüfungen samt Grund und Frist"),

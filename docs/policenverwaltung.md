@@ -24,6 +24,7 @@ Familienänderungen und Stornos nutzen die vorhandenen Produktregeln. Eine Ansch
 - `GET /api/internal/policies/{id}/at` liefert den Stand mit optionalem `known_at`.
 - `GET /api/internal/policies/{id}/history` und `GET /api/internal/policies/{id}/changes` liefern Historie und Preisentscheidungen.
 - `POST /api/internal/policies/{id}/changes`, `POST /api/internal/policies/{id}/cancel` und `POST /api/internal/customers/{id}/changes` verwenden die bestehenden Änderungsprozesse.
+- `GET` und `POST /api/{internal|customer}/policies/{id}/tariff` vergleichen und wechseln den Tarif, siehe [Tarifwechsel](tarifwechsel.md).
 
 Die Übersicht zeigt Kundennamen aus dem aktuellen Kenntnisstand. Die zeitliche Auswahl bezieht sich auf den Vertragsstand. Für sehr große Bestände sind serverseitige Seitennavigation und eine separate, messbar optimierte Leseprojektion vorgesehen.
 

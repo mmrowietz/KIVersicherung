@@ -4,9 +4,10 @@ from uuid import uuid4
 
 from ...database import application_calculations, events, projections
 from ...database.temporal import ensure_temporal, utc_now
-from ...modules.products.catalog import calculate_version, product_version
+from ...modules.products.catalog import calculate_version
 from ...modules.products.age import age_on, parse_birth_date
 from ...modules.products.change_pricing import CHANGE_FIELDS
+from .tariffs import version_of
 
 RISK = ("postal_code", "age", "family", "children")
 ADDRESS = ("street", "house_number", "postal_code", "city")
@@ -90,12 +91,15 @@ def used_birth_date(db, policy_id, start):
     return changed[0] if changed else _base(db, policy_id)[1].get("birth_date")
 
 
-def state_before(db, policy_id, day):
-    """Letzter Vertragsstand vor ``day`` mit seinen Tarifmerkmalen und die Tarifberechnung bei Vertragsschluss."""
+def state_at(db, policy_id, day, *, before=False):
+    """Vertragsstand an ``day`` oder mit ``before`` der letzte davor, samt Tarifmerkmalen.
+
+    Als Zweites folgt die Tarifberechnung bei Vertragsschluss.
+    """
     _, state, quote = _base(db, policy_id)
-    row = db.execute("""
+    row = db.execute(f"""
         SELECT v.snapshot FROM policy_time_intervals i JOIN policy_versions v ON v.id = i.version_id
-        WHERE i.policy_id = ? AND i.technical_valid_to IS NULL AND i.business_valid_from < ?
+        WHERE i.policy_id = ? AND i.technical_valid_to IS NULL AND i.business_valid_from {'<' if before else '<='} ?
         ORDER BY i.business_valid_from DESC LIMIT 1
     """, (policy_id, day)).fetchone()
     return {**state, **json.loads(row["snapshot"])}, quote
@@ -104,10 +108,13 @@ def state_before(db, policy_id, day):
 def _superseded(change, changes):
     """Ein später erfasster Wechsel des Versicherungsnehmers hebt frühere Planungen ab seinem Datum auf.
 
-    Die Laufzeit gehört zum Vertrag und bleibt bestehen.
+    Die Laufzeit gehört zum Vertrag und bleibt bestehen. Ein Tarifwechsel am selben Tag gilt weiter, weil der neue
+    Kunde für diesen Tarif geprüft wurde.
     """
-    return change["kind"] != "renewal" and any(c["kind"] == "holder" and c["effective_at"] <= change["effective_at"]
-               and (c["recorded_at"], c["id"]) > (change["recorded_at"], change["id"]) for c in changes)
+    return change["kind"] != "renewal" and any(
+        c["kind"] == "holder" and (c["effective_at"] < change["effective_at"] or (
+            c["effective_at"] == change["effective_at"] and change["kind"] != "tariff"))
+        and (c["recorded_at"], c["id"]) > (change["recorded_at"], change["id"]) for c in changes)
 
 
 def _ineffective(db, policy_id, changes):
@@ -117,6 +124,14 @@ def _ineffective(db, policy_id, changes):
     """, (policy_id,))}
     effective = [c for c in changes if c["id"] not in withdrawn]
     return withdrawn | {c["id"] for c in effective if _superseded(c, effective)}
+
+
+def planned_tariff_change(db, policy_id, day):
+    """Datum des nächsten erfassten Tarifwechsels nach ``day``, auch wenn eine Kündigung ihn vorläufig aufhebt."""
+    changes = [dict(row) for row in db.execute("SELECT * FROM policy_changes WHERE policy_id = ?", (policy_id,))]
+    ineffective = _ineffective(db, policy_id, changes)
+    return min((c["effective_at"] for c in changes
+                if c["kind"] == "tariff" and c["effective_at"] > day and c["id"] not in ineffective), default=None)
 
 
 def withdraw(db, change_ids, reason, actor, recorded):
@@ -129,7 +144,9 @@ def withdraw(db, change_ids, reason, actor, recorded):
 
 def _price(db, policy_id, change, snapshot, quote, recorded):
     inputs = {field: snapshot["risk_" + field] for field in RISK}
-    _, result = calculate_version(quote["product"], quote["version"], inputs)
+    version = version_of(snapshot, quote)
+    _, result = calculate_version(version.product.id, version.version, inputs)
+    contents = [item.describe() for item in version.contents] if snapshot.get("tariff_version") else quote.get("contents", [])
     cursor = db.execute("""
         INSERT INTO policy_premium_calculations
         (policy_id, change_id, recorded_at, effective_at, product_id, product_version, postal_code, age,
@@ -137,7 +154,7 @@ def _price(db, policy_id, change, snapshot, quote, recorded):
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?)
     """, (policy_id, change["id"], recorded, change["effective_at"], result["product"], result["version"],
           *(inputs[f] for f in RISK), result["damage_cost"], result["fixed_cost"], result["premium"],
-          result["currency"], result["period"], json.dumps(quote.get("contents", [])), int(result.get("example", False)), snapshot.get("birth_date")))
+          result["currency"], result["period"], json.dumps(contents), int(result.get("example", False)), snapshot.get("birth_date")))
     snapshot["policy_calculation_id"] = cursor.lastrowid
     return result
 
@@ -155,7 +172,6 @@ def _comparable(snapshot):
 def rebuild(db, policy_id, recorded):
     """Spätere Stände aus den erfassten Änderungen erneut ableiten."""
     issue, state, quote = _base(db, policy_id)
-    product = product_version(quote["product"], quote["version"])
     changes = [dict(row) for row in db.execute(
         "SELECT * FROM policy_changes WHERE policy_id = ? ORDER BY effective_at, recorded_at, id", (policy_id,))]
     latest = {}
@@ -204,6 +220,10 @@ def rebuild(db, policy_id, recorded):
             if event["kind"] == "renewal":
                 desired["effective_until"] = event["renewed_until"]
                 changed.append("renewal")
+            if event["kind"] == "tariff":
+                desired["tariff_version"] = event["tariff_version"]
+                changed.append("tariff")
+            product = version_of(desired, quote)
             for field in CHANGE_FIELDS:
                 value = event.get(field)
                 if value is not None:
@@ -222,7 +242,8 @@ def rebuild(db, policy_id, recorded):
                 if desired.get("birth_date"):
                     # Jede Neuberechnung verwendet das Alter zu ihrem Wirksamkeitsdatum.
                     desired["risk_age"] = age_on(desired["birth_date"], effective)
-                same_risk = all(old_snapshot.get("risk_" + f) == desired.get("risk_" + f) for f in RISK)
+                same_risk = all(old_snapshot.get(f) == desired.get(f)
+                                for f in ("tariff_version", *("risk_" + f for f in RISK)))
                 if same_risk and old_snapshot.get("policy_calculation_id"):
                     desired["policy_calculation_id"] = old_snapshot["policy_calculation_id"]
                 else:
@@ -288,6 +309,14 @@ def renew(db, policy_id, effective, until, reason):
     result = _store(db, policy_id, "renewal", effective, {"renewed_until": until}, reason)
     if result["version_id"] is None:
         raise ValueError("Der Vertrag läuft nicht bis zu diesem Ende.")
+    return result
+
+
+def change_tariff(db, policy_id, effective, version, reason):
+    """Führt den Vertrag ab diesem Tag mit einer anderen Produktversion. Die Voraussetzungen prüft der Aufrufer."""
+    result = _store(db, policy_id, "tariff", effective, {"tariff_version": version}, reason)
+    if result["version_id"] is None:
+        raise ValueError("Zum gewünschten Datum besteht kein aktiver Vertrag.")
     return result
 
 

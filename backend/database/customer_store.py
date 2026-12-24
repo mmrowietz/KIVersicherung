@@ -9,10 +9,9 @@ from .store import open_store
 from ..modules.customers import identity
 from ..modules.customers import repository as customers
 from ..modules.customers.privacy import measures
-from ..modules.policies import endorsements, holders, renewals
+from ..modules.policies import endorsements, holders, renewals, tariffs
 from ..modules.customers.service import birth_dates_conflict
 from ..modules.policies.limits import peak_overlap, rule_for
-from ..modules.products.catalog import product_version
 
 
 def change_customer(customer_id, changes, effective, reason, path=None):
@@ -65,7 +64,7 @@ def correct_birth_date(customer_id, birth_date, reason, path=None):
         members = identity.members(db, customer_id)
         repriced, held = [], holders.ever_held(db, members)
         for row in db.execute(f"""
-            SELECT p.id, p.application_id, p.business_valid_from FROM issued_policies p
+            SELECT p.id, p.business_valid_from FROM issued_policies p
             WHERE p.id IN ({','.join('?' for _ in held)}) AND NOT EXISTS (
                 SELECT 1 FROM policy_versions r WHERE r.policy_id = p.id AND r.change_key = 'application_revocation')
             ORDER BY p.id
@@ -77,17 +76,19 @@ def correct_birth_date(customer_id, birth_date, reason, path=None):
                       and endorsements.used_birth_date(db, row["id"], span["from"]) != birth_date]
             if not starts:
                 continue
-            quote = calculations.latest(db, row["application_id"])["quote"]
-            catalog = product_version(quote["product"], quote["version"]).business_events
-            event = next((e for e in catalog.events("insurer", "change") if e.code == "birth_date_correction"),
-                         None) if catalog else None
-            if event is None:  # Das Produkt sieht keine Vertragsfolge vor.
-                continue
+            changed = False
             for start in starts:
+                catalog = tariffs.at(db, row["id"], start).business_events
+                event = next((e for e in catalog.events("insurer", "change") if e.code == "birth_date_correction"),
+                             None) if catalog else None
+                if event is None:  # Das Produkt sieht keine Vertragsfolge vor.
+                    continue
                 consequences.apply(db, event, consequences.Context(
                     row["id"], clock.utc_now(), {"effective_at": start},
                     change={"birth_date": birth_date, "reason": reason, "customer_version_id": version_id}))
-            repriced.append(row["id"])
+                changed = True
+            if changed:
+                repriced.append(row["id"])
         return {"version_id": version_id, "policies": repriced}
 
 

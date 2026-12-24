@@ -1,7 +1,6 @@
 """Transaktionen für Zahlungen, Mahnsperren, Zahlweise und Mandate. Prüfung und Buchung erfolgen unter derselben Schreibsperre."""
 from contextlib import closing
 
-from . import application_calculations as calculations
 from . import clock, consequences, settlement
 from .clock import effective_date
 from .policy_store import require_living_holder
@@ -9,8 +8,7 @@ from .store import open_store
 from ..modules.billing import dunning, installments, mandates, payments
 from ..modules.customers import identity
 from ..modules.customers.privacy import erasure_journal
-from ..modules.policies import endorsements, holders
-from ..modules.products.catalog import product_version
+from ..modules.policies import endorsements, holders, tariffs
 
 
 def _transaction(path, action):
@@ -73,12 +71,8 @@ def policy_account(policy_id, today=None, path=None, customer_id=None):
 
 
 def _product(db, policy_id):
-    row = db.execute("SELECT application_id FROM issued_policies WHERE id = ?", (policy_id,)).fetchone()
-    if row is None:
-        raise ValueError("Police nicht gefunden.")
-    quote = calculations.latest(db, row["application_id"])["quote"]
-    return product_version(quote["product"], quote["version"]), identity.canonical(
-        db, holders.holder_at(db, policy_id, clock.utc_now()[:10]))
+    today = clock.utc_now()[:10]
+    return tariffs.at(db, policy_id, today), identity.canonical(db, holders.holder_at(db, policy_id, today))
 
 
 def _change(path, policy_id, code, details):

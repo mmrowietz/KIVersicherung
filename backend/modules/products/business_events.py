@@ -17,6 +17,7 @@ EFFECTIVE_RULES = {
     "reverted_event": "Rückwirkend zum Wirksamkeitsdatum des zurückgenommenen Vorgangs",
     "next_period": "Ab dem nächsten noch nicht berechneten Versicherungsjahr",
     "after_withdrawal_period": "Ab heute, nach Versicherungsbeginn und Ablauf der Widerrufsfrist",
+    "from_today": "Ab heute, während der Vertrag läuft",
     "term_end": "Zum vereinbarten Vertragsende",
     "contract_start": "Rückwirkend ab Versicherungsbeginn",
 }
@@ -46,6 +47,7 @@ CONSEQUENCES = {item.code: item for item in (
     Consequence("mandate_revocation_letter", "Bestätigung des Mandatswiderrufs erstellen."),
     Consequence("transfer_contract", "Vertrag mit den Merkmalen des neuen Kunden fortführen und neu berechnen."),
     Consequence("holder_change_letters", "Bisherigen Kunden informieren, neuem Kunden einen Versicherungsschein ausstellen."),
+    Consequence("change_tariff", "Vertrag ab dem Wechseltag mit der neuen Produktversion führen und neu berechnen."),
     Consequence("pause_dunning", "Mahnungen gegen den Kunden anhalten, bis die Meldung zurückgenommen wird.", after_end=True),
     Consequence("suspend_mandate", "Mandat des Kunden nicht verwenden, bis die Meldung zurückgenommen wird.", after_end=True),
     Consequence("lock_portal_access", "Portalzugang des Kunden sperren, bis die Meldung zurückgenommen wird.", after_end=True),

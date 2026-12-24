@@ -1,10 +1,12 @@
 """Auflösung unveränderlicher Produktversionen für historische Anträge."""
-from .demo_tariff import DEMO_VERSION, LEGACY_DEMO_VERSION, calculate_demo
+from .demo_tariff import DEMO_VERSION, EXTENDED_DEMO_VERSION, LEGACY_DEMO_VERSION, calculate_demo
+from .tariff_change import check_targets
 from dataclasses import asdict
 
-VERSIONS = {(p.product.id, p.version): p for p in (LEGACY_DEMO_VERSION, DEMO_VERSION)}
+VERSIONS = {(p.product.id, p.version): p for p in (LEGACY_DEMO_VERSION, DEMO_VERSION, EXTENDED_DEMO_VERSION)}
+check_targets(VERSIONS)
 CALCULATORS = {key: calculate_demo for key in VERSIONS}
-NEW_BUSINESS_VERSIONS = {(DEMO_VERSION.product.id, DEMO_VERSION.version)}
+NEW_BUSINESS_VERSIONS = {(p.product.id, p.version) for p in (DEMO_VERSION, EXTENDED_DEMO_VERSION)}
 
 
 def product_version(product, version):
@@ -22,6 +24,7 @@ def version_rules():
              "termination_terms": asdict(p.termination_terms),
              "payment_plan_rules": p.payment_plan_rules.describe(),
              "renewal_rules": p.renewal_rules.describe() if p.renewal_rules else None,
+             "tariff_change_rules": asdict(p.tariff_change_rules) if p.tariff_change_rules else None,
              "termination_reasons": {
                  "version": p.termination_reasons.version, "line_id": p.termination_reasons.line.line_id,
                  "line_version": p.termination_reasons.line.version,

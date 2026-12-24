@@ -10,8 +10,7 @@ from .store import open_store
 from ..modules.customers import identity
 from ..modules.customers.privacy import measures
 from ..modules.customers import repository as customers
-from ..modules.policies import endorsements, holders, renewals
-from ..modules.products.catalog import product_version
+from ..modules.policies import endorsements, holders, renewals, tariffs
 from .rules_store import _termination_request, _reference_calculation, _check_policy_span
 
 
@@ -110,9 +109,7 @@ def cancel(policy_id, effective, path=None, reason=None, *, customer_id=None):
         issue_row, customer_id, previous = open_cancellation(db, policy_id, effective)
         recorded = clock.utc_now()
         issue_snapshot = json.loads(issue_row["snapshot"])
-        quote = (issue_snapshot.get("quote") or
-                 calculations.by_id(db, issue_snapshot["calculation_id"])["quote"])
-        product = product_version(quote["product"], quote["version"])
+        product = tariffs.at(db, policy_id, recorded[:10])  # Es gelten die Fristen am Tag der Kündigung.
         event = product.business_events.resolve("customer_cancellation", "customer")
         terms, catalog = product.termination_terms, product.termination_reasons
         selected = catalog.resolve("cancellation", reason)

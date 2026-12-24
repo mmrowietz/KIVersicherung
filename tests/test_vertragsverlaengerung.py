@@ -343,7 +343,7 @@ class RuleTests(unittest.TestCase):
     def test_product_needs_events_for_its_renewal_rules(self):
         events = replace(DEMO_VERSION.business_events, codes=("customer_cancellation",))
         with self.assertRaisesRegex(ValueError, "Verlängerungsregel"):
-            replace(DEMO_VERSION, business_events=events)
+            replace(DEMO_VERSION, business_events=events, tariff_change_rules=None)
         for values in (("", 1), ("v", 0), ("v", True), ("v", 6)):
             with self.assertRaises(ValueError):
                 RenewalRules(*values)

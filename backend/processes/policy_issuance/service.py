@@ -30,11 +30,7 @@ def submit(payload):
         raise ValueError("Tarif-PLZ und Anschrift müssen übereinstimmen.")
     inputs = with_age(inputs, start)
     _, quote = calculate_version(selected.product.id, selected.version, inputs)
-    quote["contents"] = [
-        {"id": item.id, "title": item.title, "description": item.description,
-         "limit": str(item.limit) if item.limit is not None else None}
-        for item in selected.contents
-    ]
+    quote["contents"] = [item.describe() for item in selected.contents]
     # Nur die tariflich verwendeten Eingaben übernehmen.
     inputs = {key: inputs[key] for key in ("postal_code", "birth_date", "age", "family", "children")}
     return applications.submit(inputs, quote, start, customer=customer, end=end,
