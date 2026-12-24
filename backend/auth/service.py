@@ -3,12 +3,12 @@ import hashlib
 import hmac
 import secrets
 import sqlite3
-from contextlib import closing
+from contextlib import closing, contextmanager
 from datetime import datetime, timedelta, timezone
 
 from ..database.paths import auth_path
 
-ROLES = ("customer", "internal", "technical")
+ROLES = ("admin", "customer", "internal", "technical")
 SESSION_LIFETIME = timedelta(hours=8)
 LOCK_WINDOW = timedelta(minutes=15)
 MAX_FAILURES = 5
@@ -40,7 +40,13 @@ def _open():
         CREATE TABLE IF NOT EXISTS login_attempts (
             username TEXT NOT NULL, attempted_at TEXT NOT NULL, succeeded INTEGER NOT NULL
         );
+        CREATE TABLE IF NOT EXISTS account_events (
+            id INTEGER PRIMARY KEY, username TEXT NOT NULL, action TEXT NOT NULL, roles TEXT NOT NULL,
+            customer_id TEXT, actor TEXT NOT NULL, recorded_at TEXT NOT NULL
+        );
     """)
+    if "must_change_password" not in {row["name"] for row in db.execute("PRAGMA table_info(users)")}:
+        db.execute("ALTER TABLE users ADD COLUMN must_change_password INTEGER NOT NULL DEFAULT 0")
     return db
 
 
@@ -48,39 +54,146 @@ def _hash(password, salt):
     return hashlib.scrypt(password.encode(), salt=salt, n=2 ** 14, r=8, p=1)
 
 
-def create_user(username, password, roles, customer_id=None):
-    if not isinstance(username, str) or not 3 <= len(username) <= 80 or username != username.strip():
-        raise ValueError("Der Benutzername benötigt 3 bis 80 Zeichen ohne Randleerzeichen.")
+@contextmanager
+def _write():
+    """Eine Schreibtransaktion, damit Prüfung und Änderung eines Kontos zusammengehören."""
+    with closing(_open()) as db, db:
+        db.execute("BEGIN IMMEDIATE")
+        yield db
+
+
+def _check_password(password):
     if not isinstance(password, str) or not MIN_PASSWORD <= len(password) <= 200:
         raise ValueError(f"Das Passwort benötigt mindestens {MIN_PASSWORD} Zeichen.")
+
+
+def _check_roles(roles, customer_id):
+    if not isinstance(roles, (list, tuple, set)) or not all(isinstance(role, str) for role in roles):
+        raise ValueError("Unbekannte Rolle.")
     roles = sorted(set(roles))
     if not roles or set(roles) - set(ROLES):
         raise ValueError("Unbekannte Rolle.")
     if ("customer" in roles) != bool(customer_id):
         raise ValueError("Ein Kundenkonto benötigt genau dann eine Kunden-ID, wenn es die Rolle customer hat.")
+    return roles
+
+
+def _find(db, username):
+    user = db.execute("SELECT * FROM users WHERE username = ?",
+                      (username if isinstance(username, str) else None,)).fetchone()
+    if not user:
+        raise ValueError("Konto nicht gefunden.")
+    return user
+
+
+def _keep_an_admin(db, user):
+    """Wird vor dem Sperren oder Entziehen der Rolle aufgerufen."""
+    if user["disabled_at"] or "admin" not in user["roles"].split(","):
+        return
+    others = db.execute("SELECT roles FROM users WHERE disabled_at IS NULL AND username <> ?", (user["username"],))
+    if not any("admin" in row["roles"].split(",") for row in others):
+        raise ValueError("Der letzte aktive Admin kann nicht gesperrt werden oder die Rolle verlieren.")
+
+
+def _log(db, username, action, actor):
+    user = _find(db, username)
+    db.execute("INSERT INTO account_events (username, action, roles, customer_id, actor, recorded_at) "
+               "VALUES (?, ?, ?, ?, ?, ?)",
+               (username, action, user["roles"], user["customer_id"], actor, _stamp(_now())))
+
+
+def _revoke_sessions(db, username):
+    db.execute("UPDATE sessions SET revoked_at = ? WHERE username = ? AND revoked_at IS NULL",
+               (_stamp(_now()), username))
+
+
+def _store_password(db, username, password, must_change):
     salt = secrets.token_bytes(16)
-    with closing(_open()) as db, db:
+    db.execute("UPDATE users SET salt = ?, password_hash = ?, must_change_password = ? WHERE username = ?",
+               (salt, _hash(password, salt), int(must_change), username))
+    _revoke_sessions(db, username)
+
+
+def create_user(username, password, roles, customer_id=None, *, actor="cli", must_change=False):
+    if not isinstance(username, str) or not 3 <= len(username) <= 80 or username != username.strip():
+        raise ValueError("Der Benutzername benötigt 3 bis 80 Zeichen ohne Randleerzeichen.")
+    _check_password(password)
+    roles = _check_roles(roles, customer_id)
+    salt = secrets.token_bytes(16)
+    with _write() as db:
         try:
-            db.execute("INSERT INTO users (username, salt, password_hash, roles, customer_id, created_at) "
-                       "VALUES (?, ?, ?, ?, ?, ?)",
-                       (username, salt, _hash(password, salt), ",".join(roles), customer_id, _stamp(_now())))
+            db.execute("INSERT INTO users (username, salt, password_hash, roles, customer_id, created_at, "
+                       "must_change_password) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                       (username, salt, _hash(password, salt), ",".join(roles), customer_id, _stamp(_now()),
+                        int(must_change)))
         except sqlite3.IntegrityError:
             raise ValueError("Der Benutzername ist bereits vergeben.") from None
+        _log(db, username, "created", actor)
 
 
-def disable_user(username):
-    with closing(_open()) as db, db:
-        if not db.execute("UPDATE users SET disabled_at = ? WHERE username = ?",
-                          (_stamp(_now()), username)).rowcount:
-            raise ValueError("Konto nicht gefunden.")
-        db.execute("UPDATE sessions SET revoked_at = ? WHERE username = ? AND revoked_at IS NULL",
-                   (_stamp(_now()), username))
+def set_roles(username, roles, customer_id=None, *, actor="cli"):
+    roles = _check_roles(roles, customer_id)
+    with _write() as db:
+        user = _find(db, username)
+        if "admin" not in roles:
+            _keep_an_admin(db, user)
+        db.execute("UPDATE users SET roles = ?, customer_id = ? WHERE username = ?",
+                   (",".join(roles), customer_id, username))
+        _log(db, username, "roles_changed", actor)
+
+
+def disable_user(username, *, actor="cli"):
+    with _write() as db:
+        user = _find(db, username)
+        _keep_an_admin(db, user)
+        db.execute("UPDATE users SET disabled_at = ? WHERE username = ?", (_stamp(_now()), username))
+        _revoke_sessions(db, username)
+        _log(db, username, "disabled", actor)
+
+
+def enable_user(username, *, actor="cli"):
+    with _write() as db:
+        _find(db, username)
+        db.execute("UPDATE users SET disabled_at = NULL WHERE username = ?", (username,))
+        _log(db, username, "enabled", actor)
+
+
+def reset_password(username, password, *, actor="cli", must_change=True):
+    """Setzt ein Passwort neu, beendet alle Sitzungen und hebt eine Anmeldesperre auf."""
+    _check_password(password)
+    with _write() as db:
+        _find(db, username)
+        _store_password(db, username, password, must_change)
+        _log(db, username, "password_reset", actor)
+
+
+def change_password(username, current, new):
+    """Eigenes Passwort ändern. Liefert das Token der neuen Sitzung, alle anderen enden."""
+    _check_password(new)
+    try:
+        login(username, current)
+    except PermissionError as error:
+        raise ValueError(str(error)) from None
+    if current == new:
+        raise ValueError("Das neue Passwort muss sich vom bisherigen unterscheiden.")
+    with _write() as db:
+        _store_password(db, username, new, False)
+        _log(db, username, "password_changed", username)
+    return login(username, new)
 
 
 def list_users():
     with closing(_open()) as db:
         return [dict(row) for row in db.execute(
-            "SELECT username, roles, customer_id, created_at, disabled_at FROM users ORDER BY username")]
+            "SELECT username, roles, customer_id, created_at, disabled_at, must_change_password "
+            "FROM users ORDER BY username")]
+
+
+def account_history():
+    with closing(_open()) as db:
+        return [dict(row) for row in db.execute(
+            "SELECT username, action, roles, customer_id, actor, recorded_at "
+            "FROM account_events ORDER BY id DESC LIMIT 200")]
 
 
 def login(username, password):
@@ -90,7 +203,9 @@ def login(username, password):
     now = _now()
     with closing(_open()) as db, db:
         failures = db.execute("SELECT COUNT(*) FROM login_attempts WHERE username = ? AND succeeded = 0 "
-                              "AND attempted_at > ?", (username, _stamp(now - LOCK_WINDOW))).fetchone()[0]
+                              "AND attempted_at > ? AND attempted_at > COALESCE((SELECT MAX(recorded_at) "
+                              "FROM account_events WHERE username = ? AND action = 'password_reset'), '')",
+                              (username, _stamp(now - LOCK_WINDOW), username)).fetchone()[0]
         if failures >= MAX_FAILURES:
             raise PermissionError("Zu viele Fehlversuche. Bitte später erneut versuchen.")
         user = db.execute("SELECT * FROM users WHERE username = ? AND disabled_at IS NULL", (username,)).fetchone()
@@ -116,12 +231,13 @@ def session_user(token):
         return None
     with closing(_open()) as db:
         row = db.execute("""
-            SELECT u.username, u.roles, u.customer_id FROM sessions s JOIN users u ON u.username = s.username
+            SELECT u.username, u.roles, u.customer_id, u.must_change_password FROM sessions s JOIN users u ON u.username = s.username
             WHERE s.token_hash = ? AND s.revoked_at IS NULL AND s.expires_at > ? AND u.disabled_at IS NULL
         """, (_token_hash(token), _stamp(_now()))).fetchone()
     if not row:
         return None
-    return {"username": row["username"], "roles": row["roles"].split(","), "customer_id": row["customer_id"]}
+    return {"username": row["username"], "roles": row["roles"].split(","), "customer_id": row["customer_id"],
+            "must_change_password": bool(row["must_change_password"])}
 
 
 def logout(token):

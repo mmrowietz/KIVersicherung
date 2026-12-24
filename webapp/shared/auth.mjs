@@ -1,5 +1,5 @@
 // Anmeldung für die geschützten Bereiche. Die Prüfung selbst erfolgt im Backend.
-export const PROTECTED_AREAS = ['customer', 'internal', 'technical'];
+export const PROTECTED_AREAS = ['customer', 'internal', 'technical', 'admin'];
 
 export const hasRole = (user, area) => !PROTECTED_AREAS.includes(area) || Boolean(user?.roles?.includes(area));
 
@@ -14,6 +14,28 @@ async function call(action, body) {
 
 export const currentUser = () => call('session');
 export const logout = () => call('logout', {});
+
+export function renderPasswordChange(root, forced, onSuccess) {
+  root.innerHTML = '<div class="page-heading"><h1>Passwort ändern</h1><p></p></div>' +
+    '<section class="detail-panel"><form class="application-form">' +
+    '<label>Bisheriges Passwort<input name="current" type="password" autocomplete="current-password" required></label>' +
+    '<label>Neues Passwort (mindestens 12 Zeichen)<input name="new" type="password" autocomplete="new-password" minlength="12" required></label>' +
+    '<label>Neues Passwort wiederholen<input name="repeat" type="password" autocomplete="new-password" required></label>' +
+    '<button class="primary-button">Speichern</button></form><p role="status"></p></section>';
+  root.querySelector('.page-heading p').textContent = forced
+    ? 'Das Startpasswort muss vor der weiteren Nutzung geändert werden.'
+    : 'Andere Sitzungen dieses Kontos werden beendet.';
+  root.querySelector('form').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const form = new FormData(event.target);
+    const status = root.querySelector('[role="status"]');
+    if (form.get('new') !== form.get('repeat')) { status.textContent = 'Die Passwörter stimmen nicht überein.'; return; }
+    try {
+      await call('password', { current: form.get('current'), new: form.get('new') });
+      onSuccess();
+    } catch (error) { status.textContent = error.message; }
+  });
+}
 
 export function renderLogin(root, user, onSuccess) {
   root.innerHTML = '<div class="page-heading"><h1>Anmelden</h1><p></p></div>' +

@@ -23,7 +23,7 @@ class AreaTests(unittest.TestCase):
         self.assertEqual(missing, set())
 
     def test_area_entrypoints_serve_the_webapp(self):
-        for path in ("/", "/kundenportal", "/intern/", "/technik"):
+        for path in ("/", "/kundenportal", "/intern/", "/technik", "/verwaltung"):
             handler = object.__new__(AppHandler)
             handler.path = path
             with patch.object(SimpleHTTPRequestHandler, "do_GET") as serve:

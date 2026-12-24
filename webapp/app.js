@@ -16,7 +16,8 @@ import { moduleProfileView } from './technical-workspace/module-profile.mjs';
 import { mountProductCatalog } from './technical-workspace/product-catalog.mjs';
 import { renderPublic } from './public-site/index.mjs';
 import { renderCustomerPortal } from './customer-portal/index.mjs';
-import { currentUser, hasRole, logout, renderLogin } from './shared/auth.mjs';
+import { currentUser, hasRole, logout, renderLogin, renderPasswordChange } from './shared/auth.mjs';
+import { mountAccounts } from './admin/accounts-view.mjs';
 
 const paths = {
   grid: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
@@ -75,6 +76,7 @@ function renderNavigation(route) {
   const area = route.area;
   document.body.dataset.area = area;
   const links = area === 'internal' ? internalLinks : area === 'technical' ? technicalLinks :
+    area === 'admin' ? [['accounts', 'Konten', 'lock']] :
     area === 'customer' ? [['policies', 'Meine Policen', 'file'], ['profile', 'Meine Daten', 'people']] :
       [['start', 'Start', 'grid'], ['produkte', 'Produkte', 'layers'], ['antrag', 'Antrag stellen', 'file']];
   document.querySelector('#area-heading').textContent = AREAS[area]?.title || 'Bereich';
@@ -220,6 +222,19 @@ function renderRoute() {
     renderLogin(content, state.user, start);
     return;
   }
+  if (route.area !== 'public' && state.user?.must_change_password) {
+    document.querySelector('#current-page').textContent = 'Passwort ändern';
+    renderPasswordChange(content, true, start);
+    return;
+  }
+  if (route.area === 'admin') {
+    document.querySelector('#current-page').textContent = 'Kontenverwaltung';
+    document.title = 'Kontenverwaltung | KIVersicherung';
+    content.innerHTML = '<div id="accounts-view"></div>';
+    mountAccounts(content.querySelector('#accounts-view'));
+    window.scrollTo(0, 0);
+    return;
+  }
   if (route.area === 'public' || route.area === 'customer') {
     const title = route.area === 'public' ? 'KI Versicherung' : 'Kundenportal';
     document.querySelector('#current-page').textContent = title;
@@ -269,7 +284,14 @@ function renderAccount() {
   const button = document.querySelector('#logout');
   button.hidden = !state.user;
   button.textContent = state.user ? state.user.username + ' abmelden' : '';
+  document.querySelector('#change-password').hidden = !state.user;
 }
+
+document.querySelector('#change-password').addEventListener('click', () => {
+  closeMenu();
+  document.querySelector('#current-page').textContent = 'Passwort ändern';
+  renderPasswordChange(content, Boolean(state.user?.must_change_password), () => start());
+});
 
 document.querySelector('#logout').addEventListener('click', async () => {
   await logout();
@@ -280,7 +302,7 @@ async function start() {
   try {
     state.user = await currentUser();
     const area = areaLocation(location.pathname, location.hash).area;
-    if (['internal', 'technical'].includes(area) && hasRole(state.user, area)) {
+    if (['internal', 'technical'].includes(area) && hasRole(state.user, area) && !state.user.must_change_password) {
       const response = await fetch('/api/' + area + '/modules');
       if (!response.ok) throw new Error('API nicht erreichbar');
       state.modules = (await response.json()).modules;

@@ -20,7 +20,7 @@ class AppHandler(SimpleHTTPRequestHandler):
         if path.startswith("/api/"):
             if handle_api_request(self):
                 return
-        if path.rstrip("/") in ("", "/kundenportal", "/intern", "/technik"):
+        if path.rstrip("/") in ("", "/kundenportal", "/intern", "/technik", "/verwaltung"):
             self.path = "/index.html"
         super().do_GET()
 

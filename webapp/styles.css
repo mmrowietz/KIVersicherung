@@ -334,3 +334,5 @@ body[data-area="public"] .content { max-width: 1150px; }
   .profile-properties { grid-template-columns: 1fr; gap: 3px; }
   .profile-properties dd { margin-bottom: 10px; }
 }
+.application-form fieldset { display: flex; flex-wrap: wrap; gap: .8rem; border: 1px solid var(--line); border-radius: .45rem; padding: .4rem .7rem; }
+.application-form fieldset label { display: flex; align-items: center; gap: .3rem; }

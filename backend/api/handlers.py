@@ -3,6 +3,7 @@ from dataclasses import dataclass
 from datetime import date
 from urllib.parse import unquote
 
+from ..auth import service as auth
 from ..automation.store import history
 from ..database import applications, explorer
 from ..database.calculation_history import record_calculation
@@ -284,6 +285,66 @@ def compliance_rules(request):
 
 def assess(request):
     return run_assessment(request.body)
+
+
+def accounts(request):
+    return {"accounts": auth.list_users()}
+
+
+def accounts_history(request):
+    return {"events": auth.account_history()}
+
+
+def customer_choices(request):
+    """Nur Name und ID: Die Kontenverwaltung braucht keine weiteren Kundendaten."""
+    with open_store() as db:
+        return {"customers": [{"id": c["id"], "name": f"{c['first_name']} {c['last_name']}"}
+                              for c in customer_repository.list_customers(db)]}
+
+
+def _account(request):
+    data = request.data("Kontodaten werden benötigt.")
+    return data, data.get("username")
+
+
+def _known_customer(customer_id):
+    if customer_id and customer_id not in {c["id"] for c in customer_choices(None)["customers"]}:
+        raise ValueError("Kunde nicht gefunden.")
+    return customer_id or None
+
+
+def create_account(request):
+    data, username = _account(request)
+    auth.create_user(username, data.get("password"), data.get("roles"), _known_customer(data.get("customer_id")),
+                     actor=request.user["username"], must_change=True)
+    return {"username": username}
+
+
+def change_account_roles(request):
+    data, username = _account(request)
+    auth.set_roles(username, data.get("roles"), _known_customer(data.get("customer_id")),
+                   actor=request.user["username"])
+    return {"username": username}
+
+
+def disable_account(request):
+    _, username = _account(request)
+    auth.disable_user(username, actor=request.user["username"])
+    return {"username": username}
+
+
+def enable_account(request):
+    _, username = _account(request)
+    auth.enable_user(username, actor=request.user["username"])
+    return {"username": username}
+
+
+def reset_account_password(request):
+    data, username = _account(request)
+    if username == request.user["username"]:
+        raise ValueError("Das eigene Passwort bitte über „Passwort ändern“ setzen.")
+    auth.reset_password(username, data.get("password"), actor=request.user["username"])
+    return {"username": username}
 
 
 HANDLERS = {name: value for name, value in globals().items() if callable(value)}

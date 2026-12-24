@@ -12,10 +12,10 @@ python3 -m backend
 
 Danach die angezeigte lokale Adresse im Browser öffnen (standardmäßig <http://127.0.0.1:8000>). Mit `PORT=8080 python3 -m backend` lässt sich ein anderer Port verwenden.
 
-Für Kundenportal, interne Steuerung und technischen Arbeitsplatz ist ein Konto nötig:
+Für Kundenportal, interne Steuerung, technischen Arbeitsplatz und Kontenverwaltung ist ein Konto nötig. Das erste Konto entsteht auf dem Server, alle weiteren unter `/verwaltung`:
 
 ```bash
-python3 -m backend.auth create mein-name --role internal --role technical
+python3 -m backend.auth create mein-name --role admin --role internal --role technical
 ```
 
 Details stehen in [docs/zugriff-und-konten.md](docs/zugriff-und-konten.md). Geburtsdatum und Löschkonzept beschreibt [docs/datenschutz-loeschkonzept.md](docs/datenschutz-loeschkonzept.md).

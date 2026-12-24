@@ -75,6 +75,17 @@ def _session(handler, method, action):
     elif method == "POST" and action == "logout":
         auth.logout(_token(handler))
         _send_json(handler, 200, {"user": None}, _cookie("", 0))
+    elif method == "POST" and action == "password":
+        user = auth.session_user(_token(handler))
+        if user is None:
+            _send_json(handler, 401, {"error": "Bitte anmelden."})
+            return
+        payload = _body(handler)
+        if not isinstance(payload, dict):
+            raise ValueError("Bisheriges und neues Passwort werden benötigt.")
+        token = auth.change_password(user["username"], payload.get("current"), payload.get("new"))
+        _send_json(handler, 200, {"user": auth.session_user(token)},
+                   _cookie(token, int(auth.SESSION_LIFETIME.total_seconds())))
     else:
         _send_json(handler, 404, {"error": "API-Route nicht gefunden"})
 
@@ -111,6 +122,9 @@ def _dispatch(handler, method):
                 return
             if area not in user["roles"]:
                 _send_json(handler, 403, {"error": "Für diesen Bereich fehlt die Berechtigung."})
+                return
+            if user.get("must_change_password"):
+                _send_json(handler, 403, {"error": "Bitte zuerst das Passwort ändern."})
                 return
         if area == "customer":
             _handle_owned_policy(name, params, user)
