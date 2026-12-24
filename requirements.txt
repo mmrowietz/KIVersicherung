@@ -1,0 +1,2 @@
+# PDF-Abruf der Dokumente. Ohne dieses Paket läuft die App, nur PDF-Dateien fehlen.
+fpdf2>=2.7.8,<3

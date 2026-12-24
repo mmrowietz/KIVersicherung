@@ -145,7 +145,7 @@ Umsetzung in drei Pull Requests: Meldung und Vertragszuordnung (umgesetzt), Prü
 Drei getrennte Pull Requests, die Versicherungsteuer zuerst, weil sie Rechnungsbeträge betrifft.
 
 - Rechnungen weisen Netto, Steuersatz und Steuer aus. Frühere Rechnungen bleiben unverändert (umgesetzt, siehe [Versicherungsteuer](versicherungsteuer.md)).
-- PDF entstehen aus dem gespeicherten Text und tragen dessen Prüfsumme.
+- PDF entstehen aus dem gespeicherten Text und tragen dessen Prüfsumme (umgesetzt, siehe [Dokumente als PDF](dokumente-pdf.md)).
 - Der Versand ist lokal nur simuliert und protokolliert. Kein Dokument wird doppelt zugestellt.
 
 ### 15. Bearbeitung offener Automatisierungsentscheidungen

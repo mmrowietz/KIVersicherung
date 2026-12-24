@@ -4,7 +4,7 @@ Erste lokale Webapp für die Übersicht der Versicherungs-Module.
 
 ## Starten
 
-Voraussetzung ist Python 3.10 oder neuer. Es werden keine zusätzlichen Python-Pakete benötigt.
+Voraussetzung ist Python 3.10 oder neuer. Die App läuft ohne zusätzliche Python-Pakete. Nur für [Dokumente als PDF](docs/dokumente-pdf.md) wird `fpdf2` benötigt, unter Ubuntu mit `sudo apt install python3-fpdf`.
 
 ```bash
 python3 -m backend

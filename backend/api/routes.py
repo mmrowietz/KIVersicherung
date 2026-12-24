@@ -7,7 +7,7 @@ from urllib.parse import parse_qs, urlsplit
 
 from ..auth import service as auth
 from .channels import match
-from .handlers import HANDLERS, NotFound, Request
+from .handlers import HANDLERS, Download, NotFound, Request, Unavailable
 
 COOKIE = "kiv_session"
 LOCAL_HOSTS = {"127.0.0.1", "localhost", "::1"}
@@ -15,16 +15,20 @@ MAX_BODY = 16384
 OPEN_AREAS = {"public"}
 
 
-def _send_json(handler, status, payload, cookie=None):
-    body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+def _send(handler, status, body, media_type, header=None):
     handler.send_response(status)
-    handler.send_header("Content-Type", "application/json; charset=utf-8")
+    handler.send_header("Content-Type", media_type)
     handler.send_header("Content-Length", str(len(body)))
     handler.send_header("Cache-Control", "no-store")
-    if cookie:
-        handler.send_header("Set-Cookie", cookie)
+    if header:
+        handler.send_header(*header)
     handler.end_headers()
     handler.wfile.write(body)
+
+
+def _send_json(handler, status, payload, cookie=None):
+    _send(handler, status, json.dumps(payload, ensure_ascii=False).encode("utf-8"), "application/json; charset=utf-8",
+          ("Set-Cookie", cookie) if cookie else None)
 
 
 def _cookie(value, max_age):
@@ -148,13 +152,19 @@ def _dispatch(handler, method):
             _handle_owned_policy(name, params, user)
         request = Request(params, parse_qs(url.query), _body(handler) if method == "POST" else None, user,
                           user["customer_id"] if area == "customer" else None)
-        _send_json(handler, 200, HANDLERS[name](request))
+        result = HANDLERS[name](request)
+        if isinstance(result, Download):
+            _send(handler, 200, result.content, result.media_type, ("Content-Disposition", f'attachment; filename="{result.name}"'))
+        else:
+            _send_json(handler, 200, result)
     except NotFound as error:
         _send_json(handler, 404, {"error": str(error)})
     except PermissionError as error:
         _send_json(handler, 401, {"error": str(error)})
     except (ValueError, UnicodeDecodeError) as error:
         _send_json(handler, 400, {"error": str(error)})
+    except Unavailable as error:
+        _send_json(handler, 503, {"error": str(error)})
     except (sqlite3.Error, OSError):
         _send_json(handler, 503, {"error": "Die Daten konnten nicht verarbeitet werden."})
 
