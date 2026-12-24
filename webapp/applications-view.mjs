@@ -188,9 +188,9 @@ export function mountApplications(root) {
         const { intervals } = await request('/api/internal/policies/' + button.dataset.intervals + '/intervals');
         button.closest('article').querySelector('.application-intervals').innerHTML = `
           <p>Bis-Daten sind exklusiv. Offene Enden erscheinen als ∞.</p>
-          <table><thead><tr><th>Stand</th><th>Technisch von (UTC)</th><th>Technisch bis (UTC)</th>
+          <table><thead><tr><th>Stand</th><th>Entstanden durch</th><th>Technisch von (UTC)</th><th>Technisch bis (UTC)</th>
           <th>Fachlich von</th><th>Fachlich bis</th></tr></thead><tbody>
-          ${intervals.map((i) => `<tr><td>${escapeHtml(i.snapshot.status)}</td>
+          ${intervals.map((i) => `<tr><td>${escapeHtml(i.snapshot.status)}</td><td>${escapeHtml(i.change_label)}</td>
           <td>${escapeHtml(i.technical_valid_from)}</td><td>${escapeHtml(i.technical_valid_to ?? '∞')}</td>
           <td>${escapeHtml(i.business_valid_from)}</td><td>${escapeHtml(i.business_valid_to ?? '∞')}</td></tr>`).join('')}
           </tbody></table>`;

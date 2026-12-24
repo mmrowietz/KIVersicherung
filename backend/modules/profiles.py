@@ -20,7 +20,7 @@ PROFILES = {
                 city="Wohnort.", email="E-Mail-Adresse.", birth_date="Geburtsdatum, bei Altbeständen möglicherweise fehlend.", validity="Technischer und fachlicher Zeitraum."),
             obj("Identitätsentscheidung", "implemented", outcome="Zuordnung, Neuanlage oder Prüfentscheidung.",
                 candidates="Vorgeschlagene Bestandskunden."),
-            obj("Todesfallmeldung", "implemented", date_of_death="Todestag, letzter versicherter Tag.", evidence="Angabe zur Meldung.",
+            obj("Todesfallmeldung", "implemented", change_code="Schlüssel des Änderungsvorgangs.", date_of_death="Todestag, letzter versicherter Tag.", evidence="Angabe zur Meldung.",
                 contact="Name und Anschrift des Ansprechpartners.", retraction="Rücknahme mit Begründung."),
             obj("Datenschutzersuchen", "implemented", kind="Auskunft oder Löschung.", outcome="Erteilt, abgelehnt oder Verarbeitung eingeschränkt.",
                 measures="Einschränkung und Löschsperre mit Begründung und Aufhebung."),

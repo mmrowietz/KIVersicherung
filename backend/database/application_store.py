@@ -226,16 +226,16 @@ def revoke_application(application_id, reason, path=None):
                 for key, row in latest.items():
                     if key != "issue" and row["operation"] == "upsert":
                         db.execute("""
-                            INSERT INTO policy_versions (policy_id, change_key, recorded_at, effective_at, snapshot, operation)
-                            VALUES (?, ?, ?, ?, ?, 'withdraw')
+                            INSERT INTO policy_versions (policy_id, change_key, recorded_at, effective_at, snapshot, operation, change_code)
+                            VALUES (?, ?, ?, ?, ?, 'withdraw', 'application_withdrawal')
                         """, (policy_id, key, recorded, row["effective_at"], row["snapshot"]))
                 snapshot = dict(_reference_calculation(db, json.loads(issue_row["snapshot"])),
                                 status="revoked", recorded_at=recorded, revocation_reason=selected.label,
                                 revocation_reason_code=selected.code, reason_catalog_version=catalog.version,
                                 termination_ruleset=terms.version)
                 version_id = db.execute("""
-                    INSERT INTO policy_versions (policy_id, change_key, recorded_at, effective_at, snapshot)
-                    VALUES (?, 'application_revocation', ?, ?, ?)
+                    INSERT INTO policy_versions (policy_id, change_key, recorded_at, effective_at, snapshot, change_code)
+                    VALUES (?, 'application_revocation', ?, ?, ?, 'application_withdrawal')
                 """, (policy_id, recorded, issue_row["effective_at"], encode(snapshot))).lastrowid
                 events.record(db, policy_id, version_id, snapshot, "PolicyApplicationRevoked", "regular", recorded)
                 projections.refresh_intervals(db, policy_id)
@@ -333,7 +333,8 @@ def issue(application_id, path=None):
         if renewal:
             snapshot["renewal_ruleset"] = renewal.version
         version_id = db.execute(
-            "INSERT INTO policy_versions (policy_id, change_key, recorded_at, effective_at, snapshot) VALUES (?, ?, ?, ?, ?)",
+            "INSERT INTO policy_versions (policy_id, change_key, recorded_at, effective_at, snapshot, change_code) "
+            "VALUES (?, ?, ?, ?, ?, 'contract_issue')",
             (policy_id, "issue", recorded, snapshot["effective_at"], encode(snapshot)),
         ).lastrowid
         events.record(db, policy_id, version_id, snapshot, "PolicyIssued", "regular", recorded)

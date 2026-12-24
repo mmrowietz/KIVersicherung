@@ -53,7 +53,9 @@ def policy_changes(policy_id, path=None, *, customer_id=None):
                 SELECT * FROM policy_premium_calculations WHERE policy_id = ? ORDER BY recorded_at, id
             """, (policy_id,))],
         }
-        return {"changes": [row for row in result["changes"] if row["id"] in own],
+        hidden = () if customer_id is None else ("change_code",)
+        return {"changes": [{key: value for key, value in row.items() if key not in hidden}
+                            for row in result["changes"] if row["id"] in own],
                 "evaluations": [row for row in result["evaluations"] if row["change_id"] in own],
                 "calculations": [calculations.unpack(row) for row in result["calculations"] if row["change_id"] in own]}
 
@@ -203,12 +205,17 @@ def _first_holder(db, policy_id):
     return row and row[0]
 
 
+def _cause(row, customer_id):
+    """Anlass der Bewegung, nur intern. Er könnte einem Kunden den Tod eines anderen Versicherungsnehmers verraten."""
+    return {"change_code": row["change_code"], "change_label": row["change_label"]} if customer_id is None else {}
+
+
 def policy_intervals(policy_id, path=None, *, customer_id=None):
     with open_store(path) as db:
         own = _own_snapshot(db, _first_holder(db, policy_id), customer_id)
         rows = db.execute("""
-            SELECT i.*, v.change_key, v.recorded_at, v.snapshot
-            FROM policy_time_intervals i JOIN policy_versions v ON v.id = i.version_id
+            SELECT i.*, t.label AS change_label, v.change_key, v.recorded_at, v.snapshot
+            FROM policy_time_intervals i JOIN policy_versions v ON v.id = i.version_id JOIN change_types t ON t.code = i.change_code
             WHERE i.policy_id = ?
             ORDER BY i.technical_valid_from, i.business_valid_from
         """, (policy_id,)).fetchall()
@@ -217,7 +224,7 @@ def policy_intervals(policy_id, path=None, *, customer_id=None):
         "source_recorded_at": row["recorded_at"],
         "technical_valid_from": row["technical_valid_from"], "technical_valid_to": row["technical_valid_to"],
         "business_valid_from": row["business_valid_from"], "business_valid_to": row["business_valid_to"],
-        "snapshot": json.loads(row["snapshot"]),
+        **_cause(row, customer_id), "snapshot": json.loads(row["snapshot"]),
     } for row in rows if own(json.loads(row["snapshot"]))]
 
 
@@ -345,9 +352,10 @@ def policy_history(policy_id, path=None, *, customer_id=None):
     with open_store(path) as db:
         own = _own_snapshot(db, _first_holder(db, policy_id), customer_id)
         return [dict(json.loads(row["snapshot"]), version_id=row["id"], change_key=row["change_key"],
-                     operation=row["operation"])
+                     operation=row["operation"], **_cause(row, customer_id))
                 for row in db.execute(
-                    "SELECT * FROM policy_versions WHERE policy_id = ? ORDER BY recorded_at, id", (policy_id,)
+                    "SELECT v.*, t.label AS change_label FROM policy_versions v JOIN change_types t ON t.code = v.change_code "
+                    "WHERE v.policy_id = ? ORDER BY v.recorded_at, v.id", (policy_id,)
                 ) if own(json.loads(row["snapshot"]))]
 
 

@@ -299,7 +299,7 @@ class HolderTests(HolderCase):
         rows = [row(1, "issue", "t1", "2026-01-01", 0), row(2, "a", "t2", "2026-02-01", "a"),
                 row(3, "b", "t3", "2026-02-01", "b"), row(4, "a", "t4", "2026-02-01", "a neu")]
         current = [i for i in project_intervals(rows) if i["technical_valid_to"] is None]
-        self.assertEqual(current[-1]["version_id"], 3)
+        self.assertEqual((current[-1]["version_id"], current[-1]["opened_by"]), (3, 3))
 
     # Sichtbarkeit
 

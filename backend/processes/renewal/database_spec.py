@@ -2,7 +2,7 @@ from ...database.specifications.types import WorkflowSpec, step
 
 SPEC = WorkflowSpec("renewal", "2", (
     step("review", "implemented", "atomic", "Fällige Vertragsenden bestimmen und die bisherige Laufzeit abrechnen.",
-         reads=("policies", "policy_versions", "policy_changes", "policy_intervals", "renewals", "death_reports",
+         reads=("policies", "policy_versions", "policy_changes", "policy_intervals", "renewals", "change_cases",
                 "privacy_requests", "erasure_runs"),
          appends=("billing", "documents"),
          rules=("Nur befristete Verträge mit vereinbarter Verlängerung und ohne Kündigung.",

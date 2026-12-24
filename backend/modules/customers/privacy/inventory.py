@@ -51,7 +51,7 @@ _DURING = """EXISTS (SELECT 1 FROM json_each(:spans) s WHERE json_extract(s.valu
     AND recorded_at >= json_extract(s.value, '$.from')
     AND (json_extract(s.value, '$.to') IS NULL OR recorded_at < json_extract(s.value, '$.to')))"""
 _DURING_OR_ENDING = _DURING.replace("recorded_at < ", "recorded_at <= ")
-_REPORTS = f"report_id IN (SELECT id FROM customer_death_reports WHERE {_in('customer_id', 'customers')})"
+_CHANGE_CASES = f"case_id IN (SELECT id FROM change_cases WHERE {_in('customer_id', 'customers')})"
 _INVOICES = f"invoice_id IN (SELECT id FROM invoices WHERE {_OWN})"
 # Schreiben zu einem Todesfall gehen an andere Personen und sind nicht Teil der Auskunft.
 _DOCUMENTS = f"document_id IN (SELECT id FROM documents WHERE {_OWN} AND kind <> 'death')"
@@ -79,8 +79,13 @@ class Table:
     early: str | None = None
 
 
+def _cause(row):
+    """Der Schlüssel kann den Tod eines anderen Versicherungsnehmers verraten."""
+    return ("change_code",) if (row["change_code"] or "").startswith("policyholder_death") else ()
+
+
 def _reason_of_transfer(row):
-    return ("reason",) if row["kind"] == "holder" else ()
+    return (*(("reason",) if row["kind"] == "holder" else ()), *_cause(row))
 
 
 TABLES = (
@@ -94,13 +99,10 @@ TABLES = (
     Table("customer_merge_reversals", "customer", "Rücknahmen von Zusammenführungen",
           f"merge_id IN (SELECT id FROM customer_merges WHERE {_MERGED})", {"reason": ERASED},
           withheld=lambda row: ("reason",)),
-    Table("customer_death_reports", "customer", "Todesfallmeldungen", _in("customer_id", "customers"),
-          {"evidence": ERASED, **{"contact_" + name: _NAMES[name] for name in ADDRESS_FIELDS}},
-          withheld=lambda row: ("evidence", *("contact_" + name for name in ADDRESS_FIELDS))),
-    Table("customer_death_retractions", "customer", "Rücknahmen von Todesfallmeldungen", _REPORTS, {"reason": ERASED},
-          withheld=lambda row: ("reason",)),
-    Table("customer_death_contracts", "customer", "Folgen einer Todesfallmeldung je Vertrag", _REPORTS),
-    Table("customer_death_measures", "customer", "Maßnahmen einer Todesfallmeldung", _REPORTS),
+    Table("change_cases", "customer", "Todesfallmeldungen und ihre Rücknahme", _in("customer_id", "customers"),
+          {"reason": ERASED, **{"contact_" + name: _NAMES[name] for name in ADDRESS_FIELDS}},
+          withheld=lambda row: ("reason", *("contact_" + name for name in ADDRESS_FIELDS))),
+    Table("change_effects", "customer", "Folgen einer Todesfallmeldung", _CHANGE_CASES),
     Table("customer_privacy_requests", "customer", "Datenschutzersuchen", _in("customer_id", "customers"), {"reason": ERASED}),
     Table("customer_privacy_measures", "customer", "Einschränkungen und Löschsperren", _in("customer_id", "customers"),
           {"reason": ERASED}),
@@ -125,7 +127,7 @@ TABLES = (
           f"policy_id IS NULL AND {_in('application_id', 'applications')}", {"request_reason": ERASED}),
 
     Table("issued_policies", "contract", "Verträge", _in("id", "policies")),
-    Table("policy_versions", "contract", "Vertragsstände", _in("id", "versions"), {"snapshot": _SNAPSHOT}),
+    Table("policy_versions", "contract", "Vertragsstände", _in("id", "versions"), {"snapshot": _SNAPSHOT}, withheld=_cause),
     Table("policy_snapshots", "contract", "Vertragsstände in Ereignissen", _in("id", "snapshots"), {"snapshot": _SNAPSHOT},
           disclosed=False),
     Table("policy_changes", "contract", "Vertragsänderungen", _in("id", "changes"),
@@ -208,6 +210,7 @@ TABLES = (
 WITHOUT_PERSON = {
     "customer_time_intervals": "Aus den Kundenversionen abgeleitet",
     "policy_time_intervals": "Aus den Vertragsständen abgeleitet",
+    "change_types": "Schlüssel und Bezeichnungen",
     "customer_assignments": "Kennungen, siehe Anträge",
     "identity_candidates": "Kennungen möglicher Bestandskunden, auch von Dritten",
     "domain_events": "Kennungen und Zeitpunkte",

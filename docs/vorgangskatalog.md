@@ -53,12 +53,15 @@ Geschäftsvorfälle wie Kündigung oder Todesfall werden zentral definiert, zusa
 
 Eine Folge mit `after_end` gilt auch für Verträge, die für den Kunden schon beendet oder übertragen sind. Das betrifft beim [Todesfall](todesfall.md) Mahnungen, Mandat und Portalzugang.
 
+Vorfälle, die einen Vertrag bewegen, stehen zusätzlich als [Änderungsschlüssel](aenderungsschluessel.md) in der Datenbank.
+
 ## Neuen Vorfall ergänzen
 
 1. Fehlende Folge in `CONSEQUENCES` beschreiben und in `HANDLERS` umsetzen.
 2. Vorfall im Spartenkatalog definieren und die Katalogversion erhöhen.
 3. Vorfall im Produkt auswählen, abweichende Fristen oder Folgen als Ersatz angeben.
-4. Tests, Datenbankspezifikation und diese Tabelle ergänzen.
+4. Bewegt der Vorfall den Vertrag, den Änderungsschlüssel ergänzen.
+5. Tests, Datenbankspezifikation und diese Tabelle ergänzen.
 
 ## Architekturentscheidung
 

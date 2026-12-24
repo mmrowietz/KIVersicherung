@@ -125,7 +125,7 @@ def retract_death(customer_id, reason, actor, path=None):
         if not report:
             raise ValueError("Für diesen Kunden liegt keine Todesfallmeldung vor.")
         recorded = clock.utc_now()
-        deaths.retract(db, report["id"], reason, actor, recorded)
+        deaths.retract(db, report, reason, actor, recorded)
         restored = []
         for contract in deaths.contracts(db, report["id"]):
             policy_id = contract["policy_id"]
