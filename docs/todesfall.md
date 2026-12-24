@@ -1,6 +1,6 @@
 # Todesfall
 
-Eine Todesfallmeldung betrifft eine Person und alle ihre Verträge. Ihre Folgen stehen im [Vorgangskatalog](vorgangskatalog.md). Die Erfassung ist nur intern möglich. Alle Regeln sind fiktive Demoregeln, rechtliche Vorgaben wurden nicht geprüft.
+Der Todesfall ist eine [geschlüsselte Änderung](aenderungsschluessel.md). Eine Meldung betrifft eine Person und alle ihre Verträge. Ihre Folgen stehen im [Vorgangskatalog](vorgangskatalog.md). Die Erfassung ist nur intern möglich. Alle Regeln sind fiktive Demoregeln, rechtliche Vorgaben wurden nicht geprüft.
 
 ## Abnahmekriterien
 
@@ -29,10 +29,8 @@ Eine Todesfallmeldung betrifft eine Person und alle ihre Verträge. Ihre Folgen 
 
 | Tabelle | Inhalt |
 | --- | --- |
-| `customer_death_reports` | Meldung mit Todestag, Ansprechpartner und Bearbeitung |
-| `customer_death_retractions` | Rücknahme mit Begründung |
-| `customer_death_contracts` | Ergebnis je Vertrag: beendet, übertragen oder schon beendet, samt ersetztem Vertragsende |
-| `customer_death_measures` | Ruhende Mahnungen, ruhendes Mandat und Portalsperre |
+| `change_cases` | Meldung mit Schlüssel `policyholder_death`, Todestag, Ansprechpartner und Bearbeitung. Die Rücknahme ist ein eigener Vorgang mit `policyholder_death_retraction`. |
+| `change_effects` | Ergebnis je Vertrag (beendet, übertragen oder schon beendet, samt ersetztem Vertragsende), ruhende Mahnungen, ruhendes Mandat und Portalsperre |
 | `policy_change_withdrawals` | Zurückgenommene Vertragsänderungen |
 
 Maßnahmen gelten, solange ihre Meldung nicht zurückgenommen ist. Deshalb entsteht bei der Rücknahme kein zweiter Zustand, der abweichen könnte.

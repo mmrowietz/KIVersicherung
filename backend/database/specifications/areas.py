@@ -14,14 +14,14 @@ class Area:
 
 AREAS = (
     Area("customers", "Kunden", "Wer ist der Kunde, und was hat sich bei ihm geändert?",
-         ("customers", "customer_versions", "customer_intervals", "customer_merges", "death_reports")),
+         ("customers", "customer_versions", "customer_intervals", "customer_merges")),
     Area("applications", "Angebote und Anträge", "Vom Angebot über die Prüfung bis zum angenommenen Antrag.",
          ("offers", "applications", "application_prices", "application_decisions", "identity_review", "assignments",
           "standalone_prices")),
     Area("policies", "Verträge", "Vertragsstand mit fachlicher und technischer Zeit und seine Beiträge.",
          ("policies", "policy_versions", "policy_intervals", "policy_prices", "payment_terms")),
-    Area("policy_changes", "Änderung und Beendigung", "Wechsel, Anpassung, Verlängerung und Kündigung bestehender Verträge.",
-         ("policy_changes", "holder_requests", "tariff_requests", "premium_adjustments", "renewals", "termination_requests",
+    Area("policy_changes", "Änderung und Beendigung", "Geschlüsselte Änderungen, von der Vertragsänderung bis zu Kündigung und Todesfall.",
+         ("change_types", "policy_changes", "change_cases", "holder_requests", "tariff_requests", "premium_adjustments", "renewals", "termination_requests",
           "termination_proposals")),
     Area("billing", "Rechnung und Zahlung", "Forderungen, Lastschriftmandate und Zahlungen.", ("billing", "mandates", "payments")),
     Area("dunning", "Mahnung", "Mahnverfahren mit Stufen, Sperren und Abschluss.", ("dunning",)),

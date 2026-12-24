@@ -122,8 +122,8 @@ class PreviewTests(AdjustmentCase):
 
     def test_database_rejects_changes_without_approval(self):
         adjustment = self.propose()
-        insert = """INSERT INTO policy_changes (id, policy_id, kind, recorded_at, effective_at, reason, adjustment_id)
-                    VALUES ('x', ?, ?, '2027-01-01', '2027-01-01', 'Test', ?)"""
+        insert = """INSERT INTO policy_changes (id, policy_id, kind, recorded_at, effective_at, reason, change_code, adjustment_id)
+                    VALUES ('x', ?, ?, '2027-01-01', '2027-01-01', 'Test', 'premium_adjustment', ?)"""
         with closing(store.open_store()) as db:
             for kind, number in (("adjustment", adjustment["id"]), ("adjustment", None), ("family", adjustment["id"])):
                 with self.assertRaises(sqlite3.IntegrityError):
@@ -276,8 +276,8 @@ class RunTests(AdjustmentCase):
             with self.assertRaises(sqlite3.IntegrityError):
                 db.execute(f"INSERT INTO policy_premium_adjustments ({columns}) SELECT {columns} FROM policy_premium_adjustments")
             with self.assertRaises(sqlite3.IntegrityError):
-                db.execute("""INSERT INTO policy_changes (id, policy_id, kind, recorded_at, effective_at, reason, adjustment_id)
-                              SELECT 'x', policy_id, kind, recorded_at, effective_at, reason, adjustment_id FROM policy_changes""")
+                db.execute("""INSERT INTO policy_changes (id, policy_id, kind, recorded_at, effective_at, reason, change_code, adjustment_id)
+                              SELECT 'x', policy_id, kind, recorded_at, effective_at, reason, change_code, adjustment_id FROM policy_changes""")
 
 
 class LaterChangeTests(AdjustmentCase):

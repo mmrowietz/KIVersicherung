@@ -21,15 +21,16 @@ class Context:
     previous: bool = False  # Ein früheres Vertragsende wird ersetzt
     version_id: int | None = None
     change: dict | None = None  # Angaben des auslösenden Vorgangs
+    code: str | None = None  # Schlüssel des Vorfalls, zugleich Anlass der Vertragsbewegung
 
 
 def _end_contract(db, context):
     policy_id, recorded = context.policy_id, context.recorded
     db.execute("""
-        INSERT INTO policy_versions (policy_id, change_key, recorded_at, effective_at, snapshot)
-        VALUES (?, 'cancellation', ?, ?, ?)
-    """, (policy_id, recorded, context.snapshot["effective_at"], encode(context.snapshot)))
-    cancellation_journal.refresh(db, policy_id, recorded)
+        INSERT INTO policy_versions (policy_id, change_key, recorded_at, effective_at, snapshot, change_code)
+        VALUES (?, 'cancellation', ?, ?, ?, ?)
+    """, (policy_id, recorded, context.snapshot["effective_at"], encode(context.snapshot), context.code))
+    cancellation_journal.refresh(db, policy_id, recorded, context.code)
     revised = db.execute("""
         SELECT id, snapshot FROM policy_versions WHERE policy_id = ? AND change_key = 'cancellation'
         ORDER BY recorded_at DESC, id DESC LIMIT 1
@@ -68,7 +69,7 @@ def _endorsement_letters(db, context):
 def _transfer_contract(db, context):
     change = context.change
     result = endorsements.add(db, context.policy_id, "holder", context.snapshot["effective_at"], change["features"],
-                              "Wechsel des Versicherungsnehmers", customer_id=change["customer_id"])
+                              "Wechsel des Versicherungsnehmers", customer_id=change["customer_id"], change_code=context.code)
     context.recorded, context.version_id, context.snapshot = result["recorded_at"], result["version_id"], result["snapshot"]
     change["change_id"] = result["change_id"]
     holder_requests.record(db, context.policy_id, change, "accepted", context.recorded, context.snapshot["effective_at"],
@@ -154,9 +155,9 @@ def _restore_contract(db, context):
     restored = contract["previous_version_id"] and db.execute(
         "SELECT * FROM policy_versions WHERE id = ?", (contract["previous_version_id"],)).fetchone()
     if current:
-        cancellation_journal.withdraw(db, policy_id, current, recorded, restored)
+        cancellation_journal.withdraw(db, policy_id, current, recorded, restored, context.code)
     else:
-        cancellation_journal.refresh(db, policy_id, recorded)
+        cancellation_journal.refresh(db, policy_id, recorded, context.code)
     change["restored_end"] = restored["effective_at"] if restored else None
 
 
@@ -374,6 +375,7 @@ HANDLERS = {
 
 def apply(db, event, context, *, ended=False):
     """``ended``: Der Vertrag ist für den Kunden schon beendet, nur dafür vorgesehene Folgen treten ein."""
+    context.code = event.code
     for code in event.consequences:
         if not ended or CONSEQUENCES[code].after_end:
             HANDLERS[code](db, context)

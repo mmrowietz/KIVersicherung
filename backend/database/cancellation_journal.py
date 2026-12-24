@@ -16,25 +16,25 @@ def current_cancellation(db, policy_id):
     return row if row and row["operation"] == "upsert" else None
 
 
-def refresh(db, policy_id, recorded):
+def refresh(db, policy_id, recorded, change_code):
     """Leitet spätere Änderungen und Zeiträume nach einem geänderten Vertragsende neu ab."""
     if db.execute("SELECT 1 FROM policy_changes WHERE policy_id = ?", (policy_id,)).fetchone():
-        endorsements.rebuild(db, policy_id, recorded)
+        endorsements.rebuild(db, policy_id, recorded, change_code)
     projections.refresh_intervals(db, policy_id)
 
 
-def withdraw(db, policy_id, cancellation, recorded, restored=None):
+def withdraw(db, policy_id, cancellation, recorded, restored=None, change_code="cancellation_withdrawal"):
     """Nimmt ein Vertragsende zurück. ``restored`` ist ein früheres, das dadurch wieder gilt."""
     source = restored or cancellation
     snapshot = dict(_reference_calculation(db, json.loads(source["snapshot"])), recorded_at=recorded)
     if restored is None:
         snapshot["withdrawn"] = True
     version_id = db.execute("""
-        INSERT INTO policy_versions (policy_id, change_key, recorded_at, effective_at, snapshot, operation)
-        VALUES (?, 'cancellation', ?, ?, ?, ?)
+        INSERT INTO policy_versions (policy_id, change_key, recorded_at, effective_at, snapshot, operation, change_code)
+        VALUES (?, 'cancellation', ?, ?, ?, ?, ?)
     """, (policy_id, recorded, source["effective_at"], encode(snapshot),
-          "withdraw" if restored is None else "upsert")).lastrowid
-    refresh(db, policy_id, recorded)
+          "withdraw" if restored is None else "upsert", change_code)).lastrowid
+    refresh(db, policy_id, recorded, change_code)
     events.record(db, policy_id, version_id, snapshot,
                   "PolicyCancellationWithdrawn" if restored is None else "PolicyCancelled", "correction", recorded)
     return dict(snapshot, version_id=version_id)

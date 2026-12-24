@@ -15,6 +15,8 @@ Alle Intervalle sind halboffen `[von, bis)`. Ein offenes Ende ist `null`. Das te
 
 Das Änderungsjournal speichert `recorded_at`, `effective_at` und die Operation `upsert` oder `withdraw`. Die Intervallprojektion wird in `policy_time_intervals` mit allen vier Grenzen gespeichert. Bei Änderungen wird sie gemeinsam mit dem Journal und der Outbox in derselben Transaktion aktualisiert. Eine Rücknahme entfernt die Änderung aus der jeweils neuen Sicht. Frühere technische Sichten bleiben erhalten. Bei gleichen fachlichen Startdaten gewinnt die zuletzt erfasste Änderung. Bei identischen Erfassungszeitpunkten entscheidet die höhere Versions-ID.
 
+Jede Zeitscheibe nennt mit `change_code` die Änderung, durch die sie entstanden ist, siehe [Änderungsschlüssel](aenderungsschluessel.md).
+
 ## Beispiel
 
 Ein Vertrag beginnt am 1. Januar. Am 2. Dezember wird ein Storno zum 1. Juni erfasst. Am 3. Dezember wird das Storno zurückgenommen.

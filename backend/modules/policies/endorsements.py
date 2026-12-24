@@ -7,6 +7,7 @@ from ...database.temporal import ensure_temporal, utc_now
 from ...modules.products.age import age_on, parse_birth_date
 from ...modules.products.change_pricing import CHANGE_FIELDS
 from . import adjustments, tariffs
+from .change_types import BY_KIND
 from .tariffs import version_of
 
 RISK = ("postal_code", "age", "family", "children")
@@ -170,8 +171,8 @@ def _comparable(snapshot):
     return {key: value for key, value in snapshot.items() if key != "recorded_at"}
 
 
-def rebuild(db, policy_id, recorded):
-    """Spätere Stände aus den erfassten Änderungen erneut ableiten."""
+def rebuild(db, policy_id, recorded, change_code):
+    """Spätere Stände aus den erfassten Änderungen erneut ableiten. ``change_code`` ist der Anlass der Bewegung."""
     issue, state, quote = _base(db, policy_id)
     changes = [dict(row) for row in db.execute(
         "SELECT * FROM policy_changes WHERE policy_id = ? ORDER BY effective_at, recorded_at, id", (policy_id,))]
@@ -206,9 +207,9 @@ def rebuild(db, policy_id, recorded):
             old = latest.get(key)
             if old and old["operation"] == "upsert":
                 revision = db.execute("""
-                    INSERT INTO policy_versions (policy_id, change_key, recorded_at, effective_at, snapshot, operation)
-                    VALUES (?, ?, ?, ?, ?, 'withdraw')
-                """, (policy_id, key, recorded, effective, old["snapshot"])).lastrowid
+                    INSERT INTO policy_versions (policy_id, change_key, recorded_at, effective_at, snapshot, operation, change_code)
+                    VALUES (?, ?, ?, ?, ?, 'withdraw', ?)
+                """, (policy_id, key, recorded, effective, old["snapshot"], change_code)).lastrowid
                 withdrawn = dict(json.loads(old["snapshot"]), effective_at=effective, recorded_at=recorded, withdrawn=True)
                 events.record(db, policy_id, revision, withdrawn, "PolicyChangeRevised", "correction", recorded)
             continue
@@ -259,9 +260,9 @@ def rebuild(db, policy_id, recorded):
         old = latest.get(key)
         if not old or old["operation"] != "upsert" or _comparable(json.loads(old["snapshot"])) != _comparable(desired):
             version_id = db.execute("""
-                INSERT INTO policy_versions (policy_id, change_key, recorded_at, effective_at, snapshot)
-                VALUES (?, ?, ?, ?, ?)
-            """, (policy_id, key, recorded, effective, json.dumps(desired, ensure_ascii=False, sort_keys=True))).lastrowid
+                INSERT INTO policy_versions (policy_id, change_key, recorded_at, effective_at, snapshot, change_code)
+                VALUES (?, ?, ?, ?, ?, ?)
+            """, (policy_id, key, recorded, effective, json.dumps(desired, ensure_ascii=False, sort_keys=True), change_code)).lastrowid
             if kind == "change":
                 db.execute("""
                     INSERT INTO policy_change_evaluations
@@ -277,7 +278,7 @@ def rebuild(db, policy_id, recorded):
 
 
 def add(db, policy_id, kind, effective, changes, reason, customer_version_id=None, *, allow_inactive=False,
-        customer_id=None):
+        customer_id=None, change_code=None):
     if not isinstance(reason, str) or not reason.strip() or len(reason) > 500:
         raise ValueError("Eine Begründung mit höchstens 500 Zeichen wird benötigt.")
     allowed = {"family": ("family", "children"), "address": ADDRESS, "birth_date": ("birth_date",),
@@ -309,7 +310,7 @@ def add(db, policy_id, kind, effective, changes, reason, customer_version_id=Non
         raise ValueError("Zum Wirksamkeitsdatum besteht kein aktiver Vertrag.")
     if json.loads(row["snapshot"]).get("erased"):
         raise ValueError(ERASED)
-    return _store(db, policy_id, kind, effective, changes, reason.strip(), customer_version_id, customer_id)
+    return _store(db, policy_id, kind, effective, changes, reason.strip(), customer_version_id, customer_id, change_code)
 
 
 def renew(db, policy_id, effective, until, reason):
@@ -333,15 +334,17 @@ def adjust_premium(db, policy_id, effective, adjustment_id, reason):
     return _store(db, policy_id, "adjustment", effective, {"adjustment_id": adjustment_id}, reason)
 
 
-def _store(db, policy_id, kind, effective, changes, reason, customer_version_id=None, customer_id=None):
+def _store(db, policy_id, kind, effective, changes, reason, customer_version_id=None, customer_id=None, change_code=None):
+    change_code = change_code or BY_KIND[kind]
     change_id, recorded = str(uuid4()), utc_now()
     fields = tuple(changes)
     db.execute(f"""
         INSERT INTO policy_changes (id, policy_id, kind, recorded_at, effective_at, reason, customer_version_id, customer_id,
-                                    {', '.join(fields)})
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, {', '.join('?' for _ in fields)})
-    """, (change_id, policy_id, kind, recorded, effective, reason, customer_version_id, customer_id, *(changes[f] for f in fields)))
-    rebuild(db, policy_id, recorded)
+                                    change_code, {', '.join(fields)})
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, {', '.join('?' for _ in fields)})
+    """, (change_id, policy_id, kind, recorded, effective, reason, customer_version_id, customer_id, change_code,
+          *(changes[f] for f in fields)))
+    rebuild(db, policy_id, recorded, change_code)
     version = db.execute("""
         SELECT * FROM policy_versions WHERE policy_id = ? AND change_key = ? ORDER BY recorded_at DESC, id DESC LIMIT 1
     """, (policy_id, change_id)).fetchone()

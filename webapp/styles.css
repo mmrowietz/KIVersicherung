@@ -291,7 +291,7 @@ h2 { font-size: clamp(23px, 2.2vw, 30px); letter-spacing: -.035em; line-height: 
 .application-result { white-space: pre-wrap; overflow-wrap: anywhere; }
 .application-decisions { white-space: pre-wrap; overflow-wrap: anywhere; }
 .application-intervals { overflow-x: auto; margin: 1rem 0; }
-.application-intervals table { border-collapse: collapse; width: 100%; font-size: .85rem; }
+.application-intervals table { border-collapse: collapse; width: 100%; font-size: .85rem; overflow-wrap: normal; }
 .application-intervals th, .application-intervals td { border: 1px solid var(--line); padding: .5rem; text-align: left; }
 .db-label { display: grid; gap: .35rem; font-size: .9rem; }
 .db-label input, .db-label select { font: inherit; padding: .6rem; border: 1px solid var(--line); border-radius: .45rem; }

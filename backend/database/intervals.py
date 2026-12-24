@@ -8,6 +8,7 @@ def project_intervals(rows):
     for recorded, batch in groupby(rows, key=lambda row: row["recorded_at"]):
         for row in batch:
             changes[row["change_key"]] = row
+            opened_by = row["id"]  # Alle Stände eines Zeitpunkts gehören zu derselben Bewegung.
         # Bei gleichem Wirksamkeitsdatum gewinnt die zuletzt erfasste Änderung. Eine Fortschreibung zählt nicht als
         # neue Erfassung: ``changes`` behält die Reihenfolge, in der die Änderungen erstmals auftraten.
         timeline = {}
@@ -32,6 +33,7 @@ def project_intervals(rows):
                 interval = {
                     "version_id": row["id"], "change_key": row["change_key"],
                     "source_recorded_at": row["recorded_at"],
+                    "opened_by": opened_by,
                     "technical_valid_from": recorded, "technical_valid_to": None,
                     "business_valid_from": start, "business_valid_to": end,
                     "snapshot": snapshot,
