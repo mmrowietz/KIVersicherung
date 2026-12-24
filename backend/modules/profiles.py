@@ -89,6 +89,8 @@ PROFILES = {
                 status="Offen, teilweise bezahlt, überfällig oder ausgeglichen.", open="Offener Betrag."),
             obj("Buchung", "implemented", kind="Eingang, Auszahlung, Rücklastschrift oder Korrektur.",
                 amount="Betrag.", effective_at="Buchungsdatum.", invoice_id="Optional angegebene Rechnung."),
+            obj("Mahnverfahren", "implemented", items="Überfällige Forderungen.", stage="Erreichte Mahnstufe.",
+                deadline="Zahlungsfrist.", hold="Mahnsperre mit Begründung."),
         ],
         "restrictions": [
             rule("Abrechnung", "implemented", "Zahlungen erfassen und Guthaben auszahlen. Korrekturen sind begründete Gegenbuchungen."),

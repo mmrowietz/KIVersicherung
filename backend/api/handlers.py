@@ -9,7 +9,7 @@ from ..database import applications, explorer
 from ..database.calculation_history import record_calculation
 from ..database.specifications.catalog import specification_catalog
 from ..database.store import open_store
-from ..modules.billing import payments
+from ..modules.billing import dunning, payments
 from ..modules.billing import service as billing
 from ..modules.catalog import module_catalog
 from ..modules.customers import repository as customer_repository
@@ -187,7 +187,8 @@ def policy_account(request):
 
 
 def policy_own_account(request):
-    return {"account": payments.customer_view(policy_account(request)["account"])}
+    current = policy_account(request)["account"]
+    return {"account": dict(payments.customer_view(current), dunning=dunning.customer_view(current["dunning"]))}
 
 
 def _booking(request, required, optional=()):
@@ -216,6 +217,18 @@ def reverse_payment(request):
     return {"payment": applications.reverse_payment(
         request.params[0], request.params[1], payload["kind"], payload["effective_at"], request.user["username"],
         payload["reason"])}
+
+
+def place_dunning_hold(request):
+    payload = _booking(request, ("reason",), ("last_day",))
+    return {"hold": applications.place_dunning_hold(
+        request.params[0], payload["reason"], request.user["username"], payload.get("last_day"))}
+
+
+def release_dunning_hold(request):
+    payload = _booking(request, ("reason",))
+    return {"hold": applications.release_dunning_hold(
+        request.params[0], payload["reason"], request.user["username"])}
 
 
 def policy_documents(request):

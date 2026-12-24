@@ -1,0 +1,171 @@
+"""Mahnverfahren für überfällige Forderungen eines Vertrags.
+
+Ein Verfahren umfasst die bei Beginn überfälligen Forderungen. Später überfällige erhalten ein eigenes
+Verfahren, damit jede Forderung alle Stufen durchläuft. Es endet, sobald seine Forderungen ausgeglichen sind.
+"""
+from dataclasses import dataclass
+from datetime import date, timedelta
+from decimal import Decimal
+
+from . import payments
+from ..documents import service as documents
+
+
+@dataclass(frozen=True)
+class DunningRules:
+    version: str
+    deadlines: tuple[int, ...]  # Zahlungsfrist in Tagen je Stufe
+
+
+RULES = DunningRules("dunning-demo-v1", (14, 14))
+
+
+def policies_to_check(db, today):
+    """Verträge mit offenem Saldo und überfälliger Forderung oder mit laufendem Verfahren."""
+    return [row[0] for row in db.execute("""
+        SELECT id FROM (
+            SELECT p.id,
+                COALESCE((SELECT SUM(CAST(ROUND(CAST(amount AS REAL) * 100) AS INTEGER))
+                          FROM invoices WHERE policy_id = p.id), 0)
+              - COALESCE((SELECT SUM(CAST(ROUND(CAST(amount AS REAL) * 100) AS INTEGER))
+                          FROM payments WHERE policy_id = p.id), 0) AS balance
+            FROM issued_policies p
+            WHERE EXISTS (SELECT 1 FROM invoices WHERE policy_id = p.id AND due_date < ?)
+               OR EXISTS (SELECT 1 FROM payments WHERE policy_id = p.id AND kind = 'payout')
+        ) WHERE balance > 0
+        UNION
+        SELECT c.policy_id FROM dunning_cases c
+        WHERE NOT EXISTS (SELECT 1 FROM dunning_closures e WHERE e.case_id = c.id)
+        ORDER BY 1
+    """, (today,))]
+
+
+def _cases(db, policy_id):
+    cases = [dict(row) for row in db.execute("""
+        SELECT c.id, c.ruleset, c.effective_at AS started_at, e.effective_at AS ended_at, e.reason AS ended_reason
+        FROM dunning_cases c LEFT JOIN dunning_closures e ON e.case_id = c.id
+        WHERE c.policy_id = ? ORDER BY c.id
+    """, (policy_id,))]
+    for case in cases:
+        case["items"] = [row[0] for row in db.execute(
+            "SELECT COALESCE(invoice_id, payment_id) FROM dunning_case_items WHERE case_id = ? ORDER BY id",
+            (case["id"],))]
+        case["notices"] = [dict(row) for row in db.execute("""
+            SELECT stage, amount, currency, deadline, effective_at, document_id
+            FROM dunning_notices WHERE case_id = ? ORDER BY stage
+        """, (case["id"],))]
+    return cases
+
+
+def _open_charges(current):
+    """Offene Forderungen: Rechnungen und zurückzufordernde Auszahlungen."""
+    charges = [dict(id=i["id"], column="invoice_id", label=f"Rechnung {i['number']}", due=i["due_date"], open=i["open"])
+               for i in current["invoices"]]
+    charges += [dict(id=p["id"], column="payment_id", label="Rückforderung der Auszahlung",
+                     due=p["effective_at"], open=p["open"]) for p in current["payments"]]
+    return {c["id"]: c for c in charges if Decimal(c["open"]) > 0}
+
+
+def _active_hold(db, policy_id, today):
+    return db.execute("""
+        SELECT h.* FROM dunning_holds h WHERE h.policy_id = ? AND (h.last_day IS NULL OR h.last_day >= ?)
+          AND NOT EXISTS (SELECT 1 FROM dunning_hold_releases r WHERE r.hold_id = h.id)
+        ORDER BY h.id DESC LIMIT 1
+    """, (policy_id, today)).fetchone()
+
+
+def close_settled(db, policy_id, today, recorded):
+    """Beendet Verfahren ohne offene Forderung. Eine spätere Rücklastschrift beginnt ein neues Verfahren."""
+    running = [case for case in _cases(db, policy_id) if not case["ended_at"]]
+    if not running:
+        return
+    charges = _open_charges(payments.account(db, policy_id, today))
+    for case in running:
+        if not any(item in charges for item in case["items"]):
+            db.execute("INSERT INTO dunning_closures (case_id, reason, recorded_at, effective_at) VALUES (?, ?, ?, ?)",
+                       (case["id"], "settled", recorded, today))
+
+
+def _notice(db, policy_id, case_id, stage, charges, currency, customer, today, recorded, rules):
+    deadline = str(date.fromisoformat(today) + timedelta(days=rules.deadlines[stage - 1]))
+    amount = str(sum((Decimal(c["open"]) for c in charges), payments.ZERO))
+    document_id = documents.create_dunning_document(
+        db, policy_id, stage, stage == len(rules.deadlines), charges, amount, currency, deadline, customer, recorded)
+    db.execute("""
+        INSERT INTO dunning_notices (case_id, stage, amount, currency, deadline, document_id, recorded_at, effective_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    """, (case_id, stage, amount, currency, deadline, document_id, recorded, today))
+    return {"case_id": case_id, "stage": stage, "amount": amount, "deadline": deadline}
+
+
+def advance(db, policy_id, customer, today, recorded, rules=RULES):
+    """Beendet ausgeglichene Verfahren und erstellt fällige Mahnungen, je Verfahren höchstens eine Stufe."""
+    close_settled(db, policy_id, today, recorded)
+    if _active_hold(db, policy_id, today):
+        return []
+    current = payments.account(db, policy_id, today)
+    charges = _open_charges(current)
+    result, covered = [], set()
+    for case in _cases(db, policy_id):
+        if case["ended_at"]:
+            continue
+        covered.update(case["items"])
+        last = case["notices"][-1]
+        if last["deadline"] < today and last["stage"] < len(rules.deadlines):
+            result.append(_notice(db, policy_id, case["id"], last["stage"] + 1,
+                                  [charges[item] for item in case["items"] if item in charges],
+                                  current["currency"], customer, today, recorded, rules))
+    overdue = [c for c in charges.values() if c["due"] < today and c["id"] not in covered]
+    if overdue:
+        case_id = db.execute(
+            "INSERT INTO dunning_cases (policy_id, ruleset, recorded_at, effective_at) VALUES (?, ?, ?, ?)",
+            (policy_id, rules.version, recorded, today)).lastrowid
+        for charge in overdue:
+            db.execute(f"""
+                INSERT INTO dunning_case_items (case_id, {charge['column']}, amount, recorded_at, effective_at)
+                VALUES (?, ?, ?, ?, ?)
+            """, (case_id, charge["id"], charge["open"], recorded, today))
+        result.append(_notice(db, policy_id, case_id, 1, overdue, current["currency"], customer, today, recorded, rules))
+    return result
+
+
+def overview(db, policy_id, today, rules=RULES):
+    """Verfahren und wirksame Sperre. ``completed`` heißt: letzte Frist abgelaufen und weiterhin offen."""
+    cases = _cases(db, policy_id)
+    for case in cases:
+        last = case["notices"][-1]
+        case["status"] = ("ended" if case["ended_at"] else
+                          "completed" if last["stage"] == len(rules.deadlines) and last["deadline"] < today else "running")
+    hold = _active_hold(db, policy_id, today)
+    return {"cases": cases, "hold": {key: hold[key] for key in ("id", "reason", "last_day", "recorded_by", "effective_at")}
+            if hold else None}
+
+
+def place_hold(db, policy_id, reason, last_day, actor, today, recorded):
+    if not db.execute("SELECT 1 FROM issued_policies WHERE id = ?", (policy_id,)).fetchone():
+        raise ValueError("Police nicht gefunden.")
+    if last_day is not None and last_day < today:
+        raise ValueError("Das Ende der Mahnsperre darf nicht in der Vergangenheit liegen.")
+    if _active_hold(db, policy_id, today):
+        raise ValueError("Für diesen Vertrag besteht bereits eine Mahnsperre.")
+    reason = payments.text_input(reason, "Eine Begründung", required=True)
+    return {"id": db.execute("""
+        INSERT INTO dunning_holds (policy_id, reason, last_day, recorded_by, recorded_at, effective_at)
+        VALUES (?, ?, ?, ?, ?, ?)
+    """, (policy_id, reason, last_day, actor, recorded, today)).lastrowid, "last_day": last_day}
+
+
+def release_hold(db, policy_id, reason, actor, today, recorded):
+    hold = _active_hold(db, policy_id, today)
+    if not hold:
+        raise ValueError("Für diesen Vertrag besteht keine Mahnsperre.")
+    db.execute("""
+        INSERT INTO dunning_hold_releases (hold_id, reason, recorded_by, recorded_at, effective_at)
+        VALUES (?, ?, ?, ?, ?)
+    """, (hold["id"], payments.text_input(reason, "Eine Begründung", required=True), actor, recorded, today))
+    return {"id": hold["id"], "released": True}
+
+
+def customer_view(current):
+    """Kunden sehen Stufe und Frist, aber keine internen Angaben zur Sperre."""
+    return {"cases": current["cases"]}

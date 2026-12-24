@@ -1,6 +1,7 @@
-from .daily import run, summary
+from .daily import run_all, summary
 
 if __name__ == "__main__":
-    result = run()
-    print(summary(result))
-    raise SystemExit(1 if result["failed"] else 0)
+    results = run_all()
+    for result in results:
+        print(summary(result))
+    raise SystemExit(1 if any(result["failed"] for result in results) else 0)

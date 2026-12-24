@@ -35,6 +35,6 @@ Bei der Policierung entstehen in derselben Transaktion die Erstrechnung, ein Ver
 
 Folgejahre berechnet der [Tageslauf](tageslauf.md).
 
-Zahlungseingänge, Auszahlungen und offene Posten beschreibt [Zahlungen](zahlungen.md).
+Zahlungseingänge, Auszahlungen und offene Posten beschreibt [Zahlungen](zahlungen.md), überfällige Beträge die [Mahnung](mahnung.md).
 
 Offen: Versicherungsteuer, PDF und Versand. Vor der Erweiterung erstellte Policen haben keine Rechnung.

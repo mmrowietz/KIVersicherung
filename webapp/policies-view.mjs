@@ -102,7 +102,7 @@ export function mountPolicies(root, { customerOnly = false } = {}) {
             <label>Begründung <input name="reason" required maxlength="500"></label>
             <button class="primary-button">Anschrift ändern</button>
           </form></details>` : ''}
-        ${customerOnly || perspective.value === 'customer' ? '' : `<details data-payments><summary>Zahlungen erfassen und korrigieren</summary>
+        ${customerOnly || perspective.value === 'customer' ? '' : `<details data-payments><summary>Zahlungen und Mahnsperre</summary>
           <div data-payment-forms></div></details>`}
         <details><summary>Vertragsstand zu einem Datum</summary>
           <form class="application-form" data-action="view">
@@ -166,7 +166,7 @@ export function mountPolicies(root, { customerOnly = false } = {}) {
         try {
           await submitPayment(request, id, form.dataset.payment, f);
         } finally { button.disabled = false; }
-        message.textContent = 'Buchung gespeichert.';
+        message.textContent = 'Vorgang gespeichert.';
         await Promise.all([loadPaymentForms(card), showBilling(card)]);
         return;
       }

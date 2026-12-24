@@ -1,0 +1,44 @@
+# Mahnung
+
+## Abnahmekriterien
+
+1. Der Tageslauf erkennt überfällige Forderungen und erstellt je Verfahren und Stufe genau ein Mahndokument, auch bei wiederholtem oder parallelem Lauf.
+2. Fristen und Stufen stehen in einer versionierten Regel. Jede Forderung durchläuft alle Stufen mit voller Frist, auch nach verpassten Läufen.
+3. Sind alle Forderungen eines Verfahrens ausgeglichen, endet es im selben Vorgang wie die Zahlung oder Gutschrift.
+4. Eine Mahnsperre mit Begründung verhindert neue Mahnungen, bis sie aufgehoben wird oder ihr letzter Tag vorbei ist.
+5. Nach der letzten Frist folgt keine automatische Kündigung.
+6. Kunden sehen Mahnungen und Fristen eigener Verträge, aber keine Angaben zur Sperre.
+
+## Regel `dunning-demo-v1`
+
+| Zeitpunkt | Folge |
+| --- | --- |
+| Tag nach der Fälligkeit | 1. Mahnung, zahlbar innerhalb von 14 Tagen |
+| Tag nach Ablauf der ersten Frist | 2. und letzte Mahnung, zahlbar innerhalb von 14 Tagen |
+| Tag nach Ablauf der zweiten Frist | Verfahren gilt als `completed`, der Betrag bleibt offen |
+
+Fristen zählen ab dem Tag der Mahnung. Es entstehen keine Gebühren.
+
+- Ein Verfahren umfasst die Forderungen, die bei seinem Beginn überfällig sind. Dazu gehören auch zurückzufordernde Auszahlungen. Später überfällige Forderungen erhalten ein eigenes Verfahren.
+- Teilzahlungen verringern den angemahnten Betrag und beenden das Verfahren nicht.
+- Wird eine Zahlung nach dem Ende des Verfahrens zurückgebucht, beginnt ein neues Verfahren mit der ersten Stufe.
+- Während einer Sperre laufen gesetzte Fristen weiter. Danach entsteht höchstens die nächste Stufe.
+
+## Umsetzung
+
+- `backend/modules/billing/dunning.py` enthält Regel, Verfahren und Sperren, `backend/jobs/daily.py` den Lauf `dunning` nach den Folgerechnungen. Beide Läufe werden getrennt protokolliert.
+- Beginn, Mahnung und Ende sind eigene Zeilen in `dunning_cases`, `dunning_notices` und `dunning_closures`. Sperren und Aufhebungen stehen in `dunning_holds` und `dunning_hold_releases`. Bestehende Zeilen werden nicht geändert.
+- `GET /api/{internal|customer}/policies/{id}/account` enthält unter `dunning` den Mahnstand.
+- `POST /api/internal/policies/{id}/dunning-hold` mit `reason`, optional `last_day`
+- `POST /api/internal/policies/{id}/dunning-hold/release` mit `reason`
+
+## Architekturentscheidung
+
+Offene Beträge kommen immer aus dem [Zahlungsstand](zahlungen.md). Das Verfahren speichert nur, was angemahnt wurde. Je Verfahren gelten die bei Beginn überfälligen Forderungen, damit keine Forderung ohne erste Mahnung in die letzte Stufe gelangt.
+
+## Grenzen
+
+- Mahnungen werden erstellt und angezeigt, aber nicht versendet.
+- Nicht erfasste Zahlungen führen zu einer Mahnung. Es gibt keine Karenz und keinen Mindestbetrag.
+- Die Kündigung wegen Zahlungsverzugs folgt mit Schritt 4 des [Umsetzungsplans](umsetzungsplan.md).
+- Stufen, Fristen und Texte sind Demoannahmen und erfüllen keine gesetzlichen Vorgaben. Vor einem echten Betrieb sind sie rechtlich zu prüfen.

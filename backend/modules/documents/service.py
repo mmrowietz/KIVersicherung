@@ -7,11 +7,13 @@ NOTICE = "Fiktives Demodokument ohne Rechtswirkung. Steuern werden nicht gesonde
 
 def _store(db, policy_id, kind, title, lines, recorded, invoice_id=None):
     content = "\n".join([title, "", *lines, "", NOTICE]) + "\n"
+    document_id = str(uuid4())
     db.execute("""
         INSERT INTO documents (id, policy_id, invoice_id, kind, title, content, sha256, recorded_at, effective_at)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-    """, (str(uuid4()), policy_id, invoice_id, kind, title, content,
+    """, (document_id, policy_id, invoice_id, kind, title, content,
           hashlib.sha256(content.encode()).hexdigest(), recorded, recorded[:10]))
+    return document_id
 
 
 def _name_and_address(customer):
@@ -89,6 +91,18 @@ def create_invoice_document(db, invoice, customer):
         f"Betrag: {invoice['amount']} {invoice['currency']}",
         f"Fällig am: {invoice['due_date']}",
     ], invoice["recorded_at"], invoice["id"])
+
+
+def create_dunning_document(db, policy_id, stage, final, charges, amount, currency, deadline, customer, recorded):
+    """Mahnung mit den noch offenen Forderungen. Gebühren werden nicht erhoben."""
+    return _store(db, policy_id, "dunning", f"{stage}. Mahnung zu Police {policy_id}", [
+        *_name_and_address(customer), "",
+        "Folgende Beträge sind überfällig:",
+        *(f"- {c['label']}, fällig am {c['due']}: noch offen {c['open']} {currency}" for c in charges),
+        f"Gesamtbetrag: {amount} {currency}. Es entstehen keine Mahngebühren.",
+        f"Bitte zahlen Sie bis zum {deadline}.",
+        *(["Dies ist die letzte Mahnung. Danach wird geprüft, ob der Vertrag gekündigt wird."] if final else []),
+    ], recorded)
 
 
 def list_documents(db, policy_id):

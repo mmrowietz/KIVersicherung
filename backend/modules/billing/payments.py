@@ -23,7 +23,7 @@ def _amount(value):
     return Decimal(value).quantize(ZERO)
 
 
-def _text(value, label, *, required=False):
+def text_input(value, label, *, required=False):
     if value is not None and not isinstance(value, str):
         raise ValueError(f"{label} muss ein Text sein.")
     value = (value or "").strip()
@@ -148,7 +148,7 @@ def record_receipt(db, policy_id, amount, effective, recorded, actor, invoice_id
             raise ValueError("Zahlungen lassen sich keiner Gutschrift zuordnen.")
     return _insert(db, policy_id=policy_id, kind="receipt", amount=str(amount), currency=current["currency"],
                    invoice_id=invoice_id, related_payment_id=None,
-                   reference=_text(reference, "Der Verwendungszweck"), reason=None, recorded_by=actor,
+                   reference=text_input(reference, "Der Verwendungszweck"), reason=None, recorded_by=actor,
                    recorded_at=recorded, effective_at=_booking_day(effective, recorded))
 
 
@@ -159,7 +159,7 @@ def record_payout(db, policy_id, amount, effective, recorded, actor, reason):
         raise ValueError(f"Es sind höchstens {current['credit']} {current['currency']} Guthaben auszahlbar.")
     return _insert(db, policy_id=policy_id, kind="payout", amount=str(-amount), currency=current["currency"],
                    invoice_id=None, related_payment_id=None, reference=None,
-                   reason=_text(reason, "Eine Begründung", required=True), recorded_by=actor,
+                   reason=text_input(reason, "Eine Begründung", required=True), recorded_by=actor,
                    recorded_at=recorded, effective_at=_booking_day(effective, recorded))
 
 
@@ -180,7 +180,7 @@ def reverse(db, policy_id, payment_id, kind, effective, recorded, actor, reason)
         raise ValueError("Die Gegenbuchung darf nicht vor der ursprünglichen Buchung liegen.")
     return _insert(db, policy_id=policy_id, kind=kind, amount=str(-Decimal(original["amount"])),
                    currency=original["currency"], invoice_id=original["invoice_id"], related_payment_id=payment_id,
-                   reference=None, reason=_text(reason, "Eine Begründung", required=True), recorded_by=actor,
+                   reference=None, reason=text_input(reason, "Eine Begründung", required=True), recorded_by=actor,
                    recorded_at=recorded, effective_at=_booking_day(effective, recorded))
 
 

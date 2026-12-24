@@ -16,18 +16,19 @@ Der Server prüft beim Start und danach stündlich, ob der Lauf des Tages (UTC) 
 python3 -m backend.jobs
 ```
 
-Der Befehl läuft immer und endet mit Fehlercode 1, wenn ein Vertrag nicht berechnet werden konnte. Fehlgeschlagene Verträge versucht der nächste Lauf erneut.
+Der Befehl läuft immer und endet mit Fehlercode 1, wenn ein Vertrag nicht bearbeitet werden konnte. Fehlgeschlagene Verträge versucht der nächste Lauf erneut.
 
 ## Umsetzung
 
-- `backend/jobs/daily.py` steuert den Lauf, `backend/modules/billing/service.py` bestimmt fällige Verträge und Beträge. Jeder Vertrag hat eine eigene Transaktion mit Rechnung, Zeitabschnitten, Dokument und Protokolleintrag.
+- Der Tageslauf besteht aus den Läufen `follow-up-invoices` und `dunning` ([Mahnung](mahnung.md)). Beide werden getrennt protokolliert und nachgeholt.
+- `backend/jobs/daily.py` steuert die Läufe, `backend/modules/billing/service.py` bestimmt fällige Verträge und Beträge. Jeder Vertrag hat eine eigene Transaktion mit Rechnung, Zeitabschnitten, Dokument und Protokolleintrag.
 - `job_runs` enthält je Lauf Regelversion, Beginn, Ende und Anzahlen. `job_run_items` enthält je Rechnung oder Fehler eine Zeile.
 - Ein eindeutiger Index auf Vertrag und Zeitraumbeginn verhindert doppelte Beitragsrechnungen auch auf Datenbankebene.
 - Folgerechnungen sind 14 Tage nach Erstellung fällig, frühestens zu Beginn des Zeitraums. Ein Geburtstag allein ändert den Beitrag weiterhin nicht.
 
 ## Übergangslösung
 
-Der Zeitgeber ist ein Thread im lokalen Server. Zielbild ist ein eigener Zeitplandienst, der denselben Befehl aufruft. Auslöser ist der Betrieb mit mehreren Serverinstanzen. Schnittstelle bleibt `run()`, eine Datenmigration ist nicht nötig. Die Tests in `tests/test_folgerechnung.py` müssen weiter gelten, insbesondere der Paralleltest.
+Der Zeitgeber ist ein Thread im lokalen Server. Zielbild ist ein eigener Zeitplandienst, der denselben Befehl aufruft. Auslöser ist der Betrieb mit mehreren Serverinstanzen. Schnittstelle bleibt `run_all()`, eine Datenmigration ist nicht nötig. Die Tests in `tests/test_folgerechnung.py` müssen weiter gelten, insbesondere der Paralleltest.
 
 ## Grenzen
 
