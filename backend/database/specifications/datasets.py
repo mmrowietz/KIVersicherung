@@ -21,6 +21,7 @@ DATASETS = (
     DataSet("policy_changes", ("policy_changes", "policy_change_evaluations", "policy_change_withdrawals"), "append", "Änderungsvorgänge, Preisentscheidungen und Rücknahmen"),
     DataSet("tariff_requests", ("policy_tariff_requests",), "append", "Geprüfte Tarifwechsel mit beiden Beiträgen, Ergebnis und Regelversion"),
     DataSet("renewals", ("policy_renewals",), "append", "Entscheidungen über Verlängerung oder Auslaufen je Vertragsende"),
+    DataSet("premium_adjustments", ("premium_adjustments", "premium_adjustment_items", "premium_adjustment_decisions", "policy_premium_adjustments"), "append", "Beitragsanpassungen mit Bestand der Vorschau, Freigabe und Ergebnis je Vertrag"),
     DataSet("policy_prices", ("policy_premium_calculations",), "append", "Neuberechnete Vertragsbeiträge"),
     DataSet("termination_requests", ("termination_requests",), "append", "Storno- und Widerrufsprüfungen samt Grund und Frist"),
     DataSet("events", ("policy_snapshots", "domain_events", "event_outbox"), "append", "Vertragsereignisse und transaktionale Outbox"),

@@ -1,5 +1,6 @@
 export const internalLinks = [
   ['overview', 'Übersicht', 'grid'], ['applications', 'Neuanträge', 'flow'], ['policies', 'Policenverwaltung', 'file'],
+  ['premium-adjustments', 'Beitragsanpassung', 'chart'],
   ['work-customers', 'Kundenverwaltung', 'people'], ['work-products', 'Produktverwaltung', 'coins'],
   ['work-law-compliance-reporting', 'Compliance', 'shield'],
 ];

@@ -9,7 +9,7 @@ Storno und Antragswiderruf akzeptieren ausschließlich Kennungen aus dem Katalog
 - Die fiktive Privathaftpflicht erlaubt beim Storno Kundenwunsch, Ersatzvertrag und Doppelvertrag. Beim Widerruf sind Kundenwunsch und doppelter Antrag auswählbar.
 - Neue fachliche Änderungen an Katalogen erhalten neue Versionen. Bereits gebundene Produktversionen und historische Gründe bleiben nachvollziehbar.
 
-Gründe des Versicherers sind davon getrennt und stehen im [Vorgangskatalog](vorgangskatalog.md).
+Gründe des Versicherers und die Sonderkündigung nach einer Beitragserhöhung sind davon getrennt und stehen im [Vorgangskatalog](vorgangskatalog.md).
 
 ## Verarbeitung
 

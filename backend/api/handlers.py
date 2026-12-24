@@ -302,6 +302,38 @@ def change_tariff(request):
         request.user["username"], payload.get("reason"), customer_id=request.viewer)}
 
 
+def cancel_after_increase(request):
+    _fields(request, ())
+    return applications.cancel_after_increase(request.params[0], customer_id=request.viewer)
+
+
+def premium_adjustments(request):
+    return {"adjustments": applications.list_adjustments()}
+
+
+def preview_adjustment(request):
+    payload = _fields(request, ("product", "version", "percent", "effective_from", "reason"))
+    return {"adjustment": applications.preview_adjustment(**payload, actor=request.user["username"])}
+
+
+def _adjustment_id(request):
+    return _number(request, "Beitragsanpassung nicht gefunden.")
+
+
+def adjustment_details(request):
+    return {"adjustment": applications.adjustment_details(_adjustment_id(request))}
+
+
+def approve_adjustment(request):
+    _fields(request, ())
+    return {"adjustment": applications.approve_adjustment(_adjustment_id(request), request.user["username"])}
+
+
+def reject_adjustment(request):
+    return {"adjustment": applications.reject_adjustment(
+        _adjustment_id(request), _fields(request, ("reason",))["reason"], request.user["username"])}
+
+
 def withdraw_cancellation(request):
     return applications.withdraw_cancellation(request.params[0])
 
@@ -386,10 +418,15 @@ def preview_erasure(request):
     return erasure.preview(request.user["username"])
 
 
+def _number(request, message):
+    value = request.params[0]
+    if not value.isascii() or not value.isdigit() or len(value) > 18:  # Größere Zahlen passen nicht in die Datenbank.
+        raise ValueError(message)
+    return int(value)
+
+
 def _run_id(request):
-    if not request.params[0].isascii() or not request.params[0].isdigit():
-        raise ValueError("Löschlauf nicht gefunden.")
-    return int(request.params[0])
+    return _number(request, "Löschlauf nicht gefunden.")
 
 
 def approve_erasure(request):

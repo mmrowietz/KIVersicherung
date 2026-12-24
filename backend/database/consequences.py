@@ -8,7 +8,7 @@ from ..modules.billing import installments, mandates, payments
 from ..modules.customers import deaths, identity
 from ..modules.customers.service import ADDRESS_FIELDS
 from ..modules.documents import service as documents
-from ..modules.policies import endorsements, holders, renewals
+from ..modules.policies import adjustments, endorsements, holders, renewals, tariffs
 from ..modules.products.business_events import CONSEQUENCES
 
 
@@ -146,7 +146,7 @@ def _restore_contract(db, context):
         owners = holders.change_owners(db, policy_id)
         rows = [row for row in db.execute(
             "SELECT id, kind, customer_id FROM policy_changes WHERE policy_id = ? AND recorded_at >= ? ORDER BY recorded_at, rowid",
-            (policy_id, since)) if row["kind"] != "renewal" and not holders.same(db, owners[row["id"]], change["report"]["customer_id"])]
+            (policy_id, since)) if row["kind"] not in ("renewal", "adjustment") and not holders.same(db, owners[row["id"]], change["report"]["customer_id"])]
         change["released"] = list(dict.fromkeys(row["customer_id"] for row in rows if row["customer_id"]))
         endorsements.withdraw(db, [row["id"] for row in rows], change["reason"], change["actor"], recorded)
         installments.restore_terms(db, policy_id, since, change["actor"], recorded, change["reason"])
@@ -198,6 +198,24 @@ def _expiry_letter(db, context):
                                      settlement.recipient(db, context.change["customer_id"]), context.recorded)
 
 
+def _adjust_premium(db, context):
+    policy_id, change = context.policy_id, context.change
+    result = endorsements.adjust_premium(db, policy_id, change["effective_at"], change["adjustment"]["id"],
+                                         change["adjustment"]["reason"])
+    context.recorded, context.version_id = result["recorded_at"], result["version_id"]
+    if result["version_id"] is not None:
+        context.snapshot = result["snapshot"]
+        if tariffs.calculation(db, result["snapshot"])["quote"]["premium"] != change["premium"]:
+            raise ValueError("Der angepasste Beitrag weicht von der Prüfung ab.")
+    change["change_id"] = result["change_id"]
+    adjustments.record(db, policy_id, change["adjustment"], change, "adjusted", context.recorded, result["change_id"])
+
+
+def _adjustment_letter(db, context):
+    settlement.adjustment_letter(db, context.policy_id, context.change["change_id"], context.change["premium"], context.recorded)
+    settlement.endorsement_letters(db, context.policy_id, context.recorded)
+
+
 HANDLERS = {
     "end_contract": _end_contract,
     "confirm_cancellation": _confirm_cancellation,
@@ -224,6 +242,8 @@ HANDLERS = {
     "renewal_letter": _renewal_letter,
     "bill_renewal": _bill_renewal,
     "expiry_letter": _expiry_letter,
+    "adjust_premium": _adjust_premium,
+    "adjustment_letter": _adjustment_letter,
 }
 
 

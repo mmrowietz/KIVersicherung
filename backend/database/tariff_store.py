@@ -10,7 +10,7 @@ from .termination_store import active_on
 from ..modules.billing import payments
 from ..modules.policies import endorsements, holders, renewals, tariffs
 from ..modules.products.age import age_on
-from ..modules.products.catalog import calculate_version, product_version
+from ..modules.products.catalog import product_version
 from ..modules.products.tariff_change import differences
 
 
@@ -39,7 +39,7 @@ def _prepare(db, policy_id, effective, today, viewer):
         inputs["age"] = age_on(stand["birth_date"], effective)
     current = tariffs.calculation(db, stand)["quote"]
     return {"source": source, "inputs": inputs, "customer_id": span["customer_id"], "effective_at": effective,
-            "previous_premium": current["premium"], "currency": current["currency"]}
+            "adjustments": stand.get("premium_adjustments", ()), "previous_premium": current["premium"], "currency": current["currency"]}
 
 
 def _decide(db, policy_id, contract, version):
@@ -53,7 +53,7 @@ def _decide(db, policy_id, contract, version):
     premium, changed = None, differences(source, target)
     if outcome == "accepted":
         try:
-            premium = calculate_version(source.product.id, version, contract["inputs"])[1]["premium"]
+            premium = tariffs.price(target, contract["inputs"], contract["adjustments"])["premium"]
         except ValueError as error:
             outcome, reason = "rejected", f"Der Tarif bietet für diesen Vertrag keinen Beitrag. {error}"
     return {"version": version, "outcome": outcome, "decision_reason": reason, "premium": premium,

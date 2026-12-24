@@ -2,26 +2,20 @@
 
 Die Rechnung bleibt die Forderung über den ganzen Zeitraum. Raten legen nur fest, wann welcher Teil fällig ist.
 """
-import calendar
 from datetime import date
 from decimal import Decimal
 from uuid import uuid4
 
+from ..policies.periods import months_later
 from ..products.payment_plan import FREQUENCIES
 
 DEFAULT = {"frequency": "yearly", "surcharge_percent": "0", "ruleset": None}
 
 
-def _add_months(start, months):
-    years, month = divmod(start.month - 1 + months, 12)
-    year, month = start.year + years, month + 1
-    return date(year, month, min(start.day, calendar.monthrange(year, month)[1]))
-
-
 def plan(amount, start, end, frequency, first_due):
     """Raten als ``(Fälligkeit, Betrag)``. Ihre Summe entspricht genau dem Betrag, Restcents trägt die erste Rate zuerst."""
     step = 12 // FREQUENCIES[frequency]
-    starts = [day for day in (_add_months(start, step * n) for n in range(FREQUENCIES[frequency])) if day < end]
+    starts = [day for day in (months_later(start, step * n) for n in range(FREQUENCIES[frequency])) if day < end]
     share, rest = divmod(int(Decimal(amount) * 100), len(starts))
     parts = [(max(day, first_due), share + (n < rest)) for n, day in enumerate(starts)]
     return [(str(due), str((Decimal(cents) / 100).quantize(Decimal("0.01")))) for due, cents in parts if cents]

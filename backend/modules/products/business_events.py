@@ -19,9 +19,15 @@ EFFECTIVE_RULES = {
     "after_withdrawal_period": "Ab heute, nach Versicherungsbeginn und Ablauf der Widerrufsfrist",
     "from_today": "Ab heute, während der Vertrag läuft",
     "term_end": "Zum vereinbarten Vertragsende",
+    "adjustment_day": "Beginn des ersten Versicherungsjahres ab dem Stichtag",
+    "announced_adjustment": "Zum mitgeteilten Tag der Beitragserhöhung, solange die Frist ab der Mitteilung läuft",
     "contract_start": "Rückwirkend ab Versicherungsbeginn",
 }
-PRECONDITIONS = {"completed_dunning": "Abgeschlossenes Mahnverfahren mit offener Rechnung und ohne Mahnsperre"}
+PRECONDITIONS = {
+    "completed_dunning": "Abgeschlossenes Mahnverfahren mit offener Rechnung und ohne Mahnsperre",
+    "second_person_approval": "Freigabe durch eine zweite Person",
+    "premium_increase": "Mitgeteilte Beitragsanpassung mit höherem Beitrag",
+}
 
 
 @dataclass(frozen=True)
@@ -48,6 +54,8 @@ CONSEQUENCES = {item.code: item for item in (
     Consequence("transfer_contract", "Vertrag mit den Merkmalen des neuen Kunden fortführen und neu berechnen."),
     Consequence("holder_change_letters", "Bisherigen Kunden informieren, neuem Kunden einen Versicherungsschein ausstellen."),
     Consequence("change_tariff", "Vertrag ab dem Wechseltag mit der neuen Produktversion führen und neu berechnen."),
+    Consequence("adjust_premium", "Beitrag ab dem Anpassungstag mit Prozentsatz und Alter an diesem Tag neu berechnen."),
+    Consequence("adjustment_letter", "Mitteilung mit altem und neuem Beitrag erstellen, bei einem Anstieg mit Sonderkündigungsrecht."),
     Consequence("pause_dunning", "Mahnungen gegen den Kunden anhalten, bis die Meldung zurückgenommen wird.", after_end=True),
     Consequence("suspend_mandate", "Mandat des Kunden nicht verwenden, bis die Meldung zurückgenommen wird.", after_end=True),
     Consequence("lock_portal_access", "Portalzugang des Kunden sperren, bis die Meldung zurückgenommen wird.", after_end=True),
