@@ -7,7 +7,7 @@ export async function renderAutomation(container) {
     '<p>Ereignisse und Entscheidungen über Folgeaktionen.</p></div><section class="detail-panel" id="automation-history">Historie wird geladen …</section>';
   const panel = container.querySelector('#automation-history');
   try {
-    const response = await fetch('/api/automation/history');
+    const response = await fetch('/api/technical/automation/history');
     if (!response.ok) throw new Error();
     const { events } = await response.json();
     if (!panel.isConnected) return;

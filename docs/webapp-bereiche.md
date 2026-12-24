@@ -1,0 +1,24 @@
+# Bereiche der Webapp
+
+## Abnahme
+
+- `/` öffnet den öffentlichen Auftritt mit Produktübersicht, Tarifrechner und Neuantrag.
+- `/kundenportal` öffnet die lokale Kundenperspektive mit Policen und Kundendaten.
+- `/intern` bündelt die operative Bearbeitung von Anträgen, Policen, Kunden, Produkten und Compliance.
+- `/technik` bündelt Modulkatalog, Architektur, Datenbank-Explorer und Automatisierung. Datenbankspezifikationen bleiben in den Prozessdetails erreichbar.
+- Direkte Aufrufe und Neuladen der Einstiege funktionieren. Bisherige interne Hash-Links bleiben erreichbar.
+- Die Fachlogik bleibt gemeinsam. Bereichsspezifische API-Pfade verwenden dieselben Fachservices.
+
+Die lokale Demo ermöglicht den Wechsel zwischen Perspektiven. Anmeldung, produktive Kundenidentität und Freigaben sind noch offen.
+
+## Struktur
+
+Die öffentliche Website liegt in `webapp/public-site/`, das Kundenportal in `webapp/customer-portal/`. Die interne Navigation steht unter `webapp/internal-workspace/`, die technische Navigation unter `webapp/technical-workspace/`. Gemeinsame Routen liegen in `webapp/shared/areas.mjs`.
+
+Die API-Bereiche unter `backend/api/channels/` ordnen Namen den gemeinsamen Fachschnittstellen zu. Beispielsweise verwendet `POST /api/public/applications` die bestehende Antragslogik. `GET /api/customer/policies` nutzt die Policenübersicht. `GET /api/technical/database-specifications` liefert die Prozessspezifikationen. Die bisherigen API-Pfade bleiben verfügbar.
+
+Die Auswahl **Lokale Ansichten** dient dem Wechsel während der Entwicklung. Das Kundenportal verwendet eine Demo-Kundenauswahl. Für den produktiven Betrieb sind ein eigener Anmeldeprozess, Rollenfreigaben und die fachliche Festlegung der Selbstbedienungsaktionen erforderlich. Die Bereichspfade bilden derzeit keine getrennten Betriebsumgebungen.
+
+Bisherige Links wie `/#/applications` und `/#/database` werden auf den passenden Bereich weitergeleitet. Technische Prozessdetails zeigen weiterhin das Datenbankverhalten. Fachliche Bearbeitung und Datenhaltung bleiben im gemeinsamen Backend.
+
+Siehe [Modulansichten](modulansichten.md).

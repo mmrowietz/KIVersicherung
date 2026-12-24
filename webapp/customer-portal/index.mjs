@@ -1,0 +1,51 @@
+import { mountPolicies } from '../policies-view.mjs';
+
+const escapeHtml = (v) => String(v ?? '').replace(/[&<>"']/g, c =>
+  ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+
+export function renderCustomerPortal(root, page) {
+  if (page === 'policies') { mountPolicies(root, { customerOnly: true }); return; }
+  if (page !== 'profile') { root.innerHTML = '<p>Seite nicht gefunden.</p>'; return; }
+  root.innerHTML = '<div class="page-heading"><h1>Meine Kundendaten</h1><p>Lokale Demo-Auswahl</p></div>' +
+    '<section class="detail-panel"><label>Demo-Kunde <select id="profile-customer"></select></label>' +
+    '<div id="profile-form"></div><p id="profile-message" role="status"></p></section>';
+  const select = root.querySelector('select'), panel = root.querySelector('#profile-form');
+  const message = root.querySelector('#profile-message');
+  const fields = { first_name: 'Vorname', last_name: 'Nachname', street: 'Straße', house_number: 'Hausnummer',
+    postal_code: 'Postleitzahl', city: 'Ort', email: 'E-Mail' };
+  let customers = [];
+  function show() {
+    const customer = customers.find(c => c.id === select.value);
+    panel.innerHTML = customer ? `<form class="application-form">
+      ${Object.entries(fields).map(([key,label]) => `<label>${label}<input name="${key}" value="${escapeHtml(customer[key])}" required></label>`).join('')}
+      <label>Wirksam ab<input name="effective_at" type="date" required></label>
+      <label>Begründung<input name="reason" maxlength="500" required></label>
+      <button class="primary-button">Änderung speichern</button></form>` : '';
+  }
+  async function load() {
+    const response = await fetch('/api/customer/customers');
+    if (!response.ok) throw new Error('Kundendaten konnten nicht geladen werden.');
+    customers = (await response.json()).customers;
+    select.innerHTML = '<option value="">Bitte auswählen</option>' + customers.map(c =>
+      `<option value="${escapeHtml(c.id)}">${escapeHtml(c.first_name)} ${escapeHtml(c.last_name)}</option>`).join('');
+    show();
+  }
+  select.addEventListener('change', show);
+  panel.addEventListener('submit', async event => {
+    event.preventDefault();
+    const form = event.target, f = new FormData(form);
+    const changes = Object.fromEntries([...form.querySelectorAll('input[name]')]
+      .filter(i => Object.hasOwn(fields, i.name) && i.value !== i.defaultValue).map(i => [i.name, i.value]));
+    if (!Object.keys(changes).length) { message.textContent = 'Bitte eine Änderung angeben.'; return; }
+    try {
+      const response = await fetch('/api/customer/customers/' + select.value + '/changes', { method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ changes, effective_at: f.get('effective_at'), reason: f.get('reason') }) });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error);
+      message.textContent = 'Änderung gespeichert.';
+      const id = select.value; await load(); select.value = id; show();
+    } catch (error) { message.textContent = error.message; }
+  });
+  load().catch(error => { message.textContent = error.message; });
+}

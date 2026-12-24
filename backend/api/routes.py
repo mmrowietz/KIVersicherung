@@ -4,12 +4,15 @@ import json
 import sqlite3
 from urllib.parse import parse_qs, unquote, urlsplit
 
-from ..modules.registry import MODULES
+from ..modules.catalog import module_catalog
 from ..modules.products.demo_tariff import calculate_demo
-from ..modules.products.catalog import version_rules
+from ..modules.products.catalog import calculate_version, new_business_version, version_rules
+from ..modules.products.presentation import product_catalog, product_details
 from ..database.calculation_history import record_calculation
 from ..database import applications
 from ..database import explorer
+from ..database.specifications.catalog import specification_catalog
+from .channels import channel_path
 from ..modules.customers import repository as customer_repository
 from ..processes.policy_issuance import service as issuance
 from ..automation.store import history
@@ -29,7 +32,29 @@ def _send_json(handler, status, payload):
 
 def handle_api_request(handler):
     url = urlsplit(handler.path)
-    path = url.path
+    path = channel_path(url.path, "GET")
+    if path in ("/api/product-catalog", "/api/public-product-catalog"):
+        _send_json(handler, 200, {"lines": product_catalog(public=path == "/api/public-product-catalog")})
+        return True
+    if path.startswith("/api/product-catalog/"):
+        parts = path.strip("/").split("/")
+        try:
+            if len(parts) != 5:
+                raise ValueError("Sparte, Produkt und Version werden benötigt.")
+            _send_json(handler, 200, {"product": product_details(*parts[2:])})
+        except ValueError as error:
+            _send_json(handler, 404, {"error": str(error)})
+        return True
+    if path == "/api/policies":
+        try:
+            query = parse_qs(url.query)
+            _send_json(handler, 200, {"policies": applications.list_policies(
+                query.get("customer_id", [None])[0], query.get("effective_at", [None])[0])})
+        except ValueError as error:
+            _send_json(handler, 400, {"error": str(error)})
+        except (sqlite3.Error, OSError):
+            _send_json(handler, 503, {"error": "Policen konnten nicht geladen werden."})
+        return True
     if path == "/api/products/versions":
         _send_json(handler, 200, {"versions": version_rules()})
         return True
@@ -129,13 +154,16 @@ def handle_api_request(handler):
             _send_json(handler, 503, {"error": "Vertragsdaten konnten nicht geladen werden."})
         return True
     if path == "/api/modules":
-        _send_json(handler, 200, {"modules": MODULES})
+        _send_json(handler, 200, {"modules": module_catalog()})
         return True
     if path == "/api/health":
         _send_json(handler, 200, {"status": "ok", "service": "KIVersicherung"})
         return True
     if path == "/api/processes":
         _send_json(handler, 200, {"processes": process_catalog()})
+        return True
+    if path == "/api/database-specifications":
+        _send_json(handler, 200, specification_catalog())
         return True
     if path == "/api/automation/history":
         try:
@@ -151,7 +179,7 @@ def handle_api_request(handler):
 
 
 def handle_api_post(handler):
-    path = handler.path.split("?", 1)[0]
+    path = channel_path(handler.path.split("?", 1)[0], "POST")
     parts = path.strip("/").split("/")
     issue = len(parts) == 4 and parts[:2] == ["api", "applications"] and parts[3] == "issue"
     assign = len(parts) == 4 and parts[:2] == ["api", "applications"] and parts[3] == "customer"
@@ -163,7 +191,7 @@ def handle_api_post(handler):
     withdraw = len(parts) == 4 and parts[:2] == ["api", "policies"] and parts[3] == "withdraw-cancellation"
     endorsement = len(parts) == 4 and parts[:2] == ["api", "policies"] and parts[3] == "changes"
     revoke = len(parts) == 4 and parts[:2] == ["api", "applications"] and parts[3] == "revoke"
-    if path not in ("/api/law-compliance-reporting/assessments", "/api/products/demo/premium", "/api/applications") and not any((issue, assign, identity, change, merge, reverse, cancel, withdraw, endorsement, revoke)):
+    if path not in ("/api/law-compliance-reporting/assessments", "/api/products/demo/premium", "/api/products/quote", "/api/applications") and not any((issue, assign, identity, change, merge, reverse, cancel, withdraw, endorsement, revoke)):
         _send_json(handler, 404, {"error": "API-Route nicht gefunden"})
         return
     try:
@@ -182,13 +210,16 @@ def handle_api_post(handler):
         elif assign:
             if not isinstance(payload, dict):
                 raise ValueError("Ein Kundenobjekt wird benötigt.")
-            report = applications.assign_legacy(parts[2], payload.get("customer"),
-                                                customer_id=payload.get("customer_id"), reason=payload.get("reason"))
+            if set(payload) - {"customer"}:
+                raise ValueError("Kunden-ID und Begründung werden bei der Zuordnung nicht vorgegeben.")
+            report = applications.assign_legacy(parts[2], payload.get("customer"))
         elif identity:
             if not isinstance(payload, dict):
                 raise ValueError("Eine Identitätsentscheidung wird benötigt.")
-            report = applications.resolve_identity(parts[2], payload.get("customer_id"),
-                                                   payload.get("create_new", False), payload.get("reason"))
+            if set(payload) - {"candidate_index", "create_new"}:
+                raise ValueError("Bitte nur einen vorgeschlagenen Kandidaten oder die Neuanlage auswählen.")
+            report = applications.resolve_identity_choice(parts[2], payload.get("candidate_index"),
+                                                          payload.get("create_new", False))
         elif change:
             if not isinstance(payload, dict):
                 raise ValueError("Eine Kundenänderung wird benötigt.")
@@ -207,13 +238,19 @@ def handle_api_post(handler):
         elif cancel:
             if not isinstance(payload, dict):
                 raise ValueError("Ein Stornoobjekt wird benötigt.")
-            report = applications.cancel(parts[2], payload.get("effective_at"), reason=payload.get("reason", "Storno erfasst."))
+            report = applications.cancel(parts[2], payload.get("effective_at"), reason=payload.get("reason"))
         elif endorsement:
             if not isinstance(payload, dict):
                 raise ValueError("Eine Vertragsänderung wird benötigt.")
             report = applications.change_policy(parts[2], payload.get("changes"), payload.get("effective_at"), payload.get("reason"))
         elif withdraw:
             report = applications.withdraw_cancellation(parts[2])
+        elif path == "/api/products/quote":
+            if not isinstance(payload, dict) or set(payload) != {"product", "version", "inputs"}:
+                raise ValueError("Produkt, Version und Tarifeingaben werden benötigt.")
+            new_business_version(payload["product"], payload["version"])
+            _, report = calculate_version(payload["product"], payload["version"], payload["inputs"])
+            report["calculation_id"] = record_calculation(payload["inputs"], report)
         elif path == "/api/products/demo/premium":
             report = calculate_demo(payload)
         else:

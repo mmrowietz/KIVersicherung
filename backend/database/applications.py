@@ -9,7 +9,7 @@ from .temporal import ensure_temporal
 from . import application_calculations as calculations
 from ..modules.customers import repository as customers
 from ..modules.customers import identity
-from ..modules.customers.service import normalize
+from ..modules.customers.service import FIELDS, normalize
 from ..modules.policies.limits import peak_overlap, rule_for
 from ..modules.policies import endorsements
 from ..modules.products.catalog import product_version
@@ -92,6 +92,8 @@ def open_store(path=DEFAULT_PATH):
         "applications": {"customer_id": "TEXT REFERENCES customers(id)", "line_id": "TEXT", "effective_until": "TEXT"},
         "issued_policies": {"customer_id": "TEXT REFERENCES customers(id)"},
         "application_decisions": {"details": "TEXT"},
+        "termination_requests": {"reason_code": "TEXT", "reason_catalog_version": "TEXT",
+                                 "line_reason_catalog_version": "TEXT"},
     }
     decision_migration = False
     for table, fields in additions.items():
@@ -166,14 +168,15 @@ def _decision(db, application_id, start, end, rule, outcome, reason, details=Non
 
 
 def _termination_request(db, application_id, policy_id, kind, recorded, effective, deadline,
-                         terms, outcome, reason, request_reason):
+                         terms, outcome, reason, request_reason, catalog):
     request_id = str(uuid4())
     db.execute("""
         INSERT INTO termination_requests
-        (id, application_id, policy_id, kind, recorded_at, effective_at, deadline, ruleset, outcome, reason, request_reason)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        (id, application_id, policy_id, kind, recorded_at, effective_at, deadline, ruleset, outcome, reason,
+         request_reason, reason_code, reason_catalog_version, line_reason_catalog_version)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     """, (request_id, application_id, policy_id, kind, recorded, effective, str(deadline),
-          terms.version, outcome, reason, request_reason))
+          terms.version, outcome, reason, request_reason.label, request_reason.code, catalog.version, catalog.line.version))
     return request_id
 
 
@@ -222,6 +225,8 @@ def _assess(db, customer_id, quote, inputs, start, end, exclude=None):
 
 
 def submit(inputs, quote, start, path=DEFAULT_PATH, *, customer=None, end=None, policy_reference=None):
+    if policy_reference is not None:
+        raise ValueError("Eine Policenreferenz kann im Neuantrag nicht vorgegeben werden.")
     start = effective_date(start)
     end = effective_date(end) if end is not None else None
     if end is not None and end <= start:
@@ -241,18 +246,16 @@ def submit(inputs, quote, start, path=DEFAULT_PATH, *, customer=None, end=None, 
         """, (application["id"], application["recorded_at"], start, end, None, rule["line"], end))
         calculation_id = calculations.insert(db, application["id"], application["recorded_at"], start, inputs, quote, end)
         matches = identity.candidates(db, customer)
-        if policy_reference:
-            if not isinstance(policy_reference, str):
-                raise ValueError("Die Policenreferenz ist ungültig.")
-            reference = db.execute("SELECT customer_id FROM issued_policies WHERE id = ?", (policy_reference,)).fetchone()
-            if not reference or not reference["customer_id"]:
-                raise ValueError("Die Policenreferenz konnte keinem Kunden zugeordnet werden.")
-            matches.setdefault(identity.canonical(db, reference["customer_id"]), "reference")
         identity.record_request(db, application["id"], customer, start, application["recorded_at"], matches)
         _decision(db, application["id"], start, end, rule, "submitted", "Antrag wurde eingereicht.")
+        exact = [cid for cid, kind in matches.items() if kind == "exact"]
         if not matches:
             customer_id = customers.create_customer(db, customer, min(start, utc_now()[:10]))
             identity.record_decision(db, application["id"], customer_id, "new", "Kein passender Kunde gefunden.", start)
+        elif len(exact) == 1 and not any(kind == "historical" for kind in matches.values()):
+            customer_id = exact[0]
+            identity.record_decision(db, application["id"], customer_id, "automatic_existing",
+                                     "Eindeutiger aktueller Volltreffer.", start)
         else:
             customer_id = None
         if customer_id:
@@ -277,9 +280,7 @@ def _complete_identity(db, application_id, customer_id, start, end, inputs, quot
     return outcome, reason
 
 
-def resolve_identity(application_id, customer_id, create_new, reason, path=DEFAULT_PATH):
-    if not isinstance(reason, str) or not reason.strip() or len(reason) > 500:
-        raise ValueError("Eine Begründung mit höchstens 500 Zeichen wird benötigt.")
+def resolve_identity(application_id, customer_id, create_new, path=DEFAULT_PATH):
     if type(create_new) is not bool or bool(customer_id) == create_new:
         raise ValueError("Bestehenden Kunden wählen oder Neuanlage bestätigen.")
     with open_store(path) as db:
@@ -298,12 +299,27 @@ def resolve_identity(application_id, customer_id, create_new, reason, path=DEFAU
             if not isinstance(customer_id, str) or not db.execute("SELECT 1 FROM customers WHERE id = ?", (customer_id,)).fetchone():
                 raise ValueError("Kunde nicht gefunden.")
         identity.record_decision(db, application_id, customer_id, "manual_new" if create_new else "manual_existing",
-                                 reason.strip(), row["effective_at"])
+                                 "Interne Prüfung bestätigt Neuanlage." if create_new else
+                                 "Interne Prüfung bestätigt bestehenden Kunden.", row["effective_at"])
         app = _application(row, db)
         rule = rule_for(app["quote"]["product"], app["quote"]["version"])
         outcome, message = _complete_identity(db, application_id, customer_id, row["effective_at"],
                                               row["effective_until"], app["inputs"], app["quote"], rule)
     return {"customer_id": customer_id, "status": outcome, "reason": message}
+
+
+def resolve_identity_choice(application_id, candidate_index=None, create_new=False, path=DEFAULT_PATH):
+    if type(create_new) is not bool or (create_new and candidate_index is not None):
+        raise ValueError("Eine gültige interne Zuordnung wird benötigt.")
+    if create_new:
+        return resolve_identity(application_id, None, True, path)
+    if type(candidate_index) is not int or candidate_index < 0:
+        raise ValueError("Bitte einen vorgeschlagenen Kunden auswählen.")
+    candidates = identity_details(application_id, path)["candidates"]
+    candidate = next((c for c in candidates if c["candidate_index"] == candidate_index), None)
+    if candidate is None:
+        raise ValueError("Der vorgeschlagene Kunde wurde nicht gefunden.")
+    return resolve_identity(application_id, candidate["customer_id"], False, path)
 
 
 def identity_details(application_id, path=DEFAULT_PATH):
@@ -493,8 +509,6 @@ def calculation_history(application_id, path=DEFAULT_PATH):
 
 
 def revoke_application(application_id, reason, path=DEFAULT_PATH):
-    if not isinstance(reason, str) or not reason.strip() or len(reason) > 500:
-        raise ValueError("Eine Begründung mit höchstens 500 Zeichen wird benötigt.")
     with open_store(path) as db:
         db.execute("BEGIN IMMEDIATE")
         app = db.execute("SELECT * FROM applications WHERE id = ?", (application_id,)).fetchone()
@@ -502,7 +516,9 @@ def revoke_application(application_id, reason, path=DEFAULT_PATH):
             raise ValueError("Antrag nicht gefunden.")
         data = _application(app, db)
         quote = data["quote"]
-        terms = product_version(quote["product"], quote["version"]).termination_terms
+        product = product_version(quote["product"], quote["version"])
+        terms, catalog = product.termination_terms, product.termination_reasons
+        selected = catalog.resolve("withdrawal", reason)
         recorded = utc_now()
         deadline = terms.withdrawal_deadline(app["recorded_at"])
         policy = db.execute("SELECT id FROM issued_policies WHERE application_id = ?", (application_id,)).fetchone()
@@ -517,7 +533,7 @@ def revoke_application(application_id, reason, path=DEFAULT_PATH):
             outcome, message = "accepted", "Der Antragswiderruf liegt innerhalb der Produktfrist."
         request_id = _termination_request(db, application_id, policy["id"] if policy else None,
                                           "application_withdrawal", recorded, app["effective_at"], deadline,
-                                          terms, outcome, message, reason.strip())
+                                          terms, outcome, message, selected, catalog)
         if outcome == "accepted":
             rule = rule_for(quote["product"], quote["version"])
             _decision(db, application_id, app["effective_at"], app["effective_until"], rule, "revoked",
@@ -539,7 +555,8 @@ def revoke_application(application_id, reason, path=DEFAULT_PATH):
                             VALUES (?, ?, ?, ?, ?, 'withdraw')
                         """, (policy_id, key, recorded, row["effective_at"], row["snapshot"]))
                 snapshot = dict(_reference_calculation(db, json.loads(issue_row["snapshot"])),
-                                status="revoked", recorded_at=recorded, revocation_reason=reason.strip(),
+                                status="revoked", recorded_at=recorded, revocation_reason=selected.label,
+                                revocation_reason_code=selected.code, reason_catalog_version=catalog.version,
                                 termination_ruleset=terms.version)
                 version_id = db.execute("""
                     INSERT INTO policy_versions (policy_id, change_key, recorded_at, effective_at, snapshot)
@@ -552,6 +569,8 @@ def revoke_application(application_id, reason, path=DEFAULT_PATH):
 
 
 def assign_legacy(application_id, customer, path=DEFAULT_PATH, *, customer_id=None, reason=None):
+    if not isinstance(customer, dict) or set(customer) - set(FIELDS):
+        raise ValueError("Nicht vorgesehene Kundenangaben.")
     customer = normalize(customer)
     with open_store(path) as db:
         db.execute("BEGIN IMMEDIATE")
@@ -696,10 +715,8 @@ def issue(application_id, path=DEFAULT_PATH):
         return dict(snapshot, version_id=version_id, inputs=application["inputs"], quote=application["quote"])
 
 
-def cancel(policy_id, effective, path=DEFAULT_PATH, reason="Storno erfasst."):
+def cancel(policy_id, effective, path=DEFAULT_PATH, reason=None):
     effective = effective_date(effective)
-    if not isinstance(reason, str) or not reason.strip() or len(reason) > 500:
-        raise ValueError("Eine Begründung mit höchstens 500 Zeichen wird benötigt.")
     with open_store(path) as db:
         db.execute("BEGIN IMMEDIATE")
         issue_row = db.execute(
@@ -723,7 +740,9 @@ def cancel(policy_id, effective, path=DEFAULT_PATH, reason="Storno erfasst."):
         issue_snapshot = json.loads(issue_row["snapshot"])
         quote = (issue_snapshot.get("quote") or
                  calculations.by_id(db, issue_snapshot["calculation_id"])["quote"])
-        terms = product_version(quote["product"], quote["version"]).termination_terms
+        product = product_version(quote["product"], quote["version"])
+        terms, catalog = product.termination_terms, product.termination_reasons
+        selected = catalog.resolve("cancellation", reason)
         deadline = (date.fromisoformat(effective) + timedelta(days=terms.cancellation_backdating_days)
                     if effective < recorded[:10] else
                     date.fromisoformat(effective) - timedelta(days=terms.cancellation_notice_days))
@@ -732,12 +751,13 @@ def cancel(policy_id, effective, path=DEFAULT_PATH, reason="Storno erfasst."):
                    "Das Stornodatum verletzt die produktbezogene Vor- oder Rückdatierungsfrist.")
         application_id = db.execute("SELECT application_id FROM issued_policies WHERE id = ?", (policy_id,)).fetchone()[0]
         _termination_request(db, application_id, policy_id, "cancellation", recorded, effective, deadline,
-                             terms, "accepted" if allowed else "rejected", message, reason.strip())
+                             terms, "accepted" if allowed else "rejected", message, selected, catalog)
         if not allowed:
             db.commit()
             raise ValueError(message)
         snapshot = dict(_reference_calculation(db, json.loads(issue_row["snapshot"])), customer_id=customer_id, status="cancelled",
-                        effective_at=effective, recorded_at=recorded, cancellation_reason=reason.strip(),
+                        effective_at=effective, recorded_at=recorded, cancellation_reason=selected.label,
+                        cancellation_reason_code=selected.code, reason_catalog_version=catalog.version,
                         termination_ruleset=terms.version)
         version_id = db.execute(
             "INSERT INTO policy_versions (policy_id, change_key, recorded_at, effective_at, snapshot) VALUES (?, ?, ?, ?, ?)",
@@ -851,6 +871,71 @@ def policy_at(policy_id, effective, known_at=None, path=DEFAULT_PATH):
                     result["customer_id"] = assignment["customer_id"]
             return result
     return None
+
+
+def list_policies(customer_id=None, effective=None, path=DEFAULT_PATH):
+    effective = effective_date(effective) if effective is not None else utc_now()[:10]
+    with open_store(path) as db:
+        params = ()
+        condition = ""
+        if customer_id is not None:
+            if not isinstance(customer_id, str) or not db.execute(
+                "SELECT 1 FROM customers WHERE id = ?", (customer_id,)
+            ).fetchone():
+                raise ValueError("Kunde nicht gefunden.")
+            members = identity.members(db, customer_id)
+            condition = f"WHERE p.customer_id IN ({','.join('?' for _ in members)})"
+            params = tuple(members)
+        rows = db.execute(f"""
+            SELECT p.id, p.customer_id, v.effective_at, v.snapshot FROM issued_policies p
+            JOIN policy_versions v ON v.policy_id = p.id AND v.change_key = 'issue'
+            {condition} ORDER BY v.effective_at DESC, p.id
+        """, params).fetchall()
+        names, roots, result = {}, {}, []
+        for row in rows:
+            if row["customer_id"]:
+                cid = row["customer_id"]
+                if cid not in roots:
+                    roots[cid] = identity.canonical(db, cid)
+                root = roots[cid]
+                if root not in names:
+                    names[root] = identity.version_at(db, root)
+            issue = json.loads(row["snapshot"])
+            start, end = row["effective_at"], issue.get("effective_until")
+            query_day = max(effective, start)
+            if end and query_day >= end:
+                query_day = (date.fromisoformat(end) - timedelta(days=1)).isoformat()
+            interval = db.execute("""
+                SELECT i.business_valid_from, i.business_valid_to, v.snapshot
+                FROM policy_time_intervals i JOIN policy_versions v ON v.id = i.version_id
+                WHERE i.policy_id = ? AND i.technical_valid_to IS NULL AND i.business_valid_from <= ?
+                  AND (i.business_valid_to IS NULL OR ? < i.business_valid_to)
+            """, (row["id"], query_day, query_day)).fetchone()
+            if not interval:
+                continue
+            stand = json.loads(interval["snapshot"])
+            if stand.get("policy_calculation_id"):
+                calculation = calculations.unpack(db.execute(
+                    "SELECT * FROM policy_premium_calculations WHERE id = ?", (stand["policy_calculation_id"],)
+                ).fetchone())
+            elif "calculation_id" in stand:
+                calculation = calculations.by_id(db, stand["calculation_id"])
+            else:
+                calculation = {"quote": stand.get("quote"), "inputs": stand.get("inputs")}
+            inputs = ({f: stand["risk_" + f] for f in endorsements.RISK}
+                      if all("risk_" + f in stand for f in endorsements.RISK) else calculation["inputs"])
+            status = stand["status"]
+            if status == "active":
+                status = "scheduled" if effective < start else ("ended" if end and effective >= end else "active")
+            root = roots.get(row["customer_id"])
+            customer = names.get(root) or {}
+            result.append({"id": row["id"], "customer_id": root or row["customer_id"],
+                           "customer_name": " ".join(customer.get(f, "") for f in ("first_name", "last_name")).strip(),
+                           "effective_at": start, "effective_until": end, "status": status,
+                           "quote": calculation["quote"], "inputs": inputs,
+                           "business_valid_from": interval["business_valid_from"],
+                           "business_valid_to": interval["business_valid_to"]})
+    return result
 
 
 def policy_history(policy_id, path=DEFAULT_PATH):

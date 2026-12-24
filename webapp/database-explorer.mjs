@@ -35,7 +35,7 @@ export function mountDatabaseExplorer(root) {
   const message = root.querySelector('#db-message');
   const state = { database: '', table: '', page: 1, query: '', tables: [], generation: 0 };
   const error = (e) => { message.textContent = e.message; };
-  const base = () => '/api/database/' + encodeURIComponent(state.database) + '/tables';
+  const base = () => '/api/technical/database/' + encodeURIComponent(state.database) + '/tables';
 
   async function loadTables() {
     const generation = ++state.generation;
@@ -107,7 +107,7 @@ export function mountDatabaseExplorer(root) {
     state.page += Number(button.dataset.step);
     loadRows();
   });
-  get('/api/database').then(({ databases }) => {
+  get('/api/technical/database').then(({ databases }) => {
     select.innerHTML = '<option value="">Datenbank auswählen</option>' + databases.map((db) =>
       `<option value="${escapeHtml(db.available ? db.id : '')}" ${db.available ? '' : 'disabled'}>${escapeHtml(db.name)}${db.available ? '' : ' · noch nicht vorhanden'}</option>`
     ).join('');

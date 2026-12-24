@@ -8,6 +8,7 @@ from typing import Mapping
 from .underwriting import AcceptanceRules
 from .change_pricing import ChangePricingRules
 from .termination_terms import TerminationTerms
+from .termination_reasons import ProductReasonCatalog
 
 InputValue = str | int
 
@@ -97,6 +98,7 @@ class ProductVersion:
     acceptance_rules: AcceptanceRules
     change_pricing_rules: ChangePricingRules
     termination_terms: TerminationTerms
+    termination_reasons: ProductReasonCatalog
     valid_until: date | None = None
 
     def __post_init__(self):
@@ -106,6 +108,10 @@ class ProductVersion:
             raise ValueError("Jede Produktversion benötigt Beitragsregeln für Bestandsänderungen.")
         if not isinstance(self.termination_terms, TerminationTerms):
             raise ValueError("Jede Produktversion benötigt Fristen für Widerruf und Storno.")
+        if (not isinstance(self.termination_reasons, ProductReasonCatalog)
+                or self.termination_reasons.product_id != self.product.id
+                or self.termination_reasons.line.line_id != self.acceptance_rules.line_id):
+            raise ValueError("Beendigungsgründe müssen zu Produkt und Sparte passen.")
         if not self.version or not self.contents:
             raise ValueError("Version und Leistungsinhalte werden benötigt.")
         if self.valid_until is not None and self.valid_until < self.valid_from:

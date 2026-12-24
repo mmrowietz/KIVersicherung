@@ -24,7 +24,8 @@ class UnderwritingTests(unittest.TestCase):
     def test_product_requires_acceptance_and_rejection_rules(self):
         with self.assertRaises(ValueError):
             ProductVersion(DEMO_VERSION.product, "bad", date(2027, 1, 1), DEMO_VERSION.contents,
-                           DEMO_VERSION.premium_model, None, DEMO_VERSION.change_pricing_rules, DEMO_VERSION.termination_terms)
+                           DEMO_VERSION.premium_model, None, DEMO_VERSION.change_pricing_rules, DEMO_VERSION.termination_terms,
+                           DEMO_VERSION.termination_reasons)
         with self.assertRaises(ValueError):
             AcceptanceRules("v1", "line", 1, (DecisionRule("yes", "age", "gte", 18, "accepted", "Ja"),),
                             "accepted", "Standard")
@@ -56,7 +57,7 @@ class UnderwritingTests(unittest.TestCase):
         rejected = applications.submit(older, calculate_demo(older), "2027-01-01", self.path,
                                        customer=dict(DEMO_CUSTOMER, email="other@example.invalid"))
         self.assertEqual(rejected["status"], "identity_review")
-        resolved = applications.resolve_identity(rejected["id"], None, True, "Fiktiver separater Kunde.", self.path)
+        resolved = applications.resolve_identity(rejected["id"], None, True, self.path)
         self.assertEqual(resolved["status"], "rejected")
         self.assertEqual([d["outcome"] for d in applications.decision_history(rejected["id"], self.path)],
                          ["submitted", "identity_review", "rejected"])

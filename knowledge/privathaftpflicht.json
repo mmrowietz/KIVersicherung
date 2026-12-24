@@ -67,7 +67,7 @@
     "underwriting": "ProductVersion.acceptance_rules; submitted -> accepted/rejected -> issued",
     "underwriting_documentation": "docs/antragspruefung.md",
     "calculation_storage": "application_calculations: flat input and result columns; policy references calculation_id",
-    "identity_review": "Existing candidates require confirmation before underwriting and issuance"
+    "identity_review": "Unique current exact matches assigned automatically; partial, historical and ambiguous matches require internal review"
   },
   "contract_limit": {
     "maximum_simultaneous_active": 1,
@@ -101,5 +101,11 @@
     "cancellation_backdating_days": 30,
     "documentation": "docs/widerruf-fristen.md",
     "status": "fictional"
+  },
+  "termination_reasons": {
+    "catalog": "phv-demo-gruende-v1",
+    "line_catalog": "phv-gruende-v1",
+    "definition": "backend/modules/products/demo_tariff.py",
+    "documentation": "docs/beendigungsgruende.md"
   }
 }

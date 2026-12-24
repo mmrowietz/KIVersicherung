@@ -1,0 +1,69 @@
+import { mountDemoTariff } from '../demo-tariff.mjs';
+import { loadProductCatalog, escapeText } from '../shared/product-catalog-view.mjs';
+import { findProductLevel } from '../shared/product-navigation.mjs';
+
+export async function renderPublic(root, page, selection = []) {
+  if (page === 'produkte') {
+    const lines = await loadProductCatalog(root, selection, false);
+    const tariff = root.querySelector('#tariff');
+    if (lines && tariff) {
+      const [, product, version] = selection;
+      mountDemoTariff(tariff, { publicChannel: true, product, version });
+    }
+    return;
+  }
+  if (page === 'antrag') {
+    if (selection.length !== 3) {
+      const lines = await loadProductCatalog(root, [], false);
+      if (lines) root.insertAdjacentHTML('afterbegin', '<p>Bitte wählen Sie Sparte, Produkt und Version für Ihren Antrag.</p>');
+      return;
+    }
+    const loading = document.createElement('p');
+    loading.textContent = 'Produkt wird geladen …';
+    root.replaceChildren(loading);
+    let chosen;
+    try {
+      const response = await fetch('/api/public/product-catalog');
+      const data = await response.json();
+      if (!loading.isConnected) return;
+      if (!response.ok) throw new Error(data.error);
+      chosen = findProductLevel(data.lines, selection);
+      if (!chosen.found || !chosen.version?.new_business || chosen.product.id !== 'phv-demo')
+        throw new Error('Für diese Produktversion ist kein Antragsformular verfügbar.');
+    } catch (error) { if (loading.isConnected) root.textContent = error.message; return; }
+    root.innerHTML = `<div class="page-heading"><div class="eyebrow">${escapeText(chosen.product.name)} · ${escapeText(chosen.version.version)}</div><h1>Neuen Antrag stellen</h1>
+      <p>Die lokale Demo speichert einen Antrag zur fachlichen Prüfung.</p></div>
+      <section class="detail-panel"><form class="application-form" id="public-application">
+        ${[['first_name','Vorname'],['last_name','Nachname'],['street','Straße'],['house_number','Hausnummer'],
+          ['postal_code','Postleitzahl'],['city','Ort'],['email','E-Mail']].map(([key,label]) =>
+          `<label>${label}<input name="${key}" required maxlength="160" ${key === 'email' ? 'type="email"' : ''}></label>`).join('')}
+        <label>Alter<input name="age" type="number" min="18" max="100" required></label>
+        <label>Familienstand<select name="family"><option value="Single">Single</option><option value="Couple">Paar</option></select></label>
+        <label>Kinder<input name="children" type="number" min="0" max="10" value="0" required></label>
+        <label>Versicherungsbeginn<input name="effective_at" type="date" required></label>
+        <button class="primary-button">Antrag einreichen</button>
+      </form><p role="status" id="public-result"></p></section>`;
+    const form = root.querySelector('form'), result = root.querySelector('#public-result');
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const f = new FormData(form);
+      const customer = Object.fromEntries(['first_name','last_name','street','house_number','postal_code','city','email'].map(k => [k, f.get(k)]));
+      try {
+        const response = await fetch('/api/public/applications', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ product: selection[1], version: selection[2], customer, effective_at: f.get('effective_at'), inputs: { postal_code: customer.postal_code,
+            age: Number(f.get('age')), family: f.get('family'), children: Number(f.get('children')) } }) });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error);
+        result.textContent = 'Antrag gespeichert · ' + data.id + ' · ' + data.status;
+      } catch (error) { result.textContent = error.message; }
+    });
+    return;
+  }
+  if (page === 'start') {
+    root.innerHTML = '<section class="intro-banner"><div><div class="banner-label">KI Versicherung</div>' +
+      '<h1>Versicherung für Ihren Alltag</h1><p>Entdecken Sie unsere Versicherungsprodukte und berechnen Sie Ihren Beitrag.</p>' +
+      '<a class="primary-button" href="#/produkte">Produkte entdecken</a></div></section>';
+    return;
+  }
+  root.innerHTML = '<p>Seite nicht gefunden.</p><a href="/">Zur Startseite</a>';
+}

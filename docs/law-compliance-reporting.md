@@ -11,3 +11,5 @@ Das Modul unterstützt die Prüfung von Prozessen anhand eines Regelkatalogs und
 - Die Ergebnisse bleiben als vorläufig gekennzeichnet. Die fachliche Freigabe und Übermittlung an eine Behörde erfolgen außerhalb dieser Version.
 
 Für verbindliche rechtliche Bewertungen fehlen noch Rechtsraum, zuständige Behörde, freigegebene Rechtsgrundlagen und verbindliche Berichtsformate. Die Beispielregeln prüfen die Dokumentation eines Prozesses und enthalten keine rechtlichen Anforderungen.
+
+Der geplante Ausbau mit Rechtsquellendatenbank, laufender Aktualisierung und KI-Agent steht im [Entwicklungsplan](compliance-entwicklungsplan.md).

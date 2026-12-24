@@ -25,7 +25,7 @@ class TemporalTablesTests(unittest.TestCase):
     def test_all_tables_have_time_columns_and_populated_starts(self):
         app = submit(self.inputs, self.quote, "2027-01-01", self.path, customer=DEMO_CUSTOMER)
         policy = issue(app["id"], self.path)
-        cancel(policy["policy_id"], "2027-06-01", self.path)
+        cancel(policy["policy_id"], "2027-06-01", self.path, reason="customer_request")
         withdraw_cancellation(policy["policy_id"], self.path)
         while process_next(self.path):
             pass

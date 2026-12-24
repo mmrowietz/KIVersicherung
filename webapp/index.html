@@ -21,16 +21,9 @@
           <span><strong>KI Versicherung</strong><small>Virtueller Arbeitsplatz</small></span>
         </a>
         <div class="sidebar-scroll">
-          <div class="nav-heading">Arbeitsplatz</div>
-          <nav class="primary-nav">
-            <a class="nav-link" data-route="overview" href="#/overview"><span data-icon="grid"></span>Übersicht</a>
-            <a class="nav-link" data-route="processes" href="#/processes"><span data-icon="flow"></span>Prozesswege</a>
-            <a class="nav-link" data-route="architecture" href="#/architecture"><span data-icon="layers"></span>Datenarchitektur</a>
-            <a class="nav-link" data-route="database" href="#/database"><span data-icon="layers"></span>Datenbank-Explorer</a>
-            <a class="nav-link" data-route="applications" href="#/applications"><span data-icon="flow"></span>Neuanträge</a>
-            <a class="nav-link" data-route="automation" href="#/automation"><span data-icon="flow"></span>Automatisierung</a>
-          </nav>
-          <div class="nav-heading module-heading">Fachmodule <span id="nav-count"></span></div>
+          <div class="nav-heading" id="area-heading">Arbeitsplatz</div>
+          <nav class="primary-nav" id="area-navigation"></nav>
+          <div class="nav-heading module-heading" id="module-heading">Fachmodule <span id="nav-count"></span></div>
           <nav id="module-nav" class="module-nav" aria-label="Fachmodule"></nav>
         </div>
         <div class="sidebar-footer">
@@ -44,7 +37,8 @@
           <div class="breadcrumbs" aria-label="Brotkrumennavigation">
             <span>Arbeitsplatz</span><span class="separator" aria-hidden="true">/</span><strong id="current-page">Übersicht</strong>
           </div>
-          <span class="local-status"><i></i> Lokal</span>
+          <nav id="public-navigation" aria-label="Öffentliche Navigation"></nav>
+          <details class="area-switch"><summary>Lokale Ansichten</summary><nav id="area-switch-links"></nav></details>
         </header>
         <main id="content" class="content" tabindex="-1">
           <div class="notice">Module werden geladen …</div>

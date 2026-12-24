@@ -25,8 +25,7 @@ class CustomerLimitTests(unittest.TestCase):
         if app["status"] == "identity_review":
             matches = store.identity_details(app["id"], self.path)["candidates"]
             if len(matches) == 1 and matches[0]["match_kind"] == "exact":
-                decision = store.resolve_identity(app["id"], matches[0]["customer_id"], False,
-                                                  "Fiktiver Volltreffer bestätigt.", self.path)
+                decision = store.resolve_identity(app["id"], matches[0]["customer_id"], False, self.path)
                 app.update(decision)
         return app
 
@@ -45,7 +44,7 @@ class CustomerLimitTests(unittest.TestCase):
         store.issue(adjacent["id"], self.path)
         other = self.submit("2027-01-01", customer=dict(DEMO_CUSTOMER, email="other@example.invalid"))
         self.assertEqual(other["status"], "identity_review")
-        resolved = store.resolve_identity(other["id"], None, True, "Fiktiver separater Kunde.", self.path)
+        resolved = store.resolve_identity(other["id"], None, True, self.path)
         self.assertNotEqual(resolved["customer_id"], first["customer_id"])
         with closing(sqlite3.connect(self.path)) as db:
             self.assertEqual(db.execute("SELECT COUNT(*) FROM customers").fetchone()[0], 2)
@@ -74,14 +73,14 @@ class CustomerLimitTests(unittest.TestCase):
     def test_cancellation_releases_span_and_withdrawal_cannot_create_overlap(self):
         first = self.submit("2027-01-01")
         p = store.issue(first["id"], self.path)
-        store.cancel(p["policy_id"], "2027-06-01", self.path)
+        store.cancel(p["policy_id"], "2027-06-01", self.path, reason="customer_request")
         second = self.submit("2027-06-01")
         self.assertEqual(second["status"], "accepted")
         store.issue(second["id"], self.path)
         with self.assertRaises(ValueError):
             store.withdraw_cancellation(p["policy_id"], self.path)
         with self.assertRaises(ValueError):
-            store.cancel(p["policy_id"], "2027-07-01", self.path)
+            store.cancel(p["policy_id"], "2027-07-01", self.path, reason="customer_request")
         self.assertEqual(store.policy_at(p["policy_id"], "2027-06-01", path=self.path)["status"], "cancelled")
 
     def test_legacy_assignment_and_validation(self):

@@ -1,0 +1,158 @@
+import { reasonSelect } from './termination-reasons.mjs';
+
+const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (c) =>
+  ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+
+const statusLabels = { active: 'Aktiv', scheduled: 'Geplant', cancelled: 'Storniert', revoked: 'Widerrufen', ended: 'Beendet' };
+
+function dayAfter(days = 0) {
+  const d = new Date();
+  d.setDate(d.getDate() + days);
+  return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-');
+}
+
+async function requestLocal(path, body) {
+  const response = await fetch(path, body === undefined ? {} : {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+  });
+  const result = await response.json();
+  if (!response.ok) throw new Error(result.error || 'Anfrage fehlgeschlagen.');
+  return result;
+}
+
+export function policySummary(policy) {
+  return `${statusLabels[policy.status] || policy.status} · ${policy.quote?.version || 'Tarif unbekannt'} · ${policy.quote?.premium ?? '–'} EUR / Jahr`;
+}
+
+export function mountPolicies(root, { customerOnly = false } = {}) {
+  const request = (path, body) => requestLocal(customerOnly ? path.replace('/api/', '/api/customer/') : path, body);
+  root.innerHTML = `
+    <div class="page-heading"><div class="eyebrow">Vertragsbestand · Lokale Demo</div>
+      <h1>Policenverwaltung</h1><p>Verträge aus Sicht des Versicherers oder eines ausgewählten Demo-Kunden verwalten.</p></div>
+    <section class="detail-panel">
+      <label ${customerOnly ? 'hidden' : ''}>Perspektive <select id="policy-perspective">${customerOnly ? '' : '<option value="insurer">Versicherer</option>'}
+        <option value="customer">Kunde</option></select></label>
+      <label id="policy-customer-label" hidden>Demo-Kunde <select id="policy-customer"></select></label>
+      <label>Stand zum <input id="policy-date" type="date" value="${dayAfter()}" required></label>
+      <p class="scope-note">Die Kundenauswahl simuliert die Perspektive lokal. Eine Anmeldung und produktive Freigaben sind noch offen.</p>
+    </section>
+    <p id="policy-message" role="status" aria-live="polite"></p>
+    <section class="detail-panel"><h2>Policenübersicht</h2><div id="policy-list"></div></section>`;
+  const perspective = root.querySelector('#policy-perspective');
+  const customer = root.querySelector('#policy-customer');
+  const date = root.querySelector('#policy-date');
+  const list = root.querySelector('#policy-list');
+  const message = root.querySelector('#policy-message');
+  let customers = [], versions = [];
+
+  async function refresh() {
+    root.querySelector('#policy-customer-label').hidden = perspective.value !== 'customer';
+    const query = new URLSearchParams({ effective_at: date.value });
+    if (perspective.value === 'customer') {
+      if (!customer.value) { list.innerHTML = '<p>Bitte einen Demo-Kunden auswählen.</p>'; return; }
+      query.set('customer_id', customer.value);
+    }
+    const { policies } = await request('/api/policies?' + query);
+    list.innerHTML = policies.map((p) => {
+      const c = customers.find((item) => item.id === p.customer_id);
+      const notice = versions.find((v) => v.product === p.quote?.product && v.version === p.quote?.version)
+        ?.termination_terms?.cancellation_notice_days ?? 0;
+      const product = versions.find((v) => v.product === p.quote?.product && v.version === p.quote?.version);
+      const editable = ['active', 'scheduled'].includes(p.status);
+      const addressFields = { street: 'Straße', house_number: 'Hausnummer', postal_code: 'Postleitzahl', city: 'Ort' };
+      return `<article class="application-card" data-id="${escapeHtml(p.id)}">
+        <h3>Police ${escapeHtml(p.id)}</h3>
+        <p>Kunde: ${escapeHtml(p.customer_name || 'Nicht zugeordnet')}</p>
+        <p>${escapeHtml(policySummary(p))}</p>
+        <p>Beginn: ${escapeHtml(p.effective_at)} · Ende: ${escapeHtml(p.effective_until || 'Offen')}</p>
+        <p>Familienstand: ${escapeHtml(p.inputs?.family)} · Kinder: ${escapeHtml(p.inputs?.children)} · PLZ: ${escapeHtml(p.inputs?.postal_code)}</p>
+        <button type="button" class="primary-button" data-history>Historie</button>
+        <button type="button" class="primary-button" data-changes>Änderungen und Preisentscheidungen</button>
+        ${editable ? `
+        <details><summary>Familienstand oder Kinderzahl ändern</summary>
+          <form class="application-form" data-action="family">
+            <label>Familienstand <select name="family"><option value="">Unverändert</option>
+              <option value="Single">Single</option><option value="Couple">Paar</option></select></label>
+            <label>Kinderzahl <input name="children" type="number" min="0" max="10"></label>
+            <label>Wirksam ab <input name="effective_at" type="date" value="${escapeHtml(p.effective_at > dayAfter() ? p.effective_at : dayAfter())}" required></label>
+            <label>Begründung <input name="reason" required maxlength="500"></label>
+            <button class="primary-button">Änderung erfassen</button>
+          </form></details>
+        <details><summary>Storno erfassen</summary>
+          <form class="application-form" data-action="cancel">
+            <label>Wirksam ab <input name="effective_at" type="date"
+              value="${escapeHtml(p.effective_at > dayAfter(notice) ? p.effective_at : dayAfter(notice))}" required></label>
+            ${reasonSelect(product, 'cancellation')}
+            <button class="primary-button">Storno prüfen und erfassen</button>
+          </form></details>` : ''}
+        ${editable && c ? `<details><summary>Umzug melden</summary>
+          <form class="application-form" data-action="address" data-customer="${escapeHtml(c.id)}">
+            <p>Die Anschrift wird für alle betroffenen Verträge dieses Kunden berücksichtigt.</p>
+            ${Object.entries(addressFields).map(([field, label]) => `<label>${label}
+              <input name="${field}" value="${escapeHtml(c[field])}" required maxlength="160"></label>`).join('')}
+            <label>Wirksam ab <input name="effective_at" type="date" value="${dayAfter()}" required></label>
+            <label>Begründung <input name="reason" required maxlength="500"></label>
+            <button class="primary-button">Anschrift ändern</button>
+          </form></details>` : ''}
+        <details><summary>Vertragsstand zu einem Datum</summary>
+          <form class="application-form" data-action="view">
+            <label>Wirksam am <input name="effective_at" type="date" value="${escapeHtml(date.value)}" required></label>
+            <label>Kenntniszeitpunkt (optional) <input name="known_at" placeholder="2026-01-01T12:00:00Z"></label>
+            <button class="primary-button">Stand anzeigen</button>
+          </form></details>
+        <pre class="application-result"></pre></article>`;
+    }).join('') || '<p>Keine Policen vorhanden.</p>';
+  }
+
+  root.addEventListener('change', (event) => {
+    if ([perspective, customer, date].includes(event.target)) refresh().catch((e) => { message.textContent = e.message; });
+  });
+  list.addEventListener('click', async (event) => {
+    const button = event.target.closest('button');
+    if (!button || (!button.hasAttribute('data-history') && !button.hasAttribute('data-changes'))) return;
+    const card = button.closest('[data-id]');
+    try {
+      const data = await request('/api/policies/' + card.dataset.id + (button.hasAttribute('data-history') ? '/history' : '/changes'));
+      card.querySelector('.application-result').textContent = JSON.stringify(data, null, 2);
+    } catch (e) { message.textContent = e.message; }
+  });
+  list.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const form = event.target, card = form.closest('[data-id]'), f = new FormData(form);
+    const id = card.dataset.id, effective_at = f.get('effective_at'), reason = f.get('reason');
+    try {
+      if (form.dataset.action === 'view') {
+        const query = new URLSearchParams({ effective_at });
+        if (f.get('known_at')) query.set('known_at', f.get('known_at'));
+        const data = await request('/api/policies/' + id + '/at?' + query);
+        card.querySelector('.application-result').textContent = JSON.stringify(data.policy, null, 2);
+        return;
+      }
+      if (form.dataset.action === 'cancel') {
+        await request('/api/policies/' + id + '/cancel', { effective_at, reason });
+      } else if (form.dataset.action === 'family') {
+        const changes = {};
+        if (f.get('family')) changes.family = f.get('family');
+        if (f.get('children') !== '') changes.children = Number(f.get('children'));
+        if (!Object.keys(changes).length) throw new Error('Bitte eine Änderung angeben.');
+        await request('/api/policies/' + id + '/changes', { changes, effective_at, reason });
+      } else if (form.dataset.action === 'address') {
+        const changes = Object.fromEntries([...form.querySelectorAll('input[name]')]
+          .filter((input) => ['street', 'house_number', 'postal_code', 'city'].includes(input.name) && input.value !== input.defaultValue)
+          .map((input) => [input.name, input.value]));
+        if (!Object.keys(changes).length) throw new Error('Bitte eine Anschriftsänderung angeben.');
+        await request('/api/customers/' + form.dataset.customer + '/changes', { changes, effective_at, reason });
+        customers = (await request('/api/customers')).customers;
+      }
+      message.textContent = 'Vorgang gespeichert.';
+      await refresh();
+    } catch (e) { message.textContent = e.message; }
+  });
+
+  Promise.all([request('/api/customers'), request('/api/products/versions')]).then(([c, v]) => {
+    customers = c.customers; versions = v.versions;
+    customer.innerHTML = '<option value="">Bitte auswählen</option>' + customers.map((item) =>
+      `<option value="${escapeHtml(item.id)}">${escapeHtml(item.first_name)} ${escapeHtml(item.last_name)}</option>`).join('');
+    return refresh();
+  }).catch((e) => { message.textContent = e.message; });
+}

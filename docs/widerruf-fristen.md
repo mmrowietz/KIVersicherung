@@ -14,6 +14,8 @@ Der fiktive Privathaftpflichttarif verwendet `phv-termination-demo-v1`. Der Wide
 
 Die Fristen sind fiktive Produktregeln. Gesetzliche Widerrufsrechte, Fristbeginn bei Dokumentenzugang und abweichende Vertragsbedingungen benötigen vor einem produktiven Einsatz eine eigene fachliche und rechtliche Prüfung. Die Demo erstellt keine Erstattungen oder Schreiben.
 
+Die zulässigen Begründungen sind in [beendigungsgruende.md](beendigungsgruende.md) beschrieben.
+
 ## Historisierung
 
 `termination_requests` speichert Eingangszeit, Wirksamkeitsdatum, Fristgrenze, Produktregelversion, Ergebnis und Begründungen. Ein verspäteter Widerruf ändert den Antragsstatus nicht. Ein erfolgreicher Widerruf erzeugt eine Antragsentscheidung. Bei einer bestehenden Police werden spätere Vertragsänderungen und Stornos in der neuen technischen Sicht zurückgenommen. Die Police ist ab Beginn widerrufen. Frühere Sichten bleiben abrufbar. Die Vertragsgrenze berücksichtigt nur aktive Zeiträume.

@@ -24,8 +24,27 @@ export function processLayers(steps) {
 function moduleLinks(ids, modules) {
   return ids.map((id) => {
     const module = modules.find((item) => item.id === id);
-    return module ? '<a href="' + moduleHref(id) + '">' + escapeHtml(module.name) + '</a>' : '';
+    return module ? '<a href="/technik' + moduleHref(id) + '">' + escapeHtml(module.name) + '</a>' : '';
   }).join('');
+}
+
+export function databaseStepView(spec, datasets) {
+  if (!spec) return '<p class="panel-copy">Keine Datenbankspezifikation vorhanden.</p>';
+  const states = { implemented: 'Umgesetzt', partial: 'Teilweise umgesetzt', planned: 'Geplant' };
+  const operations = { read: 'Lesen', append: 'Ergänzen', revise: 'Ändern', project: 'Projektion aktualisieren' };
+  const transactions = { read_only: 'Lesend', atomic: 'Gemeinsame Transaktion', separate: 'Separater Vorgang', planned: 'Geplant' };
+  const rows = spec.accesses.map((access) => {
+    const data = datasets.find((item) => item.id === access.data);
+    return '<li>' + escapeHtml(operations[access.operation] || access.operation) + ' · ' +
+      escapeHtml(data?.description || access.data) + ' <small>' +
+      escapeHtml(data?.tables?.join(', ') || (data?.history === 'code' ? 'Programmkatalog' : 'Geplant')) + '</small></li>';
+  }).join('');
+  return '<h3 class="step-subtitle">Datenbankverhalten</h3><p class="panel-copy">' +
+    escapeHtml(states[spec.state] || spec.state) + ' · ' + escapeHtml(transactions[spec.transaction] || spec.transaction) +
+    '</p><p class="panel-copy">' + escapeHtml(spec.scope) + '</p><ul class="responsibilities">' + rows +
+    '</ul>' + (spec.rules.length ? '<h3 class="step-subtitle">Bedingungen</h3><ul class="responsibilities">' +
+      spec.rules.map((rule) => '<li>' + escapeHtml(rule) + '</li>').join('') + '</ul>' : '') +
+    (spec.events.length ? '<p class="panel-copy">Ereignisse · ' + spec.events.map(escapeHtml).join(', ') + '</p>' : '');
 }
 
 function catalogView(processes) {
@@ -58,7 +77,7 @@ function drawConnections(canvas, steps) {
     '<path d="M0 0 10 5 0 10z" fill="#648572"/></marker></defs>' + paths;
 }
 
-function detailView(container, process, modules) {
+function detailView(container, process, modules, databaseSpecs) {
   const layers = processLayers(process.steps);
   container.innerHTML = '<a class="back-link" href="#/processes">← Alle Prozesse</a>' +
     '<div class="page-heading"><div class="eyebrow">Prozessübersicht</div><h1>' + escapeHtml(process.title) + '</h1>' +
@@ -78,10 +97,12 @@ function detailView(container, process, modules) {
     if (!step) return;
     buttons.forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.step === id)));
     const prerequisites = step.depends_on.map((dependency) => process.steps.find((item) => item.id === dependency)?.title).filter(Boolean);
+    const dbStep = databaseSpecs?.workflows.find((item) => item.id === process.id)?.steps.find((item) => item.id === id);
     details.innerHTML = '<div class="eyebrow">Ausgewählter Schritt</div><h2>' + escapeHtml(step.title) + '</h2>' +
       '<p class="panel-copy">' + escapeHtml(step.description) + '</p><h3 class="step-subtitle">Voraussetzungen</h3>' +
       '<p class="panel-copy">' + (prerequisites.length ? prerequisites.map(escapeHtml).join(' · ') : 'Keine vorherigen Schritte') + '</p>' +
-      '<h3 class="step-subtitle">Beteiligte Fachmodule</h3><div class="process-module-links">' + moduleLinks(step.modules, modules) + '</div>';
+      '<h3 class="step-subtitle">Beteiligte Fachmodule</h3><div class="process-module-links">' + moduleLinks(step.modules, modules) + '</div>' +
+      databaseStepView(dbStep, databaseSpecs?.datasets || []);
   }
   buttons.forEach((button) => button.addEventListener('click', () => selectStep(button.dataset.step)));
   selectStep(layers[0][0].id);
@@ -101,7 +122,7 @@ function detailView(container, process, modules) {
 export async function renderProcesses(container, route, modules, setTitle) {
   container.innerHTML = '<div class="notice">Prozesse werden geladen …</div>';
   try {
-    const response = await fetch('/api/processes');
+    const response = await fetch('/api/technical/processes');
     if (!response.ok) throw new Error('Prozesse konnten nicht geladen werden.');
     const { processes } = await response.json();
     if (!container.isConnected) return;
@@ -112,8 +133,14 @@ export async function renderProcesses(container, route, modules, setTitle) {
         container.innerHTML = '<div class="notice">Prozess nicht gefunden. <a href="#/processes">Alle Prozesse</a></div>';
         return;
       }
+      let databaseSpecs = null;
+      try {
+        const specs = await fetch('/api/technical/database-specifications');
+        if (specs.ok) databaseSpecs = await specs.json();
+      } catch { /* Prozessansicht bleibt auch ohne Spezifikation verfügbar. */ }
+      if (!container.isConnected) return;
       setTitle(process.title);
-      detailView(container, process, modules);
+      detailView(container, process, modules, databaseSpecs);
     }
   } catch {
     if (container.isConnected) container.innerHTML = '<div class="notice">Prozesse konnten nicht geladen werden. <a href="#/processes">Zur Prozessübersicht</a></div>';

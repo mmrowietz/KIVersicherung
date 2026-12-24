@@ -50,7 +50,7 @@ class BestandTests(unittest.TestCase):
         self.assertEqual(self.at(35)["inputs"]["postal_code"], "70115")
         self.assertEqual(self.at(35)["inputs"]["family"], "Couple")
         self.assertEqual(self.at(35, before)["inputs"]["postal_code"], "10115")
-        store.cancel(self.pid, self.day(20), self.path, reason="Kundenwunsch")
+        store.cancel(self.pid, self.day(20), self.path, reason="customer_request")
         self.assertEqual(self.at(35)["status"], "cancelled")
         self.assertEqual(self.at(35)["cancellation_reason"], "Kundenwunsch")
         with self.assertRaises(ValueError):
@@ -69,9 +69,9 @@ class BestandTests(unittest.TestCase):
         self.assertEqual(store.policy_changes(self.pid, self.path)["changes"], [])
 
     def test_move_updates_multiple_sequential_contracts(self):
-        store.cancel(self.pid, self.day(30), self.path)
+        store.cancel(self.pid, self.day(30), self.path, reason="customer_request")
         app = store.submit(self.inputs, calculate_demo(self.inputs), self.day(30), self.path, customer=DEMO_CUSTOMER)
-        store.resolve_identity(app["id"], self.cid, False, "Volltreffer", self.path)
+        self.assertEqual(app["customer_id"], self.cid)
         second = store.issue(app["id"], self.path)["policy_id"]
         store.change_customer(self.cid, {"postal_code": "70115"}, self.day(10), "Umzug", self.path)
         self.assertEqual(self.at(15)["inputs"]["postal_code"], "70115")
@@ -95,7 +95,7 @@ class BestandTests(unittest.TestCase):
         self.assertEqual(self.at(1)["pricing_inputs"]["family"], "Single")
 
     def test_move_after_planned_cancellation_restored_on_withdrawal(self):
-        store.cancel(self.pid, self.day(20), self.path)
+        store.cancel(self.pid, self.day(20), self.path, reason="customer_request")
         store.change_customer(self.cid, {"postal_code": "70115"}, self.day(30), "Umzug", self.path)
         self.assertEqual(self.at(35)["status"], "cancelled")
         store.withdraw_cancellation(self.pid, self.path)

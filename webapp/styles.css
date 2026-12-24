@@ -304,3 +304,33 @@ h2 { font-size: clamp(23px, 2.2vw, 30px); letter-spacing: -.035em; line-height: 
 .db-scroll pre { white-space: pre-wrap; overflow-wrap: anywhere; min-width: 16rem; }
 .db-null { color: var(--muted); font-style: italic; }
 .db-schema { margin: 1rem 0; }
+
+[hidden] { display: none !important; }
+.area-switch { margin-left: auto; position: relative; font-size: .85rem; z-index: 6; }
+.area-switch summary { cursor: pointer; color: var(--muted); padding: .5rem; }
+.area-switch nav { position: absolute; right: 0; top: 100%; min-width: 14rem; padding: .5rem; background: white;
+  border: 1px solid var(--line); border-radius: .6rem; box-shadow: 0 8px 24px #183c3420; }
+.area-switch nav a { display: block; padding: .6rem; text-decoration: none; border-radius: .4rem; }
+.area-switch nav a:hover, .area-switch nav a[aria-current] { background: #e6f0e8; }
+#public-navigation { display: none; }
+body[data-area="public"] .sidebar, body[data-area="public"] .menu-button { display: none; }
+body[data-area="public"] .workspace { width: 100%; margin-left: 0; }
+body[data-area="public"] .breadcrumbs > span { display: none; }
+body[data-area="public"] .breadcrumbs strong { font-size: 1.15rem; color: var(--accent); }
+body[data-area="public"] #public-navigation { display: flex; gap: 1rem; flex-wrap: wrap; }
+#public-navigation a { text-decoration: none; font-size: .9rem; color: var(--muted); }
+#public-navigation a[aria-current] { color: var(--accent); font-weight: 700; }
+body[data-area="public"] .content { max-width: 1150px; }
+@media (max-width: 760px) {
+  body[data-area="public"] .topbar { flex-wrap: wrap; padding: 12px 20px; }
+  body[data-area="public"] #public-navigation { order: 3; width: 100%; }
+}
+.profile-object { padding: 18px 0; border-top: 1px solid var(--border, #dce5df); }
+.profile-object h3 { display: inline-block; margin: 0 10px 8px 0; }
+.profile-properties { display: grid; grid-template-columns: minmax(110px, 1fr) 3fr; gap: 8px 16px; }
+.profile-properties dt { font-weight: 600; overflow-wrap: anywhere; }
+.profile-properties dd { margin: 0; }
+@media (max-width: 560px) {
+  .profile-properties { grid-template-columns: 1fr; gap: 3px; }
+  .profile-properties dd { margin-bottom: 10px; }
+}

@@ -1,0 +1,48 @@
+"""Fachlicher Funktionsumfang der Module für den technischen Katalog."""
+
+FUNCTION_DESCRIPTIONS = {
+    "customers": [
+        "Kundenprofile mit Kontaktdaten und Anschriften führen und vorhandene Kunden wiedererkennen.",
+        "Änderungen an Kundenmerkmalen historisieren und zugehörige Verträge berücksichtigen.",
+    ],
+    "products": [
+        "Produkte und Versionen mit Leistungsinhalten und Gültigkeitszeiträumen beschreiben.",
+        "Beiträge aus Tarifparametern berechnen sowie Annahmeregeln und Fristen bereitstellen.",
+    ],
+    "offers": [
+        "Bedarf und mögliche Tarife für die Beratung zusammenstellen.",
+        "Angebote und ihren Bearbeitungsstand dokumentieren, sofern eine Angebotsphase vorgesehen ist.",
+    ],
+    "policies": [
+        "Anträge prüfen und angenommene Anträge in Policen überführen.",
+        "Vertragsänderungen, Stornos und fachliche Gültigkeitszeiträume historisieren.",
+    ],
+    "claims": [
+        "Schadenmeldungen einem Vertrag zuordnen und als Fälle erfassen.",
+        "Unterlagen, Bearbeitungsstände und Entscheidungen je Schadenfall dokumentieren.",
+    ],
+    "billing": [
+        "Fällige Beiträge und Rechnungen aus Vertragsdaten ableiten.",
+        "Zahlungseingänge und Erstattungen den jeweiligen Forderungen zuordnen.",
+    ],
+    "documents": [
+        "Dokumente Vorgängen und Verträgen zuordnen.",
+        "Vorlagen für Schreiben bereitstellen und Korrespondenz nachvollziehbar abbilden.",
+    ],
+    "access": [
+        "Fachliche Zuständigkeiten und Rollen im Prozessmodell beschreiben.",
+        "Vorgesehene Freigaben und fachliche Regeln dokumentieren.",
+    ],
+    "analytics": [
+        "Bearbeitungsstände in operativen Übersichten zusammenfassen.",
+        "Kennzahlen und zeitliche Entwicklungen für Auswertungen bereitstellen.",
+    ],
+    "law-compliance-reporting": [
+        "Prozesse anhand hinterlegter Regeln bewerten und Prüfergebnisse dokumentieren.",
+        "Berichtsentwürfe für die fachliche Prüfung durch Verantwortliche erstellen.",
+    ],
+    "ai": [
+        "Optional Zusammenfassungen und Vorschläge für fachliche Aufgaben bereitstellen.",
+        "Vorschläge zur menschlichen Prüfung nachvollziehbar darstellen.",
+    ],
+}

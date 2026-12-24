@@ -7,7 +7,9 @@ export function parseRoute(hash) {
   if (path === 'database') return { page: 'database' };
   if (path === 'architecture') return { page: 'architecture' };
   if (path === 'applications') return { page: 'applications' };
+  if (path === 'policies') return { page: 'policies' };
   if (path === 'automation') return { page: 'automation' };
+  if (path === 'modules') return { page: 'modules' };
   const match = /^module\/([a-z0-9-]+)$/.exec(path);
   if (match) return { page: 'module', id: match[1] };
   return { page: 'not-found' };
@@ -29,7 +31,10 @@ export function filterModules(modules, category, query) {
   const term = query.trim().toLocaleLowerCase('de');
   return modules.filter((module) => {
     const matchesCategory = category === 'all' || module.category === category;
-    const text = [module.name, module.description, ...module.responsibilities, ...module.connectsTo]
+    const text = [module.name, module.description, ...module.responsibilities, ...(module.functions || []), ...module.connectsTo,
+      ...(module.processes || []).map(p => p.title),
+      ...(module.objects || []).flatMap(o => [o.name, ...o.properties.flatMap(p => [p.name, p.description])]),
+      ...(module.restrictions || []).flatMap(r => [r.role, r.description])]
       .join(' ').toLocaleLowerCase('de');
     return matchesCategory && (!term || text.includes(term));
   });
