@@ -2,7 +2,7 @@
 import json
 from dataclasses import dataclass
 
-from . import events, projections, settlement
+from . import events, holder_requests, projections, settlement
 from .store import encode
 from ..modules.billing import installments, mandates
 from ..modules.documents import service as documents
@@ -63,6 +63,15 @@ def _endorsement_letters(db, context):
     settlement.endorsement_letters(db, context.policy_id, context.recorded)
 
 
+def _transfer_contract(db, context):
+    change = context.change
+    result = endorsements.add(db, context.policy_id, "holder", context.snapshot["effective_at"], change["features"],
+                              "Wechsel des Versicherungsnehmers", customer_id=change["customer_id"])
+    context.recorded, context.version_id, context.snapshot = result["recorded_at"], result["version_id"], result["snapshot"]
+    holder_requests.record(db, context.policy_id, change, "accepted", context.recorded, context.snapshot["effective_at"],
+                           result["change_id"])
+
+
 def _agree_payment_frequency(db, context):
     change = context.change
     installments.agree(db, context.policy_id, change["frequency"], change["rules"], context.snapshot["effective_at"],
@@ -104,6 +113,8 @@ HANDLERS = {
     "settle_premium": _settle_premium,
     "reprice_birth_date": _reprice_birth_date,
     "endorsement_letters": _endorsement_letters,
+    "transfer_contract": _transfer_contract,
+    "holder_change_letters": _endorsement_letters,
     "agree_payment_frequency": _agree_payment_frequency,
     "payment_frequency_letter": _payment_frequency_letter,
     "store_mandate": _store_mandate,

@@ -13,6 +13,7 @@ EFFECTIVE_RULES = {
     "insurance_year_end": "Nur zum Ende eines Versicherungsjahres",
     "event_date": "Tag des Ereignisses",
     "next_period": "Ab dem nächsten noch nicht berechneten Versicherungsjahr",
+    "after_withdrawal_period": "Ab heute, nach Versicherungsbeginn und Ablauf der Widerrufsfrist",
     "contract_start": "Rückwirkend ab Versicherungsbeginn",
 }
 PRECONDITIONS = {"completed_dunning": "Abgeschlossenes Mahnverfahren mit offener Rechnung und ohne Mahnsperre"}
@@ -38,6 +39,8 @@ CONSEQUENCES = {item.code: item for item in (
     Consequence("mandate_letter", "Mandatsbestätigung mit maskierter IBAN erstellen."),
     Consequence("end_mandate", "Mandat beenden."),
     Consequence("mandate_revocation_letter", "Bestätigung des Mandatswiderrufs erstellen."),
+    Consequence("transfer_contract", "Vertrag mit den Merkmalen des neuen Kunden fortführen und neu berechnen."),
+    Consequence("holder_change_letters", "Bisherigen Kunden informieren, neuem Kunden einen Versicherungsschein ausstellen."),
     Consequence("pause_dunning", "Laufende Mahnungen anhalten.", "planned"),
     Consequence("lock_portal_access", "Portalzugang des Kunden sperren.", "planned"),
 )}

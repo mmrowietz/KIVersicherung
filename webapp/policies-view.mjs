@@ -2,11 +2,12 @@ import { reasonSelect } from './termination-reasons.mjs';
 import { insurerForms, proposalList, submitInsurer } from './insurer-termination.mjs';
 import { accountText, invoiceLabels, paymentForms, submitPayment } from './payments-view.mjs';
 import { submitTerms, termsForms } from './payment-terms.mjs';
+import { holderForms, submitHolder } from './holder-change.mjs';
 
 const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (c) =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
-const statusLabels = { active: 'Aktiv', scheduled: 'Geplant', cancelled: 'Storniert', revoked: 'Widerrufen', ended: 'Beendet' };
+const statusLabels = { active: 'Aktiv', scheduled: 'Geplant', cancelled: 'Storniert', revoked: 'Widerrufen', ended: 'Beendet', transferred: 'Übertragen' };
 
 function dayAfter(days = 0) {
   const d = new Date();
@@ -85,6 +86,7 @@ export function mountPolicies(root, { customerOnly = false } = {}) {
         <p>Kunde: ${escapeHtml(p.customer_name || 'Nicht zugeordnet')}</p>
         <p>${escapeHtml(policySummary(p))}</p>
         <p>Beginn: ${escapeHtml(p.effective_at)} · Ende: ${escapeHtml(p.effective_until || 'Offen')}</p>
+        ${p.transferred_at ? `<p>Versicherungsnehmer bis ${escapeHtml(p.transferred_at)} (ausschließlich)</p>` : ''}
         <p>Familienstand: ${escapeHtml(p.inputs?.family)} · Kinder: ${escapeHtml(p.inputs?.children)} · PLZ: ${escapeHtml(p.inputs?.postal_code)}</p>
         <button type="button" class="primary-button" data-history>Historie</button>
         <button type="button" class="primary-button" data-changes>Änderungen und Preisentscheidungen</button>
@@ -115,11 +117,13 @@ export function mountPolicies(root, { customerOnly = false } = {}) {
             <label>Begründung <input name="reason" required maxlength="500"></label>
             <button class="primary-button">Anschrift ändern</button>
           </form></details>` : ''}
-        <details data-payment-terms><summary>Zahlweise und Bankverbindung</summary><div data-terms-forms></div></details>
+        ${p.status === 'transferred' ? '' : '<details data-payment-terms><summary>Zahlweise und Bankverbindung</summary><div data-terms-forms></div></details>'}
         ${customerOnly || perspective.value === 'customer' ? '' : `<details data-payments><summary>Zahlungen und Mahnsperre</summary>
           <div data-payment-forms></div></details>
         <details data-insurer><summary>Kündigung durch den Versicherer</summary>
-          <div data-insurer-forms></div></details>`}
+          <div data-insurer-forms></div></details>
+        <details data-holders><summary>Versicherungsnehmer wechseln</summary>
+          <div data-holder-forms></div></details>`}
         <details><summary>Vertragsstand zu einem Datum</summary>
           <form class="application-form" data-action="view">
             <label>Wirksam am <input name="effective_at" type="date" value="${escapeHtml(date.value)}" required></label>
@@ -133,17 +137,28 @@ export function mountPolicies(root, { customerOnly = false } = {}) {
   async function showBilling(card) {
     const base = '/api/policies/' + card.dataset.id;
     const [{ documents }, { account }] = await Promise.all([request(base + '/documents'), request(base + '/account')]);
-    card.querySelector('.application-result').textContent = billingText(account.invoices, documents, account);
+    const others = await Promise.all((account.parties || []).filter((p) => p.customer_id !== account.customer_id)
+      .map(async (p) => [p.name, (await request(base + '/account?customer_id=' + encodeURIComponent(p.customer_id))).account]));
+    const heading = others.length ? `Konto ${account.parties.find((p) => p.customer_id === account.customer_id).name}:\n` : '';
+    card.querySelector('.application-result').textContent = heading + billingText(account.invoices, [], account)
+      + others.map(([name, other]) => `\n\nKonto ${name}:\n${accountText(other)}`).join('')
+      + documents.map((d) => '\n\n' + d.content).join('');
   }
 
-  async function loadPaymentForms(card) {
-    const { account } = await request('/api/policies/' + card.dataset.id + '/account');
+  async function loadPaymentForms(card, party = card.querySelector('[data-party]')?.value) {
+    const query = party ? '?customer_id=' + encodeURIComponent(party) : '';
+    const { account } = await request('/api/policies/' + card.dataset.id + '/account' + query);
     card.querySelector('[data-payment-forms]').innerHTML = paymentForms(account, dayAfter());
   }
 
   async function loadTermsForms(card) {
     const { account } = await request('/api/policies/' + card.dataset.id + '/account');
     card.querySelector('[data-terms-forms]').innerHTML = termsForms(account);
+  }
+
+  async function loadHolderForms(card) {
+    card.querySelector('[data-holder-forms]').innerHTML =
+      holderForms(await request('/api/policies/' + card.dataset.id + '/holders'), customers);
   }
 
   async function loadInsurerForms(card) {
@@ -162,12 +177,16 @@ export function mountPolicies(root, { customerOnly = false } = {}) {
 
   // „toggle“ steigt nicht auf, deshalb in der Erfassungsphase.
   list.addEventListener('toggle', (event) => {
-    if (!event.target.matches('[data-payments], [data-insurer], [data-payment-terms]') || !event.target.open) return;
-    const load = event.target.matches('[data-insurer]') ? loadInsurerForms
+    if (!event.target.matches('[data-payments], [data-insurer], [data-payment-terms], [data-holders]') || !event.target.open) return;
+    const load = event.target.matches('[data-insurer]') ? loadInsurerForms : event.target.matches('[data-holders]') ? loadHolderForms
       : event.target.matches('[data-payment-terms]') ? loadTermsForms : loadPaymentForms;
     load(event.target.closest('[data-id]')).catch((e) => { message.textContent = e.message; });
   }, true);
   root.addEventListener('change', (event) => {
+    if (event.target.matches('[data-party]')) {
+      loadPaymentForms(event.target.closest('[data-id]')).catch((e) => { message.textContent = e.message; });
+      return;
+    }
     if ([perspective, customer, date].includes(event.target)) refresh().catch((e) => { message.textContent = e.message; });
   });
   list.addEventListener('click', async (event) => {
@@ -201,7 +220,7 @@ export function mountPolicies(root, { customerOnly = false } = {}) {
         const button = form.querySelector('button');
         button.disabled = true; // Ein Doppelklick darf nicht zweimal buchen.
         try {
-          await submitPayment(request, id, form.dataset.payment, f);
+          await submitPayment(request, id, form.dataset.payment, f, card.querySelector('[data-party]')?.value);
         } finally { button.disabled = false; }
         message.textContent = 'Vorgang gespeichert.';
         await Promise.all([loadPaymentForms(card), showBilling(card), loadProposals()]);
@@ -211,6 +230,13 @@ export function mountPolicies(root, { customerOnly = false } = {}) {
         await submitTerms(request, id, form.dataset.terms, f);
         message.textContent = 'Vorgang gespeichert.';
         await Promise.all([loadTermsForms(card), showBilling(card)]);
+        return;
+      }
+      if (form.hasAttribute('data-holder')) {
+        await submitHolder(request, id, f);
+        customers = (await request('/api/customers')).customers;
+        await refresh();
+        message.textContent = 'Wechsel gespeichert.';
         return;
       }
       if (form.dataset.insurerAction) {

@@ -31,6 +31,7 @@ Geschäftsvorfälle wie Kündigung oder Todesfall werden zentral definiert, zusa
 | `payment_frequency_change` | Kunde | Zahlweise vereinbaren, Bestätigung | umgesetzt |
 | `mandate_grant` | Kunde | Mandat speichern und bisheriges beenden, Bestätigung | umgesetzt |
 | `mandate_revocation` | Kunde | Mandat beenden, Bestätigung | umgesetzt |
+| `policyholder_change` | Kunde, Erfassung nur intern | Vertrag übertragen und neu berechnen, Schreiben an beide Kunden, Beitragsausgleich | umgesetzt |
 
 `category` trennt Beendigungen (`termination`) von Änderungen (`change`). Kündigungsabläufe sehen nur Beendigungen.
 

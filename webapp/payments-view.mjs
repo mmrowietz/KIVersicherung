@@ -68,7 +68,10 @@ export function paymentForms(account, today) {
   const reason = '<label>Begründung <input name="reason" required maxlength="200"></label>';
   const invoices = account.invoices.filter((i) => Number(i.open) > 0);
   const bookings = account.payments.filter((p) => !p.reversed && !p.related_payment_id);
+  const parties = account.parties || [];
   return `
+    ${parties.length > 1 ? `<label>Konto <select data-party>${parties.map((p) =>
+    `<option value="${escapeHtml(p.customer_id)}"${p.customer_id === account.customer_id ? ' selected' : ''}>${escapeHtml(p.name)}</option>`).join('')}</select></label>` : ''}
     <form class="application-form" data-payment="receipt"><h4>Zahlungseingang</h4>
       ${amount()}${day}
       <label>Rechnung <select name="invoice_id"><option value="">Älteste fällige zuerst</option>
@@ -92,7 +95,7 @@ export function paymentForms(account, today) {
       ${reason}<button class="primary-button">Mahnsperre setzen</button></form>`}`;
 }
 
-export function submitPayment(request, policyId, action, form) {
+export function submitPayment(request, policyId, action, form, customerId) {
   const base = '/api/policies/' + policyId;
   const effective_at = form.get('effective_at'), reason = form.get('reason');
   if (action === 'hold') return request(base + '/dunning-hold', { reason, last_day: form.get('last_day') || null });
@@ -100,7 +103,8 @@ export function submitPayment(request, policyId, action, form) {
   if (action === 'reverse') {
     return request(`${base}/payments/${form.get('payment_id')}/reverse`, { kind: form.get('kind'), effective_at, reason });
   }
+  const account = customerId ? { customer_id: customerId } : {};
   const amount = amountInput(form.get('amount'));
-  if (action === 'payout') return request(base + '/payouts', { amount, effective_at, reason });
-  return request(base + '/payments', { amount, effective_at, invoice_id: form.get('invoice_id') || null, reference: form.get('reference') || null });
+  if (action === 'payout') return request(base + '/payouts', { amount, effective_at, reason, ...account });
+  return request(base + '/payments', { amount, effective_at, invoice_id: form.get('invoice_id') || null, reference: form.get('reference') || null, ...account });
 }

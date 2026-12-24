@@ -14,6 +14,7 @@ from ..modules.billing import service as billing
 from ..modules.catalog import module_catalog
 from ..modules.customers import repository as customer_repository
 from ..modules.documents import service as documents
+from ..modules.policies import holders
 from ..modules.products.age import with_age
 from ..modules.law_compliance_reporting.assessment import RULES, RULESET_ID, assess as run_assessment
 from ..modules.products.catalog import calculate_version, new_business_version, version_rules
@@ -29,6 +30,7 @@ class Request:
     query: dict
     body: object = None
     user: dict | None = None
+    viewer: str | None = None  # Kunde im Kundenbereich. Er sieht nur Unterlagen aus seiner Zeit.
 
     def first(self, name, default=None):
         return self.query.get(name, [default])[0]
@@ -156,38 +158,45 @@ def _versions(policy_id):
 
 
 def policy_history(request):
-    return {"versions": _versions(request.params[0])}
+    _versions(request.params[0])
+    return {"versions": applications.policy_history(request.params[0], customer_id=request.viewer)}
 
 
 def policy_intervals(request):
     _versions(request.params[0])
-    return {"intervals": applications.policy_intervals(request.params[0])}
+    return {"intervals": applications.policy_intervals(request.params[0], customer_id=request.viewer)}
 
 
 def policy_changes(request):
     _versions(request.params[0])
-    return applications.policy_changes(request.params[0])
+    return applications.policy_changes(request.params[0], customer_id=request.viewer)
 
 
 def policy_at(request):
     _versions(request.params[0])
     return {"policy": applications.policy_at(request.params[0], request.first("effective_at"),
-                                             request.first("known_at"))}
+                                             request.first("known_at"), customer_id=request.viewer)}
+
+
+def _own_records(request, load):
+    with open_store() as db:
+        return [row for row in load(db, request.params[0])
+                if request.viewer is None or holders.same(db, row["customer_id"], request.viewer)]
 
 
 def policy_invoices(request):
     _versions(request.params[0])
-    with open_store() as db:
-        return {"invoices": billing.list_invoices(db, request.params[0])}
+    return {"invoices": _own_records(request, billing.list_invoices)}
 
 
 def policy_account(request):
     _versions(request.params[0])
-    return {"account": applications.policy_account(request.params[0])}
+    return {"account": applications.policy_account(request.params[0], customer_id=request.first("customer_id"))}
 
 
 def policy_own_account(request):
-    current = policy_account(request)["account"]
+    current = applications.policy_account(request.params[0], customer_id=request.viewer)
+    del current["parties"]  # Andere Versicherungsnehmer des Vertrags bleiben verborgen.
     return {"account": dict(payments.customer_view(current), dunning=dunning.customer_view(current["dunning"]))}
 
 
@@ -200,16 +209,29 @@ def _payload(request, required, optional=()):
 
 
 def record_payment(request):
-    payload = _payload(request, ("amount", "effective_at"), ("invoice_id", "reference"))
+    payload = _payload(request, ("amount", "effective_at"), ("invoice_id", "reference", "customer_id"))
     return {"payment": applications.record_payment(
         request.params[0], payload["amount"], payload["effective_at"], request.user["username"],
-        payload.get("invoice_id"), payload.get("reference"))}
+        payload.get("invoice_id"), payload.get("reference"), customer_id=payload.get("customer_id"))}
 
 
 def record_payout(request):
-    payload = _payload(request, ("amount", "effective_at", "reason"))
+    payload = _payload(request, ("amount", "effective_at", "reason"), ("customer_id",))
     return {"payment": applications.record_payout(
-        request.params[0], payload["amount"], payload["effective_at"], request.user["username"], payload["reason"])}
+        request.params[0], payload["amount"], payload["effective_at"], request.user["username"], payload["reason"],
+        customer_id=payload.get("customer_id"))}
+
+
+def change_holder(request):
+    payload = _payload(request, ("effective_at", "family", "children", "reason"),
+                       ("customer_id", "customer", "create_new", "birth_date"))
+    return {"holder": applications.change_holder(
+        request.params[0], payload.pop("effective_at"), actor=request.user["username"], **payload)}
+
+
+def policy_holders(request):
+    _versions(request.params[0])
+    return applications.policy_holders(request.params[0])
 
 
 def reverse_payment(request):
@@ -250,19 +272,19 @@ def release_dunning_hold(request):
 
 def policy_documents(request):
     _versions(request.params[0])
-    with open_store() as db:
-        return {"documents": documents.list_documents(db, request.params[0])}
+    return {"documents": _own_records(request, documents.list_documents)}
 
 
 def cancel(request):
     payload = request.data("Ein Stornoobjekt wird benötigt.")
-    return applications.cancel(request.params[0], payload.get("effective_at"), reason=payload.get("reason"))
+    return applications.cancel(request.params[0], payload.get("effective_at"), reason=payload.get("reason"),
+                               customer_id=request.viewer)
 
 
 def change_policy(request):
     payload = request.data("Eine Vertragsänderung wird benötigt.")
     return applications.change_policy(request.params[0], payload.get("changes"), payload.get("effective_at"),
-                                      payload.get("reason"))
+                                      payload.get("reason"), customer_id=request.viewer)
 
 
 def withdraw_cancellation(request):

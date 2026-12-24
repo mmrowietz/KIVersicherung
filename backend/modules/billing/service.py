@@ -4,6 +4,7 @@ from decimal import Decimal, ROUND_HALF_UP
 from uuid import uuid4
 
 from . import installments
+from ..policies import holders
 from ..policies.periods import one_year_later as _one_year_later
 
 PAYMENT_DAYS = 14
@@ -37,12 +38,12 @@ def _insert(db, **values):
     return values
 
 
-def _insert_premium(db, terms, due, **values):
+def _insert_premium(db, terms, due, *, end=None, **values):
     """Beitragsrechnung mit ihrer Zahlweise und bei unterjähriger Zahlung mit Raten."""
     invoice = _insert(db, kind="premium", due_date=str(due), related_invoice_id=None,
                       payment_frequency=terms["frequency"], surcharge_percent=terms["surcharge_percent"],
                       payment_ruleset=terms["ruleset"], **values)
-    return dict(invoice, installments=installments.store(db, invoice, terms["frequency"], due))
+    return dict(invoice, installments=installments.store(db, invoice, terms["frequency"], due, end))
 
 
 def create_premium_invoice(db, policy, quote, recorded):
@@ -52,14 +53,18 @@ def create_premium_invoice(db, policy, quote, recorded):
     terms = installments.terms_at(db, policy["policy_id"], start)
     amount, period_end = premium_for_period(quote["premium"], start, end, terms["surcharge_percent"])
     due = max(start, date.fromisoformat(recorded[:10]) + timedelta(days=PAYMENT_DAYS))
-    return _insert_premium(db, terms, due, policy_id=policy["policy_id"], recorded_at=recorded,
+    return _insert_premium(db, terms, due, policy_id=policy["policy_id"], customer_id=policy["customer_id"], recorded_at=recorded,
                            period_from=str(start), period_to=str(period_end), amount=amount,
                            currency=quote["currency"], calculation_id=policy.get("calculation_id"))
 
 
-def _segments(db, policy_id, start, end, surcharge=None):
-    """Aktive Zeitabschnitte nach heutigem Kenntnisstand. Gleiche Beiträge werden zusammengefasst."""
-    year_end = _one_year_later(start)
+def _segments(db, policy_id, start, end, surcharge=None, year_start=None):
+    """Aktive Zeitabschnitte nach heutigem Kenntnisstand. Gleiche Beiträge werden zusammengefasst.
+
+    ``year_start`` ist der Beginn des Versicherungsjahres, wenn der Abschnitt erst später beginnt.
+    """
+    year_start = year_start or start
+    year_end = _one_year_later(year_start)
     spans = []
     for row in db.execute("""
         SELECT i.business_valid_from, i.business_valid_to, i.version_id, COALESCE(c.premium, a.premium) AS premium
@@ -82,7 +87,7 @@ def _segments(db, policy_id, start, end, surcharge=None):
                           "annual_premium": row["premium"]})
     for span in spans:
         days = (span["period_to"] - span["period_from"]).days
-        amount = _with_surcharge(Decimal(span["annual_premium"]) * days / (year_end - start).days, surcharge)
+        amount = _with_surcharge(Decimal(span["annual_premium"]) * days / (year_end - year_start).days, surcharge)
         span.update(period_from=str(span["period_from"]), period_to=str(span["period_to"]),
                     amount=str(amount.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)))
     return spans
@@ -132,16 +137,64 @@ def create_follow_up_invoices(db, policy_id, today, recorded):
         if last["contract_end"]:
             end = min(end, date.fromisoformat(last["contract_end"]))
         terms = installments.terms_at(db, policy_id, start)
-        segments = _segments(db, policy_id, start, end, terms["surcharge_percent"])
-        if not segments:
+        invoices = _bill_holders(db, policy_id, start, end, terms, last["currency"], recorded)
+        if not invoices:
             return result
+        result += invoices
+
+
+def _bill_holders(db, policy_id, start, end, terms, currency, recorded):
+    """Je Versicherungsnehmer eine Beitragsrechnung für seinen Teil des Versicherungsjahres, sofern sie noch fehlt."""
+    result = []
+    for tenure in holders.tenures(db, policy_id):
+        first = max(start, date.fromisoformat(tenure["from"]))
+        last = min(end, date.fromisoformat(tenure["to"])) if tenure["to"] else end
+        if first >= last or db.execute("""
+            SELECT 1 FROM invoices WHERE policy_id = ? AND customer_id = ? AND kind = 'premium' AND period_from = ?
+        """, (policy_id, tenure["customer_id"], str(first))).fetchone():
+            continue
+        segments = _segments(db, policy_id, first, last, terms["surcharge_percent"], start)
+        if not segments:
+            continue
         amount = sum((Decimal(segment["amount"]) for segment in segments), Decimal("0.00"))
-        due = max(start, date.fromisoformat(recorded[:10]) + timedelta(days=PAYMENT_DAYS))
-        invoice = _insert_premium(db, terms, due, policy_id=policy_id, recorded_at=recorded, period_from=str(start),
-                                  period_to=str(end), amount=str(amount), currency=last["currency"],
-                                  calculation_id=None)
+        due = max(first, date.fromisoformat(recorded[:10]) + timedelta(days=PAYMENT_DAYS))
+        # Der Zeitraum reicht bis zum Jahresende: Entfällt ein geplanter Wechsel, schuldet derselbe Kunde den Rest.
+        invoice = _insert_premium(db, terms, due, end=last, policy_id=policy_id, customer_id=tenure["customer_id"],
+                                  recorded_at=recorded, period_from=str(first), period_to=str(end), amount=str(amount),
+                                  currency=currency, calculation_id=None)
         _store_segments(db, invoice["id"], segments, recorded)
         result.append(dict(invoice, segments=segments))
+    return result
+
+
+def _bill_new_holders(db, policy_id, recorded):
+    """Berechnet Kunden, die während eines bereits berechneten Versicherungsjahres übernommen haben."""
+    result = []
+    for year in db.execute("""
+        SELECT MIN(period_from) AS start, period_to FROM invoices WHERE policy_id = ? AND kind = 'premium'
+        GROUP BY period_to ORDER BY period_to
+    """, (policy_id,)).fetchall():
+        base = db.execute("""
+            SELECT payment_frequency, surcharge_percent, payment_ruleset, currency FROM invoices
+            WHERE policy_id = ? AND kind = 'premium' AND period_from = ? ORDER BY recorded_at, rowid LIMIT 1
+        """, (policy_id, year["start"])).fetchone()
+        terms = {"frequency": base["payment_frequency"] or installments.DEFAULT["frequency"],
+                 "surcharge_percent": base["surcharge_percent"], "ruleset": base["payment_ruleset"]}
+        result += _bill_holders(db, policy_id, date.fromisoformat(year["start"]), date.fromisoformat(year["period_to"]),
+                                terms, base["currency"], recorded)
+    return result
+
+
+def _owed_segments(db, policy_id, premium, spans):
+    """Abschnitte, die der Rechnungsempfänger innerhalb des berechneten Zeitraums selbst schuldet."""
+    tenure = holders.tenure_at(spans, premium["period_from"])
+    if tenure["customer_id"] != premium["customer_id"]:
+        return []
+    year_start = db.execute("SELECT MIN(period_from) FROM invoices WHERE policy_id = ? AND kind = 'premium' AND period_to = ?",
+                            (policy_id, premium["period_to"])).fetchone()[0]
+    end = min(premium["period_to"], tenure["to"]) if tenure["to"] else premium["period_to"]
+    return _segments(db, policy_id, date.fromisoformat(premium["period_from"]), date.fromisoformat(end),
+                     premium["surcharge_percent"], date.fromisoformat(year_start))
 
 
 def settle(db, policy_id, recorded):
@@ -149,17 +202,18 @@ def settle(db, policy_id, recorded):
 
     Der Unterschied zwischen geschuldetem und bisher berechnetem Beitrag wird als Nachbelastung oder
     Gutschrift erfasst. Ohne Unterschied entsteht nichts, ein erneuter Aufruf ist daher folgenlos.
-    Jeder Ausgleich verweist auf die vorherige Rechnung desselben Zeitraums.
+    Jeder Ausgleich verweist auf die vorherige Rechnung desselben Zeitraums und Kunden. Nach einem Wechsel des
+    Versicherungsnehmers schuldet jeder nur seine Zeit.
     """
-    result = []
+    result, spans = [], holders.tenures(db, policy_id)
     for premium in db.execute("SELECT * FROM invoices WHERE policy_id = ? AND kind = 'premium' ORDER BY number",
                               (policy_id,)).fetchall():
         chain = db.execute("""
-            SELECT id, amount FROM invoices WHERE policy_id = ? AND period_from = ? ORDER BY recorded_at, rowid
-        """, (policy_id, premium["period_from"])).fetchall()
+            SELECT id, amount FROM invoices WHERE policy_id = ? AND customer_id = ? AND period_from = ?
+            ORDER BY recorded_at, rowid
+        """, (policy_id, premium["customer_id"], premium["period_from"])).fetchall()
         billed = sum((Decimal(row["amount"]) for row in chain), Decimal(0))
-        segments = _segments(db, policy_id, date.fromisoformat(premium["period_from"]),
-                             date.fromisoformat(premium["period_to"]), premium["surcharge_percent"])
+        segments = _owed_segments(db, policy_id, premium, spans)
         owed = sum((Decimal(segment["amount"]) for segment in segments), Decimal("0.00"))
         difference = owed - billed
         if not difference:
@@ -167,17 +221,18 @@ def settle(db, policy_id, recorded):
         today = date.fromisoformat(recorded[:10])
         due = (today if difference < 0 else
                max(date.fromisoformat(premium["period_from"]), today + timedelta(days=PAYMENT_DAYS)))
-        invoice = _insert(db, policy_id=policy_id, kind="credit" if difference < 0 else "adjustment",
+        invoice = _insert(db, policy_id=policy_id, customer_id=premium["customer_id"], kind="credit" if difference < 0 else "adjustment",
                           recorded_at=recorded, due_date=str(due), period_from=premium["period_from"],
                           period_to=premium["period_to"], amount=str(difference), currency=premium["currency"],
                           calculation_id=premium["calculation_id"], related_invoice_id=chain[-1]["id"])
         _store_segments(db, invoice["id"], segments, recorded)
         result.append(dict(invoice, segments=segments, owed=str(owed), billed=str(billed)))
-    return result
+    return result + _bill_new_holders(db, policy_id, recorded)
 
 
 def list_invoices(db, policy_id):
     return [dict(row) for row in db.execute("""
-        SELECT id, number, kind, recorded_at, due_date, period_from, period_to, amount, currency, related_invoice_id
+        SELECT id, customer_id, number, kind, recorded_at, due_date, period_from, period_to, amount, currency,
+               related_invoice_id
         FROM invoices WHERE policy_id = ? ORDER BY number
     """, (policy_id,))]

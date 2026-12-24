@@ -8,9 +8,10 @@ def project_intervals(rows):
     for recorded, batch in groupby(rows, key=lambda row: row["recorded_at"]):
         for row in batch:
             changes[row["change_key"]] = row
-        # Bei gleichem Wirksamkeitsdatum gewinnt die zuletzt erfasste Änderung.
+        # Bei gleichem Wirksamkeitsdatum gewinnt die zuletzt erfasste Änderung. Eine Fortschreibung zählt nicht als
+        # neue Erfassung: ``changes`` behält die Reihenfolge, in der die Änderungen erstmals auftraten.
         timeline = {}
-        for row in sorted(changes.values(), key=lambda item: (item["recorded_at"], item["id"])):
+        for row in changes.values():
             if row["operation"] == "upsert":
                 timeline[row["effective_at"]] = row
         dates = sorted(timeline)

@@ -21,6 +21,7 @@ Fristen zählen ab dem Tag der Mahnung. Es entstehen keine Gebühren.
 
 - Ein Verfahren umfasst die Forderungen, die bei seinem Beginn überfällig sind. Dazu gehören auch zurückzufordernde Auszahlungen. Später überfällige Forderungen erhalten ein eigenes Verfahren.
 - Bei unterjähriger [Zahlweise](zahlweise-mandat.md) ist jede Rate eine eigene Forderung.
+- Jeder Kunde wird nur für eigene Forderungen gemahnt. Rückstände eines früheren Versicherungsnehmers berechtigen nicht zur Kündigung.
 - Teilzahlungen verringern den angemahnten Betrag und beenden das Verfahren nicht.
 - Wird eine Zahlung nach dem Ende des Verfahrens zurückgebucht, beginnt ein neues Verfahren mit der ersten Stufe.
 - Während einer Sperre laufen gesetzte Fristen weiter. Danach entsteht höchstens die nächste Stufe.

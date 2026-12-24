@@ -10,7 +10,7 @@ Abnahmekriterien:
 2. Die Datenbank weist jedes Anlegen oder Ändern eines Vertrags ohne vorhandenen Kunden ab, auch bei abgeschalteter Fremdschlüsselprüfung.
 3. Ein Kunde mit Vertrag kann weder gelöscht noch auf eine andere ID umgeschrieben werden.
 4. Scheitert die Policierung an irgendeiner Stelle, wird nichts gespeichert.
-5. Änderung, Umzug, Storno, Rücknahme, Widerruf, Zusammenführung und deren Rücknahme erhalten die Zuordnung.
+5. Änderung, Umzug, Storno, Rücknahme, Widerruf, Zusammenführung und deren Rücknahme erhalten die Zuordnung. Nur ein [Versicherungsnehmerwechsel](versicherungsnehmerwechsel.md) ändert sie, ab seinem Datum und lückenlos.
 6. Ein Bestand mit Verträgen ohne Kunden wird nicht übernommen: Die Migration bricht mit Meldung ab und ändert keine Zuordnung.
 
 Umsetzung: Trigger und Bestandsprüfung in `backend/database/migrations/v004_contract_customer.py`, Tests in `tests/test_vertrag_kundenzuordnung.py`. Ein späteres Zielsystem muss dieselbe Regel als `NOT NULL` mit Fremdschlüssel abbilden.
@@ -29,7 +29,7 @@ Umsetzung: Trigger und Bestandsprüfung in `backend/database/migrations/v004_con
 
 Die Kundenzuordnung verwendet alle sieben Felder gemeinsam. Leerraum wird vereinheitlicht, Unicode normalisiert und Groß- und Kleinschreibung für den Vergleich ignoriert. Straße und Hausnummer sowie Postleitzahl und Ort bilden die strukturierte Anschrift. Bei möglichen Treffern wird die Identität geprüft. Kundenmerkmale können historisiert geändert werden. Details stehen in [kundenidentitaet.md](kundenidentitaet.md).
 
-Die dauerhafte Kunden-ID wird unabhängig von den normalisierten, veränderlichen Merkmalen geführt. `applications.customer_id` und `issued_policies.customer_id` verweisen auf den Kunden. `customer_assignments` protokolliert die Zuordnung. Unter **Kundenverwaltung** zeigt die Webapp Kunden und zugehörige Policen.
+Die dauerhafte Kunden-ID wird unabhängig von den normalisierten, veränderlichen Merkmalen geführt. `applications.customer_id` verweist auf den Kunden, `issued_policies.customer_id` auf den ersten Versicherungsnehmer. `customer_assignments` protokolliert die Zuordnung. Unter **Kundenverwaltung** zeigt die Webapp Kunden und zugehörige Policen.
 
 ## Vertragsgrenze
 
