@@ -129,6 +129,20 @@ def advance(db, policy_id, customer, today, recorded, rules=RULES):
     return result
 
 
+def completed_cases(db, policy_id, today, rules=RULES):
+    """Verfahren mit abgelaufener letzter Frist und offener Rechnung, sofern keine Mahnsperre besteht."""
+    if _active_hold(db, policy_id, today):
+        return []
+    charges = _open_charges(payments.account(db, policy_id, today))
+    result = []
+    for case in _cases(db, policy_id):
+        last = case["notices"][-1]
+        if (not case["ended_at"] and last["stage"] == len(rules.deadlines) and last["deadline"] < today
+                and any(item in charges and charges[item]["column"] == "invoice_id" for item in case["items"])):
+            result.append(case["id"])
+    return result
+
+
 def overview(db, policy_id, today, rules=RULES):
     """Verfahren und wirksame Sperre. ``completed`` heißt: letzte Frist abgelaufen und weiterhin offen."""
     cases = _cases(db, policy_id)

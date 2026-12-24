@@ -10,7 +10,7 @@ Voraussetzung ist Python 3.10 oder neuer. Es werden keine zusätzlichen Python-P
 python3 -m backend
 ```
 
-Danach die angezeigte lokale Adresse im Browser öffnen (standardmäßig <http://127.0.0.1:8000>). Mit `PORT=8080 python3 -m backend` lässt sich ein anderer Port verwenden. Der Server erstellt einmal täglich fällige Folgerechnungen und [Mahnungen](docs/mahnung.md), siehe [docs/tageslauf.md](docs/tageslauf.md). Zahlungen und offene Posten beschreibt [docs/zahlungen.md](docs/zahlungen.md).
+Danach die angezeigte lokale Adresse im Browser öffnen (standardmäßig <http://127.0.0.1:8000>). Mit `PORT=8080 python3 -m backend` lässt sich ein anderer Port verwenden. Der Server erstellt einmal täglich fällige Folgerechnungen und [Mahnungen](docs/mahnung.md) und schlägt [Kündigungen](docs/versichererkuendigung.md) vor, siehe [docs/tageslauf.md](docs/tageslauf.md). Zahlungen und offene Posten beschreibt [docs/zahlungen.md](docs/zahlungen.md).
 
 Für Kundenportal, interne Steuerung, technischen Arbeitsplatz und Kontenverwaltung ist ein Konto nötig. Das erste Konto entsteht auf dem Server, alle weiteren unter `/verwaltung`:
 
@@ -40,6 +40,8 @@ Die Fensterstruktur und ihre Akzeptanzkriterien sind in [docs/webapp-navigation.
 Die Webapp zeigt unter **Datenarchitektur** die geplanten Schichten und Datenbeziehungen. Das Datenbankgerüst und die vorgesehenen Schnittstellen sind in [docs/datenarchitektur.md](docs/datenarchitektur.md) beschrieben. Die allgemeine Datenarchitektur ist teilweise umgesetzt. Lokale Berechnungs-, Antrags- und Vertragshistorien sind angebunden.
 
 Unter **Prozesswege** zeigt die Webapp die modularen Prozessdefinitionen und ihre beteiligten Fachmodule. Aufbau und Grenzen der Ausführung stehen in [docs/prozesse.md](docs/prozesse.md). Für Agenten enthält [knowledge/project.json](knowledge/project.json) die Einstiegspunkte und Prüfkommandos.
+
+Geschäftsvorfälle und ihre Folgen sind je Sparte und Produkt im [Vorgangskatalog](docs/vorgangskatalog.md) definiert.
 
 Der erste fachliche Entwurf steht in [docs/fachliche-grundlagen.md](docs/fachliche-grundlagen.md).
 

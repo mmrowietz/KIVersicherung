@@ -25,6 +25,8 @@ BASES = {
     "dunning_closures": ("{r}.recorded_at", "{r}.effective_at"),
     "dunning_holds": ("{r}.recorded_at", "{r}.effective_at"),
     "dunning_hold_releases": ("{r}.recorded_at", "{r}.effective_at"),
+    "termination_proposals": ("{r}.recorded_at", "{r}.effective_at"),
+    "termination_proposal_decisions": ("{r}.recorded_at", "{r}.effective_at"),
     "job_runs": ("{r}.recorded_at", "{r}.effective_at"),
     "job_run_items": ("{r}.recorded_at", "{r}.effective_at"),
     "invoice_segments": ("{r}.recorded_at", "{r}.period_from"),

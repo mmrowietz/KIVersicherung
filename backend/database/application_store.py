@@ -192,7 +192,7 @@ def revoke_application(application_id, reason, path=None):
             outcome, message = "accepted", "Der Antragswiderruf liegt innerhalb der Produktfrist."
         request_id = _termination_request(db, application_id, policy["id"] if policy else None,
                                           "application_withdrawal", recorded, app["effective_at"], deadline,
-                                          terms, outcome, message, selected, catalog)
+                                          terms.version, outcome, message, selected, catalog)
         if outcome == "accepted":
             rule = rule_for(quote["product"], quote["version"])
             _decision(db, application_id, app["effective_at"], app["effective_until"], rule, "revoked",

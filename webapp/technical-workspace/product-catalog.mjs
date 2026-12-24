@@ -13,7 +13,7 @@ export async function mountProductCatalog(root, selection = []) {
     for (const [title, value] of [
       ['Beitragsmodell', product.premium_model], ['Annahmeregeln', product.acceptance_rules],
       ['Änderungsregeln', product.change_pricing_rules], ['Fristen', product.termination_terms],
-      ['Beendigungsgründe', product.termination_reasons],
+      ['Beendigungsgründe', product.termination_reasons], ['Vorgänge und Folgen', product.business_events],
     ]) {
       const details = document.createElement('details');
       const summary = document.createElement('summary');

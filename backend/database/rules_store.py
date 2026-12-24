@@ -25,15 +25,16 @@ def _decision(db, application_id, start, end, rule, outcome, reason, details=Non
 
 
 def _termination_request(db, application_id, policy_id, kind, recorded, effective, deadline,
-                         terms, outcome, reason, request_reason, catalog):
+                         ruleset, outcome, reason, request_reason, catalog, actor=None):
     request_id = str(uuid4())
     db.execute("""
         INSERT INTO termination_requests
         (id, application_id, policy_id, kind, recorded_at, effective_at, deadline, ruleset, outcome, reason,
-         request_reason, reason_code, reason_catalog_version, line_reason_catalog_version)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+         request_reason, reason_code, reason_catalog_version, line_reason_catalog_version, recorded_by)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     """, (request_id, application_id, policy_id, kind, recorded, effective, str(deadline),
-          terms.version, outcome, reason, request_reason.label, request_reason.code, catalog.version, catalog.line.version))
+          ruleset, outcome, reason, request_reason.label, request_reason.code, catalog.version,
+          catalog.line.version, actor))
     return request_id
 
 

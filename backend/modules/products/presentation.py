@@ -42,4 +42,5 @@ def product_details(line, product, version):
     if selected.acceptance_rules.line_id != line:
         raise ValueError("Produkt gehört nicht zur angegebenen Sparte.")
     return {**_serializable(asdict(selected)),
+            "business_events": selected.business_events.describe() if selected.business_events else None,
             "new_business": (product, version) in NEW_BUSINESS_VERSIONS}

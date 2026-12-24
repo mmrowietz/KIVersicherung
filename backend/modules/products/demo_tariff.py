@@ -8,6 +8,8 @@ from .change_pricing import ChangePricingRules
 from .termination_terms import TerminationTerms
 from .termination_reasons import ProductReasonCatalog
 from .line_reasons import PRIVATE_LIABILITY_REASONS
+from .line_events import PRIVATE_LIABILITY_EVENTS
+from .business_events import ProductEventCatalog
 from .underwriting import AcceptanceRules, DecisionRule
 from .models import Coverage, FactorTable, PremiumModel, PremiumTerm, Product, ProductVersion
 
@@ -47,6 +49,10 @@ LEGACY_DEMO_VERSION = ProductVersion(
         "phv-demo", "phv-demo-gruende-v1", PRIVATE_LIABILITY_REASONS,
         ("customer_request", "replacement_contract", "duplicate_contract"),
         ("customer_request", "duplicate_application"),
+    ),
+    business_events=ProductEventCatalog(
+        "phv-demo", "phv-demo-vorfaelle-v1", PRIVATE_LIABILITY_EVENTS,
+        ("customer_cancellation", "payment_default", "insurer_ordinary", "policyholder_death"),
     ),
 )
 

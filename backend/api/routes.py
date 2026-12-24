@@ -94,7 +94,7 @@ def _handle_owned_policy(route_name, params, user):
     """Kundenkonten sehen ausschließlich eigene Verträge."""
     from ..database import applications
 
-    if params and (route_name.startswith("policy_") or route_name in ("cancel", "withdraw_cancellation", "change_policy")):
+    if params and (route_name.startswith("policy_") or route_name in ("cancel", "withdraw_own_cancellation", "change_policy")):
         if not applications.owns_policy(user["customer_id"], params[0]):
             raise NotFound("Police nicht gefunden.")
 

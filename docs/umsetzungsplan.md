@@ -6,6 +6,7 @@ Stand 24. Dezember 2026, Grundlage ist `main` nach Pull Request 5. **Status: fre
 
 - Jeder Schritt erhält einen eigenen Feature-Branch und Pull Request. Der nächste Schritt beginnt nach dem Merge.
 - Zu jedem Schritt gehören Tests, Datenbankspezifikation, Dokumentation und Wissensdatei. Neue Tabellen kommen über eine neue Migration.
+- Geschäftsvorfälle und ihre Folgen werden zentral im [Vorgangskatalog](vorgangskatalog.md) je Sparte und Produktversion definiert (Vorgabe vom 24. Dezember 2026). Das betrifft besonders die Schritte 7, 8, 10, 11, 12 und 13. Bestehende Abläufe wechseln in den Katalog, sobald ein Schritt sie berührt.
 - Für alle Schritte gelten die bestehenden Regeln: kein Vertrag ohne Kunden, vollständige Historie, Vertragsstand und Folgen in einer Transaktion.
 - Fristen, Gebühren und Texte bleiben fiktive, versionierte Produktregeln. Vor einem echten Betrieb sind sie fachlich und rechtlich zu prüfen.
 - Umfang: **S** ein Modul, **M** mehrere Module, **L** neuer Fachbereich oder Umbau.
@@ -17,7 +18,7 @@ Stand 24. Dezember 2026, Grundlage ist `main` nach Pull Request 5. **Status: fre
 | 1 | Folgerechnung und Tageslauf (umgesetzt, siehe [Tageslauf](tageslauf.md)) | M | – | E1 |
 | 2 | Zahlungen und offene Posten (umgesetzt, siehe [Zahlungen](zahlungen.md)) | M | – | – |
 | 3 | Mahnung (umgesetzt, siehe [Mahnung](mahnung.md)) | M | 1, 2 | E2 |
-| 4 | Kündigung durch den Versicherer | M | 3 | E2 |
+| 4 | Kündigung durch den Versicherer (umgesetzt, siehe [Versichererkündigung](versichererkuendigung.md)) | M | 3 | E2 |
 | 5 | Geburtsdatum am Kunden | M | – | E3 |
 | 6 | Zahlweise und Bankverbindung | M | 1, 2 | E4 |
 | 7 | Versicherungsnehmerwechsel | L | 2, 5 | E5 |
@@ -90,6 +91,7 @@ Schließt die geplante `policy-customer-assignment` ab. Heute steht der Kunde oh
 
 ### 8. Todesfall
 
+- Die Folgen stehen je Sparte und Produkt im [Vorgangskatalog](vorgangskatalog.md), der Entwurf für die Privathaftpflicht ist dort angelegt.
 - Meldung mit Datum und Ansprechpartner, danach Beendigung oder Übertragung nach Schritt 7.
 - Der Kunde bleibt als Datensatz erhalten. Sein Portalzugang wird gesperrt, laufende Mahnungen werden angehalten.
 - Eine irrtümliche Meldung ist rücknehmbar.

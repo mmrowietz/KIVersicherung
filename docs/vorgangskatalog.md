@@ -1,0 +1,47 @@
+# Vorgangskatalog
+
+Geschäftsvorfälle wie Kündigung oder Todesfall werden zentral definiert, zusammen mit ihren Folgen. Die Definition gilt je Sparte und Produktversion.
+
+## Abnahmekriterien
+
+1. Jeder Vorfall ist an einer Stelle definiert: Auslöser, Voraussetzungen, Wirksamkeitsdatum, Frist und Folgen in ihrer Reihenfolge.
+2. Die Sparte definiert Vorfälle, das Produkt wählt aus und kann einzelne Definitionen ersetzen. Nicht ausgewählte Vorfälle sind nicht ausführbar.
+3. Die Folgen im Katalog steuern die Ausführung. Ein umgesetzter Vorfall kann keine nur geplante Folge haben, und jede umgesetzte Folge besitzt genau eine Ausführung.
+4. Alle Folgen eines Vorfalls entstehen gemeinsam oder gar nicht.
+5. Der technische Produktkatalog zeigt Vorfälle und Folgen je Produktversion.
+
+## Aufbau
+
+| Ort | Inhalt |
+| --- | --- |
+| `backend/modules/products/business_events.py` | Bausteine, Liste aller Folgen und Voraussetzungen, Prüfregeln |
+| `backend/modules/products/line_events.py` | Vorfälle je Sparte |
+| `business_events` der Produktversion | Auswahl und Abweichungen des Produkts |
+| `backend/database/consequences.py` | Ausführung der Folgen in der laufenden Transaktion |
+
+## Vorfälle der Privathaftpflicht
+
+| Vorfall | Auslöser | Folgen in Reihenfolge | Stand |
+| --- | --- | --- | --- |
+| `customer_cancellation` | Kunde | Vertragsende, Kündigungsbestätigung, Beitragsausgleich | umgesetzt |
+| `payment_default` | Versicherer | Vertragsende, Kündigungsschreiben, Beitragsausgleich | umgesetzt |
+| `insurer_ordinary` | Versicherer | Vertragsende, Kündigungsschreiben, Beitragsausgleich | umgesetzt |
+| `policyholder_death` | Dritte | Vertragsende, Beitragsausgleich, Mahnungen anhalten, Portalzugang sperren | Entwurf |
+
+Die Folgen des Todesfalls sind ein Entwurf und nicht ausführbar. Schritt 8 des [Umsetzungsplans](umsetzungsplan.md) legt sie fest.
+
+## Neuen Vorfall ergänzen
+
+1. Fehlende Folge in `CONSEQUENCES` beschreiben und in `HANDLERS` umsetzen.
+2. Vorfall im Spartenkatalog definieren und die Katalogversion erhöhen.
+3. Vorfall im Produkt auswählen, abweichende Fristen oder Folgen als Ersatz angeben.
+4. Tests, Datenbankspezifikation und diese Tabelle ergänzen.
+
+## Architekturentscheidung
+
+Regeln stehen im Produktmodul, die Ausführung in der Datenbankschicht. So bleibt der Katalog ohne Datenbank prüfbar. Der Katalog ist Code und keine Pflegeoberfläche, wie die übrigen Produktregeln. Die bestehenden Produktversionen `demo-1` und `demo-2` wurden um den Katalog ergänzt, ihre Tarife und Kundenfristen sind unverändert.
+
+## Grenzen
+
+- Widerruf, Rücknahme einer Kündigung, Vertrags- und Kundenänderung laufen noch nicht über den Katalog. Sie werden mit den Schritten umgestellt, die sie berühren.
+- Fristen der Kundenkündigung stehen weiter in den [Produktfristen](widerruf-fristen.md), ihre Gründe im [Gründekatalog](beendigungsgruende.md).

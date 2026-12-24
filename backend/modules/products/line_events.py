@@ -1,0 +1,19 @@
+"""Geschäftsvorfälle je Sparte. Alle Fristen und Folgen sind fiktive Demoregeln."""
+from .business_events import BusinessEvent, LineEventCatalog
+
+_INSURER_CANCELLATION = ("end_contract", "insurer_cancellation_letter", "settle_premium")
+
+PRIVATE_LIABILITY_EVENTS = LineEventCatalog(
+    "privathaftpflicht", "phv-vorfaelle-v1", (
+        BusinessEvent("customer_cancellation", "Kündigung durch den Kunden", "customer",
+                      ("end_contract", "confirm_cancellation", "settle_premium")),
+        BusinessEvent("payment_default", "Kündigung wegen Zahlungsverzugs", "insurer", _INSURER_CANCELLATION,
+                      notice_days=0, preconditions=("completed_dunning",)),
+        BusinessEvent("insurer_ordinary", "Ordentliche Kündigung durch den Versicherer", "insurer",
+                      _INSURER_CANCELLATION, effective_rule="insurance_year_end", notice_days=90),
+        # Entwurf. Folgen und Fristen werden mit Schritt 8 des Umsetzungsplans festgelegt.
+        BusinessEvent("policyholder_death", "Tod des Versicherungsnehmers", "third_party",
+                      ("end_contract", "settle_premium", "pause_dunning", "lock_portal_access"),
+                      state="planned", effective_rule="event_date"),
+    ),
+)

@@ -191,42 +191,42 @@ def policy_own_account(request):
     return {"account": dict(payments.customer_view(current), dunning=dunning.customer_view(current["dunning"]))}
 
 
-def _booking(request, required, optional=()):
-    payload = request.data("Buchungsdaten werden benötigt.")
+def _payload(request, required, optional=()):
+    payload = request.data("Angaben zum Vorgang werden benötigt.")
     if not set(required) <= set(payload) <= {*required, *optional}:
-        raise ValueError("Die Buchungsdaten sind unvollständig oder enthalten unbekannte Angaben.")
+        raise ValueError("Die Angaben sind unvollständig oder enthalten unbekannte Angaben.")
     _versions(request.params[0])
     return payload
 
 
 def record_payment(request):
-    payload = _booking(request, ("amount", "effective_at"), ("invoice_id", "reference"))
+    payload = _payload(request, ("amount", "effective_at"), ("invoice_id", "reference"))
     return {"payment": applications.record_payment(
         request.params[0], payload["amount"], payload["effective_at"], request.user["username"],
         payload.get("invoice_id"), payload.get("reference"))}
 
 
 def record_payout(request):
-    payload = _booking(request, ("amount", "effective_at", "reason"))
+    payload = _payload(request, ("amount", "effective_at", "reason"))
     return {"payment": applications.record_payout(
         request.params[0], payload["amount"], payload["effective_at"], request.user["username"], payload["reason"])}
 
 
 def reverse_payment(request):
-    payload = _booking(request, ("kind", "effective_at", "reason"))
+    payload = _payload(request, ("kind", "effective_at", "reason"))
     return {"payment": applications.reverse_payment(
         request.params[0], request.params[1], payload["kind"], payload["effective_at"], request.user["username"],
         payload["reason"])}
 
 
 def place_dunning_hold(request):
-    payload = _booking(request, ("reason",), ("last_day",))
+    payload = _payload(request, ("reason",), ("last_day",))
     return {"hold": applications.place_dunning_hold(
         request.params[0], payload["reason"], request.user["username"], payload.get("last_day"))}
 
 
 def release_dunning_hold(request):
-    payload = _booking(request, ("reason",))
+    payload = _payload(request, ("reason",))
     return {"hold": applications.release_dunning_hold(
         request.params[0], payload["reason"], request.user["username"])}
 
@@ -250,6 +250,30 @@ def change_policy(request):
 
 def withdraw_cancellation(request):
     return applications.withdraw_cancellation(request.params[0])
+
+
+def withdraw_own_cancellation(request):
+    return applications.withdraw_cancellation(request.params[0], by_customer=True)
+
+
+def termination_proposals(request):
+    return {"proposals": applications.list_proposals()}
+
+
+def insurer_cancellation_options(request):
+    _versions(request.params[0])
+    return {"options": applications.insurer_options(request.params[0])}
+
+
+def insurer_cancel(request):
+    payload = _payload(request, ("reason", "effective_at"))
+    return applications.insurer_cancel(request.params[0], payload["reason"], payload["effective_at"],
+                                       request.user["username"])
+
+
+def reject_termination_proposal(request):
+    payload = _payload(request, ("reason",))
+    return {"proposal": applications.reject_proposal(request.params[0], payload["reason"], request.user["username"])}
 
 
 def customers(request):

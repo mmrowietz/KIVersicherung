@@ -54,11 +54,6 @@ def after_change(db, policy_id, recorded):
     settle(db, policy_id, recorded)
 
 
-def after_cancellation(db, policy_id, snapshot, recorded, *, updated):
-    documents.create_cancellation_document(db, policy_id, snapshot, holder(db, policy_id), recorded, updated=updated)
-    settle(db, policy_id, recorded)
-
-
 def after_reinstatement(db, policy_id, effective, recorded):
     documents.create_reinstatement_document(db, policy_id, effective, holder(db, policy_id), recorded)
     after_change(db, policy_id, recorded)

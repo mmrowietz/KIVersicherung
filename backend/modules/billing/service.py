@@ -3,6 +3,8 @@ from datetime import date, timedelta
 from decimal import Decimal, ROUND_HALF_UP
 from uuid import uuid4
 
+from ..policies.periods import one_year_later as _one_year_later
+
 PAYMENT_DAYS = 14
 FOLLOW_UP_RULESET = "follow-up-demo-v1"
 FOLLOW_UP_LEAD_DAYS = 30
@@ -11,13 +13,6 @@ FOLLOW_UP_LEAD_DAYS = 30
 def _next_number(db, year):
     count = db.execute("SELECT COUNT(*) FROM invoices WHERE number LIKE ?", (f"RE-{year}-%",)).fetchone()[0]
     return f"RE-{year}-{count + 1:06d}"
-
-
-def _one_year_later(start):
-    try:
-        return start.replace(year=start.year + 1)
-    except ValueError:  # 29. Februar
-        return date(start.year + 1, 3, 1)
 
 
 def premium_for_period(annual, start, contract_end=None):

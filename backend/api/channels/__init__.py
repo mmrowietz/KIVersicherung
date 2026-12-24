@@ -4,7 +4,6 @@ Ein Eintrag besteht aus Methode, Pfadmuster und Name der Behandlung. ``{}`` steh
 """
 _POLICY_READ = tuple(("GET", "policies/{}/" + part, "policy_" + part) for part in ("history", "intervals", "at", "changes", "invoices", "documents"))
 _POLICY_WRITE = (("POST", "policies/{}/cancel", "cancel"),
-                 ("POST", "policies/{}/withdraw-cancellation", "withdraw_cancellation"),
                  ("POST", "policies/{}/changes", "change_policy"))
 
 _PAYMENT_WRITE = (("POST", "policies/{}/payments", "record_payment"),
@@ -24,6 +23,7 @@ ROUTES = {
     "customer": (
         ("GET", "policies", "own_policies"), *_POLICY_READ, *_POLICY_WRITE,
         ("GET", "policies/{}/account", "policy_own_account"),
+        ("POST", "policies/{}/withdraw-cancellation", "withdraw_own_cancellation"),
         ("GET", "customers", "own_customers"),
         ("POST", "customers/{}/changes", "change_own_customer"),
         ("GET", "products/versions", "product_versions"),
@@ -42,6 +42,11 @@ ROUTES = {
         ("GET", "applications/{}/terminations", "terminations"),
         ("GET", "policies", "policies"), *_POLICY_READ, *_POLICY_WRITE, *_PAYMENT_WRITE,
         ("GET", "policies/{}/account", "policy_account"),
+        ("POST", "policies/{}/withdraw-cancellation", "withdraw_cancellation"),
+        ("GET", "termination-proposals", "termination_proposals"),
+        ("GET", "policies/{}/insurer-cancellation", "insurer_cancellation_options"),
+        ("POST", "policies/{}/insurer-cancellation", "insurer_cancel"),
+        ("POST", "policies/{}/termination-proposal/reject", "reject_termination_proposal"),
         ("GET", "customers", "customers"),
         ("GET", "customers/merges", "merges"),
         ("POST", "customers/merges", "merge"),
