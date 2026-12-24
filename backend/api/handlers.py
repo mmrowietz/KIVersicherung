@@ -709,11 +709,11 @@ def automation_history(request):
 
 
 def databases(request):
-    return {"databases": explorer.catalog()}
+    return {"databases": explorer.catalog(), "closed": explorer.CLOSED}
 
 
 def tables(request):
-    return {"tables": explorer.tables(unquote(request.params[0]))}
+    return explorer.grouped(explorer.tables(unquote(request.params[0])))
 
 
 def records(request):

@@ -8,13 +8,14 @@ from ...processes.policy_change.database_spec import SPEC as CHANGE
 from ...processes.claim_handling.database_spec import SPEC as CLAIM
 from ...processes.renewal.database_spec import SPEC as RENEWAL
 from ...processes.supervisory_report.database_spec import SPEC as REPORT
+from .areas import AREAS
 from .datasets import DATASETS
 from .operations import OPERATIONS
 
 WORKFLOWS = (ISSUANCE, CLAIM, CHANGE, CANCELLATION, RENEWAL, REPORT, *OPERATIONS)
 
 
-def validate_specifications(workflows=WORKFLOWS, datasets=DATASETS, processes=PROCESSES):
+def validate_specifications(workflows=WORKFLOWS, datasets=DATASETS, processes=PROCESSES, areas=AREAS):
     data = {item.id: item for item in datasets}
     specs = {item.id: item for item in workflows}
     if len(data) != len(datasets) or len(specs) != len(workflows):
@@ -22,6 +23,8 @@ def validate_specifications(workflows=WORKFLOWS, datasets=DATASETS, processes=PR
     for item in datasets:
         if not item.id or not item.description or (not item.tables and item.history not in ("planned", "code")):
             raise ValueError("Ungültiger Datenbestand: " + item.id)
+    if len({area.id for area in areas}) != len(areas) or sorted(d for area in areas for d in area.datasets) != sorted(data):
+        raise ValueError("Jeder Datenbestand muss zu genau einem Bereich gehören.")
     catalogued = {s.id for s in workflows if s.catalogued}
     if catalogued != {p.id for p in processes}:
         raise ValueError("Prozesskatalog und Datenbankspezifikationen stimmen nicht überein.")
@@ -48,6 +51,7 @@ def validate_specifications(workflows=WORKFLOWS, datasets=DATASETS, processes=PR
 def specification_catalog():
     validate_specifications()
     return {"datasets": [asdict(item) for item in DATASETS],
+            "areas": [asdict(item) for item in AREAS],
             "workflows": [asdict(item) for item in WORKFLOWS]}
 
 

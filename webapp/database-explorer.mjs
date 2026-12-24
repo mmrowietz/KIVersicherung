@@ -1,3 +1,5 @@
+import { bindDiagram, databaseMap, tableDiagram } from './technical-workspace/database-map.mjs';
+
 const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (c) =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
@@ -20,44 +22,83 @@ function cell(value) {
   return escapeHtml(value);
 }
 
+const tableButton = (table) => `<button type="button" class="db-table-button${table.count ? '' : ' empty'}" data-database="${escapeHtml(table.database)}"
+  data-table="${escapeHtml(table.name)}">${escapeHtml(table.name)} <small>${table.count} ${table.count === 1 ? 'Zeile' : 'Zeilen'}</small></button>`;
+
+/** Tabellen nach Datenbestand. `filter` enthält Suchtext und die Einschränkung auf Tabellen mit Daten. */
+export function tableGroups(database, area, { query = '', filled = false } = {}) {
+  const wanted = query.trim().toLowerCase();
+  return area.datasets.map((dataset) => {
+    const tables = database.tables.filter((table) => table.area === area.id && table.dataset === dataset.id && (!filled || table.count)
+      && (!wanted || `${table.name} ${area.name} ${dataset.description}`.toLowerCase().includes(wanted)));
+    return tables.length ? `<div class="db-group"><h4>${escapeHtml(dataset.description)}</h4>
+      <div class="db-tables">${tables.map((table) => tableButton({ ...table, database: database.id })).join('')}</div></div>` : '';
+  }).join('');
+}
+
 export function mountDatabaseExplorer(root) {
   root.innerHTML = `
     <div class="page-heading"><div class="eyebrow">Lokale Datenhaltung</div>
-      <h1>Datenbank-Explorer</h1><p>Tabellen, Beziehungen und gespeicherte Datensätze ansehen. Der Zugriff ist lesend.</p>
+      <h1>Datenbank-Explorer</h1><p>Bereiche, Tabellen und gespeicherte Datensätze ansehen. Der Zugriff ist lesend.</p>
     </div>
-    <section class="detail-panel"><label class="db-label">Datenbank <select id="db-select"></select></label>
-      <div id="db-tables" class="db-tables"></div></section>
-    <section class="detail-panel" id="db-content" hidden></section>
+    <section class="detail-panel"><h2>Datenbanken im Überblick</h2>
+      <p class="panel-copy">Wähle einen Bereich, um seine Tabellen zu sehen. Linien sind Fremdschlüssel, dickere Linien stehen für mehr verweisende Tabellen.</p>
+      <div class="diagram-scroll" id="db-map"></div></section>
+    <section class="detail-panel" id="db-area">
+      <form class="db-search" role="search"><label class="db-label">Tabelle in allen Bereichen suchen <input name="table" maxlength="100" placeholder="Name oder Inhalt"></label>
+        <label class="db-check"><input type="checkbox" name="filled"> Nur Tabellen mit Daten auflisten</label></form>
+      <div id="db-tables"></div></section>
+    <section class="detail-panel" id="db-content" tabindex="-1" hidden></section>
     <p id="db-message" role="status" aria-live="polite"></p>`;
-  const select = root.querySelector('#db-select');
+  const map = root.querySelector('#db-map');
+  const search = root.querySelector('#db-area form');
   const tables = root.querySelector('#db-tables');
   const content = root.querySelector('#db-content');
   const message = root.querySelector('#db-message');
-  const state = { database: '', table: '', page: 1, query: '', tables: [], generation: 0 };
+  const state = { databases: [], closed: [], database: '', area: '', table: '', page: 1, query: '', generation: 0 };
   const error = (e) => { message.textContent = e.message; };
+  const current = () => state.databases.find((db) => db.id === state.database);
   const base = () => '/api/technical/database/' + encodeURIComponent(state.database) + '/tables';
 
-  async function loadTables() {
-    const generation = ++state.generation;
-    state.database = select.value;
-    state.table = '';
-    content.hidden = true;
-    tables.innerHTML = '';
-    message.textContent = '';
-    if (!state.database) return;
-    try {
-      const data = await get(base());
-      if (generation !== state.generation) return;
-      state.tables = data.tables;
-      tables.innerHTML = data.tables.length ? data.tables.map((t, i) =>
-        `<button type="button" class="db-table-button" data-index="${i}">${escapeHtml(t.name)} <small>${t.count} Zeilen</small></button>`
-      ).join('') : '<p>Keine Tabellen vorhanden.</p>';
-    } catch (e) { if (generation === state.generation) error(e); }
+  function drawMap() {
+    map.innerHTML = databaseMap(state.databases, state.closed, state);
+  }
+
+  function drawTables() {
+    const filter = { query: search.elements.table.value, filled: search.elements.filled.checked };
+    const none = '<p>Keine passenden Tabellen.</p>';
+    if (filter.query.trim()) {
+      tables.innerHTML = state.databases.flatMap((db) => (db.areas || []).map((area) => {
+        const found = tableGroups(db, area, filter);
+        return found && `<h3>${escapeHtml(area.name)} · ${escapeHtml(db.file)}</h3>${found}`;
+      })).join('') || none;
+      return;
+    }
+    const database = current(), area = database?.areas.find((item) => item.id === state.area);
+    if (!area) { tables.innerHTML = '<p>Noch kein Bereich gewählt.</p>'; return; }
+    const own = database.tables.filter((table) => table.area === area.id);
+    const areaOf = (name) => database.areas.find((item) => item.id === database.tables.find((table) => table.name === name)?.area)?.name;
+    tables.innerHTML = `<h2>${escapeHtml(area.name)}</h2><p class="panel-copy">${escapeHtml(area.description)}</p>
+      <div class="diagram-scroll">${tableDiagram(own, areaOf, state.table)}</div>
+      <p class="panel-copy">Eine Tabelle steht unter den Tabellen, auf die sie verweist. „→“ nennt Verweise in andere Bereiche. Leere Tabellen sind gestrichelt.</p>
+      <h3>Tabellen nach Inhalt</h3>${tableGroups(database, area, filter) || none}`;
+  }
+
+  function openTable(database, name) {
+    const table = state.databases.find((db) => db.id === database)?.tables.find((item) => item.name === name);
+    if (!table) return;
+    Object.assign(state, { database, area: table.area, table: name, page: 1, query: '' });
+    drawMap();
+    drawTables();
+    loadRows().then(() => {
+      content.focus({ preventScroll: true });
+      content.scrollIntoView({ block: 'start' });
+    });
   }
 
   async function loadRows() {
     const generation = ++state.generation;
-    const table = state.tables.find((t) => t.name === state.table);
+    const table = current()?.tables.find((t) => t.name === state.table);
     if (!table) return;
     content.hidden = false;
     message.textContent = '';
@@ -85,15 +126,21 @@ export function mountDatabaseExplorer(root) {
     } catch (e) { if (generation === state.generation) error(e); }
   }
 
-  select.addEventListener('change', loadTables);
-  tables.addEventListener('click', (event) => {
-    const button = event.target.closest('[data-index]');
-    if (!button) return;
-    state.table = state.tables[Number(button.dataset.index)].name;
-    state.page = 1;
-    state.query = '';
-    loadRows();
+  bindDiagram(map, ({ database, area }) => {
+    Object.assign(state, { database, area, table: '', generation: state.generation + 1 });
+    search.elements.table.value = '';
+    content.hidden = true;
+    drawMap();
+    drawTables();
+    map.querySelector('.map-node.selected')?.focus({ preventScroll: true });
   });
+  bindDiagram(tables, ({ table }) => openTable(state.database, table));
+  tables.addEventListener('click', (event) => {
+    const button = event.target.closest('.db-table-button');
+    if (button) openTable(button.dataset.database, button.dataset.table);
+  });
+  search.addEventListener('submit', (event) => event.preventDefault());
+  search.addEventListener('input', drawTables);
   content.addEventListener('submit', (event) => {
     if (!event.target.matches('.db-search')) return;
     event.preventDefault();
@@ -107,12 +154,17 @@ export function mountDatabaseExplorer(root) {
     state.page += Number(button.dataset.step);
     loadRows();
   });
-  get('/api/technical/database').then(({ databases }) => {
-    select.innerHTML = '<option value="">Datenbank auswählen</option>' + databases.map((db) =>
-      `<option value="${escapeHtml(db.available ? db.id : '')}" ${db.available ? '' : 'disabled'}>${escapeHtml(db.name)}${db.available ? '' : ' · noch nicht vorhanden'}</option>`
-    ).join('');
-    const first = databases.find((db) => db.available);
-    if (first) { select.value = first.id; loadTables(); }
+  get('/api/technical/database').then(async ({ databases, closed }) => {
+    state.closed = closed;
+    state.databases = await Promise.all(databases.map(async (db) => {
+      if (!db.available) return db;
+      try { return { ...db, ...await get('/api/technical/database/' + encodeURIComponent(db.id) + '/tables') }; }
+      catch (e) { return { ...db, error: e.message }; }
+    }));
+    const first = state.databases.find((db) => db.areas?.length);
+    if (first) Object.assign(state, { database: first.id, area: first.areas[0].id });
     else message.textContent = 'Noch keine lokale Datenbank vorhanden.';
+    drawMap();
+    drawTables();
   }).catch(error);
 }

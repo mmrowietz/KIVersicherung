@@ -1,18 +1,48 @@
 # Datenbank-Explorer
 
+Der Explorer zeigt die Datenbanken als Karte. 80 Tabellen der Vertragsdatenbank sind dafür in zehn fachliche Bereiche geteilt.
+
 ## Abnahme
 
 - Die Webapp zeigt die verfügbaren lokalen Datenbanken und ihre Tabellen.
 - Tabellen zeigen Spalten, Datentypen, Primärschlüssel und Fremdschlüssel.
+- Eine Karte zeigt alle Datenbanken mit ihren Bereichen und den Beziehungen dazwischen.
+- Jede Tabelle gehört zu genau einem Bereich. Neue Tabellen ohne Zuordnung bleiben sichtbar, und ein Test schlägt fehl.
+- Ein Bereich zeigt seine Tabellen als Diagramm und nach Inhalt gruppiert.
+- Karte und Diagramm sind mit Maus und Tastatur bedienbar.
 - Datensätze lassen sich seitenweise anzeigen und innerhalb einer Tabelle filtern.
 - JSON-Inhalte und bitemporale Intervalle bleiben lesbar.
 - Fehlende Datenbanken werden angezeigt, ohne sie durch den Explorer anzulegen.
 - Der Explorer bietet ausschließlich lesenden Zugriff auf die bekannten lokalen Datenbanken.
 - Tests prüfen Katalog, Seitennavigation, Filter und fehlende Dateien.
 
+## Bereiche
+
+| Bereich | Inhalt | Tabellen |
+| --- | --- | --- |
+| Kunden | Kunde, Änderungen, Zusammenführung, Todesfall | 10 |
+| Angebote und Anträge | Angebot, Antrag, Berechnung, Zuordnung zum Kunden | 9, dazu 1 in `calculations.db` |
+| Verträge | Police, Versionen, Zeitintervalle, Beiträge, Zahlweise | 5 |
+| Änderung und Beendigung | Wechsel, Beitragsanpassung, Verlängerung, Kündigung | 13 |
+| Rechnung und Zahlung | Rechnungen, Raten, Mandate, Zahlungen | 6 |
+| Mahnung | Mahnverfahren, Stufen, Sperren | 6 |
+| Schäden | Meldung, Prüfung, Reserve, Zahlung | 12 |
+| Dokumente und Versand | Dokumente und Zustellung | 4 |
+| Datenschutz | Auskunft, Sperre, Löschläufe | 7 |
+| Ereignisse und Tageslauf | Vertragsereignisse, Auswertung, Läufe | 8 |
+
+Innerhalb eines Bereichs sind die Tabellen nach Datenbestand gruppiert. Die Zuordnung steht in `backend/database/specifications/areas.py`. Ein Bereich nennt Datenbestände aus `datasets.py`, keine einzelnen Tabellen. Konten, geplante Bestände und Produkte im Programmcode haben ebenfalls einen Bereich, erscheinen im Explorer aber nicht als Tabellen.
+
+## Darstellung
+
+- Linien stehen für Fremdschlüssel. In der Karte sind sie je Bereichspaar zusammengefasst, dickere Linien bedeuten mehr verweisende Tabellen.
+- Im Diagramm steht eine Tabelle unter den Tabellen, auf die sie verweist. Verweise in andere Bereiche nennt sie als Text.
+- Beziehungen ohne Fremdschlüssel fehlen, etwa die Vertragskennung in den Ereignissen.
+- `auth.db` erscheint nur mit Namen. Der Explorer öffnet sie nicht.
+
 ## Nutzung
 
-Die Webapp starten und in der Seitenleiste **Datenbank-Explorer** öffnen. Eine vorhandene Datenbank und anschließend eine Tabelle auswählen. Die Tabellenstruktur enthält Spaltentypen, Primärschlüssel und Fremdschlüssel. Die Datensatzsuche durchsucht die Spalten der ausgewählten Tabelle. Ergebnisse werden in Seiten mit je 25 Zeilen angezeigt.
+Die Webapp starten und in der Seitenleiste **Datenbank-Explorer** öffnen. In der Karte einen Bereich und anschließend eine Tabelle auswählen. Die Suche findet Tabellen in allen Bereichen, auf Wunsch nur solche mit Daten. Die Tabellenstruktur enthält Spaltentypen, Primärschlüssel und Fremdschlüssel. Die Datensatzsuche durchsucht die Spalten der ausgewählten Tabelle. Ergebnisse werden in Seiten mit je 25 Zeilen angezeigt.
 
 JSON-Felder lassen sich aufklappen. In `policy_time_intervals` stehen die vier technischen und fachlichen Intervallgrenzen. Ein leeres SQL-Feld erscheint als `NULL`. Die Vertragsansicht unter **Neuanträge** bietet zusätzlich eine fachliche Zeitabfrage.
 
@@ -20,8 +50,8 @@ JSON-Felder lassen sich aufklappen. In `policy_time_intervals` stehen die vier t
 
 | Methode | Pfad | Inhalt |
 | --- | --- | --- |
-| GET | `/api/technical/database` | Bekannte Datenbanken und Verfügbarkeit |
-| GET | `/api/technical/database/{id}/tables` | Tabellen, Spalten, Beziehungen und Zeilenzahlen |
+| GET | `/api/technical/database` | Bekannte Datenbanken und Verfügbarkeit, unter `closed` die nicht einsehbaren |
+| GET | `/api/technical/database/{id}/tables` | Tabellen mit `area` und `dataset`, Spalten, Beziehungen und Zeilenzahlen, dazu die Bereiche |
 | GET | `/api/technical/database/{id}/tables/{name}` | Datensätze mit `page`, `size` und `q` |
 
 `page` beginnt bei 1. `size` liegt zwischen 1 und 100. `q` erlaubt bis zu 200 Zeichen. Die Groß- und Kleinschreibung der SQLite-Suche folgt den SQLite-Standardfunktionen.

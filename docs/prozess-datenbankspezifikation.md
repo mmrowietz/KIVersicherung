@@ -47,7 +47,7 @@ SPEC = WorkflowSpec("example", "1", (
 ))
 ```
 
-Datenbestände müssen in `datasets.py` definiert sein. Neue Prozesse erhalten eine `database_spec.py` und werden in `catalog.py` registriert. Die Schritt-IDs müssen mit der Prozessdefinition übereinstimmen. Änderungen am Datenmodell benötigen gegebenenfalls eine neue Zuordnung physischer Tabellen und passende Tests.
+Datenbestände müssen in `datasets.py` definiert sein und in `areas.py` zu genau einem Bereich gehören. Neue Prozesse erhalten eine `database_spec.py` und werden in `catalog.py` registriert. Die Schritt-IDs müssen mit der Prozessdefinition übereinstimmen. Änderungen am Datenmodell benötigen gegebenenfalls eine neue Zuordnung physischer Tabellen und passende Tests.
 
 Für geplante Datenbestände bleiben die Tabellen zunächst leer und `planned` wird gesetzt. Die Prüfung verhindert die Verwendung solcher Bestände in als umgesetzt gekennzeichneten Schritten. Prozessübergreifende operative Abläufe können in `operations.py` mit `catalogued=False` ergänzt werden.
 
