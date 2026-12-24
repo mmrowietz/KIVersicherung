@@ -6,7 +6,7 @@ Hier stehen nur Regeln. Die Ausführung der Folgen liegt in ``backend/database/c
 from dataclasses import dataclass
 
 INITIATORS = ("customer", "insurer", "third_party")
-CATEGORIES = ("termination", "change")
+CATEGORIES = ("termination", "change", "term")  # term: Ablauf einer vereinbarten Laufzeit
 STATES = ("implemented", "planned")
 EFFECTIVE_RULES = {
     "any_day": "Jeder Tag ab Ende der Vorfrist",
@@ -17,6 +17,7 @@ EFFECTIVE_RULES = {
     "reverted_event": "Rückwirkend zum Wirksamkeitsdatum des zurückgenommenen Vorgangs",
     "next_period": "Ab dem nächsten noch nicht berechneten Versicherungsjahr",
     "after_withdrawal_period": "Ab heute, nach Versicherungsbeginn und Ablauf der Widerrufsfrist",
+    "term_end": "Zum vereinbarten Vertragsende",
     "contract_start": "Rückwirkend ab Versicherungsbeginn",
 }
 PRECONDITIONS = {"completed_dunning": "Abgeschlossenes Mahnverfahren mit offener Rechnung und ohne Mahnsperre"}
@@ -51,6 +52,10 @@ CONSEQUENCES = {item.code: item for item in (
     Consequence("death_letter", "Ansprechpartner über Vertrag und Kontostand informieren."),
     Consequence("restore_contract", "Vertragsstand vor der Meldung wiederherstellen. Vorgänge einer Fortführung werden zurückgenommen."),
     Consequence("death_retraction_letters", "Kunden und Personen einer aufgehobenen Fortführung informieren."),
+    Consequence("renew_contract", "Vertrag um die Laufzeit der Produktregel verlängern und mit dem Alter zu diesem Tag neu berechnen."),
+    Consequence("renewal_letter", "Mitteilung mit neuem Zeitraum, Beitrag und Kündigungsfrist erstellen."),
+    Consequence("bill_renewal", "Rechnung für das erste Jahr des neuen Zeitraums erstellen."),
+    Consequence("expiry_letter", "Mitteilung über das Vertragsende und den Grund erstellen."),
 )}
 
 

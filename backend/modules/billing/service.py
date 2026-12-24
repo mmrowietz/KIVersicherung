@@ -4,7 +4,7 @@ from decimal import Decimal, ROUND_HALF_UP
 from uuid import uuid4
 
 from . import installments
-from ..policies import holders
+from ..policies import holders, renewals
 from ..policies.periods import one_year_later as _one_year_later
 
 PAYMENT_DAYS = 14
@@ -103,10 +103,9 @@ def _store_segments(db, invoice_id, segments, recorded):
 
 
 _LAST_PERIOD = """
-    SELECT l.*, p.business_valid_to AS contract_end
+    SELECT l.*, ({agreed}) AS contract_end
     FROM (SELECT policy_id, currency, MAX(period_to) AS period_to FROM invoices
           WHERE kind = 'premium' {policy} GROUP BY policy_id) l
-    JOIN issued_policies p ON p.id = l.policy_id
     WHERE l.period_to <= ? AND EXISTS (
         SELECT 1 FROM policy_time_intervals t JOIN policy_versions v ON v.id = t.version_id
         WHERE t.policy_id = l.policy_id AND t.technical_valid_to IS NULL
@@ -122,14 +121,14 @@ def _horizon(today):
 def policies_due_for_follow_up(db, today):
     """Verträge mit Versicherungsschutz nach dem letzten berechneten Zeitraum, der bald endet oder beendet ist."""
     return [row["policy_id"] for row in db.execute(
-        _LAST_PERIOD.format(policy="") + " ORDER BY l.policy_id", (_horizon(today),))]
+        _LAST_PERIOD.format(policy="", agreed=renewals.AGREED_END.format("l.policy_id")) + " ORDER BY l.policy_id", (_horizon(today),))]
 
 
 def create_follow_up_invoices(db, policy_id, today, recorded):
     """Rechnet alle fehlenden Versicherungsjahre bis zum Vorlauf ab, je Jahr eine Rechnung."""
     result = []
     while True:
-        last = db.execute(_LAST_PERIOD.format(policy="AND policy_id = ?"), (policy_id, _horizon(today))).fetchone()
+        last = db.execute(_LAST_PERIOD.format(policy="AND policy_id = ?", agreed=renewals.AGREED_END.format("l.policy_id")), (policy_id, _horizon(today))).fetchone()
         if not last:
             return result
         start = date.fromisoformat(last["period_to"])

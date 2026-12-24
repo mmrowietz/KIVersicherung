@@ -34,8 +34,10 @@ Geschäftsvorfälle wie Kündigung oder Todesfall werden zentral definiert, zusa
 | `mandate_grant` | Kunde | Mandat speichern und bisheriges beenden, Bestätigung | umgesetzt |
 | `mandate_revocation` | Kunde | Mandat beenden, Bestätigung | umgesetzt |
 | `policyholder_change` | Kunde, Erfassung nur intern | Vertrag übertragen und neu berechnen, Schreiben an beide Kunden, Beitragsausgleich | umgesetzt |
+| `contract_renewal` | Versicherer, durch den Tageslauf | Vertrag verlängern und neu berechnen, Mitteilung, Rechnung | umgesetzt |
+| `contract_expiry` | Versicherer, durch den Tageslauf | Mitteilung über das Vertragsende | umgesetzt |
 
-`category` trennt Beendigungen (`termination`) von Änderungen (`change`). Kündigungsabläufe sehen nur Beendigungen.
+`category` trennt Beendigungen (`termination`), Änderungen (`change`) und den Ablauf einer Laufzeit (`term`, siehe [Vertragsverlängerung](vertragsverlaengerung.md)). Kündigungsabläufe sehen nur Beendigungen.
 
 Eine Folge mit `after_end` gilt auch für Verträge, die für den Kunden schon beendet oder übertragen sind. Das betrifft beim [Todesfall](todesfall.md) Mahnungen, Mandat und Portalzugang.
 

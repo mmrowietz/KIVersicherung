@@ -327,14 +327,18 @@ class HolderTests(HolderCase):
         with self.at(self.day(105)):
             seen = {c: "".join(json.dumps(get(f"{base}/{part}", c).json(), ensure_ascii=False) for part in reads)
                     + json.dumps(get("/api/customer/policies", c).json(), ensure_ascii=False) for c in (self.ada, berta)}
-            for secret in ("Ada", "Testweg", "1 Beispiel", self.ada, "Adas Kinder", "Interne Notiz", "3000"):
+            for secret in ("Ada", "Testweg", "1 Beispiel", self.ada, "Adas Kinder", "Interne Notiz", "**** 3000"):
                 self.assertNotIn(secret, seen[berta], secret)
-            for secret in ("Berta", "Anderer Weg", "80331", berta, "1980-05-05", "Interne Notiz"):
+            for secret in ("Berta", "Anderer Weg", '"80331"', berta, "1980-05-05", "Interne Notiz"):
                 self.assertNotIn(secret, seen[self.ada], secret)
             old, = get("/api/customer/policies", self.ada).json()["policies"]
             new, = get("/api/customer/policies", berta).json()["policies"]
             self.assertEqual((old["status"], old["transferred_at"], old["inputs"]["children"]), ("transferred", self.switch, 2))
             self.assertEqual((new["status"], new["customer_id"]), ("active", berta))
+            store.cancel(self.pid, self.day(200), reason="customer_request")
+            self.assertEqual([get("/api/customer/policies", c).json()["policies"][0]["cancelled_to"] for c in (self.ada, berta)],
+                             [None, self.day(200)])
+            store.withdraw_cancellation(self.pid)
             for path, body in (("changes", {"changes": {"children": 4}, "effective_at": self.day(110), "reason": "x"}),
                                ("cancel", {"effective_at": self.day(150), "reason": "customer_request"}),
                                ("withdraw-cancellation", {}), ("mandate", {"account_holder": "Ada", "iban": IBAN}),

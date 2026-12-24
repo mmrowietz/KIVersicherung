@@ -128,6 +128,7 @@ TABLES = (
     Table("policy_change_evaluations", "contract", "Preisentscheidungen zu Vertragsänderungen", _in("version_id", "versions")),
     Table("policy_holder_requests", "contract", "Übertragungen", f"{_in('policy_id', 'policies')} AND {_EITHER}",
           {"reason": ERASED}, withheld=lambda row: ("reason",)),
+    Table("policy_renewals", "contract", "Entscheidungen zur Vertragsverlängerung", _OWN),
     Table("policy_premium_calculations", "contract", "Neuberechnungen des Beitrags", _in("change_id", "changes"),
           {"postal_code": ERASED, "birth_date": None}),
     Table("termination_requests", "contract", "Kündigungen und Widerrufe", _DURING, {"request_reason": ERASED}),

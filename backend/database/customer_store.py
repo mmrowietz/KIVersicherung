@@ -9,7 +9,7 @@ from .store import open_store
 from ..modules.customers import identity
 from ..modules.customers import repository as customers
 from ..modules.customers.privacy import measures
-from ..modules.policies import endorsements, holders
+from ..modules.policies import endorsements, holders, renewals
 from ..modules.customers.service import birth_dates_conflict
 from ..modules.policies.limits import peak_overlap, rule_for
 from ..modules.products.catalog import product_version
@@ -29,12 +29,12 @@ def change_customer(customer_id, changes, effective, reason, path=None):
             members = identity.members(db, customer_id)
             for policy_id in holders.ever_held(db, members):
                 issue = db.execute("""
-                    SELECT effective_at, snapshot FROM policy_versions WHERE policy_id = ? AND change_key = 'issue'
+                    SELECT effective_at FROM policy_versions WHERE policy_id = ? AND change_key = 'issue'
                     ORDER BY recorded_at DESC, id DESC LIMIT 1
                 """, (policy_id,)).fetchone()
                 if not issue:
                     continue
-                contract_end = json.loads(issue["snapshot"]).get("effective_until")
+                contract_end = renewals.agreed_end(db, policy_id)
                 # Der Umzug gilt nur, solange dieser Kunde Versicherungsnehmer ist.
                 for span in holders.recorded_spans(db, policy_id, issue["effective_at"], contract_end):
                     start = max(effective, span["from"])

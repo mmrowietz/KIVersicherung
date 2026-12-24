@@ -21,6 +21,7 @@ def version_rules():
              "change_pricing_rules": asdict(p.change_pricing_rules),
              "termination_terms": asdict(p.termination_terms),
              "payment_plan_rules": p.payment_plan_rules.describe(),
+             "renewal_rules": p.renewal_rules.describe() if p.renewal_rules else None,
              "termination_reasons": {
                  "version": p.termination_reasons.version, "line_id": p.termination_reasons.line.line_id,
                  "line_version": p.termination_reasons.line.version,

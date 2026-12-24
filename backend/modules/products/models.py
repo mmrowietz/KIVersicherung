@@ -11,6 +11,7 @@ from .termination_terms import TerminationTerms
 from .termination_reasons import ProductReasonCatalog
 from .business_events import ProductEventCatalog
 from .payment_plan import PaymentPlanRules
+from .renewal import RenewalRules
 
 InputValue = str | int
 
@@ -104,6 +105,7 @@ class ProductVersion:
     valid_until: date | None = None
     business_events: ProductEventCatalog | None = None
     payment_plan_rules: PaymentPlanRules = PaymentPlanRules("yearly-only-v1", (("yearly", Decimal("0")),))
+    renewal_rules: RenewalRules | None = None  # None: Befristete Verträge laufen aus
 
     def __post_init__(self):
         if not isinstance(self.acceptance_rules, AcceptanceRules):
@@ -120,6 +122,9 @@ class ProductVersion:
                 self.business_events.product_id != self.product.id
                 or self.business_events.line.line_id != self.acceptance_rules.line_id):
             raise ValueError("Geschäftsvorfälle müssen zu Produkt und Sparte passen.")
+        if self.renewal_rules is not None and (self.business_events is None or not {"contract_renewal", "contract_expiry"}
+                                               <= {event.code for event in self.business_events.events("insurer", "term")}):
+            raise ValueError("Eine Verlängerungsregel benötigt die Vorgänge für Verlängerung und Auslaufen.")
         if not self.version or not self.contents:
             raise ValueError("Version und Leistungsinhalte werden benötigt.")
         if self.valid_until is not None and self.valid_until < self.valid_from:

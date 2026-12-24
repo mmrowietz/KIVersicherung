@@ -1,11 +1,25 @@
 from ...database.specifications.types import WorkflowSpec, step
 
-SPEC = WorkflowSpec("renewal", "1", (
-    step("review", "planned", "planned", "Vertragslaufzeit prüfen.", reads=("policy_intervals", "policies")),
-    step("terms", "planned", "planned", "Künftige Produktkonditionen und Beiträge bestimmen.",
-         reads=("products", "policy_versions"), appends=("policy_prices",)),
-    step("renew", "planned", "planned", "Vereinbarten Folgezeitraum historisieren.",
-         reads=("policy_intervals",), appends=("policy_versions", "events"), projects=("policy_intervals",)),
-    step("notify", "planned", "planned", "Mitteilung und Beitragsplan vorbereiten.",
-         reads=("policy_versions",), appends=("documents", "billing")),
+SPEC = WorkflowSpec("renewal", "2", (
+    step("review", "implemented", "atomic", "Fällige Vertragsenden bestimmen und die bisherige Laufzeit abrechnen.",
+         reads=("policies", "policy_versions", "policy_changes", "policy_intervals", "renewals", "death_reports",
+                "privacy_requests", "erasure_runs"),
+         appends=("billing", "documents"),
+         rules=("Nur befristete Verträge mit vereinbarter Verlängerung und ohne Kündigung.",
+                "30 Tage Vorlauf, verpasste Enden werden nachgeholt.", "Je Vertragsende und Kunde eine Entscheidung.")),
+    step("terms", "implemented", "atomic", "Annahmeregeln, Tarif und Vertragsgrenze für den neuen Zeitraum prüfen.",
+         reads=("products", "policy_versions", "policy_intervals", "policy_changes", "application_prices", "customers",
+                "customer_merges"),
+         appends=("renewals",),
+         rules=("Alter und Versicherungsnehmer zum Verlängerungstag.", "Eine Ablehnung bleibt mit Grund und Regelversion gespeichert.")),
+    step("renew", "implemented", "atomic", "Neuen Zeitraum als Vertragsänderung erfassen und den Beitrag neu berechnen.",
+         reads=("policy_versions", "policy_intervals", "customer_intervals", "customer_versions"),
+         appends=("policy_changes", "policy_versions", "policy_prices", "renewals", "events"), projects=("policy_intervals",),
+         rules=("Vorgang contract_renewal oder contract_expiry der Produktversion.",
+                "Gemeldete Umzüge im neuen Zeitraum werden übernommen."),
+         events=("PolicyRenewed", "PolicyChanged")),
+    step("notify", "implemented", "atomic", "Mitteilung und Rechnung in derselben Transaktion erstellen.",
+         reads=("policy_versions", "policy_intervals", "policy_prices", "application_prices", "customer_intervals", "billing",
+                "payment_terms"),
+         appends=("documents", "billing", "job_runs"), rules=("Kein Versand.",)),
 ))

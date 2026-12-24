@@ -24,6 +24,12 @@ async function requestLocal(path, body) {
   return result;
 }
 
+export function termText(policy) {
+  if (policy.cancelled_to) return `${policy.cancelled_to}, gekündigt`;
+  if (!policy.effective_until) return 'Offen';
+  return policy.effective_until + (policy.renews ? ', verlängert sich ohne Kündigung' : '');
+}
+
 export function policySummary(policy) {
   return `${statusLabels[policy.status] || policy.status} · ${policy.quote?.version || 'Tarif unbekannt'} · ${policy.quote?.premium ?? '–'} EUR / Jahr`;
 }
@@ -85,7 +91,7 @@ export function mountPolicies(root, { customerOnly = false } = {}) {
         <h3>Police ${escapeHtml(p.id)}</h3>
         <p>Kunde: ${escapeHtml(p.customer_name || 'Nicht zugeordnet')}</p>
         <p>${escapeHtml(policySummary(p))}</p>
-        <p>Beginn: ${escapeHtml(p.effective_at)} · Ende: ${escapeHtml(p.effective_until || 'Offen')}</p>
+        <p>Beginn: ${escapeHtml(p.effective_at)} · Ende: ${escapeHtml(termText(p))}</p>
         ${p.transferred_at ? `<p>Versicherungsnehmer bis ${escapeHtml(p.transferred_at)} (ausschließlich)</p>` : ''}
         <p>Familienstand: ${escapeHtml(p.inputs?.family)} · Kinder: ${escapeHtml(p.inputs?.children)} · PLZ: ${escapeHtml(p.inputs?.postal_code)}</p>
         <button type="button" class="primary-button" data-history>Historie</button>

@@ -5,7 +5,7 @@
 1. Für jeden Vertrag mit Erstrechnung entsteht je Versicherungsjahr genau eine Beitragsrechnung, auch bei wiederholtem oder parallelem Lauf.
 2. Die Rechnung entsteht 30 Tage vor Beginn des Versicherungsjahres. Verpasste Jahre werden lückenlos nachgeholt.
 3. Der Beitrag folgt dem Vertragsstand des Zeitraums. Spätere Änderungen werden je Zeitraum ausgeglichen, siehe [Abrechnung bei Vertragsänderungen](aenderungsabrechnung.md).
-4. Nach dem Vertragsende entsteht keine Rechnung. Endet der Vertrag im Versicherungsjahr, wird taggenau anteilig berechnet. Befristete Verträge laufen aus.
+4. Nach dem Vertragsende entsteht keine Rechnung. Endet der Vertrag im Versicherungsjahr, wird taggenau anteilig berechnet. Befristete Verträge werden vorher [verlängert oder laufen aus](vertragsverlaengerung.md).
 5. Jeder Lauf ist mit Zeitpunkt, Regelversion, Anzahl und Fehlern protokolliert. Ein Fehler bei einem Vertrag stoppt die übrigen nicht.
 
 ## Ausführung
@@ -20,7 +20,7 @@ Der Befehl läuft immer und endet mit Fehlercode 1, wenn ein Vertrag nicht bearb
 
 ## Umsetzung
 
-- Der Tageslauf besteht aus den Läufen `follow-up-invoices`, `dunning` ([Mahnung](mahnung.md)) und `termination-proposals` ([Kündigungsvorschläge](versichererkuendigung.md)). Alle werden getrennt protokolliert und nachgeholt.
+- Der Tageslauf besteht aus den Läufen `contract-renewals` ([Verlängerung](vertragsverlaengerung.md)), `follow-up-invoices`, `dunning` ([Mahnung](mahnung.md)) und `termination-proposals` ([Kündigungsvorschläge](versichererkuendigung.md)). Alle werden getrennt protokolliert und nachgeholt.
 - `backend/jobs/daily.py` steuert die Läufe, `backend/modules/billing/service.py` bestimmt fällige Verträge und Beträge. Jeder Vertrag hat eine eigene Transaktion mit Rechnung, Zeitabschnitten, Dokument und Protokolleintrag.
 - `job_runs` enthält je Lauf Regelversion, Beginn, Ende und Anzahlen. `job_run_items` enthält je Rechnung oder Fehler eine Zeile.
 - Ein eindeutiger Index auf Vertrag und Zeitraumbeginn verhindert doppelte Beitragsrechnungen auch auf Datenbankebene.

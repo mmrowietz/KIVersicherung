@@ -10,7 +10,7 @@ from .store import open_store
 from ..modules.customers import identity
 from ..modules.customers.privacy import measures
 from ..modules.customers import repository as customers
-from ..modules.policies import endorsements, holders
+from ..modules.policies import endorsements, holders, renewals
 from ..modules.products.catalog import product_version
 from .rules_store import _termination_request, _reference_calculation, _check_policy_span
 
@@ -87,8 +87,9 @@ def open_cancellation(db, policy_id, effective):
         raise ValueError("Der Versicherer hat den Vertrag bereits gekündigt.")
     if effective < issue_row["effective_at"]:
         raise ValueError("Das Stornodatum darf nicht vor dem Versicherungsbeginn liegen.")
-    end = json.loads(issue_row["snapshot"]).get("effective_until")
-    if end and effective >= end:
+    end = renewals.agreed_end(db, policy_id)
+    # Zum vereinbarten Ende selbst ist eine Kündigung nur nötig, wenn sich der Vertrag sonst verlängert.
+    if end and (effective > end or (effective == end and not renewals.renews(db, policy_id))):
         raise ValueError("Das Stornodatum muss vor dem vereinbarten Vertragsende liegen.")
     current = holders.tenure_at(holders.tenures(db, policy_id), clock.utc_now()[:10])
     if current["from"] > issue_row["effective_at"] and effective < current["from"]:
@@ -144,11 +145,9 @@ def withdraw_cancellation(policy_id, path=None, *, by_customer=False):
         if by_customer and _cancelled_by(previous) == "insurer":
             raise ValueError("Eine Kündigung durch den Versicherer kann nur dieser zurücknehmen.")
         issue_row = db.execute("""
-            SELECT effective_at, snapshot FROM policy_versions
-            WHERE policy_id = ? AND change_key = 'issue'
+            SELECT effective_at FROM policy_versions WHERE policy_id = ? AND change_key = 'issue'
         """, (policy_id,)).fetchone()
-        _check_policy_span(db, policy_id, issue_row["effective_at"],
-                           json.loads(issue_row["snapshot"]).get("effective_until"))
+        _check_policy_span(db, policy_id, issue_row["effective_at"], renewals.agreed_end(db, policy_id))
         recorded = clock.utc_now()
         result = cancellation_journal.withdraw(db, policy_id, previous, recorded)
         settlement.after_reinstatement(db, policy_id, previous["effective_at"], recorded)
@@ -235,14 +234,13 @@ def list_policies(customer_id=None, effective=None, path=None):
             params = tuple(holders.ever_held(db, identity.members(db, customer_id)))
             condition = f"WHERE p.id IN ({','.join('?' for _ in params)})"
         rows = db.execute(f"""
-            SELECT p.id, p.customer_id, v.effective_at, v.snapshot FROM issued_policies p
+            SELECT p.id, p.customer_id, v.effective_at FROM issued_policies p
             JOIN policy_versions v ON v.policy_id = p.id AND v.change_key = 'issue'
             {condition} ORDER BY v.effective_at DESC, p.id
         """, params).fetchall()
         names, roots, result = {}, {}, []
         for row in rows:
-            issue = json.loads(row["snapshot"])
-            start, end = row["effective_at"], issue.get("effective_until")
+            start, end = row["effective_at"], renewals.agreed_end(db, row["id"])
             query_day, span = max(effective, start), None
             if customer_id is not None:
                 own = holders.visible_tenures(db, row["id"], customer_id, today)
@@ -285,9 +283,14 @@ def list_policies(customer_id=None, effective=None, path=None):
             if root not in names:
                 names[root] = identity.version_at(db, root)
             customer = names[root] or {}
+            cancellation = current_cancellation(db, row["id"]) if stand["status"] != "revoked" else None
             result.append({"id": row["id"], "customer_id": root,
                            "customer_name": " ".join(customer.get(f, "") for f in ("first_name", "last_name")).strip(),
                            "effective_at": start, "effective_until": end, "status": status,
+                           "renews": bool(end) and stand["status"] != "revoked" and renewals.renews(db, row["id"])
+                           and not cancellation,
+                           # Ein früherer Versicherungsnehmer erfährt nichts über die Zeit nach der Übertragung.
+                           "cancelled_to": cancellation["effective_at"] if cancellation and not (span and span["to"]) else None,
                            "transferred_at": span["to"] if span else None,
                            "quote": calculation["quote"], "inputs": inputs,
                            "business_valid_from": interval["business_valid_from"],

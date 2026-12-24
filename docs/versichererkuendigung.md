@@ -14,7 +14,7 @@
 | Grund | Voraussetzung | Zulässiges Datum |
 | --- | --- | --- |
 | `payment_default` Zahlungsverzug | letzte Mahnfrist abgelaufen, Rechnung offen, keine Mahnsperre | ab heute |
-| `insurer_ordinary` ordentliche Kündigung | keine | Ende eines Versicherungsjahres, 90 Tage Vorfrist |
+| `insurer_ordinary` ordentliche Kündigung | keine | Ende eines Versicherungsjahres, 90 Tage Vorfrist. Bei befristeten Verträgen auch das vereinbarte Ende, das verhindert die [Verlängerung](vertragsverlaengerung.md). |
 
 Gründe, Fristen und Folgen stehen im [Vorgangskatalog](vorgangskatalog.md) der Produktversion.
 

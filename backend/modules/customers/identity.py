@@ -124,6 +124,17 @@ def members(db, customer_id):
     return [row["id"] for row in db.execute("SELECT id FROM customers") if canonical(db, row["id"]) == root]
 
 
+def planned_changes(db, customer_id, fields, start, end):
+    """Ab ``start`` und vor ``end`` wirksame Änderungen dieser Merkmale als ``(Datum, neue Werte, Kundenversion)``."""
+    rows = db.execute("""
+        SELECT i.business_valid_from AS day, v.* FROM customer_time_intervals i JOIN customer_versions v ON v.id = i.version_id
+        WHERE i.customer_id = ? AND i.technical_valid_to IS NULL AND i.business_valid_from < ? ORDER BY i.business_valid_from
+    """, (customer_id, end)).fetchall()
+    changes = [(new["day"], {field: new[field] for field in fields if new[field] != old[field]}, new["id"])
+               for old, new in zip(rows, rows[1:]) if new["day"] >= start]
+    return [change for change in changes if change[1]]
+
+
 def version_at(db, customer_id, effective=None, known_at=None):
     effective = effective or date.today().isoformat()
     try:

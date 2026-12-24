@@ -1,5 +1,4 @@
 """Wechsel des Versicherungsnehmers. Prüfung, Übertragung und Folgen erfolgen unter derselben Schreibsperre."""
-import json
 from contextlib import closing
 
 from . import application_calculations as calculations
@@ -14,7 +13,7 @@ from ..modules.customers import identity
 from ..modules.customers import repository as customers
 from ..modules.customers.privacy import measures
 from ..modules.customers.service import normalize
-from ..modules.policies import endorsements, holders
+from ..modules.policies import endorsements, holders, renewals
 from ..modules.products.age import age_on, parse_birth_date
 from ..modules.products.catalog import product_version
 
@@ -39,7 +38,7 @@ def _check_date(db, policy_id, contract, product, effective, today):
     deadline = str(product.termination_terms.withdrawal_deadline(contract["applied_at"]))
     if effective <= deadline:
         raise ValueError(f"Der Wechsel ist erst nach Ablauf der Widerrufsfrist am {deadline} möglich.")
-    end = json.loads(contract["snapshot"]).get("effective_until")
+    end = renewals.agreed_end(db, policy_id)
     if (end and effective >= end) or current_cancellation(db, policy_id) or db.execute(
             "SELECT 1 FROM policy_versions WHERE policy_id = ? AND change_key = 'application_revocation'",
             (policy_id,)).fetchone():

@@ -11,7 +11,7 @@ from ..modules.billing import payments
 from ..modules.customers import deaths, identity
 from ..modules.customers.privacy import measures
 from ..modules.customers.service import normalize_address
-from ..modules.policies import holders
+from ..modules.policies import holders, renewals
 
 _CONTINUATION = {"policy_id", "family", "children"}
 _CONTINUATION_OPTIONS = {"customer_id", "customer", "create_new", "birth_date"}
@@ -131,13 +131,13 @@ def retract_death(customer_id, reason, actor, path=None):
             policy_id = contract["policy_id"]
             if contract["outcome"] == "closed" or _revoked(db, policy_id):
                 continue
-            start, issue, catalog = contract_terms(db, policy_id)
+            start, _, catalog = contract_terms(db, policy_id)
             event = catalog.resolve("policyholder_death_retraction", "insurer", "change")
             consequences.apply(db, event, consequences.Context(
                 policy_id, recorded, {"effective_at": contract["effective_at"]},
                 change={"report": report, "contract": contract, "reason": reason, "actor": actor}))
             end = cancellation_journal.current_cancellation(db, policy_id)
-            _check_policy_span(db, policy_id, start, end["effective_at"] if end else issue.get("effective_until"))
+            _check_policy_span(db, policy_id, start, end["effective_at"] if end else renewals.agreed_end(db, policy_id))
             restored.append(policy_id)
         return {"id": report["id"], "restored": restored}
 

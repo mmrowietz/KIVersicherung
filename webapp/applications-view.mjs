@@ -56,7 +56,9 @@ export function mountApplications(root) {
         <label>Familienstand <select name="family"><option value="Single">Single</option><option value="Couple">Paar</option></select></label>
         <label>Kinder <input name="children" type="number" min="0" max="10" value="0" required></label>
         <label>Gewünschter Versicherungsbeginn <input name="effective_at" type="date" value="${today()}" required></label>
-        <label>Vertragsende, exklusiv (optional) <input name="effective_until" type="date"></label>
+        <label>Vertragsende, exklusiv (optional) <input name="effective_until" type="date"
+          aria-describedby="term-note"></label>
+        <p id="term-note" class="scope-note">Ein befristeter Vertrag verlängert sich danach um jeweils ein Jahr, sofern er nicht gekündigt wird. Annahmeregeln und Beitrag werden vorher erneut geprüft.</p>
         ${frequencySelect()}
         <button type="submit" class="primary-button">Antrag erfassen und Beitrag speichern</button>
       </form>
