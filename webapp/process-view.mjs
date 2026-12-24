@@ -1,4 +1,5 @@
 import { moduleHref, processHref } from './navigation.mjs';
+import { eventCards, loadEvents } from './technical-workspace/business-events.mjs';
 
 function escapeHtml(value) {
   return String(value).replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
@@ -54,7 +55,17 @@ function catalogView(processes) {
       '<a class="process-card" href="' + processHref(process.id) + '"><span class="eyebrow">Prozess</span>' +
       '<h2>' + escapeHtml(process.title) + '</h2><p>' + escapeHtml(process.description) + '</p>' +
       '<small>' + process.steps.length + ' Schritte · Ablauf ansehen →</small></a>'
-    ).join('') + '</div>';
+    ).join('') + '</div><section id="process-events" class="process-events"></section>';
+}
+
+/** Vorgänge stehen unter den Prozessen. Ohne sie bleibt die Prozessübersicht nutzbar. */
+async function showEvents(container) {
+  const section = container.querySelector('#process-events');
+  try {
+    section.innerHTML = eventCards(await loadEvents());
+  } catch (error) {
+    section.innerHTML = '<div class="notice">' + escapeHtml(error.message) + '</div>';
+  }
 }
 
 function drawConnections(canvas, steps) {
@@ -126,8 +137,10 @@ export async function renderProcesses(container, route, modules, setTitle) {
     if (!response.ok) throw new Error('Prozesse konnten nicht geladen werden.');
     const { processes } = await response.json();
     if (!container.isConnected) return;
-    if (route.page === 'processes') container.innerHTML = catalogView(processes);
-    else {
+    if (route.page === 'processes') {
+      container.innerHTML = catalogView(processes);
+      await showEvents(container);
+    } else {
       const process = processes.find((item) => item.id === route.id);
       if (!process) {
         container.innerHTML = '<div class="notice">Prozess nicht gefunden. <a href="#/processes">Alle Prozesse</a></div>';

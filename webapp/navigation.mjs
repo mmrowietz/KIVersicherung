@@ -2,6 +2,9 @@ export function parseRoute(hash) {
   const path = hash.replace(/^#\/?/, '').replace(/\/$/, '');
   if (!path || path === 'overview') return { page: 'overview' };
   if (path === 'processes') return { page: 'processes' };
+  if (path === 'processes/vorgaenge') return { page: 'events' };
+  const event = /^processes\/vorgaenge\/([a-z0-9_]+)$/.exec(path);
+  if (event) return { page: 'event', id: event[1] };
   const process = /^processes\/([a-z0-9-]+)$/.exec(path);
   if (process) return { page: 'process', id: process[1] };
   if (path === 'database') return { page: 'database' };
@@ -21,6 +24,10 @@ export function parseRoute(hash) {
 
 export function processHref(id) {
   return '#/processes/' + encodeURIComponent(id);
+}
+
+export function eventHref(code) {
+  return '#/processes/vorgaenge' + (code ? '/' + encodeURIComponent(code) : '');
 }
 
 export function moduleHref(id) {

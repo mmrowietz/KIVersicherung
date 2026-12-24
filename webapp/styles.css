@@ -358,3 +358,23 @@ body[data-area="public"] .content { max-width: 1150px; }
 .application-form fieldset { display: flex; flex-wrap: wrap; gap: .8rem; border: 1px solid var(--line); border-radius: .45rem; padding: .4rem .7rem; }
 .application-form fieldset label { display: flex; align-items: center; gap: .3rem; }
 .application-form fieldset[data-item] label { display: grid; align-items: stretch; }
+.process-events { margin-top: 40px; }
+.event-cards { grid-template-columns: repeat(auto-fill, minmax(215px, 1fr)); margin-top: 10px; }
+.event-cards .process-card { padding: 15px; }
+.event-cards h4 { margin: 0; font-size: 15px; }
+.event-cards p { margin: 0; }
+.path-diagram { min-width: 600px; }
+.path-diagram .map-title, .path-diagram .map-table { font-size: 13.5px; }
+.path-diagram marker path { fill: #648572; }
+.path-line { fill: none; stroke: #b9ccbd; stroke-width: 1.8; }
+.path-line.hover { stroke: var(--accent); stroke-width: 3; }
+.path-state text { text-anchor: middle; }
+.path-state .diagram-node { fill: #edf4ed; }
+.path-state.same .diagram-node { fill: white; stroke-dasharray: 5 4; }
+.path-condition { font-size: 11.5px; fill: #596e5e; }
+.path-step { outline: none; }
+.path-step:focus-visible .diagram-node { stroke: var(--accent); stroke-width: 3; }
+.path-table td { min-width: 120px; }
+.path-table code { font-size: .78rem; color: var(--muted); }
+.path-jump { padding: 7px 13px; border: 0; border-radius: 18px; background: #edf4ed; color: var(--accent); font: inherit; font-size: 14px; }
+.path-jump:hover { text-decoration: underline; }

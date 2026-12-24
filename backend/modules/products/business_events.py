@@ -5,6 +5,8 @@ Hier stehen nur Regeln. Die Ausführung der Folgen liegt in ``backend/database/c
 """
 from dataclasses import dataclass
 
+from .states import Transition, paths
+
 INITIATORS = ("customer", "insurer", "third_party")
 CATEGORIES = ("termination", "change", "term", "claim")  # term: Ablauf einer vereinbarten Laufzeit, claim: Schaden
 STATES = ("implemented", "planned")
@@ -102,6 +104,7 @@ class BusinessEvent:
     notice_days: int | None = None  # None: Fristen stehen in den Produktfristen
     preconditions: tuple[str, ...] = ()
     category: str = "termination"
+    transitions: tuple[Transition, ...] = ()  # Von welchen Zuständen der Vorfall in welche führt
 
     def __post_init__(self):
         if not self.code or not self.label or self.initiator not in INITIATORS \
@@ -116,6 +119,10 @@ class BusinessEvent:
             raise ValueError("Jeder Vorfall benötigt eindeutige, bekannte Folgen.")
         if self.state == "implemented" and any(CONSEQUENCES[c].state != "implemented" for c in self.consequences):
             raise ValueError("Ein umgesetzter Vorfall darf keine nur geplante Folge haben.")
+        self.paths()
+
+    def paths(self):
+        return paths(self.code, self.transitions)
 
 
 def _by_code(events):
@@ -135,6 +142,8 @@ class LineEventCatalog:
         if not self.line_id or not self.version or not self.events:
             raise ValueError("Sparte, Katalogversion und Vorfälle werden benötigt.")
         _by_code(self.events)
+        if not all(event.transitions for event in self.events):
+            raise ValueError("Jeder Vorfall einer Sparte benötigt seine Zustandsübergänge.")
 
 
 @dataclass(frozen=True)
@@ -169,6 +178,7 @@ class ProductEventCatalog:
         return {"version": self.version, "line_version": self.line.version, "events": [{
             "code": e.code, "label": e.label, "initiator": e.initiator, "category": e.category, "state": e.state,
             "effective_rule": EFFECTIVE_RULES[e.effective_rule], "notice_days": e.notice_days,
+            "paths": e.paths(),
             "preconditions": [PRECONDITIONS[p] for p in e.preconditions],
             "consequences": [{"code": c, "description": CONSEQUENCES[c].description, "state": CONSEQUENCES[c].state,
                               "after_end": CONSEQUENCES[c].after_end}

@@ -18,6 +18,8 @@ Der Prozessrunner benötigt bereitgestellte Schrittbehandlungen. Er prüft Vorau
 
 Die Webapp lädt den Katalog unter **Prozesswege**. Jede Prozesskarte öffnet eine eigene Ansicht mit Abhängigkeiten und anklickbaren Schritten. Die Detailansicht zeigt die beteiligten Fachmodule und die direkten Voraussetzungen. Die Ansicht dient der Planung und startet keine Geschäftsvorgänge.
 
+Unter den Prozesskarten stehen die einzelnen Geschäftsvorfälle mit ihren Zustandspfaden, siehe [Vorgangskatalog](vorgangskatalog.md).
+
 Neue Prozesse erhalten einen Ordner unter `backend/processes/` mit einer `definition.py`. Die Definition wird in `catalog.py` registriert. Die Prüfung kontrolliert Modulreferenzen, Schritt-IDs und zyklusfreie Abhängigkeiten.
 
 Das Datenbankverhalten je Schritt wird in der [Datenbankspezifikationsbibliothek](prozess-datenbankspezifikation.md) beschrieben und in den Schrittdetails angezeigt.

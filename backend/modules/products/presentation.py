@@ -4,6 +4,7 @@ from datetime import date
 from decimal import Decimal
 
 from .catalog import NEW_BUSINESS_VERSIONS, VERSIONS, product_version
+from .states import SUBJECTS
 
 
 def _serializable(value):
@@ -44,3 +45,19 @@ def product_details(line, product, version):
     return {**_serializable(asdict(selected)),
             "business_events": selected.business_events.describe() if selected.business_events else None,
             "new_business": (product, version) in NEW_BUSINESS_VERSIONS}
+
+
+def event_catalog():
+    """Vorgangskatalog aller Produkte. Versionen mit gleichen Vorgängen stehen zusammen."""
+    catalogs = []
+    for version in VERSIONS.values():
+        if version.business_events is None:
+            continue
+        product = {"line": version.product.line, "product_id": version.product.id, "product": version.product.name}
+        described = version.business_events.describe()
+        known = next((c for c in catalogs if c["product_id"] == product["product_id"] and c["catalog"] == described), None)
+        if known:
+            known["versions"].append(version.version)
+        else:
+            catalogs.append({**product, "versions": [version.version], "catalog": described})
+    return {"subjects": [subject.describe() for subject in SUBJECTS.values()], "catalogs": catalogs}

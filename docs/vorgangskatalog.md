@@ -9,13 +9,17 @@ Geschäftsvorfälle wie Kündigung oder Todesfall werden zentral definiert, zusa
 3. Die Folgen im Katalog steuern die Ausführung. Ein umgesetzter Vorfall kann keine nur geplante Folge haben, und jede umgesetzte Folge besitzt genau eine Ausführung.
 4. Alle Folgen eines Vorfalls entstehen gemeinsam oder gar nicht.
 5. Der technische Produktkatalog zeigt Vorfälle und Folgen je Produktversion.
+6. Jeder Vorfall nennt seine Pfade von möglichen Startzuständen zu möglichen Endzuständen. Jeder Pfad hat einen eindeutigen Schlüssel.
+7. Die Webapp stellt den ganzen Katalog unter den Prozessen als Grafik und als Tabelle dar.
+8. Tests vergleichen die Pfade mit dem tatsächlichen Verhalten. Ein Zustandswechsel, der im Katalog fehlt, gilt als Fehler.
 
 ## Aufbau
 
 | Ort | Inhalt |
 | --- | --- |
 | `backend/modules/products/business_events.py` | Bausteine, Liste aller Folgen und Voraussetzungen, Prüfregeln |
-| `backend/modules/products/line_events.py` | Vorfälle je Sparte |
+| `backend/modules/products/states.py` | Gegenstände, ihre Zustände und die Bildung der Pfade |
+| `backend/modules/products/line_events.py` | Vorfälle je Sparte mit ihren Zustandsübergängen (`TRANSITIONS`) |
 | `business_events` der Produktversion | Auswahl und Abweichungen des Produkts |
 | `backend/database/consequences.py` | Ausführung der Folgen in der laufenden Transaktion |
 
@@ -55,13 +59,31 @@ Eine Folge mit `after_end` gilt auch für Verträge, die für den Kunden schon b
 
 Vorfälle, die einen Vertrag bewegen, stehen zusätzlich als [Änderungsschlüssel](aenderungsschluessel.md) in der Datenbank.
 
+## Zustände und Pfade
+
+| Gegenstand | Zustände |
+| --- | --- |
+| `contract` Vertrag | `active`, `expiring`, `cancelled_customer`, `cancelled_insurer`, `ended_death` |
+| `payment_frequency` Zahlweise | `yearly`, `quarterly`, `monthly` |
+| `mandate` Lastschriftmandat | `none`, `active`, `suspended`, `ended` |
+| `dunning` Mahnungen | `enabled`, `paused` |
+| `portal_access` Portalzugang | `open`, `locked` |
+| `claim_item` Teilschaden | `none`, `reported`, `in_review`, `payable`, `reclaim`, `closed` |
+| `claim_payment` Schadenzahlung | `none`, `pending`, `approved`, `outdated` |
+
+Ein Pfadschlüssel besteht aus Startzustand, Vorfall und Endzustand, zum Beispiel `contract.active>policyholder_death>contract.ended_death`. Ein Vorfall kann mehrere Gegenstände betreffen. Bleibt der Zustand gleich, etwa beim Tarifwechsel, steht das ebenfalls als Pfad im Katalog.
+
+Die Pfade zeigen, was möglich ist. Ob ein Vorgang im Einzelfall zulässig ist, entscheiden weiter Fristen und Voraussetzungen. Zustände werden aus den gespeicherten Daten abgeleitet und nicht zusätzlich gespeichert. Der Zustand eines Vertrags folgt dem erfassten Ende, auch wenn es noch bevorsteht.
+
+Im technischen Arbeitsplatz stehen die Vorgänge unter **Prozesswege** als Kacheln. **Vorgangskatalog** (`/technik#/processes/vorgaenge`) zeigt alle Pfade je Gegenstand, `/technik#/processes/vorgaenge/{code}` einen Vorgang mit Voraussetzungen und Folgen. Die Daten liefert `GET /api/technical/business-events`. Produktversionen mit gleichem Katalog sind zusammengefasst.
+
 ## Neuen Vorfall ergänzen
 
 1. Fehlende Folge in `CONSEQUENCES` beschreiben und in `HANDLERS` umsetzen.
-2. Vorfall im Spartenkatalog definieren und die Katalogversion erhöhen.
+2. Vorfall mit seinen Zustandsübergängen im Spartenkatalog definieren und die Katalogversion erhöhen. Fehlende Zustände in `states.py` ergänzen.
 3. Vorfall im Produkt auswählen, abweichende Fristen oder Folgen als Ersatz angeben.
 4. Bewegt der Vorfall den Vertrag, den Änderungsschlüssel ergänzen.
-5. Tests, Datenbankspezifikation und diese Tabelle ergänzen.
+5. Tests, Datenbankspezifikation und diese Tabelle ergänzen. `tests/state_observer.py` prüft die Pfade beim Ausführen.
 
 ## Architekturentscheidung
 
@@ -69,5 +91,6 @@ Regeln stehen im Produktmodul, die Ausführung in der Datenbankschicht. So bleib
 
 ## Grenzen
 
+- Übergänge außerhalb des Katalogs fehlen in den Pfaden. Die Webapp nennt sie je Gegenstand als Hinweis.
 - Widerruf, Rücknahme einer Kündigung, Vertrags- und Anschriftsänderung laufen noch nicht über den Katalog. Sie werden mit den Schritten umgestellt, die sie berühren.
 - Fristen der Kundenkündigung stehen weiter in den [Produktfristen](widerruf-fristen.md), ihre Gründe im [Gründekatalog](beendigungsgruende.md).
