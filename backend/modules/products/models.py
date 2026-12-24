@@ -16,6 +16,7 @@ from .tariff_change import TariffChangeRules
 from .premium_adjustment import PremiumAdjustmentRules
 from .claim_reserves import ReserveRules
 from .claim_rules import CLAIM_EVENTS, ClaimRules
+from .insurance_tax import LineTax
 
 InputValue = str | int
 
@@ -118,6 +119,7 @@ class ProductVersion:
     adjustment_rules: PremiumAdjustmentRules | None = None  # None: Keine Beitragsanpassung im Bestand
     claim_rules: ClaimRules | None = None  # None: Keine Schadenmeldung
     reserve_rules: ReserveRules | None = None  # Pflicht, wenn Schäden gemeldet werden können
+    tax_rules: LineTax | None = None  # None: Es kann keine Rechnung entstehen
 
     def __post_init__(self):
         if not isinstance(self.acceptance_rules, AcceptanceRules):
@@ -151,6 +153,8 @@ class ProductVersion:
         if self.claim_rules is not None and (self.reserve_rules is None or not {
                 kind.code for kind in self.claim_rules.kinds} <= set(self.reserve_rules.amounts())):
             raise ValueError("Jede Schadenart benötigt eine Reserve.")
+        if self.tax_rules is not None and self.tax_rules.line_id != self.acceptance_rules.line_id:
+            raise ValueError("Die Versicherungsteuer muss zur Sparte passen.")
         if not self.version or not self.contents:
             raise ValueError("Version und Leistungsinhalte werden benötigt.")
         if self.valid_until is not None and self.valid_until < self.valid_from:

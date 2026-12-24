@@ -39,4 +39,4 @@ Folgejahre berechnet der [Tageslauf](tageslauf.md). Er verlängert auch befriste
 
 Zahlungseingänge, Auszahlungen und offene Posten beschreibt [Zahlungen](zahlungen.md), überfällige Beträge die [Mahnung](mahnung.md). Kündigungsvorschläge und die Kündigung durch den Versicherer stehen in [Versichererkündigung](versichererkuendigung.md).
 
-Offen: Versicherungsteuer, PDF und Versand. Vor der Erweiterung erstellte Policen haben keine Rechnung.
+Rechnungen weisen die [Versicherungsteuer](versicherungsteuer.md) aus. Offen: PDF und Versand. Vor der Erweiterung erstellte Policen haben keine Rechnung.

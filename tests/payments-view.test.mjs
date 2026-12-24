@@ -19,6 +19,13 @@ test('Zahlungsstand nennt offenen Betrag, Status und Buchungen', () => {
   assert.match(billingText(account.invoices, [{ content: 'Schein' }], account), /überfällig[\s\S]*Schein/);
 });
 
+test('Rechnungen nennen die enthaltene Steuer, frühere ohne Ausweis nicht', () => {
+  const taxed = { ...account.invoices[0], tax_rate: '19', tax_amount: '7.98' };
+  assert.match(accountText({ ...account, invoices: [taxed] }), /RE-1[^\n]*\n  enthält 7\.98 EUR Versicherungsteuer \(19 %\)/);
+  assert.match(billingText([taxed], []), /enthält 7\.98 EUR/);
+  assert.doesNotMatch(accountText(account) + billingText(account.invoices, []), /steuer|undefined/i);
+});
+
 test('Formulare bieten nur mögliche Buchungen an und maskieren Texte', () => {
   const html = paymentForms(account, '2026-02-01');
   assert.match(html, /data-payment="receipt"/);

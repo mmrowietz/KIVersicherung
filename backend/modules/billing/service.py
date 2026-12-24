@@ -4,8 +4,9 @@ from decimal import Decimal, ROUND_HALF_UP
 from uuid import uuid4
 
 from . import installments
-from ..policies import holders, renewals
+from ..policies import holders, renewals, tariffs
 from ..policies.periods import one_year_later as _one_year_later
+from ..products import insurance_tax
 
 PAYMENT_DAYS = 14
 FOLLOW_UP_RULESET = "follow-up-demo-v1"
@@ -29,6 +30,18 @@ def premium_for_period(annual, start, contract_end=None, surcharge="0"):
     return str(amount.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)), end
 
 
+def _tax_terms(db, policy_id, period_from, day):
+    """Steuersatz der Sparte zum maßgeblichen Tag, der ersten Fälligkeit der Beitragsrechnung."""
+    rules = tariffs.at(db, policy_id, period_from).tax_rules
+    if rules is None:
+        raise ValueError("Für dieses Produkt fehlt die Regel zur Versicherungsteuer.")
+    return str(rules.percent_at(date.fromisoformat(day))), rules.version
+
+
+def _tax_statement(gross, tax, terms):
+    return {"net_amount": str(Decimal(gross) - tax), "tax_rate": terms[0], "tax_amount": str(tax), "tax_ruleset": terms[1]}
+
+
 def _insert(db, **values):
     values["id"] = str(uuid4())
     values["number"] = _next_number(db, values["recorded_at"][:4])
@@ -40,6 +53,8 @@ def _insert(db, **values):
 
 def _insert_premium(db, terms, due, *, end=None, **values):
     """Beitragsrechnung mit ihrer Zahlweise und bei unterjähriger Zahlung mit Raten."""
+    tax = _tax_terms(db, values["policy_id"], values["period_from"], str(due))
+    values.update(_tax_statement(values["amount"], insurance_tax.included(values["amount"], Decimal(tax[0])), tax))
     invoice = _insert(db, kind="premium", due_date=str(due), related_invoice_id=None,
                       payment_frequency=terms["frequency"], surcharge_percent=terms["surcharge_percent"],
                       payment_ruleset=terms["ruleset"], **values)
@@ -220,10 +235,15 @@ def settle(db, policy_id, recorded):
         today = date.fromisoformat(recorded[:10])
         due = (today if difference < 0 else
                max(date.fromisoformat(premium["period_from"]), today + timedelta(days=PAYMENT_DAYS)))
+        terms = ((premium["tax_rate"], premium["tax_ruleset"]) if premium["tax_rate"] is not None else
+                 _tax_terms(db, policy_id, premium["period_from"], premium["due_date"]))
+        # Differenz zweier Steuerbeträge, damit sich Rundungen über mehrere Korrekturen nicht aufsummieren.
+        tax = insurance_tax.included(owed, Decimal(terms[0])) - insurance_tax.included(billed, Decimal(terms[0]))
         invoice = _insert(db, policy_id=policy_id, customer_id=premium["customer_id"], kind="credit" if difference < 0 else "adjustment",
                           recorded_at=recorded, due_date=str(due), period_from=premium["period_from"],
                           period_to=premium["period_to"], amount=str(difference), currency=premium["currency"],
-                          calculation_id=premium["calculation_id"], related_invoice_id=chain[-1]["id"])
+                          calculation_id=premium["calculation_id"], related_invoice_id=chain[-1]["id"],
+                          **_tax_statement(difference, tax, terms))
         _store_segments(db, invoice["id"], segments, recorded)
         result.append(dict(invoice, segments=segments, owed=str(owed), billed=str(billed)))
     return result + _bill_new_holders(db, policy_id, recorded)
@@ -232,6 +252,6 @@ def settle(db, policy_id, recorded):
 def list_invoices(db, policy_id):
     return [dict(row) for row in db.execute("""
         SELECT id, customer_id, number, kind, recorded_at, due_date, period_from, period_to, amount, currency,
-               related_invoice_id
+               net_amount, tax_rate, tax_amount, related_invoice_id
         FROM invoices WHERE policy_id = ? ORDER BY number
     """, (policy_id,))]

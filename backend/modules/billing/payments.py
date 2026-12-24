@@ -64,7 +64,8 @@ def _rows(db, policy_id, customer_id):
     """, (policy_id, policy_id)) if holders.same(db, row[0], customer_id)]
     marks = ", ".join("?" for _ in ids)
     invoices = [dict(row) for row in db.execute(f"""
-        SELECT id, number, kind, recorded_at, due_date, period_from, period_to, amount, currency
+        SELECT id, number, kind, recorded_at, due_date, period_from, period_to, amount, currency,
+               net_amount, tax_rate, tax_amount
         FROM invoices WHERE policy_id = ? AND customer_id IN ({marks}) ORDER BY recorded_at, rowid
     """, (policy_id, *ids))]
     parts = installments.by_invoice(db, policy_id)

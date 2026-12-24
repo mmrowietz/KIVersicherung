@@ -1,6 +1,6 @@
 import { reasonSelect } from './termination-reasons.mjs';
 import { insurerForms, proposalList, submitInsurer } from './insurer-termination.mjs';
-import { accountText, invoiceLabels, paymentForms, submitPayment } from './payments-view.mjs';
+import { accountText, invoiceLabels, paymentForms, submitPayment, taxText } from './payments-view.mjs';
 import { submitTerms, termsForms } from './payment-terms.mjs';
 import { holderForms, submitHolder } from './holder-change.mjs';
 import { compareForm, loadComparison, submitTariff } from './tariff-change.mjs';
@@ -37,7 +37,7 @@ export function policySummary(policy) {
 
 export function billingText(invoices, documents, account) {
   if (!invoices.length && !documents.length && !account?.payments.length) return 'Für diese Police liegen keine Rechnungen oder Dokumente vor.';
-  const lines = account ? [accountText(account)] : invoices.map((i) => `${i.number} · ${invoiceLabels[i.kind] || i.kind} · ${i.amount} ${i.currency} · fällig ${i.due_date}`);
+  const lines = account ? [accountText(account)] : invoices.map((i) => [i.number, invoiceLabels[i.kind] || i.kind, `${i.amount} ${i.currency}`, `fällig ${i.due_date}`, taxText(i)].filter(Boolean).join(' · '));
   return [...lines, '', ...documents.map((d) => d.content)].join('\n');
 }
 
