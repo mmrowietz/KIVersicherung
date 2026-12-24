@@ -302,6 +302,24 @@ h2 { font-size: clamp(23px, 2.2vw, 30px); letter-spacing: -.035em; line-height: 
 .db-scroll table { border-collapse: collapse; width: 100%; font-size: .85rem; }
 .db-scroll th, .db-scroll td { border: 1px solid var(--line); padding: .5rem; text-align: left; vertical-align: top; }
 .db-scroll pre { white-space: pre-wrap; overflow-wrap: anywhere; min-width: 16rem; }
+.db-table-button.empty { border-style: dashed; color: var(--muted); }
+#db-tables h2, #db-tables h3 { margin-top: 1.4rem; }
+#db-content:focus { outline: none; }
+.db-group h4 { margin: 1.2rem 0 -.4rem; font-size: .9rem; font-weight: 600; color: var(--muted); }
+.db-check { display: flex; align-items: center; gap: .5rem; padding: .6rem 0; font-size: .9rem; }
+.map-frame { fill: white; stroke: var(--line); stroke-width: 1.5; }
+.map-frame.closed { fill: none; stroke-dasharray: 6 5; }
+.map-database { font-size: 14px; font-weight: 700; fill: var(--muted); }
+.map-line { fill: none; stroke: #c3d3c6; }
+.map-line.active, .map-line.hover { stroke: var(--accent); }
+.map-title { font-size: 14.5px; font-weight: 700; fill: #254333; }
+.map-table { font-size: 12px; font-weight: 650; fill: #254333; }
+.map-outside { font-size: 11.5px; fill: var(--accent); }
+.map-node { cursor: pointer; outline: none; }
+.map-node.empty .diagram-node { stroke-dasharray: 5 4; }
+.map-node.empty .map-table { fill: var(--muted); }
+.map-node:hover .diagram-node, .map-node:focus-visible .diagram-node, .map-node.selected .diagram-node { fill: #e3f0e2; stroke: var(--accent); }
+.map-node:focus-visible .diagram-node { stroke-width: 3; }
 .db-null { color: var(--muted); font-style: italic; }
 .db-schema { margin: 1rem 0; }
 

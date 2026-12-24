@@ -5,10 +5,17 @@ from pathlib import Path
 
 from ..modules.billing.mandates import mask_iban
 from .paths import calculations_path, contracts_path
+from .specifications.areas import AREAS, table_places
+from .specifications.datasets import DATASETS
 
 
 # Diese Spalten erscheinen in jeder Tabelle nur maskiert und sind nicht durchsuchbar.
 MASKED = {"iban": mask_iban}
+# Bekannte Datenbanken, die der Explorer nur nennt und nie öffnet.
+CLOSED = ({"id": "accounts", "name": "Konten und Anmeldung", "file": "auth.db",
+           "reason": "Enthält Zugangsdaten und ist im Explorer nicht einsehbar."},)
+OTHER = {"id": "other", "name": "Ohne Zuordnung", "description": "Tabellen, die noch keinem Datenbestand zugeordnet sind.",
+         "datasets": [{"id": "other", "description": "Nicht im Datenbestandskatalog"}]}
 
 
 def default_databases():
@@ -18,7 +25,7 @@ def default_databases():
 
 def catalog(databases=None):
     databases = databases or default_databases()
-    return [{"id": key, "name": name, "available": path.is_file()}
+    return [{"id": key, "name": name, "file": path.name, "available": path.is_file()}
             for key, (name, path) in databases.items()]
 
 
@@ -58,6 +65,19 @@ def _schema(db, table):
 def tables(database, databases=None):
     with closing(connect_readonly(database, databases)) as db:
         return [_schema(db, table) for table in _tables(db)]
+
+
+def grouped(schemas):
+    """Ordnet Tabellen ihrem fachlichen Bereich und Datenbestand zu. Leere Bereiche entfallen."""
+    places = table_places()
+    found = [{**schema, "area": area, "dataset": dataset}
+             for schema in schemas for area, dataset in (places.get(schema["name"], ("other", "other")),)]
+    used = {table["dataset"] for table in found}
+    descriptions = {item.id: item.description for item in DATASETS}
+    areas = [{"id": area.id, "name": area.name, "description": area.description,
+              "datasets": [{"id": key, "description": descriptions[key]} for key in area.datasets if key in used]}
+             for area in AREAS if used & set(area.datasets)]
+    return {"tables": found, "areas": areas + ([OTHER] if "other" in used else [])}
 
 
 def _value(value, column=None):

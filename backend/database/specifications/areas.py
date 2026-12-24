@@ -1,0 +1,48 @@
+"""Fachliche Bereiche des Datenbestands. Jeder Datenbestand gehört zu genau einem Bereich."""
+from dataclasses import dataclass
+
+from .datasets import DATASETS
+
+
+@dataclass(frozen=True)
+class Area:
+    id: str
+    name: str
+    description: str
+    datasets: tuple[str, ...]
+
+
+AREAS = (
+    Area("customers", "Kunden", "Wer ist der Kunde, und was hat sich bei ihm geändert?",
+         ("customers", "customer_versions", "customer_intervals", "customer_merges", "death_reports")),
+    Area("applications", "Angebote und Anträge", "Vom Angebot über die Prüfung bis zum angenommenen Antrag.",
+         ("offers", "applications", "application_prices", "application_decisions", "identity_review", "assignments",
+          "standalone_prices")),
+    Area("policies", "Verträge", "Vertragsstand mit fachlicher und technischer Zeit und seine Beiträge.",
+         ("policies", "policy_versions", "policy_intervals", "policy_prices", "payment_terms")),
+    Area("policy_changes", "Änderung und Beendigung", "Wechsel, Anpassung, Verlängerung und Kündigung bestehender Verträge.",
+         ("policy_changes", "holder_requests", "tariff_requests", "premium_adjustments", "renewals", "termination_requests",
+          "termination_proposals")),
+    Area("billing", "Rechnung und Zahlung", "Forderungen, Lastschriftmandate und Zahlungen.", ("billing", "mandates", "payments")),
+    Area("dunning", "Mahnung", "Mahnverfahren mit Stufen, Sperren und Abschluss.", ("dunning",)),
+    Area("claims", "Schäden", "Von der Meldung über Prüfung und Reserve bis zur Zahlung.",
+         ("claims", "claim_analyses", "claim_decisions", "claim_reserves", "claim_payments")),
+    Area("documents", "Dokumente und Versand", "Erstellte Dokumente und ihre Zustellung.", ("documents", "deliveries")),
+    Area("privacy", "Datenschutz", "Auskunft, Sperre und Löschläufe.", ("privacy_requests", "erasure_runs")),
+    Area("operations", "Ereignisse und Tageslauf", "Vertragsereignisse, ihre automatische Auswertung und die täglichen Läufe.",
+         ("events", "automation", "job_runs")),
+    Area("accounts", "Konten", "Zugänge und Anmeldungen in einer eigenen Datenbank.", ("accounts",)),
+    Area("compliance", "Aufsicht und Recht", "Geplante Berichte und Rechtsquellen.", ("reports", "legal_sources")),
+    Area("products", "Produkte", "Produktversionen liegen im Programmcode, nicht in einer Tabelle.", ("products",)),
+)
+
+
+def table_places(areas=AREAS, datasets=DATASETS):
+    """Bereich und Datenbestand je Tabelle. Nennen zwei Bestände dieselbe Tabelle, gilt der erste im Bereich."""
+    data = {item.id: item for item in datasets}
+    places = {}
+    for area in areas:
+        for dataset in area.datasets:
+            for table in data[dataset].tables:
+                places.setdefault(table, (area.id, dataset))
+    return places

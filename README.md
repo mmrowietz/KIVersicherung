@@ -53,7 +53,7 @@ Unter **Neuanträge** lässt sich der lokale Demo-Vertragsabschluss mit bitempor
 
 Die technischen und fachlichen Gültigkeitsintervalle sind in [docs/gueltigkeitsintervalle.md](docs/gueltigkeitsintervalle.md) beschrieben.
 
-Unter **Datenbank-Explorer** lassen sich lokale Tabellen und Datensätze lesend ansehen. Siehe [docs/datenbank-explorer.md](docs/datenbank-explorer.md).
+Unter **Datenbank-Explorer** lassen sich die lokalen Datenbanken als Karte, ihre Tabellen und Datensätze lesend ansehen. Siehe [docs/datenbank-explorer.md](docs/datenbank-explorer.md).
 
 Alle lokalen Anwendungstabellen besitzen Zeitspalten. Zeitquellen und Migration stehen in [docs/temporalitaet-tabellen.md](docs/temporalitaet-tabellen.md).
 

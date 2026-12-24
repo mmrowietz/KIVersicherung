@@ -11,6 +11,7 @@ from backend.auth import service as auth
 
 from backend.database.applications import open_store
 from backend.database.calculation_history import record_calculation
+from backend.database.specifications.areas import AREAS
 from backend.database.specifications.catalog import WORKFLOWS, specification_catalog, validate_specifications
 from backend.database.specifications.datasets import DATASETS
 from backend.database.specifications.types import Access
@@ -43,6 +44,13 @@ class DatabaseSpecificationTests(unittest.TestCase):
         first = replace(original.steps[0], accesses=(Access("unknown", "read"),))
         with self.assertRaises(ValueError):
             validate_specifications((replace(original, steps=(first, *original.steps[1:])), *WORKFLOWS[1:]))
+
+    def test_each_dataset_belongs_to_exactly_one_area(self):
+        first, second = AREAS[:2]
+        for areas in (AREAS[1:], (*AREAS, first), (first, replace(second, datasets=(*second.datasets, first.datasets[0])), *AREAS[2:]),
+                      (replace(first, datasets=(*first.datasets, "unbekannt")), *AREAS[1:])):
+            with self.assertRaises(ValueError):
+                validate_specifications(areas=areas)
 
     def test_read_only_steps_cannot_write(self):
         original = WORKFLOWS[0]
