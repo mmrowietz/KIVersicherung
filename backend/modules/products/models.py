@@ -12,6 +12,7 @@ from .termination_reasons import ProductReasonCatalog
 from .business_events import ProductEventCatalog
 from .payment_plan import PaymentPlanRules
 from .renewal import RenewalRules
+from .tariff_change import TariffChangeRules
 
 InputValue = str | int
 
@@ -83,6 +84,10 @@ class Coverage:
         if self.limit is not None:
             _nonnegative(self.limit)
 
+    def describe(self):
+        return {"id": self.id, "title": self.title, "description": self.description,
+                "limit": str(self.limit) if self.limit is not None else None}
+
 
 @dataclass(frozen=True)
 class Product:
@@ -106,6 +111,7 @@ class ProductVersion:
     business_events: ProductEventCatalog | None = None
     payment_plan_rules: PaymentPlanRules = PaymentPlanRules("yearly-only-v1", (("yearly", Decimal("0")),))
     renewal_rules: RenewalRules | None = None  # None: Befristete Verträge laufen aus
+    tariff_change_rules: TariffChangeRules | None = None  # None: Kein Wechsel in eine andere Version
 
     def __post_init__(self):
         if not isinstance(self.acceptance_rules, AcceptanceRules):
@@ -125,6 +131,9 @@ class ProductVersion:
         if self.renewal_rules is not None and (self.business_events is None or not {"contract_renewal", "contract_expiry"}
                                                <= {event.code for event in self.business_events.events("insurer", "term")}):
             raise ValueError("Eine Verlängerungsregel benötigt die Vorgänge für Verlängerung und Auslaufen.")
+        if self.tariff_change_rules is not None and (self.business_events is None or "tariff_change" not in {
+                event.code for event in self.business_events.events("customer", "change")}):
+            raise ValueError("Eine Wechselregel benötigt den Vorgang für den Tarifwechsel.")
         if not self.version or not self.contents:
             raise ValueError("Version und Leistungsinhalte werden benötigt.")
         if self.valid_until is not None and self.valid_until < self.valid_from:

@@ -6,10 +6,10 @@ from .rules_store import _assess
 from ..modules.billing import service as billing
 from ..modules.customers import deaths
 from ..modules.customers.privacy import measures
-from ..modules.policies import endorsements, holders, renewals
+from ..modules.policies import endorsements, holders, renewals, tariffs
 from ..modules.policies.periods import one_year_later
 from ..modules.products.age import age_on
-from ..modules.products.catalog import calculate_version, product_version
+from ..modules.products.catalog import calculate_version
 
 RULESET = "renewal-run-demo-v1"
 
@@ -31,8 +31,9 @@ def _new_end(end, years):
 
 def _decide(db, policy_id, customer_id, end):
     """Prüft Annahmeregeln, Tarif und Vertragsgrenze für den neuen Zeitraum."""
-    stand, quote = endorsements.state_before(db, policy_id, end)
-    product = product_version(quote["product"], quote["version"])
+    stand, quote = endorsements.state_at(db, policy_id, end, before=True)
+    product = tariffs.version_of(stand, quote)
+    tariff = {"product": product.product.id, "version": product.version}
     rules = product.renewal_rules
     if rules is None:
         raise ValueError("Für diese Produktversion ist keine Verlängerung definiert.")
@@ -40,10 +41,10 @@ def _decide(db, policy_id, customer_id, end):
     inputs = {field: stand["risk_" + field] for field in endorsements.RISK}
     if stand.get("birth_date"):
         inputs["age"] = age_on(stand["birth_date"], end)
-    rule, outcome, reason, details = _assess(db, customer_id, quote, inputs, end, until, policy_id)
+    rule, outcome, reason, details = _assess(db, customer_id, tariff, inputs, end, until, policy_id)
     if outcome == "accepted":
         try:
-            calculate_version(quote["product"], quote["version"], inputs)
+            calculate_version(tariff["product"], tariff["version"], inputs)
         except ValueError as error:
             outcome, reason = "rejected", f"Der Tarif bietet für den neuen Zeitraum keinen Beitrag. {error}"
     return product, outcome, {"reason": reason, "ruleset": rules.version, "acceptance_ruleset": rule["ruleset"],

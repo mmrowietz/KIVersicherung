@@ -6,6 +6,7 @@ from .application_store import (termination_history, submit, resolve_identity, r
 from .policy_store import (change_policy, policy_changes, cancel, withdraw_cancellation, policy_intervals, policy_at, list_policies, policy_history, owns_policy, manages_policy)
 from .payment_store import (record_payment, record_payout, reverse_payment, policy_account, change_payment_frequency, grant_mandate, revoke_mandate, place_dunning_hold, release_dunning_hold)
 from .termination_store import (insurer_cancel, insurer_options, list_proposals, reject_proposal)
+from .tariff_store import (change_tariff, tariff_options)
 from .holder_store import (change_holder, policy_holders)
 from .customer_store import (change_customer, correct_birth_date, customer_versions, merge_customers, reverse_merge, merge_history, own_customer)
 from .death_store import (report_death, retract_death, death_reports, death_dates)

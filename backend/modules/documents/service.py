@@ -55,11 +55,12 @@ FREQUENCY_LABELS = {"yearly": "jährlich", "quarterly": "vierteljährlich", "mon
 
 CHANGE_LABELS = (("family", "Familienstand"), ("children", "Kinder"), ("street", "Straße"),
                  ("house_number", "Hausnummer"), ("postal_code", "Postleitzahl"), ("city", "Ort"),
-                 ("birth_date", "Geburtsdatum"))
+                 ("birth_date", "Geburtsdatum"), ("tariff_version", "Tarif"))
 
 
-def create_endorsement(db, policy_id, change, premium, currency, repriced, customer, recorded, *, updated=False):
-    """Nachtrag zum Versicherungsschein für eine wirksame Vertragsänderung."""
+def create_endorsement(db, policy_id, change, premium, currency, repriced, customer, recorded, *, updated=False,
+                       benefits=None):
+    """Nachtrag zum Versicherungsschein. ``benefits`` ist die Berechnung eines neuen Tarifs mit seinen Leistungen."""
     title = ("Aktualisierter Nachtrag " if updated else "Nachtrag ") + "zum Versicherungsschein " + policy_id
     changed = [f"- {label}: {'Paar' if change[field] == 'Couple' else change[field]}"
                for field, label in CHANGE_LABELS if change[field] is not None]
@@ -68,6 +69,7 @@ def create_endorsement(db, policy_id, change, premium, currency, repriced, custo
         "Neue Angaben:", *changed,
         f"Jahresbeitrag ab diesem Datum: {premium} {currency}",
         "Der Beitrag wurde neu berechnet." if repriced else "Die Änderung wirkt sich nicht auf den Beitrag aus.",
+        *(_benefits(benefits) if benefits else ()),
     ], recorded)
 
 

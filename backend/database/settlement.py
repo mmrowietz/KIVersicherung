@@ -7,8 +7,7 @@ from ..modules.billing import dunning
 from ..modules.billing import service as billing
 from ..modules.customers import deaths, identity
 from ..modules.documents import service as documents
-from ..modules.policies import holders, renewals
-from ..modules.products.catalog import product_version
+from ..modules.policies import holders, renewals, tariffs
 
 
 def recipient(db, customer_id):
@@ -59,10 +58,11 @@ def endorsement_letters(db, policy_id, recorded):
         if change["kind"] == "renewal":
             _renewal_letter(db, policy_id, change, recorded)
             continue
-        documents.create_endorsement(db, policy_id, change, change["premium"], change["currency"],
-                                     json.loads(change["snapshot"])["repriced"],
+        snapshot = json.loads(change["snapshot"])
+        documents.create_endorsement(db, policy_id, change, change["premium"], change["currency"], snapshot["repriced"],
                                      holder(db, policy_id, change["effective_at"]),
-                                     recorded, updated=bool(change["updated"]))
+                                     recorded, updated=bool(change["updated"]),
+                                     benefits=tariffs.calculation(db, snapshot)["quote"] if change["kind"] == "tariff" else None)
 
 
 def _renewal_letter(db, policy_id, change, recorded):
@@ -70,14 +70,14 @@ def _renewal_letter(db, policy_id, change, recorded):
     quote = calculations.by_id(db, snapshot["calculation_id"])["quote"]
     documents.create_renewal_document(
         db, policy_id, change["effective_at"], change["renewed_until"], change["premium"], change["currency"],
-        product_version(quote["product"], quote["version"]).termination_terms.cancellation_notice_days,
+        tariffs.version_of(snapshot, quote).termination_terms.cancellation_notice_days,
         holder(db, policy_id, change["effective_at"]), recorded, updated=bool(change["updated"]))
 
 
 def _holder_letters(db, policy_id, change, recorded):
     previous = db.execute("SELECT previous_customer_id FROM policy_holder_requests WHERE change_id = ?",
                           (change["id"],)).fetchone()[0]
-    quote = calculations.by_id(db, json.loads(change["snapshot"])["calculation_id"])["quote"]
+    quote = tariffs.calculation(db, json.loads(change["snapshot"]))["quote"]
     documents.create_holder_documents(db, policy_id, change, change["premium"], quote,
                                       json.loads(change["snapshot"]).get("effective_until"),
                                       None if deaths.active(db, previous) else recipient(db, previous),

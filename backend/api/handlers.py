@@ -290,6 +290,18 @@ def change_policy(request):
                                       payload.get("reason"), customer_id=request.viewer)
 
 
+def policy_tariff(request):
+    _versions(request.params[0])
+    return {"tariff": applications.tariff_options(request.params[0], request.first("effective_at"), customer_id=request.viewer)}
+
+
+def change_tariff(request):
+    payload = _payload(request, ("version", "effective_at", "expected_premium"), ("reason",))
+    return {"tariff": applications.change_tariff(
+        request.params[0], payload["version"], payload["effective_at"], payload["expected_premium"],
+        request.user["username"], payload.get("reason"), customer_id=request.viewer)}
+
+
 def withdraw_cancellation(request):
     return applications.withdraw_cancellation(request.params[0])
 

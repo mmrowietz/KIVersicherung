@@ -44,6 +44,7 @@ PROFILES = {
                 acceptance_rules="Annahme- und Ablehnungsregeln einschließlich Vertragsgrenze.",
                 termination_terms="Fristen für Storno und Widerruf.",
                 change_pricing_rules="Entscheidung über Neuberechnung bei Änderungen.",
+                tariff_change_rules="Versionen, in die ein Vertrag wechseln darf.",
                 business_events="Vorgänge wie Kündigung mit Auslöser, Fristen, Voraussetzungen und Folgen."),
             obj("Tarifparameter", "implemented", postal_code="Postleitzahl.", age="Alter in Jahren.",
                 family="Single oder Couple.", children="Anzahl der Kinder."),
@@ -79,6 +80,7 @@ PROFILES = {
         ],
         "restrictions": [
             rule("Kunde", "implemented", "Bei Storno und Widerruf gelten produktbezogene Gründe und Fristen. Die Privathaftpflicht erlaubt keine zeitliche Überschneidung aktiver Verträge."),
+            rule("Kunde", "implemented", "Tarifwechsel ab heute in zugelassene Versionen, nach einem Vergleich von Beitrag und Leistungen."),
             rule("Sachbearbeitung", "implemented", "Änderungen werden historisiert. Produktregeln bestimmen, ob ein neuer Beitrag berechnet wird."),
         ],
     },

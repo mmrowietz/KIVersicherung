@@ -3,7 +3,6 @@ import json
 from contextlib import closing
 from datetime import date, timedelta
 
-from . import application_calculations as calculations
 from . import clock, consequences, settlement
 from .clock import effective_date
 from .cancellation_journal import current_cancellation
@@ -11,26 +10,24 @@ from .policy_store import open_cancellation
 from .rules_store import _reference_calculation, _termination_request
 from .store import open_store
 from ..modules.billing import dunning, payments
-from ..modules.policies import renewals
+from ..modules.policies import renewals, tariffs
 from ..modules.policies.periods import year_end_from
-from ..modules.products.catalog import product_version
 
 PROPOSAL_EVENT = "payment_default"
 PROPOSAL_RULESET = "termination-proposal-demo-v1"
 
 
-def contract_terms(db, policy_id):
+def contract_terms(db, policy_id, day=None):
+    """Beginn, Erststand und Vorgänge der Produktversion, die an ``day`` gilt, ohne Angabe heute."""
     row = db.execute("""
         SELECT v.effective_at, v.snapshot FROM policy_versions v WHERE v.policy_id = ? AND v.change_key = 'issue'
     """, (policy_id,)).fetchone()
     if row is None:
         raise ValueError("Police nicht gefunden.")
-    snapshot = json.loads(row["snapshot"])
-    quote = snapshot.get("quote") or calculations.by_id(db, snapshot["calculation_id"])["quote"]
-    catalog = product_version(quote["product"], quote["version"]).business_events
+    catalog = tariffs.at(db, policy_id, day or clock.utc_now()[:10]).business_events
     if catalog is None:
         raise ValueError("Für diese Produktversion sind keine Vorgänge definiert.")
-    return row["effective_at"], snapshot, catalog
+    return row["effective_at"], json.loads(row["snapshot"]), catalog
 
 
 def active_on(db, policy_id, day):
@@ -78,7 +75,7 @@ def _open_proposals(db, policy_id):
 
 def _proposable(db, policy_id, today):
     """Abgeschlossene Mahnverfahren eines Vertrags, der noch nicht gekündigt ist."""
-    start, _, catalog = contract_terms(db, policy_id)
+    start, _, catalog = contract_terms(db, policy_id, today)
     if current_cancellation(db, policy_id):
         return []
     try:

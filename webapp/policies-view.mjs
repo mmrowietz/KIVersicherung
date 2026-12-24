@@ -3,6 +3,7 @@ import { insurerForms, proposalList, submitInsurer } from './insurer-termination
 import { accountText, invoiceLabels, paymentForms, submitPayment } from './payments-view.mjs';
 import { submitTerms, termsForms } from './payment-terms.mjs';
 import { holderForms, submitHolder } from './holder-change.mjs';
+import { compareForm, loadComparison, submitTariff } from './tariff-change.mjs';
 
 const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (c) =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -107,6 +108,8 @@ export function mountPolicies(root, { customerOnly = false } = {}) {
             <label>Begründung <input name="reason" required maxlength="500"></label>
             <button class="primary-button">Änderung erfassen</button>
           </form></details>
+        <details><summary>Tarif wechseln</summary>
+          ${compareForm(p.effective_at > dayAfter() ? p.effective_at : dayAfter())}</details>
         <details><summary>Storno erfassen</summary>
           <form class="application-form" data-action="cancel">
             <label>Wirksam ab <input name="effective_at" type="date"
@@ -236,6 +239,25 @@ export function mountPolicies(root, { customerOnly = false } = {}) {
         await submitTerms(request, id, form.dataset.terms, f);
         message.textContent = 'Vorgang gespeichert.';
         await Promise.all([loadTermsForms(card), showBilling(card)]);
+        return;
+      }
+      if (form.dataset.tariff) {
+        const options = card.querySelector('[data-tariff-options]');
+        if (form.dataset.tariff === 'compare') {
+          options.innerHTML = await loadComparison(request, id, effective_at);
+          message.textContent = '';
+          return;
+        }
+        const button = form.querySelector('button');
+        button.disabled = true;
+        try {
+          await submitTariff(request, id, f);
+        } catch (e) {
+          options.innerHTML = await loadComparison(request, id, effective_at);
+          throw e;
+        }
+        await refresh();
+        message.textContent = 'Tarifwechsel gespeichert.';
         return;
       }
       if (form.hasAttribute('data-holder')) {

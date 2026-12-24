@@ -2,7 +2,7 @@
 import json
 from dataclasses import dataclass
 
-from . import cancellation_journal, events, holder_requests, settlement
+from . import cancellation_journal, events, holder_requests, settlement, tariff_requests
 from .store import encode
 from ..modules.billing import installments, mandates, payments
 from ..modules.customers import deaths, identity
@@ -72,6 +72,14 @@ def _transfer_contract(db, context):
     change["change_id"] = result["change_id"]
     holder_requests.record(db, context.policy_id, change, "accepted", context.recorded, context.snapshot["effective_at"],
                            result["change_id"])
+
+
+def _change_tariff(db, context):
+    change = context.change
+    result = endorsements.change_tariff(db, context.policy_id, change["effective_at"], change["version"],
+                                        change["reason"] or "Tarifwechsel")
+    context.recorded, context.version_id, context.snapshot = result["recorded_at"], result["version_id"], result["snapshot"]
+    tariff_requests.record(db, context.policy_id, change, context.recorded, result["change_id"])
 
 
 def _agree_payment_frequency(db, context):
@@ -199,6 +207,7 @@ HANDLERS = {
     "endorsement_letters": _endorsement_letters,
     "transfer_contract": _transfer_contract,
     "holder_change_letters": _endorsement_letters,
+    "change_tariff": _change_tariff,
     "agree_payment_frequency": _agree_payment_frequency,
     "payment_frequency_letter": _payment_frequency_letter,
     "store_mandate": _store_mandate,

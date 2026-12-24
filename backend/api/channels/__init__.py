@@ -4,7 +4,9 @@ Ein Eintrag besteht aus Methode, Pfadmuster und Name der Behandlung. ``{}`` steh
 """
 _POLICY_READ = tuple(("GET", "policies/{}/" + part, "policy_" + part) for part in ("history", "intervals", "at", "changes", "invoices", "documents"))
 _POLICY_WRITE = (("POST", "policies/{}/cancel", "cancel"),
-                 ("POST", "policies/{}/changes", "change_policy"))
+                 ("POST", "policies/{}/changes", "change_policy"),
+                 ("GET", "policies/{}/tariff", "policy_tariff"),
+                 ("POST", "policies/{}/tariff", "change_tariff"))
 
 _PAYMENT_TERMS = (("POST", "policies/{}/payment-frequency", "change_payment_frequency"),
                   ("POST", "policies/{}/mandate", "grant_mandate"),

@@ -1,7 +1,6 @@
 """Wechsel des Versicherungsnehmers. Prüfung, Übertragung und Folgen erfolgen unter derselben Schreibsperre."""
 from contextlib import closing
 
-from . import application_calculations as calculations
 from . import clock, consequences, holder_requests, settlement
 from .clock import effective_date
 from .cancellation_journal import current_cancellation
@@ -13,21 +12,20 @@ from ..modules.customers import identity
 from ..modules.customers import repository as customers
 from ..modules.customers.privacy import measures
 from ..modules.customers.service import normalize
-from ..modules.policies import endorsements, holders, renewals
+from ..modules.policies import endorsements, holders, renewals, tariffs
 from ..modules.products.age import age_on, parse_birth_date
-from ..modules.products.catalog import product_version
 
 
-def _contract(db, policy_id):
+def _contract(db, policy_id, day):
+    """Vertragsbeginn, Antragstag und die Produktversion am Tag des Wechsels."""
     row = db.execute("""
-        SELECT p.application_id, a.recorded_at AS applied_at, v.effective_at, v.snapshot FROM issued_policies p
+        SELECT a.recorded_at AS applied_at, v.effective_at FROM issued_policies p
         JOIN applications a ON a.id = p.application_id
         JOIN policy_versions v ON v.policy_id = p.id AND v.change_key = 'issue' WHERE p.id = ?
     """, (policy_id,)).fetchone()
     if row is None:
         raise ValueError("Police nicht gefunden.")
-    quote = calculations.latest(db, row["application_id"])["quote"]
-    return row, quote, product_version(quote["product"], quote["version"])
+    return row, tariffs.at(db, policy_id, day)
 
 
 def _check_date(db, policy_id, contract, product, effective, today):
@@ -81,7 +79,7 @@ def _features(db, customer_id, birth_date, family, children, effective):
 def prepare(db, policy_id, effective, family, children, reason, actor, recorded, customer_id=None, customer=None,
             create_new=False, birth_date=None):
     """Prüft einen Wechsel. Eine fachliche Ablehnung wird mit Regelversion und Grund gespeichert und beendet den Vorgang."""
-    contract, quote, product = _contract(db, policy_id)
+    contract, product = _contract(db, policy_id, effective)
     end = _check_date(db, policy_id, contract, product, effective, recorded[:10])
     new = _customer(db, customer_id, customer, create_new, recorded[:10])
     measures.require_open(db, new)
@@ -91,7 +89,8 @@ def prepare(db, policy_id, effective, family, children, reason, actor, recorded,
     features = _features(db, new, birth_date, family, children, effective)
     inputs = {"postal_code": features["postal_code"], "age": age_on(features["birth_date"], effective),
               "family": family, "children": children, "birth_date": features["birth_date"]}
-    rule, outcome, message, details = _assess(db, new, quote, inputs, effective, end, policy_id)
+    rule, outcome, message, details = _assess(
+        db, new, {"product": product.product.id, "version": product.version}, inputs, effective, end, policy_id)
     request = {"previous_customer_id": previous, "customer_id": new, "decision_reason": message,
                "ruleset": rule["ruleset"], "details": details, "reason": reason, "actor": actor, "features": features}
     if outcome != "accepted":
@@ -109,7 +108,7 @@ def change_holder(policy_id, effective, family, children, reason, actor, custome
     with closing(open_store(path)) as db, db:
         db.execute("BEGIN IMMEDIATE")
         recorded = clock.utc_now()
-        _contract(db, policy_id)
+        _contract(db, policy_id, effective)
         require_living_holder(db, policy_id)
         catalog, request = prepare(db, policy_id, effective, family, children, reason, actor, recorded,
                                    customer_id, customer, create_new, birth_date)
