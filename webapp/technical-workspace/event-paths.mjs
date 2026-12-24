@@ -1,6 +1,6 @@
 /** Pfade der Vorgänge von Startzuständen zu Endzuständen, als Grafik und als Tabelle. */
 import { escapeHtml } from '../shared/claims.mjs';
-import { eventHref } from '../navigation.mjs';
+import { eventHref, stateHref } from '../navigation.mjs';
 
 const WIDTH = 950, STATE = { width: 192, height: 46 }, STEP = { x: 242, width: 200, line: 16 }, LANE = { x: 478, width: 232, line: 14 }, TOP = 34, GAP = 12;
 const UNCHANGED = { code: '', label: 'Zustand bleibt' };
@@ -42,16 +42,19 @@ function column(states, x, height, side) {
     { state, side, x, y: TOP + pitch * i + (pitch - STATE.height) / 2 }]));
 }
 
-function stateNode({ state, side, x, y }) {
-  return `<g class="path-state${state.code ? '' : ' same'}" data-state="${side}:${escapeHtml(state.code)}">
+/** Zustände führen zu ihrer eigenen Seite. ``Zustand bleibt`` ist kein eigener Zustand. */
+function stateNode({ state, side, x, y }, subject) {
+  const [open, close] = state.code ? [`a href="${escapeHtml(stateHref(subject.code, state.code))}" aria-label="${escapeHtml(`${side === 'from' ? 'Startzustand' : 'Endzustand'} ${state.label}`)}"`, 'a'] : ['g', 'g'];
+  return `<${open} class="path-state${state.code ? '' : ' same'}" data-state="${side}:${escapeHtml(state.code)}">
     <rect class="diagram-node" x="${x}" y="${y}" width="${STATE.width}" height="${STATE.height}" rx="24"/>
     <text class="map-title" x="${x + STATE.width / 2}" y="${y + (state.code ? 21 : 29)}">${escapeHtml(state.label)}</text>
     ${state.code ? `<text class="diagram-fields" x="${x + STATE.width / 2}" y="${y + 38}">${escapeHtml(state.code)}</text>` : ''}
-    <title>${escapeHtml(state.description || 'Der Startzustand gilt weiter.')}</title></g>`;
+    <title>${escapeHtml(state.description || 'Der Startzustand gilt weiter.')}</title></${close}>`;
 }
 
-/** Links Startzustände, in der Mitte je Vorgang eine Kachel, rechts Endzustände. Die Ausgänge stehen an den Verbindern. */
-export function pathDiagram(subject, steps) {
+/** ``id`` unterscheidet mehrere Grafiken eines Gegenstands auf einer Seite.
+ *  Links Startzustände, in der Mitte je Vorgang eine Kachel, rechts Endzustände. Die Ausgänge stehen an den Verbindern. */
+export function pathDiagram(subject, steps, id = '') {
   const order = [...subject.states.map((state) => state.code), UNCHANGED.code];
   const label = (code) => (code ? subject.states.find((state) => state.code === code).label : UNCHANGED.label);
   const mean = (codes) => codes.reduce((sum, code) => sum + order.indexOf(code), 0) / codes.length;
@@ -70,7 +73,7 @@ export function pathDiagram(subject, steps) {
   const content = rows.reduce((sum, row) => sum + row.height, 0);
   const height = Math.max(content, Math.max(starts.length, ends.length) * (STATE.height + 7)), slack = (height - content) / rows.length;
   const left = column(starts, 6, height, 'from'), right = column(ends, WIDTH - STATE.width - 6, height, 'to');
-  const marker = `path-arrow-${subject.code}`, lines = [], nodes = [];
+  const marker = `path-arrow-${subject.code}${id && `-${id}`}`, lines = [], nodes = [];
   let top = TOP;
   rows.forEach((step, i) => {
     const y = top + (step.height + slack) / 2, edge = STEP.x + STEP.width, laneEnd = LANE.x + LANE.width;
@@ -103,11 +106,11 @@ export function pathDiagram(subject, steps) {
     escapeHtml(`${subject.label}: Pfade von Startzuständen zu Endzuständen`)}">
     <defs><marker id="${marker}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0 10 5 0 10z"/></marker></defs>
     ${heading(20, 'Startzustand')}${heading(STEP.x + 12, 'Vorgang')}${heading(LANE.x + 4, 'Ausgang')}${heading(WIDTH - STATE.width + 8, 'Endzustand')}
-    ${lines.join('')}${[...Object.values(left), ...Object.values(right)].map(stateNode).join('')}${nodes.join('')}</svg>`;
+    ${lines.join('')}${[...Object.values(left), ...Object.values(right)].map((node) => stateNode(node, subject)).join('')}${nodes.join('')}</svg>`;
 }
 
 export function pathTable(subject, events) {
-  const label = (code) => escapeHtml(subject.states.find((state) => state.code === code).label);
+  const label = (code) => `<a href="${escapeHtml(stateHref(subject.code, code))}">${escapeHtml(subject.states.find((state) => state.code === code).label)}</a>`;
   const rows = events.flatMap((event) => event.paths.filter((path) => path.subject === subject.code).map((path) =>
     `<tr><td>${label(path.from)}</td><td><a href="${escapeHtml(eventHref(event.code))}">${escapeHtml(event.label)}</a>${event.state === 'planned' ? ' <small>(geplant)</small>' : ''}</td>
     <td>${label(path.to)}${path.unchanged ? ' <small>(bleibt)</small>' : ''}</td><td>${escapeHtml(path.condition || '–')}</td>
