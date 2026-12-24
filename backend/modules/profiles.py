@@ -58,12 +58,13 @@ PROFILES = {
     "offers": {
         "objects": [
             obj("Beratungsbedarf", "proposed", customer="Bezug zum Kunden.", requirements="Gewünschte Deckung und Bedarf."),
-            obj("Angebot", "proposed", product_version="Gewählte Produktversion.", premium="Berechneter Beitrag.",
-                valid_until="Vorgeschlagenes Gültigkeitsende.", status="Bearbeitungsstand."),
+            obj("Angebot", "implemented", product_version="Gewählte Produktversion.", inputs="Tarifangaben.", premium="Festgehaltener Beitrag.",
+                valid_until="Letzter Tag der Annahme.", status="Offen, angenommen oder abgelaufen.", application_id="Antrag aus dem Angebot."),
         ],
         "restrictions": [
-            rule("Beratung", "proposed", "Angebote nur für passende Produktversionen erstellen und Beratungsbedarf dokumentieren."),
-            rule("Kunde", "proposed", "Angebote auswählen, sofern für das Produkt eine Angebotsphase vorgesehen ist."),
+            rule("Sachbearbeitung", "implemented", "Angebote nur für Angaben erstellen, die die Annahmeregeln der Produktversion erfüllen."),
+            rule("Beratung", "proposed", "Beratungsbedarf dokumentieren."),
+            rule("Kunde", "implemented", "Offene Angebote über ihren Link ansehen und genau einmal in einen Antrag überführen."),
         ],
     },
     "policies": {

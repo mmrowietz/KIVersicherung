@@ -16,6 +16,8 @@ export function areaLocation(pathname, hash = '') {
   const fragment = hash.replace(/^#\/?/, '').replace(/\/$/, '');
   if (area === 'public') {
     if (['', 'start', 'produkte', 'antrag'].includes(fragment)) return { area, page: fragment || 'start' };
+    const offer = /^angebot\/([0-9a-f-]{36})$/.exec(fragment);
+    if (offer) return { area, page: 'angebot', selection: [offer[1]] };
     const product = productFragment(fragment);
     if (product) return { area, page: product.page === 'product-catalog' ? 'produkte' : 'antrag', selection: product.selection };
     const legacy = parseRoute(hash);

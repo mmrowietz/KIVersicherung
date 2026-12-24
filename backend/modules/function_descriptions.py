@@ -11,7 +11,7 @@ FUNCTION_DESCRIPTIONS = {
     ],
     "offers": [
         "Bedarf und mögliche Tarife für die Beratung zusammenstellen.",
-        "Angebote und ihren Bearbeitungsstand dokumentieren, sofern eine Angebotsphase vorgesehen ist.",
+        "Beitragsberechnungen als befristetes Angebot speichern und genau einmal in einen Antrag überführen.",
     ],
     "policies": [
         "Anträge prüfen und angenommene Anträge in Policen überführen.",

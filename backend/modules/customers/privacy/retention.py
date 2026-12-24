@@ -24,7 +24,7 @@ class RetentionRules:
             raise ValueError("Regelversion und positive Fristen werden benötigt.")
 
 
-RULES = RetentionRules("retention-demo-v1", application_years=3, contract_years=10, calculation_days=90, security_days=30,
+RULES = RetentionRules("retention-demo-v2", application_years=3, contract_years=10, calculation_days=90, security_days=30,
                        backup_days=90)
 RUNNING = "Vertrag läuft"
 OPEN_AMOUNT = "Offener Betrag oder Guthaben"

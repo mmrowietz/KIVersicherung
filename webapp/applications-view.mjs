@@ -1,4 +1,5 @@
 import { reasonSelect } from './termination-reasons.mjs';
+import { mountOffers } from './internal-workspace/offers.mjs';
 import { frequencyLabels, frequencySelect } from './payment-terms.mjs';
 
 const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (c) =>
@@ -63,6 +64,7 @@ export function mountApplications(root) {
         <button type="submit" class="primary-button">Antrag erfassen und Beitrag speichern</button>
       </form>
     </section>
+    <section class="detail-panel" id="offers-view"></section>
     <p id="application-message" role="status" aria-live="polite"></p>
     <section class="detail-panel"><h2>Erfasste Anträge und Policen</h2><div id="application-list"></div></section>`;
   const message = root.querySelector('#application-message');
@@ -245,4 +247,5 @@ export function mountApplications(root) {
     } catch (error) { showError(error); }
   });
   refresh().catch(showError);
+  mountOffers(root.querySelector('#offers-view'), refresh);
 }

@@ -1,4 +1,4 @@
-export function mountDemoTariff(panel, { publicChannel = false, product, version } = {}) {
+export function mountDemoTariff(panel, { publicChannel = false, product, version, onResult } = {}) {
   panel.innerHTML = '<div class="eyebrow">Fiktiver Tarif</div><h2>Beitrag berechnen</h2>' +
     '<p class="panel-copy">Beispiel für die Antragsstrecke. Alle Faktoren und Leistungen sind fiktiv.</p>' +
     '<form class="assessment-form"><div class="form-grid">' +
@@ -27,6 +27,7 @@ export function mountDemoTariff(panel, { publicChannel = false, product, version
       if (!response.ok) throw new Error(result.error);
       const amount = new Intl.NumberFormat('de-DE', { style: 'currency', currency: result.currency }).format(Number(result.premium));
       message.textContent = amount + ' pro Jahr · Tarif ' + result.version;
+      onResult?.(inputs);
     } catch (error) {
       message.textContent = error.message || 'Berechnung fehlgeschlagen.';
     }

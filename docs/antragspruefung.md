@@ -3,7 +3,7 @@
 ## Abnahme
 
 - Jede Produktversion definiert eine versionierte Prüfregelmenge mit Annahme- und Ablehnungsentscheidung sowie einer Höchstzahl aktiver Verträge.
-- Ein Antrag wird direkt eingereicht und anhand seiner Produktversion geprüft. Entwürfe und Angebotsphase entfallen.
+- Ein Antrag wird direkt eingereicht und anhand seiner Produktversion geprüft. Entwürfe gibt es nicht. Ein [Angebot](angebote.md) kann vorausgehen.
 - Prüfung und Begründung werden historisiert. Die Policierung prüft zeitabhängige Grenzen erneut.
 - Statuswechsel sind nachvollziehbar. Abgelehnte Anträge können nicht policiert werden.
 - Tests prüfen Produktpflichtfelder, Regeln, Status und parallele Annahmen.
@@ -28,4 +28,4 @@ Die fiktiven Tarife `demo-2` und `demo-3` lehnen zur Demonstration ab Alter 90 a
 - `GET /api/internal/applications/{id}/decisions` liefert die Status- und Prüfhistorie.
 - `POST /api/internal/applications` reicht den Antrag direkt ein. Optional wählen `product` und `version` eine für Neuanträge freigegebene Version aus.
 
-Unter **Produkte & Tarife** sind die Regeln sichtbar. Unter **Neuanträge** zeigt **Prüfhistorie anzeigen** die Entscheidungen. Es gibt keinen Entwurfsstatus und keine separate Angebotsphase.
+Unter **Produkte & Tarife** sind die Regeln sichtbar. Unter **Neuanträge** zeigt **Prüfhistorie anzeigen** die Entscheidungen. Es gibt keinen Entwurfsstatus.

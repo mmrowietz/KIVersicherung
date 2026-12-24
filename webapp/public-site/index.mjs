@@ -1,5 +1,6 @@
 import { frequencySelect } from '../payment-terms.mjs';
 import { mountDemoTariff } from '../demo-tariff.mjs';
+import { mountSaveOffer, renderOffer } from './offers.mjs';
 import { loadProductCatalog, escapeText } from '../shared/product-catalog-view.mjs';
 import { findProductLevel } from '../shared/product-navigation.mjs';
 
@@ -9,10 +10,14 @@ export async function renderPublic(root, page, selection = []) {
     const tariff = root.querySelector('#tariff');
     if (lines && tariff) {
       const [, product, version] = selection;
-      mountDemoTariff(tariff, { publicChannel: true, product, version });
+      const saving = document.createElement('div');
+      mountDemoTariff(tariff, { publicChannel: true, product, version,
+        onResult: (inputs) => mountSaveOffer(saving, { product, version, inputs }) });
+      tariff.append(saving);
     }
     return;
   }
+  if (page === 'angebot') return renderOffer(root, selection[0]);
   if (page === 'antrag') {
     if (selection.length !== 3) {
       const lines = await loadProductCatalog(root, [], false);

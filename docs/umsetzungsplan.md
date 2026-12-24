@@ -28,8 +28,8 @@ Stand 24. Dezember 2026, Grundlage ist `main` nach Pull Request 5. **Status: fre
 | 11 | Tarifwechsel (umgesetzt, siehe [Beschreibung](tarifwechsel.md)) | M | – | E7 |
 | 12 | Beitragsanpassung im Bestand (umgesetzt, siehe [Beschreibung](beitragsanpassung.md)) | L | 1, 11 | E7 |
 | 13 | Schadenbearbeitung (umgesetzt, siehe [Schadenmeldung](schadenmeldung.md), [Schadenentscheidung](schadenentscheidung.md), [Schadenreserven](schadenreserven.md) und [Schadenzahlung](schadenzahlung.md)) | L | 2 | E8, E13 |
-| 14 | Dokumente als PDF, Versand, Versicherungsteuer | L | – | E9 |
-| 15 | Bearbeitung offener Automatisierungsentscheidungen | S | – | – |
+| 14 | Dokumente als PDF, Versand, Versicherungsteuer (umgesetzt, siehe [PDF](dokumente-pdf.md) und [Versand](dokumentenversand.md)) | L | – | E9 |
+| 15 | Bearbeitung offener Automatisierungsentscheidungen (umgesetzt, siehe [Prüfliste](automatisierung.md)) | S | – | – |
 | 16 | Aufsichtsbericht | M | 2, 13 | E10 |
 | 17 | Rechtsquellen und Prüfagent | L | – | E10 |
 | 18 | Weitere Produkte und Angebote | L | 11 | E11 |
@@ -170,7 +170,7 @@ Folgt den Phasen und Abnahmen im [Entwicklungsplan](compliance-entwicklungsplan.
 ### 18. Weitere Produkte und Angebote
 
 - Antragsformulare entstehen aus der Produktbeschreibung statt fest für `phv-demo`.
-- Ein Angebot mit Gültigkeit lässt sich ohne erneute Eingabe in einen Antrag überführen.
+- Ein Angebot mit Gültigkeit lässt sich ohne erneute Eingabe in einen Antrag überführen (umgesetzt, siehe [Angebote](angebote.md)).
 
 ### 19. Zielarchitektur und öffentlicher Betrieb
 

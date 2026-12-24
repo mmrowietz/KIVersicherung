@@ -111,6 +111,10 @@ TABLES = (
     Table("policy_holder_requests", "customer", "Übertragungen", _EITHER, {"reason": ERASED}, disclosed=False),
 
     Table("applications", "application", "Anträge", _in("id", "applications")),
+    # Nicht angenommene Angebote gehören zu keiner Person. Der Löschlauf bereinigt sie nach ihrem Ablauf.
+    Table("offers", "application", "Angenommene Angebote", f"id IN (SELECT offer_id FROM offer_acceptances WHERE {_in('application_id', 'applications')})",
+          {"postal_code": ERASED, "birth_date": None}),
+    Table("offer_acceptances", "application", "Annahme von Angeboten", _in("application_id", "applications")),
     Table("identity_requests", "application", "Angaben zur Person im Antrag", _in("application_id", "applications"),
           {**_NAMES, "birth_date": None}),
     Table("identity_decisions", "application", "Zuordnung des Antrags zum Kunden", _in("application_id", "applications")),

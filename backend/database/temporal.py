@@ -79,6 +79,8 @@ BASES = {
     "customer_assignments": ("{r}.recorded_at", "{r}.effective_at"),
     "premium_calculations": ("{r}.calculated_at", "substr({r}.calculated_at, 1, 10)"),
     "applications": ("{r}.recorded_at", "{r}.effective_at"),
+    "offers": ("{r}.recorded_at", "{r}.effective_at"),
+    "offer_acceptances": ("{r}.recorded_at", "{r}.effective_at"),
     "issued_policies": (
         "COALESCE((SELECT recorded_at FROM policy_versions WHERE policy_id = {r}.id AND change_key = 'issue' ORDER BY id LIMIT 1), "
         "(SELECT recorded_at FROM applications WHERE id = {r}.application_id))",
