@@ -22,6 +22,15 @@ class AreaTests(unittest.TestCase):
         missing = {name for routes in ROUTES.values() for _, _, name in routes} - set(HANDLERS)
         self.assertEqual(missing, set())
 
+    def test_browser_must_revalidate_webapp_files(self):
+        for path, expected in (("/app.js", 1), ("/index.html", 1), ("/api/public/health", 0)):
+            handler = object.__new__(AppHandler)
+            handler.path = path
+            with patch.object(AppHandler, "send_header") as send, \
+                    patch.object(SimpleHTTPRequestHandler, "end_headers"):
+                handler.end_headers()
+            self.assertEqual([c.args for c in send.call_args_list].count(("Cache-Control", "no-cache")), expected, path)
+
     def test_area_entrypoints_serve_the_webapp(self):
         for path in ("/", "/kundenportal", "/intern/", "/technik", "/verwaltung"):
             handler = object.__new__(AppHandler)

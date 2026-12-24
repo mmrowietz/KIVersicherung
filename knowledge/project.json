@@ -77,7 +77,9 @@
     "pricing_age": "backend/modules/products/age.py; age derived from birth_date at effective date",
     "billing": "backend/modules/billing/service.py; invoice on issue, credit on withdrawal",
     "documents": "backend/modules/documents/service.py; immutable text documents",
-    "account_admin": "role admin; /verwaltung -> webapp/admin/accounts-view.mjs; /api/admin/* in backend/api/channels; own password POST /api/auth/password"
+    "account_admin": "role admin; /verwaltung -> webapp/admin/accounts-view.mjs; /api/admin/* in backend/api/channels; own password POST /api/auth/password",
+    "static_cache": "backend/server.py sends Cache-Control: no-cache for webapp files",
+    "desktop_launcher": "outside repo: ~/Schreibtisch/KIVersicherung-starten.sh; depends on GET /api/public/health"
   },
   "documentation": [
     "docs/skalierbarkeit-bewertung.md",

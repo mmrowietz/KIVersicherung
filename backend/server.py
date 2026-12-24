@@ -25,6 +25,10 @@ class AppHandler(SimpleHTTPRequestHandler):
         super().do_GET()
 
     def end_headers(self):
+        # Die API setzt no-store selbst. Dateien der Oberfläche muss der Browser vor jeder Nutzung abgleichen,
+        # sonst läuft nach einem Update die alte Oberfläche gegen die neue API.
+        if not getattr(self, "path", "").startswith("/api/"):
+            self.send_header("Cache-Control", "no-cache")
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("X-Frame-Options", "DENY")
         self.send_header("Content-Security-Policy",
