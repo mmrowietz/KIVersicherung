@@ -1,0 +1,104 @@
+/** Gemeinsame Bausteine für Schäden im Kundenportal und in der internen Steuerung. */
+export const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (c) =>
+  ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+
+export const today = () => new Date().toLocaleDateString('sv-SE');
+
+export async function request(path, body) {
+  const response = await fetch(path, body === undefined ? {} : {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+  });
+  const result = await response.json();
+  if (!response.ok) throw new Error(result.error || 'Anfrage fehlgeschlagen.');
+  return result;
+}
+
+export const kindOptions = (kinds, selected) => kinds.map((kind) =>
+  `<option value="${escapeHtml(kind.code)}"${kind.code === selected ? ' selected' : ''}>${escapeHtml(kind.label)}</option>`).join('');
+
+const itemFields = (kinds) => `<label>Schadenart <select name="damage_kind" required>${kindOptions(kinds)}</select></label>
+    <label>Was wurde beschädigt oder wer verletzt? <input name="item_description" maxlength="1000" required></label>
+    <label>Geschädigte Person (optional) <input name="claimant" maxlength="200"></label>
+    <label>Geschätzte Höhe in EUR (optional) <input name="estimated_amount" inputmode="decimal" pattern="[0-9]{1,9}([.,][0-9]{1,2})?"></label>`;
+
+export const itemFieldset = (kinds, removable) => `<fieldset data-item><legend>Teilschaden</legend>${itemFields(kinds)}
+    ${removable ? '<button type="button" class="filter" data-remove-item>Entfernen</button>' : ''}</fieldset>`;
+
+/** `policyField` ist die Auswahl eigener Verträge im Portal oder ein Eingabefeld für die Policen-ID. */
+export function reportForm(kinds, policyField) {
+  return `<form class="application-form" data-claim="report">${policyField}
+    <label>Schadentag <input name="occurred_on" type="date" max="${today()}" required></label>
+    <label>Ort (optional) <input name="location" maxlength="200"></label>
+    <label>Was ist passiert? <textarea name="description" rows="4" maxlength="4000" required></textarea></label>
+    <div data-items>${itemFieldset(kinds, false)}</div>
+    <button type="button" class="filter" data-add-item>Weiteren Teilschaden hinzufügen</button>
+    <button type="submit" class="primary-button">Schaden melden</button></form>`;
+}
+
+export const itemForm = (kinds) => `<details><summary>Weiteren Teilschaden melden</summary>
+  <form class="application-form" data-claim="items">${itemFields(kinds)}<button class="primary-button">Teilschaden speichern</button></form></details>`;
+
+/** Angaben je Teilschaden. Ein Formular liefert je Feld so viele Werte, wie es Teilschäden enthält. */
+export function itemBodies(form) {
+  const values = (name) => form.getAll(name).map((value) => value.trim());
+  const [descriptions, claimants, amounts] = ['item_description', 'claimant', 'estimated_amount'].map(values);
+  return values('damage_kind').map((kind, index) => ({ damage_kind: kind, description: descriptions[index],
+    ...(claimants[index] && { claimant: claimants[index] }),
+    ...(amounts[index] && { estimated_amount: amounts[index].replace(',', '.') }) }));
+}
+
+export function reportBody(form) {
+  const location = (form.get('location') || '').trim();
+  return { ...Object.fromEntries(['policy_id', 'occurred_on', 'description'].map((name) => [name, form.get(name)])),
+    ...(location && { location }), items: itemBodies(form) };
+}
+
+export const supplementForm = `<form class="application-form" data-claim="statements">
+  <label>Angaben ergänzen <textarea name="description" rows="3" maxlength="4000" required></textarea></label>
+  <button class="primary-button">Ergänzung speichern</button></form>`;
+
+export const claimHeading = (claim) =>
+  `${claim.number} · Schaden vom ${claim.occurred_on} · ${claim.status_label}`;
+
+const outcomes = { insured: 'Versichert', partly_insured: 'Teilweise versichert', not_insured: 'Nicht versichert' };
+export const outcomeText = (claim) =>
+  `${outcomes[claim.outcome]}, ${claim.items.length === 1 ? '1 Teilschaden' : claim.items.length + ' Teilschäden'}`;
+export const coverageText = (item) => `${outcomes[item.outcome]}: ${item.decision_reason}`;
+
+/** `extra` ergänzt je Teilschaden interne Angaben als HTML. */
+export function itemList(items, extra = () => '') {
+  return `<ol>${items.map((item) => `<li value="${Number(item.position)}"><strong>${escapeHtml(item.damage_label)}</strong>: <span class="claim-text">${escapeHtml(item.description)}</span>${
+    [['Geschädigt', item.claimant], ['Geschätzte Höhe', item.estimated_amount && item.estimated_amount + ' EUR']]
+      .filter(([, value]) => value).map(([label, value]) => `<br>${label}: ${escapeHtml(value)}`).join('')}
+    <br>${escapeHtml(coverageText(item))}${extra(item)}</li>`).join('')}</ol>`;
+}
+
+export function statementList(statements) {
+  return `<ul>${statements.map((item) => `<li><strong>${item.kind === 'report' ? 'Meldung' : 'Ergänzung'} vom ${escapeHtml(item.recorded_at.slice(0, 10))}${
+    item.channel === 'internal' ? ', vom Versicherer erfasst' : ''}</strong><br><span class="claim-text">${escapeHtml(item.description)}</span>${
+    item.location ? `<br>Ort: ${escapeHtml(item.location)}` : ''}</li>`).join('')}</ul>`;
+}
+
+/** Teilschäden im Meldeformular hinzufügen und entfernen. */
+export function handleItems(root, kinds) {
+  root.addEventListener('click', (event) => {
+    if (event.target.closest('[data-add-item]')) {
+      event.target.closest('form').querySelector('[data-items]').insertAdjacentHTML('beforeend', itemFieldset(kinds(), true));
+    }
+    event.target.closest('[data-remove-item]')?.closest('[data-item]').remove();
+  });
+}
+
+/** Sendet Formulare mit `data-claim` und zeigt Fehler an, ohne Eingaben zu verlieren. */
+export function handleForms(root, status, submit) {
+  root.addEventListener('submit', async (event) => {
+    const form = event.target.closest('form[data-claim]');
+    if (!form) return;
+    event.preventDefault();
+    const button = form.querySelector('.primary-button, button');
+    button.disabled = true;
+    try { await submit(form.dataset.claim, new FormData(form), form); }
+    catch (error) { status.textContent = error.message; window.scrollTo(0, 0); }
+    finally { button.disabled = false; }
+  });
+}

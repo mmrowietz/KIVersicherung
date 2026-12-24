@@ -1,0 +1,56 @@
+/** Eigene Schäden im Kundenportal: melden, ergänzen und den Stand einsehen. */
+import { claimHeading, escapeHtml, handleForms, handleItems, itemBodies, itemForm, itemList, outcomeText, reportBody, reportForm, request, statementList, supplementForm } from '../shared/claims.mjs';
+
+const BASE = '/api/customer/claims';
+
+export function policyChoice(policies) {
+  return `<label>Vertrag <select name="policy_id" required>${policies.map((policy) =>
+    `<option value="${escapeHtml(policy.id)}">${escapeHtml(`${policy.id}, seit ${policy.effective_at}`)}</option>`).join('')}</select></label>`;
+}
+
+export function ownClaim(claim, kinds = []) {
+  return `<article class="application-card" data-id="${escapeHtml(claim.id)}"><h3>${escapeHtml(claimHeading(claim))}</h3>
+    <p>${escapeHtml(`Gemeldet am ${claim.recorded_at.slice(0, 10)} · Police ${claim.policy_id}`)}</p>
+    <p>${escapeHtml(outcomeText(claim))}</p>
+    ${claim.outcome !== 'not_insured' ? '<p>Das ist noch keine Zusage einer Leistung.</p>' : ''}
+    ${claim.statements ? itemList(claim.items) + itemForm(kinds) + statementList(claim.statements) + supplementForm : '<button type="button" class="filter" data-open>Angaben anzeigen</button>'}</article>`;
+}
+
+export async function mountOwnClaims(root) {
+  root.innerHTML = `<div class="page-heading"><h1>Meine Schäden</h1><p>Schäden melden und den Stand einsehen.</p></div>
+    <p role="status" aria-live="polite"></p>
+    <section class="detail-panel"><h2>Gemeldete Schäden</h2><div data-list></div></section>
+    <section class="detail-panel"><h2>Schaden melden</h2><div data-report></div></section>`;
+  const status = root.querySelector('[role="status"]'), list = root.querySelector('[data-list]');
+  const report = root.querySelector('[data-report]');
+  const show = (claim) => { list.querySelector(`[data-id="${CSS.escape(claim.id)}"]`).outerHTML = ownClaim(claim, kinds); };
+  let kinds = [];
+
+  async function load() {
+    const [{ claims, damage_kinds: known }, { policies }] = await Promise.all([request(BASE), request('/api/customer/policies')]);
+    kinds = known;
+    list.innerHTML = claims.map((claim) => ownClaim(claim)).join('') || '<p>Noch kein Schaden gemeldet.</p>';
+    report.innerHTML = policies.length ? reportForm(kinds, policyChoice(policies)) : '<p>Zu Ihrem Konto gibt es keinen Vertrag.</p>';
+  }
+
+  list.addEventListener('click', async (event) => {
+    if (!event.target.closest('[data-open]')) return;
+    try { show((await request(`${BASE}/${event.target.closest('[data-id]').dataset.id}`)).claim); }
+    catch (error) { status.textContent = error.message; }
+  });
+  handleItems(root, () => kinds);
+  handleForms(root, status, async (action, form, element) => {
+    if (action === 'report') {
+      const { claim } = await request(BASE, reportBody(form));
+      await load();
+      show(claim);
+      status.textContent = `Ihre Meldung ist unter ${claim.number} gespeichert. ${outcomeText(claim)}.`;
+    } else {
+      show((await request(`${BASE}/${element.closest('[data-id]').dataset.id}/${action}`,
+        action === 'items' ? itemBodies(form)[0] : { description: form.get('description') })).claim);
+      status.textContent = action === 'items' ? 'Teilschaden gespeichert.' : 'Ergänzung gespeichert.';
+    }
+    window.scrollTo(0, 0);
+  });
+  try { await load(); } catch (error) { status.textContent = error.message; }
+}

@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from . import cancellation_journal, events, holder_requests, settlement, tariff_requests
 from .store import encode
 from ..modules.billing import installments, mandates, payments
+from ..modules.claims import repository as claims, service as claim_service
 from ..modules.customers import deaths, identity
 from ..modules.customers.service import ADDRESS_FIELDS
 from ..modules.documents import service as documents
@@ -216,6 +217,60 @@ def _adjustment_letter(db, context):
     settlement.endorsement_letters(db, context.policy_id, context.recorded)
 
 
+
+def _open_claim(db, context):
+    change = context.change
+    change["claim_id"] = claims.create(db, change["customer_id"], change["report"], change["channel"], change["actor"],
+                                       context.recorded)
+    change["kinds"] = {claims.add_item(db, change["claim_id"], item, change["channel"], change["actor"], context.recorded):
+                       item.damage_kind for item in change["report"].items}
+
+
+def _add_claim_item(db, context):
+    change = context.change
+    item_id = claims.add_item(db, change["claim_id"], change["item"], change["channel"], change["actor"], context.recorded)
+    change["kinds"] = {item_id: change["item"].damage_kind}
+
+
+def _assign_claim_contract(db, context):
+    change = context.change
+    change["assignment_id"] = claims.assign(db, change["claim_id"], context.policy_id, context.snapshot["effective_at"],
+                                            change["reason"], change["actor"], context.recorded)
+
+
+def _assess_claim_items(db, context):
+    """``kinds`` nennt die zu prüfenden Teilschäden mit ihrer Schadenart."""
+    change, day = context.change, context.snapshot["effective_at"]
+    for item_id, kind in change["kinds"].items():
+        assessment = claim_service.assess(db, context.policy_id, change["customer_id"], day, kind)
+        claims.assess(db, item_id, change["assignment_id"], day, kind, assessment, change["actor"], context.recorded)
+
+
+def _claim_letter(db, context, occasion):
+    claim = claims.get(db, context.change["claim_id"])
+    rules = tariffs.at(db, claim["policy_id"], claim["occurred_on"]).claim_rules
+    items = [dict(item, label=rules.kind(item["damage_kind"]).label) for item in claim["items"]
+             if occasion != "item" or item["id"] in context.change["kinds"]]
+    documents.create_claim_document(db, claim, items, settlement.recipient(db, claim["customer_id"]), context.recorded, occasion)
+
+
+def _claim_receipt(db, context):
+    _claim_letter(db, context, "report")
+
+
+def _claim_item_receipt(db, context):
+    _claim_letter(db, context, "item")
+
+
+def _claim_assignment_letter(db, context):
+    def told(claim):
+        return (claim["policy_id"], claim["occurred_on"],
+                [(item["damage_kind"], item["outcome"], item["decision_reason"]) for item in claim["items"]])
+
+    if told(claims.get(db, context.change["claim_id"])) != told(context.change["previous"]):
+        _claim_letter(db, context, "assignment")
+
+
 HANDLERS = {
     "end_contract": _end_contract,
     "confirm_cancellation": _confirm_cancellation,
@@ -244,6 +299,13 @@ HANDLERS = {
     "expiry_letter": _expiry_letter,
     "adjust_premium": _adjust_premium,
     "adjustment_letter": _adjustment_letter,
+    "open_claim": _open_claim,
+    "add_claim_item": _add_claim_item,
+    "assign_claim_contract": _assign_claim_contract,
+    "assess_claim_items": _assess_claim_items,
+    "claim_receipt": _claim_receipt,
+    "claim_item_receipt": _claim_item_receipt,
+    "claim_assignment_letter": _claim_assignment_letter,
 }
 
 

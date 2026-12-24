@@ -18,8 +18,9 @@ FUNCTION_DESCRIPTIONS = {
         "Vertragsänderungen, Stornos und fachliche Gültigkeitszeiträume historisieren.",
     ],
     "claims": [
-        "Schadenmeldungen einem Vertrag zuordnen und als Fälle erfassen.",
-        "Unterlagen, Bearbeitungsstände und Entscheidungen je Schadenfall dokumentieren.",
+        "Schadenmeldungen aus Portal und Sachbearbeitung mit Schadennummer und Teilschäden erfassen und ergänzen.",
+        "Vertrag am Schadentag und Versicherungsschutz je Teilschaden feststellen und Änderungen der Zuordnung begründen.",
+        "Prüfung, Entscheidung und Zahlung sowie automatische Auswertung der Angaben sind geplant.",
     ],
     "billing": [
         "Fällige Beiträge und Rechnungen aus Vertragsdaten ableiten.",

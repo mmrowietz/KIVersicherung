@@ -8,14 +8,14 @@ INTERNAL_KINDS = ("death",)  # Schreiben an Dritte, im Kundenportal nicht sichtb
 NOTICE = "Fiktives Demodokument ohne Rechtswirkung. Steuern werden nicht gesondert ausgewiesen."
 
 
-def _store(db, policy_id, kind, title, customer, lines, recorded, invoice_id=None):
+def _store(db, policy_id, kind, title, customer, lines, recorded, invoice_id=None, claim_id=None):
     """``customer`` ist der Empfänger mit ``id`` und Anschrift. Nur er sieht das Dokument im Portal."""
     content = "\n".join([title, "", *_name_and_address(customer), "", *lines, "", NOTICE]) + "\n"
     document_id = str(uuid4())
     db.execute("""
-        INSERT INTO documents (id, policy_id, customer_id, invoice_id, kind, title, content, sha256, recorded_at, effective_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    """, (document_id, policy_id, customer["id"], invoice_id, kind, title, content,
+        INSERT INTO documents (id, policy_id, customer_id, invoice_id, claim_id, kind, title, content, sha256, recorded_at, effective_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    """, (document_id, policy_id, customer["id"], invoice_id, claim_id, kind, title, content,
           hashlib.sha256(content.encode()).hexdigest(), recorded, recorded[:10]))
     return document_id
 
@@ -129,6 +129,26 @@ def create_adjustment_document(db, policy_id, adjustment, customer, recorded, *,
         *([f"Sie können den Vertrag bis einschließlich {until} zum {day} kündigen. Die übliche Kündigungsfrist gilt dafür nicht."]
           if until else []),
     ], recorded)
+
+
+CLAIM_OCCASIONS = {
+    "report": ("Eingangsbestätigung zum Schaden", "Wir haben Ihre Schadenmeldung erhalten."),
+    "item": ("Nachmeldung zum Schaden", "Wir haben einen weiteren Teilschaden aufgenommen."),
+    "assignment": ("Geänderte Zuordnung zum Schaden", "Wir haben die Zuordnung Ihres Schadens geändert."),
+}
+
+
+def create_claim_document(db, claim, items, customer, recorded, occasion):
+    """``items`` sind die Teilschäden dieses Schreibens mit Bezeichnung und Deckung."""
+    title, opening = CLAIM_OCCASIONS[occasion]
+    lines = [opening, f"Schadentag: {claim['occurred_on']}", f"Police: {claim['policy_id']}", "", "Teilschäden:"]
+    lines += [f"- Nr. {item['position']}, {item['label']}: {item['decision_reason']}" for item in items]
+    if any(item["outcome"] == "insured" for item in items):
+        lines += ["", "Wir prüfen Ihre Angaben noch. Dieses Schreiben ist keine Zusage einer Leistung."]
+    if any(item["outcome"] == "not_insured" for item in items):
+        lines += ["", "Für Teilschäden ohne Versicherungsschutz können wir nach heutigem Stand keine Leistung erbringen. "
+                  "Ist eine Angabe falsch, ergänzen Sie bitte Ihre Meldung."]
+    _store(db, claim["policy_id"], "claim", f"{title} {claim['number']}", customer, lines, recorded, claim_id=claim["id"])
 
 
 def create_expiry_document(db, policy_id, end, reason, customer, recorded):

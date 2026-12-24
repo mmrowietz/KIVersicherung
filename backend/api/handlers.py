@@ -13,6 +13,7 @@ from ..jobs import erasure
 from ..modules.billing import dunning, payments
 from ..modules.billing import service as billing
 from ..modules.catalog import module_catalog
+from ..modules.claims.repository import UnknownClaim
 from ..modules.customers import identity as customer_identity
 from ..modules.customers import repository as customer_repository
 from ..modules.documents import service as documents
@@ -334,6 +335,50 @@ def reject_adjustment(request):
         _adjustment_id(request), _fields(request, ("reason",))["reason"], request.user["username"])}
 
 
+def _claim(load, *args, **options):
+    """Fremde und unbekannte Schäden sind nicht unterscheidbar."""
+    try:
+        return {"claim": load(*args, **options)}
+    except UnknownClaim as error:
+        raise NotFound(str(error)) from None
+
+
+def claims(request):
+    return dict(applications.list_claims(request.first("search")), damage_kinds=applications.damage_kinds())
+
+
+def own_claims(request):
+    return {"claims": applications.own_claims(request.viewer), "damage_kinds": applications.damage_kinds()}
+
+
+def report_claim(request):
+    details = _fields(request, ("policy_id", "occurred_on", "description", "items"), ("location",))
+    return {"claim": applications.report_claim(details.pop("policy_id"), details, request.user["username"],
+                                               customer_id=request.viewer)}
+
+
+def claim_details(request):
+    return _claim(applications.claim_details, request.params[0], customer_id=request.viewer)
+
+
+def supplement_claim(request):
+    return _claim(applications.supplement_claim, request.params[0], _fields(request, ("description",))["description"],
+                  request.user["username"], customer_id=request.viewer)
+
+
+def add_claim_item(request):
+    return _claim(applications.add_claim_item, request.params[0], request.body, request.user["username"], customer_id=request.viewer)
+
+
+def add_claim_note(request):
+    return _claim(applications.add_claim_note, request.params[0], _fields(request, ("text",))["text"], request.user["username"])
+
+
+def assign_claim(request):
+    return _claim(applications.assign_claim, request.params[0], actor=request.user["username"],
+                  **_fields(request, ("policy_id", "occurred_on", "reason"), ("damage_kinds",)))
+
+
 def withdraw_cancellation(request):
     return applications.withdraw_cancellation(request.params[0])
 
@@ -375,9 +420,9 @@ def _restricted(customer, since):
     return dict(customer, restricted_since=since, **{key: None for key in hidden})
 
 
-def _fields(request, required):
+def _fields(request, required, optional=()):
     payload = request.data("Angaben zum Vorgang werden benötigt.")
-    if set(payload) != set(required):
+    if not set(required) <= set(payload) <= {*required, *optional}:
         raise ValueError("Die Angaben sind unvollständig oder enthalten unbekannte Angaben.")
     return payload
 

@@ -18,13 +18,13 @@
 | --- | --- | --- | --- |
 | `calculations`: anonyme Berechnungen | Berechnung | 90 Tage | Löschen |
 | `application`: Antrag ohne Vertrag | letzte Entscheidung | 3 Jahre zum Jahresende | Überschreiben |
-| `contract`: Vertrag je Kunde | Vertragsende oder Übertragung, spätestens letzte Rechnung, Zahlung oder letztes Dokument | 10 Jahre zum Jahresende | Überschreiben |
+| `contract`: Vertrag je Kunde | Vertragsende oder Übertragung, spätestens letzte Rechnung, Zahlung, letztes Dokument oder letzter Eintrag zu einem Schaden | 10 Jahre zum Jahresende | Überschreiben |
 | `billing`: Rechnungen, Mahnungen, Zahlungstexte, beendete Mandate und Mahnsperren im laufenden Vertrag | jeweiliger Eintrag oder sein Ende | 10 Jahre zum Jahresende | Überschreiben |
 | `customer`: Kundenmerkmale, Meldungen, Kundenkonto | letzter Vertrag oder Antrag abgelaufen und gelöscht | keine eigene | Überschreiben, Konto löschen |
 | `security`: Sitzungen und Anmeldeversuche | Ablauf | 30 Tage | Löschen |
 | `backup`: Dateien unter `data/backups/` | Änderungsdatum | 90 Tage | Datei löschen |
 
-„Zum Jahresende“ heißt: löschbar ab dem 1. Januar nach Ablauf der vollen Jahre. Offene Beträge und Guthaben, laufende Verträge und Löschsperren verhindern die Löschung.
+„Zum Jahresende“ heißt: löschbar ab dem 1. Januar nach Ablauf der vollen Jahre. Offene Beträge und Guthaben, offene [Schäden](schadenmeldung.md), laufende Verträge und Löschsperren verhindern die Löschung.
 
 Der Versicherungsschein und andere Vertragsunterlagen folgen abweichend vom ersten Entwurf dem Vertragsende. Ein laufender Vertrag braucht sie auch nach zehn Jahren.
 
@@ -37,7 +37,7 @@ SQLite läuft dabei mit `secure_delete`. Alte Inhalte werden in der Datei mit Nu
 ## Auskunft
 
 - Sie entsteht aus dem Personenbezugskatalog, der auch die Löschung steuert. Beide erfassen damit dieselben Tabellen.
-- Weggelassen werden Ansprechpartner und Angaben aus Todesfallmeldungen, andere Versicherungsnehmer, Begründungen von Übertragungen und Namen von Beschäftigten. Die IBAN ist maskiert.
+- Weggelassen werden Ansprechpartner und Angaben aus Todesfallmeldungen, andere Versicherungsnehmer, Begründungen von Übertragungen, interne Notizen und Geschädigte bei Schäden sowie Namen von Beschäftigten. Die IBAN ist maskiert.
 - Freitexte können Dritte nennen. Vor der Herausgabe prüft ein Mensch die Datei.
 
 ## Umsetzung

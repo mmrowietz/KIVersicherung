@@ -5,7 +5,7 @@ export const entities = [
   { id: 'tariffs', name: 'Tarife', table: 'tariffs', fields: 'ID, Produkt-ID, Version', module: 'products', x: 710, y: 205 },
   { id: 'offers', name: 'Angebote', table: 'offers', fields: 'ID, Kunde, Tarif, Status', module: 'offers', x: 365, y: 205 },
   { id: 'policies', name: 'Policen', table: 'policies', fields: 'ID, Kunde, Tarif, Status', module: 'policies', x: 365, y: 355 },
-  { id: 'claims', name: 'Schäden', table: 'claims', fields: 'ID, Police, Meldedatum', module: 'claims', x: 30, y: 495 },
+  { id: 'claims', name: 'Schäden', table: 'claims', fields: 'Nummer, Kunde, Police', module: 'claims', x: 30, y: 495 },
   { id: 'versions', name: 'Policenversionen', table: 'policy_versions', fields: 'ID, Police, Version', module: 'policies', x: 710, y: 495 },
 ];
 
