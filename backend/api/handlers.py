@@ -5,7 +5,7 @@ from urllib.parse import unquote
 
 from ..auth import service as auth
 from ..automation.store import history
-from ..database import applications, explorer
+from ..database import applications, clock, explorer, legal_store
 from ..database.calculation_history import record_calculation
 from ..database.specifications.catalog import specification_catalog
 from ..database.store import open_store
@@ -733,6 +733,29 @@ def compliance_rules(request):
 
 def assess(request):
     return run_assessment(request.body)
+
+
+def legal_acts(request):
+    return legal_store.overview(clock.utc_now()[:10])
+
+
+def legal_act(request):
+    on, known = request.first("on"), request.first("known")
+    try:
+        return {"act": legal_store.act_details(request.params[0], clock.utc_now()[:10], clock.effective_date(on) if on else None,
+                                               clock.recorded_cutoff(known) if known else None)}
+    except legal_store.UnknownAct as error:
+        raise NotFound(str(error)) from None
+
+
+def legal_provision(request):
+    try:
+        found = legal_store.provision_details(*request.params, clock.utc_now()[:10])
+    except legal_store.UnknownAct as error:
+        raise NotFound(str(error)) from None
+    if found is None:
+        raise NotFound("Vorschrift nicht gefunden.")
+    return {"provision": found}
 
 
 def accounts(request):

@@ -5,7 +5,7 @@ from unittest.mock import patch
 
 from backend.auth import service as auth
 from backend.database import applications as store
-from backend.database import consequences, delivery_store
+from backend.database import consequences, delivery_store, legal_store
 from backend.database.cancellation_journal import current_cancellation
 from backend.database.paths import auth_path, calculations_path
 from backend.database.policy_store import _cancelled_by
@@ -153,6 +153,8 @@ def snapshot(today):
         with closing(sqlite3.connect(calculations_path())) as db:
             for (key,) in db.execute("SELECT id FROM premium_calculations"):
                 result["premium_calculation", key] = "stored"
+    for act in legal_store.overview(today)["acts"]:
+        result["legal_source", act["id"]] = "current" if act["current"] else "none"
     return result
 
 

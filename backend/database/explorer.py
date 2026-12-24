@@ -4,7 +4,7 @@ from contextlib import closing
 from pathlib import Path
 
 from ..modules.billing.mandates import mask_iban
-from .paths import calculations_path, contracts_path
+from .paths import calculations_path, contracts_path, legal_path
 from .specifications.areas import AREAS, table_places
 from .specifications.datasets import DATASETS
 
@@ -20,7 +20,8 @@ OTHER = {"id": "other", "name": "Ohne Zuordnung", "description": "Tabellen, die 
 
 def default_databases():
     return {"contracts": ("Verträge und Automatisierung", contracts_path()),
-            "calculations": ("Beitragsberechnungen", calculations_path())}
+            "calculations": ("Beitragsberechnungen", calculations_path()),
+            "legal": ("Rechtsdatenbank", legal_path())}
 
 
 def catalog(databases=None):

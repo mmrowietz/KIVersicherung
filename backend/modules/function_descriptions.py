@@ -44,6 +44,7 @@ FUNCTION_DESCRIPTIONS = {
         "Kennzahlen und zeitliche Entwicklungen für Auswertungen bereitstellen.",
     ],
     "law-compliance-reporting": [
+        "Gesetze und EU-Rechtsakte abrufen und ihre Fassungen je Vorschrift nachvollziehbar führen.",
         "Prozesse anhand hinterlegter Regeln bewerten und Prüfergebnisse dokumentieren.",
         "Berichtsentwürfe für die fachliche Prüfung durch Verantwortliche erstellen.",
     ],

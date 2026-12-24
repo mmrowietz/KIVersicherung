@@ -177,7 +177,10 @@ PROFILES = {
         "objects": [
             obj("Prüfung", "implemented", ruleset="Kennung des verwendeten Regelwerks.",
                 findings="Ergebnisse der regelbasierten Beispielprüfung.", outcome="Prüfergebnis."),
-            obj("Rechtsquelle", "proposed", reference="Gesetz oder Urteil mit Fundstelle.", version="Stand der Quelle."),
+            obj("Rechtsakt", "implemented", reference="Kennung beim Anbieter.", binding="Stufe der Verbindlichkeit.",
+                version="Fassung mit Gültigkeit und Abrufzeit."),
+            obj("Vorschrift", "implemented", label="Paragraph, Artikel oder Anhang.", text="Wortlaut je Fassung."),
+            obj("Urteil und Aufsichtsposition", "proposed", reference="Fundstelle.", classification="Eigene Einordnung, getrennt vom Wortlaut."),
             obj("Berichtsentwurf", "proposed", period="Berichtszeitraum.", authority="Vorgesehene Aufsicht.",
                 sources="Verwendete Quellen.", review="Fachlicher Prüfstand."),
         ],

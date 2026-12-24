@@ -57,6 +57,9 @@ AUTH_EVENTS = {"login": ("login",), "logout": ("logout",), "password": ("passwor
 # python3 -m backend.auth
 CLI_EVENTS = ("account_creation", "account_role_change", "account_disabling", "account_enabling", "password_reset")
 
+# python3 -m backend.jobs.legal_import
+LEGAL_CLI_EVENTS = ("legal_source_update",)
+
 # Grafische Prozesse und ihre Vorgänge.
 PROCESS_EVENTS = {
     "policy-issuance": ("premium_calculation", "offer_creation", "offer_acceptance", "application_submission", "identity_resolution",
@@ -91,7 +94,7 @@ def triggers():
         add(codes, "Anmeldung")
     for codes in JOB_EVENTS.values():
         add(codes, "Tageslauf")
-    add(CLI_EVENTS, "Kommandozeile")
+    add(CLI_EVENTS + LEGAL_CLI_EVENTS, "Kommandozeile")
     return result
 
 

@@ -7,6 +7,7 @@ from datetime import date, timedelta
 from types import SimpleNamespace
 from unittest.mock import patch
 
+import legal_samples as samples
 from demo_customers import DEMO_CUSTOMER
 from holder_case import RISK, HolderCase
 from state_observer import compare, snapshot
@@ -15,8 +16,9 @@ from backend.auth import __main__ as cli
 from backend.auth import service as auth
 from backend.database import applications as store
 from backend.database.paths import contracts_path
-from backend.jobs import daily, erasure
+from backend.jobs import daily, erasure, legal_import
 from backend.modules.documents import channels
+from backend.modules.law_compliance_reporting.legal.register import act
 from backend.modules.products.demo_tariff import calculate_demo
 from backend.modules.products.line_events import PRIVATE_LIABILITY_EVENTS
 from backend.processes import general_events
@@ -374,6 +376,23 @@ class AccountProcessTests(ProcessCase):
         auth.disable_user("neu")
         with self.step("password_reset"):
             auth.reset_password("neu", PASSWORD)
+        self.assert_complete()
+
+
+class LegalSourceTests(ProcessCase):
+    codes = ("legal_source_update",)
+
+    def test_all_paths(self):
+        web, item = samples.Web(), act("vvg")
+        with patch.object(legal_import, "fetch", web):
+            for text in ("Alt.", "Neu."):
+                web.german(item, samples.german(("§ 1", "Zweck", f"<P>{text}</P>")))
+                with self.step("legal_source_update"):
+                    self.assertEqual(legal_import.import_act(item), ["new"])
+            web.pages.clear()
+            before = snapshot(str(TODAY))
+            self.assertEqual(legal_import.import_act(item), ["failed"])
+            self.assertEqual(snapshot(str(TODAY)), before)
         self.assert_complete()
 
 

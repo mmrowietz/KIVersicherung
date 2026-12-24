@@ -215,13 +215,15 @@ OPERATIONS = (
              rules=("Rechtsquellen und Freigabehistorie sind für den Ausbau vorgesehen.",)),
     ), False),
     WorkflowSpec("compliance-source-update", "1", (
-        step("refresh", "planned", "planned", "Rechtsquellen abrufen und Fassungen historisieren.",
+        step("refresh", "implemented", "atomic", "Rechtsakt abrufen, Fassung und Ergebnis gemeinsam speichern.",
              reads=("legal_sources",), appends=("legal_sources",),
-             rules=("Quellenstand und fehlgeschlagene Abrufe nachvollziehbar halten.",)),
+             rules=("Netzabruf und Zerlegung laufen vor der Transaktion.", "Gleicher Inhalt erzeugt keine neue Fassung.",
+                    "Fehlgeschlagene Abrufe festhalten, die übrigen Rechtsakte laufen weiter.",
+                    "Gespeicherte Fassungen sind per Trigger unveränderlich.")),
     ), False),
     WorkflowSpec("compliance-agent", "1", (
         step("review", "planned", "planned", "Belegbare Prozessbefunde mit fachlicher Freigabe speichern.",
-             reads=("legal_sources",), appends=("reports",),
+             reads=("legal_sources", "legal_findings"), appends=("legal_findings", "reports"),
              rules=("Quellenfassungen und Prüfentscheidungen referenzieren.",)),
     ), False),
     WorkflowSpec("policy-customer-assignment", "2", (

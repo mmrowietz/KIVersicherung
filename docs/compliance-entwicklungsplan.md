@@ -2,9 +2,9 @@
 
 ## Ziel und Umfang
 
-Das Modul soll relevante Rechtsnormen, Gerichtsentscheidungen und aufsichtsrechtliche Veröffentlichungen in einer historisierten Rechtsquellendatenbank bereitstellen. Ein zu entwickelnder KI-Agent soll Unternehmensprozesse anhand dieser Quellen prüfen und nachvollziehbare Befunde sowie Berichtsentwürfe erstellen. Fachlich Verantwortliche prüfen und genehmigen die Ergebnisse. Der aktuelle Stand enthält nur die beispielhafte Prüfung der Prozessdokumentation.
+Das Modul soll relevante Rechtsnormen, Gerichtsentscheidungen und aufsichtsrechtliche Veröffentlichungen in einer historisierten Rechtsquellendatenbank bereitstellen. Ein zu entwickelnder KI-Agent soll Unternehmensprozesse anhand dieser Quellen prüfen und nachvollziehbare Befunde sowie Berichtsentwürfe erstellen. Fachlich Verantwortliche prüfen und genehmigen die Ergebnisse. Umgesetzt sind der Abruf von Gesetzen und EU-Rechtsakten und eine beispielhafte Prüfung der Prozessdokumentation.
 
-**Stand 24. Dezember 2026: freigegeben, Teil 1 in Arbeit.** Umfang sind deutsches und europäisches Recht sowie Positionen der Aufsicht, etwa von BaFin und EIOPA (Vorgabe vom 24. Dezember 2026). Den Anfang macht, was für die Privathaftpflicht und den Betrieb eines Versicherers wichtig ist. Die Quellenliste erhebt keinen Anspruch auf Vollständigkeit. Ergebnisse sind keine Rechtsberatung.
+**Stand 24. Dezember 2026: freigegeben, Teil 1 umgesetzt.** Der Stand der Umsetzung steht unter [Rechtsdatenbank](rechtsdatenbank.md). Umfang sind deutsches und europäisches Recht sowie Positionen der Aufsicht, etwa von BaFin und EIOPA (Vorgabe vom 24. Dezember 2026). Den Anfang macht, was für die Privathaftpflicht und den Betrieb eines Versicherers wichtig ist. Die Quellenliste erhebt keinen Anspruch auf Vollständigkeit. Ergebnisse sind keine Rechtsberatung.
 
 ## Getrennte Ebenen
 
@@ -27,7 +27,7 @@ Zugänge am 24. Dezember 2026 geprüft, soweit angegeben.
 | Verkündungen: [Aktualitätendienst](https://www.gesetze-im-internet.de/aktuDienst.html) | Geprüft. RSS mit neuen Einträgen im Bundesgesetzblatt | **Start.** Hinweis auf kommende Änderungen |
 | Bundesgerichte: [Rechtsinformationen des Bundes](https://docs.rechtsinformationen.bund.de/) | Geprüft. Offizielle Schnittstelle mit Suche, Volltext und Änderungsprotokoll je Zeitraum, etwa 600 Anfragen je Minute. Die `robots.txt` des Testportals schließt Crawler aus, die Dokumentation der Schnittstelle erlaubt Anwendungen und beschreibt den täglichen Abgleich | **Start.** Testbetrieb: Bestand unvollständig, Schnittstelle kann sich ändern, Lizenz wird erst bis 2028 festgelegt |
 | Bundesgerichte: [Rechtsprechung im Internet](https://www.rechtsprechung-im-internet.de/) | Geprüft. `robots.txt` schließt allgemeine automatische Abrufe aus | Kein automatischer Abruf, nur Verweise |
-| EU-Recht: [Amt für Veröffentlichungen](https://publications.europa.eu/webapi/rdf/sparql) (Datenbestand von EUR-Lex) | Geprüft. Offener Abfragedienst, Texte über die CELEX-Nummer auf Deutsch, `ETag`. Frühere und bereits beschlossene künftige konsolidierte Fassungen sind abrufbar. Rechtshinweis noch zu prüfen | **Start** |
+| EU-Recht: [Amt für Veröffentlichungen](https://publications.europa.eu/webapi/rdf/sparql) (Datenbestand von EUR-Lex) | Geprüft. Offener Abfragedienst, Texte über die CELEX-Nummer auf Deutsch, `ETag`. Frühere und bereits beschlossene künftige konsolidierte Fassungen sind abrufbar. Der Rechtshinweis erlaubt die Weiterverwendung | **Start** |
 | EuGH und EuG: gleicher Zugang | Geprüft. Der Dienst nennt zu einem Rechtsakt die Entscheidungen, die ihn auslegen | **Start** |
 | [BaFin](https://www.bafin.de/DE/service/rss/rss_node.html) | Geprüft. Eigene RSS-Feeds für Rundschreiben, Aufsicht und Maßnahmen. [Speichern und Weitergabe](https://www.bafin.de/DE/service/nutzungsbedingungen/nutzungsbedingungen_node.html) mit Quellenangabe erlaubt, amtliche Werke dürfen nicht verändert werden, Inhalte Dritter ausgenommen | **Start** |
 | [EIOPA](https://www.eiopa.europa.eu/legal-notice_en) | Geprüft. Wiedergabe mit Quellenangabe erlaubt, Bearbeitungen brauchen bei Veröffentlichung einen Hinweis. Ein verlässlicher Feed ist noch nicht bestätigt, einzelne Seiten waren nicht erreichbar | **Start**, notfalls mit gepflegter Dokumentliste |
@@ -116,7 +116,7 @@ Jeder Teil wird ein eigener Pull Request.
 
 | Teil | Ergebnis | Abnahme |
 | --- | --- | --- |
-| 1. Gesetze und EU-Rechtsakte | Quellenregister mit Verbindlichkeit, Import der ersten Normen aus Deutschland und der EU, Fassungen je Paragraph oder Artikel, Ansicht im Bereich Recht | Zweiter Import ohne Änderung erzeugt keine neue Fassung. Eine geänderte Vorschrift erzeugt genau eine. Jeder frühere Kenntnisstand ist abrufbar, künftige Fassungen sind als solche erkennbar |
+| 1. Gesetze und EU-Rechtsakte (umgesetzt) | Quellenregister mit Verbindlichkeit, Import der ersten Normen aus Deutschland und der EU, Fassungen je Paragraph oder Artikel, Ansicht im Bereich Recht | Zweiter Import ohne Änderung erzeugt keine neue Fassung. Eine geänderte Vorschrift erzeugt genau eine. Jeder frühere Kenntnisstand ist abrufbar, künftige Fassungen sind als solche erkennbar |
 | 2. Urteile | Bundesgerichte und EuGH, erkannte Vorschriften, Verknüpfung mit Normen | Entscheidung nur einmal gespeichert, Zitate wie „§ 28 Abs. 2 VVG“ oder „Art. 22 DSGVO“ richtig zugeordnet, unklare Treffer gekennzeichnet |
 | 3. Aufsicht | Positionen von BaFin und EIOPA, eigene Einordnung mit Historie | Wortlaut und Einordnung sind getrennt. Entwurf, geltende und aufgehobene Position sind unterscheidbar. Jede Quellenangabe ist vollständig |
 | 4. Laufende Aktualisierung | Täglicher Lauf über alle Quellen, Liste neuer und geänderter Dokumente, Anzeige von Ausfällen und Lücken | Nach einem Ausfall holt der nächste Lauf den ganzen Zeitraum nach. Eine gestörte Quelle hält die anderen nicht auf |
