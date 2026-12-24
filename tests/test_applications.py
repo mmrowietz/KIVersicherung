@@ -1,10 +1,12 @@
 from demo_customers import DEMO_CUSTOMER
 import sqlite3
+from contextlib import closing
 import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+from backend.database.migrations import v001_baseline
 from backend.database import applications as store
 from backend.modules.products.demo_tariff import calculate_demo
 from backend.processes.policy_issuance import service
@@ -114,5 +116,13 @@ class ApplicationTests(unittest.TestCase):
                 recorded_at TEXT NOT NULL, effective_at TEXT NOT NULL, snapshot TEXT NOT NULL
             )""")
             db.execute("INSERT INTO policy_versions VALUES (1, 'p', 'issue', '2026-01-01T00:00:00.000000+00:00', '2027-01-01', '{}')")
-        self.assertEqual(store.policy_history("p", self.path)[0]["operation"], "upsert")
-        self.assertEqual(store.policy_intervals("p", self.path)[0]["business_valid_from"], "2027-01-01")
+        with closing(sqlite3.connect(self.path)) as db:
+            db.row_factory = sqlite3.Row
+            v001_baseline.apply(db)
+            db.commit()
+            self.assertEqual(db.execute("SELECT operation FROM policy_versions").fetchone()[0], "upsert")
+            self.assertEqual(db.execute("SELECT business_valid_from FROM policy_time_intervals").fetchone()[0],
+                             "2027-01-01")
+        # Eine Police ohne Kunden wird nicht übernommen.
+        with self.assertRaisesRegex(ValueError, "ohne Kunden"):
+            store.policy_history("p", self.path)

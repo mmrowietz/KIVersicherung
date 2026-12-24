@@ -79,7 +79,8 @@
     "documents": "backend/modules/documents/service.py; immutable text documents",
     "account_admin": "role admin; /verwaltung -> webapp/admin/accounts-view.mjs; /api/admin/* in backend/api/channels; own password POST /api/auth/password",
     "static_cache": "backend/server.py sends Cache-Control: no-cache for webapp files",
-    "desktop_launcher": "outside repo: ~/Schreibtisch/KIVersicherung-starten.sh; depends on GET /api/public/health"
+    "desktop_launcher": "outside repo: ~/Schreibtisch/KIVersicherung-starten.sh; depends on GET /api/public/health",
+    "contract_invariant": "every issued_policies row has an existing customer; v004_contract_customer.py triggers; migration refuses orphans; tests/test_vertrag_kundenzuordnung.py"
   },
   "documentation": [
     "docs/skalierbarkeit-bewertung.md",

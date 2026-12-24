@@ -49,10 +49,10 @@ OPERATIONS = (
              events=("PolicyCancellationWithdrawn", "PolicyChangeRevised")),
     ), False),
     WorkflowSpec("legacy-assignment", "1", (
-        step("assign", "implemented", "atomic", "Altantrag oder Altpolice zuordnen.",
+        step("assign", "implemented", "atomic", "Altantrag ohne Vertrag einem Kunden zuordnen.",
              reads=("customers", "customer_versions", "policy_intervals", "application_prices"),
              appends=("assignments", "identity_review", "application_decisions"),
-             revises=("applications", "policies"), rules=("Nur bisher unzugeordnete Datensätze bearbeiten.",)),
+             revises=("applications",), rules=("Nur bisher unzugeordnete Anträge bearbeiten. Verträge ohne Kunden gibt es nicht.",)),
     ), False),
     WorkflowSpec("premium-calculation", "1", (
         step("calculate", "implemented", "atomic", "Jede eigenständige Beitragsberechnung speichern.",
