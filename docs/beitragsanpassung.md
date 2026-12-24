@@ -64,4 +64,4 @@ Vorschau und Umsetzung rechnen mit derselben Funktion. Die Umsetzung prüft jede
 - Ist eine frühere Anpassung eines Vertrags freigegeben, aber noch nicht umgesetzt, fehlt sie in der Vorschau der nächsten. Die Umsetzung rechnet beide ein.
 - Hat der Versicherer bereits gekündigt, ist wie bei der üblichen Kündigung keine frühere Sonderkündigung möglich.
 - Wird ein Vertrag wegen einer Kündigung übersprungen und die Kündigung danach zurückgenommen, bleibt er unverändert.
-- Prozentsätze, Fristen und Texte sind fiktiv. Die Berechtigung zu einer Anpassung und die Form der Mitteilung sind rechtlich zu prüfen. Es erfolgt kein Versand.
+- Prozentsätze, Fristen und Texte sind fiktiv. Die Berechtigung zu einer Anpassung und die Form der Mitteilung sind rechtlich zu prüfen. Der [Versand](dokumentenversand.md) ist simuliert.

@@ -254,6 +254,15 @@ def customer_usernames(customer_ids):
     return [user["username"] for user in list_users() if user["customer_id"] in set(customer_ids) and user["roles"] == "customer"]
 
 
+def has_customer_access(customer_ids):
+    """Gibt es ein aktives Konto, mit dem dieser Kunde das Portal nutzen kann?"""
+    if not auth_path().is_file():
+        return False
+    with closing(_open()) as db:
+        return any("customer" in user["roles"].split(",") and user["customer_id"] in set(customer_ids)
+                   for user in db.execute("SELECT roles, customer_id FROM users WHERE disabled_at IS NULL AND customer_id IS NOT NULL"))
+
+
 def customer_accounts(customer_ids):
     """Gespeicherte Angaben zu den Konten eines Kunden, ohne Passwort- und Sitzungsdaten."""
     if not auth_path().is_file():

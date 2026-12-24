@@ -13,5 +13,5 @@ SPEC = WorkflowSpec("policy-change", "1", (
     step("notify", "implemented", "atomic", "Nachtrag und Nachbelastung oder Gutschrift in der Änderungstransaktion.",
          reads=("policy_versions", "policy_intervals", "policy_prices", "application_prices", "customer_intervals", "billing", "payments", "dunning"),
          appends=("documents", "billing", "dunning"),
-         rules=("Taggenauer Ausgleich gegen den bisher berechneten Beitrag.", "Kein Versand.")),
+         rules=("Taggenauer Ausgleich gegen den bisher berechneten Beitrag.", "Versand durch den Lauf document-delivery.")),
 ))

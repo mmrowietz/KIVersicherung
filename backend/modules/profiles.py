@@ -142,8 +142,10 @@ PROFILES = {
         "objects": [
             obj("Dokument", "implemented", id="Dokumentkennung.", reference="Vertrag, Rechnung oder Schaden.",
                 type="Dokumentart.", created_at="Erstellungszeitpunkt."),
+            obj("Versandauftrag", "implemented", document_id="Zugehöriges Dokument.", channel="Kundenportal oder Post.",
+                state="Steht aus, ruht, fehlgeschlagen, zugestellt oder geschlossen."),
             obj("Schreiben", "proposed", template="Vorlagenversion.", recipient="Empfängerbezug.",
-                status="Erstellungs- und Versandstand."),
+                status="Erstellungsstand."),
         ],
         "restrictions": [
             rule("Sachbearbeitung", "proposed", "Dokumente dem fachlich passenden Vorgang zuordnen."),

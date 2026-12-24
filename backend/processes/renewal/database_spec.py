@@ -21,5 +21,5 @@ SPEC = WorkflowSpec("renewal", "2", (
     step("notify", "implemented", "atomic", "Mitteilung und Rechnung in derselben Transaktion erstellen.",
          reads=("policy_versions", "policy_intervals", "policy_prices", "application_prices", "customer_intervals", "billing",
                 "payment_terms"),
-         appends=("documents", "billing", "job_runs"), rules=("Kein Versand.",)),
+         appends=("documents", "billing", "job_runs"), rules=("Versand durch den Lauf document-delivery.",)),
 ))

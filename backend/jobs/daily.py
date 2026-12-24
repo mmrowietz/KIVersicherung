@@ -2,16 +2,18 @@
 import threading
 from contextlib import closing
 
-from ..database import adjustment_store, clock, renewal_store, settlement, termination_store
+from ..database import adjustment_store, clock, delivery_store, renewal_store, settlement, termination_store
 from ..database.store import open_store
 from ..modules.billing import dunning
 from ..modules.billing import service as billing
+from ..modules.documents import deliveries
 
 RENEWAL_JOB = "contract-renewals"
 ADJUSTMENT_JOB = "premium-adjustments"
 JOB = "follow-up-invoices"
 DUNNING_JOB = "dunning"
 PROPOSAL_JOB = "termination-proposals"
+DELIVERY_JOB = "document-delivery"
 CHECK_SECONDS = 3600
 
 
@@ -42,6 +44,10 @@ def _dunning(db, policy_id, today, recorded):
 def _proposals(db, policy_id, today, recorded):
     return [(f"Kündigungsvorschlag {proposal['id']}, Verfahren {proposal['case_id']}", None)
             for proposal in termination_store.propose(db, policy_id, today, recorded)]
+
+
+def _deliveries(db, policy_id, today, recorded):
+    return delivery_store.deliver_due(db, policy_id, today, recorded)
 
 
 def _run(job, ruleset, find, handle, today, path):
@@ -98,9 +104,16 @@ def run_proposals(today=None, path=None):
                 today, path)
 
 
+def run_deliveries(today=None, path=None):
+    """Unternimmt je offenem Versandauftrag höchstens einen Versuch am Tag."""
+    return _run(DELIVERY_JOB, deliveries.RULESET, deliveries.policies_due, _deliveries, today, path)
+
+
 # Verlängerungen zuerst: Danach berechnet die Folgerechnung den neuen Zeitraum nicht noch einmal.
 # Anpassungen vor der Folgerechnung, damit diese den neuen Beitrag verwendet.
-JOBS = ((RENEWAL_JOB, run_renewals), (ADJUSTMENT_JOB, run_adjustments), (JOB, run), (DUNNING_JOB, run_dunning), (PROPOSAL_JOB, run_proposals))
+# Versand zuletzt, damit er die Dokumente der übrigen Läufe enthält.
+JOBS = ((RENEWAL_JOB, run_renewals), (ADJUSTMENT_JOB, run_adjustments), (JOB, run), (DUNNING_JOB, run_dunning), (PROPOSAL_JOB, run_proposals),
+        (DELIVERY_JOB, run_deliveries))
 
 
 def run_all(today=None, path=None):
@@ -133,6 +146,7 @@ def start_background():
 
 
 def summary(result):
-    kind = {RENEWAL_JOB: "Entscheidungen zur Verlängerung", ADJUSTMENT_JOB: "Entscheidungen zur Beitragsanpassung", JOB: "Rechnungen", DUNNING_JOB: "Mahnungen", PROPOSAL_JOB: "Kündigungsvorschläge"}[result["job"]]
+    kind = {RENEWAL_JOB: "Entscheidungen zur Verlängerung", ADJUSTMENT_JOB: "Entscheidungen zur Beitragsanpassung", JOB: "Rechnungen", DUNNING_JOB: "Mahnungen", PROPOSAL_JOB: "Kündigungsvorschläge",
+            DELIVERY_JOB: "Zustellversuche"}[result["job"]]
     return (f"Tageslauf: {result['checked']} Verträge geprüft, {result['created']} {kind} erstellt, "
             f"{result['failed']} Fehler.")

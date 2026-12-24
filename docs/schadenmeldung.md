@@ -70,4 +70,4 @@ Der Stand wird aus den Einträgen abgeleitet und nicht gespeichert. In Teil 1 gi
 
 - Fotos und andere Dateien können nicht hochgeladen werden. Dafür fehlen Dateiablage und Prüfung auf Schadsoftware.
 - Angaben zu Geschädigten stehen als Freitext am Teilschaden. Eine eigene Beteiligtenverwaltung fehlt.
-- Schadenarten, Texte und Grenzen sind fiktiv. Obliegenheiten, Meldefristen und Ausschlüsse sind nicht abgebildet. Es erfolgt kein Versand.
+- Schadenarten, Texte und Grenzen sind fiktiv. Obliegenheiten, Meldefristen und Ausschlüsse sind nicht abgebildet. Der [Versand](dokumentenversand.md) ist simuliert.

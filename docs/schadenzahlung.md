@@ -58,4 +58,4 @@ Die Freigabe ist die Buchung. Mit einem echten Zahlungsweg kommen Auftrag, Ausf�
 - Die Trennung der Personen beruht auf Konten. Wer mehrere Konten nutzt, kann sie umgehen.
 - Eine R체ckzahlung bucht eine Person allein. Auf eine R체ckforderung l채sst sich nicht verzichten, sie h채lt den Schaden offen.
 - Selbstbeteiligung, Vorsch체sse, Raten, Renten und Regress fehlen.
-- Fristen und Texte sind fiktiv und rechtlich nicht gepr체ft. Es erfolgt kein Versand.
+- Fristen und Texte sind fiktiv und rechtlich nicht gepr체ft. Der [Versand](dokumentenversand.md) ist simuliert.

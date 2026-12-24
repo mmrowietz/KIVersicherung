@@ -47,5 +47,5 @@ Danach den Server neu starten.
 - Die Prüfsumme gilt für den Text, nicht für die PDF-Datei. Eine elektronische Signatur gibt es nicht.
 - Kein PDF/A und keine geprüfte Barrierefreiheit.
 - Zeichen, die die Schrift nicht enthält, etwa chinesische, erscheinen als leeres Kästchen. Der gespeicherte Text bleibt vollständig.
-- Abrufe werden nicht protokolliert. Der Versand folgt als Teil 3.
+- Abrufe werden nicht protokolliert. Den Versand beschreibt [Dokumentenversand](dokumentenversand.md).
 - Bei vielen gleichzeitigen Abrufen wäre ein eigener Dienst oder ein Zwischenspeicher nötig. Das Ziel dafür ist offen, betroffen wäre nur `pdf.py`.
