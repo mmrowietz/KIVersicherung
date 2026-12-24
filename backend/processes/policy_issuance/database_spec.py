@@ -24,5 +24,5 @@ SPEC = WorkflowSpec("policy-issuance", "1", (
          rules=("Jahresbeitrag, bei kürzerer Laufzeit taggenau anteilig. Zahlungseingänge fehlen noch.",)),
     step("documents", "implemented", "atomic", "Versicherungsschein und Rechnungsdokument unveränderlich speichern.",
          reads=("policies", "customer_intervals", "billing"), appends=("documents",),
-         rules=("Kein Versand. Spätere Vertragsänderungen erzeugen noch keine neuen Dokumente.",)),
+         rules=("Kein Versand. Vertragsänderungen erzeugen eigene Nachträge.",)),
 ))

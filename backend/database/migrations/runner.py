@@ -4,9 +4,10 @@ import threading
 from contextlib import closing
 from datetime import datetime, timezone
 
-from . import v001_baseline, v002_birth_date, v003_billing_documents
+from . import v001_baseline, v002_birth_date, v003_billing_documents, v004_contract_customer, v005_invoice_segments
 
-MIGRATIONS = (v001_baseline, v002_birth_date, v003_billing_documents)
+MIGRATIONS = (v001_baseline, v002_birth_date, v003_billing_documents, v004_contract_customer,
+              v005_invoice_segments)
 LATEST = len(MIGRATIONS)
 _lock = threading.Lock()
 

@@ -10,6 +10,8 @@ SPEC = WorkflowSpec("policy-change", "1", (
          reads=("policy_intervals",), appends=("policy_changes", "policy_versions", "events"),
          projects=("policy_intervals",), rules=("Frühere technische Sichten erhalten.",
          "Spätere geplante Änderungen bei Rückdatierung fortschreiben."), events=("PolicyChanged", "PolicyChangeRevised")),
-    step("notify", "planned", "planned", "Dokumente und Beitragsplan noch offen.",
-         reads=("policy_versions", "policy_prices"), appends=("documents", "billing")),
+    step("notify", "implemented", "atomic", "Nachtrag und Nachbelastung oder Gutschrift in der Änderungstransaktion.",
+         reads=("policy_versions", "policy_intervals", "policy_prices", "application_prices", "customer_intervals", "billing"),
+         appends=("documents", "billing"),
+         rules=("Taggenauer Ausgleich gegen den bisher berechneten Beitrag.", "Kein Versand.")),
 ))

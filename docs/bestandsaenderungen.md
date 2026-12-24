@@ -31,4 +31,4 @@ Unter **Neuanträge** stehen bei Policen Storno, Familienänderung und die Anzei
 | GET | `/api/internal/policies/{id}/changes` | Vorgänge, Preisentscheidungen und Berechnungen |
 | GET | `/api/internal/policies/{id}/at` | `effective_at`, optional `known_at` |
 
-Die Demo erzeugt keine rechtsverbindlichen Erklärungen, Abrechnungen, Erstattungen oder Schreiben. Fachliche Stornogründe, Fristen, Beitragsabgrenzung und Dokumentversand benötigen vor einem produktiven Einsatz eigene Regeln und Prozesse.
+Jede Änderung wird abgerechnet und dokumentiert, siehe [Abrechnung bei Vertragsänderungen](aenderungsabrechnung.md). Die Demo erzeugt keine rechtsverbindlichen Erklärungen, Abrechnungen, Erstattungen oder Schreiben. Fachliche Stornogründe, Fristen, Beitragsabgrenzung und Dokumentversand benötigen vor einem produktiven Einsatz eigene Regeln und Prozesse.

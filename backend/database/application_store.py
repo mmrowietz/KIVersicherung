@@ -4,7 +4,7 @@ from datetime import date
 from uuid import uuid4
 
 from . import application_calculations as calculations
-from . import clock, events, projections
+from . import clock, events, projections, settlement
 from .clock import effective_date
 from .store import encode, open_store
 from ..modules.billing import service as billing
@@ -14,7 +14,7 @@ from ..modules.customers.service import FIELDS, normalize
 from ..modules.documents import service as documents
 from ..modules.policies.limits import rule_for
 from ..modules.products.catalog import product_version
-from .rules_store import _decision, _termination_request, _eligibility, _assess, _application, _reference_calculation
+from .rules_store import _decision, _termination_request, _assess, _application, _reference_calculation
 
 
 def termination_history(application_id, path=None):
@@ -223,9 +223,7 @@ def revoke_application(application_id, reason, path=None):
                 """, (policy_id, recorded, issue_row["effective_at"], encode(snapshot))).lastrowid
                 events.record(db, policy_id, version_id, snapshot, "PolicyApplicationRevoked", "regular", recorded)
                 projections.refresh_intervals(db, policy_id)
-                holder = identity.version_at(db, identity.canonical(db, data["customer_id"]))
-                for credit in billing.credit_open_invoices(db, policy_id, recorded):
-                    documents.create_invoice_document(db, credit, holder)
+                settlement.settle(db, policy_id, recorded)
         return {"request_id": request_id, "outcome": outcome, "reason": message,
                 "deadline": str(deadline), "ruleset": terms.version}
 
@@ -256,28 +254,10 @@ def assign_legacy(application_id, customer, path=None, *, customer_id=None, reas
             customer_id = identity.canonical(db, customer_id)
         else:
             customer_id = customers.get_or_create(db, customer, min(app["effective_at"], clock.utc_now()[:10]))
-        policy = db.execute("SELECT id FROM issued_policies WHERE application_id = ?", (application_id,)).fetchone()
-        if policy:
-            spans = db.execute("""
-                SELECT i.business_valid_from, i.business_valid_to FROM policy_time_intervals i
-                JOIN policy_versions v ON v.id = i.version_id
-                WHERE i.policy_id = ? AND i.technical_valid_to IS NULL
-                  AND json_extract(v.snapshot, '$.status') = 'active'
-            """, (policy["id"],)).fetchall()
-            outcome, reason = "accepted", "Die Vertragsgrenze wird eingehalten."
-            for span in spans:
-                outcome, reason = _eligibility(db, customer_id, rule, span[0], span[1], policy["id"])
-                if outcome == "rejected":
-                    break
-        else:
-            rule, outcome, reason, details = _assess(db, customer_id, app["quote"], app["inputs"],
-                                                    app["effective_at"], app["effective_until"])
-        if policy and outcome == "rejected":
-            raise ValueError("Die Zuordnung kollidiert mit einem bestehenden Vertrag. Der Altbestand muss fachlich geklärt werden.")
+        rule, outcome, reason, details = _assess(db, customer_id, app["quote"], app["inputs"],
+                                                app["effective_at"], app["effective_until"])
         db.execute("UPDATE applications SET customer_id = ?, line_id = ? WHERE id = ?",
                    (customer_id, rule["line"], application_id))
-        if policy:
-            db.execute("UPDATE issued_policies SET customer_id = ? WHERE id = ?", (customer_id, policy["id"]))
         db.execute("""
             INSERT INTO customer_assignments
             (application_id, customer_id, recorded_at, effective_at, business_valid_to) VALUES (?, ?, ?, ?, ?)
@@ -285,10 +265,8 @@ def assign_legacy(application_id, customer, path=None, *, customer_id=None, reas
         identity.record_request(db, application_id, customer, app["effective_at"], clock.utc_now(), matches)
         identity.record_decision(db, application_id, customer_id, "legacy_assignment",
                                  reason.strip() if reason else "Altzuordnung durch Bearbeitung bestätigt.", app["effective_at"])
-        _decision(db, application_id, app["effective_at"], app["effective_until"], rule,
-                  "issued" if policy else outcome, "Altvertrag zugeordnet." if policy else reason,
-                  None if policy else details)
-    return {"customer_id": customer_id, "status": "issued" if policy else outcome, "reason": reason}
+        _decision(db, application_id, app["effective_at"], app["effective_until"], rule, outcome, reason, details)
+    return {"customer_id": customer_id, "status": outcome, "reason": reason}
 
 
 def issue(application_id, path=None):

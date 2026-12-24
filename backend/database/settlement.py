@@ -1,0 +1,50 @@
+"""Abrechnung und Unterlagen nach einer Vertragsänderung, in derselben Transaktion."""
+import json
+
+from ..modules.billing import service as billing
+from ..modules.customers import identity
+from ..modules.documents import service as documents
+
+
+def holder(db, policy_id):
+    """Aktueller Stand des Versicherungsnehmers, nach Zusammenführung der Zielkunde."""
+    customer_id = db.execute("SELECT customer_id FROM issued_policies WHERE id = ?", (policy_id,)).fetchone()[0]
+    return identity.version_at(db, identity.canonical(db, customer_id))
+
+
+def settle(db, policy_id, recorded):
+    """Nachbelastung oder Gutschrift samt Dokument, sofern sich der geschuldete Beitrag geändert hat."""
+    for invoice in billing.settle(db, policy_id, recorded):
+        documents.create_invoice_document(db, invoice, holder(db, policy_id))
+
+
+def _endorsements(db, policy_id, recorded):
+    """Ein Nachtrag je Änderung, deren Vertragsstand in diesem Vorgang neu gespeichert wurde."""
+    for change in db.execute("""
+        SELECT c.*, v.snapshot, EXISTS (
+            SELECT 1 FROM policy_versions o WHERE o.policy_id = v.policy_id AND o.change_key = v.change_key AND o.id < v.id
+        ) AS updated, COALESCE(p.premium, a.premium) AS premium, COALESCE(p.currency, a.currency) AS currency
+        FROM policy_versions v JOIN policy_changes c ON c.id = v.change_key
+        LEFT JOIN policy_premium_calculations p ON p.id = json_extract(v.snapshot, '$.policy_calculation_id')
+        LEFT JOIN application_calculations a ON a.id = json_extract(v.snapshot, '$.calculation_id')
+        WHERE v.policy_id = ? AND v.recorded_at = ? AND v.operation = 'upsert'
+        ORDER BY v.effective_at, v.id
+    """, (policy_id, recorded)).fetchall():
+        documents.create_endorsement(db, policy_id, change, change["premium"], change["currency"],
+                                     json.loads(change["snapshot"])["repriced"], holder(db, policy_id),
+                                     recorded, updated=bool(change["updated"]))
+
+
+def after_change(db, policy_id, recorded):
+    _endorsements(db, policy_id, recorded)
+    settle(db, policy_id, recorded)
+
+
+def after_cancellation(db, policy_id, snapshot, recorded, *, updated):
+    documents.create_cancellation_document(db, policy_id, snapshot, holder(db, policy_id), recorded, updated=updated)
+    settle(db, policy_id, recorded)
+
+
+def after_reinstatement(db, policy_id, effective, recorded):
+    documents.create_reinstatement_document(db, policy_id, effective, holder(db, policy_id), recorded)
+    after_change(db, policy_id, recorded)

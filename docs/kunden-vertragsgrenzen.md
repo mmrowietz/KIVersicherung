@@ -1,5 +1,20 @@
 # Kundenzuordnung und Vertragsgrenzen
 
+## Anforderung: Kein Vertrag ohne Kunde
+
+Jeder Vertrag ist zu jedem Zeitpunkt genau einem vorhandenen Kunden zugeordnet. Kein Prozess darf diesen Zustand aufheben. Ein Antrag ist noch kein Vertrag und darf bis zur Identitätsklärung ohne Kunden sein.
+
+Abnahmekriterien:
+
+1. Policierung ist nur mit geklärter Kundenidentität möglich; andernfalls entsteht kein einziger Datensatz zum Vertrag.
+2. Die Datenbank weist jedes Anlegen oder Ändern eines Vertrags ohne vorhandenen Kunden ab, auch bei abgeschalteter Fremdschlüsselprüfung.
+3. Ein Kunde mit Vertrag kann weder gelöscht noch auf eine andere ID umgeschrieben werden.
+4. Scheitert die Policierung an irgendeiner Stelle, wird nichts gespeichert.
+5. Änderung, Umzug, Storno, Rücknahme, Widerruf, Zusammenführung und deren Rücknahme erhalten die Zuordnung.
+6. Ein Bestand mit Verträgen ohne Kunden wird nicht übernommen: Die Migration bricht mit Meldung ab und ändert keine Zuordnung.
+
+Umsetzung: Trigger und Bestandsprüfung in `backend/database/migrations/v004_contract_customer.py`, Tests in `tests/test_vertrag_kundenzuordnung.py`. Ein späteres Zielsystem muss dieselbe Regel als `NOT NULL` mit Fremdschlüssel abbilden.
+
 ## Abnahme
 
 - Ein Antrag erfasst Vorname, Nachname, Straße, Hausnummer, Postleitzahl, Ort und E-Mail.
@@ -8,7 +23,7 @@
 - Privathaftpflicht erlaubt höchstens einen gleichzeitig fachlich aktiven Vertrag pro Kunde. Beginn inklusive, Ende exklusiv.
 - Antrag und Policierung prüfen die zeitliche Überschneidung. Ablehnungen bleiben mit Regelversion und Grund gespeichert.
 - Rückwirkende und zukünftige Stornos werden anhand der aktuell bekannten Vertragsintervalle berücksichtigt.
-- Altdaten ohne Kundenidentität bleiben erkennbar unzugeordnet und können gezielt zugeordnet werden. Es werden keine Identitäten erfunden.
+- Altanträge ohne Kundenidentität bleiben erkennbar unzugeordnet und können gezielt zugeordnet werden. Es werden keine Identitäten erfunden.
 
 ## Identität
 
@@ -26,8 +41,8 @@ Bei Antragstellung und Policierung erfolgt eine Prüfung. Die Policierung prüft
 
 `POST /api/internal/applications` erwartet zusätzlich zu `inputs` und `effective_at` ein Objekt `customer` mit `first_name`, `last_name`, `street`, `house_number`, `postal_code`, `city` und `email`. `effective_until` ist optional und exklusiv. Die Tarif-PLZ muss der Anschrift entsprechen. Ein fachlich abgelehnter Antrag wird mit `status: rejected` gespeichert.
 
-`GET /api/internal/customers` liefert Kunden und Policen-IDs. `POST /api/internal/applications/{id}/customer` ordnet einem unzugeordneten Altantrag ein Kundenobjekt zu. Bei Konflikten mit einem bestehenden Vertrag bleibt ein Altvertrag zur fachlichen Klärung unzugeordnet.
+`GET /api/internal/customers` liefert Kunden und Policen-IDs. `POST /api/internal/applications/{id}/customer` ordnet einem unzugeordneten Altantrag ein Kundenobjekt zu.
 
 ## Altbestand
 
-Vorhandene Anträge und Policen ohne Identitätsdaten werden nicht automatisch einer Person zugeordnet. Sie erscheinen in der Neuantragsansicht zur manuellen Zuordnung. Solange eine Zuordnung fehlt, kann der Altbestand keiner Kundenidentität sicher zugeordnet und daher bei der Überschneidungsprüfung nicht berücksichtigt werden. Vor Nutzung mit realen Verträgen muss dieser Bestand fachlich geklärt sein.
+Anträge ohne Identitätsdaten werden nicht automatisch einer Person zugeordnet und erscheinen in der Neuantragsansicht zur manuellen Zuordnung. Policen ohne Kunden sind nicht zulässig: Ein solcher Altbestand (etwa eine wiederhergestellte Sicherung) verhindert den Start und muss vorher mit dem früheren Softwarestand zugeordnet werden.
