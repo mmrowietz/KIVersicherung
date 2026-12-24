@@ -13,6 +13,7 @@ import { AREAS, areaLocation } from './shared/areas.mjs';
 import { internalLinks } from './internal-workspace/navigation.mjs';
 import { technicalLinks } from './technical-workspace/index.mjs';
 import { moduleProfileView } from './technical-workspace/module-profile.mjs';
+import { mountProductCatalog } from './technical-workspace/product-catalog.mjs';
 import { renderPublic } from './public-site/index.mjs';
 import { renderCustomerPortal } from './customer-portal/index.mjs';
 
@@ -93,7 +94,8 @@ function renderNavigation(route) {
     '<span class="nav-icon">' + icon(module.icon) + '</span>' + escapeHtml(module.short) + '</a>'
   ).join('') : '';
   document.querySelectorAll('[data-route]').forEach((link) => {
-    if (link.dataset.route === route.page || (route.page === 'work' && link.dataset.route === 'work-' + route.id) ||
+    if (link.dataset.route === route.page || (route.page === 'product-catalog' && link.dataset.route === 'produkte') ||
+      (route.page === 'work' && link.dataset.route === 'work-' + route.id) ||
       (link.dataset.route === 'processes' && route.page === 'process')) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   });
@@ -215,16 +217,17 @@ function renderRoute() {
     const title = route.area === 'public' ? 'KI Versicherung' : 'Kundenportal';
     document.querySelector('#current-page').textContent = title;
     document.title = title + ' | KI Versicherung';
-    if (route.area === 'public') renderPublic(content, route.page);
+    if (route.area === 'public') renderPublic(content, route.page, route.selection);
     else renderCustomerPortal(content, route.page);
     window.scrollTo(0, 0);
     return;
   }
-  const title = route.page === 'overview' ? 'Übersicht' : route.page === 'modules' ? 'Modulkatalog' : ['processes', 'process'].includes(route.page) ? 'Prozesswege' : route.page === 'architecture' ? 'Datenarchitektur' : route.page === 'automation' ? 'Automatisierung' : route.page === 'applications' ? 'Neuanträge' : route.page === 'policies' ? 'Policenverwaltung' : route.page === 'database' ? 'Datenbank-Explorer' : module?.name || 'Seite nicht gefunden';
+  const title = route.page === 'overview' ? 'Übersicht' : route.page === 'modules' ? 'Modulkatalog' : route.page === 'product-catalog' ? 'Sparten und Produkte' : ['processes', 'process'].includes(route.page) ? 'Prozesswege' : route.page === 'architecture' ? 'Datenarchitektur' : route.page === 'automation' ? 'Automatisierung' : route.page === 'applications' ? 'Neuanträge' : route.page === 'policies' ? 'Policenverwaltung' : route.page === 'database' ? 'Datenbank-Explorer' : module?.name || 'Seite nicht gefunden';
   document.querySelector('#current-page').textContent = title;
   document.title = title + ' | KIVersicherung';
   if (route.page === 'overview') internalOverview();
   else if (route.page === 'modules') moduleOverview();
+  else if (route.page === 'product-catalog') mountProductCatalog(content, route.selection);
   else if (route.page === 'work') workPage(route.id);
   else if (['processes', 'process'].includes(route.page)) {
     content.innerHTML = '<div class="process-workspace"></div>';

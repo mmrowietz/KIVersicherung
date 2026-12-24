@@ -1,5 +1,5 @@
-export function mountDemoTariff(panel, { publicChannel = false } = {}) {
-  panel.innerHTML = '<div class="eyebrow">Fiktiver Tarif · demo-2</div><h2>Beitrag berechnen</h2>' +
+export function mountDemoTariff(panel, { publicChannel = false, product, version } = {}) {
+  panel.innerHTML = '<div class="eyebrow">Fiktiver Tarif</div><h2>Beitrag berechnen</h2>' +
     '<p class="panel-copy">Beispiel für die Antragsstrecke. Alle Faktoren und Leistungen sind fiktiv.</p>' +
     '<form class="assessment-form"><div class="form-grid">' +
     '<label>Postleitzahl<input name="postal_code" pattern="[0-9]{5}" maxlength="5" required placeholder="10115"></label>' +
@@ -15,11 +15,13 @@ export function mountDemoTariff(panel, { publicChannel = false } = {}) {
     const data = new FormData(form);
     message.textContent = 'Berechnung läuft …';
     try {
-      const response = await fetch(publicChannel ? '/api/public/products/demo/premium' : '/api/products/demo/premium', {
+      const inputs = { postal_code: data.get('postal_code'), age: Number(data.get('age')),
+        family: data.get('family'), children: Number(data.get('children')) };
+      const response = await fetch(publicChannel && product && version ? '/api/public/products/quote' :
+        publicChannel ? '/api/public/products/demo/premium' : '/api/products/demo/premium', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ postal_code: data.get('postal_code'), age: Number(data.get('age')),
-          family: data.get('family'), children: Number(data.get('children')) }),
+        body: JSON.stringify(publicChannel && product && version ? { product, version, inputs } : inputs),
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error);

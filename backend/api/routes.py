@@ -6,7 +6,8 @@ from urllib.parse import parse_qs, unquote, urlsplit
 
 from ..modules.catalog import module_catalog
 from ..modules.products.demo_tariff import calculate_demo
-from ..modules.products.catalog import version_rules
+from ..modules.products.catalog import calculate_version, new_business_version, version_rules
+from ..modules.products.presentation import product_catalog, product_details
 from ..database.calculation_history import record_calculation
 from ..database import applications
 from ..database import explorer
@@ -32,6 +33,18 @@ def _send_json(handler, status, payload):
 def handle_api_request(handler):
     url = urlsplit(handler.path)
     path = channel_path(url.path, "GET")
+    if path in ("/api/product-catalog", "/api/public-product-catalog"):
+        _send_json(handler, 200, {"lines": product_catalog(public=path == "/api/public-product-catalog")})
+        return True
+    if path.startswith("/api/product-catalog/"):
+        parts = path.strip("/").split("/")
+        try:
+            if len(parts) != 5:
+                raise ValueError("Sparte, Produkt und Version werden benötigt.")
+            _send_json(handler, 200, {"product": product_details(*parts[2:])})
+        except ValueError as error:
+            _send_json(handler, 404, {"error": str(error)})
+        return True
     if path == "/api/policies":
         try:
             query = parse_qs(url.query)
@@ -178,7 +191,7 @@ def handle_api_post(handler):
     withdraw = len(parts) == 4 and parts[:2] == ["api", "policies"] and parts[3] == "withdraw-cancellation"
     endorsement = len(parts) == 4 and parts[:2] == ["api", "policies"] and parts[3] == "changes"
     revoke = len(parts) == 4 and parts[:2] == ["api", "applications"] and parts[3] == "revoke"
-    if path not in ("/api/law-compliance-reporting/assessments", "/api/products/demo/premium", "/api/applications") and not any((issue, assign, identity, change, merge, reverse, cancel, withdraw, endorsement, revoke)):
+    if path not in ("/api/law-compliance-reporting/assessments", "/api/products/demo/premium", "/api/products/quote", "/api/applications") and not any((issue, assign, identity, change, merge, reverse, cancel, withdraw, endorsement, revoke)):
         _send_json(handler, 404, {"error": "API-Route nicht gefunden"})
         return
     try:
@@ -232,6 +245,12 @@ def handle_api_post(handler):
             report = applications.change_policy(parts[2], payload.get("changes"), payload.get("effective_at"), payload.get("reason"))
         elif withdraw:
             report = applications.withdraw_cancellation(parts[2])
+        elif path == "/api/products/quote":
+            if not isinstance(payload, dict) or set(payload) != {"product", "version", "inputs"}:
+                raise ValueError("Produkt, Version und Tarifeingaben werden benötigt.")
+            new_business_version(payload["product"], payload["version"])
+            _, report = calculate_version(payload["product"], payload["version"], payload["inputs"])
+            report["calculation_id"] = record_calculation(payload["inputs"], report)
         elif path == "/api/products/demo/premium":
             report = calculate_demo(payload)
         else:

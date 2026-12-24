@@ -1,4 +1,5 @@
 import { parseRoute } from '../navigation.mjs';
+import { productFragment } from './product-navigation.mjs';
 
 export const AREAS = {
   public: { path: '/', title: 'Öffentlicher Auftritt' },
@@ -14,6 +15,8 @@ export function areaLocation(pathname, hash = '') {
   const fragment = hash.replace(/^#\/?/, '').replace(/\/$/, '');
   if (area === 'public') {
     if (['', 'start', 'produkte', 'antrag'].includes(fragment)) return { area, page: fragment || 'start' };
+    const product = productFragment(fragment);
+    if (product) return { area, page: product.page === 'product-catalog' ? 'produkte' : 'antrag', selection: product.selection };
     const legacy = parseRoute(hash);
     if (legacy.page !== 'not-found') {
       const technical = ['database', 'architecture', 'automation', 'processes', 'process', 'module', 'modules'].includes(legacy.page);
@@ -22,6 +25,10 @@ export function areaLocation(pathname, hash = '') {
     return { area, page: 'not-found' };
   }
   if (area === 'customer') return { area, page: ['', 'policies', 'profile'].includes(fragment) ? fragment || 'policies' : 'not-found' };
+  if (area === 'technical') {
+    const product = productFragment(fragment);
+    if (product?.page === 'product-catalog') return { area, ...product };
+  }
   if (area === 'internal' && fragment.startsWith('module/')) return { area, redirect: '/technik' + hash };
   if (area === 'internal' && /^work-(customers|products|law-compliance-reporting)$/.test(fragment)) {
     return { area, page: 'work', id: fragment.slice(5) };

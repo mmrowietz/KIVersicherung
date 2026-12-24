@@ -1,0 +1,45 @@
+"""Hierarchische Produktansichten für öffentliche und technische Kataloge."""
+from dataclasses import asdict
+from datetime import date
+from decimal import Decimal
+
+from .catalog import NEW_BUSINESS_VERSIONS, VERSIONS, product_version
+
+
+def _serializable(value):
+    if isinstance(value, (date, Decimal)):
+        return str(value)
+    if isinstance(value, dict):
+        return {key: _serializable(item) for key, item in value.items()}
+    if isinstance(value, (tuple, list)):
+        return [_serializable(item) for item in value]
+    return value
+
+
+def product_catalog(public=False):
+    lines = {}
+    for key, version in VERSIONS.items():
+        available = key in NEW_BUSINESS_VERSIONS
+        if public and not available:
+            continue
+        line_id = version.acceptance_rules.line_id
+        line = lines.setdefault(line_id, {"id": line_id, "name": version.product.line, "products": {}})
+        product = line["products"].setdefault(version.product.id, {
+            "id": version.product.id, "name": version.product.name, "versions": []})
+        product["versions"].append({
+            "version": version.version, "valid_from": str(version.valid_from),
+            "valid_until": str(version.valid_until) if version.valid_until else None,
+            "new_business": available,
+            "contents": _serializable([asdict(content) for content in version.contents]),
+        })
+    for line in lines.values():
+        line["products"] = list(line["products"].values())
+    return list(lines.values())
+
+
+def product_details(line, product, version):
+    selected = product_version(product, version)
+    if selected.acceptance_rules.line_id != line:
+        raise ValueError("Produkt gehört nicht zur angegebenen Sparte.")
+    return {**_serializable(asdict(selected)),
+            "new_business": (product, version) in NEW_BUSINESS_VERSIONS}
