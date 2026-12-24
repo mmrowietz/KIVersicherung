@@ -51,6 +51,8 @@ Kundenzuordnung und Vertragsgrenzen sind in [docs/kunden-vertragsgrenzen.md](doc
 
 Produktbasierte Antragsprüfung und Statushistorie sind in [docs/antragspruefung.md](docs/antragspruefung.md) beschrieben.
 
+Sparten, Produkte und Produktversionen sind öffentlich unter `/#/produkte` und technisch unter `/technik` zugänglich. Routen, API und Tests stehen in [docs/produktnavigation.md](docs/produktnavigation.md). Die Oberflächentests laufen mit `node --test tests/*.test.mjs` (Node.js 18 oder neuer).
+
 Die flache Speicherung von Tarifparametern und Kundenmerkmalen ist in [docs/flache-tarifparameter.md](docs/flache-tarifparameter.md) beschrieben.
 
 Kundenhistorie, Identitätsprüfung und Zusammenführungen sind in [docs/kundenidentitaet.md](docs/kundenidentitaet.md) beschrieben.

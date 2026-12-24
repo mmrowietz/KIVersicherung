@@ -65,7 +65,11 @@
     "module_functions": "backend/modules/function_descriptions.py",
     "internal_ui": "/intern",
     "module_profiles": "backend/modules/profiles.py",
-    "module_catalog_service": "backend/modules/catalog.py"
+    "module_catalog_service": "backend/modules/catalog.py",
+    "product_catalog_model": "backend/modules/products/catalog.py",
+    "product_catalog_views": "backend/modules/products/presentation.py",
+    "product_catalog_api": "GET /api/public/product-catalog, GET /api/technical/product-catalog, GET /api/product-catalog/{line}/{product}/{version}, POST /api/products/quote",
+    "product_catalog_ui": "webapp/shared/product-navigation.mjs, webapp/shared/product-catalog-view.mjs; #/produkte, #/antrag/{line}/{product}/{version}, /technik#/produkte"
   },
   "documentation": [
     "docs/skalierbarkeit-bewertung.md",
@@ -94,7 +98,8 @@
     "docs/prozess-datenbankspezifikation.md",
     "docs/webapp-bereiche.md",
     "docs/modulansichten.md",
-    "docs/modulprofile.md"
+    "docs/modulprofile.md",
+    "docs/produktnavigation.md"
   ],
   "checks": [
     "python3 -m unittest discover -s tests",
