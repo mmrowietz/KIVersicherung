@@ -77,9 +77,10 @@ def create_invoice_document(db, invoice, customer):
     if "segments" in invoice:
         basis = ["Berechnung:", *(f"- {s['period_from']} bis {s['period_to']} (ausschließlich): {s['amount']} "
                                   f"{invoice['currency']} bei {s['annual_premium']} {invoice['currency']} Jahresbeitrag"
-                                  for s in invoice["segments"]),
-                 f"Beitrag für den Zeitraum: {invoice['owed']} {invoice['currency']}",
-                 f"Bisher berechnet: {invoice['billed']} {invoice['currency']}"]
+                                  for s in invoice["segments"])]
+    if "billed" in invoice:
+        basis += [f"Beitrag für den Zeitraum: {invoice['owed']} {invoice['currency']}",
+                  f"Bisher berechnet: {invoice['billed']} {invoice['currency']}"]
     _store(db, invoice["policy_id"], "invoice", title, [
         *_name_and_address(customer), "",
         f"Police: {invoice['policy_id']}",

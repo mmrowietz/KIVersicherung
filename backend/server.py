@@ -6,6 +6,7 @@ from pathlib import Path
 
 from .api.routes import handle_api_post, handle_api_request
 from .database.migrations.temporal_startup import migrate_existing_databases
+from .jobs.daily import start_background
 
 ROOT = Path(__file__).resolve().parent.parent
 WEBAPP_DIR = ROOT / "webapp"
@@ -51,11 +52,13 @@ def run():
     server = ThreadingHTTPServer(("127.0.0.1", port), AppHandler)
     print(f"KIVersicherung läuft lokal unter http://127.0.0.1:{port}")
     print("Beenden mit Strg+C")
+    jobs = start_background()
     try:
         server.serve_forever()
     except KeyboardInterrupt:
         print("\nServer wird beendet.")
     finally:
+        jobs.set()
         server.server_close()
 
 

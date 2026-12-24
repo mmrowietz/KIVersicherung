@@ -4,6 +4,8 @@ from decimal import Decimal, ROUND_HALF_UP
 from uuid import uuid4
 
 PAYMENT_DAYS = 14
+FOLLOW_UP_RULESET = "follow-up-demo-v1"
+FOLLOW_UP_LEAD_DAYS = 30
 
 
 def _next_number(db, year):
@@ -77,6 +79,61 @@ def _segments(db, policy_id, start, end):
     return spans
 
 
+def _store_segments(db, invoice_id, segments, recorded):
+    db.executemany("""
+        INSERT INTO invoice_segments
+        (invoice_id, version_id, recorded_at, period_from, period_to, annual_premium, amount)
+        VALUES (?, ?, ?, ?, ?, ?, ?)
+    """, [(invoice_id, s["version_id"], recorded, s["period_from"], s["period_to"],
+           s["annual_premium"], s["amount"]) for s in segments])
+
+
+_LAST_PERIOD = """
+    SELECT l.*, p.business_valid_to AS contract_end
+    FROM (SELECT policy_id, currency, MAX(period_to) AS period_to FROM invoices
+          WHERE kind = 'premium' {policy} GROUP BY policy_id) l
+    JOIN issued_policies p ON p.id = l.policy_id
+    WHERE l.period_to <= ? AND EXISTS (
+        SELECT 1 FROM policy_time_intervals t JOIN policy_versions v ON v.id = t.version_id
+        WHERE t.policy_id = l.policy_id AND t.technical_valid_to IS NULL
+          AND json_extract(v.snapshot, '$.status') = 'active'
+          AND (t.business_valid_to IS NULL OR t.business_valid_to > l.period_to))
+"""
+
+
+def _horizon(today):
+    return str(date.fromisoformat(today) + timedelta(days=FOLLOW_UP_LEAD_DAYS))
+
+
+def policies_due_for_follow_up(db, today):
+    """Verträge mit Versicherungsschutz nach dem letzten berechneten Zeitraum, der bald endet oder beendet ist."""
+    return [row["policy_id"] for row in db.execute(
+        _LAST_PERIOD.format(policy="") + " ORDER BY l.policy_id", (_horizon(today),))]
+
+
+def create_follow_up_invoices(db, policy_id, today, recorded):
+    """Rechnet alle fehlenden Versicherungsjahre bis zum Vorlauf ab, je Jahr eine Rechnung."""
+    result = []
+    while True:
+        last = db.execute(_LAST_PERIOD.format(policy="AND policy_id = ?"), (policy_id, _horizon(today))).fetchone()
+        if not last:
+            return result
+        start = date.fromisoformat(last["period_to"])
+        end = _one_year_later(start)
+        if last["contract_end"]:
+            end = min(end, date.fromisoformat(last["contract_end"]))
+        segments = _segments(db, policy_id, start, end)
+        if not segments:
+            return result
+        amount = sum((Decimal(segment["amount"]) for segment in segments), Decimal("0.00"))
+        due = max(start, date.fromisoformat(recorded[:10]) + timedelta(days=PAYMENT_DAYS))
+        invoice = _insert(db, policy_id=policy_id, kind="premium", recorded_at=recorded, due_date=str(due),
+                          period_from=str(start), period_to=str(end), amount=str(amount), currency=last["currency"],
+                          calculation_id=None, related_invoice_id=None)
+        _store_segments(db, invoice["id"], segments, recorded)
+        result.append(dict(invoice, segments=segments))
+
+
 def settle(db, policy_id, recorded):
     """Gleicht jeden berechneten Zeitraum an den aktuellen Vertragsstand an.
 
@@ -104,12 +161,7 @@ def settle(db, policy_id, recorded):
                           recorded_at=recorded, due_date=str(due), period_from=premium["period_from"],
                           period_to=premium["period_to"], amount=str(difference), currency=premium["currency"],
                           calculation_id=premium["calculation_id"], related_invoice_id=chain[-1]["id"])
-        db.executemany("""
-            INSERT INTO invoice_segments
-            (invoice_id, version_id, recorded_at, period_from, period_to, annual_premium, amount)
-            VALUES (?, ?, ?, ?, ?, ?, ?)
-        """, [(invoice["id"], s["version_id"], recorded, s["period_from"], s["period_to"],
-               s["annual_premium"], s["amount"]) for s in segments])
+        _store_segments(db, invoice["id"], segments, recorded)
         result.append(dict(invoice, segments=segments, owed=str(owed), billed=str(billed)))
     return result
 

@@ -33,4 +33,6 @@ Stornogründe werden aus dem Produktkatalog ausgewählt. Siehe [Beendigungsgrün
 
 Bei der Policierung entstehen in derselben Transaktion die Erstrechnung, ein Versicherungsschein und ein Rechnungsdokument. Ein wirksamer Antragswiderruf erzeugt eine Gutschrift. Vertragsänderung, Kündigung und deren Rücknahme erzeugen Dokumente und bei Beitragsunterschied eine Nachbelastung oder Gutschrift, siehe [Abrechnung bei Vertragsänderungen](aenderungsabrechnung.md). Abruf über `GET /api/{internal|customer}/policies/{id}/invoices` und `.../documents`. Dokumente sind unveränderliche Texte mit Prüfsumme.
 
-Offen: Folgejahre, Zahlungseingänge, Versicherungsteuer, PDF und Versand. Vor der Erweiterung erstellte Policen haben keine Rechnung.
+Folgejahre berechnet der [Tageslauf](tageslauf.md).
+
+Offen: Zahlungseingänge, Versicherungsteuer, PDF und Versand. Vor der Erweiterung erstellte Policen haben keine Rechnung.

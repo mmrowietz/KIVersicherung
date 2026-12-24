@@ -1,0 +1,202 @@
+# Umsetzungsplan
+
+Stand 24. Dezember 2026, Grundlage ist `main` nach Pull Request 5. **Status: freigegeben.** Die Vorschläge E1 bis E9 gelten. E10 bis E12 sind offen.
+
+## Arbeitsweise
+
+- Jeder Schritt erhält einen eigenen Feature-Branch und Pull Request. Der nächste Schritt beginnt nach dem Merge.
+- Zu jedem Schritt gehören Tests, Datenbankspezifikation, Dokumentation und Wissensdatei. Neue Tabellen kommen über eine neue Migration.
+- Für alle Schritte gelten die bestehenden Regeln: kein Vertrag ohne Kunden, vollständige Historie, Vertragsstand und Folgen in einer Transaktion.
+- Fristen, Gebühren und Texte bleiben fiktive, versionierte Produktregeln. Vor einem echten Betrieb sind sie fachlich und rechtlich zu prüfen.
+- Umfang: **S** ein Modul, **M** mehrere Module, **L** neuer Fachbereich oder Umbau.
+
+## Reihenfolge
+
+| Nr. | Schritt | Umfang | Braucht | Entscheidung |
+| --- | --- | --- | --- | --- |
+| 1 | Folgerechnung und Tageslauf (umgesetzt, siehe [Tageslauf](tageslauf.md)) | M | – | E1 |
+| 2 | Zahlungen und offene Posten | M | – | – |
+| 3 | Mahnung | M | 1, 2 | E2 |
+| 4 | Kündigung durch den Versicherer | M | 3 | E2 |
+| 5 | Geburtsdatum am Kunden | M | – | E3 |
+| 6 | Zahlweise und Bankverbindung | M | 1, 2 | E4 |
+| 7 | Versicherungsnehmerwechsel | L | 2, 5 | E5 |
+| 8 | Todesfall | M | 3, 7 | E5 |
+| 9 | Auskunft, Sperrung und Löschung | L | 2, 5, 6 | E6 |
+| 10 | Vertragsverlängerung | M | 1 | E1 |
+| 11 | Tarifwechsel | M | – | E7 |
+| 12 | Beitragsanpassung im Bestand | L | 1, 11 | E7 |
+| 13 | Schadenbearbeitung | L | 2 | E8 |
+| 14 | Dokumente als PDF, Versand, Versicherungsteuer | L | – | E9 |
+| 15 | Bearbeitung offener Automatisierungsentscheidungen | S | – | – |
+| 16 | Aufsichtsbericht | M | 2, 13 | E10 |
+| 17 | Rechtsquellen und Prüfagent | L | – | E10 |
+| 18 | Weitere Produkte und Angebote | L | 11 | E11 |
+| 19 | Zielarchitektur und öffentlicher Betrieb | L | – | E12 |
+
+## Block A: Beitrag und Zahlung
+
+### 1. Folgerechnung und Tageslauf
+
+Ein täglicher Lauf (`python3 -m backend.jobs`) erstellt die Rechnung für das nächste Versicherungsjahr. Er ist die Grundlage für alle späteren zeitgesteuerten Abläufe.
+
+- Für jeden aktiven Vertrag entsteht je Versicherungsjahr genau eine Rechnung, auch bei wiederholtem oder parallelem Lauf.
+- Verpasste Läufe werden nachgeholt. Gekündigte, widerrufene und abgelaufene Verträge erhalten keine Rechnung über ihr Ende hinaus.
+- Der Beitrag folgt dem Vertragsstand des Zeitraums. Spätere Änderungen gleicht die vorhandene Abrechnung je Zeitraum aus.
+- Jeder Lauf wird mit Zeitpunkt, Regelversion, Anzahl und Fehlern protokolliert. Ein Fehler bei einem Vertrag stoppt die übrigen nicht.
+
+### 2. Zahlungen und offene Posten
+
+Zahlungseingänge werden manuell erfasst und Rechnungen zugeordnet. Es gibt keine Bankanbindung.
+
+- Der offene Betrag je Vertrag ist jederzeit aus Rechnungen und Zahlungen ableitbar.
+- Teil-, Über- und Fehlzahlungen, Rücklastschrift und Auszahlung eines Guthabens sind möglich. Korrekturen sind Gegenbuchungen.
+- Kunden sehen nur ihre eigenen Zahlungsstände.
+
+### 3. Mahnung
+
+- Der Tageslauf erkennt überfällige Posten und erzeugt je Stufe genau ein Mahndokument.
+- Fristen und Stufen stehen in einer versionierten Regel. Eine Zahlung beendet das Verfahren.
+- Eine Mahnsperre mit Begründung ist möglich.
+
+### 4. Kündigung durch den Versicherer
+
+- Eigene Gründe und Fristen, getrennt von der Kundenkündigung. Kunden können diesen Weg nicht aufrufen.
+- Zahlungsverzug ist nur nach abgeschlossener Mahnung zulässig. Der Tageslauf schlägt vor, ein Mensch entscheidet.
+- Gutschrift und Bestätigung nutzen den vorhandenen Ablauf. Der Grund „nach Schaden“ folgt mit Schritt 13.
+
+## Block B: Kundendaten
+
+### 5. Geburtsdatum am Kunden
+
+- Das Geburtsdatum wird Teil der Kundenversion und bei neuen Anträgen übernommen. Fehlende Altwerte bleiben als fehlend erkennbar.
+- Eine Berichtigung verlangt eine Begründung und berechnet betroffene Verträge neu, mit Nachtrag und Beitragsausgleich.
+- Die Identitätsprüfung nutzt das Merkmal. Ein abweichendes Geburtsdatum verhindert eine automatische Zuordnung.
+
+### 6. Zahlweise und Bankverbindung
+
+- Jährliche oder unterjährige Zahlung mit versionierter Zuschlagsregel. Die Summe der Raten entspricht auf den Cent dem Zeitraumsbeitrag.
+- Mandat erteilen, ändern und widerrufen wird historisiert. Die IBAN wird geprüft und in Listen, Logs und Datenbankansicht maskiert.
+- Tests nutzen nur Beispiel-IBANs. Es findet kein Lastschrifteinzug statt.
+
+### 7. Versicherungsnehmerwechsel
+
+Schließt die geplante `policy-customer-assignment` ab. Heute steht der Kunde ohne eigene Historie am Vertrag, das ist zuerst zu ändern.
+
+- Der Vertrag hat zu jedem Zeitpunkt genau einen vorhandenen Kunden. Frühere Zuordnungen bleiben abfragbar.
+- Vertragsgrenze des neuen Kunden, Tarifmerkmale und Annahmeregeln werden geprüft.
+- Der bisherige Kunde sieht nur Unterlagen seiner Zeit, der neue nur die ab dem Wechsel.
+- Beide erhalten ein Dokument. Offene Posten bleiben beim bisherigen Kunden, sofern E5 nichts anderes festlegt.
+
+### 8. Todesfall
+
+- Meldung mit Datum und Ansprechpartner, danach Beendigung oder Übertragung nach Schritt 7.
+- Der Kunde bleibt als Datensatz erhalten. Sein Portalzugang wird gesperrt, laufende Mahnungen werden angehalten.
+- Eine irrtümliche Meldung ist rücknehmbar.
+
+### 9. Auskunft, Sperrung und Löschung
+
+Setzt das [Löschkonzept](datenschutz-loeschkonzept.md) um.
+
+- Auskunft liefert alle Daten eines Kunden einschließlich zusammengeführter Datensätze, ohne Daten Dritter.
+- Bei laufender Aufbewahrungsfrist wird die Verarbeitung eingeschränkt statt gelöscht.
+- Ein Löschlauf zeigt zuerst eine Vorschau und braucht eine Freigabe. Er erfasst auch JSON-Kopien, Ereignisse, Dokumente und Sicherungen.
+- Danach ist kein Personenbezug auffindbar, Zeitintervalle und Beträge bleiben gültig.
+
+## Block C: Vertrag und Produkt
+
+### 10. Vertragsverlängerung
+
+- Befristete Verträge werden nach Produktregel verlängert oder laufen aus. Der Tageslauf bereitet dies rechtzeitig vor.
+- Vertragsgrenze und Konditionen werden erneut geprüft. Neuer Zeitraum, Rechnung und Mitteilung entstehen gemeinsam.
+
+### 11. Tarifwechsel
+
+- Ein Vertrag wechselt zu einem Datum auf eine andere, für den Wechsel zugelassene Produktversion.
+- Vor der Bestätigung sind alter und neuer Beitrag sowie Leistungsunterschiede sichtbar.
+- Annahmeregeln der neuen Version gelten. Die frühere Version bleibt für vergangene Zeiträume maßgeblich.
+
+### 12. Beitragsanpassung im Bestand
+
+- Eine freigegebene Anpassung gilt für einen festgelegten Bestand ab einem Stichtag. Eine Vorschau zeigt Anzahl und Beitragswirkung.
+- Jeder betroffene Kunde erhält eine Mitteilung und ein befristetes Sonderkündigungsrecht.
+- Der Lauf ist wiederholbar, ohne Verträge doppelt anzupassen.
+
+## Block D: Schaden
+
+### 13. Schadenbearbeitung
+
+Umsetzung in drei Pull Requests: Meldung und Vertragszuordnung, Prüfung und Entscheidung, Zahlung.
+
+- Der Vertragsstand zum Schadentag bestimmt die Deckung. Ohne Schutz am Schadentag ist keine Leistung möglich.
+- Entscheidungen sind begründet und historisiert. Leistungsgrenzen des Produkts werden eingehalten.
+- Eine Zahlung setzt eine Freigabe durch eine zweite Person voraus.
+- Kunden können eigene Schäden melden und den Stand sehen, interne Notizen nicht.
+
+## Block E: Unterlagen und Bearbeitung
+
+### 14. Dokumente als PDF, Versand, Versicherungsteuer
+
+Drei getrennte Pull Requests, die Versicherungsteuer zuerst, weil sie Rechnungsbeträge betrifft.
+
+- Rechnungen weisen Netto, Steuersatz und Steuer aus. Frühere Rechnungen bleiben unverändert.
+- PDF entstehen aus dem gespeicherten Text und tragen dessen Prüfsumme.
+- Der Versand ist lokal nur simuliert und protokolliert. Kein Dokument wird doppelt zugestellt.
+
+### 15. Bearbeitung offener Automatisierungsentscheidungen
+
+- Ereignisse, die heute „zur Prüfung“ gehen, erscheinen in einer Arbeitsliste und lassen sich mit Begründung abschließen.
+- Die Regeln werden an den heutigen Stand angepasst. Kündigungsbestätigung und Rechnung entstehen bereits im Vertragsvorgang und dürfen nicht erneut vorbereitet werden.
+- Ereignisse aus bereits umgesetzten Schritten besitzen eine Regel. Spätere Schritte ergänzen ihre eigenen.
+
+## Block F: Compliance und Bericht
+
+### 16. Aufsichtsbericht
+
+- Kennzahlen zu Verträgen, Beiträgen und Schäden für einen Zeitraum und Kenntnisstand, reproduzierbar gespeichert.
+- Entwurf, Freigabe und Berichtsversion sind historisiert. Es gibt keine Übermittlung an Behörden.
+
+### 17. Rechtsquellen und Prüfagent
+
+Folgt den Phasen und Abnahmen im [Entwicklungsplan](compliance-entwicklungsplan.md). Phase 1 sind fachliche Entscheidungen und kein Code.
+
+## Block G: Ausbau und Betrieb
+
+### 18. Weitere Produkte und Angebote
+
+- Antragsformulare entstehen aus der Produktbeschreibung statt fest für `phv-demo`.
+- Ein Angebot mit Gültigkeit lässt sich ohne erneute Eingabe in einen Antrag überführen.
+
+### 19. Zielarchitektur und öffentlicher Betrieb
+
+Reihenfolge nach der [Skalierbarkeitsbewertung](skalierbarkeit-bewertung.md): Datenzugriff trennen, PostgreSQL erproben, API und Bereitstellung, Messung. Vor dem ersten Zugriff von außen kommen TLS, Anmeldedienst mit zweitem Faktor, Anfragebegrenzung und Zugriffsprotokolle hinzu. Die Umstellung startet erst, wenn einer der dokumentierten Auslöser eintritt.
+
+## Entscheidungen
+
+Die Vorschläge zu E1 bis E9 sind freigegeben.
+
+| Nr. | Frage | Vorschlag |
+| --- | --- | --- |
+| E1 | Vorlauf der Folgerechnung und Verhalten befristeter Verträge | 30 Tage Vorlauf. Befristete Verträge laufen aus, sofern das Produkt keine Verlängerung vorsieht. |
+| E2 | Mahnstufen | Zwei Stufen zu je 14 Tagen ohne Gebühr. Kündigung immer mit menschlicher Freigabe. |
+| E3 | Geburtsdatum im Altbestand | Aus dem letzten Antrag übernehmen, wenn eindeutig. Sonst fehlend lassen. |
+| E4 | Zahlweisen | Jährlich, vierteljährlich, monatlich. Kein Zuschlag in der Demo. |
+| E5 | Wechsel und Todesfall | Offene Posten bleiben beim bisherigen Kunden. Beides nur intern, nicht im Portal. |
+| E6 | Löschfristen, Freigabe, Sicherungen | Fristen des Löschkonzepts, Freigabe durch `admin`, Sicherungen 90 Tage. |
+| E7 | Alter bei Tarifwechsel und Anpassung | Alter zum Wirksamkeitsdatum, wie bei anderen Neuberechnungen. Nur teurere Anpassungen lösen das Sonderkündigungsrecht aus. |
+| E8 | Freigabe von Schadenzahlungen | Zwei Personen, unabhängig vom Betrag. |
+| E9 | Steuer und PDF-Werkzeug | Beiträge gelten als Bruttobeträge, der Satz ist eine versionierte Regel. Für PDF wird eine Bibliothek vorgeschlagen, das wäre die erste Laufzeitabhängigkeit. |
+| E10 | Rechtsraum, Quellen, Kennzahlen, KI-Dienst | Offen, braucht deine Angaben. Bis dahin zurückgestellt. |
+| E11 | Nächstes Produkt sowie offene Punkte der Privathaftpflicht (mitversicherte Kinder, Alter bei Paaren, maßgeblicher Wohnort) | Offen, braucht deine Angaben. Bis dahin gelten die heutigen Demoregeln. |
+| E12 | Nutzerzahl, Verfügbarkeit, Budget | Offen, braucht deine Angaben. Bis dahin bleibt der Betrieb lokal. |
+
+## Meilensteine
+
+1. **Beitrag vollständig:** Schritte 1 bis 4
+2. **Kundendaten vollständig:** Schritte 5 bis 9
+3. **Vertragslebenszyklus vollständig:** Schritte 10 bis 12
+4. **Leistungsfall:** Schritt 13
+5. **Unterlagen und Bearbeitung:** Schritte 14 und 15
+6. **Nach Klärung:** Schritte 16 bis 19
+
+Schritt 15 kann jederzeit vorgezogen werden.
