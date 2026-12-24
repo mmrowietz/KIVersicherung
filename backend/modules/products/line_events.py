@@ -16,21 +16,30 @@ _BY_INSURER = (Transition("contract", ("active",), "cancelled_insurer"),
 _UNTIL_END = Transition("contract", _CONTRACT[:4], None, "Vertrag läuft am Wirksamkeitstag noch")
 _RESTRICTIONS = (Transition("mandate", ("active",), "suspended"), Transition("dunning", ("enabled",), "paused"),
                  Transition("portal_access", ("open",), "locked"))
-_FREQUENCIES = tuple(Transition("payment_frequency", tuple(f for f in ("yearly", "quarterly", "monthly") if f != target), target)
-                     for target in ("yearly", "quarterly", "monthly"))
+_INTERVALS = {"yearly": "Jährliche", "quarterly": "Vierteljährliche", "monthly": "Monatliche"}
+_BEFORE_REPORT = {"active": "lief", "expiring": "lief aus", "cancelled_customer": "war vom Kunden gekündigt",
+                  "cancelled_insurer": "war vom Versicherer gekündigt"}
+
+
+def _frequencies(condition):
+    """Wechsel von jeder Zahlweise in jede andere."""
+    return tuple(Transition("payment_frequency", tuple(f for f in _INTERVALS if f != target), target, condition.format(label))
+                 for target, label in _INTERVALS.items())
+
+
 _DECIDABLE = ("in_review", "payable", "reclaim", "closed")
 _NEW_PERSON = Transition("customer_record", ("none",), "active", "Neue Person wird als Kunde angelegt")
 _DECEASED = Transition("customer_record", ("active",), "deceased", "Die Meldung gilt auch für Kunden ohne Vertrag")
 
 TRANSITIONS = {
     "contract_issue": (Transition("application", ("accepted",), "issued"), Transition("contract", ("none",), "active"),
-                       *(Transition("payment_frequency", ("none",), state, "Zahlweise aus dem Antrag")
-                         for state in ("yearly", "quarterly", "monthly")),
+                       *(Transition("payment_frequency", ("none",), state, f"{label} Zahlweise beantragt")
+                         for state, label in _INTERVALS.items()),
                        Transition("invoice", ("none",), "open", "Erstes Versicherungsjahr")),
     "application_withdrawal": (Transition("application", ("unassigned", "identity_review", "accepted", "issued"), "revoked"),
                                Transition("contract", _CONTRACT, "revoked", "Zum Antrag besteht bereits ein Vertrag")),
     "cancellation_withdrawal": (
-        Transition("contract", ("cancelled_customer", "cancelled_insurer"), "active"),
+        Transition("contract", ("cancelled_customer", "cancelled_insurer"), "active", "Verlängerung war nicht abgelehnt"),
         Transition("contract", ("cancelled_customer", "cancelled_insurer"), "expiring", "Verlängerung war zuvor abgelehnt")),
     "address_change": (Transition("contract", _CONTRACT, None, "Vertrag gehört in dieser Zeit dem umgezogenen Kunden"),),
     "household_change": (_UNTIL_END,),
@@ -47,16 +56,17 @@ TRANSITIONS = {
     "policyholder_death_continuation": (Transition("contract", ("active", "expiring"), "active", "Eine andere Person führt den Vertrag fort"),
                                         *_RESTRICTIONS, _DECEASED, _NEW_PERSON),
     "policyholder_death_retraction": (
-        *(Transition("contract", ("ended_death",), state, "Stand vor der Meldung") for state in _CONTRACT[:4]),
-        Transition("contract", _CONTRACT[:4], "active", "Fortführung und ihre Kündigungen werden aufgehoben"),
+        *(Transition("contract", ("ended_death",), state, f"Vertrag {before} vor der Meldung")
+          for state, before in _BEFORE_REPORT.items()),
+        Transition("contract", _CONTRACT[:4], "active", "Fortführung und ihre Kündigungen werden aufgehoben, Verlängerung war nicht abgelehnt"),
         Transition("contract", ("active",), "expiring", "Fortführung wird aufgehoben, Verlängerung war zuvor abgelehnt"),
-        *(Transition("payment_frequency", t.sources, t.target, "Zahlweise vor der Fortführung") for t in _FREQUENCIES),
+        *_frequencies("{} Zahlweise galt vor der Fortführung"),
         Transition("mandate", ("suspended",), "active"),
         Transition("mandate", ("active",), "ended", "Mandat der Person, die den Vertrag fortgeführt hat"),
         Transition("dunning", ("paused",), "enabled"), Transition("portal_access", ("locked",), "open"),
         Transition("customer_record", ("deceased",), "active")),
     "birth_date_correction": (Transition("contract", _CONTRACT, None, "Beitrag wird für die Zeit dieses Kunden neu berechnet"),),
-    "payment_frequency_change": _FREQUENCIES,
+    "payment_frequency_change": _frequencies("{} Zahlweise gewählt"),
     "mandate_grant": (Transition("mandate", ("none", "ended"), "active"),
                       Transition("mandate", ("active",), "active", "Neue Bankverbindung ersetzt das bisherige Mandat")),
     "mandate_revocation": (Transition("mandate", ("active",), "ended"),),
@@ -70,7 +80,7 @@ TRANSITIONS = {
                          Transition("invoice", ("none",), "open", "Erstes Jahr der neuen Laufzeit")),
     "contract_expiry": (Transition("contract", ("active",), "expiring", "Annahmeregeln oder Tarif lassen keine Verlängerung zu"),),
     "claim_report": (Transition("claim_item", ("none",), "reported"),),
-    "claim_item_report": (Transition("claim_item", ("none",), "reported"),
+    "claim_item_report": (Transition("claim_item", ("none",), "reported", "Schaden ist noch nicht in Prüfung"),
                           Transition("claim_item", ("none",), "in_review", "Schaden ist bereits in Prüfung")),
     "claim_reassignment": (Transition("claim_item", ("reported", "in_review"), None),
                            Transition("claim_item", ("payable", "reclaim", "closed"), "in_review", "Bisherige Entscheidung entfällt"),

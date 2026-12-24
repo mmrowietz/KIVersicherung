@@ -365,7 +365,7 @@ body[data-area="public"] .content { max-width: 1150px; }
 .event-cards p { margin: 0; }
 .event-planned { margin-left: 4px; padding: 1px 7px; border: 1px dashed #b6ccba; border-radius: 9px; font-size: 11px; font-weight: 500; }
 .path-step.planned .diagram-node { stroke-dasharray: 5 4; }
-.path-diagram { min-width: 600px; }
+.path-diagram { min-width: 800px; }
 .path-diagram .map-title, .path-diagram .map-table { font-size: 13.5px; }
 .path-diagram marker path { fill: #648572; }
 .path-line { fill: none; stroke: #b9ccbd; stroke-width: 1.8; }
@@ -373,7 +373,8 @@ body[data-area="public"] .content { max-width: 1150px; }
 .path-state text { text-anchor: middle; }
 .path-state .diagram-node { fill: #edf4ed; }
 .path-state.same .diagram-node { fill: white; stroke-dasharray: 5 4; }
-.path-condition { font-size: 11.5px; fill: #596e5e; }
+.path-outcome { font-size: 12px; fill: #425a49; cursor: default; }
+.path-outcome:hover { fill: var(--accent); }
 .path-step { outline: none; }
 .path-step:focus-visible .diagram-node { stroke: var(--accent); stroke-width: 3; }
 .path-table td { min-width: 120px; }

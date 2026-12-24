@@ -73,6 +73,9 @@ class DefinitionTests(unittest.TestCase):
         same = Transition("contract", ("active",))
         with self.assertRaises(ValueError):
             paths("x", (same, Transition("contract", ("active",), "active")))
+        for first, second in (("", "Regeln nicht erfüllt"), ("Gleich", "Gleich")):
+            with self.subTest(first), self.assertRaisesRegex(ValueError, "eigene Bedingung"):
+                paths("x", (Transition("contract", ("active", "expiring"), "ended_death", first), Transition("contract", ("active",), "revoked", second)))
         with self.assertRaisesRegex(ValueError, "Zustandsübergänge"):
             LineEventCatalog("x", "1", (replace(LINE.events[0], transitions=()),))
 

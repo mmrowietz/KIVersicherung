@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { eventHref, parseRoute } from '../webapp/navigation.mjs';
 import { areaLocation } from '../webapp/shared/areas.mjs';
 import { catalogPage, eventCards, eventPage, processEvents } from '../webapp/technical-workspace/business-events.mjs';
-import { eventSteps, pathDiagram, pathTable } from '../webapp/technical-workspace/event-paths.mjs';
+import { eventSteps, lineActive, outcomeLabel, pathDiagram, pathTable, wrap } from '../webapp/technical-workspace/event-paths.mjs';
 
 const path = (code, from, to, step = 0, more = {}) => ({ key: `contract.${from}>${code}>contract.${to}`, subject: 'contract', from, to, step,
   unchanged: false, condition: '', ...more });
@@ -35,21 +35,48 @@ test('Vorgänge haben eigene Adressen unter den Prozessen', () => {
   assert.equal(areaLocation('/', eventHref()).redirect, '/technik#/processes/vorgaenge');
 });
 
-test('Pfade eines Übergangs stehen zusammen, unveränderte Zustände führen zu einem gemeinsamen Ende', () => {
-  const steps = eventSteps([end, keep], 'contract');
-  assert.deepEqual(steps.map((step) => [step.event.code, step.from, step.to]),
-    [['end_it', ['active', 'expiring'], 'ended'], ['keep', ['active', 'expiring'], '']]);
-  assert.equal(eventSteps([event('k', 'K', 'change', [keep.paths[0]])], 'contract')[0].to, 'active');
+const review = event('review', 'Klärung', 'application', [path('review', 'active', 'expiring', 0, { condition: 'Regeln erfüllt' }),
+  path('review', 'active', 'ended', 1, { condition: 'Regeln nicht erfüllt' }), path('review', 'expiring', 'ended', 2)]);
+
+test('Ein Vorgang ist ein Schritt mit mehreren Ausgängen, unveränderte Zustände führen zu einem gemeinsamen Ende', () => {
+  const steps = eventSteps([end, keep, review, login], 'contract');
+  assert.deepEqual(steps.map((step) => [step.event.code, step.from, step.outcomes.map((item) => [item.from, item.to, item.condition])]), [
+    ['end_it', ['active', 'expiring'], [[['active', 'expiring'], 'ended', '']]],
+    ['keep', ['active', 'expiring'], [[['active', 'expiring'], '', 'läuft noch']]],
+    ['review', ['active', 'expiring'], [[['active'], 'expiring', 'Regeln erfüllt'], [['active'], 'ended', 'Regeln nicht erfüllt'], [['expiring'], 'ended', '']]]]);
+  assert.equal(eventSteps([event('k', 'K', 'change', [keep.paths[0]])], 'contract')[0].outcomes[0].to, 'active');
 });
 
-test('Grafik verbindet jeden Startzustand über den Vorgang mit dem Endzustand', () => {
-  const svg = pathDiagram(contract, eventSteps([end, keep], 'contract'));
-  assert.equal(svg.match(/class="path-line"/g).length, 6);
-  assert.equal(svg.match(/marker-end=/g).length, 2);
+test('Grafik zeigt je Vorgang eine Kachel und die Ausgänge an den Verbindern', () => {
+  const svg = pathDiagram(contract, eventSteps([end, keep, review], 'contract'));
+  assert.equal(svg.match(/class="path-step"/g).length, 3);
+  assert.equal(svg.match(/marker-end=/g).length, 5);
+  assert.equal(svg.match(/class="path-line"/g).length, 11);
+  const outcomes = [...svg.matchAll(/<text class="path-outcome"[^>]*data-to="(\w*)"[^>]*>(.*?)<\/text>/g)].map(([, to, text]) => [to, text.replace(/<[^>]+>/g, '')]);
+  assert.deepEqual(outcomes, [['expiring', 'Regeln erfüllt'], ['ended', 'Regeln nicht erfüllt'], ['ended', 'Aus „Läuft aus“'], ['', 'läuft noch']]);
+  for (const [tile] of svg.matchAll(/<a [^]*?<\/a>/g)) assert.doesNotMatch(tile.replace(/<title>[^]*?<\/title>|aria-label="[^"]*"/g, ''), /Regeln|läuft noch/);
   assert.match(svg, /href="#\/processes\/vorgaenge\/end_it"/);
   assert.match(svg, /Kündigung &amp; Ende: Aktiv, Läuft aus → Beendet &lt;x&gt;/);
   assert.match(svg, /Zustand bleibt/);
   assert.doesNotMatch(svg, /undefined|NaN|<x>/);
+});
+
+test('Texte an Verbindern bleiben vollständig und brechen um', () => {
+  const [step] = eventSteps([review], 'contract');
+  assert.equal(outcomeLabel(step, step.outcomes[0], () => 'x'), 'Regeln erfüllt');
+  assert.equal(outcomeLabel({ from: ['a'] }, { from: ['a'], condition: '' }, () => 'x'), '');
+  assert.deepEqual(wrap('eins zwei drei', 9), ['eins zwei', 'drei']);
+  assert.deepEqual(wrap('', 9), []);
+});
+
+test('Hervorhebung folgt nur möglichen Pfaden', () => {
+  const lines = [{ step: '0', from: 'active' }, { step: '0', from: 'expiring' }, { step: '0', outcome: '0', from: 'active', to: 'expiring' },
+    { step: '0', outcome: '1', from: 'active expiring', to: 'ended' }, { step: '1', from: 'active' }];
+  const active = (picked) => lines.flatMap((line, i) => (lineActive(line, picked, lines) ? [i] : []));
+  assert.deepEqual(active({ step: '0' }), [0, 1, 2, 3]);
+  assert.deepEqual(active(lines[2]), [0, 2]);
+  assert.deepEqual(active({ state: 'from:expiring' }), [1, 3]);
+  assert.deepEqual(active({ state: 'to:expiring' }), [0, 2]);
 });
 
 test('Tabelle nennt jeden Pfad mit Bedingung und Schlüssel', () => {
