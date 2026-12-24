@@ -86,7 +86,11 @@ PROFILES = {
     },
     "billing": {
         "objects": [
-            obj("Beitragsplan", "proposed", policy_id="Vertragsbezug.", due_at="Fälligkeit.", amount="Fälliger Betrag."),
+            obj("Zahlweise", "implemented", frequency="Jährlich, vierteljährlich oder monatlich.", surcharge_percent="Zuschlag laut Produktversion.",
+                effective_at="Beginn des ersten betroffenen Versicherungsjahres."),
+            obj("Rate", "implemented", invoice_id="Zugehörige Rechnung.", due_date="Fälligkeit.", amount="Fälliger Betrag."),
+            obj("Lastschriftmandat", "implemented", reference="Mandatsreferenz.", account_holder="Kontoinhaber.",
+                iban="IBAN, Ausgabe nur maskiert.", ended_at="Ende durch Ersatz oder Widerruf."),
             obj("Rechnung", "implemented", id="Rechnungskennung.", amount="Rechnungsbetrag.",
                 status="Offen, teilweise bezahlt, überfällig oder ausgeglichen.", open="Offener Betrag."),
             obj("Buchung", "implemented", kind="Eingang, Auszahlung, Rücklastschrift oder Korrektur.",
@@ -96,7 +100,7 @@ PROFILES = {
         ],
         "restrictions": [
             rule("Abrechnung", "implemented", "Zahlungen erfassen und Guthaben auszahlen. Korrekturen sind begründete Gegenbuchungen."),
-            rule("Kunde", "implemented", "Eigene Rechnungen und Zahlungsstände einsehen."),
+            rule("Kunde", "implemented", "Eigene Rechnungen und Zahlungsstände einsehen, Zahlweise und Mandat eigener Verträge ändern."),
         ],
     },
     "documents": {

@@ -6,6 +6,10 @@ _POLICY_READ = tuple(("GET", "policies/{}/" + part, "policy_" + part) for part i
 _POLICY_WRITE = (("POST", "policies/{}/cancel", "cancel"),
                  ("POST", "policies/{}/changes", "change_policy"))
 
+_PAYMENT_TERMS = (("POST", "policies/{}/payment-frequency", "change_payment_frequency"),
+                  ("POST", "policies/{}/mandate", "grant_mandate"),
+                  ("POST", "policies/{}/mandate/revoke", "revoke_mandate"))
+
 _PAYMENT_WRITE = (("POST", "policies/{}/payments", "record_payment"),
                   ("POST", "policies/{}/payouts", "record_payout"),
                   ("POST", "policies/{}/payments/{}/reverse", "reverse_payment"),
@@ -21,7 +25,7 @@ ROUTES = {
         ("POST", "applications", "public_application"),
     ),
     "customer": (
-        ("GET", "policies", "own_policies"), *_POLICY_READ, *_POLICY_WRITE,
+        ("GET", "policies", "own_policies"), *_POLICY_READ, *_POLICY_WRITE, *_PAYMENT_TERMS,
         ("GET", "policies/{}/account", "policy_own_account"),
         ("POST", "policies/{}/withdraw-cancellation", "withdraw_own_cancellation"),
         ("GET", "customers", "own_customers"),
@@ -40,7 +44,7 @@ ROUTES = {
         ("GET", "applications/{}/decisions", "decisions"),
         ("GET", "applications/{}/calculations", "calculations"),
         ("GET", "applications/{}/terminations", "terminations"),
-        ("GET", "policies", "policies"), *_POLICY_READ, *_POLICY_WRITE, *_PAYMENT_WRITE,
+        ("GET", "policies", "policies"), *_POLICY_READ, *_POLICY_WRITE, *_PAYMENT_TERMS, *_PAYMENT_WRITE,
         ("GET", "policies/{}/account", "policy_account"),
         ("POST", "policies/{}/withdraw-cancellation", "withdraw_cancellation"),
         ("GET", "termination-proposals", "termination_proposals"),

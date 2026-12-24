@@ -12,6 +12,7 @@ EFFECTIVE_RULES = {
     "any_day": "Jeder Tag ab Ende der Vorfrist",
     "insurance_year_end": "Nur zum Ende eines Versicherungsjahres",
     "event_date": "Tag des Ereignisses",
+    "next_period": "Ab dem nächsten noch nicht berechneten Versicherungsjahr",
     "contract_start": "Rückwirkend ab Versicherungsbeginn",
 }
 PRECONDITIONS = {"completed_dunning": "Abgeschlossenes Mahnverfahren mit offener Rechnung und ohne Mahnsperre"}
@@ -31,6 +32,12 @@ CONSEQUENCES = {item.code: item for item in (
     Consequence("settle_premium", "Beitrag taggenau ausgleichen und ausgeglichene Mahnverfahren beenden."),
     Consequence("reprice_birth_date", "Alter und Beitrag aus dem berichtigten Geburtsdatum neu berechnen."),
     Consequence("endorsement_letters", "Nachtrag je neu gespeichertem Vertragsstand erstellen."),
+    Consequence("agree_payment_frequency", "Zahlweise für die folgenden Versicherungsjahre speichern."),
+    Consequence("payment_frequency_letter", "Bestätigung der Zahlweise erstellen."),
+    Consequence("store_mandate", "Mandat speichern und ein bisheriges beenden."),
+    Consequence("mandate_letter", "Mandatsbestätigung mit maskierter IBAN erstellen."),
+    Consequence("end_mandate", "Mandat beenden."),
+    Consequence("mandate_revocation_letter", "Bestätigung des Mandatswiderrufs erstellen."),
     Consequence("pause_dunning", "Laufende Mahnungen anhalten.", "planned"),
     Consequence("lock_portal_access", "Portalzugang des Kunden sperren.", "planned"),
 )}

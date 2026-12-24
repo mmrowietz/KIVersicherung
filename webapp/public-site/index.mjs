@@ -1,3 +1,4 @@
+import { frequencySelect } from '../payment-terms.mjs';
 import { mountDemoTariff } from '../demo-tariff.mjs';
 import { loadProductCatalog, escapeText } from '../shared/product-catalog-view.mjs';
 import { findProductLevel } from '../shared/product-navigation.mjs';
@@ -41,6 +42,7 @@ export async function renderPublic(root, page, selection = []) {
         <label>Familienstand<select name="family"><option value="Single">Single</option><option value="Couple">Paar</option></select></label>
         <label>Kinder<input name="children" type="number" min="0" max="10" value="0" required></label>
         <label>Versicherungsbeginn<input name="effective_at" type="date" required></label>
+        ${frequencySelect()}
         <button class="primary-button">Antrag einreichen</button>
       </form><p role="status" id="public-result"></p></section>`;
     const form = root.querySelector('form'), result = root.querySelector('#public-result');
@@ -50,7 +52,8 @@ export async function renderPublic(root, page, selection = []) {
       const customer = Object.fromEntries(['first_name','last_name','street','house_number','postal_code','city','email'].map(k => [k, f.get(k)]));
       try {
         const response = await fetch('/api/public/applications', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ product: selection[1], version: selection[2], customer, effective_at: f.get('effective_at'), inputs: { postal_code: customer.postal_code,
+          body: JSON.stringify({ product: selection[1], version: selection[2], customer, effective_at: f.get('effective_at'),
+            payment_frequency: f.get('payment_frequency'), inputs: { postal_code: customer.postal_code,
             birth_date: f.get('birth_date'), family: f.get('family'), children: Number(f.get('children')) } }) });
         const data = await response.json();
         if (!response.ok) throw new Error(data.error);

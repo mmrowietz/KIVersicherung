@@ -4,6 +4,7 @@ from dataclasses import dataclass
 
 from . import events, projections, settlement
 from .store import encode
+from ..modules.billing import installments, mandates
 from ..modules.documents import service as documents
 from ..modules.policies import endorsements
 
@@ -15,7 +16,7 @@ class Context:
     snapshot: dict  # Vertragsstand nach dem Vorfall
     previous: bool = False  # Ein früheres Vertragsende wird ersetzt
     version_id: int | None = None
-    change: dict | None = None  # Auslösende Kundenänderung: birth_date, reason, customer_version_id
+    change: dict | None = None  # Angaben des auslösenden Vorgangs
 
 
 def _end_contract(db, context):
@@ -62,6 +63,40 @@ def _endorsement_letters(db, context):
     settlement.endorsement_letters(db, context.policy_id, context.recorded)
 
 
+def _agree_payment_frequency(db, context):
+    change = context.change
+    installments.agree(db, context.policy_id, change["frequency"], change["rules"], context.snapshot["effective_at"],
+                       change["actor"], context.recorded, change["reason"])
+
+
+def _payment_frequency_letter(db, context):
+    change = context.change
+    documents.create_payment_frequency_document(
+        db, context.policy_id, change["frequency"], context.snapshot["effective_at"],
+        change["rules"].surcharge(change["frequency"]), settlement.holder(db, context.policy_id), context.recorded)
+
+
+def _store_mandate(db, context):
+    change = context.change
+    context.snapshot = mandates.grant(db, context.policy_id, change["customer_id"], change["account_holder"],
+                                      change["iban"], change["actor"], context.recorded)
+
+
+def _mandate_letter(db, context):
+    documents.create_mandate_document(db, context.policy_id, context.snapshot,
+                                      settlement.holder(db, context.policy_id), context.recorded)
+
+
+def _end_mandate(db, context):
+    context.snapshot = mandates.revoke(db, context.policy_id, context.change["reason"], context.change["actor"],
+                                       context.recorded)
+
+
+def _mandate_revocation_letter(db, context):
+    documents.create_mandate_document(db, context.policy_id, context.snapshot,
+                                      settlement.holder(db, context.policy_id), context.recorded, revoked=True)
+
+
 HANDLERS = {
     "end_contract": _end_contract,
     "confirm_cancellation": _confirm_cancellation,
@@ -69,6 +104,12 @@ HANDLERS = {
     "settle_premium": _settle_premium,
     "reprice_birth_date": _reprice_birth_date,
     "endorsement_letters": _endorsement_letters,
+    "agree_payment_frequency": _agree_payment_frequency,
+    "payment_frequency_letter": _payment_frequency_letter,
+    "store_mandate": _store_mandate,
+    "mandate_letter": _mandate_letter,
+    "end_mandate": _end_mandate,
+    "mandate_revocation_letter": _mandate_revocation_letter,
 }
 
 

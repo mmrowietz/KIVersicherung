@@ -1,6 +1,7 @@
 import { reasonSelect } from './termination-reasons.mjs';
 import { insurerForms, proposalList, submitInsurer } from './insurer-termination.mjs';
 import { accountText, invoiceLabels, paymentForms, submitPayment } from './payments-view.mjs';
+import { submitTerms, termsForms } from './payment-terms.mjs';
 
 const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (c) =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -114,6 +115,7 @@ export function mountPolicies(root, { customerOnly = false } = {}) {
             <label>Begründung <input name="reason" required maxlength="500"></label>
             <button class="primary-button">Anschrift ändern</button>
           </form></details>` : ''}
+        <details data-payment-terms><summary>Zahlweise und Bankverbindung</summary><div data-terms-forms></div></details>
         ${customerOnly || perspective.value === 'customer' ? '' : `<details data-payments><summary>Zahlungen und Mahnsperre</summary>
           <div data-payment-forms></div></details>
         <details data-insurer><summary>Kündigung durch den Versicherer</summary>
@@ -139,6 +141,11 @@ export function mountPolicies(root, { customerOnly = false } = {}) {
     card.querySelector('[data-payment-forms]').innerHTML = paymentForms(account, dayAfter());
   }
 
+  async function loadTermsForms(card) {
+    const { account } = await request('/api/policies/' + card.dataset.id + '/account');
+    card.querySelector('[data-terms-forms]').innerHTML = termsForms(account);
+  }
+
   async function loadInsurerForms(card) {
     const { options } = await request('/api/policies/' + card.dataset.id + '/insurer-cancellation');
     card.querySelector('[data-insurer-forms]').innerHTML = insurerForms(options);
@@ -155,8 +162,9 @@ export function mountPolicies(root, { customerOnly = false } = {}) {
 
   // „toggle“ steigt nicht auf, deshalb in der Erfassungsphase.
   list.addEventListener('toggle', (event) => {
-    if (!event.target.matches('[data-payments], [data-insurer]') || !event.target.open) return;
-    const load = event.target.matches('[data-insurer]') ? loadInsurerForms : loadPaymentForms;
+    if (!event.target.matches('[data-payments], [data-insurer], [data-payment-terms]') || !event.target.open) return;
+    const load = event.target.matches('[data-insurer]') ? loadInsurerForms
+      : event.target.matches('[data-payment-terms]') ? loadTermsForms : loadPaymentForms;
     load(event.target.closest('[data-id]')).catch((e) => { message.textContent = e.message; });
   }, true);
   root.addEventListener('change', (event) => {
@@ -197,6 +205,12 @@ export function mountPolicies(root, { customerOnly = false } = {}) {
         } finally { button.disabled = false; }
         message.textContent = 'Vorgang gespeichert.';
         await Promise.all([loadPaymentForms(card), showBilling(card), loadProposals()]);
+        return;
+      }
+      if (form.dataset.terms) {
+        await submitTerms(request, id, form.dataset.terms, f);
+        message.textContent = 'Vorgang gespeichert.';
+        await Promise.all([loadTermsForms(card), showBilling(card)]);
         return;
       }
       if (form.dataset.insurerAction) {

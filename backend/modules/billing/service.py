@@ -3,6 +3,7 @@ from datetime import date, timedelta
 from decimal import Decimal, ROUND_HALF_UP
 from uuid import uuid4
 
+from . import installments
 from ..policies.periods import one_year_later as _one_year_later
 
 PAYMENT_DAYS = 14
@@ -15,11 +16,15 @@ def _next_number(db, year):
     return f"RE-{year}-{count + 1:06d}"
 
 
-def premium_for_period(annual, start, contract_end=None):
+def _with_surcharge(amount, percent):
+    return amount * (100 + Decimal(percent or 0)) / 100
+
+
+def premium_for_period(annual, start, contract_end=None, surcharge="0"):
     """Jahresbeitrag, bei kürzerer Vertragslaufzeit taggenau anteilig. Ende ist ausschließlich."""
     full_end = _one_year_later(start)
     end = min(full_end, contract_end) if contract_end else full_end
-    amount = Decimal(annual) * (end - start).days / (full_end - start).days
+    amount = _with_surcharge(Decimal(annual) * (end - start).days / (full_end - start).days, surcharge)
     return str(amount.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)), end
 
 
@@ -32,18 +37,27 @@ def _insert(db, **values):
     return values
 
 
+def _insert_premium(db, terms, due, **values):
+    """Beitragsrechnung mit ihrer Zahlweise und bei unterjähriger Zahlung mit Raten."""
+    invoice = _insert(db, kind="premium", due_date=str(due), related_invoice_id=None,
+                      payment_frequency=terms["frequency"], surcharge_percent=terms["surcharge_percent"],
+                      payment_ruleset=terms["ruleset"], **values)
+    return dict(invoice, installments=installments.store(db, invoice, terms["frequency"], due))
+
+
 def create_premium_invoice(db, policy, quote, recorded):
     """Erstrechnung für das erste Versicherungsjahr. ``policy`` ist der Stand bei Policierung."""
     start = date.fromisoformat(policy["effective_at"])
     end = date.fromisoformat(policy["effective_until"]) if policy.get("effective_until") else None
-    amount, period_end = premium_for_period(quote["premium"], start, end)
+    terms = installments.terms_at(db, policy["policy_id"], start)
+    amount, period_end = premium_for_period(quote["premium"], start, end, terms["surcharge_percent"])
     due = max(start, date.fromisoformat(recorded[:10]) + timedelta(days=PAYMENT_DAYS))
-    return _insert(db, policy_id=policy["policy_id"], kind="premium", recorded_at=recorded, due_date=str(due),
-                   period_from=str(start), period_to=str(period_end), amount=amount, currency=quote["currency"],
-                   calculation_id=policy.get("calculation_id"), related_invoice_id=None)
+    return _insert_premium(db, terms, due, policy_id=policy["policy_id"], recorded_at=recorded,
+                           period_from=str(start), period_to=str(period_end), amount=amount,
+                           currency=quote["currency"], calculation_id=policy.get("calculation_id"))
 
 
-def _segments(db, policy_id, start, end):
+def _segments(db, policy_id, start, end, surcharge=None):
     """Aktive Zeitabschnitte nach heutigem Kenntnisstand. Gleiche Beiträge werden zusammengefasst."""
     year_end = _one_year_later(start)
     spans = []
@@ -68,7 +82,7 @@ def _segments(db, policy_id, start, end):
                           "annual_premium": row["premium"]})
     for span in spans:
         days = (span["period_to"] - span["period_from"]).days
-        amount = Decimal(span["annual_premium"]) * days / (year_end - start).days
+        amount = _with_surcharge(Decimal(span["annual_premium"]) * days / (year_end - start).days, surcharge)
         span.update(period_from=str(span["period_from"]), period_to=str(span["period_to"]),
                     amount=str(amount.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)))
     return spans
@@ -117,14 +131,15 @@ def create_follow_up_invoices(db, policy_id, today, recorded):
         end = _one_year_later(start)
         if last["contract_end"]:
             end = min(end, date.fromisoformat(last["contract_end"]))
-        segments = _segments(db, policy_id, start, end)
+        terms = installments.terms_at(db, policy_id, start)
+        segments = _segments(db, policy_id, start, end, terms["surcharge_percent"])
         if not segments:
             return result
         amount = sum((Decimal(segment["amount"]) for segment in segments), Decimal("0.00"))
         due = max(start, date.fromisoformat(recorded[:10]) + timedelta(days=PAYMENT_DAYS))
-        invoice = _insert(db, policy_id=policy_id, kind="premium", recorded_at=recorded, due_date=str(due),
-                          period_from=str(start), period_to=str(end), amount=str(amount), currency=last["currency"],
-                          calculation_id=None, related_invoice_id=None)
+        invoice = _insert_premium(db, terms, due, policy_id=policy_id, recorded_at=recorded, period_from=str(start),
+                                  period_to=str(end), amount=str(amount), currency=last["currency"],
+                                  calculation_id=None)
         _store_segments(db, invoice["id"], segments, recorded)
         result.append(dict(invoice, segments=segments))
 
@@ -144,7 +159,7 @@ def settle(db, policy_id, recorded):
         """, (policy_id, premium["period_from"])).fetchall()
         billed = sum((Decimal(row["amount"]) for row in chain), Decimal(0))
         segments = _segments(db, policy_id, date.fromisoformat(premium["period_from"]),
-                             date.fromisoformat(premium["period_to"]))
+                             date.fromisoformat(premium["period_to"]), premium["surcharge_percent"])
         owed = sum((Decimal(segment["amount"]) for segment in segments), Decimal("0.00"))
         difference = owed - billed
         if not difference:

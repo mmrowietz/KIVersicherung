@@ -9,7 +9,9 @@ from datetime import date
 from decimal import Decimal
 from uuid import uuid4
 
-ALLOCATION_RULESET = "allocation-demo-v1"
+from . import installments
+
+ALLOCATION_RULESET = "allocation-demo-v2"
 DEFAULT_CURRENCY = "EUR"
 REVERSALS = ("chargeback", "correction")
 MAX_TEXT = 200
@@ -48,6 +50,9 @@ def _rows(db, policy_id):
         SELECT id, number, kind, recorded_at, due_date, period_from, period_to, amount, currency
         FROM invoices WHERE policy_id = ? ORDER BY recorded_at, rowid
     """, (policy_id,))]
+    parts = installments.by_invoice(db, policy_id)
+    for invoice in invoices:
+        invoice["installments"] = parts.get(invoice["id"], [])
     payments = [dict(row) for row in db.execute("""
         SELECT id, kind, amount, currency, invoice_id, related_payment_id, reference, reason,
                recorded_by, recorded_at, effective_at
@@ -59,10 +64,13 @@ def _rows(db, policy_id):
 def _entries(invoices, payments):
     """Forderungen (positiv) und Guthaben (negativ) in der Reihenfolge ihrer Erfassung."""
     reversed_ids = {p["related_payment_id"] for p in payments if p["related_payment_id"]}
-    entries = [{"id": i["id"], "type": "invoice", "open": Decimal(i["amount"]), "due": i["due_date"],
-                "recorded_at": i["recorded_at"], "period": i["period_from"], "target": None} for i in invoices]
+    # Eine Rechnung in Raten nimmt mit jeder Rate einzeln teil, eine andere als Ganzes.
+    entries = [{"id": part["id"], "source": i["id"], "type": "invoice", "open": Decimal(part["amount"]),
+                "due": part["due_date"], "recorded_at": i["recorded_at"], "period": i["period_from"],
+                "target": None, "part": part.get("position")}
+               for i in invoices for part in i.get("installments") or [i]]
     # Eine Buchung und ihre Gegenbuchung heben sich auf und nehmen an der Verrechnung nicht teil.
-    entries += [{"id": p["id"], "type": "payment", "open": -Decimal(p["amount"]), "due": p["effective_at"],
+    entries += [{"id": p["id"], "source": p["id"], "part": None, "type": "payment", "open": -Decimal(p["amount"]), "due": p["effective_at"],
                  "recorded_at": p["recorded_at"], "period": None, "target": p["invoice_id"]}
                 for p in payments if p["id"] not in reversed_ids and not p["related_payment_id"]]
     return sorted(entries, key=lambda entry: entry["recorded_at"])
@@ -71,8 +79,16 @@ def _entries(invoices, payments):
 def _preferred(credit, charge):
     """Zahlungen gleichen zuerst die angegebene Rechnung aus, Gutschriften zuerst ihren Zeitraum."""
     if credit["target"]:
-        return charge["id"] == credit["target"]
+        return charge["source"] == credit["target"]
     return credit["period"] is not None and credit["period"] == charge["period"]
+
+
+def _rank(entry, other):
+    """Älteste Fälligkeit zuerst. Eine Gutschrift mindert dagegen zuerst die letzten Raten ihres Zeitraums."""
+    preferred = _preferred(other, entry) if entry["open"] > 0 else _preferred(entry, other)
+    due = date.fromisoformat(other["due"]).toordinal()
+    latest_first = preferred and entry["type"] == "invoice" and entry["open"] < 0 and other["part"]
+    return not preferred, -due if latest_first else due
 
 
 def _allocate(entries):
@@ -81,8 +97,7 @@ def _allocate(entries):
     for entry in entries:
         is_charge = entry["open"] > 0
         others = [other for other in seen if other["open"] and (other["open"] > 0) != is_charge]
-        others.sort(key=lambda other: (
-            not (_preferred(other, entry) if is_charge else _preferred(entry, other)), other["due"]))
+        others.sort(key=lambda other: _rank(entry, other))
         for other in others:
             charge, credit = (entry, other) if is_charge else (other, entry)
             amount = min(charge["open"], -credit["open"])
@@ -90,8 +105,9 @@ def _allocate(entries):
                 break
             charge["open"] -= amount
             credit["open"] += amount
-            allocations.append({"charge_type": charge["type"], "charge_id": charge["id"],
-                                "credit_type": credit["type"], "credit_id": credit["id"], "amount": str(amount)})
+            allocations.append({"charge_type": charge["type"], "charge_id": charge["source"],
+                                "installment": charge["part"], "credit_type": credit["type"],
+                                "credit_id": credit["source"], "amount": str(amount)})
         seen.append(entry)
     return allocations
 
@@ -104,6 +120,17 @@ def _status(amount, open_amount, due, today):
     if due < today:
         return "overdue"
     return "partial" if open_amount < amount else "open"
+
+
+def _invoice_state(invoice, open_by_id, today):
+    """Offener Betrag und Status. Bei Raten zählt die früheste noch offene Fälligkeit."""
+    parts = [dict(part, open=str(open_by_id[part["id"]]),
+                  status=_status(Decimal(part["amount"]), open_by_id[part["id"]], part["due_date"], today))
+             for part in invoice["installments"]]
+    opened = sum((Decimal(part["open"]) for part in parts), ZERO) if parts else open_by_id[invoice["id"]]
+    due = min((part["due_date"] for part in parts if Decimal(part["open"])), default=invoice["due_date"])
+    return dict(invoice, installments=parts, open=str(opened),
+                status=_status(Decimal(invoice["amount"]), opened, due, today))
 
 
 def account(db, policy_id, today):
@@ -122,9 +149,7 @@ def account(db, policy_id, today):
         "billed": str(billed), "paid": str(paid), "balance": str(balance),
         "overdue": str(sum((e["open"] for e in entries if e["open"] > 0 and e["due"] < today), ZERO)),
         "credit": str(max(-balance, ZERO)),
-        "invoices": [dict(i, open=str(open_by_id[i["id"]]),
-                          status=_status(Decimal(i["amount"]), open_by_id[i["id"]], i["due_date"], today))
-                     for i in invoices],
+        "invoices": [_invoice_state(i, open_by_id, today) for i in invoices],
         "payments": [dict(p, reversed=p["id"] in reversed_ids, open=str(open_by_id.get(p["id"], ZERO))) for p in payments],
         "allocations": allocations,
     }

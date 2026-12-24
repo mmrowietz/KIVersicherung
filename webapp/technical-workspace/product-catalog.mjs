@@ -14,6 +14,7 @@ export async function mountProductCatalog(root, selection = []) {
       ['Beitragsmodell', product.premium_model], ['Annahmeregeln', product.acceptance_rules],
       ['Änderungsregeln', product.change_pricing_rules], ['Fristen', product.termination_terms],
       ['Beendigungsgründe', product.termination_reasons], ['Vorgänge und Folgen', product.business_events],
+      ['Zahlweisen', product.payment_plan_rules],
     ]) {
       const details = document.createElement('details');
       const summary = document.createElement('summary');

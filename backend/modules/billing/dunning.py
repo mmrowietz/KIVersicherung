@@ -48,7 +48,7 @@ def _cases(db, policy_id):
     """, (policy_id,))]
     for case in cases:
         case["items"] = [row[0] for row in db.execute(
-            "SELECT COALESCE(invoice_id, payment_id) FROM dunning_case_items WHERE case_id = ? ORDER BY id",
+            "SELECT COALESCE(installment_id, invoice_id, payment_id) FROM dunning_case_items WHERE case_id = ? ORDER BY id",
             (case["id"],))]
         case["notices"] = [dict(row) for row in db.execute("""
             SELECT stage, amount, currency, deadline, effective_at, document_id
@@ -58,10 +58,14 @@ def _cases(db, policy_id):
 
 
 def _open_charges(current):
-    """Offene Forderungen: Rechnungen und zurückzufordernde Auszahlungen."""
-    charges = [dict(id=i["id"], column="invoice_id", label=f"Rechnung {i['number']}", due=i["due_date"], open=i["open"])
-               for i in current["invoices"]]
-    charges += [dict(id=p["id"], column="payment_id", label="Rückforderung der Auszahlung",
+    """Offene Forderungen: Rechnungen oder ihre Raten und zurückzufordernde Auszahlungen."""
+    charges = []
+    for i in current["invoices"]:
+        label, parts = f"Rechnung {i['number']}", i["installments"]
+        charges += [dict(id=r["id"], columns={"invoice_id": i["id"], "installment_id": r["id"]}, due=r["due_date"],
+                         label=f"{label}, Rate {r['position']} von {len(parts)}", open=r["open"]) for r in parts
+                    ] or [dict(id=i["id"], columns={"invoice_id": i["id"]}, label=label, due=i["due_date"], open=i["open"])]
+    charges += [dict(id=p["id"], columns={"payment_id": p["id"]}, label="Rückforderung der Auszahlung",
                      due=p["effective_at"], open=p["open"]) for p in current["payments"]]
     return {c["id"]: c for c in charges if Decimal(c["open"]) > 0}
 
@@ -121,10 +125,10 @@ def advance(db, policy_id, customer, today, recorded, rules=RULES):
             "INSERT INTO dunning_cases (policy_id, ruleset, recorded_at, effective_at) VALUES (?, ?, ?, ?)",
             (policy_id, rules.version, recorded, today)).lastrowid
         for charge in overdue:
-            db.execute(f"""
-                INSERT INTO dunning_case_items (case_id, {charge['column']}, amount, recorded_at, effective_at)
-                VALUES (?, ?, ?, ?, ?)
-            """, (case_id, charge["id"], charge["open"], recorded, today))
+            item = {"case_id": case_id, **charge["columns"], "amount": charge["open"],
+                    "recorded_at": recorded, "effective_at": today}
+            db.execute(f"INSERT INTO dunning_case_items ({', '.join(item)}) VALUES ({', '.join('?' for _ in item)})",
+                       tuple(item.values()))
         result.append(_notice(db, policy_id, case_id, 1, overdue, current["currency"], customer, today, recorded, rules))
     return result
 
@@ -138,7 +142,7 @@ def completed_cases(db, policy_id, today, rules=RULES):
     for case in _cases(db, policy_id):
         last = case["notices"][-1]
         if (not case["ended_at"] and last["stage"] == len(rules.deadlines) and last["deadline"] < today
-                and any(item in charges and charges[item]["column"] == "invoice_id" for item in case["items"])):
+                and any(item in charges and "invoice_id" in charges[item]["columns"] for item in case["items"])):
             result.append(case["id"])
     return result
 

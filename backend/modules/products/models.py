@@ -10,6 +10,7 @@ from .change_pricing import ChangePricingRules
 from .termination_terms import TerminationTerms
 from .termination_reasons import ProductReasonCatalog
 from .business_events import ProductEventCatalog
+from .payment_plan import PaymentPlanRules
 
 InputValue = str | int
 
@@ -102,6 +103,7 @@ class ProductVersion:
     termination_reasons: ProductReasonCatalog
     valid_until: date | None = None
     business_events: ProductEventCatalog | None = None
+    payment_plan_rules: PaymentPlanRules = PaymentPlanRules("yearly-only-v1", (("yearly", Decimal("0")),))
 
     def __post_init__(self):
         if not isinstance(self.acceptance_rules, AcceptanceRules):

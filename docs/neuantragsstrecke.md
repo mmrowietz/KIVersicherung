@@ -36,7 +36,7 @@ Die separate Beitragsrechner-Ansicht nutzt weiterhin `data/calculations.db`. Die
 | GET | `/api/internal/applications/{id}/calculations` | Berechnungshistorie |
 | GET | `/api/internal/applications/{id}/decisions` | Status- und Prüfhistorie |
 | GET | `/api/internal/applications` | Anträge mit optionaler Policen-ID |
-| POST | `/api/internal/applications` | `inputs` mit `postal_code`, `birth_date`, `family`, `children` sowie `effective_at` |
+| POST | `/api/internal/applications` | `inputs` mit `postal_code`, `birth_date`, `family`, `children` sowie `effective_at`, optional `payment_frequency` |
 | POST | `/api/internal/applications/{id}/issue` | Leeres JSON-Objekt zur Annahme |
 | POST | `/api/internal/policies/{id}/cancel` | `effective_at` als Kalenderdatum |
 | GET | `/api/internal/policies/{id}/intervals` | Technische und fachliche Intervalle |

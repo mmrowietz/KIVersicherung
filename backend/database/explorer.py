@@ -3,7 +3,12 @@ import sqlite3
 from contextlib import closing
 from pathlib import Path
 
+from ..modules.billing.mandates import mask_iban
 from .paths import calculations_path, contracts_path
+
+
+# Diese Spalten erscheinen in jeder Tabelle nur maskiert und sind nicht durchsuchbar.
+MASKED = {"iban": mask_iban}
 
 
 def default_databases():
@@ -55,7 +60,9 @@ def tables(database, databases=None):
         return [_schema(db, table) for table in _tables(db)]
 
 
-def _value(value):
+def _value(value, column=None):
+    if column in MASKED and value is not None:
+        return MASKED[column](value)
     if isinstance(value, bytes):
         return {"type": "blob", "bytes": len(value)}
     return value
@@ -73,16 +80,17 @@ def records(database, table, page=1, size=25, query="", databases=None):
         columns = [column["name"] for column in schema["columns"]]
         name = identifier(table)
         where, params = "", []
+        searchable = [column for column in columns if column not in MASKED]
         if query:
             where = " WHERE " + " OR ".join(
-                "instr(lower(CAST(" + identifier(column) + " AS TEXT)), lower(?)) > 0" for column in columns
+                "instr(lower(CAST(" + identifier(column) + " AS TEXT)), lower(?)) > 0" for column in searchable
             )
-            params = [query] * len(columns)
+            params = [query] * len(searchable)
         total = db.execute("SELECT COUNT(*) FROM " + name + where, params).fetchone()[0]
         keys = sorted((column for column in schema["columns"] if column["primary_key"]),
                       key=lambda column: column["primary_key"])
         order = " ORDER BY " + ", ".join(identifier(column["name"]) for column in keys) if keys else ""
         rows = db.execute("SELECT * FROM " + name + where + order + " LIMIT ? OFFSET ?",
                           [*params, size, (page - 1) * size]).fetchall()
-        return {"columns": columns, "rows": [{key: _value(row[key]) for key in columns} for row in rows],
+        return {"columns": columns, "rows": [{key: _value(row[key], key) for key in columns} for row in rows],
                 "total": total, "page": page, "size": size}

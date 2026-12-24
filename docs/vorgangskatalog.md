@@ -28,6 +28,9 @@ Geschäftsvorfälle wie Kündigung oder Todesfall werden zentral definiert, zusa
 | `insurer_ordinary` | Versicherer | Vertragsende, Kündigungsschreiben, Beitragsausgleich | umgesetzt |
 | `policyholder_death` | Dritte | Vertragsende, Beitragsausgleich, Mahnungen anhalten, Portalzugang sperren | Entwurf |
 | `birth_date_correction` | Versicherer | Neuberechnung ab Versicherungsbeginn, Nachtrag, Beitragsausgleich | umgesetzt |
+| `payment_frequency_change` | Kunde | Zahlweise vereinbaren, Bestätigung | umgesetzt |
+| `mandate_grant` | Kunde | Mandat speichern und bisheriges beenden, Bestätigung | umgesetzt |
+| `mandate_revocation` | Kunde | Mandat beenden, Bestätigung | umgesetzt |
 
 `category` trennt Beendigungen (`termination`) von Änderungen (`change`). Kündigungsabläufe sehen nur Beendigungen.
 
