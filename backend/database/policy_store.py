@@ -3,7 +3,7 @@ import json
 from datetime import date, timedelta
 
 from . import application_calculations as calculations
-from . import clock, events, projections
+from . import clock, events, projections, settlement
 from .clock import effective_date, recorded_cutoff
 from .store import encode, open_store
 from ..modules.customers import identity
@@ -17,7 +17,9 @@ def change_policy(policy_id, changes, effective, reason, path=None):
     effective = effective_date(effective)
     with open_store(path) as db:
         db.execute("BEGIN IMMEDIATE")
-        return endorsements.add(db, policy_id, "family", effective, changes, reason)
+        result = endorsements.add(db, policy_id, "family", effective, changes, reason)
+        settlement.after_change(db, policy_id, result["recorded_at"])
+        return result
 
 
 def policy_changes(policy_id, path=None):
@@ -95,6 +97,7 @@ def cancel(policy_id, effective, path=None, reason=None):
         events.record(db, policy_id, version_id, snapshot, "PolicyCancelled",
                "correction" if previous else "regular", recorded)
         projections.refresh_intervals(db, policy_id)
+        settlement.after_cancellation(db, policy_id, snapshot, recorded, updated=previous is not None)
         return dict(snapshot, version_id=version_id)
 
 
@@ -123,6 +126,7 @@ def withdraw_cancellation(policy_id, path=None):
             endorsements.rebuild(db, policy_id, recorded)
         events.record(db, policy_id, version_id, snapshot, "PolicyCancellationWithdrawn", "correction", recorded)
         projections.refresh_intervals(db, policy_id)
+        settlement.after_reinstatement(db, policy_id, previous["effective_at"], recorded)
         return dict(snapshot, version_id=version_id)
 
 

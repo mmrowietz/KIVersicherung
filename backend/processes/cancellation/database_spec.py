@@ -11,6 +11,8 @@ SPEC = WorkflowSpec("cancellation", "1", (
          reads=("policy_versions", "policy_changes"), appends=("policy_versions", "events"),
          projects=("policy_intervals",), rules=("Spätere Änderungen gegebenenfalls zurücknehmen.",
          "Vertragsgrenzen bleiben bei Korrekturen gewahrt."), events=("PolicyCancelled",)),
-    step("settle", "planned", "planned", "Abrechnung und Schreiben sind noch offen.",
-         reads=("policies", "termination_requests"), appends=("billing", "documents")),
+    step("settle", "implemented", "atomic", "Gutschrift und Kündigungsbestätigung in der Stornotransaktion.",
+         reads=("policies", "policy_intervals", "policy_prices", "application_prices", "customer_intervals", "billing"),
+         appends=("billing", "documents"),
+         rules=("Beitrag nach Vertragsende taggenau gutschreiben.", "Kein Versand. Zahlungen werden nicht erfasst.")),
 ))

@@ -3,7 +3,7 @@ import json
 from uuid import uuid4
 
 from . import application_calculations as calculations
-from . import clock
+from . import clock, settlement
 from .clock import effective_date, recorded_cutoff
 from .store import open_store
 from ..modules.customers import identity
@@ -43,8 +43,9 @@ def change_customer(customer_id, changes, effective, reason, path=None):
                       AND (i.business_valid_to IS NULL OR ? < i.business_valid_to)
                 """, (policy["id"], start, start)).fetchone()
                 if active and json.loads(active["snapshot"]).get("status") != "revoked":
-                    endorsements.add(db, policy["id"], "address", start, address, reason, version_id,
-                                     allow_inactive=True)
+                    result = endorsements.add(db, policy["id"], "address", start, address, reason, version_id,
+                                              allow_inactive=True)
+                    settlement.after_change(db, policy["id"], result["recorded_at"])
         return version_id
 
 

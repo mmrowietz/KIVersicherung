@@ -24,9 +24,10 @@ OPERATIONS = (
     WorkflowSpec("customer-change", "1", (
         step("change", "implemented", "atomic", "Kundenversion und betroffene Vertragsänderungen gemeinsam speichern.",
              reads=("customer_versions", "customer_intervals", "policies", "policy_intervals", "products"),
-             appends=("customer_versions", "policy_changes", "policy_versions", "policy_prices", "events"),
+             appends=("customer_versions", "policy_changes", "policy_versions", "policy_prices", "events", "billing", "documents"),
              projects=("customer_intervals", "policy_intervals"),
-             rules=("Anschrift berücksichtigt betroffene Verträge und Produktpreisregeln.",),
+             rules=("Anschrift berücksichtigt betroffene Verträge und Produktpreisregeln.",
+                    "Je betroffenem Vertrag Nachtrag und Beitragsausgleich speichern."),
              events=("PolicyChanged", "PolicyChangeRevised")),
     ), False),
     WorkflowSpec("customer-merge", "1", (
@@ -44,8 +45,9 @@ OPERATIONS = (
     WorkflowSpec("cancellation-reversal", "1", (
         step("reverse", "implemented", "atomic", "Stornorücknahme mit erneuter Vertragsgrenzenprüfung.",
              reads=("policy_versions", "policy_intervals", "products", "policy_changes"),
-             appends=("policy_versions", "policy_prices", "policy_changes", "events"),
-             projects=("policy_intervals",), rules=("Frühere Stornoversion bleibt erhalten.",),
+             appends=("policy_versions", "policy_prices", "policy_changes", "events", "billing", "documents"),
+             projects=("policy_intervals",), rules=("Frühere Stornoversion bleibt erhalten.",
+             "Gutgeschriebenen Beitrag erneut berechnen und Rücknahme bestätigen."),
              events=("PolicyCancellationWithdrawn", "PolicyChangeRevised")),
     ), False),
     WorkflowSpec("legacy-assignment", "1", (

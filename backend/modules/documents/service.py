@@ -34,12 +34,57 @@ def create_policy_document(db, policy, quote, customer, recorded):
     ], recorded)
 
 
+CHANGE_LABELS = (("family", "Familienstand"), ("children", "Kinder"), ("street", "Straße"),
+                 ("house_number", "Hausnummer"), ("postal_code", "Postleitzahl"), ("city", "Ort"))
+
+
+def create_endorsement(db, policy_id, change, premium, currency, repriced, customer, recorded, *, updated=False):
+    """Nachtrag zum Versicherungsschein für eine wirksame Vertragsänderung."""
+    title = ("Aktualisierter Nachtrag " if updated else "Nachtrag ") + "zum Versicherungsschein " + policy_id
+    changed = [f"- {label}: {'Paar' if change[field] == 'Couple' else change[field]}"
+               for field, label in CHANGE_LABELS if change[field] is not None]
+    _store(db, policy_id, "endorsement", title, [
+        *_name_and_address(customer), "",
+        f"Wirksam ab: {change['effective_at']}",
+        "Neue Angaben:", *changed,
+        f"Jahresbeitrag ab diesem Datum: {premium} {currency}",
+        "Der Beitrag wurde neu berechnet." if repriced else "Die Änderung wirkt sich nicht auf den Beitrag aus.",
+    ], recorded)
+
+
+def create_cancellation_document(db, policy_id, snapshot, customer, recorded, *, updated=False):
+    title = ("Aktualisierte Kündigungsbestätigung " if updated else "Kündigungsbestätigung ") + policy_id
+    _store(db, policy_id, "cancellation", title, [
+        *_name_and_address(customer), "",
+        f"Der Vertrag endet zum {snapshot['effective_at']}. Ab diesem Tag besteht kein Versicherungsschutz mehr.",
+        f"Grund: {snapshot['cancellation_reason']}",
+    ], recorded)
+
+
+def create_reinstatement_document(db, policy_id, effective, customer, recorded):
+    _store(db, policy_id, "reinstatement", "Rücknahme der Kündigung " + policy_id, [
+        *_name_and_address(customer), "",
+        f"Die Kündigung zum {effective} wurde zurückgenommen. Der Vertrag besteht unverändert fort.",
+    ], recorded)
+
+
+INVOICE_TITLES = {"premium": "Beitragsrechnung ", "adjustment": "Nachbelastung ", "credit": "Gutschrift "}
+
+
 def create_invoice_document(db, invoice, customer):
-    title = ("Gutschrift " if invoice["kind"] == "credit" else "Beitragsrechnung ") + invoice["number"]
+    title = INVOICE_TITLES[invoice["kind"]] + invoice["number"]
+    basis = []
+    if "segments" in invoice:
+        basis = ["Berechnung:", *(f"- {s['period_from']} bis {s['period_to']} (ausschließlich): {s['amount']} "
+                                  f"{invoice['currency']} bei {s['annual_premium']} {invoice['currency']} Jahresbeitrag"
+                                  for s in invoice["segments"]),
+                 f"Beitrag für den Zeitraum: {invoice['owed']} {invoice['currency']}",
+                 f"Bisher berechnet: {invoice['billed']} {invoice['currency']}"]
     _store(db, invoice["policy_id"], "invoice", title, [
         *_name_and_address(customer), "",
         f"Police: {invoice['policy_id']}",
         f"Zeitraum: {invoice['period_from']} bis {invoice['period_to']} (ausschließlich)",
+        *basis,
         f"Betrag: {invoice['amount']} {invoice['currency']}",
         f"Fällig am: {invoice['due_date']}",
     ], invoice["recorded_at"], invoice["id"])

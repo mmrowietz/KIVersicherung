@@ -4,7 +4,7 @@ from datetime import date
 from uuid import uuid4
 
 from . import application_calculations as calculations
-from . import clock, events, projections
+from . import clock, events, projections, settlement
 from .clock import effective_date
 from .store import encode, open_store
 from ..modules.billing import service as billing
@@ -223,9 +223,7 @@ def revoke_application(application_id, reason, path=None):
                 """, (policy_id, recorded, issue_row["effective_at"], encode(snapshot))).lastrowid
                 events.record(db, policy_id, version_id, snapshot, "PolicyApplicationRevoked", "regular", recorded)
                 projections.refresh_intervals(db, policy_id)
-                holder = identity.version_at(db, identity.canonical(db, data["customer_id"]))
-                for credit in billing.credit_open_invoices(db, policy_id, recorded):
-                    documents.create_invoice_document(db, credit, holder)
+                settlement.settle(db, policy_id, recorded)
         return {"request_id": request_id, "outcome": outcome, "reason": message,
                 "deadline": str(deadline), "ruleset": terms.version}
 

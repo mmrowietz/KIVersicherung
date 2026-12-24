@@ -1,4 +1,4 @@
-"""Beitragsrechnungen und Gutschriften innerhalb der Vertragstransaktion."""
+"""Beitragsrechnungen, Nachbelastungen und Gutschriften innerhalb der Vertragstransaktion."""
 from datetime import date, timedelta
 from decimal import Decimal, ROUND_HALF_UP
 from uuid import uuid4
@@ -46,16 +46,72 @@ def create_premium_invoice(db, policy, quote, recorded):
                    calculation_id=policy.get("calculation_id"), related_invoice_id=None)
 
 
-def credit_open_invoices(db, policy_id, recorded):
-    """Hebt alle noch nicht gutgeschriebenen Rechnungen der Police vollständig auf."""
-    rows = db.execute("""
-        SELECT * FROM invoices i WHERE policy_id = ? AND kind = 'premium'
-        AND NOT EXISTS (SELECT 1 FROM invoices c WHERE c.related_invoice_id = i.id) ORDER BY number
-    """, (policy_id,)).fetchall()
-    return [_insert(db, policy_id=policy_id, kind="credit", recorded_at=recorded, due_date=recorded[:10],
-                    period_from=row["period_from"], period_to=row["period_to"], amount="-" + row["amount"],
-                    currency=row["currency"], calculation_id=row["calculation_id"], related_invoice_id=row["id"])
-            for row in rows]
+def _segments(db, policy_id, start, end):
+    """Aktive Zeitabschnitte nach heutigem Kenntnisstand. Gleiche Beiträge werden zusammengefasst."""
+    year_end = _one_year_later(start)
+    spans = []
+    for row in db.execute("""
+        SELECT i.business_valid_from, i.business_valid_to, i.version_id, COALESCE(c.premium, a.premium) AS premium
+        FROM policy_time_intervals i JOIN policy_versions v ON v.id = i.version_id
+        LEFT JOIN policy_premium_calculations c ON c.id = json_extract(v.snapshot, '$.policy_calculation_id')
+        LEFT JOIN application_calculations a ON a.id = json_extract(v.snapshot, '$.calculation_id')
+        WHERE i.policy_id = ? AND i.technical_valid_to IS NULL AND json_extract(v.snapshot, '$.status') = 'active'
+        ORDER BY i.business_valid_from
+    """, (policy_id,)):
+        first = max(start, date.fromisoformat(row["business_valid_from"]))
+        last = min(end, date.fromisoformat(row["business_valid_to"])) if row["business_valid_to"] else end
+        if first >= last:
+            continue
+        if row["premium"] is None:
+            raise ValueError("Für einen Vertragsstand fehlt die Beitragsberechnung.")
+        if spans and spans[-1]["period_to"] == first and Decimal(spans[-1]["annual_premium"]) == Decimal(row["premium"]):
+            spans[-1]["period_to"] = last
+        else:
+            spans.append({"version_id": row["version_id"], "period_from": first, "period_to": last,
+                          "annual_premium": row["premium"]})
+    for span in spans:
+        days = (span["period_to"] - span["period_from"]).days
+        amount = Decimal(span["annual_premium"]) * days / (year_end - start).days
+        span.update(period_from=str(span["period_from"]), period_to=str(span["period_to"]),
+                    amount=str(amount.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)))
+    return spans
+
+
+def settle(db, policy_id, recorded):
+    """Gleicht jeden berechneten Zeitraum an den aktuellen Vertragsstand an.
+
+    Der Unterschied zwischen geschuldetem und bisher berechnetem Beitrag wird als Nachbelastung oder
+    Gutschrift erfasst. Ohne Unterschied entsteht nichts, ein erneuter Aufruf ist daher folgenlos.
+    Jeder Ausgleich verweist auf die vorherige Rechnung desselben Zeitraums.
+    """
+    result = []
+    for premium in db.execute("SELECT * FROM invoices WHERE policy_id = ? AND kind = 'premium' ORDER BY number",
+                              (policy_id,)).fetchall():
+        chain = db.execute("""
+            SELECT id, amount FROM invoices WHERE policy_id = ? AND period_from = ? ORDER BY recorded_at, rowid
+        """, (policy_id, premium["period_from"])).fetchall()
+        billed = sum((Decimal(row["amount"]) for row in chain), Decimal(0))
+        segments = _segments(db, policy_id, date.fromisoformat(premium["period_from"]),
+                             date.fromisoformat(premium["period_to"]))
+        owed = sum((Decimal(segment["amount"]) for segment in segments), Decimal("0.00"))
+        difference = owed - billed
+        if not difference:
+            continue
+        today = date.fromisoformat(recorded[:10])
+        due = (today if difference < 0 else
+               max(date.fromisoformat(premium["period_from"]), today + timedelta(days=PAYMENT_DAYS)))
+        invoice = _insert(db, policy_id=policy_id, kind="credit" if difference < 0 else "adjustment",
+                          recorded_at=recorded, due_date=str(due), period_from=premium["period_from"],
+                          period_to=premium["period_to"], amount=str(difference), currency=premium["currency"],
+                          calculation_id=premium["calculation_id"], related_invoice_id=chain[-1]["id"])
+        db.executemany("""
+            INSERT INTO invoice_segments
+            (invoice_id, version_id, recorded_at, period_from, period_to, annual_premium, amount)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
+        """, [(invoice["id"], s["version_id"], recorded, s["period_from"], s["period_to"],
+               s["annual_premium"], s["amount"]) for s in segments])
+        result.append(dict(invoice, segments=segments, owed=str(owed), billed=str(billed)))
+    return result
 
 
 def list_invoices(db, policy_id):

@@ -206,7 +206,7 @@ def add(db, policy_id, kind, effective, changes, reason, customer_version_id=Non
     """, (policy_id, change_id)).fetchone()
     if version is None:
         # Eine geplante Stornierung kann die Änderung vorläufig unwirksam machen.
-        return {"change_id": change_id, "version_id": None}
+        return {"change_id": change_id, "version_id": None, "recorded_at": recorded}
     events.record(db, policy_id, version["id"], json.loads(version["snapshot"]), "PolicyChanged",
            "correction" if effective < recorded[:10] else "regular", recorded)
-    return {"change_id": change_id, "version_id": version["id"], "snapshot": json.loads(version["snapshot"])}
+    return {"change_id": change_id, "version_id": version["id"], "recorded_at": recorded, "snapshot": json.loads(version["snapshot"])}

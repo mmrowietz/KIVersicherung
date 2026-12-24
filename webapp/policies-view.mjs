@@ -24,9 +24,11 @@ export function policySummary(policy) {
   return `${statusLabels[policy.status] || policy.status} · ${policy.quote?.version || 'Tarif unbekannt'} · ${policy.quote?.premium ?? '–'} EUR / Jahr`;
 }
 
+const invoiceLabels = { premium: 'Rechnung', adjustment: 'Nachbelastung', credit: 'Gutschrift' };
+
 export function billingText(invoices, documents) {
   if (!invoices.length && !documents.length) return 'Für diese Police liegen keine Rechnungen oder Dokumente vor.';
-  const lines = invoices.map((i) => `${i.number} · ${i.kind === 'credit' ? 'Gutschrift' : 'Rechnung'} · ${i.amount} ${i.currency} · fällig ${i.due_date}`);
+  const lines = invoices.map((i) => `${i.number} · ${invoiceLabels[i.kind] || i.kind} · ${i.amount} ${i.currency} · fällig ${i.due_date}`);
   return [...lines, '', ...documents.map((d) => d.content)].join('\n');
 }
 

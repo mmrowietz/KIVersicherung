@@ -14,5 +14,7 @@ test('Rechnungen und Dokumente werden als Text zusammengefasst', () => {
     [{ content: 'Versicherungsschein' }]);
   assert.match(text, /RE-2026-000001 · Rechnung · 50\.00 EUR/);
   assert.match(text, /Versicherungsschein/);
+  assert.match(billingText([{ number: 'RE-2026-000002', kind: 'adjustment', amount: '3.00', currency: 'EUR', due_date: '2027-01-01' }], []),
+    /RE-2026-000002 · Nachbelastung · 3\.00 EUR/);
   assert.match(billingText([], []), /keine Rechnungen/);
 });
