@@ -15,6 +15,7 @@
 | --- | --- | --- |
 | `payment_default` Zahlungsverzug | letzte Mahnfrist abgelaufen, Rechnung offen, keine Mahnsperre | ab heute |
 | `insurer_ordinary` ordentliche Kündigung | keine | Ende eines Versicherungsjahres, 90 Tage Vorfrist. Bei befristeten Verträgen auch das vereinbarte Ende, das verhindert die [Verlängerung](vertragsverlaengerung.md). |
+| `insurer_after_claim` Kündigung nach Schaden | [Leistung](schadenentscheidung.md) an den heutigen Versicherungsnehmer, vor höchstens 30 Tagen entschieden und noch gültig | 30 Tage Frist |
 
 Gründe, Fristen und Folgen stehen im [Vorgangskatalog](vorgangskatalog.md) der Produktversion.
 
@@ -36,6 +37,6 @@ Gründe, Fristen und Folgen stehen im [Vorgangskatalog](vorgangskatalog.md) der 
 ## Grenzen
 
 - Ein abgelehnter Vorschlag wird für dasselbe Mahnverfahren nicht wiederholt. Eine direkte Kündigung bleibt möglich.
-- Der Grund „nach Schaden“ folgt mit Teil 3 von Schritt 13.
+- Eine Kündigung nach Schaden schlägt der Tageslauf nicht vor. Nach einer Ablehnung ist sie nicht möglich.
 - Es gibt keinen Versand, keinen Zugangsnachweis und keine Freigabe durch eine zweite Person.
 - Gründe, Fristen und Texte sind Demoannahmen und vor einem echten Betrieb rechtlich zu prüfen.

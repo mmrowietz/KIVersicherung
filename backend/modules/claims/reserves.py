@@ -5,7 +5,7 @@ Ein neues Verfahren, etwa ein statistisches Modell, wird hier ergänzt und in de
 """
 from decimal import Decimal
 
-BASES = {"estimate": "Geschätzt", "decision": "Entschiedene Leistung", "no_benefit": "Keine Leistung vorgesehen",
+BASES = {"estimate": "Geschätzt", "decision": "Entschiedene Leistung abzüglich Zahlungen", "no_benefit": "Keine Leistung vorgesehen",
          "not_insured": "Kein Versicherungsschutz"}
 
 
@@ -18,12 +18,13 @@ ESTIMATORS = {"flat": _flat}
 
 def _amount_and_basis(rules, item):
     if item["decision"]:
-        amount = item["decision"]["amount"]
-        return (Decimal(amount), "decision") if amount else (Decimal(0), "no_benefit")
+        return (Decimal(item["payable"]), "decision") if item["decision"]["amount"] else (Decimal(0), "no_benefit")
     if item["outcome"] != "insured":
         return Decimal(0), "not_insured"
     estimate = ESTIMATORS[rules.method](rules, item)
-    return (estimate if item["coverage_limit"] is None else min(estimate, Decimal(item["coverage_limit"]))), "estimate"
+    if item["coverage_limit"] is not None:
+        estimate = min(estimate, Decimal(item["coverage_limit"]))
+    return max(estimate - Decimal(item["paid"]), Decimal(0)), "estimate"
 
 
 def required(rules, item):

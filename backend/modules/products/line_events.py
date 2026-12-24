@@ -5,13 +5,15 @@ _DEATH = ("settle_premium", "pause_dunning", "suspend_mandate", "lock_portal_acc
 _INSURER_CANCELLATION = ("end_contract", "insurer_cancellation_letter", "settle_premium")
 
 PRIVATE_LIABILITY_EVENTS = LineEventCatalog(
-    "privathaftpflicht", "phv-vorfaelle-v10", (
+    "privathaftpflicht", "phv-vorfaelle-v11", (
         BusinessEvent("customer_cancellation", "Kündigung durch den Kunden", "customer",
                       ("end_contract", "confirm_cancellation", "settle_premium")),
         BusinessEvent("payment_default", "Kündigung wegen Zahlungsverzugs", "insurer", _INSURER_CANCELLATION,
                       notice_days=0, preconditions=("completed_dunning",)),
         BusinessEvent("insurer_ordinary", "Ordentliche Kündigung durch den Versicherer", "insurer",
                       _INSURER_CANCELLATION, effective_rule="insurance_year_end", notice_days=90),
+        BusinessEvent("insurer_after_claim", "Kündigung durch den Versicherer nach einem Schaden", "insurer",
+                      _INSURER_CANCELLATION, notice_days=30, preconditions=("recent_claim_benefit",)),
         BusinessEvent("policyholder_death", "Tod des Versicherungsnehmers", "third_party",
                       ("end_contract", *_DEATH), effective_rule="day_after_event"),
         BusinessEvent("policyholder_death_continuation", "Fortführung nach Tod des Versicherungsnehmers", "third_party",
@@ -56,5 +58,12 @@ PRIVATE_LIABILITY_EVENTS = LineEventCatalog(
                       effective_rule="processing_day", category="claim"),
         BusinessEvent("claim_decision", "Entscheidung über Teilschäden", "insurer", ("decide_claim_items", "update_claim_reserves", "claim_decision_letter"),
                       effective_rule="processing_day", preconditions=("current_claim_cover",), category="claim"),
+        BusinessEvent("claim_payment_proposal", "Vorschlag einer Schadenzahlung", "insurer", ("propose_claim_payment",),
+                      effective_rule="processing_day", preconditions=("payable_claim_decision",), category="claim"),
+        BusinessEvent("claim_payment_approval", "Freigabe einer Schadenzahlung", "insurer",
+                      ("pay_claim_item", "update_claim_reserves", "claim_payment_letter"), effective_rule="processing_day",
+                      preconditions=("payable_claim_decision", "second_person_approval"), category="claim"),
+        BusinessEvent("claim_repayment", "Rückzahlung zu einem Schaden", "insurer", ("book_claim_repayment", "update_claim_reserves"),
+                      effective_rule="processing_day", preconditions=("open_claim_reclaim",), category="claim"),
     ),
 )

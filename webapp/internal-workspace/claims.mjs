@@ -1,5 +1,5 @@
 /** Schäden in der internen Steuerung: erfassen, Vertragszuordnung prüfen und Notizen führen. */
-import { claimHeading, coverageText, decisionText, escapeHtml, handleForms, handleItems, itemBodies, itemForm, itemList, kindOptions, outcomeText, reportBody, reportForm, request, statementList, supplementForm, today } from '../shared/claims.mjs';
+import { claimHeading, coverageText, decisionText, escapeHtml, handleForms, handleItems, isPositive, itemBodies, itemForm, itemList, kindOptions, outcomeText, reportBody, reportForm, request, statementList, supplementForm, today } from '../shared/claims.mjs';
 
 const BASE = '/api/internal/claims';
 const policyField = '<label>Policen-ID <input name="policy_id" required autocomplete="off"></label>';
@@ -62,6 +62,7 @@ export function claimView(claim, kinds) {
     <h3>Teilschäden</h3>${itemList(claim.items, internalItem)}${itemForm(kinds)}
     <h3>Angaben des Kunden</h3>${statementList(claim.statements)}${supplementForm}
     ${reviewSection(claim)}
+    ${paymentSection(claim)}
     <h3>Verlauf der Reserven</h3><p>Für Kunden nicht sichtbar.</p>${list(claim.reserves.map((entry) => `<li>${escapeHtml(
     `${entry.recorded_at.slice(0, 10)}, Nr. ${entry.position}: ${entry.amount} ${entry.currency}, ${entry.basis_label}`)}</li>`), 'Noch keine Reserve.')}
     <h3>Vertragszuordnung</h3>${list(claim.assignments.map((item) => `<li>${escapeHtml(assignmentText(item))}<ul>${
@@ -80,6 +81,46 @@ export function claimView(claim, kinds) {
       <button class="primary-button">Notiz speichern</button></form>`;
 }
 
+function paymentText(entry) {
+  return [`${entry.amount} ${entry.currency} an ${entry.recipient === 'claimant' ? entry.recipient_name : 'den Kunden'}`, entry.state_label,
+    `vorgeschlagen von ${entry.proposed_by}`, entry.decided_by && `${entry.state === 'approved' ? 'freigegeben' : 'abgelehnt'} von ${entry.decided_by}`,
+    entry.reason && `Begründung: ${entry.reason}`].filter(Boolean).join(' · ');
+}
+
+function openPayment(entry) {
+  const action = `payments/${Number(entry.id)}`;
+  return `<form class="application-form" data-claim="${action}/approve"><button class="primary-button">Zahlung freigeben</button></form>
+    <form class="application-form" data-claim="${action}/reject"><label>Begründung der Ablehnung <input name="reason" maxlength="200" required></label>
+      <button class="filter">Zahlung ablehnen</button></form>`;
+}
+
+export function paymentSection(claim) {
+  const number = (item) => `<input type="hidden" name="position" value="${Number(item.position)}">`;
+  const parts = claim.items.flatMap((item) => {
+    const waiting = item.payments.some((entry) => entry.state === 'pending');
+    const label = escapeHtml(`Nr. ${item.position}, ${item.damage_label}`);
+    return [
+      ...item.payments.map((entry) => `<li>${label}: ${escapeHtml(paymentText(entry))}${entry.state === 'pending' ? openPayment(entry) : ''}</li>`),
+      isPositive(item.payable) && !waiting ? `<li>${label}: offen ${escapeHtml(`${item.payable} ${item.currency}`)}
+        <form class="application-form" data-claim="payments">${number(item)}<input type="hidden" name="decision_id" value="${Number(item.decision_id)}">
+          <label>Empfänger <select name="recipient"><option value="customer">Kunde</option><option value="claimant">Geschädigte Person</option></select></label>
+          <label>Name der geschädigten Person <input name="recipient_name" maxlength="200" value="${escapeHtml(item.claimant)}"></label>
+          <button class="primary-button">Zahlung vorschlagen</button></form></li>` : '',
+      isPositive(item.reclaim) ? `<li>${label}: Rückforderung ${escapeHtml(`${item.reclaim} ${item.currency}`)}
+        <form class="application-form" data-claim="repayments">${number(item)}<label>Eingegangene Rückzahlung in EUR <input name="amount" inputmode="decimal"
+          pattern="[0-9]{1,9}([.,][0-9]{1,2})?" required></label><button class="primary-button">Rückzahlung buchen</button></form></li>` : '',
+    ].filter(Boolean);
+  });
+  return `<h3>Zahlungen</h3><p>Die Freigabe benötigt eine Person, die weder entschieden noch vorgeschlagen hat.</p>${
+    parts.length ? `<ul>${parts.join('')}</ul>` : '<p>Keine Zahlung offen oder gebucht.</p>'}`;
+}
+
+export function pendingRows(payments) {
+  return payments.length ? `<h3>Zahlungen zur Freigabe</h3>${payments.map((entry) => `<p>${escapeHtml(
+    `${entry.number}, Teilschaden Nr. ${entry.position}: ${entry.amount} ${entry.currency}, vorgeschlagen von ${entry.proposed_by}`)}
+    <button type="button" class="filter" data-open="${escapeHtml(entry.claim_id)}">Schaden öffnen</button></p>`).join('')}` : '';
+}
+
 /** Leere Teilschäden entfallen. Angaben ohne gewähltes Ergebnis gehen mit, damit der Server darauf hinweist. */
 function decisionBodies(form) {
   const [assessments, chosen, amounts, reasons] = ['assessment_id', 'outcome', 'amount', 'reason'].map((name) => form.getAll(name));
@@ -88,10 +129,18 @@ function decisionBodies(form) {
     .filter((item) => item.outcome || item.amount || item.reason);
 }
 
+function paymentBody(form) {
+  const recipient = form.get('recipient');
+  return { position: Number(form.get('position')), decision_id: Number(form.get('decision_id')), recipient,
+    ...(recipient === 'claimant' && { recipient_name: form.get('recipient_name').trim() }) };
+}
+
 export function claimBody(action, form) {
   if (action === 'report') return reportBody(form);
   if (action === 'items') return itemBodies(form)[0];
-  if (action === 'review') return {};
+  if (action === 'review' || action.endsWith('/approve')) return {};
+  if (action === 'payments') return paymentBody(form);
+  if (action === 'repayments') return { position: Number(form.get('position')), amount: form.get('amount').trim().replace(',', '.') };
   if (action === 'decisions') return { items: decisionBodies(form) };
   const values = Object.fromEntries(form);
   if (action !== 'assignment') return values;
@@ -101,15 +150,16 @@ export function claimBody(action, form) {
 }
 
 const messages = { items: 'Teilschaden gespeichert.', statements: 'Ergänzung gespeichert.', notes: 'Notiz gespeichert.', assignment: 'Zuordnung gespeichert.',
-  review: 'Prüfung gespeichert.', decisions: 'Entscheidung gespeichert.' };
+  review: 'Prüfung gespeichert.', decisions: 'Entscheidung gespeichert.', payments: 'Zahlung zur Freigabe vorgeschlagen.',
+  approve: 'Zahlung freigegeben und gebucht.', reject: 'Zahlung abgelehnt.', repayments: 'Rückzahlung gebucht.' };
 
 export async function mountClaims(root) {
-  root.innerHTML = `<div class="page-heading"><h1>Schäden</h1><p>Meldungen erfassen, prüfen und je Teilschaden entscheiden.</p></div>
+  root.innerHTML = `<div class="page-heading"><h1>Schäden</h1><p>Meldungen erfassen, prüfen, je Teilschaden entscheiden und Zahlungen freigeben.</p></div>
     <p role="status" aria-live="polite"></p>
     <section class="detail-panel" data-claim-view hidden></section>
     <div data-overview><section class="detail-panel"><h2>Gemeldete Schäden</h2>
       <form class="application-form" data-claim="search"><label>Schadennummer oder Policen-ID <input name="search" maxlength="200"></label>
-        <button class="filter">Suchen</button></form><p data-reserves></p><div data-list></div></section>
+        <button class="filter">Suchen</button></form><p data-reserves></p><div data-pending></div><div data-list></div></section>
       <section class="detail-panel"><h2>Schaden erfassen</h2><p>Der Schaden gehört dem Versicherungsnehmer am Schadentag.</p><div data-report></div></section></div>`;
   const find = (selector) => root.querySelector(selector);
   const status = find('[role="status"]'), view = find('[data-claim-view]'), overview = find('[data-overview]');
@@ -118,6 +168,7 @@ export async function mountClaims(root) {
   async function load() {
     const result = await request(BASE + (search ? '?search=' + encodeURIComponent(search) : ''));
     kinds = result.damage_kinds;
+    find('[data-pending]').innerHTML = pendingRows(result.pending_payments);
     find('[data-reserves]').textContent = reserveText(result.reserve_totals);
     find('[data-list]').innerHTML = claimRows(result.claims, result.total);
   }
@@ -145,7 +196,7 @@ export async function mountClaims(root) {
       claimBody(action, form));
     if (action === 'report') { element.reset(); element.querySelectorAll('[data-item]:not(:first-child)').forEach((item) => item.remove()); }
     show(claim);
-    status.textContent = messages[action] || `Schaden ${claim.number} erfasst.`;
+    status.textContent = messages[action.split('/').pop()] || `Schaden ${claim.number} erfasst.`;
   });
   try {
     await load();

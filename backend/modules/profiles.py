@@ -106,8 +106,11 @@ PROFILES = {
             obj("Schadenprüfung", "implemented", recorded_by="Prüfende Person."),
             obj("Schadenentscheidung", "implemented", assessment_id="Deckungsprüfung, auf der sie beruht.",
                 outcome="Leistung, Teilleistung, Ablehnung oder geschlossen.", amount="Betrag einer Leistung.", reason="Fachliche Begründung."),
+            obj("Schadenzahlung", "implemented", recipient="Kunde oder geschädigte Person.", amount="Noch offener Betrag der Entscheidung.",
+                state="Wartet auf Freigabe, gezahlt, abgelehnt oder überholt."),
         ],
         "restrictions": [
+            rule("Schadenbearbeitung", "implemented", "Zahlungen gibt eine zweite Person frei, unabhängig vom Betrag."),
             rule("Kunde", "implemented", "Schäden zu eigenen Verträgen melden, ergänzen und ihren Stand einsehen."),
             rule("Schadenbearbeitung", "implemented", "Meldungen erfassen, Notizen schreiben und die Vertragszuordnung begründet ändern."),
             rule("Schadenbearbeitung", "implemented", "Nur die prüfende Person entscheidet, je Teilschaden und mit Begründung."),

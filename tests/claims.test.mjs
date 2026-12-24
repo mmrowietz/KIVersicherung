@@ -2,14 +2,15 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { decisionText, itemList, outcomeText, reportBody, reportForm, statementList } from '../webapp/shared/claims.mjs';
 import { ownClaim, policyChoice } from '../webapp/customer-portal/claims.mjs';
-import { claimBody, claimRows, claimView, reserveText, reviewSection } from '../webapp/internal-workspace/claims.mjs';
+import { claimBody, claimRows, claimView, paymentSection, pendingRows, reserveText, reviewSection } from '../webapp/internal-workspace/claims.mjs';
 import { areaLocation } from '../webapp/shared/areas.mjs';
 
 const kinds = [{ code: 'property_damage', label: 'Sachschaden' }, { code: 'key_loss', label: 'Schlüsselverlust' }];
 const statement = { id: 1, kind: 'report', channel: 'customer', description: '<b>Vase</b>', location: 'Flur',
   recorded_at: '2026-12-24T10:00:00+00:00' };
 const item = { id: 7, position: 1, damage_kind: 'property_damage', damage_label: 'Sachschaden', description: '<em>Vase</em>', claimant: null,
-  estimated_amount: '80.00', outcome: 'insured', decision_reason: 'Schutz bestand.', product_version: 'demo-2' };
+  estimated_amount: '80.00', outcome: 'insured', decision_reason: 'Schutz bestand.', product_version: 'demo-2',
+  currency: 'EUR', payments: [], paid: '0.00', payable: '0.00', reclaim: '0.00' };
 const refusedItem = { ...item, position: 2, outcome: 'not_insured', decision_reason: 'Nicht im Tarif.' };
 const claim = { id: 'c1', number: 'SCH-2026-000001', policy_id: 'p1', occurred_on: '2026-12-01', items: [item], status: 'reported', status_label: 'Gemeldet',
   outcome: 'insured', recorded_at: statement.recorded_at };
@@ -100,6 +101,45 @@ test('empty items are skipped and incomplete decisions are sent for a hint', () 
     { position: 3, assessment_id: 9, outcome: 'rejected', reason: 'Kein Schaden' },
     { position: 4, assessment_id: 10, outcome: '', reason: 'Vergessen' }] });
   assert.deepEqual(claimBody('review', new FormData()), {});
+});
+
+const payment = { id: 4, state: 'pending', state_label: 'Wartet auf Freigabe', amount: '40.00', currency: 'EUR', recipient: 'claimant',
+  recipient_name: '<b>Nora</b>', proposed_by: 'anna', decided_by: null, reason: null };
+
+test('payments offer exactly the possible next step', () => {
+  const section = (values) => paymentSection({ ...internal, items: [{ ...item, decision_id: 9, ...values }] });
+  assert.match(section({}), /Keine Zahlung/);
+  assert.match(section({ payable: '40.00' }), /data-claim="payments"/);
+  const waiting = section({ payable: '40.00', payments: [payment] });
+  assert.match(waiting, /data-claim="payments\/4\/approve"[^]*data-claim="payments\/4\/reject"/);
+  assert.doesNotMatch(waiting, /data-claim="payments"|<b>/);
+  assert.match(section({ payments: [{ ...payment, state: 'approved', decided_by: 'bernd' }] }), /freigegeben von bernd/);
+  const done = section({ paid: '40.00', reclaim: '10.00', payments: [{ ...payment, state: 'approved' }] });
+  assert.match(done, /data-claim="repayments"/);
+  assert.doesNotMatch(done, /approve/);
+  assert.match(pendingRows([{ claim_id: 'c1', number: 'SCH-1', position: 1, amount: '40.00', currency: 'EUR', proposed_by: '<i>' }]), /SCH-1[^]*&lt;i&gt;/);
+  assert.equal(pendingRows([]), '');
+});
+
+test('payment forms send numbers and the claimant only when chosen', () => {
+  const form = (values) => { const data = new FormData(); Object.entries(values).forEach(([name, value]) => data.append(name, value)); return data; };
+  const values = { position: '1', decision_id: '9', recipient: 'customer', recipient_name: 'Nora' };
+  assert.deepEqual(claimBody('payments', form(values)), { position: 1, decision_id: 9, recipient: 'customer' });
+  assert.deepEqual(claimBody('payments', form({ ...values, recipient: 'claimant' })), { position: 1, decision_id: 9, recipient: 'claimant', recipient_name: 'Nora' });
+  assert.deepEqual(claimBody('payments/4/approve', form({})), {});
+  assert.deepEqual(claimBody('payments/4/reject', form({ reason: 'x' })), { reason: 'x' });
+  assert.deepEqual(claimBody('repayments', form({ position: '1', amount: '5,50' })), { position: 1, amount: '5.50' });
+});
+
+test('portal limits the missing promise to undecided items', () => {
+  const html = ownClaim({ ...claim, status: 'in_review', items: [{ ...item, decision }, { ...item, position: 2 }], statements: [statement] });
+  assert.match(html, /Zu Teilschäden ohne Entscheidung gibt es noch keine Zusage/);
+});
+
+test('portal shows paid and reclaimed amounts', () => {
+  const html = ownClaim({ ...claim, status: 'decided', items: [{ ...item, decision, paid: '50.00', reclaim: '10.00' }], statements: [statement] });
+  assert.match(html, /Gezahlt: 50\.00 EUR[^]*Rückforderung: 10\.00 EUR/);
+  assert.doesNotMatch(html, /interne Freigabe/);
 });
 
 test('reserves are shown internally with their history', () => {

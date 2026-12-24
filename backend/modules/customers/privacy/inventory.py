@@ -56,6 +56,7 @@ _CASES = f"case_id IN (SELECT id FROM dunning_cases WHERE {_OWN})"
 # Ein Schaden gehört zum Kunden und zum zuletzt zugeordneten Vertrag.
 _CLAIMS = f"""(SELECT c.id FROM claims c WHERE {_in('c.customer_id', 'customers')} AND {_in(
     '(SELECT policy_id FROM claim_assignments WHERE claim_id = c.id ORDER BY id DESC LIMIT 1)', 'policies')})"""
+_CLAIM_ITEMS = f"item_id IN (SELECT id FROM claim_items WHERE claim_id IN {_CLAIMS})"
 _MERGED = f"({_in('source_id', 'customers')} OR {_in('target_id', 'customers')})"
 _EITHER = f"({_in('previous_customer_id', 'customers')} OR {_in('customer_id', 'customers')})"
 
@@ -166,7 +167,7 @@ TABLES = (
     Table("claim_assignments", "contract", "Vertragszuordnung von Schäden", f"claim_id IN {_CLAIMS}", {"reason": ERASED},
           withheld=lambda row: ("reason",)),
     Table("claim_item_assessments", "contract", "Deckungsprüfung von Teilschäden",
-          f"item_id IN (SELECT id FROM claim_items WHERE claim_id IN {_CLAIMS})"),
+          _CLAIM_ITEMS),
     Table("claim_notes", "contract", "Interne Notizen zu Schäden", f"claim_id IN {_CLAIMS}", {"content": ERASED},
           withheld=lambda row: ("content",)),
     Table("claim_reviews", "contract", "Prüfungen von Schäden", f"claim_id IN {_CLAIMS}"),
@@ -174,7 +175,12 @@ TABLES = (
           f"""assessment_id IN (SELECT s.id FROM claim_item_assessments s JOIN claim_items i ON i.id = s.item_id
           WHERE i.claim_id IN {_CLAIMS})""", {"reason": ERASED}),
     Table("claim_reserves", "contract", "Reserven für Teilschäden",
-          f"item_id IN (SELECT id FROM claim_items WHERE claim_id IN {_CLAIMS})", withheld=lambda row: ("amount",)),
+          _CLAIM_ITEMS, withheld=lambda row: ("amount",)),
+    Table("claim_payments", "contract", "Zahlungen zu Schäden", _CLAIM_ITEMS, {"recipient_name": ERASED},
+          withheld=lambda row: ("recipient_name",)),
+    Table("claim_payment_decisions", "contract", "Freigaben von Schadenzahlungen",
+          f"payment_id IN (SELECT id FROM claim_payments WHERE {_CLAIM_ITEMS})", {"reason": ERASED}, withheld=lambda row: ("reason",)),
+    Table("claim_repayments", "contract", "Rückzahlungen zu Schäden", _CLAIM_ITEMS),
     Table("documents", "contract", "Dokumente", _OWN,
           {"content": ERASED, "sha256": hashlib.sha256(ERASED.encode()).hexdigest()}, only="kind <> 'death'",
           early="recorded_at < :cutoff AND (invoice_id IS NOT NULL OR kind = 'dunning')"),

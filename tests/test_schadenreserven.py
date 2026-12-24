@@ -78,7 +78,8 @@ class ReserveTests(DecisionCase):
 
 
 class ReserveRuleTests(unittest.TestCase):
-    ITEM = {"decision": None, "outcome": "insured", "damage_kind": "personal_injury", "coverage_limit": "5000", "currency": "EUR"}
+    ITEM = {"decision": None, "outcome": "insured", "damage_kind": "personal_injury", "coverage_limit": "5000", "currency": "EUR",
+            "paid": "0.00"}
 
     def test_estimate_never_exceeds_the_limit(self):
         self.assertEqual(reserves.required(DEMO_VERSION.reserve_rules, self.ITEM)["amount"], "5000.00")

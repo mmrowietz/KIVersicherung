@@ -11,6 +11,6 @@ DEFINITION = Process(
         Step("analysis", "Angaben auswerten", "Geplant: Angaben automatisch auswerten und Vorschläge für die Sachbearbeitung aufbereiten.", ("claims",), ("policy",)),
         Step("review", "Fall prüfen", "Prüfung übernehmen und den Sachverhalt je Teilschaden klären.", ("claims",), ("policy",)),
         Step("decision", "Entscheidung dokumentieren", "Je Teilschaden Leistung, Teilleistung, Ablehnung oder Schließen begründen.", ("claims", "documents"), ("review",)),
-        Step("payment", "Zahlung vorbereiten", "Bei freigegebener Leistung die Abrechnung vorbereiten.", ("billing", "claims"), ("decision",)),
+        Step("payment", "Zahlung freigeben", "Entschiedene Leistungen vorschlagen und durch eine zweite Person freigeben.", ("claims", "documents"), ("decision",)),
     ),
 )

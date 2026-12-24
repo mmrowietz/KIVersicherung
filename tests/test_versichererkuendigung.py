@@ -198,7 +198,8 @@ class InsurerCancellationTests(unittest.TestCase):
             listed = request("/api/internal/termination-proposals", None, USERS["internal"]).json()["proposals"]
             self.assertEqual([p["policy_id"] for p in listed], [self.pid])
             options = request(f"/api/internal/{base}insurer-cancellation", None, USERS["internal"]).json()["options"]
-            self.assertEqual({o["code"]: o["allowed"] for o in options}, {"payment_default": True, "insurer_ordinary": True})
+            self.assertEqual({o["code"]: o["allowed"] for o in options}, {"payment_default": True, "insurer_ordinary": True,
+                                                                              "insurer_after_claim": False})
             done = request(f"/api/internal/{base}insurer-cancellation",
                            {"reason": "payment_default", "effective_at": self.day(31)}, USERS["internal"])
             self.assertEqual(done.status, 200, done.wfile.getvalue())

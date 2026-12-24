@@ -1,6 +1,6 @@
 # Prüfung und Entscheidung von Schäden
 
-Teil 2 der Schadenbearbeitung, baut auf der [Schadenmeldung](schadenmeldung.md) auf. Mitarbeitende prüfen einen Schaden und entscheiden je Teilschaden. Die Zahlung mit Freigabe durch eine zweite Person folgt in Teil 3.
+Teil 2 der Schadenbearbeitung, baut auf der [Schadenmeldung](schadenmeldung.md) auf. Mitarbeitende prüfen einen Schaden und entscheiden je Teilschaden. Die Zahlung mit Freigabe durch eine zweite Person beschreibt [Schadenzahlung](schadenzahlung.md).
 
 ## Abnahmekriterien
 
@@ -19,7 +19,7 @@ Teil 2 der Schadenbearbeitung, baut auf der [Schadenmeldung](schadenmeldung.md) 
 
 | Regel | Festlegung |
 | --- | --- |
-| Stand | „Gemeldet“, „In Prüfung“, „Entschieden“ (es ist eine Leistung vorgesehen) oder „Abgeschlossen“ (keine Leistung). Er wird aus den Einträgen abgeleitet. |
+| Stand | „Gemeldet“, „In Prüfung“, „Entschieden“ (es ist noch etwas zu zahlen oder zurückzufordern) oder „Abgeschlossen“ (keine Leistung oder vollständig gezahlt). Er wird aus den Einträgen abgeleitet. |
 | Teilweise entschieden | Solange ein Teilschaden offen ist, bleibt der Schaden in Prüfung. |
 | Betrag | Pflicht bei Leistung und Teilleistung, größer als null, zwei Nachkommastellen. Die geschätzte Höhe ist nur eine Angabe und keine Grenze. |
 | Leistungsgrenze | Gilt je Schaden und Leistungsart. Es zählen die geltenden Entscheidungen aller Teilschäden. |
@@ -52,14 +52,12 @@ Die Vorgänge `claim_review` und `claim_decision` mit ihren Folgen stehen im [Vo
 
 ## Architekturentscheidung
 
-Eine Entscheidung gilt nur, solange ihre Deckungsprüfung die neueste ist. So kann keine Leistung auf einem überholten Vertragsstand beruhen, ohne dass ein Statusfeld gepflegt werden muss. Teil 3 zahlt ausschließlich auf geltende Entscheidungen.
+Eine Entscheidung gilt nur, solange ihre Deckungsprüfung die neueste ist. So kann keine Leistung auf einem überholten Vertragsstand beruhen, ohne dass ein Statusfeld gepflegt werden muss. Die Zahlung stützt sich ausschließlich auf geltende Entscheidungen.
 
 Mehrere Teilschäden lassen sich zusammen entscheiden. Der Kunde erhält dann ein Schreiben statt mehrerer.
 
 ## Grenzen
 
-- Es wird noch nichts gezahlt. „Entschieden“ bleibt der Stand, bis Teil 3 die Zahlung ergänzt.
 - Ändert sich der Vertrag nach der Entscheidung rückwirkend, zeigt die interne Ansicht die Abweichung. Die Entscheidung ändert sich nicht automatisch.
 - Selbstbeteiligung, Mitverschulden, Vorschüsse und eine Jahreshöchstleistung sind nicht abgebildet.
-- Die Kündigung nach einem Schaden fehlt noch, siehe [Kündigung durch den Versicherer](versichererkuendigung.md).
 - Begründungen und Texte sind fiktiv und rechtlich nicht geprüft. Es erfolgt kein Versand.

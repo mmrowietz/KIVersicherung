@@ -163,11 +163,23 @@ def create_claim_decision_document(db, claim, items, customer, recorded):
                   f"Begründung: {decision['reason']}"]
         if item["replaced"]:
             lines.append("Diese Entscheidung ersetzt unsere frühere Entscheidung zu diesem Teilschaden.")
-    if any(item["decision"]["amount"] for item in items):
+        if item["reclaim"] != "0.00":
+            lines.append(f"Gezahlt sind bereits {item['paid']} {item['currency']}. Davon fordern wir {item['reclaim']} {item['currency']} zurück.")
+    if any(item["payable"] != "0.00" for item in items):
         lines += ["", "Vor einer Auszahlung folgt noch eine interne Freigabe."]
     if any(item["decision"] is None for item in claim["items"]):
         lines += ["", "Weitere Teilschäden prüfen wir noch."]
     _store(db, claim["policy_id"], "claim", f"Entscheidung zum Schaden {claim['number']}", customer, lines, recorded, claim_id=claim["id"])
+
+
+def create_claim_payment_document(db, claim, item, payment, customer, recorded):
+    """Nennt die geschädigte Person nicht beim Namen."""
+    target = "an Sie" if payment["recipient"] == "customer" else "an die geschädigte Person"
+    _store(db, claim["policy_id"], "claim", f"Zahlung zum Schaden {claim['number']}", customer, [
+        f"Wir haben zu Teilschaden Nr. {item['position']} {payment['amount']} {payment['currency']} {target} gezahlt.",
+        f"Schadentag: {claim['occurred_on']}", f"Police: {claim['policy_id']}",
+        *(["", "Damit ist der Schaden abgeschlossen."] if claim["status"] == "closed" else []),
+    ], recorded, claim_id=claim["id"])
 
 
 def create_expiry_document(db, policy_id, end, reason, customer, recorded):

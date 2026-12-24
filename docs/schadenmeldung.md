@@ -1,6 +1,6 @@
 # Schadenmeldung und Vertragszuordnung
 
-Teil 1 der Schadenbearbeitung (Schritt 13 im [Umsetzungsplan](umsetzungsplan.md)). Kunden und Mitarbeitende melden einen Schaden. Er beschreibt das Ereignis und besteht aus einem oder mehreren Teilschäden. Der Vertragsstand am Schadentag bestimmt je Teilschaden, ob Versicherungsschutz bestand. Teil 2 ist die [Prüfung und Entscheidung](schadenentscheidung.md), Teil 3 ergänzt die Zahlung.
+Teil 1 der Schadenbearbeitung (Schritt 13 im [Umsetzungsplan](umsetzungsplan.md)). Kunden und Mitarbeitende melden einen Schaden. Er beschreibt das Ereignis und besteht aus einem oder mehreren Teilschäden. Der Vertragsstand am Schadentag bestimmt je Teilschaden, ob Versicherungsschutz bestand. Teil 2 ist die [Prüfung und Entscheidung](schadenentscheidung.md), Teil 3 die [Zahlung](schadenzahlung.md).
 
 ## Abnahmekriterien
 

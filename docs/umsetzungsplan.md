@@ -27,7 +27,7 @@ Stand 24. Dezember 2026, Grundlage ist `main` nach Pull Request 5. **Status: fre
 | 10 | Vertragsverlängerung (umgesetzt, siehe [Beschreibung](vertragsverlaengerung.md)) | M | 1 | E1 |
 | 11 | Tarifwechsel (umgesetzt, siehe [Beschreibung](tarifwechsel.md)) | M | – | E7 |
 | 12 | Beitragsanpassung im Bestand (umgesetzt, siehe [Beschreibung](beitragsanpassung.md)) | L | 1, 11 | E7 |
-| 13 | Schadenbearbeitung (Teil 1 und 2 umgesetzt, siehe [Schadenmeldung](schadenmeldung.md) und [Schadenentscheidung](schadenentscheidung.md)) | L | 2 | E8, E13 |
+| 13 | Schadenbearbeitung (umgesetzt, siehe [Schadenmeldung](schadenmeldung.md), [Schadenentscheidung](schadenentscheidung.md), [Schadenreserven](schadenreserven.md) und [Schadenzahlung](schadenzahlung.md)) | L | 2 | E8, E13 |
 | 14 | Dokumente als PDF, Versand, Versicherungsteuer | L | – | E9 |
 | 15 | Bearbeitung offener Automatisierungsentscheidungen | S | – | – |
 | 16 | Aufsichtsbericht | M | 2, 13 | E10 |
@@ -64,7 +64,7 @@ Zahlungseingänge werden manuell erfasst und Rechnungen zugeordnet. Es gibt kein
 
 - Eigene Gründe und Fristen, getrennt von der Kundenkündigung. Kunden können diesen Weg nicht aufrufen.
 - Zahlungsverzug ist nur nach abgeschlossener Mahnung zulässig. Der Tageslauf schlägt vor, ein Mensch entscheidet.
-- Gutschrift und Bestätigung nutzen den vorhandenen Ablauf. Der Grund „nach Schaden“ folgt mit Schritt 13.
+- Gutschrift und Bestätigung nutzen den vorhandenen Ablauf. Der Grund „nach Schaden“ kam mit Schritt 13 hinzu.
 
 ## Block B: Kundendaten
 
@@ -128,7 +128,7 @@ Setzt das frühere Löschkonzept um. Der geltende Stand steht unter [Auskunft, S
 
 ### 13. Schadenbearbeitung
 
-Umsetzung in drei Pull Requests: Meldung und Vertragszuordnung (umgesetzt), Prüfung und Entscheidung (umgesetzt), Zahlung mit dem Kündigungsgrund „nach Schaden“.
+Umsetzung in drei Pull Requests: Meldung und Vertragszuordnung (umgesetzt), Prüfung und Entscheidung (umgesetzt), Zahlung mit dem Kündigungsgrund „nach Schaden“ (umgesetzt).
 
 - Der Vertragsstand zum Schadentag bestimmt die Deckung. Ohne Schutz am Schadentag ist keine Leistung möglich.
 - Ein Schaden besteht aus einem oder mehreren Teilschäden. Deckung, Entscheidung und Zahlung beziehen sich auf den Teilschaden (Vorgabe vom 24. Dezember 2026).

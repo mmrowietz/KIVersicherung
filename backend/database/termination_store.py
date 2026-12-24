@@ -10,8 +10,11 @@ from .policy_store import open_cancellation
 from .rules_store import _reference_calculation, _termination_request
 from .store import open_store
 from ..modules.billing import dunning, payments
-from ..modules.policies import renewals, tariffs
+from ..modules.claims import repository as claims
+from ..modules.customers import identity
+from ..modules.policies import holders, renewals, tariffs
 from ..modules.policies.periods import year_end_from
+from ..modules.products.business_events import RECENT_CLAIM_DAYS
 
 PROPOSAL_EVENT = "payment_default"
 PROPOSAL_RULESET = "termination-proposal-demo-v1"
@@ -45,6 +48,11 @@ def _prevents_renewal(db, policy_id, target):
             and active_on(db, policy_id, str(target - timedelta(days=1))))
 
 
+def _recent_claim_benefit(db, policy_id, today):
+    since = date.fromisoformat(today) - timedelta(days=RECENT_CLAIM_DAYS)
+    return claims.benefit_since(db, policy_id, identity.members(db, holders.holder_at(db, policy_id, today)), str(since))
+
+
 def _review(db, policy_id, event, start, today, effective=None):
     """Prüft Voraussetzungen und Frist. Ohne ``effective`` gilt das früheste zulässige Datum."""
     start = date.fromisoformat(start)
@@ -56,6 +64,8 @@ def _review(db, policy_id, event, start, today, effective=None):
     problem = None
     if "completed_dunning" in event.preconditions and not dunning.completed_cases(db, policy_id, today):
         problem = "Eine Kündigung wegen Zahlungsverzugs setzt eine abgeschlossene Mahnung ohne Mahnsperre voraus."
+    elif "recent_claim_benefit" in event.preconditions and not _recent_claim_benefit(db, policy_id, today):
+        problem = f"Eine Kündigung nach einem Schaden setzt eine Leistung voraus, die in den letzten {RECENT_CLAIM_DAYS} Tagen entschieden wurde."
     elif target < earliest:
         problem = f"Die Kündigung ist frühestens zum {earliest} möglich."
     elif event.effective_rule == "insurance_year_end" and year_end_from(start, target, terms) != target:

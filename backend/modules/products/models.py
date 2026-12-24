@@ -145,7 +145,7 @@ class ProductVersion:
             raise ValueError("Eine Anpassungsregel benötigt die Vorgänge für Beitragsanpassung und Sonderkündigung.")
         if self.claim_rules is not None and (self.business_events is None or not CLAIM_EVENTS <= {
                 event.code for event in self.business_events.events(category="claim")}):
-            raise ValueError("Eine Schadenregel benötigt alle Vorgänge von der Meldung bis zur Entscheidung.")
+            raise ValueError("Eine Schadenregel benötigt alle Vorgänge von der Meldung bis zur Zahlung.")
         if self.reserve_rules is not None and self.reserve_rules.line.line_id != self.acceptance_rules.line_id:
             raise ValueError("Reserven müssen zur Sparte passen.")
         if self.claim_rules is not None and (self.reserve_rules is None or not {
