@@ -1,16 +1,18 @@
 """Rechtsdatenbank: Fassungen im amtlichen Wortlaut. Gespeicherte Fassungen werden nie geändert.
 
+Nur ein Rückruf durch die Quelle löscht Texte einer Entscheidung, siehe ``withdraw_decision``.
+
 Eine Fassung eines Rechtsakts verweist auf die Fassungen ihrer Vorschriften. Unveränderte Vorschriften werden geteilt.
 ``valid_from`` ist die fachliche Gültigkeit, ``recorded_at`` der Kenntnisstand.
 """
 import sqlite3
 from contextlib import closing, contextmanager
 
-from ..modules.law_compliance_reporting.legal import repository
+from ..modules.law_compliance_reporting.legal import decision_repository, repository
 from ..modules.law_compliance_reporting.legal.register import UnknownAct  # noqa: F401 - Teil der Schnittstelle
 from .paths import legal_path
 
-_IMMUTABLE = ("legal_act_versions", "legal_provision_versions", "legal_act_version_provisions", "legal_fetches")
+_IMMUTABLE_V1 = ("legal_act_versions", "legal_provision_versions", "legal_act_version_provisions", "legal_fetches")
 
 _V1 = """
 CREATE TABLE legal_acts (
@@ -43,8 +45,55 @@ CREATE TABLE legal_fetches (
 CREATE INDEX legal_fetches_act ON legal_fetches(act_id, source_version, id);
 """ + "".join(f"""
 CREATE TRIGGER {table}_no_{action} BEFORE {action.upper()} ON {table}
-BEGIN SELECT RAISE(ABORT, 'Gespeicherte Rechtsquellen werden nicht geändert.'); END;""" for table in _IMMUTABLE for action in ("update", "delete"))
-MIGRATIONS = (_V1,)
+BEGIN SELECT RAISE(ABORT, 'Gespeicherte Rechtsquellen werden nicht geändert.'); END;""" for table in _IMMUTABLE_V1 for action in ("update", "delete"))
+
+_IMMUTABLE_V2 = ("legal_decision_versions", "legal_decision_norms", "legal_decision_withdrawals", "legal_citation_runs", "legal_citations", "legal_decision_runs")
+
+_V2 = """
+CREATE TABLE legal_decisions (
+    id TEXT PRIMARY KEY, source TEXT NOT NULL, source_state TEXT NOT NULL, format_version TEXT NOT NULL, recorded_at TEXT NOT NULL
+);
+CREATE TABLE legal_decision_versions (
+    id INTEGER PRIMARY KEY, decision_id TEXT NOT NULL REFERENCES legal_decisions(id), court TEXT NOT NULL, panel TEXT NOT NULL, kind TEXT NOT NULL,
+    decided_on TEXT NOT NULL, file_numbers TEXT NOT NULL, ecli TEXT NOT NULL, content_hash TEXT NOT NULL, source_url TEXT NOT NULL, recorded_at TEXT NOT NULL
+);
+CREATE INDEX legal_decision_versions_decision ON legal_decision_versions(decision_id, id);
+CREATE INDEX legal_decision_versions_date ON legal_decision_versions(decided_on);
+CREATE TABLE legal_decision_norms (
+    version_id INTEGER NOT NULL REFERENCES legal_decision_versions(id), position INTEGER NOT NULL, name TEXT NOT NULL, label TEXT NOT NULL, as_of TEXT NOT NULL,
+    PRIMARY KEY (version_id, position)
+) WITHOUT ROWID;
+CREATE TABLE legal_decision_passages (
+    version_id INTEGER NOT NULL REFERENCES legal_decision_versions(id), position INTEGER NOT NULL, section TEXT NOT NULL, number TEXT NOT NULL, text TEXT NOT NULL,
+    PRIMARY KEY (version_id, position)
+);
+CREATE TABLE legal_decision_withdrawals (
+    version_id INTEGER PRIMARY KEY REFERENCES legal_decision_versions(id), recorded_at TEXT NOT NULL
+);
+CREATE TABLE legal_citation_runs (
+    version_id INTEGER NOT NULL REFERENCES legal_decision_versions(id), rule_version TEXT NOT NULL, recorded_at TEXT NOT NULL, PRIMARY KEY (version_id, rule_version)
+) WITHOUT ROWID;
+CREATE TABLE legal_citations (
+    id INTEGER PRIMARY KEY, version_id INTEGER NOT NULL, rule_version TEXT NOT NULL, position INTEGER, act_id TEXT NOT NULL, key TEXT NOT NULL,
+    label TEXT NOT NULL, origin TEXT NOT NULL CHECK (origin IN ('source', 'text')), unclear TEXT NOT NULL,
+    FOREIGN KEY (version_id, rule_version) REFERENCES legal_citation_runs(version_id, rule_version)
+);
+CREATE INDEX legal_citations_provision ON legal_citations(act_id, key, rule_version, version_id);
+CREATE INDEX legal_citations_version ON legal_citations(version_id, rule_version);
+CREATE TABLE legal_decision_runs (
+    id INTEGER PRIMARY KEY, source TEXT NOT NULL, started_at TEXT NOT NULL, recorded_at TEXT NOT NULL,
+    result TEXT NOT NULL CHECK (result IN ('complete', 'partial', 'failed')), detail TEXT NOT NULL, found INTEGER NOT NULL, added INTEGER NOT NULL,
+    changed INTEGER NOT NULL, withdrawn INTEGER NOT NULL, failed INTEGER NOT NULL
+);
+CREATE TRIGGER legal_decision_passages_no_update BEFORE UPDATE ON legal_decision_passages
+BEGIN SELECT RAISE(ABORT, 'Gespeicherte Rechtsquellen werden nicht geändert.'); END;
+CREATE TRIGGER legal_decision_passages_no_delete BEFORE DELETE ON legal_decision_passages
+WHEN NOT EXISTS (SELECT 1 FROM legal_decision_withdrawals WHERE version_id = OLD.version_id)
+BEGIN SELECT RAISE(ABORT, 'Texte einer Entscheidung löscht nur ein Rückruf.'); END;
+""" + "".join(f"""
+CREATE TRIGGER {table}_no_{action} BEFORE {action.upper()} ON {table}
+BEGIN SELECT RAISE(ABORT, 'Gespeicherte Rechtsquellen werden nicht geändert.'); END;""" for table in _IMMUTABLE_V2 for action in ("update", "delete"))
+MIGRATIONS = (_V1, _V2)
 
 
 def _migrate(db):
@@ -83,6 +132,7 @@ def writing():
     with closing(sqlite3.connect(path, timeout=10, isolation_level=None)) as db:
         db.row_factory = sqlite3.Row
         db.execute("PRAGMA foreign_keys = ON")
+        db.execute("PRAGMA secure_delete = ON")  # Zurückgezogene Texte überschreiben
         _migrate(db)
         db.execute("BEGIN IMMEDIATE")
         try:
@@ -103,10 +153,18 @@ def reading():
     if not path.is_file():
         yield None
         return
-    with closing(sqlite3.connect(path.resolve().as_uri() + "?mode=rw", uri=True, timeout=10)) as db:
+    with closing(sqlite3.connect(path.resolve().as_uri() + "?mode=rw", uri=True, timeout=10, isolation_level=None)) as db:
         db.row_factory = sqlite3.Row
         db.execute("PRAGMA query_only = ON")
-        yield db if db.execute("PRAGMA user_version").fetchone()[0] else None  # Ein anderer Prozess legt sie gerade an.
+        version = db.execute("PRAGMA user_version").fetchone()[0]
+        if not version:  # Ein anderer Prozess legt sie gerade an.
+            yield None
+            return
+        if version < len(MIGRATIONS):  # Ältere Datei: erst auf den heutigen Stand bringen.
+            db.execute("PRAGMA query_only = OFF")
+            _migrate(db)
+            db.execute("PRAGMA query_only = ON")
+        yield db
 
 
 def record_success(act, source_version, parsed, **fetch):
@@ -142,3 +200,60 @@ def act_details(act_id, today, on=None, known=None):
 def provision_details(act_id, key, today):
     with reading() as db:
         return repository.provision_details(db, act_id, key, today)
+
+
+def stored_decisions(source):
+    with reading() as db:
+        return decision_repository.stored(db, source) if db else {}
+
+
+def record_decision(source, decision_id, decision, **fetch):
+    with writing() as db:
+        return decision_repository.record(db, source, decision_id, decision, **fetch)
+
+
+def withdraw_decision(decision_id, now):
+    with writing() as db:
+        return decision_repository.withdraw(db, decision_id, now)
+
+
+def record_decision_run(source, **run):
+    with writing() as db:
+        decision_repository.record_run(db, source, **run)
+
+
+def last_complete_run(source):
+    with reading() as db:
+        return decision_repository.last_complete(db, source) if db else None
+
+
+def analyse_pending(now, batch=50):
+    """Wertet gespeicherte Entscheidungen nach einer Regeländerung neu aus, in kleinen Transaktionen."""
+    total = 0
+    while True:
+        with writing() as db:
+            pending = decision_repository.pending_analyses(db, batch)
+            decision_repository.analyse_versions(db, pending, now)
+        total += len(pending)
+        if len(pending) < batch:
+            return total
+
+
+def decision_overview():
+    with reading() as db:
+        return decision_repository.overview(db)
+
+
+def search_decisions(query, court, page):
+    with reading() as db:
+        return decision_repository.search(db, query, court, page)
+
+
+def citing_decisions(act_id, key, page):
+    with reading() as db:
+        return decision_repository.citing(db, act_id, key, page)
+
+
+def decision_details(decision_id):
+    with reading() as db:
+        return decision_repository.details(db, decision_id)

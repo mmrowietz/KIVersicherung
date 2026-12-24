@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { actPage, legalHref, overviewPage, provisionList, provisionPage, validity, wordingText } from '../webapp/internal-workspace/legal.mjs';
+import { decisionCard, decisionHref, decisionList, decisionOverview, decisionPage } from '../webapp/internal-workspace/legal-decisions.mjs';
 import { areaLocation } from '../webapp/shared/areas.mjs';
 
 const base = { id: 'muster', abbreviation: 'MusterG <b>', name: 'Mustergesetz', jurisdiction: 'DE', note: '', url: 'https://example.invalid/',
@@ -47,4 +48,40 @@ test('Vorschrift zeigt jeden Wortlaut und markiert geänderte Absätze', () => {
     wording(2, 'Neu', [version(2, 'current', '2026-01-01')]), wording(1, 'Alt', [version(1, 'past', '2025-01-01')])] });
   assert.match(html, /<h1>§ 1 MusterG &lt;b&gt;<\/h1>[^]*Künftig[^]*nicht enthalten[^]*Geltend[^]*<mark>Neu<\/mark>[^]*Früher[^]*<p>Alt<\/p>/);
   assert.equal(validity(version(1, 'past', '2025-01-01')), 'Fassung vom 2025-01-01');
+});
+
+const decision = { id: 'KORE1', court: 'BGH', panel: '4. Zivilsenat', kind: 'Urteil', decided_on: '2026-11-11', file_numbers: 'IV ZR 1/26', ecli: 'ECLI:X', url: 'https://example.invalid/',
+  title: 'Titel <b>', lead: '', recorded_at: '2026-12-24T1', withdrawn_at: null };
+
+test('Entscheidungen haben eigene Adressen', () => {
+  assert.deepEqual(areaLocation('/intern', '#/legal/entscheidungen'), { area: 'internal', page: 'legal', decisions: true, id: undefined });
+  assert.equal(areaLocation('/intern', decisionHref('KORE1')).id, 'KORE1');
+  assert.equal(areaLocation('/technik', '#/legal/entscheidungen').page, 'not-found');
+});
+
+test('Liste nennt Fundstellen, Zweifel und blättert', () => {
+  const card = decisionCard({ ...decision, given: true, places: Array.from({ length: 10 }, (_, i) => `Rn. ${i + 1}`), unclear: ['Zitiert eine frühere Fassung.'] });
+  assert.match(card, /entscheidungen\/KORE1">BGH Urteil vom 2026-11-11 · IV ZR 1\/26[^]*Titel &lt;b&gt;[^]*Als Norm der Entscheidung angegeben · Zitiert in Rn. 1[^]*und 2 weiteren Stellen[^]*Unklar[^]*frühere Fassung/);
+  const list = decisionList({ decisions: [decision], total: 60, page: 3, size: 25 }, 'leer');
+  assert.match(list, /60 Entscheidungen[^]*data-page="2">[^]*Seite 3 von 3[^]*data-page="4" disabled/);
+  assert.equal(decisionList({ decisions: [], total: 0, page: 1, size: 25 }, 'leer'), '<p>leer</p>');
+  assert.doesNotMatch(decisionList({ decisions: [decision], total: 1, page: 1, size: 25 }, ''), /db-pagination/);
+});
+
+test('Entscheidung zeigt Randnummern, verlinkt sichere Vorschriften und kennzeichnet unklare', () => {
+  const entry = (more) => ({ act: 'vvg', key: 'p28', name: '§ 28 VVG', given: false, unclear: '', known: true, labels: [], ...more });
+  const passages = [{ section: 'Titelzeile', number: '', text: 'x' }, { section: 'Tenor', number: '', text: 'Abgewiesen.' }, { section: 'Gründe', number: '1', text: 'a\n<b>' }];
+  const html = decisionPage({ ...decision, passages, citations: [entry({ given: true }), entry({ name: '§ 5a VVG', known: false, unclear: 'Alt.' }), entry({ name: '§ 999 VVG', known: false })] });
+  assert.match(html, /<a href="#\/legal\/vvg\/p28">§ 28 VVG \(Norm der Entscheidung\)<\/a>[^]*§ 5a VVG[^]*Unklar[^]*Alt\.[^]*§ 999 VVG[^]*nicht im Bestand/);
+  assert.match(html, /<h2>Tenor<\/h2>[^]*<h2>Gründe<\/h2>[^]*id="rn-1"[^]*<p>a<\/p><p>&lt;b&gt;<\/p>/);
+  assert.match(decisionPage({ ...decision, passages: [], citations: [] }), /keinen deutschen Text/);
+  const gone = decisionPage({ ...decision, withdrawn_at: '2026-12-25T1', passages: [], citations: [entry()] });
+  assert.match(gone, /zurückgezogen[^]*2026-12-25/);
+  assert.doesNotMatch(gone, /Genannte Vorschriften/);
+});
+
+test('Übersicht der Rechtsprechung zeigt Bestand und gescheiterte Läufe', () => {
+  const last = { recorded_at: '2026-12-24T1', result: 'failed', detail: 'Zeit <x>' };
+  assert.match(decisionOverview({ courts: [{ court: 'BGH', count: 3 }], runs: [{ source: 'Bund', last }, { source: 'EU', last: null }] }), /BGH: 3[^]*2026-12-24 gescheitert\. Zeit &lt;x&gt;/);
+  assert.match(decisionOverview({ courts: [], runs: [] }), /Noch keine Entscheidungen/);
 });

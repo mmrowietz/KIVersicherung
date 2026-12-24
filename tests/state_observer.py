@@ -155,6 +155,10 @@ def snapshot(today):
                 result["premium_calculation", key] = "stored"
     for act in legal_store.overview(today)["acts"]:
         result["legal_source", act["id"]] = "current" if act["current"] else "none"
+    with legal_store.reading() as db:
+        for row in db.execute("SELECT v.decision_id, MAX(v.id), EXISTS (SELECT 1 FROM legal_decision_withdrawals w WHERE w.version_id = v.id) "
+                              "FROM legal_decision_versions v GROUP BY v.decision_id") if db else ():
+            result["legal_source", row[0]] = "withdrawn" if row[2] else "current"
     return result
 
 

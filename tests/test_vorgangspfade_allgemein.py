@@ -16,7 +16,7 @@ from backend.auth import __main__ as cli
 from backend.auth import service as auth
 from backend.database import applications as store
 from backend.database.paths import contracts_path
-from backend.jobs import daily, erasure, legal_import
+from backend.jobs import daily, erasure, legal_decisions, legal_import
 from backend.modules.documents import channels
 from backend.modules.law_compliance_reporting.legal.register import act
 from backend.modules.products.demo_tariff import calculate_demo
@@ -380,7 +380,7 @@ class AccountProcessTests(ProcessCase):
 
 
 class LegalSourceTests(ProcessCase):
-    codes = ("legal_source_update",)
+    codes = ("legal_source_update", "legal_decision_withdrawal")
 
     def test_all_paths(self):
         web, item = samples.Web(), act("vvg")
@@ -393,6 +393,13 @@ class LegalSourceTests(ProcessCase):
             before = snapshot(str(TODAY))
             self.assertEqual(legal_import.import_act(item), ["failed"])
             self.assertEqual(snapshot(str(TODAY)), before)
+        courts = samples.Courts()
+        courts.federal["KORE1"] = samples.judgment()
+        with patch.object(legal_decisions, "fetch", courts), patch.object(legal_decisions, "PACES", {"ris": 10 ** 6}):
+            for event, deleted in (("legal_source_update", []), ("legal_decision_withdrawal", ["KORE1"]), ("legal_source_update", [])):
+                courts.deleted = deleted
+                with self.step(event):
+                    self.assertEqual(legal_decisions.import_decisions("ris").result, "complete")
         self.assert_complete()
 
 
