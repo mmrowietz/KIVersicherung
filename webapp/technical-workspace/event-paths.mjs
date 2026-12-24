@@ -60,8 +60,8 @@ export function pathDiagram(subject, steps) {
     }
     line(`to:${step.to}`, `M${middle} ${y} C${middle + 42} ${y} ${end.x - 48} ${endY} ${end.x - 2} ${endY}`, true);
     const label = (code) => (code ? subject.states.find((state) => state.code === code).label : UNCHANGED.label);
-    const text = `${step.event.label}: ${step.from.map(label).join(', ')} → ${label(step.to)}${step.condition ? `. ${step.condition}` : ''}`;
-    nodes.push(`<a href="${escapeHtml(eventHref(step.event.code))}" class="path-step" data-step="${i}" aria-label="${escapeHtml(text)}">
+    const text = `${step.event.label}: ${step.from.map(label).join(', ')} → ${label(step.to)}${step.condition ? `. ${step.condition}` : ''}${step.event.state === 'planned' ? ' (geplant)' : ''}`;
+    nodes.push(`<a href="${escapeHtml(eventHref(step.event.code))}" class="path-step${step.event.state === 'planned' ? ' planned' : ''}" data-step="${i}" aria-label="${escapeHtml(text)}">
       <rect class="diagram-node" x="${STEP.x}" y="${y - STEP.height / 2}" width="${STEP.width}" height="${STEP.height}" rx="9"/>
       <text class="map-table" x="${STEP.x + 12}" y="${y + (step.condition ? -3 : 4)}">${escapeHtml(step.event.label)}</text>
       ${step.condition ? `<text class="path-condition" x="${STEP.x + 12}" y="${y + 13}">${escapeHtml(shorten(step.condition, 62))}</text>` : ''}
@@ -78,7 +78,7 @@ export function pathDiagram(subject, steps) {
 export function pathTable(subject, events) {
   const label = (code) => escapeHtml(subject.states.find((state) => state.code === code).label);
   const rows = events.flatMap((event) => event.paths.filter((path) => path.subject === subject.code).map((path) =>
-    `<tr><td>${label(path.from)}</td><td><a href="${escapeHtml(eventHref(event.code))}">${escapeHtml(event.label)}</a></td>
+    `<tr><td>${label(path.from)}</td><td><a href="${escapeHtml(eventHref(event.code))}">${escapeHtml(event.label)}</a>${event.state === 'planned' ? ' <small>(geplant)</small>' : ''}</td>
     <td>${label(path.to)}${path.unchanged ? ' <small>(bleibt)</small>' : ''}</td><td>${escapeHtml(path.condition || '–')}</td>
     <td><code>${escapeHtml(path.key).replaceAll('&gt;', '<wbr>&gt;')}</code></td></tr>`));
   return `<div class="db-scroll path-table" tabindex="0" role="region" aria-label="${escapeHtml(`Pfade für ${subject.label}`)}"><table>

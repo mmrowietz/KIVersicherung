@@ -26,19 +26,36 @@ class Subject:
 
 
 SUBJECTS = {item.code: item for item in (
+    Subject("offer", "Angebot", (
+        State("none", "Kein Angebot", "Zu diesen Angaben ist noch kein Angebot gespeichert."),
+        State("open", "Offen", "Angebot ist gültig und noch nicht angenommen."),
+        State("accepted", "Angenommen", "Zum Angebot liegt ein Antrag vor."),
+    ), "Ein offenes Angebot läuft mit seinem letzten Gültigkeitstag ab. Dafür ist kein Vorgang nötig. "
+       "Ein Löschlauf entfernt später die Angaben zur Person."),
+    Subject("application", "Antrag", (
+        State("none", "Nicht gestellt", "Es liegt noch kein Antrag vor."),
+        State("unassigned", "Ohne Kunde", "Altantrag aus der Zeit vor der Kundenzuordnung."),
+        State("identity_review", "Identität offen", "Mögliche bestehende Kunden müssen bestätigt werden."),
+        State("accepted", "Angenommen", "Annahmeregeln und Vertragsgrenze sind erfüllt."),
+        State("rejected", "Abgelehnt", "Annahmeregeln oder Vertragsgrenze sind nicht erfüllt."),
+        State("issued", "Policiert", "Zum Antrag besteht ein Vertrag."),
+        State("revoked", "Widerrufen", "Der Kunde hat den Antrag fristgerecht widerrufen."),
+    )),
     Subject("contract", "Vertrag", (
+        State("none", "Kein Vertrag", "Zum Antrag ist noch kein Vertrag angelegt."),
         State("active", "Aktiv", "Vertrag läuft, kein Ende durch Kündigung, Todesfall oder abgelehnte Verlängerung erfasst."),
         State("expiring", "Läuft aus", "Verlängerung abgelehnt, der Vertrag endet zum vereinbarten Tag."),
         State("cancelled_customer", "Vom Kunden gekündigt", "Vertragsende durch den Kunden erfasst, auch wenn es noch bevorsteht."),
         State("cancelled_insurer", "Vom Versicherer gekündigt", "Vertragsende durch den Versicherer erfasst, auch wenn es noch bevorsteht."),
         State("ended_death", "Durch Todesfall beendet", "Vertrag endet mit Ablauf des Todestags."),
-    ), "Vertragsbeginn, Widerruf des Antrags, Rücknahme einer Kündigung, Umzug und Änderungen der Familie laufen noch nicht "
-       "über den Katalog."),
+        State("revoked", "Widerrufen", "Vertrag ist mit dem Widerruf des Antrags ab Beginn aufgehoben."),
+    )),
     Subject("payment_frequency", "Zahlweise", (
+        State("none", "Nicht vereinbart", "Es besteht noch kein Vertrag."),
         State("yearly", "Jährlich", "Eine Rate je Versicherungsjahr."),
         State("quarterly", "Vierteljährlich", "Vier Raten je Versicherungsjahr."),
         State("monthly", "Monatlich", "Zwölf Raten je Versicherungsjahr."),
-    ), "Neue Verträge beginnen mit jährlicher Zahlweise."),
+    )),
     Subject("mandate", "Lastschriftmandat", (
         State("none", "Kein Mandat", "Der Kunde hat für diesen Vertrag noch kein Mandat erteilt."),
         State("active", "Gültig", "Mandat ist erteilt und verwendbar."),
@@ -48,11 +65,11 @@ SUBJECTS = {item.code: item for item in (
     Subject("dunning", "Mahnungen", (
         State("enabled", "Möglich", "Überfällige Rechnungen werden gemahnt."),
         State("paused", "Angehalten", "Mahnungen gegen den Kunden ruhen wegen einer Todesfallmeldung."),
-    ), "Mahnstufen und Mahnsperren gehören zum Mahnverfahren und laufen nicht über den Katalog."),
+    ), "Mahnstufen und die Mahnsperre eines Vertrags stehen als eigene Gegenstände."),
     Subject("portal_access", "Portalzugang", (
         State("open", "Offen", "Der Kunde kann das Kundenportal nutzen."),
-        State("locked", "Gesperrt", "Der Zugang ist wegen einer Todesfallmeldung gesperrt."),
-    ), "Eine eingeschränkte Verarbeitung nach Datenschutzrecht sperrt den Zugang ebenfalls und läuft nicht über den Katalog."),
+        State("locked", "Gesperrt", "Der Zugang ist wegen einer Todesfallmeldung, einer eingeschränkten Verarbeitung oder nach der Löschung gesperrt."),
+    ), "Der Zugang öffnet erst wieder, wenn kein Sperrgrund mehr besteht."),
     Subject("claim_item", "Teilschaden", (
         State("none", "Nicht gemeldet", "Teilschaden ist noch nicht erfasst."),
         State("reported", "Gemeldet", "Deckung ist geprüft, noch niemand bearbeitet den Schaden."),
@@ -65,8 +82,111 @@ SUBJECTS = {item.code: item for item in (
         State("none", "Nicht vorgeschlagen", "Es gibt noch keinen Zahlungsvorschlag."),
         State("pending", "Wartet auf Freigabe", "Vorschlag wartet auf eine zweite Person."),
         State("approved", "Gezahlt", "Zahlung ist freigegeben und gebucht."),
+        State("rejected", "Abgelehnt", "Eine Person hat den Vorschlag mit Begründung abgelehnt."),
         State("outdated", "Überholt", "Die Entscheidung hinter dem Vorschlag gilt nicht mehr."),
-    ), "Die Ablehnung eines Vorschlags läuft nicht über den Katalog."),
+    )),
+    Subject("premium_calculation", "Beitragsberechnung", (
+        State("none", "Nicht berechnet", "Zu diesen Angaben gibt es noch keine Berechnung."),
+        State("stored", "Gespeichert", "Eingaben, Produktversion und Ergebnis sind festgehalten."),
+    ), "Berechnungen zu Angeboten, Anträgen und Verträgen speichern die jeweiligen Vorgänge selbst."),
+    Subject("customer_record", "Kundendatensatz", (
+        State("none", "Nicht angelegt", "Die Person ist noch nicht als Kunde erfasst."),
+        State("active", "Geführt", "Datensatz ist änderbar und kann Verträge halten."),
+        State("deceased", "Todesfall gemeldet", "Änderungen sind gesperrt, bis die Meldung zurückgenommen wird."),
+        State("merged", "Zusammengeführt", "Es gilt der Zielkunde. Der Datensatz bleibt erhalten."),
+        State("erased", "Gelöscht", "Angaben zur Person sind entfernt, Kennungen bleiben."),
+    )),
+    Subject("processing", "Verarbeitung der Kundendaten", (
+        State("open", "Uneingeschränkt", "Vorgänge zum Kunden sind möglich."),
+        State("restricted", "Eingeschränkt", "Änderungen und Portalzugang sind gesperrt."),
+    )),
+    Subject("erasure_hold", "Löschsperre", (
+        State("none", "Keine Sperre", "Fällige Daten dürfen gelöscht werden."),
+        State("active", "Gesperrt", "Zu diesem Kunden wird nichts gelöscht."),
+    )),
+    Subject("erasure_run", "Löschlauf", (
+        State("none", "Keine Vorschau", "Es liegt keine Vorschau vor."),
+        State("pending", "Wartet auf Freigabe", "Vorschau ist gespeichert, gelöscht ist noch nichts."),
+        State("approved", "Freigegeben", "Einträge werden einzeln erneut geprüft und gelöscht."),
+        State("rejected", "Verworfen", "Die Vorschau wurde mit Begründung abgelehnt."),
+        State("outdated", "Überholt", "Es gibt eine neuere Vorschau."),
+    )),
+    Subject("invoice", "Rechnung", (
+        State("none", "Nicht erstellt", "Der Zeitraum ist noch nicht berechnet."),
+        State("open", "Offen", "Der Betrag ist noch nicht vollständig bezahlt."),
+        State("settled", "Ausgeglichen", "Es ist nichts mehr offen."),
+    ), "Nachbelastungen und Gutschriften entstehen als Folge „Beitrag taggenau ausgleichen“ anderer Vorgänge. "
+       "Auch eine Gutschrift kann eine Rechnung ausgleichen."),
+    Subject("payment", "Buchung", (
+        State("none", "Nicht erfasst", "Es gibt noch keine Buchung."),
+        State("booked", "Gebucht", "Zahlung oder Auszahlung ist im Vertragskonto erfasst."),
+        State("reversed", "Zurückgebucht", "Eine Gegenbuchung hebt die Buchung auf."),
+    )),
+    Subject("dunning_case", "Mahnverfahren", (
+        State("none", "Kein Verfahren", "Die Forderung ist nicht gemahnt."),
+        State("first_notice", "Erste Mahnung", "Erste Zahlungsfrist läuft oder ist abgelaufen."),
+        State("second_notice", "Letzte Mahnung", "Nach Ablauf dieser Frist ist eine Kündigung möglich."),
+        State("ended", "Beendet", "Die gemahnten Forderungen sind ausgeglichen."),
+    ), "Auch eine Gutschrift aus einer Vertragsänderung beendet ein ausgeglichenes Verfahren."),
+    Subject("dunning_hold", "Mahnsperre", (
+        State("none", "Keine Sperre", "Fällige Mahnungen entstehen."),
+        State("active", "Gesperrt", "Für den Vertrag entsteht keine Mahnung."),
+    ), "Eine befristete Sperre endet auch ohne Vorgang mit ihrem letzten Tag."),
+    Subject("termination_proposal", "Kündigungsvorschlag", (
+        State("none", "Kein Vorschlag", "Das Mahnverfahren ist nicht abgeschlossen."),
+        State("open", "Offen", "Eine Person muss entscheiden."),
+        State("approved", "Umgesetzt", "Der Versicherer hat gekündigt."),
+        State("rejected", "Abgelehnt", "Für dasselbe Mahnverfahren entsteht kein neuer Vorschlag."),
+    )),
+    Subject("adjustment_run", "Beitragsanpassung", (
+        State("none", "Keine Vorschau", "Für den Tarif ist keine Anpassung vorbereitet."),
+        State("pending", "Wartet auf Freigabe", "Bestand und erwartete Beiträge sind festgehalten."),
+        State("approved", "Freigegeben", "Der Tageslauf setzt die Anpassung je Vertrag um."),
+        State("rejected", "Verworfen", "Kein Vertrag wird geändert."),
+    )),
+    Subject("delivery", "Dokumentenversand", (
+        State("pending", "Versand steht aus", "Der nächste Tageslauf unternimmt einen Versuch."),
+        State("held", "Ruht", "Der Empfänger ist gesperrt, es wird nichts versendet."),
+        State("failed", "Fehlgeschlagen", "Drei Versuche sind gescheitert, eine Person muss klären."),
+        State("delivered", "Zugestellt", "Dokument steht im Portal oder ging per Post heraus."),
+        State("closed", "Geschlossen", "Der Auftrag endete ohne Zustellung."),
+    ), "Jedes neue Dokument erhält einen Versandauftrag. Er ruht, solange der Empfänger gesperrt ist."),
+    Subject("contract_event", "Vertragsereignis", (
+        State("pending", "Nicht ausgewertet", "Das Ereignis wartet auf den Tageslauf."),
+        State("completed", "Erledigt", "Alle erwarteten Dokumente sind entstanden."),
+        State("review", "In der Prüfliste", "Eine Person muss den Fall prüfen."),
+        State("closed", "Geprüft", "Der Eintrag ist mit Begründung abgeschlossen."),
+    ), "Ereignisse entstehen mit jeder Bewegung eines Vertrags."),
+    Subject("account", "Konto", (
+        State("none", "Kein Konto", "Es gibt kein Konto mit diesem Namen."),
+        State("start_password", "Startpasswort", "Vor der Nutzung ist ein eigenes Passwort nötig."),
+        State("active", "Aktiv", "Das Konto kann seine Bereiche nutzen."),
+        State("disabled", "Gesperrt", "Eine Anmeldung ist nicht möglich."),
+    )),
+    Subject("session", "Sitzung", (
+        State("none", "Keine Sitzung", "Niemand ist mit diesem Zugang angemeldet."),
+        State("active", "Angemeldet", "Die Sitzung gilt höchstens acht Stunden."),
+        State("ended", "Beendet", "Das Sitzungstoken gilt nicht mehr."),
+    ), "Eine Sitzung endet auch ohne Vorgang nach acht Stunden. Fünf Fehlversuche sperren die Anmeldung für 15 Minuten."),
+    Subject("claim_analysis", "Auswertung eines Schadens", (
+        State("none", "Keine Auswertung", "Die Angaben sind nicht automatisch ausgewertet."),
+        State("proposed", "Vorgeschlagen", "Vorschläge liegen der Sachbearbeitung vor."),
+        State("reviewed", "Geprüft", "Eine Person hat die Vorschläge übernommen oder verworfen."),
+    ), "Geplant, noch nicht umgesetzt."),
+    Subject("compliance_finding", "Prüfbefund", (
+        State("none", "Kein Befund", "Es ist kein Befund gespeichert."),
+        State("draft", "Entwurf", "Befund mit Rechtsquelle wartet auf fachliche Prüfung."),
+        State("approved", "Freigegeben", "Eine Person hat den Befund bestätigt."),
+    ), "Befunde werden noch nicht gespeichert. Umgesetzt ist nur eine Beispielprüfung."),
+    Subject("legal_source", "Rechtsquelle", (
+        State("none", "Nicht erfasst", "Die Quelle ist noch nicht abgerufen."),
+        State("current", "Erfasst", "Die abgerufene Fassung ist gespeichert."),
+    ), "Geplant, noch nicht umgesetzt."),
+    Subject("supervisory_report", "Aufsichtsbericht", (
+        State("none", "Kein Bericht", "Für den Zeitraum gibt es keinen Bericht."),
+        State("draft", "Entwurf", "Kennzahlen, Quellen und offene Punkte sind zusammengestellt."),
+        State("approved", "Freigegeben", "Der Bericht ist fachlich freigegeben."),
+    ), "Geplant, noch nicht umgesetzt."),
 )}
 
 

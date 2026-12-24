@@ -1,7 +1,10 @@
 """Zustandspfade des Vorgangskatalogs: Definition, Schnittstelle und Abgleich mit dem tatsächlichen Verhalten."""
+import inspect
+import re
 import unittest
 from dataclasses import replace
 from datetime import date, timedelta
+from pathlib import Path
 from unittest.mock import patch
 
 from api_client import USERS, request
@@ -10,6 +13,8 @@ from holder_case import BERTA, RISK
 from state_observer import observe, undeclared
 from test_schadenzahlung import PaymentCase
 from test_todesfall import IBAN, DeathCase
+from backend.api import routes
+from backend.api.channels import ROUTES
 from backend.database import applications as store
 from backend.jobs import daily
 from backend.modules.products import catalog, presentation
@@ -17,9 +22,13 @@ from backend.modules.products.business_events import LineEventCatalog
 from backend.modules.products.demo_tariff import DEMO_VERSION, calculate_demo
 from backend.modules.products.line_events import PRIVATE_LIABILITY_EVENTS as LINE
 from backend.modules.products.states import SUBJECTS, Transition, paths
+from backend.processes import event_catalog, general_events
+from backend.processes.catalog import process_catalog
 
 EVENTS = {event.code: event for event in LINE.events}
 PATHS = [path | {"event": event.code} for event in LINE.events for path in event.paths()]
+GENERAL = {event.code: event for event in general_events.EVENTS}
+GENERAL_PATHS = [path | {"event": event.code} for event in general_events.EVENTS for path in event.paths()]
 TODAY = date.today()
 
 
@@ -30,12 +39,13 @@ def ahead(days):
 class DefinitionTests(unittest.TestCase):
     def test_every_event_and_every_state_is_part_of_a_path(self):
         self.assertEqual({path["event"] for path in PATHS}, set(EVENTS))
+        self.assertFalse(set(EVENTS) & set(GENERAL))
         for subject in SUBJECTS.values():
-            used = {path[end] for path in PATHS for end in ("from", "to") if path["subject"] == subject.code}
+            used = {path[end] for path in PATHS + GENERAL_PATHS for end in ("from", "to") if path["subject"] == subject.code}
             self.assertEqual(used, {state.code for state in subject.states}, subject.code)
 
     def test_keys_are_unique_and_name_the_path(self):
-        keys = [path["key"] for path in PATHS]
+        keys = [path["key"] for path in PATHS + GENERAL_PATHS]
         self.assertEqual(len(set(keys)), len(keys))
         self.assertIn("contract.active>policyholder_death>contract.ended_death", keys)
 
@@ -56,7 +66,7 @@ class DefinitionTests(unittest.TestCase):
                 self.assertTrue(targets & reached, (event.code, consequence))
 
     def test_invalid_transitions_are_rejected(self):
-        for values in (("unknown", ("active",)), ("contract", ()), ("contract", ("active", "active")), ("contract", ("none",)),
+        for values in (("unknown", ("active",)), ("contract", ()), ("contract", ("active", "active")), ("contract", ("unknown",)),
                        ("contract", ("active",), "locked")):
             with self.subTest(values), self.assertRaises(ValueError):
                 Transition(*values)
@@ -75,6 +85,10 @@ class CatalogRouteTests(unittest.TestCase):
         self.assertEqual(entry["versions"], ["demo-1", "demo-2", "demo-3"])
         self.assertEqual({e["code"] for e in entry["catalog"]["events"]}, set(EVENTS))
         self.assertEqual(sum(len(e["paths"]) for e in entry["catalog"]["events"]), len(PATHS))
+        general = {e["code"]: e for e in answer.json()["general"]["events"]}
+        self.assertEqual(set(general), set(GENERAL))
+        self.assertEqual((general["customer_change"]["triggers"], general["customer_change"]["executed_by"]),
+                         (["Kundenportal", "Interne Steuerung"], "process"))
         self.assertEqual([s["code"] for s in answer.json()["subjects"]], list(SUBJECTS))
         self.assertEqual(request("/api/technical/business-events", user=USERS["internal"]).status, 403)
 
@@ -84,6 +98,37 @@ class CatalogRouteTests(unittest.TestCase):
                           adjustment_rules=None, claim_rules=None, reserve_rules=None)
         with patch.dict(catalog.VERSIONS, {("phv-demo", "demo-2"): changed}):
             self.assertEqual([c["versions"] for c in presentation.event_catalog()["catalogs"]], [["demo-1", "demo-3"], ["demo-2"]])
+
+
+class CompletenessTests(unittest.TestCase):
+    """Kein Ablauf ohne Eintrag im Katalog."""
+    def test_every_writing_route_and_job_names_its_events(self):
+        writing = {name for routes in ROUTES.values() for method, _, name in routes if method != "GET"}
+        self.assertEqual(writing, set(event_catalog.ROUTE_EVENTS))
+        self.assertEqual({name for name, _ in daily.JOBS}, set(event_catalog.JOB_EVENTS))
+        source = inspect.getsource(routes)
+        self.assertEqual(set(re.findall(r'method == "POST" and action == "(\w+)"', source)), set(event_catalog.AUTH_EVENTS))
+
+    def test_every_implemented_event_has_a_trigger(self):
+        states = {code: event.state for code, event in (EVENTS | GENERAL).items()}
+        known = event_catalog.triggers()
+        self.assertLessEqual(set(known), set(states))
+        self.assertEqual({code for code, state in states.items() if state == "implemented"}, set(known))
+
+    def test_documentation_names_every_event(self):
+        text = (Path(__file__).parent.parent / "docs" / "vorgangskatalog.md").read_text(encoding="utf-8")
+        self.assertEqual([code for code in EVENTS | GENERAL if f"`{code}`" not in text], [])
+
+    def test_every_graphical_process_shows_known_events(self):
+        self.assertEqual({p["id"] for p in process_catalog()}, set(event_catalog.PROCESS_EVENTS))
+        for process, codes in event_catalog.PROCESS_EVENTS.items():
+            self.assertLessEqual(set(codes), set(EVENTS | GENERAL), process)
+
+    def test_invalid_general_events_are_rejected(self):
+        event = GENERAL["login"]
+        for values in ({"code": ""}, {"category": "x"}, {"initiator": "x"}, {"consequences": ()}, {"transitions": ()}, {"state": "x"}):
+            with self.subTest(values), self.assertRaises(ValueError):
+                replace(event, **values)
 
 
 class ObservedCase:
@@ -126,7 +171,18 @@ class ExpiringContractTests(ObservedCase, DeathCase):
         store.correct_birth_date(self.ada, "1980-01-01", "Ausweis")
         offer = next(o for o in store.tariff_options(self.pid, ahead(5))["options"] if o["version"] == "demo-3")
         store.change_tariff(self.pid, "demo-3", ahead(5), offer["premium"], "tester")
-        self.saw(("birth_date_correction", "expiring", "expiring"), ("tariff_change", "expiring", "expiring"))
+        store.change_policy(self.pid, {"children": 1}, ahead(6), "Geburt")
+        store.change_customer(self.ada, {"street": "Neuer Weg"}, ahead(7), "Umzug")
+        self.saw(*((code, "expiring", "expiring") for code in ("birth_date_correction", "tariff_change", "household_change", "address_change")))
+
+    def test_withdrawn_cancellations_bring_the_expiry_back(self):
+        store.cancel(self.pid, ahead(20), reason="customer_request")
+        store.withdraw_cancellation(self.pid)
+        for days in (-320, -300):
+            daily.run_dunning(ahead(days))
+        store.insurer_cancel(self.pid, "payment_default", ahead(10), "tester")
+        store.withdraw_cancellation(self.pid)
+        self.saw(("cancellation_withdrawal", "cancelled_customer", "expiring"), ("cancellation_withdrawal", "cancelled_insurer", "expiring"))
 
     def test_insurer_ends_it_for_unpaid_premium(self):
         for days in (-320, -300):
@@ -157,6 +213,46 @@ class ExpiringContractTests(ObservedCase, DeathCase):
         self.continue_with()
         self.retract()
         self.saw(("policyholder_death_continuation", "expiring", "active"), ("policyholder_death_retraction", "active", "expiring"))
+
+
+class ContractStartTests(ObservedCase, DeathCase):
+    """Vertragsbeginn und Widerruf aus jedem Zustand. Der Antrag ist von heute, der Vertrag begann vor 340 Tagen."""
+    def fresh(self, name, frequency="yearly", term=None):
+        self.ada = self.pid = None
+        person = dict(DEMO_CUSTOMER, first_name=name, last_name=name, street=name, email=name.lower() + "@example.invalid")
+        risk = dict(RISK, postal_code=person["postal_code"])
+        app = store.submit(risk, calculate_demo(risk), ahead(-340), customer=person, payment_frequency=frequency,
+                           end=term and ahead(-340 + term))
+        self.ada, self.pid, self.application = app["customer_id"], store.issue(app["id"])["policy_id"], app["id"]
+
+    def revoke(self, start):
+        self.assertEqual(store.revoke_application(self.application, "customer_request")["outcome"], "accepted")
+        self.saw(("application_withdrawal", start, "revoked"))
+
+    def test_every_payment_frequency_from_the_application(self):
+        for name, frequency in (("Eins", "yearly"), ("Zwei", "quarterly"), ("Drei", "monthly")):
+            self.fresh(name, frequency)
+            self.saw(("contract_issue", "none", frequency), subject="payment_frequency")
+        self.saw(("contract_issue", "none", "active"))
+        self.revoke("active")
+
+    def test_revocation_after_every_end(self):
+        self.fresh("Eins")
+        store.cancel(self.pid, ahead(20), reason="customer_request")
+        self.revoke("cancelled_customer")
+        self.fresh("Zwei")
+        store.insurer_cancel(self.pid, "insurer_ordinary", str((TODAY - timedelta(days=340)).replace(
+            year=(TODAY - timedelta(days=340)).year + 2)), "tester")
+        self.revoke("cancelled_insurer")
+        self.fresh("Drei")
+        self.report()
+        self.revoke("ended_death")
+        self.fresh("Vier", term=365)
+        risk = dict(RISK, postal_code=DEMO_CUSTOMER["postal_code"])
+        store.issue(store.submit(risk, calculate_demo(risk), ahead(100), customer=dict(
+            DEMO_CUSTOMER, first_name="Vier", last_name="Vier", street="Vier", email="vier@example.invalid"))["id"])
+        daily.run_renewals(ahead(0))
+        self.revoke("expiring")
 
 
 class ExpiringContinuationTests(ObservedCase, DeathCase):
@@ -220,12 +316,15 @@ class CancelledContractTests(ObservedCase, PaymentCase, DeathCase):
         for code, end in (("cancelled_customer", lambda: store.cancel(self.pid, ahead(400), reason="customer_request")),
                           ("cancelled_insurer", lambda: (self.default(), store.insurer_cancel(self.pid, "payment_default", ahead(400), "tester")))):
             end()
-            current = store.tariff_options(self.pid, ahead(5))
+            current = store.tariff_options(self.pid, ahead(0))
             option = next(o for o in current["options"] if o["version"] != current["version"])
             store.change_tariff(self.pid, option["version"], ahead(0), option["premium"], "tester")
             store.correct_birth_date(self.ada, "1980-01-01" if code == "cancelled_customer" else "1981-01-01", "Ausweis")
-            self.saw(("tariff_change", code, code), ("birth_date_correction", code, code))
+            store.change_policy(self.pid, {"children": 1 if code == "cancelled_customer" else 2}, ahead(1), "Geburt")
+            store.change_customer(self.ada, {"street": code}, ahead(2), "Umzug")
+            self.saw(*((event, code, code) for event in ("tariff_change", "birth_date_correction", "household_change", "address_change")))
             store.withdraw_cancellation(self.pid)
+            self.saw(("cancellation_withdrawal", code, "active"))
 
     def test_premium_adjustment_before_the_end(self):
         year = self.start.replace(year=self.start.year + 1)
@@ -262,6 +361,13 @@ class CancelledContractTests(ObservedCase, PaymentCase, DeathCase):
         store.correct_birth_date(self.ada, "1980-01-01", "Ausweis")
         self.report()
         self.saw(("birth_date_correction", "ended_death", "ended_death"), ("policyholder_death", "ended_death", "ended_death"))
+
+    def test_move_of_a_previous_holder_after_the_contract_ended_by_death(self):
+        berta = self.change(ahead(0))
+        store.change_customer(self.ada, {"street": "Neuer Weg"}, ahead(-10), "Umzug")
+        self.report(ahead(0), berta)
+        store.change_customer(self.ada, {"street": "Alter Weg"}, ahead(-5), "Berichtigung")
+        self.saw(("address_change", "active", "active"), ("address_change", "ended_death", "ended_death"))
 
 
 class RestrictionPathTests(ObservedCase, DeathCase):
@@ -317,6 +423,25 @@ class ClaimPathTests(ObservedCase, PaymentCase):
         self.saw(("claim_decision", "reclaim", "reclaim"), ("claim_review", "reclaim", "reclaim"), ("claim_decision", "reclaim", "closed"),
                  ("claim_review", "closed", "closed"), ("claim_decision", "payable", "reclaim"), ("claim_decision", "reclaim", "payable"),
                  ("claim_reassignment", "reclaim", "in_review"), ("claim_decision", "in_review", "reclaim"), subject="claim_item")
+
+    def test_statements_notes_and_a_rejected_payment(self):
+        def write(claim, state):
+            store.supplement_claim(claim["id"], "Weitere Angabe", "anna")
+            store.add_claim_note(claim["id"], "Rückruf vereinbart", "anna")
+            self.saw(("claim_supplement", state, state), ("claim_note", state, state), subject="claim_item")
+        claim = self.report()
+        write(claim, "reported")
+        claim = self.review(claim)
+        write(claim, "in_review")
+        claim = self.review(claim)
+        claim = self.propose(self.decide(claim))
+        self.reject(claim)
+        self.saw(("claim_payment_rejection", "payable", "payable"), subject="claim_item")
+        self.saw(("claim_payment_rejection", "pending", "rejected"), subject="claim_payment")
+        write(claim, "payable")
+        paid = self.paid(day=120)
+        write(paid, "closed")
+        write(self.redecide(self.review(paid)), "reclaim")
 
     def test_payment_from_proposal_to_approval(self):
         self.redecide(self.propose(self.decided()))

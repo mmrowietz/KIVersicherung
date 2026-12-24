@@ -19,18 +19,33 @@ _RESTRICTIONS = (Transition("mandate", ("active",), "suspended"), Transition("du
 _FREQUENCIES = tuple(Transition("payment_frequency", tuple(f for f in ("yearly", "quarterly", "monthly") if f != target), target)
                      for target in ("yearly", "quarterly", "monthly"))
 _DECIDABLE = ("in_review", "payable", "reclaim", "closed")
+_NEW_PERSON = Transition("customer_record", ("none",), "active", "Neue Person wird als Kunde angelegt")
+_DECEASED = Transition("customer_record", ("active",), "deceased", "Die Meldung gilt auch für Kunden ohne Vertrag")
 
 TRANSITIONS = {
+    "contract_issue": (Transition("application", ("accepted",), "issued"), Transition("contract", ("none",), "active"),
+                       *(Transition("payment_frequency", ("none",), state, "Zahlweise aus dem Antrag")
+                         for state in ("yearly", "quarterly", "monthly")),
+                       Transition("invoice", ("none",), "open", "Erstes Versicherungsjahr")),
+    "application_withdrawal": (Transition("application", ("unassigned", "identity_review", "accepted", "issued"), "revoked"),
+                               Transition("contract", _CONTRACT, "revoked", "Zum Antrag besteht bereits ein Vertrag")),
+    "cancellation_withdrawal": (
+        Transition("contract", ("cancelled_customer", "cancelled_insurer"), "active"),
+        Transition("contract", ("cancelled_customer", "cancelled_insurer"), "expiring", "Verlängerung war zuvor abgelehnt")),
+    "address_change": (Transition("contract", _CONTRACT, None, "Vertrag gehört in dieser Zeit dem umgezogenen Kunden"),),
+    "household_change": (_UNTIL_END,),
     "customer_cancellation": _BY_CUSTOMER,
     "special_cancellation": _BY_CUSTOMER,
-    "payment_default": (*_BY_INSURER, Transition("contract", ("expiring",), "cancelled_insurer")),
+    "payment_default": (*_BY_INSURER, Transition("contract", ("expiring",), "cancelled_insurer"),
+                        Transition("termination_proposal", ("open",), "approved")),
     "insurer_ordinary": _BY_INSURER,
     "insurer_after_claim": _BY_INSURER,
     "policyholder_death": (
         Transition("contract", _CONTRACT[:4], "ended_death", "Vertrag läuft nach dem Todestag noch"),
-        Transition("contract", _CONTRACT, None, "Vertrag ist für den Kunden schon beendet oder übertragen"), *_RESTRICTIONS),
+        Transition("contract", _CONTRACT, None, "Vertrag ist für den Kunden schon beendet oder übertragen"), *_RESTRICTIONS,
+        _DECEASED),
     "policyholder_death_continuation": (Transition("contract", ("active", "expiring"), "active", "Eine andere Person führt den Vertrag fort"),
-                                        *_RESTRICTIONS),
+                                        *_RESTRICTIONS, _DECEASED, _NEW_PERSON),
     "policyholder_death_retraction": (
         *(Transition("contract", ("ended_death",), state, "Stand vor der Meldung") for state in _CONTRACT[:4]),
         Transition("contract", _CONTRACT[:4], "active", "Fortführung und ihre Kündigungen werden aufgehoben"),
@@ -38,18 +53,21 @@ TRANSITIONS = {
         *(Transition("payment_frequency", t.sources, t.target, "Zahlweise vor der Fortführung") for t in _FREQUENCIES),
         Transition("mandate", ("suspended",), "active"),
         Transition("mandate", ("active",), "ended", "Mandat der Person, die den Vertrag fortgeführt hat"),
-        Transition("dunning", ("paused",), "enabled"), Transition("portal_access", ("locked",), "open")),
+        Transition("dunning", ("paused",), "enabled"), Transition("portal_access", ("locked",), "open"),
+        Transition("customer_record", ("deceased",), "active")),
     "birth_date_correction": (Transition("contract", _CONTRACT, None, "Beitrag wird für die Zeit dieses Kunden neu berechnet"),),
     "payment_frequency_change": _FREQUENCIES,
     "mandate_grant": (Transition("mandate", ("none", "ended"), "active"),
                       Transition("mandate", ("active",), "active", "Neue Bankverbindung ersetzt das bisherige Mandat")),
     "mandate_revocation": (Transition("mandate", ("active",), "ended"),),
     "policyholder_change": (Transition("contract", ("active", "expiring"), "active", "Neuer Versicherungsnehmer übernimmt den Vertrag"),
-                            Transition("mandate", ("active",), "ended", "Mandat des bisherigen Versicherungsnehmers")),
+                            Transition("mandate", ("active",), "ended", "Mandat des bisherigen Versicherungsnehmers"),
+                            _NEW_PERSON),
     "tariff_change": (_UNTIL_END,),
     "premium_adjustment": (Transition("contract", ("active", "cancelled_customer", "cancelled_insurer"), None,
                                       "Vertrag läuft am Anpassungstag noch"),),
-    "contract_renewal": (Transition("contract", ("active",), "active", "Neue Laufzeit"),),
+    "contract_renewal": (Transition("contract", ("active",), "active", "Neue Laufzeit"),
+                         Transition("invoice", ("none",), "open", "Erstes Jahr der neuen Laufzeit")),
     "contract_expiry": (Transition("contract", ("active",), "expiring", "Annahmeregeln oder Tarif lassen keine Verlängerung zu"),),
     "claim_report": (Transition("claim_item", ("none",), "reported"),),
     "claim_item_report": (Transition("claim_item", ("none",), "reported"),
@@ -67,6 +85,9 @@ TRANSITIONS = {
     "claim_payment_approval": (Transition("claim_item", ("payable",), "closed"), Transition("claim_payment", ("pending",), "approved")),
     "claim_repayment": (Transition("claim_item", ("reclaim",), "closed", "Rückforderung vollständig beglichen"),
                         Transition("claim_item", ("reclaim",), "reclaim", "Teilbetrag beglichen")),
+    "claim_payment_rejection": (Transition("claim_item", ("payable",), None), Transition("claim_payment", ("pending",), "rejected")),
+    "claim_supplement": (Transition("claim_item", ("reported", *_DECIDABLE), None, "Neue Angaben sind vor der nächsten Entscheidung zu bestätigen"),),
+    "claim_note": (Transition("claim_item", ("reported", *_DECIDABLE), None),),
 }
 
 
@@ -75,7 +96,20 @@ def _event(code, *values, **options):
 
 
 PRIVATE_LIABILITY_EVENTS = LineEventCatalog(
-    "privathaftpflicht", "phv-vorfaelle-v12", (
+    "privathaftpflicht", "phv-vorfaelle-v13", (
+        _event("contract_issue", "Vertragsbeginn", "insurer",
+               ("issue_contract", "agree_payment_frequency", "policy_letter", "first_invoice"), effective_rule="agreed_start",
+               preconditions=("accepted_application",), category="application"),
+        _event("application_withdrawal", "Widerruf des Antrags", "customer",
+               ("revoke_application", "revoke_contract", "settle_premium"), effective_rule="contract_start",
+               preconditions=("withdrawal_period",), category="application"),
+        _event("cancellation_withdrawal", "Rücknahme einer Kündigung", "customer",
+               ("withdraw_cancellation", "reinstatement_letter", "endorsement_letters", "settle_premium"),
+               effective_rule="reverted_event", preconditions=("own_cancellation",), category="change"),
+        _event("address_change", "Umzug", "customer", ("change_address", "endorsement_letters", "settle_premium"),
+               effective_rule="customer_move", category="change"),
+        _event("household_change", "Änderung von Familienstand oder Kindern", "customer",
+               ("change_household", "endorsement_letters", "settle_premium"), effective_rule="chosen_day", category="change"),
         _event("customer_cancellation", "Kündigung durch den Kunden", "customer",
                ("end_contract", "confirm_cancellation", "settle_premium")),
         _event("payment_default", "Kündigung wegen Zahlungsverzugs", "insurer", _INSURER_CANCELLATION,
@@ -135,5 +169,11 @@ PRIVATE_LIABILITY_EVENTS = LineEventCatalog(
                preconditions=("payable_claim_decision", "second_person_approval"), category="claim"),
         _event("claim_repayment", "Rückzahlung zu einem Schaden", "insurer", ("book_claim_repayment", "update_claim_reserves"),
                effective_rule="processing_day", preconditions=("open_claim_reclaim",), category="claim"),
+        _event("claim_payment_rejection", "Ablehnung einer Schadenzahlung", "insurer", ("reject_claim_payment",),
+               effective_rule="processing_day", category="claim"),
+        _event("claim_supplement", "Ergänzung zu einem Schaden", "customer", ("add_claim_statement",),
+               effective_rule="processing_day", category="claim"),
+        _event("claim_note", "Interne Notiz zu einem Schaden", "insurer", ("add_claim_note",),
+               effective_rule="processing_day", category="claim"),
     ),
 )

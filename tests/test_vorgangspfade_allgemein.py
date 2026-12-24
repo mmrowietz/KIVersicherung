@@ -1,0 +1,388 @@
+"""Übergreifende Vorgänge: Jeder Pfad des Katalogs entsteht im Ablauf, und kein Ablauf nimmt einen anderen Pfad."""
+import io
+import sqlite3
+import unittest
+from contextlib import closing, contextmanager
+from datetime import date, timedelta
+from types import SimpleNamespace
+from unittest.mock import patch
+
+from demo_customers import DEMO_CUSTOMER
+from holder_case import RISK, HolderCase
+from state_observer import compare, snapshot
+from backend.api import handlers
+from backend.auth import __main__ as cli
+from backend.auth import service as auth
+from backend.database import applications as store
+from backend.database.paths import contracts_path
+from backend.jobs import daily, erasure
+from backend.modules.documents import channels
+from backend.modules.products.demo_tariff import calculate_demo
+from backend.modules.products.line_events import PRIVATE_LIABILITY_EVENTS
+from backend.processes import general_events
+from backend.processes.policy_issuance import service as issuance
+
+GENERAL = {event.code: event for event in general_events.EVENTS}
+EVENTS = GENERAL | {event.code: event for event in PRIVATE_LIABILITY_EVENTS.events}
+TODAY = date.today()
+PASSWORD, OTHER = "nur-ein-test-kennwort", "anderes-test-kennwort"
+CONTACT = {"first_name": "Carla", "last_name": "Kontakt", "street": "Briefweg", "house_number": "9", "postal_code": "50667", "city": "Köln"}
+INPUTS = {"postal_code": "10115", "birth_date": "1990-05-01", "family": "Single", "children": 0}
+# Mit einer Sperre ruhen offene Versandaufträge, siehe Hinweis am Gegenstand.
+# Der Passwortwechsel prüft das alte Passwort mit einer Anmeldung, deren Sitzung sofort endet.
+DERIVED = {("delivery", "pending", "held"), ("delivery", "held", "pending"), ("session", "none", "ended")}
+
+
+def ahead(days):
+    return str(TODAY + timedelta(days=days))
+
+
+def declared(code):
+    return {(path["subject"], path["from"], path["to"]) for path in EVENTS[code].paths()}
+
+
+class ProcessCase(HolderCase):
+    codes = ()  # Vorgänge, deren Pfade ``every_path`` vollständig durchläuft
+
+    @contextmanager
+    def step(self, *codes, today=None):
+        """Vergleicht alle Zustände davor und danach mit den Pfaden der Vorgänge."""
+        before = snapshot(today or str(TODAY))
+        yield
+        paths = set().union(*map(declared, codes))
+        moved = set(compare(before, snapshot(today or str(TODAY))))
+        if set(codes) <= set(GENERAL):
+            self.assertLessEqual({m for m in moved if m[1] != m[2]} - DERIVED, paths, codes)
+        for code in codes:
+            self.seen.setdefault(code, set()).update(moved & declared(code))
+
+    def saw(self, code, *paths):
+        self.assertLessEqual(set(paths), self.seen.get(code, set()), code)
+
+    def assert_complete(self, *elsewhere):
+        for code in self.codes:
+            with self.subTest(code):
+                self.assertEqual(self.seen.get(code, set()), declared(code) - set(elsewhere))
+
+    def setUp(self):
+        self.seen = {}
+        super().setUp()
+
+    def person(self, name, **more):
+        return dict(DEMO_CUSTOMER, first_name=name, last_name=name, street=name, email=name.lower() + "@example.invalid", **more)
+
+    def apply_for(self, name, start=0, **more):
+        return store.submit(RISK, calculate_demo(RISK), ahead(start), customer=self.person(name, **more))
+
+
+class ApplicationProcessTests(ProcessCase):
+    codes = ("premium_calculation", "offer_creation", "offer_acceptance", "application_submission", "identity_resolution",
+             "application_assignment", "application_rejection")
+
+    def legacy(self, *names):
+        """Altanträge aus der Zeit vor der Kundenzuordnung, vor der ersten Migration eingetragen."""
+        contracts_path().unlink()
+        with closing(sqlite3.connect(contracts_path())) as db, db:
+            db.execute("CREATE TABLE applications (id TEXT PRIMARY KEY, recorded_at TEXT NOT NULL, effective_at TEXT NOT NULL, "
+                       "inputs TEXT NOT NULL, quote TEXT NOT NULL)")
+            db.executemany("INSERT INTO applications VALUES (?, ?, ?, ?, ?)", [
+                (name, f"{TODAY}T00:00:00.000000+00:00", ahead(1), store.encode(RISK), store.encode(calculate_demo(RISK))) for name in names])
+
+    def test_every_path(self):
+        self.legacy("alt-1", "alt-2", "alt-3")
+        with self.step("application_assignment"):
+            store.assign_legacy("alt-1", DEMO_CUSTOMER)
+        with self.step("contract_issue"):
+            store.issue("alt-1")
+        with self.step("application_assignment"):
+            store.assign_legacy("alt-2", DEMO_CUSTOMER)
+        with self.step("application_withdrawal"):
+            store.revoke_application("alt-3", "customer_request")
+
+        with self.step("premium_calculation"):
+            handlers.demo_premium(SimpleNamespace(body=dict(INPUTS)))
+        with self.step("offer_creation"):
+            offer = issuance.offer({"inputs": INPUTS, "effective_at": ahead(5)}, "internal", "anna")
+        berta = {key: value for key, value in self.person("Berta").items() if key != "postal_code"}
+        with self.step("offer_acceptance", "application_submission"):
+            issuance.accept_offer(offer["id"], berta)
+
+        with self.step("application_submission"):
+            first = self.apply_for("Carla")
+        second = self.apply_for("Carla")
+        store.issue(first["id"])
+        with self.step("application_rejection"), self.assertRaises(ValueError):
+            store.issue(second["id"])
+        with self.step("application_submission"):
+            self.apply_for("Carla")
+
+        similar = lambda city="Anderer Ort": self.apply_for("Carla", city=city)["id"]
+        with self.step("application_submission"):
+            waiting = similar()
+        customer = first["customer_id"]
+        with self.step("identity_resolution"):
+            store.resolve_identity(waiting, customer, False)
+        waiting = similar()
+        with self.step("identity_resolution"):
+            fresh = store.resolve_identity(waiting, None, True)
+        self.assertEqual(fresh["status"], "accepted")
+        with self.step("application_withdrawal"):
+            store.revoke_application(waiting, "customer_request")
+        waiting = similar("Dritter Ort")
+        with self.step("application_withdrawal"):
+            store.revoke_application(waiting, "customer_request")
+        with self.step("application_withdrawal"):
+            store.revoke_application(first["id"], "customer_request")
+        self.assert_complete()
+        self.assertLessEqual({p for p in declared("contract_issue") if p[0] in ("application", "invoice")}, self.seen["contract_issue"])
+        self.assertLessEqual({p for p in declared("application_withdrawal") if p[0] == "application"}, self.seen["application_withdrawal"])
+
+
+class CustomerProcessTests(ProcessCase):
+    begins_in = -12 * 365
+    codes = ("customer_change", "customer_merge", "customer_merge_reversal", "customer_disclosure", "erasure_request",
+             "processing_restriction", "processing_release", "erasure_hold_placement", "erasure_hold_release", "erasure_preview",
+             "erasure_approval", "erasure_rejection")
+
+    def old_customer(self, name):
+        with self.at(str(self.start)):
+            return store.submit(RISK, calculate_demo(RISK), str(self.start), customer=self.person(name))["customer_id"]
+
+    def finish_contract(self):
+        """Vertrag im ersten Jahr beenden und ausgleichen, damit die Aufbewahrungsfrist abgelaufen ist."""
+        with self.at(self.day(140)):
+            store.cancel(self.pid, self.day(200), reason="customer_request")
+        with self.at(self.day(201)), patch("backend.modules.billing.payments.date") as clock:
+            clock.today.return_value = date.fromisoformat(self.day(201))
+            store.record_payment(self.pid, store.policy_account(self.pid, self.day(201))["balance"], self.day(201), "tester")
+
+    def test_every_path(self):
+        berta, carla = self.old_customer("Berta"), self.old_customer("Carla")
+        with self.step("customer_change"):
+            store.change_customer(berta, {"city": "Neustadt"}, str(TODAY), "Umzug")
+        with self.step("customer_merge"):
+            merge = store.merge_customers(berta, self.ada, "Doppelt erfasst")
+        with self.step("customer_merge_reversal"):
+            store.reverse_merge(merge, "Irrtum")
+        with self.step("customer_disclosure"):
+            store.disclose(self.ada, "Anfrage", "tester")
+        with self.step("erasure_request"):
+            self.assertEqual(store.request_erasure(self.ada, "Anfrage", "tester")["outcome"], "rejected")
+        self.finish_contract()
+        with patch("backend.database.calculation_history.utc_now", return_value=f"{self.start}T00:00:00.000000+00:00"):
+            handlers.demo_premium(SimpleNamespace(body=dict(INPUTS)))
+        store.merge_customers(berta, self.ada, "Doppelt erfasst")
+        with self.step("policyholder_death"):
+            store.report_death(carla, ahead(-1), "Sterbeurkunde", CONTACT, "tester")
+        with self.step("policyholder_death_retraction"):
+            store.retract_death(carla, "Irrtum", "tester")
+        store.report_death(carla, ahead(-1), "Sterbeurkunde", CONTACT, "tester")
+        self.assertIn(("customer_record", "active", "deceased"), self.seen["policyholder_death"])
+        self.assertIn(("customer_record", "deceased", "active"), self.seen["policyholder_death_retraction"])
+        with self.step("processing_restriction"):
+            store.place_measure(self.ada, "restriction", "Streit", "tester")
+        with self.step("customer_disclosure"):
+            store.disclose(self.ada, "Anfrage", "tester")
+        with self.step("processing_release"):
+            store.lift_measure(self.ada, "restriction", "Geklärt", "tester")
+        for _ in range(2):
+            with self.step("erasure_request"):
+                store.request_erasure(self.ada, "Anfrage", "tester")
+        store.lift_measure(self.ada, "restriction", "Zurückgezogen", "tester")
+        with self.step("erasure_hold_placement"):
+            store.place_measure(self.ada, "hold", "Rechtsstreit", "tester")
+        with self.step("erasure_hold_release"):
+            store.lift_measure(self.ada, "hold", "Beendet", "tester")
+
+        for name in ("ada-1", "ada-2", "ada-3"):
+            auth.create_user(name, PASSWORD, ["customer"], self.ada, must_change=name == "ada-2")
+        auth.disable_user("ada-3")
+        with self.step("erasure_preview"):
+            erasure.preview("chefin")
+        with self.step("erasure_preview"):
+            run = erasure.preview("chefin")["run_id"]
+        with self.step("erasure_rejection"):
+            erasure.reject(run, "Später", "chefin")
+        run = erasure.preview("chefin")["run_id"]
+        with self.step("erasure_approval"):
+            erasure.approve(run, "chefin")
+        self.assert_complete(("delivery", "held", "closed"), ("delivery", "failed", "closed"))
+
+    def test_open_deliveries_end_with_the_erasure(self):
+        def broken(*_):
+            raise OSError("Verbindung getrennt")
+        for state in ("held", "failed"):
+            with self.subTest(state):
+                self.setUp()
+                self.finish_contract()
+                if state == "held":
+                    store.place_measure(self.ada, "restriction", "Streit", "tester")
+                else:
+                    with patch.dict(channels.SENDERS, {"post": broken}):
+                        for offset in range(3):
+                            daily.run_deliveries(ahead(offset))
+                run = erasure.preview("chefin")["run_id"]
+                with self.step("erasure_approval"):
+                    erasure.approve(run, "chefin")
+                self.saw("erasure_approval", ("delivery", state, "closed"))
+
+
+class BillingProcessTests(ProcessCase):
+    begins_in = 30
+    codes = ("invoice_creation", "payment_receipt", "payment_payout", "payment_reversal", "dunning_notice", "dunning_hold_placement",
+             "dunning_hold_release", "termination_proposal", "termination_proposal_rejection")
+
+    def pay(self, amount=None):
+        return store.record_payment(self.pid, amount or self.account()["balance"], str(TODAY), "tester")["id"]
+
+    def due(self, days):
+        return str(date.fromisoformat(self.account()["invoices"][-1]["due_date"]) + timedelta(days=days))
+
+    def dun(self, *days):
+        for day in map(self.due, days):
+            with self.step("dunning_notice"):
+                self.assertEqual((daily.run_dunning(day)["created"], daily.run_dunning(day)["failed"]), (1, 0))
+
+    def propose(self):
+        with self.step("termination_proposal"):
+            self.assertEqual(daily.run_proposals(self.due(40))["created"], 1)
+
+    def test_every_path(self):
+        with self.step("dunning_hold_placement"):
+            store.place_dunning_hold(self.pid, "Klärung", "tester")
+        with self.step("dunning_hold_release"):
+            store.release_dunning_hold(self.pid, "Geklärt", "tester")
+        self.dun(1)
+        with self.step("payment_receipt"):
+            self.pay("1.00")
+        with self.step("payment_receipt"):
+            payment = self.pay()
+        with self.step("payment_reversal"):
+            store.reverse_payment(self.pid, payment, "chargeback", str(TODAY), "tester", "Rücklastschrift")
+        self.dun(1, 16)
+        with self.step("payment_receipt"):
+            payment = self.pay()
+        store.reverse_payment(self.pid, payment, "chargeback", str(TODAY), "tester", "Rücklastschrift")
+        self.dun(1, 16)
+        self.propose()
+        with self.step("termination_proposal_rejection"):
+            store.reject_proposal(self.pid, "Kunde zahlt", "tester")
+        payment = self.pay()
+        with self.step("payment_receipt"):
+            self.pay("5.00")
+        with self.step("payment_payout"):
+            store.record_payout(self.pid, "5.00", str(TODAY), "tester", "Überzahlung")
+        store.reverse_payment(self.pid, payment, "chargeback", str(TODAY), "tester", "Rücklastschrift")
+        self.dun(1, 16)
+        self.propose()
+        with self.at(self.due(40)), self.step("payment_default"):
+            store.insurer_cancel(self.pid, "payment_default", self.due(41), "tester")
+        self.saw("payment_default", ("termination_proposal", "open", "approved"))
+        with self.at(self.due(41)):
+            store.withdraw_cancellation(self.pid)
+        with self.step("invoice_creation"):
+            self.assertEqual(daily.run(self.day(350))["created"], 1)
+        self.assert_complete()
+
+
+class RenewalInvoiceTests(ProcessCase):
+    begins_in, term_days = -340, 365
+
+    def test_renewal_creates_the_invoice(self):
+        with self.step("contract_renewal"):
+            self.assertEqual(daily.run_renewals(str(TODAY))["failed"], 0)
+        self.saw("contract_renewal", ("invoice", "none", "open"))
+
+
+class AdjustmentProcessTests(ProcessCase):
+    begins_in = -270
+    codes = ("adjustment_preview", "adjustment_approval", "adjustment_rejection")
+
+    def test_every_path(self):
+        for decide, code in ((lambda key: store.reject_adjustment(key, "Falscher Satz", "bernd"), "adjustment_rejection"),
+                             (lambda key: store.approve_adjustment(key, "bernd"), "adjustment_approval")):
+            with self.step("adjustment_preview"):
+                key = store.preview_adjustment("phv-demo", "demo-2", "5", str(TODAY), "Höhere Schadenkosten", "anna")["id"]
+            with self.step(code):
+                decide(key)
+        self.assert_complete()
+
+
+class OperationProcessTests(ProcessCase):
+    codes = ("document_delivery", "delivery_retry", "delivery_closure", "event_evaluation", "event_review_closure")
+
+    def fail(self, first):
+        def broken(*_):
+            raise OSError("Verbindung getrennt")
+        with patch.dict(channels.SENDERS, {"post": broken}):
+            for offset in range(3):
+                with self.step("document_delivery"):
+                    self.assertEqual(daily.run_deliveries(ahead(first + offset))["failed"], 0)
+        return store.list_deliveries()["deliveries"]
+
+    def test_every_path(self):
+        first, second = self.fail(0)
+        with self.step("delivery_retry"):
+            store.retry_delivery(first["id"], "Anschrift geprüft", "tester")
+        with self.step("delivery_closure"):
+            store.close_delivery(second["id"], "Übergeben", "tester")
+        with self.step("document_delivery"):
+            daily.run_deliveries(ahead(4))
+        with self.step("event_evaluation"):
+            self.assertEqual(daily.run_events()["failed"], 0)
+        store.change_policy(self.pid, {"family": "Couple"}, ahead(200), "Heirat")
+        store.cancel(self.pid, ahead(100), reason="customer_request")
+        with self.step("event_evaluation"):
+            self.assertEqual(daily.run_events()["failed"], 0)
+        with self.step("event_review_closure"):
+            store.close_review(store.list_reviews()["reviews"][0]["id"], "Geprüft", "tester")
+        store.report_death(self.ada, str(TODAY), "Sterbeurkunde", CONTACT, "tester")
+        held = [d for d in store.list_deliveries()["deliveries"] if d["state"] == "held"]
+        with self.step("delivery_closure"):
+            store.close_delivery(held[0]["id"], "Empfänger verstorben", "tester")
+        self.assert_complete()
+
+
+class AccountProcessTests(ProcessCase):
+    codes = ("login", "logout", "password_change", "account_creation", "account_role_change", "account_disabling", "account_enabling",
+             "password_reset")
+
+    def test_every_path(self):
+        with self.step("account_creation"), patch("sys.stdin", io.StringIO(PASSWORD + "\n")), patch("sys.stdout", io.StringIO()):
+            cli.main(["create", "chefin", "--role", "admin", "--password-stdin"])
+        for name in ("neu", "zwei"):
+            with self.step("account_creation"):
+                auth.create_user(name, PASSWORD, ["internal"], actor="chefin", must_change=True)
+        with self.step("login"):
+            auth.login("neu", PASSWORD)
+        with self.step("password_change"):
+            token = auth.change_password("neu", PASSWORD, OTHER)
+        with self.step("password_change"):
+            token = auth.change_password("neu", OTHER, PASSWORD)
+        with self.step("logout"):
+            auth.logout(token)
+        auth.login("neu", PASSWORD)
+        for name in ("neu", "zwei"):  # Mit eigenem Passwort und mit Startpasswort
+            for action, code in ((lambda n: auth.set_roles(n, ["technical"]), "account_role_change"), (auth.disable_user, "account_disabling"),
+                                 (lambda n: auth.set_roles(n, ["internal"]), "account_role_change"), (auth.enable_user, "account_enabling")):
+                with self.step(code):
+                    action(name)
+        auth.login("neu", PASSWORD)
+        for must_change, name in ((True, "neu"), (True, "neu"), (False, "neu"), (False, "neu")):
+            with self.step("password_reset"):
+                auth.reset_password(name, PASSWORD, must_change=must_change)
+        auth.disable_user("neu")
+        with self.step("password_reset"):
+            auth.reset_password("neu", PASSWORD)
+        self.assert_complete()
+
+
+class CoverageTests(unittest.TestCase):
+    def test_every_implemented_process_event_is_walked_through(self):
+        walked = {code for case in ProcessCase.__subclasses__() for code in case.codes}
+        # Die Beispielprüfung speichert nichts, daher gibt es keinen Zustand zu vergleichen.
+        self.assertEqual(walked | {"compliance_assessment"}, {e.code for e in general_events.EVENTS if e.state == "implemented"})
+
+
+if __name__ == "__main__":
+    unittest.main()

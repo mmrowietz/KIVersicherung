@@ -173,7 +173,7 @@ OPERATIONS = (
                     "Sitzungen, Anmeldeversuche, Kundenkonten, anonyme Berechnungen und Sicherungsdateien werden entfernt.")),
     ), False),
     WorkflowSpec("application-withdrawal", "1", (
-        step("withdraw", "implemented", "atomic", "Fristprüfung, Entscheidung und gegebenenfalls Policenrücknahme.",
+        step("withdraw", "implemented", "atomic", "Frist prüfen und Folgen aus dem Vorgangskatalog ausführen, mit Policenrücknahme bei bestehendem Vertrag.",
              reads=("applications", "application_prices", "products", "policy_versions", "policy_changes"),
              appends=("termination_requests", "application_decisions", "policy_versions", "events", "billing", "dunning", "documents"),
              projects=("policy_intervals",), rules=("Nur Produktgründe und gültige Fristen akzeptieren.",

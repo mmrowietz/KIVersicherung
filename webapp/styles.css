@@ -363,6 +363,8 @@ body[data-area="public"] .content { max-width: 1150px; }
 .event-cards .process-card { padding: 15px; }
 .event-cards h4 { margin: 0; font-size: 15px; }
 .event-cards p { margin: 0; }
+.event-planned { margin-left: 4px; padding: 1px 7px; border: 1px dashed #b6ccba; border-radius: 9px; font-size: 11px; font-weight: 500; }
+.path-step.planned .diagram-node { stroke-dasharray: 5 4; }
 .path-diagram { min-width: 600px; }
 .path-diagram .map-title, .path-diagram .map-table { font-size: 13.5px; }
 .path-diagram marker path { fill: #648572; }

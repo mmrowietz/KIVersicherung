@@ -3,7 +3,7 @@ import json
 from uuid import uuid4
 
 from . import application_calculations as calculations
-from . import clock, consequences, settlement
+from . import clock, consequences
 from .clock import effective_date, recorded_cutoff
 from .store import open_store
 from ..modules.customers import identity
@@ -51,8 +51,9 @@ def _change_address(db, policy_id, start, address, reason, version_id):
     """, (policy_id, start, start)).fetchone()
     stand = json.loads(active["snapshot"]) if active else {}
     if active and stand.get("status") != "revoked" and not stand.get("erased"):
-        result = endorsements.add(db, policy_id, "address", start, address, reason, version_id, allow_inactive=True)
-        settlement.after_change(db, policy_id, result["recorded_at"])
+        event = tariffs.at(db, policy_id, start).business_events.resolve("address_change", "customer", "change")
+        consequences.apply(db, event, consequences.Context(policy_id, clock.utc_now(), {"effective_at": start}, change={
+            "values": address, "reason": reason, "customer_version_id": version_id}))
 
 
 def correct_birth_date(customer_id, birth_date, reason, path=None):

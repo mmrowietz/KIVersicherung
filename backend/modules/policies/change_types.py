@@ -8,7 +8,8 @@ CATEGORIES = {"start": "Beginn", "change": "Änderung", "term": "Laufzeit", "ter
               "unknown": "Unbekannt"}
 # Folgen im Vorgangskatalog, die neue Zeitscheiben eines Vertrags erzeugen.
 MOVING_CONSEQUENCES = {"end_contract", "transfer_contract", "reprice_birth_date", "change_tariff", "adjust_premium",
-                       "renew_contract", "restore_contract"}
+                       "renew_contract", "restore_contract", "issue_contract", "revoke_contract", "withdraw_cancellation",
+                       "change_address", "change_household"}
 
 
 @dataclass(frozen=True)

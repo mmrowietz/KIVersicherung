@@ -1,6 +1,6 @@
 # Vorgangskatalog
 
-Geschäftsvorfälle wie Kündigung oder Todesfall werden zentral definiert, zusammen mit ihren Folgen. Die Definition gilt je Sparte und Produktversion.
+Geschäftsvorfälle wie Kündigung oder Todesfall werden zentral definiert, zusammen mit ihren Folgen. Vorgänge am Vertrag und am Schaden gelten je Sparte und Produktversion. Vorgänge, die in allen Sparten gleich ablaufen, stehen in einem übergreifenden Teil.
 
 ## Abnahmekriterien
 
@@ -12,6 +12,8 @@ Geschäftsvorfälle wie Kündigung oder Todesfall werden zentral definiert, zusa
 6. Jeder Vorfall nennt seine Pfade von möglichen Startzuständen zu möglichen Endzuständen. Jeder Pfad hat einen eindeutigen Schlüssel.
 7. Die Webapp stellt den ganzen Katalog unter den Prozessen als Grafik und als Tabelle dar.
 8. Tests vergleichen die Pfade mit dem tatsächlichen Verhalten. Ein Zustandswechsel, der im Katalog fehlt, gilt als Fehler.
+9. Jeder Ablauf steht im Katalog. Jede schreibende Route, jeder Tageslauf und jede Anmeldefunktion nennt ihre Vorgänge, sonst schlägt ein Test fehl.
+10. Die Webapp zeigt je Vorgang, wo er ausgelöst wird, zu welchem Prozess er gehört und ob der Katalog seine Folgen steuert oder beschreibt. Geplante Vorgänge sind gekennzeichnet.
 
 ## Aufbau
 
@@ -22,11 +24,18 @@ Geschäftsvorfälle wie Kündigung oder Todesfall werden zentral definiert, zusa
 | `backend/modules/products/line_events.py` | Vorfälle je Sparte mit ihren Zustandsübergängen (`TRANSITIONS`) |
 | `business_events` der Produktversion | Auswahl und Abweichungen des Produkts |
 | `backend/database/consequences.py` | Ausführung der Folgen in der laufenden Transaktion |
+| `backend/processes/general_events.py` | Übergreifende Vorgänge mit Pfaden, Voraussetzungen und Folgen |
+| `backend/processes/event_catalog.py` | Gesamtkatalog, Zuordnung zu Routen, Tagesläufen und Prozessen |
 
 ## Vorfälle der Privathaftpflicht
 
 | Vorfall | Auslöser | Folgen in Reihenfolge | Stand |
 | --- | --- | --- | --- |
+| `contract_issue` | Versicherer | Vertrag anlegen, Zahlweise vereinbaren, Versicherungsschein, erste Rechnung | umgesetzt |
+| `application_withdrawal` | Kunde, Erfassung intern | Antrag als widerrufen festhalten, Vertrag ab Beginn aufheben, Beitragsausgleich | umgesetzt |
+| `cancellation_withdrawal` | Kunde, Erfassung auch intern | Vertragsende aufheben, Fortbestand bestätigen, Nachträge, Beitragsausgleich | umgesetzt |
+| `address_change` | Kunde, Erfassung auch intern | Anschrift ändern und neu berechnen, Nachtrag, Beitragsausgleich | umgesetzt |
+| `household_change` | Kunde, Erfassung intern | Familienstand oder Kinderzahl ändern und neu berechnen, Nachtrag, Beitragsausgleich | umgesetzt |
 | `customer_cancellation` | Kunde | Vertragsende, Kündigungsbestätigung, Beitragsausgleich | umgesetzt |
 | `payment_default` | Versicherer | Vertragsende, Kündigungsschreiben, Beitragsausgleich | umgesetzt |
 | `insurer_ordinary` | Versicherer | Vertragsende, Kündigungsschreiben, Beitragsausgleich | umgesetzt |
@@ -52,30 +61,99 @@ Geschäftsvorfälle wie Kündigung oder Todesfall werden zentral definiert, zusa
 | `claim_payment_proposal` | Versicherer | Zahlung zur Freigabe vorschlagen | umgesetzt |
 | `claim_payment_approval` | Versicherer, zweite Person | Zahlung buchen, Reserve anpassen, Kunden informieren | umgesetzt |
 | `claim_repayment` | Versicherer | Rückzahlung buchen, Reserve anpassen | umgesetzt |
+| `claim_payment_rejection` | Versicherer | Ablehnung des Zahlungsvorschlags festhalten | umgesetzt |
+| `claim_supplement` | Kunde, Erfassung auch intern | Ergänzung zum Schaden speichern | umgesetzt |
+| `claim_note` | Versicherer | Interne Notiz speichern | umgesetzt |
 
-`category` trennt Beendigungen (`termination`), Änderungen (`change`) und den Ablauf einer Laufzeit (`term`, siehe [Vertragsverlängerung](vertragsverlaengerung.md)). `claim` steht für [Schäden](schadenmeldung.md), die den Vertrag nicht ändern. Kündigungsabläufe sehen nur Beendigungen.
+`category` trennt den Abschluss (`application`), Beendigungen (`termination`), Änderungen (`change`) und den Ablauf einer Laufzeit (`term`, siehe [Vertragsverlängerung](vertragsverlaengerung.md)). `claim` steht für [Schäden](schadenmeldung.md), die den Vertrag nicht ändern. Kündigungsabläufe sehen nur Beendigungen.
 
 Eine Folge mit `after_end` gilt auch für Verträge, die für den Kunden schon beendet oder übertragen sind. Das betrifft beim [Todesfall](todesfall.md) Mahnungen, Mandat und Portalzugang.
 
+Eine Folge mit `without_contract` tritt auch ein, wenn zum Antrag noch kein Vertrag besteht. Das betrifft den Widerruf vor dem Vertragsbeginn. Alle anderen Folgen entfallen dann.
+
 Vorfälle, die einen Vertrag bewegen, stehen zusätzlich als [Änderungsschlüssel](aenderungsschluessel.md) in der Datenbank.
+
+## Übergreifende Vorgänge
+
+Diese Vorgänge gelten für alle Sparten. Ihr Ablauf führt die Folgen selbst aus, der Katalog beschreibt sie.
+
+| Bereich | Vorgang | Auslöser | Stand |
+| --- | --- | --- | --- |
+| Angebot, Antrag und Abschluss | `premium_calculation` Beitragsberechnung | Kunde | umgesetzt |
+| Angebot, Antrag und Abschluss | `offer_creation` Angebot | Kunde | umgesetzt |
+| Angebot, Antrag und Abschluss | `offer_acceptance` Annahme eines Angebots | Kunde | umgesetzt |
+| Angebot, Antrag und Abschluss | `application_submission` Antrag | Kunde | umgesetzt |
+| Angebot, Antrag und Abschluss | `identity_resolution` Klärung der Kundenidentität | Versicherer | umgesetzt |
+| Angebot, Antrag und Abschluss | `application_assignment` Zuordnung eines Altantrags | Versicherer | umgesetzt |
+| Angebot, Antrag und Abschluss | `application_rejection` Ablehnung vor dem Vertragsbeginn | Versicherer | umgesetzt |
+| Kunde und Datenschutz | `customer_change` Änderung von Kundendaten | Kunde | umgesetzt |
+| Kunde und Datenschutz | `customer_merge` Zusammenführung von Kunden | Versicherer | umgesetzt |
+| Kunde und Datenschutz | `customer_merge_reversal` Rücknahme einer Zusammenführung | Versicherer | umgesetzt |
+| Kunde und Datenschutz | `customer_disclosure` Auskunft über gespeicherte Daten | Kunde | umgesetzt |
+| Kunde und Datenschutz | `erasure_request` Löschersuchen | Kunde | umgesetzt |
+| Kunde und Datenschutz | `processing_restriction` Einschränkung der Verarbeitung | Versicherer | umgesetzt |
+| Kunde und Datenschutz | `processing_release` Aufhebung der Einschränkung | Versicherer | umgesetzt |
+| Kunde und Datenschutz | `erasure_hold_placement` Löschsperre setzen | Versicherer | umgesetzt |
+| Kunde und Datenschutz | `erasure_hold_release` Löschsperre aufheben | Versicherer | umgesetzt |
+| Kunde und Datenschutz | `erasure_preview` Vorschau eines Löschlaufs | Versicherer | umgesetzt |
+| Kunde und Datenschutz | `erasure_approval` Freigabe eines Löschlaufs | Versicherer | umgesetzt |
+| Kunde und Datenschutz | `erasure_rejection` Verwerfen eines Löschlaufs | Versicherer | umgesetzt |
+| Rechnung, Zahlung und Mahnung | `invoice_creation` Folgerechnung | Versicherer | umgesetzt |
+| Rechnung, Zahlung und Mahnung | `payment_receipt` Zahlungseingang | Kunde | umgesetzt |
+| Rechnung, Zahlung und Mahnung | `payment_payout` Auszahlung eines Guthabens | Versicherer | umgesetzt |
+| Rechnung, Zahlung und Mahnung | `payment_reversal` Rücklastschrift oder Korrektur einer Buchung | Versicherer | umgesetzt |
+| Rechnung, Zahlung und Mahnung | `dunning_notice` Mahnung | Versicherer | umgesetzt |
+| Rechnung, Zahlung und Mahnung | `dunning_hold_placement` Mahnsperre setzen | Versicherer | umgesetzt |
+| Rechnung, Zahlung und Mahnung | `dunning_hold_release` Mahnsperre aufheben | Versicherer | umgesetzt |
+| Beendigung | `termination_proposal` Vorschlag einer Kündigung wegen Zahlungsverzugs | Versicherer | umgesetzt |
+| Beendigung | `termination_proposal_rejection` Ablehnung eines Kündigungsvorschlags | Versicherer | umgesetzt |
+| Änderung am Vertrag | `adjustment_preview` Vorschau einer Beitragsanpassung | Versicherer | umgesetzt |
+| Änderung am Vertrag | `adjustment_approval` Freigabe einer Beitragsanpassung | Versicherer | umgesetzt |
+| Änderung am Vertrag | `adjustment_rejection` Verwerfen einer Beitragsanpassung | Versicherer | umgesetzt |
+| Schaden | `claim_analysis` Automatische Auswertung der Schadenangaben | Versicherer | geplant |
+| Schaden | `claim_analysis_review` Prüfung der automatischen Auswertung | Versicherer | geplant |
+| Dokumente und Prüflisten | `document_delivery` Zustellversuch | Versicherer | umgesetzt |
+| Dokumente und Prüflisten | `delivery_retry` Erneute Freigabe des Versands | Versicherer | umgesetzt |
+| Dokumente und Prüflisten | `delivery_closure` Versand ohne Zustellung schließen | Versicherer | umgesetzt |
+| Dokumente und Prüflisten | `event_evaluation` Auswertung eines Vertragsereignisses | Versicherer | umgesetzt |
+| Dokumente und Prüflisten | `event_review_closure` Abschluss eines Eintrags der Prüfliste | Versicherer | umgesetzt |
+| Konten und Anmeldung | `login` Anmeldung | Kontoinhaber | umgesetzt |
+| Konten und Anmeldung | `logout` Abmeldung | Kontoinhaber | umgesetzt |
+| Konten und Anmeldung | `password_change` Änderung des eigenen Passworts | Kontoinhaber | umgesetzt |
+| Konten und Anmeldung | `account_creation` Anlage eines Kontos | Versicherer | umgesetzt |
+| Konten und Anmeldung | `account_role_change` Änderung der Rollen | Versicherer | umgesetzt |
+| Konten und Anmeldung | `account_disabling` Sperrung eines Kontos | Versicherer | umgesetzt |
+| Konten und Anmeldung | `account_enabling` Freigabe eines Kontos | Versicherer | umgesetzt |
+| Konten und Anmeldung | `password_reset` Zurücksetzen eines Passworts | Versicherer | umgesetzt |
+| Recht und Aufsicht | `compliance_assessment` Beispielprüfung gegen Rechtsregeln | Versicherer | umgesetzt |
+| Recht und Aufsicht | `legal_source_update` Abruf einer Rechtsquelle | Versicherer | geplant |
+| Recht und Aufsicht | `compliance_review` Prüfung eines Ablaufs mit Rechtsquelle | Versicherer | geplant |
+| Recht und Aufsicht | `compliance_approval` Freigabe eines Prüfbefunds | Versicherer | geplant |
+| Recht und Aufsicht | `supervisory_report_draft` Entwurf eines Aufsichtsberichts | Versicherer | geplant |
+| Recht und Aufsicht | `supervisory_report_approval` Freigabe eines Aufsichtsberichts | Versicherer | geplant |
+
+Voraussetzungen, Folgen und Pfade stehen in `general_events.py` und in der Webapp.
 
 ## Zustände und Pfade
 
 | Gegenstand | Zustände |
 | --- | --- |
-| `contract` Vertrag | `active`, `expiring`, `cancelled_customer`, `cancelled_insurer`, `ended_death` |
-| `payment_frequency` Zahlweise | `yearly`, `quarterly`, `monthly` |
+| `application` Antrag | `none`, `unassigned`, `identity_review`, `accepted`, `rejected`, `issued`, `revoked` |
+| `contract` Vertrag | `none`, `active`, `expiring`, `cancelled_customer`, `cancelled_insurer`, `ended_death`, `revoked` |
+| `payment_frequency` Zahlweise | `none`, `yearly`, `quarterly`, `monthly` |
 | `mandate` Lastschriftmandat | `none`, `active`, `suspended`, `ended` |
 | `dunning` Mahnungen | `enabled`, `paused` |
 | `portal_access` Portalzugang | `open`, `locked` |
 | `claim_item` Teilschaden | `none`, `reported`, `in_review`, `payable`, `reclaim`, `closed` |
-| `claim_payment` Schadenzahlung | `none`, `pending`, `approved`, `outdated` |
+| `claim_payment` Schadenzahlung | `none`, `pending`, `approved`, `rejected`, `outdated` |
+
+Die Zustände der übrigen Gegenstände, etwa Angebot, Kundendatensatz, Rechnung, Dokumentenversand oder Konto, stehen in `states.py` und je Grafik unter „Bedeutung der Zustände“.
 
 Ein Pfadschlüssel besteht aus Startzustand, Vorfall und Endzustand, zum Beispiel `contract.active>policyholder_death>contract.ended_death`. Ein Vorfall kann mehrere Gegenstände betreffen. Bleibt der Zustand gleich, etwa beim Tarifwechsel, steht das ebenfalls als Pfad im Katalog.
 
 Die Pfade zeigen, was möglich ist. Ob ein Vorgang im Einzelfall zulässig ist, entscheiden weiter Fristen und Voraussetzungen. Zustände werden aus den gespeicherten Daten abgeleitet und nicht zusätzlich gespeichert. Der Zustand eines Vertrags folgt dem erfassten Ende, auch wenn es noch bevorsteht.
 
-Im technischen Arbeitsplatz stehen die Vorgänge unter **Prozesswege** als Kacheln. **Vorgangskatalog** (`/technik#/processes/vorgaenge`) zeigt alle Pfade je Gegenstand, `/technik#/processes/vorgaenge/{code}` einen Vorgang mit Voraussetzungen und Folgen. Die Daten liefert `GET /api/technical/business-events`. Produktversionen mit gleichem Katalog sind zusammengefasst.
+Im technischen Arbeitsplatz stehen die Vorgänge unter **Prozesswege** als Kacheln je Bereich. Jede Prozessansicht nennt ihre eigenen Vorgänge. **Vorgangskatalog** (`/technik#/processes/vorgaenge`) zeigt alle Pfade je Gegenstand, `/technik#/processes/vorgaenge/{code}` einen Vorgang mit Voraussetzungen und Folgen. Die Daten liefert `GET /api/technical/business-events`. Produktversionen mit gleichem Katalog sind zusammengefasst, `general` enthält die übergreifenden Vorgänge.
 
 ## Neuen Vorfall ergänzen
 
@@ -84,13 +162,20 @@ Im technischen Arbeitsplatz stehen die Vorgänge unter **Prozesswege** als Kache
 3. Vorfall im Produkt auswählen, abweichende Fristen oder Folgen als Ersatz angeben.
 4. Bewegt der Vorfall den Vertrag, den Änderungsschlüssel ergänzen.
 5. Tests, Datenbankspezifikation und diese Tabelle ergänzen. `tests/state_observer.py` prüft die Pfade beim Ausführen.
+6. Route oder Tageslauf in `event_catalog.py` dem Vorgang zuordnen.
+
+Ein übergreifender Vorgang steht nur in `general_events.py`. Seine Pfade durchläuft `tests/test_vorgangspfade_allgemein.py`, dort wird er unter `codes` eingetragen.
 
 ## Architekturentscheidung
 
 Regeln stehen im Produktmodul, die Ausführung in der Datenbankschicht. So bleibt der Katalog ohne Datenbank prüfbar. Der Katalog ist Code und keine Pflegeoberfläche, wie die übrigen Produktregeln. Ein Vorgang folgt dem Katalog der Produktversion, die der Vertrag an diesem Tag hat, siehe [Tarifwechsel](tarifwechsel.md). Die bestehenden Produktversionen `demo-1` und `demo-2` wurden um den Katalog ergänzt, ihre Tarife und Kundenfristen sind unverändert.
 
+**Zwei Teile:** Ein Vorgang gehört in den Produktkatalog, wenn er einen Vertrag oder Schaden bewegt und eine Sparte andere Folgen festlegen könnte. Zahlungen, Datenschutz, Versand und Konten hängen nicht vom Tarif ab. Sie im Produkt zu führen, würde sie je Version wiederholen. Ihre Abläufe behalten eigene Transaktionen, etwa je Dokument oder je Löscheintrag. Eine gemeinsame Ausführung wie bei den Vertragsfolgen würde diese Trennung aufheben. Der Test in `test_vorgangspfade_allgemein.py` hält Beschreibung und Verhalten zusammen.
+
 ## Grenzen
 
-- Übergänge außerhalb des Katalogs fehlen in den Pfaden. Die Webapp nennt sie je Gegenstand als Hinweis.
-- Widerruf, Rücknahme einer Kündigung, Vertrags- und Anschriftsänderung laufen noch nicht über den Katalog. Sie werden mit den Schritten umgestellt, die sie berühren.
+- Bei übergreifenden Vorgängen steuert der Katalog die Folgen nicht. Eine Änderung dort ändert den Ablauf nicht.
+- Übergänge ohne eigenen Vorgang stehen als Hinweis am Gegenstand, etwa der Ablauf eines Angebots oder einer Sitzung.
+- Folgewirkungen auf andere Gegenstände stehen ebenfalls als Hinweis. Beispiel: Eine Gutschrift aus einer Vertragsänderung kann eine Rechnung ausgleichen.
+- Die Beispielprüfung gegen Rechtsregeln speichert nichts. Ihr Pfad ist deshalb nicht durch einen Zustandsvergleich geprüft.
 - Fristen der Kundenkündigung stehen weiter in den [Produktfristen](widerruf-fristen.md), ihre Gründe im [Gründekatalog](beendigungsgruende.md).
