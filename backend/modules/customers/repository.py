@@ -54,6 +54,10 @@ def migrate_identity(db):
 
 def list_customers(db):
     from . import identity
+    from ..policies import holders
+    owned = {}
+    for policy_id, customer_id in holders.current(db, utc_now()[:10]):
+        owned.setdefault(identity.canonical(db, customer_id), []).append(policy_id)
     rows = db.execute("""
         SELECT id, first_name, last_name, street, house_number, postal_code, city, email
         FROM customers ORDER BY last_name, first_name, id
@@ -64,8 +68,5 @@ def list_customers(db):
         current = identity.version_at(db, root)
         if root != row["id"]:
             continue
-        policies = [p["id"] for p in db.execute(
-            "SELECT id, customer_id FROM issued_policies ORDER BY id"
-        ) if identity.canonical(db, p["customer_id"]) == root]
-        result.append(dict(row, **(current or {"birth_date": None}), policy_ids=policies))
+        result.append(dict(row, **(current or {"birth_date": None}), policy_ids=owned.get(root, [])))
     return result

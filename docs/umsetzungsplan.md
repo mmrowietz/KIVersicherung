@@ -21,7 +21,7 @@ Stand 24. Dezember 2026, Grundlage ist `main` nach Pull Request 5. **Status: fre
 | 4 | Kündigung durch den Versicherer (umgesetzt, siehe [Versichererkündigung](versichererkuendigung.md)) | M | 3 | E2 |
 | 5 | Geburtsdatum am Kunden (umgesetzt, siehe [Kundenidentität](kundenidentitaet.md)) | M | – | E3 |
 | 6 | Zahlweise und Bankverbindung (umgesetzt, siehe [Zahlweise und Mandat](zahlweise-mandat.md)) | M | 1, 2 | E4 |
-| 7 | Versicherungsnehmerwechsel | L | 2, 5 | E5 |
+| 7 | Versicherungsnehmerwechsel (umgesetzt, siehe [Beschreibung](versicherungsnehmerwechsel.md)) | L | 2, 5 | E5 |
 | 8 | Todesfall | M | 3, 7 | E5 |
 | 9 | Auskunft, Sperrung und Löschung | L | 2, 5, 6 | E6 |
 | 10 | Vertragsverlängerung | M | 1 | E1 |

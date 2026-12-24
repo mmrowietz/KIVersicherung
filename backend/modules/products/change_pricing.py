@@ -1,7 +1,7 @@
 """Produktregeln für die Beitragswirkung von Bestandsänderungen."""
 from dataclasses import dataclass
 
-CHANGE_FIELDS = ("family", "children", "postal_code", "street", "house_number", "city", "birth_date")
+CHANGE_FIELDS = ("family", "children", "postal_code", "street", "house_number", "city", "birth_date", "holder")
 
 
 @dataclass(frozen=True)

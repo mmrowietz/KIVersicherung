@@ -2,11 +2,12 @@
 from contextlib import closing
 
 from . import application_calculations as calculations
-from . import clock, consequences
+from . import clock, consequences, settlement
 from .clock import effective_date
 from .store import open_store
 from ..modules.billing import dunning, installments, mandates, payments
 from ..modules.customers import identity
+from ..modules.policies import holders
 from ..modules.products.catalog import product_version
 
 
@@ -24,16 +25,17 @@ def _book(path, policy_id, action):
     return _transaction(path, book)
 
 
-def record_payment(policy_id, amount, effective, actor, invoice_id=None, reference=None, path=None):
+def record_payment(policy_id, amount, effective, actor, invoice_id=None, reference=None, path=None,
+                   customer_id=None):
     effective = effective_date(effective)
     return _book(path, policy_id, lambda db, recorded: payments.record_receipt(
-        db, policy_id, amount, effective, recorded, actor, invoice_id, reference))
+        db, policy_id, amount, effective, recorded, actor, invoice_id, reference, customer_id))
 
 
-def record_payout(policy_id, amount, effective, actor, reason, path=None):
+def record_payout(policy_id, amount, effective, actor, reason, path=None, customer_id=None):
     effective = effective_date(effective)
     return _book(path, policy_id, lambda db, recorded: payments.record_payout(
-        db, policy_id, amount, effective, recorded, actor, reason))
+        db, policy_id, amount, effective, recorded, actor, reason, customer_id))
 
 
 def reverse_payment(policy_id, payment_id, kind, effective, actor, reason, path=None):
@@ -42,21 +44,36 @@ def reverse_payment(policy_id, payment_id, kind, effective, actor, reason, path=
         db, policy_id, payment_id, kind, effective, recorded, actor, reason))
 
 
-def policy_account(policy_id, today=None, path=None):
+def _parties(db, policy_id, today):
+    result = []
+    for customer_id in holders.parties(db, policy_id, today):
+        current = settlement.recipient(db, customer_id)
+        result.append({"customer_id": customer_id, "name": f"{current['first_name']} {current['last_name']}"})
+    return result
+
+
+def policy_account(policy_id, today=None, path=None, customer_id=None):
+    """Konto des heutigen Versicherungsnehmers oder eines früheren. ``parties`` nennt alle Konten des Vertrags."""
     with closing(open_store(path)) as db:
         today = today or clock.utc_now()[:10]
-        current = payments.account(db, policy_id, today)
+        current = payments.account(db, policy_id, today, customer_id)
+        party = current["customer_id"]
+        terms = installments.overview(db, policy_id, today)
+        if not holders.same(db, party, holders.holder_at(db, policy_id, today)):
+            terms["next"] = None  # Ein früherer Versicherungsnehmer hat keine künftige Zahlweise.
         rules = _product(db, policy_id)[0].payment_plan_rules
-        return dict(current, dunning=dunning.overview(db, policy_id, today), mandate=mandates.overview(db, policy_id),
-                    payment_terms=dict(installments.overview(db, policy_id, today), **rules.describe()))
+        return dict(current, dunning=dunning.overview(db, policy_id, today, party),
+                    mandate=mandates.overview(db, policy_id, today, party), parties=_parties(db, policy_id, today),
+                    payment_terms=dict(terms, **rules.describe()))
 
 
 def _product(db, policy_id):
-    row = db.execute("SELECT application_id, customer_id FROM issued_policies WHERE id = ?", (policy_id,)).fetchone()
+    row = db.execute("SELECT application_id FROM issued_policies WHERE id = ?", (policy_id,)).fetchone()
     if row is None:
         raise ValueError("Police nicht gefunden.")
     quote = calculations.latest(db, row["application_id"])["quote"]
-    return product_version(quote["product"], quote["version"]), identity.canonical(db, row["customer_id"])
+    return product_version(quote["product"], quote["version"]), identity.canonical(
+        db, holders.holder_at(db, policy_id, clock.utc_now()[:10]))
 
 
 def _change(path, policy_id, code, details):
@@ -81,6 +98,8 @@ def change_payment_frequency(policy_id, frequency, actor, reason=None, path=None
         start = installments.next_period(db, policy_id)
         if start is None:
             raise ValueError("Für den Vertrag folgt kein weiterer Abrechnungszeitraum.")
+        if not holders.same(db, holders.holder_at(db, policy_id, start), customer_id):
+            raise ValueError("Vor diesem Zeitraum ist bereits ein Wechsel des Versicherungsnehmers erfasst.")
         if installments.terms_at(db, policy_id, start)["frequency"] == frequency:
             raise ValueError("Diese Zahlweise ist bereits vereinbart.")
         return {"frequency": frequency, "rules": product.payment_plan_rules, "reason": reason, "actor": actor,

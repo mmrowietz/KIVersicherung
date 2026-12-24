@@ -27,10 +27,10 @@ def plan(amount, start, end, frequency, first_due):
     return [(str(due), str((Decimal(cents) / 100).quantize(Decimal("0.01")))) for due, cents in parts if cents]
 
 
-def store(db, invoice, frequency, first_due):
+def store(db, invoice, frequency, first_due, end=None):
     """Speichert Raten nur bei unterjähriger Zahlung mit mehreren Fälligkeiten."""
     parts = plan(invoice["amount"], date.fromisoformat(invoice["period_from"]),
-                 date.fromisoformat(invoice["period_to"]), frequency, first_due)
+                 end or date.fromisoformat(invoice["period_to"]), frequency, first_due)
     if len(parts) < 2:
         return []
     rows = [{"id": str(uuid4()), "position": n, "due_date": due, "amount": amount}

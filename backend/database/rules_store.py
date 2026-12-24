@@ -6,6 +6,7 @@ from . import application_calculations as calculations
 from . import clock
 from .store import encode
 from ..modules.customers import identity
+from ..modules.policies import holders
 from ..modules.policies.limits import peak_overlap, rule_for
 from ..modules.products.catalog import product_version
 
@@ -42,19 +43,20 @@ def _eligibility(db, customer_id, rule, start, end, exclude=None):
     members = identity.members(db, customer_id)
     if not members:
         raise ValueError("Kunde nicht gefunden.")
+    held, values = holders.held_by(members)
     rows = db.execute(f"""
         SELECT i.business_valid_from, i.business_valid_to
         FROM policy_time_intervals i
         JOIN policy_versions v ON v.id = i.version_id
         JOIN issued_policies p ON p.id = i.policy_id
         JOIN applications a ON a.id = p.application_id
-        WHERE p.customer_id IN ({', '.join('?' for _ in members)}) AND a.line_id = ?
+        WHERE {held} AND a.line_id = ?
           AND json_extract(v.snapshot, '$.status') = 'active'
           AND i.technical_valid_to IS NULL
           AND (i.business_valid_to IS NULL OR i.business_valid_to > ?)
           AND (? IS NULL OR i.business_valid_from < ?)
           AND (? IS NULL OR p.id <> ?)
-    """, (*members, rule["line"], start, end, end, exclude, exclude)).fetchall()
+    """, (*values, rule["line"], start, end, end, exclude, exclude)).fetchall()
     peak = peak_overlap([(row[0], row[1]) for row in rows], start, end)
     if peak >= rule["maximum"]:
         return "rejected", "Die zulässige Anzahl gleichzeitig aktiver Verträge dieser Sparte wird überschritten."
@@ -92,19 +94,22 @@ def _reference_calculation(db, snapshot):
 
 
 def _check_policy_span(db, policy_id, start, end):
+    """Prüft die Vertragsgrenze je Versicherungsnehmer. Liefert den letzten vor dem Ende."""
     row = db.execute("""
-        SELECT p.customer_id, p.application_id, v.snapshot FROM issued_policies p
+        SELECT v.snapshot FROM issued_policies p
         JOIN policy_versions v ON v.policy_id = p.id AND v.change_key = 'issue'
         WHERE p.id = ?
     """, (policy_id,)).fetchone()
-    if not row or not row["customer_id"]:
-        raise ValueError("Der Police muss zuerst ein Kunde zugeordnet werden.")
+    if not row:
+        raise ValueError("Police nicht gefunden.")
     snapshot = json.loads(row["snapshot"])
     quote = snapshot.get("quote")
     if quote is None:
         quote = calculations.by_id(db, snapshot["calculation_id"])["quote"]
     rule = rule_for(quote["product"], quote["version"])
-    outcome, reason = _eligibility(db, row["customer_id"], rule, start, end, policy_id)
-    if outcome == "rejected":
-        raise ValueError(reason)
-    return row["customer_id"]
+    spans = holders.recorded_spans(db, policy_id, start, end)
+    for span in spans:
+        outcome, reason = _eligibility(db, span["customer_id"], rule, span["from"], span["to"], policy_id)
+        if outcome == "rejected":
+            raise ValueError(reason)
+    return spans[-1]["customer_id"]

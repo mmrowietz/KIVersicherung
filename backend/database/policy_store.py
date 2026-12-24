@@ -8,35 +8,52 @@ from .clock import effective_date, recorded_cutoff
 from .store import encode, open_store
 from ..modules.customers import identity
 from ..modules.customers import repository as customers
-from ..modules.policies import endorsements
+from ..modules.policies import endorsements, holders
 from ..modules.products.catalog import product_version
 from .rules_store import _termination_request, _reference_calculation, _check_policy_span
 
 
-def change_policy(policy_id, changes, effective, reason, path=None):
+def _check_own_period(db, policy_id, customer_id, effective, *, ending=False):
+    """Ein Kunde ändert den Vertrag nur für die Zeit, in der er Versicherungsnehmer ist."""
+    if customer_id is None:
+        return
+    span = holders.tenure_at(holders.tenures(db, policy_id), clock.utc_now()[:10])
+    if not holders.same(db, span["customer_id"], customer_id) or effective < span["from"] or (
+            span["to"] and (effective > span["to"] if ending else effective >= span["to"])):
+        raise ValueError("Zu diesem Datum sind Sie nicht Versicherungsnehmer dieses Vertrags.")
+
+
+def change_policy(policy_id, changes, effective, reason, path=None, *, customer_id=None):
     effective = effective_date(effective)
     with open_store(path) as db:
         db.execute("BEGIN IMMEDIATE")
+        _check_own_period(db, policy_id, customer_id, effective)
         result = endorsements.add(db, policy_id, "family", effective, changes, reason)
         settlement.after_change(db, policy_id, result["recorded_at"])
         return result
 
 
-def policy_changes(policy_id, path=None):
+def policy_changes(policy_id, path=None, *, customer_id=None):
+    """Mit ``customer_id`` nur Änderungen aus der Zeit dieses Kunden."""
     with open_store(path) as db:
         if not db.execute("SELECT 1 FROM issued_policies WHERE id = ?", (policy_id,)).fetchone():
             raise ValueError("Police nicht gefunden.")
-        return {
+        owners = holders.change_owners(db, policy_id)
+        own = {key for key, owner in owners.items() if customer_id is None or holders.same(db, owner, customer_id)}
+        result = {
             "changes": [dict(row) for row in db.execute(
                 "SELECT * FROM policy_changes WHERE policy_id = ? ORDER BY recorded_at, id", (policy_id,))],
             "evaluations": [dict(row) for row in db.execute("""
                 SELECT e.* FROM policy_change_evaluations e JOIN policy_changes c ON c.id = e.change_id
                 WHERE c.policy_id = ? ORDER BY e.recorded_at, e.id
             """, (policy_id,))],
-            "calculations": [calculations.unpack(row) for row in db.execute("""
+            "calculations": [dict(row) for row in db.execute("""
                 SELECT * FROM policy_premium_calculations WHERE policy_id = ? ORDER BY recorded_at, id
             """, (policy_id,))],
         }
+        return {"changes": [row for row in result["changes"] if row["id"] in own],
+                "evaluations": [row for row in result["evaluations"] if row["change_id"] in own],
+                "calculations": [calculations.unpack(row) for row in result["calculations"] if row["change_id"] in own]}
 
 
 def current_cancellation(db, policy_id):
@@ -69,6 +86,9 @@ def open_cancellation(db, policy_id, effective):
     end = json.loads(issue_row["snapshot"]).get("effective_until")
     if end and effective >= end:
         raise ValueError("Das Stornodatum muss vor dem vereinbarten Vertragsende liegen.")
+    current = holders.tenure_at(holders.tenures(db, policy_id), clock.utc_now()[:10])
+    if current["from"] > issue_row["effective_at"] and effective < current["from"]:
+        raise ValueError("Der Vertrag kann nicht vor dem bereits wirksamen Wechsel des Versicherungsnehmers enden.")
     customer_id = _check_policy_span(db, policy_id, issue_row["effective_at"], effective)
     previous = db.execute(
         "SELECT 1 FROM policy_versions WHERE policy_id = ? AND change_key = 'cancellation'", (policy_id,)
@@ -76,11 +96,12 @@ def open_cancellation(db, policy_id, effective):
     return issue_row, customer_id, previous
 
 
-def cancel(policy_id, effective, path=None, reason=None):
+def cancel(policy_id, effective, path=None, reason=None, *, customer_id=None):
     """Kündigung durch den Kunden."""
     effective = effective_date(effective)
     with open_store(path) as db:
         db.execute("BEGIN IMMEDIATE")
+        _check_own_period(db, policy_id, customer_id, effective, ending=True)
         issue_row, customer_id, previous = open_cancellation(db, policy_id, effective)
         recorded = clock.utc_now()
         issue_snapshot = json.loads(issue_row["snapshot"])
@@ -140,8 +161,19 @@ def withdraw_cancellation(policy_id, path=None, *, by_customer=False):
         return dict(snapshot, version_id=version_id)
 
 
-def policy_intervals(policy_id, path=None):
+def _own_snapshot(db, first, customer_id):
+    """Prüft, ob ein Vertragsstand aus der Zeit dieses Kunden stammt. Ohne Kunde sind alle sichtbar."""
+    return lambda snapshot: customer_id is None or holders.same(db, snapshot.get("customer_id") or first, customer_id)
+
+
+def _first_holder(db, policy_id):
+    row = db.execute("SELECT customer_id FROM issued_policies WHERE id = ?", (policy_id,)).fetchone()
+    return row and row[0]
+
+
+def policy_intervals(policy_id, path=None, *, customer_id=None):
     with open_store(path) as db:
+        own = _own_snapshot(db, _first_holder(db, policy_id), customer_id)
         rows = db.execute("""
             SELECT i.*, v.change_key, v.recorded_at, v.snapshot
             FROM policy_time_intervals i JOIN policy_versions v ON v.id = i.version_id
@@ -154,12 +186,12 @@ def policy_intervals(policy_id, path=None):
         "technical_valid_from": row["technical_valid_from"], "technical_valid_to": row["technical_valid_to"],
         "business_valid_from": row["business_valid_from"], "business_valid_to": row["business_valid_to"],
         "snapshot": json.loads(row["snapshot"]),
-    } for row in rows]
+    } for row in rows if own(json.loads(row["snapshot"]))]
 
 
-def policy_at(policy_id, effective, known_at=None, path=None):
+def policy_at(policy_id, effective, known_at=None, path=None, *, customer_id=None):
     effective, cutoff = effective_date(effective), recorded_cutoff(known_at)
-    for interval in policy_intervals(policy_id, path=path):
+    for interval in policy_intervals(policy_id, path=path, customer_id=customer_id):
         if (interval["technical_valid_from"] <= cutoff
                 and (interval["technical_valid_to"] is None or cutoff < interval["technical_valid_to"])
                 and interval["business_valid_from"] <= effective
@@ -195,7 +227,9 @@ def policy_at(policy_id, effective, known_at=None, path=None):
 
 
 def list_policies(customer_id=None, effective=None, path=None):
-    effective = effective_date(effective) if effective is not None else clock.utc_now()[:10]
+    """Verträge mit Stand zum Datum. Für einen Kunden nur seine Zeit, nach einer Übertragung deren letzter Tag."""
+    today = clock.utc_now()[:10]
+    effective = effective_date(effective) if effective is not None else today
     with open_store(path) as db:
         params = ()
         condition = ""
@@ -204,9 +238,8 @@ def list_policies(customer_id=None, effective=None, path=None):
                 "SELECT 1 FROM customers WHERE id = ?", (customer_id,)
             ).fetchone():
                 raise ValueError("Kunde nicht gefunden.")
-            members = identity.members(db, customer_id)
-            condition = f"WHERE p.customer_id IN ({','.join('?' for _ in members)})"
-            params = tuple(members)
+            params = tuple(holders.ever_held(db, identity.members(db, customer_id)))
+            condition = f"WHERE p.id IN ({','.join('?' for _ in params)})"
         rows = db.execute(f"""
             SELECT p.id, p.customer_id, v.effective_at, v.snapshot FROM issued_policies p
             JOIN policy_versions v ON v.policy_id = p.id AND v.change_key = 'issue'
@@ -214,16 +247,17 @@ def list_policies(customer_id=None, effective=None, path=None):
         """, params).fetchall()
         names, roots, result = {}, {}, []
         for row in rows:
-            if row["customer_id"]:
-                cid = row["customer_id"]
-                if cid not in roots:
-                    roots[cid] = identity.canonical(db, cid)
-                root = roots[cid]
-                if root not in names:
-                    names[root] = identity.version_at(db, root)
             issue = json.loads(row["snapshot"])
             start, end = row["effective_at"], issue.get("effective_until")
-            query_day = max(effective, start)
+            query_day, span = max(effective, start), None
+            if customer_id is not None:
+                own = holders.visible_tenures(db, row["id"], customer_id, today)
+                if not own:
+                    continue
+                span = holders.tenure_at(own, query_day)
+                query_day = max(query_day, span["from"])
+                if span["to"] and query_day >= span["to"]:
+                    query_day = (date.fromisoformat(span["to"]) - timedelta(days=1)).isoformat()
             if end and query_day >= end:
                 query_day = (date.fromisoformat(end) - timedelta(days=1)).isoformat()
             interval = db.execute("""
@@ -248,29 +282,44 @@ def list_policies(customer_id=None, effective=None, path=None):
             status = stand["status"]
             if status == "active":
                 status = "scheduled" if effective < start else ("ended" if end and effective >= end else "active")
-            root = roots.get(row["customer_id"])
-            customer = names.get(root) or {}
-            result.append({"id": row["id"], "customer_id": root or row["customer_id"],
+            if span and span["to"] and effective >= span["to"]:
+                status = "transferred"
+            cid = stand.get("customer_id") or row["customer_id"]
+            if cid not in roots:
+                roots[cid] = identity.canonical(db, cid)
+            root = roots[cid]
+            if root not in names:
+                names[root] = identity.version_at(db, root)
+            customer = names[root] or {}
+            result.append({"id": row["id"], "customer_id": root,
                            "customer_name": " ".join(customer.get(f, "") for f in ("first_name", "last_name")).strip(),
                            "effective_at": start, "effective_until": end, "status": status,
+                           "transferred_at": span["to"] if span else None,
                            "quote": calculation["quote"], "inputs": inputs,
                            "business_valid_from": interval["business_valid_from"],
                            "business_valid_to": interval["business_valid_to"]})
     return result
 
 
-def policy_history(policy_id, path=None):
+def policy_history(policy_id, path=None, *, customer_id=None):
     with open_store(path) as db:
+        own = _own_snapshot(db, _first_holder(db, policy_id), customer_id)
         return [dict(json.loads(row["snapshot"]), version_id=row["id"], change_key=row["change_key"],
                      operation=row["operation"])
                 for row in db.execute(
                     "SELECT * FROM policy_versions WHERE policy_id = ? ORDER BY recorded_at, id", (policy_id,)
-                )]
+                ) if own(json.loads(row["snapshot"]))]
 
 
 def owns_policy(customer_id, policy_id, path=None):
-    """Gehört die Police zu diesem Kunden oder einem mit ihm zusammengeführten Datensatz?"""
+    """Ist oder war der Kunde, auch über einen zusammengeführten Datensatz, Versicherungsnehmer dieser Police?"""
     with open_store(path) as db:
-        row = db.execute("SELECT customer_id FROM issued_policies WHERE id = ?", (policy_id,)).fetchone()
-        return bool(row and row["customer_id"]
-                    and identity.canonical(db, row["customer_id"]) == identity.canonical(db, customer_id))
+        return bool(customer_id and _first_holder(db, policy_id)
+                    and holders.visible_tenures(db, policy_id, customer_id, clock.utc_now()[:10]))
+
+
+def manages_policy(customer_id, policy_id, path=None):
+    """Ist der Kunde heute Versicherungsnehmer?"""
+    with open_store(path) as db:
+        return bool(customer_id and _first_holder(db, policy_id)
+                    and holders.same(db, holders.holder_at(db, policy_id, clock.utc_now()[:10]), customer_id))

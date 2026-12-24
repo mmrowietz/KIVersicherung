@@ -46,6 +46,8 @@ ROUTES = {
         ("GET", "applications/{}/terminations", "terminations"),
         ("GET", "policies", "policies"), *_POLICY_READ, *_POLICY_WRITE, *_PAYMENT_TERMS, *_PAYMENT_WRITE,
         ("GET", "policies/{}/account", "policy_account"),
+        ("GET", "policies/{}/holders", "policy_holders"),
+        ("POST", "policies/{}/holder", "change_holder"),
         ("POST", "policies/{}/withdraw-cancellation", "withdraw_cancellation"),
         ("GET", "termination-proposals", "termination_proposals"),
         ("GET", "policies/{}/insurer-cancellation", "insurer_cancellation_options"),

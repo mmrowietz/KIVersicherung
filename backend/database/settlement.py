@@ -1,34 +1,42 @@
 """Abrechnung und Unterlagen nach einer Vertragsänderung, in derselben Transaktion."""
 import json
 
+from . import application_calculations as calculations
+from . import clock
 from ..modules.billing import dunning
 from ..modules.billing import service as billing
 from ..modules.customers import identity
 from ..modules.documents import service as documents
+from ..modules.policies import holders
 
 
-def holder(db, policy_id):
-    """Aktueller Stand des Versicherungsnehmers, nach Zusammenführung der Zielkunde."""
-    customer_id = db.execute("SELECT customer_id FROM issued_policies WHERE id = ?", (policy_id,)).fetchone()[0]
-    return identity.version_at(db, identity.canonical(db, customer_id))
+def recipient(db, customer_id):
+    """Aktueller Stand eines Kunden, nach Zusammenführung der Zielkunde."""
+    root = identity.canonical(db, customer_id)
+    return dict(identity.version_at(db, root), id=root)
+
+
+def holder(db, policy_id, day=None):
+    """Versicherungsnehmer zum Datum, ohne Angabe der heutige."""
+    return recipient(db, holders.holder_at(db, policy_id, day or clock.utc_now()[:10]))
 
 
 def settle(db, policy_id, recorded):
     """Nachbelastung oder Gutschrift samt Dokument, sofern sich der geschuldete Beitrag geändert hat."""
     for invoice in billing.settle(db, policy_id, recorded):
-        documents.create_invoice_document(db, invoice, holder(db, policy_id))
+        documents.create_invoice_document(db, invoice, recipient(db, invoice["customer_id"]))
     dunning.close_settled(db, policy_id, recorded[:10], recorded)
 
 
 def dunning_notices(db, policy_id, today, recorded):
-    return dunning.advance(db, policy_id, holder(db, policy_id), today, recorded)
+    return dunning.advance(db, policy_id, today, recorded)
 
 
 def follow_up(db, policy_id, today, recorded):
     """Rechnungen samt Dokument für die nächsten Versicherungsjahre."""
     invoices = billing.create_follow_up_invoices(db, policy_id, today, recorded)
     for invoice in invoices:
-        documents.create_invoice_document(db, invoice, holder(db, policy_id))
+        documents.create_invoice_document(db, invoice, recipient(db, invoice["customer_id"]))
     return invoices
 
 
@@ -44,9 +52,22 @@ def endorsement_letters(db, policy_id, recorded):
         WHERE v.policy_id = ? AND v.recorded_at = ? AND v.operation = 'upsert'
         ORDER BY v.effective_at, v.id
     """, (policy_id, recorded)).fetchall():
+        if change["kind"] == "holder":
+            _holder_letters(db, policy_id, change, recorded)
+            continue
         documents.create_endorsement(db, policy_id, change, change["premium"], change["currency"],
-                                     json.loads(change["snapshot"])["repriced"], holder(db, policy_id),
+                                     json.loads(change["snapshot"])["repriced"],
+                                     holder(db, policy_id, change["effective_at"]),
                                      recorded, updated=bool(change["updated"]))
+
+
+def _holder_letters(db, policy_id, change, recorded):
+    previous = db.execute("SELECT previous_customer_id FROM policy_holder_requests WHERE change_id = ?",
+                          (change["id"],)).fetchone()[0]
+    quote = calculations.by_id(db, json.loads(change["snapshot"])["calculation_id"])["quote"]
+    documents.create_holder_documents(db, policy_id, change, change["premium"], quote,
+                                      json.loads(change["snapshot"]).get("effective_until"), recipient(db, previous),
+                                      recipient(db, change["customer_id"]), recorded, updated=bool(change["updated"]))
 
 
 def after_change(db, policy_id, recorded):

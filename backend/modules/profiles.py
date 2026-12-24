@@ -61,7 +61,7 @@ PROFILES = {
             obj("Antrag", "implemented", id="Antragskennung.", customer_id="Zugeordneter Kunde.",
                 inputs="Tarifparameter.", quote="Gespeicherte Berechnung mit Produktversion.",
                 status="Prüf- und Bearbeitungsstand.", effective_at="Gewünschter Beginn."),
-            obj("Police", "implemented", id="Policenkennung.", customer_id="Vertragszuordnung.",
+            obj("Police", "implemented", id="Policenkennung.", customer_id="Erster Versicherungsnehmer, Wechsel stehen in den Vertragsänderungen.",
                 status="Vertragszustand.", effective_at="Fachlicher Beginn.", effective_until="Exklusives fachliches Ende.",
                 recorded_at="Zeitpunkt der Erfassung.", validity="Technische und fachliche Gültigkeitsintervalle."),
             obj("Vertragsänderung", "implemented", changes="Geänderte Vertragsmerkmale.", reason="Begründung.",
@@ -86,6 +86,7 @@ PROFILES = {
     },
     "billing": {
         "objects": [
+            obj("Rechnungsempfänger", "implemented", customer_id="Kunde, dem Rechnung, Zahlung oder Mahnung gehört."),
             obj("Zahlweise", "implemented", frequency="Jährlich, vierteljährlich oder monatlich.", surcharge_percent="Zuschlag laut Produktversion.",
                 effective_at="Beginn des ersten betroffenen Versicherungsjahres."),
             obj("Rate", "implemented", invoice_id="Zugehörige Rechnung.", due_date="Fälligkeit.", amount="Fälliger Betrag."),

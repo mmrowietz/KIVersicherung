@@ -35,6 +35,7 @@ BASES = {
     "job_run_items": ("{r}.recorded_at", "{r}.effective_at"),
     "invoice_segments": ("{r}.recorded_at", "{r}.period_from"),
     "documents": ("{r}.recorded_at", "{r}.effective_at"),
+    "policy_holder_requests": ("{r}.recorded_at", "{r}.effective_at"),
     "policy_changes": ("{r}.recorded_at", "{r}.effective_at"),
     "termination_requests": ("{r}.recorded_at", "{r}.effective_at"),
     "policy_premium_calculations": ("{r}.recorded_at", "{r}.effective_at"),

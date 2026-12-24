@@ -6,6 +6,7 @@ import re
 from uuid import uuid4
 
 from .payments import text_input
+from ..policies import holders
 
 # Länge der IBAN je Teilnehmerland des SEPA-Raums.
 LENGTHS = {"AD": 24, "AT": 20, "BE": 16, "BG": 22, "CH": 21, "CY": 28, "CZ": 24, "DE": 22, "DK": 18, "EE": 20,
@@ -27,11 +28,21 @@ def mask_iban(value):
     return f"{value[:2]}** **** {value[-4:]}" if isinstance(value, str) and len(value) > 8 else "****"
 
 
-def _active(db, policy_id):
-    return db.execute("""
+def _tenure(db, spans, row):
+    """Zeitraum des Kunden, in dem er das Mandat erteilt hat. Nur in diesem gilt es."""
+    span = holders.tenure_at(spans, row["effective_at"])
+    return span if holders.same(db, span["customer_id"], row["customer_id"]) else None
+
+
+def _active(db, policy_id, today):
+    spans = holders.tenures(db, policy_id)
+    for row in db.execute("""
         SELECT m.* FROM sepa_mandates m WHERE m.policy_id = ?
-          AND NOT EXISTS (SELECT 1 FROM sepa_mandate_endings e WHERE e.mandate_id = m.id)
-    """, (policy_id,)).fetchone()
+          AND NOT EXISTS (SELECT 1 FROM sepa_mandate_endings e WHERE e.mandate_id = m.id) ORDER BY m.recorded_at DESC
+    """, (policy_id,)).fetchall():
+        if _tenure(db, spans, row) is holders.tenure_at(spans, today):
+            return row
+    return None
 
 
 def _end(db, mandate_id, kind, reason, actor, recorded):
@@ -55,7 +66,7 @@ def grant(db, policy_id, customer_id, account_holder, iban, actor, recorded):
           AND (i.business_valid_to IS NULL OR i.business_valid_to > ?)
     """, (policy_id, recorded[:10])).fetchone():
         raise ValueError("Ein Mandat ist nur für einen bestehenden Vertrag möglich.")
-    previous = _active(db, policy_id)
+    previous = _active(db, policy_id, recorded[:10])
     if previous and (previous["iban"], previous["account_holder"]) == (iban, holder):
         raise ValueError("Für diese Bankverbindung besteht bereits ein Mandat.")
     if previous:
@@ -69,17 +80,25 @@ def grant(db, policy_id, customer_id, account_holder, iban, actor, recorded):
 
 
 def revoke(db, policy_id, reason, actor, recorded):
-    mandate = _active(db, policy_id)
+    mandate = _active(db, policy_id, recorded[:10])
     if mandate is None:
         raise ValueError("Für diesen Vertrag besteht kein Mandat.")
     _end(db, mandate["id"], "revoked", text_input(reason, "Die Begründung"), actor, recorded)
     return _public(mandate)
 
 
-def overview(db, policy_id):
-    """Wirksames Mandat und frühere Mandate, immer mit maskierter IBAN."""
-    rows = [dict(_public(row), ended_at=row["ended_at"], ended_kind=row["kind"]) for row in db.execute("""
+def overview(db, policy_id, today, customer_id):
+    """Wirksames Mandat und frühere Mandate des Kunden, immer mit maskierter IBAN. Ein Wechsel des Kunden beendet es."""
+    spans, active, rows = holders.tenures(db, policy_id), _active(db, policy_id, today), []
+    for row in db.execute("""
         SELECT m.*, e.effective_at AS ended_at, e.kind FROM sepa_mandates m
         LEFT JOIN sepa_mandate_endings e ON e.mandate_id = m.id WHERE m.policy_id = ? ORDER BY m.recorded_at, m.rowid
-    """, (policy_id,))]
+    """, (policy_id,)).fetchall():
+        if not holders.same(db, row["customer_id"], customer_id):
+            continue
+        ended_at, kind = row["ended_at"], row["kind"]
+        if not ended_at and not (active and active["id"] == row["id"]):
+            tenure = _tenure(db, spans, row)
+            ended_at, kind = (tenure and tenure["to"]) or row["effective_at"], "holder_change"
+        rows.append(dict(_public(row), ended_at=ended_at, ended_kind=kind))
     return {"active": next((r for r in rows if not r["ended_at"]), None), "ended": [r for r in rows if r["ended_at"]]}

@@ -1,6 +1,6 @@
 """Mahnverfahren für überfällige Forderungen eines Vertrags.
 
-Ein Verfahren umfasst die bei Beginn überfälligen Forderungen. Später überfällige erhalten ein eigenes
+Jeder Kunde wird nur für seine eigenen Forderungen gemahnt. Ein Verfahren umfasst die bei Beginn überfälligen Forderungen. Später überfällige erhalten ein eigenes
 Verfahren, damit jede Forderung alle Stufen durchläuft. Es endet, sobald seine Forderungen ausgeglichen sind.
 """
 from dataclasses import dataclass
@@ -8,7 +8,9 @@ from datetime import date, timedelta
 from decimal import Decimal
 
 from . import payments
+from ..customers import identity
 from ..documents import service as documents
+from ..policies import holders
 
 
 @dataclass(frozen=True)
@@ -23,16 +25,14 @@ RULES = DunningRules("dunning-demo-v1", (14, 14))
 def policies_to_check(db, today):
     """Verträge mit offenem Saldo und überfälliger Forderung oder mit laufendem Verfahren."""
     return [row[0] for row in db.execute("""
-        SELECT id FROM (
-            SELECT p.id,
-                COALESCE((SELECT SUM(CAST(ROUND(CAST(amount AS REAL) * 100) AS INTEGER))
-                          FROM invoices WHERE policy_id = p.id), 0)
-              - COALESCE((SELECT SUM(CAST(ROUND(CAST(amount AS REAL) * 100) AS INTEGER))
-                          FROM payments WHERE policy_id = p.id), 0) AS balance
-            FROM issued_policies p
-            WHERE EXISTS (SELECT 1 FROM invoices WHERE policy_id = p.id AND due_date < ?)
-               OR EXISTS (SELECT 1 FROM payments WHERE policy_id = p.id AND kind = 'payout')
-        ) WHERE balance > 0
+        SELECT policy_id FROM (
+            SELECT policy_id, customer_id, SUM(cents) AS balance, MAX(relevant) AS relevant FROM (
+                SELECT policy_id, customer_id, due_date < ? AS relevant,
+                       CAST(ROUND(CAST(amount AS REAL) * 100) AS INTEGER) AS cents FROM invoices
+                UNION ALL
+                SELECT policy_id, customer_id, kind = 'payout', -CAST(ROUND(CAST(amount AS REAL) * 100) AS INTEGER) FROM payments
+            ) GROUP BY policy_id, customer_id
+        ) WHERE balance > 0 AND relevant
         UNION
         SELECT c.policy_id FROM dunning_cases c
         WHERE NOT EXISTS (SELECT 1 FROM dunning_closures e WHERE e.case_id = c.id)
@@ -40,13 +40,14 @@ def policies_to_check(db, today):
     """, (today,))]
 
 
-def _cases(db, policy_id):
+def _cases(db, policy_id, customer_id):
     cases = [dict(row) for row in db.execute("""
-        SELECT c.id, c.ruleset, c.effective_at AS started_at, e.effective_at AS ended_at, e.reason AS ended_reason
+        SELECT c.id, c.customer_id, c.ruleset, c.effective_at AS started_at, e.effective_at AS ended_at, e.reason AS ended_reason
         FROM dunning_cases c LEFT JOIN dunning_closures e ON e.case_id = c.id
         WHERE c.policy_id = ? ORDER BY c.id
-    """, (policy_id,))]
+    """, (policy_id,)) if holders.same(db, row["customer_id"], customer_id)]
     for case in cases:
+        del case["customer_id"]
         case["items"] = [row[0] for row in db.execute(
             "SELECT COALESCE(installment_id, invoice_id, payment_id) FROM dunning_case_items WHERE case_id = ? ORDER BY id",
             (case["id"],))]
@@ -80,14 +81,15 @@ def _active_hold(db, policy_id, today):
 
 def close_settled(db, policy_id, today, recorded):
     """Beendet Verfahren ohne offene Forderung. Eine spätere Rücklastschrift beginnt ein neues Verfahren."""
-    running = [case for case in _cases(db, policy_id) if not case["ended_at"]]
-    if not running:
-        return
-    charges = _open_charges(payments.account(db, policy_id, today))
-    for case in running:
-        if not any(item in charges for item in case["items"]):
-            db.execute("INSERT INTO dunning_closures (case_id, reason, recorded_at, effective_at) VALUES (?, ?, ?, ?)",
-                       (case["id"], "settled", recorded, today))
+    for customer_id in holders.parties(db, policy_id, today):
+        running = [case for case in _cases(db, policy_id, customer_id) if not case["ended_at"]]
+        if not running:
+            continue
+        charges = _open_charges(payments.account(db, policy_id, today, customer_id))
+        for case in running:
+            if not any(item in charges for item in case["items"]):
+                db.execute("INSERT INTO dunning_closures (case_id, reason, recorded_at, effective_at) VALUES (?, ?, ?, ?)",
+                           (case["id"], "settled", recorded, today))
 
 
 def _notice(db, policy_id, case_id, stage, charges, currency, customer, today, recorded, rules):
@@ -102,15 +104,21 @@ def _notice(db, policy_id, case_id, stage, charges, currency, customer, today, r
     return {"case_id": case_id, "stage": stage, "amount": amount, "deadline": deadline}
 
 
-def advance(db, policy_id, customer, today, recorded, rules=RULES):
+def advance(db, policy_id, today, recorded, rules=RULES):
     """Beendet ausgeglichene Verfahren und erstellt fällige Mahnungen, je Verfahren höchstens eine Stufe."""
     close_settled(db, policy_id, today, recorded)
     if _active_hold(db, policy_id, today):
         return []
-    current = payments.account(db, policy_id, today)
+    return [notice for customer_id in holders.parties(db, policy_id, today)
+            for notice in _advance_party(db, policy_id, customer_id, today, recorded, rules)]
+
+
+def _advance_party(db, policy_id, customer_id, today, recorded, rules):
+    current = payments.account(db, policy_id, today, customer_id)
+    customer = dict(identity.version_at(db, customer_id), id=customer_id)
     charges = _open_charges(current)
     result, covered = [], set()
-    for case in _cases(db, policy_id):
+    for case in _cases(db, policy_id, customer_id):
         if case["ended_at"]:
             continue
         covered.update(case["items"])
@@ -122,8 +130,8 @@ def advance(db, policy_id, customer, today, recorded, rules=RULES):
     overdue = [c for c in charges.values() if c["due"] < today and c["id"] not in covered]
     if overdue:
         case_id = db.execute(
-            "INSERT INTO dunning_cases (policy_id, ruleset, recorded_at, effective_at) VALUES (?, ?, ?, ?)",
-            (policy_id, rules.version, recorded, today)).lastrowid
+            "INSERT INTO dunning_cases (policy_id, customer_id, ruleset, recorded_at, effective_at) VALUES (?, ?, ?, ?, ?)",
+            (policy_id, customer_id, rules.version, recorded, today)).lastrowid
         for charge in overdue:
             item = {"case_id": case_id, **charge["columns"], "amount": charge["open"],
                     "recorded_at": recorded, "effective_at": today}
@@ -134,12 +142,16 @@ def advance(db, policy_id, customer, today, recorded, rules=RULES):
 
 
 def completed_cases(db, policy_id, today, rules=RULES):
-    """Verfahren mit abgelaufener letzter Frist und offener Rechnung, sofern keine Mahnsperre besteht."""
+    """Verfahren des heutigen Versicherungsnehmers mit abgelaufener letzter Frist und offener Rechnung.
+
+    Schulden eines früheren Kunden berechtigen nicht zur Kündigung des Vertrags. Eine Mahnsperre schließt alle aus.
+    """
     if _active_hold(db, policy_id, today):
         return []
-    charges = _open_charges(payments.account(db, policy_id, today))
+    current = payments.account(db, policy_id, today)
+    charges = _open_charges(current)
     result = []
-    for case in _cases(db, policy_id):
+    for case in _cases(db, policy_id, current["customer_id"]):
         last = case["notices"][-1]
         if (not case["ended_at"] and last["stage"] == len(rules.deadlines) and last["deadline"] < today
                 and any(item in charges and "invoice_id" in charges[item]["columns"] for item in case["items"])):
@@ -147,9 +159,9 @@ def completed_cases(db, policy_id, today, rules=RULES):
     return result
 
 
-def overview(db, policy_id, today, rules=RULES):
+def overview(db, policy_id, today, customer_id, rules=RULES):
     """Verfahren und wirksame Sperre. ``completed`` heißt: letzte Frist abgelaufen und weiterhin offen."""
-    cases = _cases(db, policy_id)
+    cases = _cases(db, policy_id, customer_id)
     for case in cases:
         last = case["notices"][-1]
         case["status"] = ("ended" if case["ended_at"] else

@@ -156,10 +156,16 @@ OPERATIONS = (
              reads=("legal_sources",), appends=("reports",),
              rules=("Quellenfassungen und Prüfentscheidungen referenzieren.",)),
     ), False),
-    WorkflowSpec("policy-customer-assignment", "1", (
-        step("assign", "planned", "planned", "Künftige Zuordnung und Umzuordnung bestehender Policen.",
-             reads=("customers", "policies", "policy_intervals", "products"), appends=("assignments", "events"),
-             rules=("Produktregeln für zulässige Policen und erneute Vertragsgrenzenprüfung festlegen.",
-                    "Wirksamkeitszeit und Kenntniszeit historisieren.")),
+    WorkflowSpec("policy-customer-assignment", "2", (
+        step("change-holder", "implemented", "atomic", "Vertrag auf einen anderen Kunden übertragen und je Kunde abrechnen.",
+             reads=("customers", "customer_versions", "customer_intervals", "customer_merges", "applications", "application_prices",
+                    "policies", "policy_versions", "policy_changes", "policy_intervals", "policy_prices", "products", "billing",
+                    "payments", "dunning"),
+             appends=("holder_requests", "customers", "customer_versions", "policy_changes", "policy_versions", "policy_prices",
+                      "events", "billing", "dunning", "documents"),
+             projects=("customer_intervals", "policy_intervals"),
+             rules=("Zu jedem Zeitpunkt genau ein vorhandener Kunde.", "Annahmeregeln und Vertragsgrenze für den neuen Kunden prüfen.",
+                    "Offene Posten bleiben beim bisherigen Kunden.", "Ablehnungen speichern. Nur intern."),
+             events=("PolicyChanged", "PolicyChangeRevised")),
     ), False),
 )

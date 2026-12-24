@@ -10,6 +10,7 @@ from ...modules.products.change_pricing import CHANGE_FIELDS
 
 RISK = ("postal_code", "age", "family", "children")
 ADDRESS = ("street", "house_number", "postal_code", "city")
+HOLDER_FIELDS = ("family", "children", *ADDRESS, "birth_date")
 
 
 def initialize(db):
@@ -69,14 +70,19 @@ def _base(db, policy_id):
     return row, snapshot, calculation["quote"]
 
 
-def birth_date_basis(db, policy_id):
-    """Versicherungsbeginn und das zuletzt für den Vertrag verwendete Geburtsdatum."""
-    issue, snapshot, _ = _base(db, policy_id)
-    corrected = db.execute("""
-        SELECT birth_date FROM policy_changes WHERE policy_id = ? AND birth_date IS NOT NULL
+def used_birth_date(db, policy_id, start):
+    """Das zuletzt verwendete Geburtsdatum des Kunden, dessen Zeit an ``start`` beginnt."""
+    changed = db.execute("""
+        SELECT birth_date FROM policy_changes WHERE policy_id = ? AND birth_date IS NOT NULL AND effective_at = ?
         ORDER BY recorded_at DESC, rowid DESC LIMIT 1
-    """, (policy_id,)).fetchone()
-    return issue["effective_at"], corrected[0] if corrected else snapshot.get("birth_date")
+    """, (policy_id, start)).fetchone()
+    return changed[0] if changed else _base(db, policy_id)[1].get("birth_date")
+
+
+def _superseded(change, changes):
+    """Ein später erfasster Wechsel des Versicherungsnehmers hebt frühere Planungen ab seinem Datum auf."""
+    return any(c["kind"] == "holder" and c["effective_at"] <= change["effective_at"]
+               and (c["recorded_at"], c["id"]) > (change["recorded_at"], change["id"]) for c in changes)
 
 
 def _price(db, policy_id, change, snapshot, quote, recorded):
@@ -113,6 +119,7 @@ def rebuild(db, policy_id, recorded):
     timeline = [(c["effective_at"], c["recorded_at"], c["id"], "change", c) for c in changes]
     if cancellation and cancellation["operation"] == "upsert":
         timeline.append((cancellation["effective_at"], cancellation["recorded_at"], "cancellation", "cancel", cancellation))
+    superseded = {c["id"] for c in changes if _superseded(c, changes)}
     for effective, _, key, kind, event in sorted(timeline, key=lambda e: (e[0], e[3] != "cancel", e[1], e[2])):
         if kind == "cancel":
             desired = dict(state, status="cancelled", effective_at=effective, recorded_at=recorded)
@@ -121,7 +128,7 @@ def rebuild(db, policy_id, recorded):
             for field in ("termination_ruleset", "cancellation_reason_code", "reason_catalog_version", "cancelled_by"):
                 if field in cancellation_snapshot:
                     desired[field] = cancellation_snapshot[field]
-        elif state["status"] != "active" or (state.get("effective_until") and effective >= state["effective_until"]):
+        elif key in superseded or state["status"] != "active" or (state.get("effective_until") and effective >= state["effective_until"]):
             old = latest.get(key)
             if old and old["operation"] == "upsert":
                 revision = db.execute("""
@@ -136,6 +143,9 @@ def rebuild(db, policy_id, recorded):
             for field in ("pricing_rule", "repriced", "pricing_reason"):
                 desired.pop(field, None)
             changed = []
+            if event["kind"] == "holder":
+                desired["customer_id"] = event["customer_id"]
+                changed.append("holder")
             for field in CHANGE_FIELDS:
                 value = event.get(field)
                 if value is not None:
@@ -179,12 +189,16 @@ def rebuild(db, policy_id, recorded):
     projections.refresh_intervals(db, policy_id)
 
 
-def add(db, policy_id, kind, effective, changes, reason, customer_version_id=None, *, allow_inactive=False):
+def add(db, policy_id, kind, effective, changes, reason, customer_version_id=None, *, allow_inactive=False,
+        customer_id=None):
     if not isinstance(reason, str) or not reason.strip() or len(reason) > 500:
         raise ValueError("Eine Begründung mit höchstens 500 Zeichen wird benötigt.")
-    allowed = {"family": ("family", "children"), "address": ADDRESS, "birth_date": ("birth_date",)}
+    allowed = {"family": ("family", "children"), "address": ADDRESS, "birth_date": ("birth_date",),
+               "holder": HOLDER_FIELDS}
     if kind not in allowed or not isinstance(changes, dict) or not changes or set(changes) - set(allowed[kind]):
         raise ValueError("Ungültige Vertragsänderung.")
+    if kind == "holder" and set(changes) != set(HOLDER_FIELDS):  # Kein Merkmal des bisherigen Kunden darf fortgelten.
+        raise ValueError("Für den neuen Versicherungsnehmer werden alle Merkmale benötigt.")
     if "family" in changes and changes["family"] not in ("Single", "Couple"):
         raise ValueError("Ungültiger Familienstand.")
     if "children" in changes and (type(changes["children"]) is not int or not 0 <= changes["children"] <= 10):
@@ -209,10 +223,10 @@ def add(db, policy_id, kind, effective, changes, reason, customer_version_id=Non
     change_id, recorded = str(uuid4()), utc_now()
     fields = tuple(changes)
     db.execute(f"""
-        INSERT INTO policy_changes (id, policy_id, kind, recorded_at, effective_at, reason, customer_version_id,
+        INSERT INTO policy_changes (id, policy_id, kind, recorded_at, effective_at, reason, customer_version_id, customer_id,
                                     {', '.join(fields)})
-        VALUES (?, ?, ?, ?, ?, ?, ?, {', '.join('?' for _ in fields)})
-    """, (change_id, policy_id, kind, recorded, effective, reason.strip(), customer_version_id, *(changes[f] for f in fields)))
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, {', '.join('?' for _ in fields)})
+    """, (change_id, policy_id, kind, recorded, effective, reason.strip(), customer_version_id, customer_id, *(changes[f] for f in fields)))
     rebuild(db, policy_id, recorded)
     version = db.execute("""
         SELECT * FROM policy_versions WHERE policy_id = ? AND change_key = ? ORDER BY recorded_at DESC, id DESC LIMIT 1

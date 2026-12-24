@@ -8,7 +8,7 @@ from .clock import effective_date, recorded_cutoff
 from .store import open_store
 from ..modules.customers import identity
 from ..modules.customers import repository as customers
-from ..modules.policies import endorsements
+from ..modules.policies import endorsements, holders
 from ..modules.customers.service import birth_dates_conflict
 from ..modules.policies.limits import peak_overlap, rule_for
 from ..modules.products.catalog import product_version
@@ -25,30 +25,32 @@ def change_customer(customer_id, changes, effective, reason, path=None):
                    if previous[field] != updated[field]}
         if address:
             members = identity.members(db, customer_id)
-            policies = db.execute(
-                f"SELECT id FROM issued_policies WHERE customer_id IN ({','.join('?' for _ in members)})",
-                members).fetchall()
-            for policy in policies:
+            for policy_id in holders.ever_held(db, members):
                 issue = db.execute("""
                     SELECT effective_at, snapshot FROM policy_versions WHERE policy_id = ? AND change_key = 'issue'
                     ORDER BY recorded_at DESC, id DESC LIMIT 1
-                """, (policy["id"],)).fetchone()
+                """, (policy_id,)).fetchone()
                 if not issue:
                     continue
-                start = max(effective, issue["effective_at"])
-                end = json.loads(issue["snapshot"]).get("effective_until")
-                if end and start >= end:
-                    continue
-                active = db.execute("""
-                    SELECT v.snapshot FROM policy_time_intervals i JOIN policy_versions v ON v.id = i.version_id
-                    WHERE i.policy_id = ? AND i.technical_valid_to IS NULL AND i.business_valid_from <= ?
-                      AND (i.business_valid_to IS NULL OR ? < i.business_valid_to)
-                """, (policy["id"], start, start)).fetchone()
-                if active and json.loads(active["snapshot"]).get("status") != "revoked":
-                    result = endorsements.add(db, policy["id"], "address", start, address, reason, version_id,
-                                              allow_inactive=True)
-                    settlement.after_change(db, policy["id"], result["recorded_at"])
+                contract_end = json.loads(issue["snapshot"]).get("effective_until")
+                # Der Umzug gilt nur, solange dieser Kunde Versicherungsnehmer ist.
+                for span in holders.recorded_spans(db, policy_id, issue["effective_at"], contract_end):
+                    start = max(effective, span["from"])
+                    if span["customer_id"] not in members or (span["to"] and start >= span["to"]):
+                        continue
+                    _change_address(db, policy_id, start, address, reason, version_id)
         return version_id
+
+
+def _change_address(db, policy_id, start, address, reason, version_id):
+    active = db.execute("""
+        SELECT v.snapshot FROM policy_time_intervals i JOIN policy_versions v ON v.id = i.version_id
+        WHERE i.policy_id = ? AND i.technical_valid_to IS NULL AND i.business_valid_from <= ?
+          AND (i.business_valid_to IS NULL OR ? < i.business_valid_to)
+    """, (policy_id, start, start)).fetchone()
+    if active and json.loads(active["snapshot"]).get("status") != "revoked":
+        result = endorsements.add(db, policy_id, "address", start, address, reason, version_id, allow_inactive=True)
+        settlement.after_change(db, policy_id, result["recorded_at"])
 
 
 def correct_birth_date(customer_id, birth_date, reason, path=None):
@@ -57,15 +59,18 @@ def correct_birth_date(customer_id, birth_date, reason, path=None):
         db.execute("BEGIN IMMEDIATE")
         version_id = identity.correct_birth_date(db, customer_id, birth_date, reason)
         members = identity.members(db, customer_id)
-        repriced = []
+        repriced, held = [], holders.ever_held(db, members)
         for row in db.execute(f"""
-            SELECT p.id, p.application_id FROM issued_policies p
-            WHERE p.customer_id IN ({','.join('?' for _ in members)}) AND NOT EXISTS (
+            SELECT p.id, p.application_id, p.business_valid_from FROM issued_policies p
+            WHERE p.id IN ({','.join('?' for _ in held)}) AND NOT EXISTS (
                 SELECT 1 FROM policy_versions r WHERE r.policy_id = p.id AND r.change_key = 'application_revocation')
             ORDER BY p.id
-        """, members).fetchall():
-            start, known = endorsements.birth_date_basis(db, row["id"])
-            if known == birth_date:  # Der Vertrag rechnet bereits mit diesem Datum.
+        """, held).fetchall():
+            # Je Zeitraum dieses Kunden, sofern der Vertrag dort nicht bereits mit diesem Datum rechnet.
+            starts = [span["from"] for span in holders.recorded_spans(db, row["id"], row["business_valid_from"])
+                      if span["customer_id"] in members
+                      and endorsements.used_birth_date(db, row["id"], span["from"]) != birth_date]
+            if not starts:
                 continue
             quote = calculations.latest(db, row["application_id"])["quote"]
             catalog = product_version(quote["product"], quote["version"]).business_events
@@ -73,9 +78,10 @@ def correct_birth_date(customer_id, birth_date, reason, path=None):
                          None) if catalog else None
             if event is None:  # Das Produkt sieht keine Vertragsfolge vor.
                 continue
-            consequences.apply(db, event, consequences.Context(
-                row["id"], clock.utc_now(), {"effective_at": start},
-                change={"birth_date": birth_date, "reason": reason, "customer_version_id": version_id}))
+            for start in starts:
+                consequences.apply(db, event, consequences.Context(
+                    row["id"], clock.utc_now(), {"effective_at": start},
+                    change={"birth_date": birth_date, "reason": reason, "customer_version_id": version_id}))
             repriced.append(row["id"])
         return {"version_id": version_id, "policies": repriced}
 
@@ -110,14 +116,14 @@ def merge_customers(source, target, reason, path=None):
             raise ValueError("Zwei unterschiedliche, eigenständige Kunden werden benötigt.")
         if birth_dates_conflict(*(identity.version_at(db, cid)["birth_date"] for cid in (source, target))):
             raise ValueError("Die Geburtsdaten weichen ab. Bitte zuerst prüfen und berichtigen.")
-        members = identity.members(db, source) + identity.members(db, target)
+        held, values = holders.held_by(identity.members(db, source) + identity.members(db, target))
         rows = db.execute(f"""
             SELECT a.line_id, a.id AS application_id, i.business_valid_from, i.business_valid_to
             FROM issued_policies p JOIN applications a ON a.id = p.application_id
             JOIN policy_time_intervals i ON i.policy_id = p.id JOIN policy_versions v ON v.id = i.version_id
-            WHERE p.customer_id IN ({', '.join('?' for _ in members)})
+            WHERE {held}
               AND i.technical_valid_to IS NULL AND json_extract(v.snapshot, '$.status') = 'active'
-        """, members).fetchall()
+        """, values).fetchall()
         lines = {}
         for row in rows:
             quote = calculations.latest(db, row["application_id"])["quote"]

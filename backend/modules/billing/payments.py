@@ -1,4 +1,4 @@
-"""Zahlungsjournal und offene Posten eines Vertrags.
+"""Zahlungsjournal und offene Posten eines Vertrags, getrennt je Kunde.
 
 Buchungen sind unveränderlich. Welche Zahlung welche Rechnung ausgleicht, wird bei jeder Abfrage aus
 Rechnungen und Buchungen abgeleitet und nicht gespeichert. Beträge sind aus Sicht des Versicherers:
@@ -10,6 +10,8 @@ from decimal import Decimal
 from uuid import uuid4
 
 from . import installments
+from ..customers import identity
+from ..policies import holders
 
 ALLOCATION_RULESET = "allocation-demo-v2"
 DEFAULT_CURRENCY = "EUR"
@@ -43,21 +45,36 @@ def _booking_day(value, recorded):
     return value
 
 
-def _rows(db, policy_id):
+def party(db, policy_id, customer_id, today):
+    """Kunde, dessen Konto gemeint ist. Ohne Angabe der heutige Versicherungsnehmer."""
     if not db.execute("SELECT 1 FROM issued_policies WHERE id = ?", (policy_id,)).fetchone():
         raise ValueError("Police nicht gefunden.")
-    invoices = [dict(row) for row in db.execute("""
+    known = holders.parties(db, policy_id, today)
+    if customer_id is None:
+        return known[0]
+    root = identity.canonical(db, customer_id) if isinstance(customer_id, str) else None
+    if root not in known:
+        raise ValueError("Der Kunde hat zu diesem Vertrag kein Konto.")
+    return root
+
+
+def _rows(db, policy_id, customer_id):
+    ids = [row[0] for row in db.execute("""
+        SELECT customer_id FROM invoices WHERE policy_id = ? UNION SELECT customer_id FROM payments WHERE policy_id = ?
+    """, (policy_id, policy_id)) if holders.same(db, row[0], customer_id)]
+    marks = ", ".join("?" for _ in ids)
+    invoices = [dict(row) for row in db.execute(f"""
         SELECT id, number, kind, recorded_at, due_date, period_from, period_to, amount, currency
-        FROM invoices WHERE policy_id = ? ORDER BY recorded_at, rowid
-    """, (policy_id,))]
+        FROM invoices WHERE policy_id = ? AND customer_id IN ({marks}) ORDER BY recorded_at, rowid
+    """, (policy_id, *ids))]
     parts = installments.by_invoice(db, policy_id)
     for invoice in invoices:
         invoice["installments"] = parts.get(invoice["id"], [])
-    payments = [dict(row) for row in db.execute("""
+    payments = [dict(row) for row in db.execute(f"""
         SELECT id, kind, amount, currency, invoice_id, related_payment_id, reference, reason,
                recorded_by, recorded_at, effective_at
-        FROM payments WHERE policy_id = ? ORDER BY recorded_at, rowid
-    """, (policy_id,))]
+        FROM payments WHERE policy_id = ? AND customer_id IN ({marks}) ORDER BY recorded_at, rowid
+    """, (policy_id, *ids))]
     return invoices, payments
 
 
@@ -133,9 +150,10 @@ def _invoice_state(invoice, open_by_id, today):
                 status=_status(Decimal(invoice["amount"]), opened, due, today))
 
 
-def account(db, policy_id, today):
+def account(db, policy_id, today, customer_id=None):
     """Offene Posten, Buchungen und Verrechnung. ``balance`` ist positiv, wenn der Kunde noch zahlen muss."""
-    invoices, payments = _rows(db, policy_id)
+    customer_id = party(db, policy_id, customer_id, today)
+    invoices, payments = _rows(db, policy_id, customer_id)
     entries = _entries(invoices, payments)
     allocations = _allocate(entries)
     open_by_id = {entry["id"]: entry["open"] for entry in entries}
@@ -144,7 +162,7 @@ def account(db, policy_id, today):
     paid = sum((Decimal(p["amount"]) for p in payments), ZERO)
     balance = billed - paid
     return {
-        "policy_id": policy_id, "as_of": today, "ruleset": ALLOCATION_RULESET,
+        "policy_id": policy_id, "customer_id": customer_id, "as_of": today, "ruleset": ALLOCATION_RULESET,
         "currency": invoices[-1]["currency"] if invoices else DEFAULT_CURRENCY,
         "billed": str(billed), "paid": str(paid), "balance": str(balance),
         "overdue": str(sum((e["open"] for e in entries if e["open"] > 0 and e["due"] < today), ZERO)),
@@ -162,27 +180,32 @@ def _insert(db, **values):
     return values
 
 
-def record_receipt(db, policy_id, amount, effective, recorded, actor, invoice_id=None, reference=None):
+def record_receipt(db, policy_id, amount, effective, recorded, actor, invoice_id=None, reference=None,
+                   customer_id=None):
     amount = _amount(amount)
-    current = account(db, policy_id, recorded[:10])
+    if invoice_id is not None and customer_id is None:  # Die Rechnung bestimmt, wessen Konto gemeint ist.
+        invoice = db.execute("SELECT customer_id FROM invoices WHERE id = ? AND policy_id = ?",
+                             (invoice_id, policy_id)).fetchone()
+        customer_id = invoice and invoice[0]
+    current = account(db, policy_id, recorded[:10], customer_id)
     if invoice_id is not None:
         invoice = next((i for i in current["invoices"] if i["id"] == invoice_id), None)
         if invoice is None:
-            raise ValueError("Die Rechnung gehört nicht zu diesem Vertrag.")
+            raise ValueError("Die Rechnung gehört nicht zu diesem Vertrag und Kunden.")
         if Decimal(invoice["amount"]) <= 0:
             raise ValueError("Zahlungen lassen sich keiner Gutschrift zuordnen.")
-    return _insert(db, policy_id=policy_id, kind="receipt", amount=str(amount), currency=current["currency"],
+    return _insert(db, policy_id=policy_id, customer_id=current["customer_id"], kind="receipt", amount=str(amount), currency=current["currency"],
                    invoice_id=invoice_id, related_payment_id=None,
                    reference=text_input(reference, "Der Verwendungszweck"), reason=None, recorded_by=actor,
                    recorded_at=recorded, effective_at=_booking_day(effective, recorded))
 
 
-def record_payout(db, policy_id, amount, effective, recorded, actor, reason):
+def record_payout(db, policy_id, amount, effective, recorded, actor, reason, customer_id=None):
     amount = _amount(amount)
-    current = account(db, policy_id, recorded[:10])
+    current = account(db, policy_id, recorded[:10], customer_id)
     if amount > Decimal(current["credit"]):
         raise ValueError(f"Es sind höchstens {current['credit']} {current['currency']} Guthaben auszahlbar.")
-    return _insert(db, policy_id=policy_id, kind="payout", amount=str(-amount), currency=current["currency"],
+    return _insert(db, policy_id=policy_id, customer_id=current["customer_id"], kind="payout", amount=str(-amount), currency=current["currency"],
                    invoice_id=None, related_payment_id=None, reference=None,
                    reason=text_input(reason, "Eine Begründung", required=True), recorded_by=actor,
                    recorded_at=recorded, effective_at=_booking_day(effective, recorded))
@@ -203,7 +226,7 @@ def reverse(db, policy_id, payment_id, kind, effective, recorded, actor, reason)
         raise ValueError("Die Buchung wurde bereits zurückgebucht.")
     if effective < original["effective_at"]:
         raise ValueError("Die Gegenbuchung darf nicht vor der ursprünglichen Buchung liegen.")
-    return _insert(db, policy_id=policy_id, kind=kind, amount=str(-Decimal(original["amount"])),
+    return _insert(db, policy_id=policy_id, customer_id=original["customer_id"], kind=kind, amount=str(-Decimal(original["amount"])),
                    currency=original["currency"], invoice_id=original["invoice_id"], related_payment_id=payment_id,
                    reference=None, reason=text_input(reason, "Eine Begründung", required=True), recorded_by=actor,
                    recorded_at=recorded, effective_at=_booking_day(effective, recorded))

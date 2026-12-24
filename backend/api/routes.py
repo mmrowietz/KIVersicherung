@@ -94,11 +94,13 @@ def _handle_owned_policy(route_name, params, user):
     """Kundenkonten sehen ausschließlich eigene Verträge."""
     from ..database import applications
 
-    if params and (route_name.startswith("policy_") or route_name in (
-            "cancel", "withdraw_own_cancellation", "change_policy", "change_payment_frequency", "grant_mandate",
-            "revoke_mandate")):
+    changes = route_name in ("cancel", "withdraw_own_cancellation", "change_policy", "change_payment_frequency",
+                             "grant_mandate", "revoke_mandate")
+    if params and (changes or route_name.startswith("policy_")):
         if not applications.owns_policy(user["customer_id"], params[0]):
             raise NotFound("Police nicht gefunden.")
+        if changes and not applications.manages_policy(user["customer_id"], params[0]):
+            raise ValueError("Der Vertrag wurde übertragen und kann nur noch eingesehen werden.")
 
 
 def _dispatch(handler, method):
@@ -130,7 +132,8 @@ def _dispatch(handler, method):
                 return
         if area == "customer":
             _handle_owned_policy(name, params, user)
-        request = Request(params, parse_qs(url.query), _body(handler) if method == "POST" else None, user)
+        request = Request(params, parse_qs(url.query), _body(handler) if method == "POST" else None, user,
+                          user["customer_id"] if area == "customer" else None)
         _send_json(handler, 200, HANDLERS[name](request))
     except NotFound as error:
         _send_json(handler, 404, {"error": str(error)})

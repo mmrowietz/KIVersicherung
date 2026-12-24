@@ -324,7 +324,8 @@ def issue(application_id, path=None):
         projections.refresh_intervals(db, policy_id)
         _decision(db, application_id, application["effective_at"], application["effective_until"],
                   rule, "issued", "Police wurde dem Kunden zugeordnet und erstellt.", details)
-        holder = identity.version_at(db, application["customer_id"], max(application["effective_at"], recorded[:10]))
+        holder = dict(identity.version_at(db, application["customer_id"], max(application["effective_at"], recorded[:10])),
+                      id=application["customer_id"])
         installments.agree(db, policy_id, row["payment_frequency"],
                            product_version(application["quote"]["product"], application["quote"]["version"]).payment_plan_rules,
                            application["effective_at"], "application", recorded)
