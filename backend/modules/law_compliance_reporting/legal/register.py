@@ -35,6 +35,9 @@ class Act:
     binding: str
     note: str = ""
     sections: tuple[tuple[int, int], ...] = ()  # Nur diese Paragraphen, leer: alle
+    cited_as: str = ""  # Regulärer Ausdruck für Namen im Text von Entscheidungen
+    catalogue: str = ""  # Abkürzung in den Normangaben der deutschen Gerichte
+    since: str = ""  # Beginn der heutigen Zählung. Ältere Entscheidungen meinen ein Vorgängergesetz
 
     def __post_init__(self):
         if not re.fullmatch(r"[a-z0-9-]+", self.id) or self.source not in SOURCES or self.binding not in BINDING:
@@ -45,6 +48,11 @@ class Act:
     @property
     def jurisdiction(self):
         return "EU" if self.source == "eu" else "DE"
+
+    @property
+    def base_celex(self):
+        """Kennung des ursprünglichen EU-Rechtsakts, auf den Entscheidungen verweisen."""
+        return "3" + self.reference[1:]
 
     @property
     def public_url(self):
@@ -61,28 +69,50 @@ SOURCES = {item.id: item for item in (
     Source("eu", "Amt für Veröffentlichungen der EU", "Europäische Union", "https://eur-lex.europa.eu/",
            "Konsolidierte EU-Rechtsakte auf Deutsch, auch bereits beschlossene künftige Fassungen",
            "Weiterverwendung nach Beschluss 2011/833/EU erlaubt. Konsolidierte Texte haben keine Rechtswirkung. Maßgeblich ist das Amtsblatt der EU.",
-           "Ohne Erwägungsgründe. Das Datum der Fassung ist nicht immer der Tag, ab dem eine Vorschrift anzuwenden ist."),
+           "Ohne Erwägungsgründe. Das Datum der Fassung ist nicht immer der Tag, ab dem eine Vorschrift anzuwenden ist. "
+           "Zu manchen Entscheidungen gibt es keinen deutschen Text."),
+    Source("ris", "Rechtsinformationen des Bundes", "Bundesministerium der Justiz und für Verbraucherschutz", "https://testphase.rechtsinformationen.bund.de/",
+           "Entscheidungen der Bundesgerichte, ausgewählt nach Suchbegriffen",
+           "Entscheidungen und amtliche Leitsätze sind nach § 5 UrhG nicht geschützt. Der Dienst ist im Testbetrieb, seine Lizenz wird bis 2028 festgelegt.",
+           "Der Bestand ist unvollständig. Oberlandes- und Landgerichte fehlen."),
 )}
 
+# Suchbegriff und Gericht, leer: alle Bundesgerichte. Die Suche begrenzt den Bestand, die Zuordnung zu Normen prüft jeden Text selbst.
+DECISION_SEARCHES = (
+    ("VVG", "BGH"), ("VVG", "BVerfG"), ("VVG-InfoV", "BGH"), ("VersVermV", ""), ("VersStG", ""), ("Versicherungsaufsichtsgesetz", "BGH"),
+    ("Solvabilität II", "BGH"), ("Haftpflichtversicherung", "BGH"), ("DSGVO", "BGH"), ("DS-GVO", "BGH"), ("Datenschutz-Grundverordnung", "BGH"),
+)
+
 ACTS = {item.id: item for item in (
-    Act("vvg", "gii", "vvg_2008", "VVG", "Versicherungsvertragsgesetz", "direct"),
-    Act("vvg-infov", "gii", "vvg-infov", "VVG-InfoV", "VVG-Informationspflichtenverordnung", "direct"),
-    Act("vag", "gii", "vag_2016", "VAG", "Versicherungsaufsichtsgesetz", "direct"),
-    Act("versvermv", "gii", "versvermv_2018", "VersVermV", "Versicherungsvermittlungsverordnung", "direct"),
-    Act("versstg", "gii", "versstg", "VersStG", "Versicherungsteuergesetz", "direct"),
-    Act("bdsg", "gii", "bdsg_2018", "BDSG", "Bundesdatenschutzgesetz", "direct"),
+    Act("vvg", "gii", "vvg_2008", "VVG", "Versicherungsvertragsgesetz", "direct",
+        cited_as="VVG|Versicherungsvertragsgesetz(?:es)?", catalogue="VVG", since="2008-01-01"),
+    Act("vvg-infov", "gii", "vvg-infov", "VVG-InfoV", "VVG-Informationspflichtenverordnung", "direct",
+        cited_as="VVG-InfoV|VVG-Informationspflichtenverordnung", catalogue="VVG-InfoV", since="2008-01-01"),
+    Act("vag", "gii", "vag_2016", "VAG", "Versicherungsaufsichtsgesetz", "direct",
+        cited_as="VAG|Versicherungsaufsichtsgesetz(?:es)?", catalogue="VAG", since="2016-01-01"),
+    Act("versvermv", "gii", "versvermv_2018", "VersVermV", "Versicherungsvermittlungsverordnung", "direct",
+        cited_as="VersVermV|Versicherungsvermittlungsverordnung", catalogue="VersVermV", since="2018-12-20"),
+    Act("versstg", "gii", "versstg", "VersStG", "Versicherungsteuergesetz", "direct",
+        cited_as="VersStG|Versicherungsteuergesetz(?:es)?", catalogue="VersStG"),
+    Act("bdsg", "gii", "bdsg_2018", "BDSG", "Bundesdatenschutzgesetz", "direct",
+        cited_as="BDSG|Bundesdatenschutzgesetz(?:es)?", catalogue="BDSG", since="2018-05-25"),
     Act("bgb", "gii", "bgb", "BGB", "Bürgerliches Gesetzbuch", "direct",
         "Auszug: Rechtsgeschäfte und Fristen (§§ 104 bis 218), Schuldrecht (§§ 241 bis 432), unerlaubte Handlungen (§§ 823 bis 853).",
-        ((104, 218), (241, 432), (823, 853))),
-    Act("solvency-2", "eu", "02009L0138", "Solvency II", "Richtlinie 2009/138/EG", "transposition"),
-    Act("solvency-2-dvo", "eu", "02015R0035", "Solvency II DVO", "Delegierte Verordnung (EU) 2015/35", "direct"),
-    Act("idd", "eu", "02016L0097", "IDD", "Richtlinie (EU) 2016/97 über Versicherungsvertrieb", "transposition"),
-    Act("klauselrichtlinie", "eu", "01993L0013", "Klauselrichtlinie", "Richtlinie 93/13/EWG über missbräuchliche Klauseln", "transposition"),
-    Act("dsgvo", "eu", "02016R0679", "DSGVO", "Verordnung (EU) 2016/679", "direct"),
+        ((104, 218), (241, 432), (823, 853)), cited_as="BGB|Bürgerlichen Gesetzbuch(?:e?s)?", catalogue="BGB", since="2002-01-01"),
+    Act("solvency-2", "eu", "02009L0138", "Solvency II", "Richtlinie 2009/138/EG", "transposition",
+        cited_as=r"Richtlinie 2009/138(?:/EG)?|Solvabilität[- ]II(?:-Richtlinie)?|Solvency[- ]II-Richtlinie", catalogue="EGRL 138/2009"),
+    Act("solvency-2-dvo", "eu", "02015R0035", "Solvency II DVO", "Delegierte Verordnung (EU) 2015/35", "direct",
+        cited_as=r"(?:Delegierten )?Verordnung (?:\(EU\) )?2015/35", catalogue="EUV 2015/35"),
+    Act("idd", "eu", "02016L0097", "IDD", "Richtlinie (EU) 2016/97 über Versicherungsvertrieb", "transposition",
+        cited_as=r"Richtlinie (?:\(EU\) )?2016/97|IDD", catalogue="EURL 2016/97"),
+    Act("klauselrichtlinie", "eu", "01993L0013", "Klauselrichtlinie", "Richtlinie 93/13/EWG über missbräuchliche Klauseln", "transposition",
+        cited_as=r"(?:Klausel-?)?[Rr]ichtlinie 93/13(?:/EWG)?|Klausel-?[Rr]ichtlinie", catalogue="EWGRL 13/93"),
+    Act("dsgvo", "eu", "02016R0679", "DSGVO", "Verordnung (EU) 2016/679", "direct",
+        cited_as=r"DS-?GVO|Datenschutz-?[Gg]rundverordnung|Verordnung (?:\(EU\) )?(?:Nr\. )?2016/679", catalogue="EUV 2016/679"),
     Act("dora", "eu", "02022R2554", "DORA", "Verordnung (EU) 2022/2554 über digitale operationale Resilienz", "direct",
-        "Anzuwenden ab dem 17. Januar 2025, siehe Artikel 64."),
+        "Anzuwenden ab dem 17. Januar 2025, siehe Artikel 64.", cited_as=r"DORA|Verordnung (?:\(EU\) )?2022/2554", catalogue="EUV 2022/2554"),
     Act("ki-verordnung", "eu", "02024R1689", "KI-Verordnung", "Verordnung (EU) 2024/1689", "direct",
-        "Vorschriften gelten gestaffelt, siehe Artikel 113."),
+        "Vorschriften gelten gestaffelt, siehe Artikel 113.", cited_as=r"KI-(?:VO|Verordnung)|Verordnung (?:\(EU\) )?2024/1689", catalogue="EUV 2024/1689"),
 )}
 
 

@@ -1,62 +1,19 @@
 """Abruf der Rechtsakte aus dem Quellenregister: python3 -m backend.jobs.legal_import [Kürzel …]
 
-Der Abruf sendet nur Adressen und Kennungen der Rechtsakte. Er folgt ausschließlich Verweisen auf die eingetragenen Anbieter.
+Urteile holt ``legal_decisions``.
 """
 import argparse
-import http.client
 import json
 import re
-import urllib.error
 import urllib.parse
-import urllib.request
-from dataclasses import dataclass
 from datetime import date
 
 from ..database import clock, legal_store
 from ..modules.law_compliance_reporting.legal import formats
 from ..modules.law_compliance_reporting.legal.register import ACTS, act
+from .legal_web import ERRORS, fetch
 
-HOSTS = ("www.gesetze-im-internet.de", "publications.europa.eu")
-AGENT = "legal-source-import/1.0"
-TIMEOUT = 60
 CURRENT = "geltend"  # Der Anbieter führt nur die geltende Fassung, ohne eigene Kennung.
-ERRORS = (OSError, http.client.HTTPException, formats.FormatError)
-
-
-@dataclass(frozen=True)
-class Response:
-    content: bytes | None  # ``None``: seit dem letzten Abruf unverändert
-    etag: str
-
-
-def _checked(url):
-    """Der EU-Dienst verweist auf Adressen ohne TLS. Sie werden verschlüsselt abgerufen."""
-    parts = urllib.parse.urlsplit(url)
-    if parts.hostname not in HOSTS or parts.scheme not in ("http", "https") or parts.port not in (None, 80, 443):
-        raise urllib.error.URLError("Verweis auf einen nicht eingetragenen Anbieter.")
-    return urllib.parse.urlunsplit(("https", parts.hostname, parts.path, parts.query, ""))
-
-
-class _Redirects(urllib.request.HTTPRedirectHandler):
-    def redirect_request(self, request, response, code, message, headers, url):
-        return super().redirect_request(request, response, code, message, headers, _checked(url))
-
-
-def fetch(url, etag="", accept="*/*"):
-    headers = {"User-Agent": AGENT, "Accept": accept, "Accept-Language": "deu"}
-    if etag:
-        headers["If-None-Match"] = etag
-    opener = urllib.request.build_opener(_Redirects)
-    try:
-        with opener.open(urllib.request.Request(_checked(url), headers=headers), timeout=TIMEOUT) as response:
-            content = response.read(formats.MAX_XML + 1)
-            if len(content) > formats.MAX_XML:
-                raise formats.FormatError("Die Datei ist zu groß.")
-            return Response(content, response.headers.get("ETag") or "")
-    except urllib.error.HTTPError as error:
-        if error.code == 304 and etag:
-            return Response(None, etag)
-        raise
 
 
 def _eu_versions(reference, today):

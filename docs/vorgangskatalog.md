@@ -127,6 +127,7 @@ Diese Vorgänge gelten für alle Sparten. Ihr Ablauf führt die Folgen selbst au
 | Konten und Anmeldung | `password_reset` Zurücksetzen eines Passworts | Versicherer | umgesetzt |
 | Recht und Aufsicht | `compliance_assessment` Beispielprüfung gegen Rechtsregeln | Versicherer | umgesetzt |
 | Recht und Aufsicht | `legal_source_update` Abruf einer Rechtsquelle | Versicherer | umgesetzt |
+| Recht und Aufsicht | `legal_decision_withdrawal` Rückruf einer Entscheidung durch die Quelle | Versicherer | umgesetzt |
 | Recht und Aufsicht | `compliance_review` Prüfung eines Ablaufs mit Rechtsquelle | Versicherer | geplant |
 | Recht und Aufsicht | `compliance_approval` Freigabe eines Prüfbefunds | Versicherer | geplant |
 | Recht und Aufsicht | `supervisory_report_draft` Entwurf eines Aufsichtsberichts | Versicherer | geplant |

@@ -17,6 +17,8 @@ export function parseRoute(hash) {
   if (path === 'event-reviews') return { page: 'event-reviews' };
   if (path === 'deliveries') return { page: 'deliveries' };
   if (path === 'claims') return { page: 'claims' };
+  const decision = /^legal\/entscheidungen(?:\/([A-Z0-9]+))?$/.exec(path);
+  if (decision) return { page: 'legal', decisions: true, id: decision[1] };
   const legal = /^legal(?:\/([a-z0-9-]+)(?:\/stand\/(\d{4}-\d{2}-\d{2})|\/([a-z0-9-]+))?)?$/.exec(path);
   if (legal) return { page: 'legal', act: legal[1], on: legal[2], key: legal[3] };
   if (path === 'automation') return { page: 'automation' };

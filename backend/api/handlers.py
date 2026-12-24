@@ -736,7 +736,7 @@ def assess(request):
 
 
 def legal_acts(request):
-    return legal_store.overview(clock.utc_now()[:10])
+    return legal_store.overview(clock.utc_now()[:10]) | {"decisions": legal_store.decision_overview()}
 
 
 def legal_act(request):
@@ -756,6 +756,34 @@ def legal_provision(request):
     if found is None:
         raise NotFound("Vorschrift nicht gefunden.")
     return {"provision": found}
+
+
+def _page(request):
+    page = request.first("page", "1")
+    if not page.isascii() or not page.isdigit() or not 1 <= int(page) <= 100_000:
+        raise ValueError("Die Seite ist ungültig.")
+    return int(page)
+
+
+def legal_citing_decisions(request):
+    try:
+        return legal_store.citing_decisions(*request.params, _page(request))
+    except legal_store.UnknownAct as error:
+        raise NotFound(str(error)) from None
+
+
+def legal_decisions(request):
+    query = request.first("q", "")
+    if len(query) > 200:
+        raise ValueError("Die Suche ist auf 200 Zeichen begrenzt.")
+    return legal_store.search_decisions(query, request.first("court", ""), _page(request))
+
+
+def legal_decision(request):
+    found = legal_store.decision_details(request.params[0])
+    if found is None:
+        raise NotFound("Entscheidung nicht gefunden.")
+    return {"decision": found}
 
 
 def accounts(request):

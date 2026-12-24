@@ -1,5 +1,6 @@
 /** Rechtsdatenbank: Übersicht, Rechtsakt und Vorschrift mit allen gespeicherten Fassungen. */
 import { escapeHtml, request } from '../shared/claims.mjs';
+import { citingSection, decisionOverview, mountCiting, mountDecisions } from './legal-decisions.mjs';
 
 const BASE = '/api/internal/legal/acts';
 const STATES = { current: 'Geltend', future: 'Künftig', past: 'Früher', replaced: 'Berichtigt' };
@@ -22,7 +23,7 @@ export function validity(version) {
 const badge = (binding) => `<span class="badge" title="${escapeHtml(binding.meaning)}">${escapeHtml(binding.label)}</span>`;
 const failure = (item) => (item ? `<br><strong>Abruf gescheitert am ${day(item.recorded_at)}</strong>` : '');
 
-export function overviewPage({ acts, sources }) {
+export function overviewPage({ acts, sources, decisions }) {
   const row = (act) => `<tr><td><a href="${legalHref(act.id)}">${escapeHtml(act.abbreviation)}</a><br>${escapeHtml(act.name)}</td>
     <td>${badge(act.binding)}</td><td>${act.current ? validity(act.current) : 'Noch nicht abgerufen'}${
       act.future ? `<br>${plural(act.future, 'künftige Fassung', 'künftige Fassungen')}` : ''}</td>
@@ -31,7 +32,7 @@ export function overviewPage({ acts, sources }) {
     acts.filter((act) => act.jurisdiction === code).map(row))}</section>`;
   const empty = acts.some((act) => act.current) ? '' : `<p class="panel-copy">Der Bestand ist leer. Der Abruf startet auf dem Server mit
     <code>python3 -m backend.jobs.legal_import</code>.</p>`;
-  return `<div class="page-heading"><h1>Rechtsdatenbank</h1><p>${HINT}</p></div>${empty}${group('DE', 'Deutsches Recht')}${group('EU', 'Recht der Europäischen Union')}
+  return `<div class="page-heading"><h1>Rechtsdatenbank</h1><p>${HINT}</p></div>${empty}${group('DE', 'Deutsches Recht')}${group('EU', 'Recht der Europäischen Union')}${decisions ? decisionOverview(decisions) : ''}
     <section class="detail-panel"><h2>Quellen</h2>${sources.map((source) => `<h3>${escapeHtml(source.name)}</h3><p>${escapeHtml(source.coverage)}. ${
       escapeHtml(source.terms)}</p><p class="panel-copy">Lücken: ${escapeHtml(source.gaps)}</p>`).join('')}</section>`;
 }
@@ -85,17 +86,19 @@ export function provisionPage(item) {
       before?.id && entry.id ? ' · Geänderte Absätze sind markiert.' : ''}</p>${body}</section>`;
   };
   return `<a class="back-link" href="${legalHref(item.id)}">← ${escapeHtml(item.abbreviation)}</a>${
-    heading(item, escapeHtml(`${named.label} ${item.abbreviation}`), escapeHtml(named.title))}${item.wordings.map(wording).join('')}<p class="scope-note">${HINT}</p>`;
+    heading(item, escapeHtml(`${named.label} ${item.abbreviation}`), escapeHtml(named.title))}${item.wordings.map(wording).join('')}${citingSection}<p class="scope-note">${HINT}</p>`;
 }
 
-export async function mountLegal(root, { act, key, on }, setTitle) {
+export async function mountLegal(root, { act, key, on, decisions, id }, setTitle) {
   root.innerHTML = '<div class="notice">Rechtsquellen werden geladen …</div>';
   try {
+    if (decisions) { await mountDecisions(root, id, setTitle); return; }
     const path = [BASE, act, key && `provisions/${key}`].filter(Boolean).join('/') + (on ? `?on=${on}` : '');
     const data = await request(path);
     if (!root.isConnected) return;
     root.innerHTML = key ? provisionPage(data.provision) : act ? actPage(data.act) : overviewPage(data);
     if (act) setTitle(root.querySelector('h1').textContent);
+    if (key) mountCiting(root, act, key);
     root.querySelector('[data-query]')?.addEventListener('input', (event) => {
       root.querySelector('[data-provisions]').innerHTML = provisionList(data.act, event.target.value);
     });

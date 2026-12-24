@@ -48,6 +48,9 @@ DATASETS = (
     DataSet("reports", (), "planned", "Aufsichtsberichte und Freigaben", True),
     DataSet("legal_sources", ("legal_acts", "legal_act_versions", "legal_provision_versions", "legal_act_version_provisions", "legal_fetches"), "append",
             "Gesetze und EU-Rechtsakte mit Fassungen je Vorschrift und allen Abrufen in legal.db"),
+    DataSet("legal_decisions", ("legal_decisions", "legal_decision_versions", "legal_decision_norms", "legal_decision_passages", "legal_decision_withdrawals",
+                                "legal_citation_runs", "legal_citations", "legal_decision_runs"), "append",
+            "Entscheidungen mit Randnummern, zitierten Vorschriften, Abrufen und Rückrufen in legal.db"),
     DataSet("legal_findings", (), "planned", "Interpretationen, Einordnungen und Prüfbefunde", True),
     DataSet("products", (), "code", "Produktversionen und Regeln im Produktkatalog"),
 )

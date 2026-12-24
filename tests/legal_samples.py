@@ -1,10 +1,13 @@
 """Kleine, erfundene Rechtsquellen im Aufbau der Anbieter. Kein Test ruft das Internet ab."""
 import io
 import json
+import urllib.error
+import urllib.parse
 import zipfile
+from email.message import Message
 from xml.sax.saxutils import escape
 
-from backend.jobs.legal_import import Response
+from backend.jobs.legal_web import Response
 
 
 def german(*provisions, status="Zuletzt geändert durch Art. 1", build="1", extra=""):
@@ -64,3 +67,63 @@ class Web:
             raise TimeoutError("keine Antwort")
         content, current = self.pages[url.split("?")[0]]
         return Response(None, etag) if etag and etag == current else Response(content, current)
+
+
+def judgment(number="KORE1", *, court="BGH", kind="Urteil", day="2020-05-06", file="IV ZR 1/20", ecli="ECLI:DE:BGH:2020:X", lead="Leitsatz zu § 28 Abs. 2 VVG.",
+             norms=(("VVG", "§ 28 Abs 2", ""),), reasons=("Der Kläger verlangt Leistung.", "Nach § 28 Abs. 2 VVG ist er frei.")):
+    """Erfundene Entscheidung im Aufbau der Rechtsinformationen des Bundes."""
+    given = "".join(f"<ris:referenzNorm><ris:abkuerzung>{name}</ris:abkuerzung><ris:einzelnorm><ris:bezeichnung>{label}</ris:bezeichnung>"
+                    + (f"<ris:fassungsdatum>{as_of}</ris:fassungsdatum>" if as_of else "") + "</ris:einzelnorm></ris:referenzNorm>" for name, label, as_of in norms)
+    body = "".join(f'<akn:hcontainer name="Randnummer"><akn:num>{index}</akn:num><akn:content><akn:p>{text}</akn:p></akn:content></akn:hcontainer>'
+                   for index, text in enumerate(reasons, 1))
+    alias = f'<akn:FRBRalias name="ecli" value="{ecli}"/>' if ecli else ""
+    return (f'''<?xml version="1.0" encoding="utf-8"?><akn:akomaNtoso xmlns:akn="urn:akn" xmlns:ris="urn:ris"><akn:judgment><akn:meta><akn:FRBRWork>
+        <akn:FRBRalias name="dokumentnummer" value="{number}"/>{alias}<akn:FRBRdate date="{day}" name="entscheidungsdatum"/></akn:FRBRWork>
+        <ris:vorgehendeEntscheidung><ris:dokumenttyp>Vorinstanz</ris:dokumenttyp><ris:gericht showAs="OLG Muster"><ris:gerichtstyp>OLG</ris:gerichtstyp></ris:gericht>
+        </ris:vorgehendeEntscheidung><ris:titelzeile><akn:p>Obliegenheit im Muster</akn:p></ris:titelzeile>
+        <ris:meta><ris:dokumenttyp>{kind}</ris:dokumenttyp><ris:gericht showAs="{court}"><ris:spruchkoerper>4. Zivilsenat</ris:spruchkoerper></ris:gericht>
+        <ris:aktenzeichenListe><ris:aktenzeichen>{file}</ris:aktenzeichen></ris:aktenzeichenListe>{given}</ris:meta></akn:meta>
+        <akn:judgmentBody><akn:introduction ris:domainTerm="Leitsatz"><akn:p>{lead}</akn:p></akn:introduction>
+        <akn:decision ris:domainTerm="Tenor"><akn:p>Die Revision wird zurückgewiesen.</akn:p></akn:decision>
+        <akn:motivation ris:domainTerm="Entscheidungsgründe">{body}</akn:motivation></akn:judgmentBody></akn:judgment></akn:akomaNtoso>''').encode()
+
+
+def court_page(*reasons, operative="Art. 22 DSGVO ist weit auszulegen."):
+    """Erfundene Entscheidung im Aufbau des Gerichtshofs der EU."""
+    body = "".join(f"<table><tr><td><p>{index}</p></td><td><p>{text}</p></td></tr></table>" for index, text in enumerate(reasons, 1))
+    return (f"<html><head><title>x</title></head><body><p>URTEIL DES GERICHTSHOFS</p><p>„Vorlage – Muster“</p>{body}"
+            f"<p>Aus diesen Gründen hat der Gerichtshof für Recht erkannt:</p><p>{operative}</p><p>Unterschriften</p><p>(*1) Fußnote</p></body></html>").encode()
+
+
+class Courts:
+    """Ersetzt den Netzabruf der Rechtsprechung. ``failing`` nennt Dokumente, deren Abruf scheitert."""
+    def __init__(self):
+        self.federal, self.union, self.changed, self.deleted, self.failing, self.calls, self.windows = {}, {}, [], [], set(), [], []
+
+    def __call__(self, url, etag="", accept="*/*"):
+        address = urllib.parse.urlsplit(url)
+        query, name = dict(urllib.parse.parse_qsl(address.query)), address.path.rsplit("/", 1)[1].removesuffix(".xml")
+        self.calls.append(name)
+        if name in self.failing:
+            raise TimeoutError("keine Antwort")
+        if name == "changelog":
+            self.windows.append((query["from"], query["to"]))
+            answer = {key: [{"@id": f"/v1/rechtsprechung/{item}/zip"} for item in items] for key, items in (("changed", self.changed), ("deleted", self.deleted))}
+            return self.answer(answer | {"allChanged": False})
+        if name == "rechtsprechung":
+            found = sorted(self.federal) if query["searchTerm"] == '"VVG"' and query["court"] == "BGH" else []
+            start = int(query["pageIndex"]) * int(query["size"])
+            return self.answer({"totalItems": len(found), "member": [{"item": {"documentNumber": item}} for item in found[start:start + int(query["size"])]]})
+        if name == "sparql":
+            value = lambda text: {"value": text}
+            return self.answer({"results": {"bindings": [
+                {"act": value("http://publications.europa.eu/resource/celex/32016R0679"), "celex": value(celex), "ecli": value("ECLI:EU:X"), "day": value("2023-12-07"),
+                 "modified": value(state), "place": value("A22P1")} for celex, (state, _) in self.union.items()]}})
+        content = self.federal.get(name) or self.union.get(name, ("", None))[1]
+        if content is None:
+            raise urllib.error.HTTPError(url, 404, "", Message(), None)
+        return Response(content, "")
+
+    @staticmethod
+    def answer(value):
+        return Response(json.dumps(value).encode(), "")

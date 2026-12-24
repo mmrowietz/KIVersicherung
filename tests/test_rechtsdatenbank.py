@@ -16,7 +16,7 @@ import legal_samples as samples
 from api_client import USERS, request
 from backend.database import legal_store
 from backend.database.paths import legal_path
-from backend.jobs import legal_import
+from backend.jobs import legal_import, legal_web
 from backend.modules.law_compliance_reporting.legal import formats
 from backend.modules.law_compliance_reporting.legal.register import ACTS, SOURCES, Act, act
 
@@ -75,7 +75,7 @@ class FormatTests(unittest.TestCase):
 
 class RegisterTests(unittest.TestCase):
     def test_register_is_consistent(self):
-        self.assertEqual({item.source for item in ACTS.values()}, set(SOURCES))
+        self.assertEqual({item.source for item in ACTS.values()} | {"ris"}, set(SOURCES))  # ris liefert nur Entscheidungen
         self.assertEqual({item.binding for item in ACTS.values() if "Richtlinie" in item.name}, {"transposition"})
         for changes in ({"id": "A"}, {"source": "x"}, {"binding": "x"}, {"sections": ((5, 1),)}):
             with self.subTest(changes), self.assertRaises(ValueError):
@@ -178,7 +178,7 @@ class ImportTests(LegalCase):
         self.web.german(VVG, samples.german(P1))
         self.load(VVG)
         with closing(sqlite3.connect(legal_path())) as db:
-            for table in legal_store._IMMUTABLE:
+            for table in legal_store._IMMUTABLE_V1:
                 column = db.execute(f"SELECT name FROM pragma_table_info('{table}')").fetchone()[0]
                 for sql in (f"DELETE FROM {table}", f"UPDATE {table} SET {column} = {column}"):
                     with self.subTest(sql), self.assertRaises(sqlite3.IntegrityError):
@@ -238,13 +238,13 @@ class FetchTests(unittest.TestCase):
             if isinstance(answer, Exception):
                 raise answer
             return contextlib.nullcontext(SimpleNamespace(read=io.BytesIO(answer).read, headers={"ETag": '"2"'}))
-        with patch.object(legal_import.urllib.request, "build_opener", lambda *_: SimpleNamespace(open=open_)):
-            return legal_import.fetch("http://publications.europa.eu/a", **options), sent[0]
+        with patch.object(legal_web.urllib.request, "build_opener", lambda *_: SimpleNamespace(open=open_)):
+            return legal_web.fetch("http://publications.europa.eu/a", **options), sent[0]
 
     def test_request_is_encrypted_neutral_and_conditional(self):
         result, sent = self.fetch(b"x", etag='"1"')
         self.assertEqual((result.content, result.etag, sent.full_url), (b"x", '"2"', "https://publications.europa.eu/a"))
-        self.assertEqual((sent.get_header("User-agent"), sent.get_header("If-none-match")), (legal_import.AGENT, '"1"'))
+        self.assertEqual((sent.get_header("User-agent"), sent.get_header("If-none-match")), (legal_web.AGENT, '"1"'))
 
     def test_not_modified_and_other_errors(self):
         error = lambda code: urllib.error.HTTPError("https://x", code, "", Message(), None)
@@ -256,7 +256,7 @@ class FetchTests(unittest.TestCase):
             self.fetch(b"xxxx")
 
     def test_only_registered_hosts_are_followed(self):
-        handler, start = legal_import._Redirects(), legal_import.urllib.request.Request("https://publications.europa.eu/a")
+        handler, start = legal_web._Redirects(), legal_web.urllib.request.Request("https://publications.europa.eu/a")
         target = handler.redirect_request(start, None, 303, "", Message(), "http://publications.europa.eu/b")
         self.assertEqual(target.full_url, "https://publications.europa.eu/b")
         for url in ("https://example.invalid/", "file:///etc/passwd", "http://publications.europa.eu:8080/", "http://publications.europa.eu@example.invalid/"):

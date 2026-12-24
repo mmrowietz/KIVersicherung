@@ -389,3 +389,10 @@ body[data-area="public"] .content { max-width: 1150px; }
 .legal-search { display: grid; gap: 5px; max-width: 420px; margin: 10px 0; }
 .legal-text p { max-width: 78ch; margin: 0 0 9px; line-height: 1.5; overflow-wrap: anywhere; }
 .legal-text mark { background: #fbf0c4; color: inherit; }
+.legal-decision { padding: 14px 0; border-top: 1px solid var(--line); }
+.legal-decision h3 { margin: 0 0 6px; font-size: 16px; }
+.legal-decision p { margin: 0 0 6px; max-width: 78ch; overflow-wrap: anywhere; }
+.legal-unclear { background: #fbf0c4; color: #6b5510; }
+.legal-passage { display: grid; grid-template-columns: 34px minmax(0, 1fr); }
+.legal-number { color: var(--muted); font-size: 13px; line-height: 1.8; }
+.legal-cited { margin: 0; padding-left: 18px; line-height: 1.8; }

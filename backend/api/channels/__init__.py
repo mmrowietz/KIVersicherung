@@ -114,6 +114,9 @@ ROUTES = {
         ("GET", "legal/acts", "legal_acts"),
         ("GET", "legal/acts/{}", "legal_act"),
         ("GET", "legal/acts/{}/provisions/{}", "legal_provision"),
+        ("GET", "legal/acts/{}/provisions/{}/decisions", "legal_citing_decisions"),
+        ("GET", "legal/decisions", "legal_decisions"),
+        ("GET", "legal/decisions/{}", "legal_decision"),
     ),
     "admin": (
         ("GET", "accounts", "accounts"),
