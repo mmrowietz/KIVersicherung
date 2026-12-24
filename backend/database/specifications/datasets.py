@@ -20,7 +20,7 @@ DATASETS = (
     DataSet("events", ("policy_snapshots", "domain_events", "event_outbox"), "append", "Vertragsereignisse und transaktionale Outbox"),
     DataSet("automation", ("event_outbox", "event_outbox_history", "action_decisions"), "history", "Bearbeitung und Entscheidung über Folgeaktionen"),
     DataSet("standalone_prices", ("premium_calculations",), "append", "Separater Beitragsrechner in calculations.db"),
-    DataSet("accounts", ("users", "sessions", "login_attempts"), "history", "Konten, Sitzungen und Anmeldeversuche in auth.db"),
+    DataSet("accounts", ("users", "sessions", "login_attempts", "account_events"), "history", "Konten, Kontoänderungen, Sitzungen und Anmeldeversuche in auth.db"),
     DataSet("claims", (), "planned", "Schadenmeldungen und Entscheidungen", True),
     DataSet("billing", ("invoices",), "append", "Beitragsrechnungen und Gutschriften"),
     DataSet("documents", ("documents",), "append", "Versicherungsscheine und Rechnungsdokumente"),

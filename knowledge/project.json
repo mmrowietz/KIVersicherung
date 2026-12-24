@@ -72,11 +72,12 @@
     "product_catalog_ui": "webapp/shared/product-navigation.mjs, webapp/shared/product-catalog-view.mjs; #/produkte, #/antrag/{line}/{product}/{version}, /technik#/produkte",
     "migrations": "backend/database/migrations/runner.py; PRAGMA user_version; backup before upgrade; add vNNN module for schema changes",
     "access_control": "backend/api/channels/__init__.py (route allowlist), backend/api/routes.py (origin, session, role), backend/api/handlers.py",
-    "accounts": "backend/auth/; data/auth.db; CLI python3 -m backend.auth",
+    "accounts": "backend/auth/service.py (rules, last-admin guard, account_events history, forced password change); data/auth.db; CLI python3 -m backend.auth for bootstrap/recovery",
     "data_dir": "backend/database/paths.py; KIV_DATA_DIR (use a temp dir in tests)",
     "pricing_age": "backend/modules/products/age.py; age derived from birth_date at effective date",
     "billing": "backend/modules/billing/service.py; invoice on issue, credit on withdrawal",
-    "documents": "backend/modules/documents/service.py; immutable text documents"
+    "documents": "backend/modules/documents/service.py; immutable text documents",
+    "account_admin": "role admin; /verwaltung -> webapp/admin/accounts-view.mjs; /api/admin/* in backend/api/channels; own password POST /api/auth/password"
   },
   "documentation": [
     "docs/skalierbarkeit-bewertung.md",

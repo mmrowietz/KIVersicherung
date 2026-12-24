@@ -5,7 +5,23 @@ import sys
 
 from ..database.store import open_store
 from ..modules.customers import repository as customers
-from .service import ROLES, create_user, disable_user, list_users
+from .service import ROLES, create_user, disable_user, enable_user, list_users, reset_password, set_roles
+
+
+def _read_password(from_stdin):
+    if from_stdin:
+        return sys.stdin.readline().rstrip("\n")
+    password = getpass.getpass("Passwort: ")
+    if password != getpass.getpass("Passwort wiederholen: "):
+        raise ValueError("Die Passwörter stimmen nicht überein.")
+    return password
+
+
+def _check_customer(customer_id):
+    if customer_id:
+        with open_store() as db:
+            if customer_id not in {c["id"] for c in customers.list_customers(db)}:
+                raise ValueError("Kunde nicht gefunden.")
 
 
 def main(argv=None):
@@ -20,21 +36,31 @@ def main(argv=None):
     commands.add_parser("customers", help="Kunden-IDs anzeigen")
     disable = commands.add_parser("disable", help="Konto sperren und Sitzungen beenden")
     disable.add_argument("username")
+    enable = commands.add_parser("enable", help="Gesperrtes Konto freigeben")
+    enable.add_argument("username")
+    roles = commands.add_parser("roles", help="Rollen eines Kontos vollständig neu setzen")
+    roles.add_argument("username")
+    roles.add_argument("--role", action="append", required=True, choices=ROLES)
+    roles.add_argument("--customer-id")
+    password = commands.add_parser("password", help="Passwort neu setzen und Sitzungen beenden")
+    password.add_argument("username")
+    password.add_argument("--password-stdin", action="store_true")
     args = parser.parse_args(argv)
     try:
         if args.command == "create":
-            if args.customer_id:
-                with open_store() as db:
-                    if args.customer_id not in {c["id"] for c in customers.list_customers(db)}:
-                        raise ValueError("Kunde nicht gefunden.")
-            if args.password_stdin:
-                password = sys.stdin.readline().rstrip("\n")
-            else:
-                password = getpass.getpass("Passwort: ")
-                if password != getpass.getpass("Passwort wiederholen: "):
-                    raise ValueError("Die Passwörter stimmen nicht überein.")
-            create_user(args.username, password, args.role, args.customer_id)
+            _check_customer(args.customer_id)
+            create_user(args.username, _read_password(args.password_stdin), args.role, args.customer_id)
             print("Konto angelegt.")
+        elif args.command == "roles":
+            _check_customer(args.customer_id)
+            set_roles(args.username, args.role, args.customer_id)
+            print("Rollen gesetzt.")
+        elif args.command == "password":
+            reset_password(args.username, _read_password(args.password_stdin), must_change=False)
+            print("Passwort gesetzt.")
+        elif args.command == "enable":
+            enable_user(args.username)
+            print("Konto freigegeben.")
         elif args.command == "disable":
             disable_user(args.username)
             print("Konto gesperrt.")

@@ -1,0 +1,75 @@
+// Kontenverwaltung für die Rolle admin. Alle Regeln prüft das Backend.
+export const ROLE_LABELS = { admin: 'Admin', internal: 'Intern', technical: 'Technik', customer: 'Kunde' };
+
+const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g,
+  (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
+
+async function request(path, body) {
+  const response = await fetch('/api/admin/' + path, body === undefined ? {} : {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error || 'Anfrage nicht möglich.');
+  return data;
+}
+
+function roleFields(customers, selected = [], customerId = '') {
+  return '<fieldset><legend>Rollen</legend>' + Object.entries(ROLE_LABELS).map(([role, label]) =>
+    '<label><input type="checkbox" name="roles" value="' + role + '"' + (selected.includes(role) ? ' checked' : '') +
+    '> ' + label + '</label>').join('') + '</fieldset><label>Kunde (nur Rolle Kunde)<select name="customer_id">' +
+    '<option value="">–</option>' + customers.map((c) => '<option value="' + escapeHtml(c.id) + '"' +
+    (c.id === customerId ? ' selected' : '') + '>' + escapeHtml(c.name) + '</option>').join('') + '</select></label>';
+}
+
+const passwordField = '<label>Startpasswort (mindestens 12 Zeichen)' +
+  '<input name="password" type="password" autocomplete="new-password" minlength="12" required></label>';
+
+export function accountCard(account, customers) {
+  const active = !account.disabled_at;
+  return '<article class="application-card" data-username="' + escapeHtml(account.username) + '"><h3>' +
+    escapeHtml(account.username) + '</h3><p>' + (active ? 'Aktiv' : 'Gesperrt') +
+    (account.must_change_password ? ' · Passwortwechsel ausstehend' : '') + '</p>' +
+    '<form class="application-form" data-action="accounts/roles">' +
+    roleFields(customers, account.roles.split(','), account.customer_id) +
+    '<button class="filter">Rollen speichern</button></form>' +
+    '<form class="application-form" data-action="accounts/' + (active ? 'disable' : 'enable') + '">' +
+    '<button class="filter">' + (active ? 'Sperren' : 'Freigeben') + '</button></form>' +
+    '<details><summary>Passwort zurücksetzen</summary><form class="application-form" data-action="accounts/password">' +
+    passwordField + '<button class="filter">Zurücksetzen</button></form></details></article>';
+}
+
+export async function mountAccounts(root, message = '') {
+  try {
+    const [{ accounts }, { customers }, { events }] = await Promise.all(
+      [request('accounts'), request('customers'), request('accounts/history')]);
+    root.innerHTML = '<div class="page-heading"><h1>Kontenverwaltung</h1><p>Konten und Rollen. ' +
+      'Jede Änderung wird protokolliert.</p></div><p role="status"></p>' +
+      '<section class="detail-panel"><h2>Neues Konto</h2><form class="application-form" data-action="accounts">' +
+      '<label>Benutzername<input name="username" autocomplete="off" minlength="3" maxlength="80" required></label>' +
+      passwordField + roleFields(customers) + '<button class="primary-button">Konto anlegen</button></form></section>' +
+      '<section class="detail-panel"><h2>Konten</h2>' + accounts.map((a) => accountCard(a, customers)).join('') +
+      '</section><section class="detail-panel"><details><summary>Änderungsprotokoll</summary><ul>' +
+      events.map((e) => '<li>' + escapeHtml([e.recorded_at.slice(0, 19).replace('T', ' ') + ' UTC', e.username,
+        e.action, e.roles, 'durch ' + e.actor].join(' · ')) + '</li>').join('') + '</ul></details></section>';
+    root.querySelector('[role="status"]').textContent = message;
+    root.querySelectorAll('form[data-action]').forEach((form) => form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const data = new FormData(form);
+      const action = form.dataset.action;
+      const body = { username: form.closest('[data-username]')?.dataset.username || data.get('username') };
+      if (data.has('password')) body.password = data.get('password');
+      if (action === 'accounts' || action === 'accounts/roles') {
+        body.roles = data.getAll('roles');
+        body.customer_id = data.get('customer_id') || null;
+      }
+      try {
+        await request(action, body);
+        await mountAccounts(root, 'Gespeichert: ' + body.username);
+      } catch (error) { root.querySelector('[role="status"]').textContent = error.message; }
+      window.scrollTo(0, 0);
+    }));
+  } catch (error) {
+    root.innerHTML = '<div class="notice"></div>';
+    root.firstChild.textContent = error.message;
+  }
+}

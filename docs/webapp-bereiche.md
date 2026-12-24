@@ -9,7 +9,7 @@
 - Direkte Aufrufe und Neuladen der Einstiege funktionieren. Bisherige interne Hash-Links bleiben erreichbar.
 - Die Fachlogik bleibt gemeinsam. Bereichsspezifische API-Pfade verwenden dieselben Fachservices.
 
-Kundenportal, interne Steuerung und technischer Arbeitsplatz benötigen eine Anmeldung mit passender Rolle, siehe [Zugriff und Konten](zugriff-und-konten.md). Produktive Kundenidentität und Freigaben sind noch offen.
+Kundenportal, interne Steuerung und technischer Arbeitsplatz benötigen eine Anmeldung mit passender Rolle, siehe [Zugriff und Konten](zugriff-und-konten.md). Die Kontenverwaltung unter `/verwaltung` ist der Rolle `admin` vorbehalten. Produktive Kundenidentität und Freigaben sind noch offen.
 
 ## Struktur
 

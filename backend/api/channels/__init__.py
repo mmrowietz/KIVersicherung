@@ -46,6 +46,16 @@ ROUTES = {
         ("GET", "law-compliance-reporting/rules", "compliance_rules"),
         ("POST", "law-compliance-reporting/assessments", "assess"),
     ),
+    "admin": (
+        ("GET", "accounts", "accounts"),
+        ("POST", "accounts", "create_account"),
+        ("POST", "accounts/roles", "change_account_roles"),
+        ("POST", "accounts/disable", "disable_account"),
+        ("POST", "accounts/enable", "enable_account"),
+        ("POST", "accounts/password", "reset_account_password"),
+        ("GET", "accounts/history", "accounts_history"),
+        ("GET", "customers", "customer_choices"),
+    ),
     "technical": (
         ("GET", "health", "health"),
         ("GET", "modules", "modules"),

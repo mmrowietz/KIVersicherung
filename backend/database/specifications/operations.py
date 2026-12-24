@@ -7,6 +7,14 @@ OPERATIONS = (
              reads=("accounts",), appends=("accounts",), revises=("accounts",),
              rules=("Nach fünf Fehlversuchen 15 Minuten gesperrt. Nur Hashwerte speichern.",)),
     ), False),
+    WorkflowSpec("account-management", "1", (
+        step("change-account", "implemented", "atomic", "Konto anlegen, Rollen ändern, sperren oder freigeben.",
+             reads=("accounts", "customers"), appends=("accounts",), revises=("accounts",),
+             rules=("Nur die Rolle admin. Der letzte aktive Admin bleibt erhalten. Jede Änderung wird protokolliert.",)),
+        step("change-password", "implemented", "atomic", "Passwort ändern oder zurücksetzen und Sitzungen beenden.",
+             reads=("accounts",), appends=("accounts",), revises=("accounts",),
+             rules=("Startpasswörter müssen bei der ersten Anmeldung geändert werden. Nur Hashwerte speichern.",)),
+    ), False),
     WorkflowSpec("identity-review", "1", (
         step("resolve", "implemented", "atomic", "Interne Zuordnung und Antragsprüfung gemeinsam speichern.",
              reads=("identity_review", "customers", "customer_versions", "policy_intervals", "application_prices"),

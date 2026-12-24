@@ -3,30 +3,60 @@
 ## Regeln
 
 - Jede API-Route hat die Form `/api/{bereich}/...`. Freigegeben ist nur, was in `backend/api/channels/__init__.py` steht. Alles andere antwortet mit 404.
-- `public` ist ohne Anmeldung erreichbar. `customer`, `internal` und `technical` verlangen eine Sitzung mit der gleichnamigen Rolle (401 ohne Sitzung, 403 ohne Rolle).
+- `public` ist ohne Anmeldung erreichbar. `customer`, `internal`, `technical` und `admin` verlangen eine Sitzung mit der gleichnamigen Rolle (401 ohne Sitzung, 403 ohne Rolle).
 - Kundenkonten sehen und ändern nur eigene Verträge und den eigenen Kundendatensatz.
 - Die öffentliche Antragsantwort enthält Referenz und Beitrag, aber keine Kundendaten und kein Prüfergebnis.
 - Anfragen mit fremdem Hostnamen, fremder Herkunft oder anderem Inhaltstyp als JSON werden abgewiesen.
 
-## Konten anlegen
+## Rollen
 
-Es gibt keine Standardkonten. Das Passwort wird abgefragt und benötigt mindestens 12 Zeichen.
+| Rolle | Zugriff |
+| --- | --- |
+| `admin` | Kontenverwaltung unter `/verwaltung`; keine Vertrags- oder Technikdaten außer Kundennamen zur Zuordnung |
+| `internal` | Interne Steuerung |
+| `technical` | Technischer Arbeitsplatz |
+| `customer` | Kundenportal, nur eigene Daten |
+
+Ein Konto kann mehrere Rollen haben. Ein Admin kann sich selbst weitere Rollen geben; das steht im Protokoll.
+
+## Erstes Konto
+
+Es gibt keine Standardkonten. Den ersten Admin legt man auf dem Server an, das Passwort wird abgefragt (mindestens 12 Zeichen):
 
 ```bash
-python3 -m backend.auth create mein-name --role internal --role technical
+python3 -m backend.auth create mein-name --role admin --role internal --role technical
 ```
 
-Für ein Kundenkonto zuerst die Kunden-ID ermitteln:
+Alle weiteren Konten legt ein Admin in der App unter `/verwaltung` an.
+
+## Regeln der Kontenverwaltung
+
+- Der letzte aktive Admin kann weder gesperrt werden noch die Rolle verlieren.
+- Von einem Admin vergebene Passwörter müssen bei der ersten Anmeldung geändert werden. Bis dahin sind die geschützten Bereiche gesperrt.
+- Jeder Angemeldete kann sein Passwort ändern. Andere Sitzungen des Kontos enden dabei.
+- Sperren und Zurücksetzen beenden alle Sitzungen. Zurücksetzen hebt auch eine Anmeldesperre auf.
+- Jede Änderung wird mit Zeitpunkt, Rollen und handelnder Person in `account_events` festgehalten, ohne Passwörter. Die Oberfläche zeigt die letzten 200 Einträge.
+
+## API
+
+| Methode | Pfad | Inhalt |
+| --- | --- | --- |
+| GET / POST | `/api/admin/accounts` | Konten bzw. `username`, `password`, `roles`, `customer_id` |
+| POST | `/api/admin/accounts/roles` | `username`, `roles`, `customer_id` |
+| POST | `/api/admin/accounts/disable` | `username` |
+| POST | `/api/admin/accounts/enable` | `username` |
+| POST | `/api/admin/accounts/password` | `username`, `password` |
+| GET | `/api/admin/accounts/history` | Änderungsprotokoll |
+| GET | `/api/admin/customers` | Kunden-ID und Name |
+| POST | `/api/auth/password` | `current`, `new` für das eigene Konto |
+
+## Notzugang über die Kommandozeile
 
 ```bash
-python3 -m backend.auth customers
+python3 -m backend.auth list
 ```
 
-```bash
-python3 -m backend.auth create kunde-name --role customer --customer-id KUNDEN-ID
-```
-
-`python3 -m backend.auth list` zeigt Konten, `disable NAME` sperrt ein Konto und beendet seine Sitzungen.
+`roles NAME --role …` setzt die Rollen vollständig neu (bestehendem Konto `admin` geben: alle gewünschten Rollen nennen). `password NAME` setzt das Passwort neu, `enable NAME` und `disable NAME` geben frei oder sperren, `customers` zeigt Kunden-IDs.
 
 ## Technik
 
