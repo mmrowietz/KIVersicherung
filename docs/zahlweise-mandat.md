@@ -13,7 +13,7 @@
 
 Die Produktversion bietet Zahlweisen in `payment_plan_rules` an (`backend/modules/products/payment_plan.py`), in der Demo ohne Zuschlag (Entscheidung E4). `payment_frequencies` speichert je Vereinbarung Zahlweise, Zuschlag, Regelversion und Wirksamkeit.
 
-- Je Versicherungsjahr entsteht weiter genau eine Beitragsrechnung. Ein Zuschlag ist Teil ihres Betrags und wird beim späteren Beitragsausgleich berücksichtigt.
+- Je Versicherungsjahr entsteht weiter genau eine Beitragsrechnung. Ein Zuschlag ist Teil ihres Betrags einschließlich [Versicherungsteuer](versicherungsteuer.md) und wird beim späteren Beitragsausgleich berücksichtigt.
 - `invoice_installments` teilt sie in Raten. Jede Rate ist zu Beginn ihres Abschnitts fällig, frühestens zur ersten Fälligkeit der Rechnung. Restcents verteilen sich auf die ersten Raten.
 - Bei verkürztem Zeitraum gibt es nur Raten, die vor seinem Ende beginnen.
 - Nachbelastungen sind in einer Summe fällig. Gutschriften mindern zuerst die letzten Raten ihres Zeitraums.

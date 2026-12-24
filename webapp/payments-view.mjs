@@ -16,9 +16,14 @@ function dueLine(invoice, name, amount, currency) {
   return `${name} · ${amount} ${currency} · fällig ${invoice.due_date} · ${label}${rest}`;
 }
 
+/** Frühere Rechnungen weisen keine Steuer aus. */
+export function taxText(invoice) {
+  return invoice.tax_rate ? `enthält ${invoice.tax_amount} ${invoice.currency} Versicherungsteuer (${invoice.tax_rate} %)` : '';
+}
+
 function invoiceLines(invoice) {
   const name = `${invoice.number} · ${invoiceLabels[invoice.kind] || invoice.kind}`;
-  return [dueLine(invoice, name, invoice.amount, invoice.currency), ...(invoice.installments || []).map((part) =>
+  return [dueLine(invoice, name, invoice.amount, invoice.currency), ...(taxText(invoice) ? ['  ' + taxText(invoice)] : []), ...(invoice.installments || []).map((part) =>
     '  ' + dueLine(part, `${part.position}. Rate`, part.amount, invoice.currency))];
 }
 

@@ -5,7 +5,7 @@ from uuid import uuid4
 
 INTERNAL_KINDS = ("death",)  # Schreiben an Dritte, im Kundenportal nicht sichtbar
 
-NOTICE = "Fiktives Demodokument ohne Rechtswirkung. Steuern werden nicht gesondert ausgewiesen."
+NOTICE = "Fiktives Demodokument ohne Rechtswirkung."
 
 
 def _store(db, policy_id, kind, title, customer, lines, recorded, invoice_id=None, claim_id=None):
@@ -46,7 +46,7 @@ def create_policy_document(db, policy, quote, customer, recorded):
         f"Produkt: {quote['product']} · Tarif {quote['version']}",
         f"Beginn: {policy['effective_at']}",
         *_term(policy.get("effective_until"), policy.get("renewal_ruleset")),
-        f"Jahresbeitrag: {quote['premium']} {quote['currency']}",
+        f"Jahresbeitrag: {quote['premium']} {quote['currency']} einschließlich Versicherungsteuer",
         *_benefits(quote),
     ], recorded)
 
@@ -246,6 +246,9 @@ def create_invoice_document(db, invoice, customer):
         f"Zeitraum: {invoice['period_from']} bis {invoice['period_to']} (ausschließlich)",
         *basis,
         f"Betrag: {invoice['amount']} {invoice['currency']}",
+        f"Darin enthalten: {invoice['net_amount']} {invoice['currency']} ohne Steuer und {invoice['tax_amount']} {invoice['currency']} "
+        f"Versicherungsteuer ({invoice['tax_rate']} %)",
+        "Versicherungsteuernummer: in der Demo nicht vergeben",
         *([f"Zahlbar in {len(parts)} Raten:",
            *(f"- {r['position']}. Rate, fällig am {r['due_date']}: {r['amount']} {invoice['currency']}" for r in parts)]
           if parts else [f"Fällig am: {invoice['due_date']}"]),
