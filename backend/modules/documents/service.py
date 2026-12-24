@@ -1,5 +1,6 @@
 """Unveränderliche Textdokumente zu Policen und Rechnungen."""
 import hashlib
+from decimal import Decimal
 from uuid import uuid4
 
 NOTICE = "Fiktives Demodokument ohne Rechtswirkung. Steuern werden nicht gesondert ausgewiesen."
@@ -35,6 +36,8 @@ def create_policy_document(db, policy, quote, customer, recorded):
         "", "Leistungen:", *(benefits or ["- siehe Produktbeschreibung"]),
     ], recorded)
 
+
+FREQUENCY_LABELS = {"yearly": "jährlich", "quarterly": "vierteljährlich", "monthly": "monatlich"}
 
 CHANGE_LABELS = (("family", "Familienstand"), ("children", "Kinder"), ("street", "Straße"),
                  ("house_number", "Hausnummer"), ("postal_code", "Postleitzahl"), ("city", "Ort"),
@@ -92,14 +95,40 @@ def create_invoice_document(db, invoice, customer):
     if "billed" in invoice:
         basis += [f"Beitrag für den Zeitraum: {invoice['owed']} {invoice['currency']}",
                   f"Bisher berechnet: {invoice['billed']} {invoice['currency']}"]
+    if Decimal(invoice.get("surcharge_percent") or 0):
+        basis.append(f"Im Betrag enthalten: {invoice['surcharge_percent']} % Zuschlag für die Zahlweise")
+    parts = invoice.get("installments") or []
     _store(db, invoice["policy_id"], "invoice", title, [
         *_name_and_address(customer), "",
         f"Police: {invoice['policy_id']}",
         f"Zeitraum: {invoice['period_from']} bis {invoice['period_to']} (ausschließlich)",
         *basis,
         f"Betrag: {invoice['amount']} {invoice['currency']}",
-        f"Fällig am: {invoice['due_date']}",
+        *([f"Zahlbar in {len(parts)} Raten:",
+           *(f"- {r['position']}. Rate, fällig am {r['due_date']}: {r['amount']} {invoice['currency']}" for r in parts)]
+          if parts else [f"Fällig am: {invoice['due_date']}"]),
     ], invoice["recorded_at"], invoice["id"])
+
+
+def create_payment_frequency_document(db, policy_id, frequency, effective, surcharge, customer, recorded):
+    _store(db, policy_id, "payment_terms", "Zahlweise zu Police " + policy_id, [
+        *_name_and_address(customer), "",
+        f"Zahlweise ab {effective}: {FREQUENCY_LABELS[frequency]}",
+        f"Zuschlag: {surcharge} %",
+        "Bereits erstellte Rechnungen und ihre Fälligkeiten bleiben unverändert.",
+    ], recorded)
+
+
+def create_mandate_document(db, policy_id, mandate, customer, recorded, *, revoked=False):
+    title = "Widerruf des Lastschriftmandats " if revoked else "Lastschriftmandat "
+    _store(db, policy_id, "mandate", title + mandate["reference"], [
+        *_name_and_address(customer), "",
+        f"Police: {policy_id}",
+        f"Kontoinhaber: {mandate['account_holder']}",
+        f"IBAN: {mandate['iban']}",
+        f"Das Mandat endet am {recorded[:10]}." if revoked else f"Erteilt am: {mandate['effective_at']}",
+        "In dieser Demo wird nichts eingezogen. Bitte überweisen Sie fällige Beträge.",
+    ], recorded)
 
 
 def create_dunning_document(db, policy_id, stage, final, charges, amount, currency, deadline, customer, recorded):

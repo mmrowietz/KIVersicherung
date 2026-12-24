@@ -4,6 +4,6 @@ from .clock import effective_date, recorded_cutoff, utc_now
 from .store import encode, open_store
 from .application_store import (termination_history, submit, resolve_identity, resolve_identity_choice, identity_details, list_applications, decision_history, calculation_history, revoke_application, assign_legacy, issue)
 from .policy_store import (change_policy, policy_changes, cancel, withdraw_cancellation, policy_intervals, policy_at, list_policies, policy_history, owns_policy)
-from .payment_store import (record_payment, record_payout, reverse_payment, policy_account, place_dunning_hold, release_dunning_hold)
+from .payment_store import (record_payment, record_payout, reverse_payment, policy_account, change_payment_frequency, grant_mandate, revoke_mandate, place_dunning_hold, release_dunning_hold)
 from .termination_store import (insurer_cancel, insurer_options, list_proposals, reject_proposal)
 from .customer_store import (change_customer, correct_birth_date, customer_versions, merge_customers, reverse_merge, merge_history, own_customer)

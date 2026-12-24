@@ -20,6 +20,7 @@ def version_rules():
              "acceptance_rules": asdict(p.acceptance_rules),
              "change_pricing_rules": asdict(p.change_pricing_rules),
              "termination_terms": asdict(p.termination_terms),
+             "payment_plan_rules": p.payment_plan_rules.describe(),
              "termination_reasons": {
                  "version": p.termination_reasons.version, "line_id": p.termination_reasons.line.line_id,
                  "line_version": p.termination_reasons.line.version,

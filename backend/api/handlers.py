@@ -219,6 +219,23 @@ def reverse_payment(request):
         payload["reason"])}
 
 
+def change_payment_frequency(request):
+    payload = _payload(request, ("frequency",), ("reason",))
+    return applications.change_payment_frequency(request.params[0], payload["frequency"], request.user["username"],
+                                                 payload.get("reason"))
+
+
+def grant_mandate(request):
+    payload = _payload(request, ("account_holder", "iban"))
+    return {"mandate": applications.grant_mandate(request.params[0], payload["account_holder"], payload["iban"],
+                                                  request.user["username"])}
+
+
+def revoke_mandate(request):
+    payload = _payload(request, (), ("reason",))
+    return {"mandate": applications.revoke_mandate(request.params[0], request.user["username"], payload.get("reason"))}
+
+
 def place_dunning_hold(request):
     payload = _payload(request, ("reason",), ("last_day",))
     return {"hold": applications.place_dunning_hold(

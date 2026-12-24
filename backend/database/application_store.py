@@ -7,6 +7,7 @@ from . import application_calculations as calculations
 from . import clock, events, projections, settlement
 from .clock import effective_date
 from .store import encode, open_store
+from ..modules.billing import installments
 from ..modules.billing import service as billing
 from ..modules.customers import identity
 from ..modules.customers import repository as customers
@@ -26,7 +27,8 @@ def termination_history(application_id, path=None):
         """, (application_id,))]
 
 
-def submit(inputs, quote, start, path=None, *, customer=None, end=None, policy_reference=None):
+def submit(inputs, quote, start, path=None, *, customer=None, end=None, policy_reference=None,
+           payment_frequency="yearly"):
     if policy_reference is not None:
         raise ValueError("Eine Policenreferenz kann im Neuantrag nicht vorgegeben werden.")
     start = effective_date(start)
@@ -38,16 +40,18 @@ def submit(inputs, quote, start, path=None, *, customer=None, end=None, policy_r
     customer = normalize(customer)
     if customer["postal_code"] != inputs["postal_code"]:
         raise ValueError("Tarif-PLZ und Anschrift müssen übereinstimmen.")
+    product_version(quote["product"], quote["version"]).payment_plan_rules.surcharge(payment_frequency)
     rule = rule_for(quote["product"], quote["version"])
     application = {"id": str(uuid4()), "recorded_at": clock.utc_now(), "effective_at": start,
-                   "inputs": inputs, "quote": quote}
+                   "inputs": inputs, "quote": quote, "payment_frequency": payment_frequency}
     with open_store(path) as db:
         db.execute("BEGIN IMMEDIATE")
         db.execute("""
             INSERT INTO applications
-            (id, recorded_at, effective_at, effective_until, customer_id, line_id, business_valid_to)
-            VALUES (?, ?, ?, ?, ?, ?, ?)
-        """, (application["id"], application["recorded_at"], start, end, None, rule["line"], end))
+            (id, recorded_at, effective_at, effective_until, customer_id, line_id, business_valid_to,
+             payment_frequency)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        """, (application["id"], application["recorded_at"], start, end, None, rule["line"], end, payment_frequency))
         calculation_id = calculations.insert(db, application["id"], application["recorded_at"], start, inputs, quote, end)
         matches = identity.candidates(db, customer)
         identity.record_request(db, application["id"], customer, start, application["recorded_at"], matches)
@@ -321,6 +325,9 @@ def issue(application_id, path=None):
         _decision(db, application_id, application["effective_at"], application["effective_until"],
                   rule, "issued", "Police wurde dem Kunden zugeordnet und erstellt.", details)
         holder = identity.version_at(db, application["customer_id"], max(application["effective_at"], recorded[:10]))
+        installments.agree(db, policy_id, row["payment_frequency"],
+                           product_version(application["quote"]["product"], application["quote"]["version"]).payment_plan_rules,
+                           application["effective_at"], "application", recorded)
         invoice = billing.create_premium_invoice(db, snapshot, application["quote"], recorded)
         documents.create_policy_document(db, snapshot, application["quote"], holder, recorded)
         documents.create_invoice_document(db, invoice, holder)

@@ -9,11 +9,17 @@ const paymentLabels = { receipt: 'Zahlungseingang', payout: 'Auszahlung', charge
 const isZero = (amount) => Number(amount) === 0;
 const positive = (amount) => amount.replace(/^-/, '');
 
-function invoiceLine(invoice) {
-  const rest = isZero(invoice.open) || invoice.status === 'open' ? '' : ` ${positive(invoice.open)} ${invoice.currency}`;
+function dueLine(invoice, name, amount, currency) {
+  const rest = isZero(invoice.open) || invoice.status === 'open' ? '' : ` ${positive(invoice.open)} ${currency}`;
   const label = { partial: 'teilweise bezahlt, offen', overdue: 'überfällig, offen', credit: 'davon noch Guthaben' }[invoice.status]
     || statusLabels[invoice.status] || invoice.status;
-  return `${invoice.number} · ${invoiceLabels[invoice.kind] || invoice.kind} · ${invoice.amount} ${invoice.currency} · fällig ${invoice.due_date} · ${label}${rest}`;
+  return `${name} · ${amount} ${currency} · fällig ${invoice.due_date} · ${label}${rest}`;
+}
+
+function invoiceLines(invoice) {
+  const name = `${invoice.number} · ${invoiceLabels[invoice.kind] || invoice.kind}`;
+  return [dueLine(invoice, name, invoice.amount, invoice.currency), ...(invoice.installments || []).map((part) =>
+    '  ' + dueLine(part, `${part.position}. Rate`, part.amount, invoice.currency))];
 }
 
 function paymentLine(payment, account) {
@@ -40,7 +46,7 @@ export function accountText(account) {
   const { currency } = account;
   const balance = Number(account.credit) > 0 ? `Guthaben: ${account.credit} ${currency}` : `Offen: ${account.balance} ${currency}`;
   return [
-    ...account.invoices.map(invoiceLine), '',
+    ...account.invoices.flatMap(invoiceLines), '',
     'Zahlungen:', ...(account.payments.length ? account.payments.map((p) => paymentLine(p, account)) : ['keine']), '',
     `Berechnet: ${account.billed} ${currency} · Bezahlt: ${account.paid} ${currency} · ${balance}`,
     ...(isZero(account.overdue) ? [] : [`Davon überfällig: ${account.overdue} ${currency}`]),

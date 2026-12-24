@@ -9,7 +9,8 @@ from ...modules.customers.service import FIELDS, normalize
 def submit(payload):
     if not isinstance(payload, dict):
         raise ValueError("Ein Antragsobjekt wird benötigt.")
-    if set(payload) - {"product", "version", "inputs", "effective_at", "effective_until", "customer"}:
+    if set(payload) - {"product", "version", "inputs", "effective_at", "effective_until", "customer",
+                     "payment_frequency"}:
         raise ValueError("Der Neuantrag enthält nicht vorgesehene Angaben.")
     if not isinstance(payload.get("customer"), dict) or set(payload["customer"]) - set(FIELDS):
         raise ValueError("Der Neuantrag enthält nicht vorgesehene Kundenangaben.")
@@ -36,4 +37,5 @@ def submit(payload):
     ]
     # Nur die tariflich verwendeten Eingaben übernehmen.
     inputs = {key: inputs[key] for key in ("postal_code", "birth_date", "age", "family", "children")}
-    return applications.submit(inputs, quote, start, customer=customer, end=end)
+    return applications.submit(inputs, quote, start, customer=customer, end=end,
+                               payment_frequency=payload.get("payment_frequency", "yearly"))

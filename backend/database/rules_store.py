@@ -77,7 +77,8 @@ def _application(row, db):
     calculation = calculations.latest(db, row["id"])
     return {"id": row["id"], "recorded_at": row["recorded_at"], "effective_at": row["effective_at"],
             "calculation_id": calculation["id"], "inputs": calculation["inputs"], "quote": calculation["quote"],
-            "customer_id": row["customer_id"], "line_id": row["line_id"], "effective_until": row["effective_until"]}
+            "customer_id": row["customer_id"], "line_id": row["line_id"], "effective_until": row["effective_until"],
+            "payment_frequency": row["payment_frequency"]}
 
 
 def _reference_calculation(db, snapshot):

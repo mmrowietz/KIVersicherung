@@ -24,6 +24,7 @@ FUNCTION_DESCRIPTIONS = {
     "billing": [
         "Fällige Beiträge und Rechnungen aus Vertragsdaten ableiten.",
         "Zahlungseingänge und Erstattungen den jeweiligen Forderungen zuordnen.",
+        "Zahlweise mit Raten vereinbaren und Lastschriftmandate ohne Einzug verwalten.",
     ],
     "documents": [
         "Dokumente Vorgängen und Verträgen zuordnen.",

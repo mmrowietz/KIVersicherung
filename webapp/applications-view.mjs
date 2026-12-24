@@ -1,4 +1,5 @@
 import { reasonSelect } from './termination-reasons.mjs';
+import { frequencyLabels, frequencySelect } from './payment-terms.mjs';
 
 const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (c) =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -56,6 +57,7 @@ export function mountApplications(root) {
         <label>Kinder <input name="children" type="number" min="0" max="10" value="0" required></label>
         <label>Gewünschter Versicherungsbeginn <input name="effective_at" type="date" value="${today()}" required></label>
         <label>Vertragsende, exklusiv (optional) <input name="effective_until" type="date"></label>
+        ${frequencySelect()}
         <button type="submit" class="primary-button">Antrag erfassen und Beitrag speichern</button>
       </form>
     </section>
@@ -72,7 +74,7 @@ export function mountApplications(root) {
         <h3>${a.policy_id ? 'Police' : 'Antrag'} · ${escapeHtml(a.policy_id || a.id)}</h3>
         <p>Erfasst: ${escapeHtml(a.recorded_at)} · Beginn: ${escapeHtml(a.effective_at)} · Ende: ${escapeHtml(a.effective_until ?? 'offen')}</p>
         <p>${escapeHtml(a.inputs.postal_code)} · Alter ${escapeHtml(a.inputs.age)} · ${escapeHtml(a.inputs.family)} · Kinder ${escapeHtml(a.inputs.children)}</p>
-        <p>Tarif ${escapeHtml(a.quote.version)} · ${escapeHtml(a.quote.premium)} EUR / Jahr</p>
+        <p>Tarif ${escapeHtml(a.quote.version)} · ${escapeHtml(a.quote.premium)} EUR / Jahr · Zahlweise ${escapeHtml(frequencyLabels[a.payment_frequency] ?? a.payment_frequency)}</p>
         ${versions.filter((v) => v.product === a.quote.product && v.version === a.quote.version).map((v) => `
           <p>Produktfristen · Widerruf ${escapeHtml(v.termination_terms.application_withdrawal_days)} Tage ab Antrag ·
           Stornovorfrist ${escapeHtml(v.termination_terms.cancellation_notice_days)} Tage ·
@@ -137,6 +139,7 @@ export function mountApplications(root) {
       await request('/api/internal/applications', { inputs: { postal_code: f.get('postal_code'), birth_date: f.get('birth_date'),
         family: f.get('family'), children: Number(f.get('children')) }, customer: customerData(f),
         effective_at: f.get('effective_at'), effective_until: f.get('effective_until') || null,
+        payment_frequency: f.get('payment_frequency'),
       })
         .then((result) => { message.textContent = result.status === 'rejected' ? result.reason : 'Antrag gespeichert.'; });
       await refresh();
