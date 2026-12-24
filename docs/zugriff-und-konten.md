@@ -60,6 +60,7 @@ python3 -m backend.auth list
 
 ## Technik
 
+- Dateien der Oberfläche liefert der Server mit `Cache-Control: no-cache`, damit der Browser nach einem Update keine alte Fassung verwendet.
 - Konten, Sitzungen und Anmeldeversuche liegen in `data/auth.db`, getrennt vom Vertragsbestand. Gespeichert werden nur Hashwerte (scrypt für Passwörter).
 - Sitzungen gelten 8 Stunden (Cookie `HttpOnly`, `SameSite=Strict`). Fünf Fehlversuche sperren den Namen 15 Minuten.
 - `KIV_DATA_DIR` verlegt die Datenbanken, `KIV_ALLOWED_HOSTS` ergänzt Hostnamen, `KIV_SECURE_COOKIE=1` setzt das Cookie nur über HTTPS.
