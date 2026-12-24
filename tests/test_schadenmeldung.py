@@ -22,13 +22,19 @@ TEXT = "Beim Umzug ist eine fremde Vase zerbrochen."
 class ClaimCase(HolderCase):
     begins_in = -200
 
-    def report(self, day=100, kind="property_damage", text=TEXT, customer=None, policy=None, **more):
+    def report(self, day=100, *kinds, text=TEXT, customer=None, policy=None, location=None, items=None, **more):
+        """Je Schadenart ein Teilschaden, ``more`` ergänzt die Angaben jedes Teilschadens."""
+        items = items if items is not None else [
+            {"damage_kind": kind, "description": f"Teil {n}", **more} for n, kind in enumerate(kinds or ("property_damage",), 1)]
         return store.report_claim(policy or self.pid, {"occurred_on": self.day(day) if isinstance(day, int) else day,
-                                                       "damage_kind": kind, "description": text, **more},
+                                                       "description": text, "location": location, "items": items},
                                   "tester", customer_id=customer)
 
-    def assign(self, claim, day=100, kind="property_damage", policy=None, reason="Datum berichtigt"):
-        return store.assign_claim(claim["id"], policy or self.pid, self.day(day), kind, reason, "tester")
+    def assign(self, claim, day=100, policy=None, reason="Datum berichtigt", kinds=None):
+        return store.assign_claim(claim["id"], policy or self.pid, self.day(day), reason, "tester", kinds)
+
+    def item(self, claim, kind="property_damage", text="Nachgemeldet", customer=None, **more):
+        return store.add_claim_item(claim["id"], {"damage_kind": kind, "description": text, **more}, "tester", customer_id=customer)
 
     def letters(self):
         return self.rows("SELECT * FROM documents WHERE kind = 'claim' ORDER BY rowid")
@@ -42,16 +48,16 @@ class ReportTests(ClaimCase):
         claim = self.report(location="Flur", claimant="Nachbarin", estimated_amount="80.5")
         self.assertRegex(claim["number"], r"^SCH-\d{4}-000001$")
         self.assertEqual((claim["customer_id"], claim["policy_id"], claim["outcome"]), (self.ada, self.pid, "insured"))
-        self.assertEqual((claim["product_version"], claim["coverage_limit"], claim["ruleset"]),
-                         ("demo-2", "10000000", "phv-claims-demo-v1"))
+        item, = claim["items"]
+        self.assertEqual((item["product_version"], item["coverage_limit"], item["ruleset"], item["position"]),
+                         ("demo-2", "10000000", "phv-claims-demo-v1", 1))
+        self.assertEqual((item["claimant"], item["estimated_amount"], item["changed"]), ("Nachbarin", "80.50", None))
         said, = claim["statements"]
-        self.assertEqual((said["description"], said["location"], said["claimant"], said["estimated_amount"]),
-                         (TEXT, "Flur", "Nachbarin", "80.50"))
+        self.assertEqual((said["description"], said["location"]), (TEXT, "Flur"))
         letter, = self.letters()
         self.assertEqual((letter["claim_id"], letter["customer_id"]), (claim["id"], self.ada))
         self.assertIn(claim["number"], letter["title"])
         self.assertIn("keine Zusage", letter["content"])
-        self.assertIsNone(claim["changed"])
 
     def test_first_and_last_insured_day(self):
         store.cancel(self.pid, self.day(250), reason="customer_request")
@@ -61,33 +67,35 @@ class ReportTests(ClaimCase):
 
     def test_uninsured_days_are_stored_with_their_reason(self):
         early = self.report(-1)
-        self.assertIn("noch nicht begonnen", early["decision_reason"])
+        self.assertIn("noch nicht begonnen", early["items"][0]["decision_reason"])
         self.assertIn("keine Leistung", self.letters()[0]["content"])
         store.cancel(self.pid, self.day(250), reason="customer_request")
         with self.at(self.day(260)):
-            self.assertIn("beendet", self.report(255)["decision_reason"])
+            self.assertIn("beendet", self.report(255)["items"][0]["decision_reason"])
         self.assertEqual(self.count("claims"), 2)
 
     def test_coverage_follows_the_tariff_on_the_loss_day(self):
-        lost = self.report(kind="key_loss")
-        self.assertEqual((lost["outcome"], lost["coverage_limit"]), ("not_insured", None))
-        self.assertIn("demo-2 nicht versichert", lost["decision_reason"])
+        lost = self.report(100, "key_loss")
+        self.assertEqual((lost["outcome"], lost["items"][0]["coverage_limit"]), ("not_insured", None))
+        self.assertIn("demo-2 nicht versichert", lost["items"][0]["decision_reason"])
         offer = store.tariff_options(self.pid, self.day(210))
         premium = next(o["premium"] for o in offer["options"] if o["version"] == "demo-3")
         store.change_tariff(self.pid, "demo-3", self.day(210), premium, actor="tester")
         with self.at(self.day(220)):
-            before, after = self.report(209, "key_loss", "vorher"), self.report(210, "key_loss", "nachher")
-        self.assertEqual((before["outcome"], before["product_version"]), ("not_insured", "demo-2"))
-        self.assertEqual((after["outcome"], after["product_version"], after["coverage_limit"]), ("insured", "demo-3", "50000"))
+            before, after = self.report(209, "key_loss", text="vorher"), self.report(210, "key_loss", text="nachher")
+        self.assertEqual((before["outcome"], before["items"][0]["product_version"]), ("not_insured", "demo-2"))
+        self.assertEqual((after["outcome"], *(after["items"][0][k] for k in ("product_version", "coverage_limit"))), ("insured", "demo-3", "50000"))
 
     def test_invalid_details_store_nothing(self):
-        cases = ({"day": str(date.today() + timedelta(days=3))}, {"day": "1.1.2026"}, {"day": None}, {"kind": "fire"}, {"kind": None},
+        cases = ({"day": str(date.today() + timedelta(days=3))}, {"day": "1.1.2026"}, {"day": None}, {"damage_kind": "fire"}, {"damage_kind": None},
                  {"text": "  "}, {"text": "x" * 4001}, {"text": 5}, {"estimated_amount": "12,5"}, {"estimated_amount": "-1"},
-                 {"location": "x" * 201}, {"policy": "unbekannt"}, {"policy": 7})
+                 {"location": "x" * 201}, {"policy": "unbekannt"}, {"policy": 7}, {"items": []}, {"items": "x"}, {"items": [{}]},
+                 {"items": [{"damage_kind": "property_damage", "description": "gleich"}] * 2}, {"extra": "x"},
+                 {"items": [{"damage_kind": "property_damage", "description": str(n)} for n in range(21)]})
         for case in cases:
             with self.subTest(case=case), self.assertRaises(ValueError):
                 self.report(**case)
-        self.assertEqual([self.count(t) for t in ("claims", "claim_statements", "claim_assignments")], [0, 0, 0])
+        self.assertEqual([self.count(t) for t in ("claims", "claim_statements", "claim_items", "claim_assignments")], [0, 0, 0, 0])
 
     def test_same_report_is_stored_once(self):
         number = self.report()["number"]
@@ -116,12 +124,59 @@ class ReportTests(ClaimCase):
         with patch("backend.modules.documents.service.create_claim_document", side_effect=RuntimeError), \
                 self.assertRaises(RuntimeError):
             self.report()
-        self.assertEqual([self.count(t) for t in ("claims", "claim_statements", "claim_assignments")], [0, 0, 0])
+        self.assertEqual([self.count(t) for t in ("claims", "claim_statements", "claim_items", "claim_assignments")], [0, 0, 0, 0])
 
     def test_report_changes_neither_contract_nor_account(self):
         before = (self.count("policy_versions"), self.count("invoices"), self.account())
         self.report()
         self.assertEqual((self.count("policy_versions"), self.count("invoices"), self.account()), before)
+
+
+class ItemTests(ClaimCase):
+    def test_each_item_has_its_own_cover(self):
+        claim = self.report(100, "property_damage", "key_loss", "personal_injury")
+        self.assertEqual([(i["position"], i["damage_kind"], i["outcome"]) for i in claim["items"]], [
+            (1, "property_damage", "insured"), (2, "key_loss", "not_insured"), (3, "personal_injury", "insured")])
+        self.assertEqual(claim["outcome"], "partly_insured")
+        letter, = self.letters()
+        for text in ("Nr. 1, Sachschaden", "Nr. 2, Schlüsselverlust", "keine Zusage", "ohne Versicherungsschutz"):
+            self.assertIn(text, letter["content"])
+
+    def test_later_item_follows_the_current_assignment(self):
+        claim = self.assign(self.report(), 120)
+        claim = self.item(claim, "key_loss", customer=self.ada)
+        self.assertEqual([(i["position"], i["outcome"], i["channel"]) for i in claim["items"]],
+                         [(1, "insured", "internal"), (2, "not_insured", "customer")])
+        full = store.claim_details(claim["id"])
+        self.assertEqual([len(a["items"]) for a in full["assignments"]], [1, 2])
+        letter = self.letters()[-1]
+        self.assertIn(self.day(120), letter["content"])
+        self.assertIn("Nr. 2", letter["content"])
+        self.assertNotIn("Nr. 1", letter["content"])
+
+    def test_same_item_and_too_many_items_are_rejected(self):
+        claim = self.item(self.report())
+        with self.assertRaisesRegex(ValueError, "bereits gemeldet"):
+            self.item(claim)
+        self.item(claim, claimant="Andere Person")
+        with patch("backend.modules.claims.models.MAX_ITEMS", 3), self.assertRaisesRegex(ValueError, "höchstens 3"):
+            self.item(claim, text="Noch einer")
+        self.assertEqual(self.count("claim_items"), 3)
+
+    def test_corrected_kind_keeps_the_reported_one(self):
+        claim = self.assign(self.report(100, "property_damage", "property_damage"), kinds={"2": "key_loss"})
+        self.assertEqual([(i["reported_kind"], i["damage_kind"], i["outcome"]) for i in claim["items"]],
+                         [("property_damage", "property_damage", "insured"), ("property_damage", "key_loss", "not_insured")])
+        again = self.assign(claim, 101)
+        self.assertEqual([i["damage_kind"] for i in again["items"]], ["property_damage", "key_loss"])
+
+    def test_assessment_cannot_mix_claims(self):
+        first, second = self.report(), self.report(text="Anderes Ereignis")
+        with closing(store.open_store()) as db, self.assertRaisesRegex(sqlite3.IntegrityError, "another claim"):
+            db.execute("""INSERT INTO claim_item_assessments (item_id, assignment_id, damage_kind, outcome, decision_reason, product_id,
+                product_version, currency, ruleset, recorded_by, recorded_at, effective_at)
+                VALUES (?, ?, 'x', 'not_insured', 'x', 'x', 'x', 'EUR', 'x', 'x', 'x', 'x')""",
+                       (first["items"][0]["id"], second["assignment_id"]))
 
 
 class HolderTests(ClaimCase):
@@ -144,7 +199,7 @@ class HolderTests(ClaimCase):
         with self.at(self.day(120)):
             claim = self.report(115, customer=self.ada)
         self.assertEqual(claim["outcome"], "not_insured")
-        self.assertIn("nicht Versicherungsnehmer", claim["decision_reason"])
+        self.assertIn("nicht Versicherungsnehmer", claim["items"][0]["decision_reason"])
         self.assertNotIn("Berta", str(claim))
 
     def test_future_holder_cannot_report_yet(self):
@@ -156,7 +211,7 @@ class AssignmentTests(ClaimCase):
     def test_reassignment_keeps_the_report_and_the_earlier_assignment(self):
         claim = self.assign(self.report(-1), 5)
         self.assertEqual((claim["outcome"], claim["occurred_on"]), ("insured", self.day(5)))
-        self.assertEqual([a["outcome"] for a in claim["assignments"]], ["not_insured", "insured"])
+        self.assertEqual([a["items"][0]["outcome"] for a in claim["assignments"]], ["not_insured", "insured"])
         self.assertEqual((claim["assignments"][1]["reason"], claim["assignments"][1]["recorded_by"]), ("Datum berichtigt", "tester"))
         self.assertEqual(claim["statements"][0]["occurred_on"], self.day(-1))
         self.assertEqual(len(self.letters()), 2)
@@ -171,15 +226,15 @@ class AssignmentTests(ClaimCase):
         claim = self.report(150)
         with patch("backend.modules.claims.service._stand", return_value=None):
             shown = store.claim_details(claim["id"])
-        self.assertEqual((shown["outcome"], shown["changed"]["outcome"]), ("insured", "not_insured"))
-        self.assertIsNone(store.claim_details(claim["id"])["changed"])
+        self.assertEqual((shown["outcome"], shown["items"][0]["changed"]["outcome"]), ("insured", "not_insured"))
+        self.assertIsNone(store.claim_details(claim["id"])["items"][0]["changed"])
 
     def test_retroactive_death_ends_the_cover(self):
         claim = self.report(150)
         store.report_death(self.ada, self.day(120), "Sterbeurkunde lag vor", dict(
             first_name="Carla", last_name="Kontakt", street="Briefweg", house_number="9", postal_code="50667", city="Köln"), "tester")
         shown = store.claim_details(claim["id"])
-        self.assertEqual((shown["outcome"], shown["changed"]["outcome"]), ("insured", "not_insured"))
+        self.assertEqual((shown["outcome"], shown["items"][0]["changed"]["outcome"]), ("insured", "not_insured"))
         self.assertEqual(self.assign(claim, 150, reason="Todesfall")["outcome"], "not_insured")
 
     def test_only_contracts_of_the_same_customer(self):
@@ -188,7 +243,7 @@ class AssignmentTests(ClaimCase):
             app = store.submit(OTHER_RISK, calculate_demo(OTHER_RISK),
                                self.day(0), customer=BERTA)
             other = store.issue(app["id"])["policy_id"]
-        for values in ({"policy": other}, {"policy": "x"}, {"kind": "fire"}, {"reason": " "}, {"day": 400}):
+        for values in ({"policy": other}, {"policy": "x"}, {"kinds": {"1": "fire"}}, {"kinds": {"2": "key_loss"}}, {"kinds": ["key_loss"]}, {"reason": " "}, {"day": 400}):
             with self.subTest(values=values), self.assertRaises(ValueError):
                 self.assign(claim, **values)
         self.assertEqual(self.count("claim_assignments"), 1)
@@ -196,7 +251,8 @@ class AssignmentTests(ClaimCase):
     def test_recorded_facts_cannot_be_rewritten(self):
         claim = self.report()
         for sql in ("UPDATE claims SET customer_id = ?", "UPDATE claim_statements SET occurred_on = ?",
-                    "UPDATE claim_assignments SET outcome = ?"):
+                    "UPDATE claim_items SET damage_kind = ?", "UPDATE claim_assignments SET policy_id = ?",
+                    "UPDATE claim_item_assessments SET outcome = ?"):
             with self.subTest(sql=sql), closing(store.open_store()) as db, self.assertRaises(sqlite3.IntegrityError):
                 db.execute(sql, ("not_insured",))
         self.assertEqual(store.claim_details(claim["id"])["outcome"], "insured")
@@ -237,21 +293,23 @@ class PrivacyTests(ClaimCase):
     def test_erasure_overwrites_all_texts(self):
         from backend.modules.customers.privacy import inventory
         claim = self.report(50, claimant="Nora Nachbarin", location="Hinterhof")
+        self.item(claim)
         store.supplement_claim(claim["id"], "Ergänzter Hergang", "tester")
         store.add_claim_note(claim["id"], "Geheime Notiz", "tester")
         self.assign(claim, 51, reason="Persönlicher Grund")
         with closing(store.open_store()) as db, db:
             inventory.erase(db, inventory.subject(db, [self.ada], self.pid), ("contract",))
-        left = str([self.rows(f"SELECT * FROM {t}") for t in ("claims", "claim_statements", "claim_assignments", "claim_notes", "documents")])
-        for text in (TEXT, "Nora", "Hinterhof", "Hergang", "Geheime", "Persönlicher"):
+        left = str([self.rows(f"SELECT * FROM {t}") for t in (
+            "claims", "claim_statements", "claim_items", "claim_assignments", "claim_item_assessments", "claim_notes", "documents")])
+        for text in (TEXT, "Nora", "Hinterhof", "Hergang", "Geheime", "Persönlicher", "Teil 1", "Nachgemeldet"):
             self.assertNotIn(text, left)
-        self.assertEqual(self.rows("SELECT outcome FROM claim_assignments")[0]["outcome"], "insured")
+        self.assertEqual(self.rows("SELECT outcome FROM claim_item_assessments")[0]["outcome"], "insured")
 
     def test_restricted_processing_blocks_entries(self):
         claim = self.report(50)
         with patch("backend.modules.customers.privacy.measures.active", return_value={"id": 1}):
             for action in (lambda: self.report(51), lambda: store.add_claim_note(claim["id"], "x", "tester"),
-                           lambda: store.supplement_claim(claim["id"], "x", "tester"), lambda: self.assign(claim)):
+                           lambda: store.supplement_claim(claim["id"], "x", "tester"), lambda: self.assign(claim), lambda: self.item(claim)):
                 with self.assertRaisesRegex(ValueError, "eingeschränkt"):
                     action()
 
@@ -260,7 +318,8 @@ class RouteTests(ClaimCase):
     def setUp(self):
         super().setUp()
         self.customer = dict(USERS["customer"], customer_id=self.ada)
-        self.body = {"policy_id": self.pid, "occurred_on": self.day(100), "damage_kind": "property_damage", "description": TEXT}
+        self.body = {"policy_id": self.pid, "occurred_on": self.day(100), "description": TEXT,
+                     "items": [{"damage_kind": "property_damage", "description": "Vase"}]}
 
     def test_customer_reports_and_sees_no_internal_details(self):
         answer = request("/api/customer/claims", self.body, self.customer)
@@ -271,10 +330,12 @@ class RouteTests(ClaimCase):
         url = "/api/customer/claims/" + claim["id"]
         added = request(url + "/statements", {"description": "Foto liegt vor"}, self.customer).json()["claim"]
         self.assertEqual([s["kind"] for s in added["statements"]], ["report", "supplement"])
+        more = request(url + "/items", {"damage_kind": "personal_injury", "description": "Schnitt"}, self.customer).json()["claim"]
+        self.assertEqual([i["position"] for i in more["items"]], [1, 2])
         for answer in (request(url, user=self.customer), request("/api/customer/claims", user=self.customer)):
             text = answer.wfile.getvalue().decode()
             self.assertIn(claim["number"], text)
-            for hidden in ("Interner Verdacht", "Interne Begründung", "tester", "notes", "assignments", "coverage_limit"):
+            for hidden in ("Interner Verdacht", "Interne Begründung", "tester", "notes", "assignment", "coverage_limit"):
                 self.assertNotIn(hidden, text)
 
     def test_claims_of_others_are_not_reachable(self):
@@ -286,6 +347,7 @@ class RouteTests(ClaimCase):
         self.assertEqual(request(url, user=other).status, 404)
         self.assertEqual(request("/api/customer/claims/unbekannt", user=other).status, 404)
         self.assertEqual(request(url + "/statements", {"description": "x"}, other).status, 404)
+        self.assertEqual(request(url + "/items", self.body["items"][0], other).status, 404)
         self.assertEqual(request("/api/customer/claims", user=other).json()["claims"], [])
         self.assertEqual(request("/api/customer/claims", self.body, other).status, 400)
         self.assertEqual(self.count("claim_statements"), 1)
@@ -293,7 +355,7 @@ class RouteTests(ClaimCase):
     def test_internal_actions_need_the_internal_area(self):
         claim = self.report()
         for path, body in (("notes", {"text": "x"}), ("assignment", {"policy_id": self.pid, "occurred_on": self.day(3),
-                                                                     "damage_kind": "key_loss", "reason": "x"})):
+                                                                     "damage_kinds": {"1": "key_loss"}, "reason": "x"})):
             self.assertEqual(request(f"/api/customer/claims/{claim['id']}/{path}", body, self.customer).status, 404)
             self.assertEqual(request(f"/api/internal/claims/{claim['id']}/{path}", body, self.customer).status, 403)
             self.assertEqual(request(f"/api/internal/claims/{claim['id']}/{path}", body, USERS["internal"]).status, 200)

@@ -1,18 +1,21 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { reportBody, reportForm, statementList } from '../webapp/shared/claims.mjs';
+import { itemList, outcomeText, reportBody, reportForm, statementList } from '../webapp/shared/claims.mjs';
 import { ownClaim, policyChoice } from '../webapp/customer-portal/claims.mjs';
-import { claimRows, claimView } from '../webapp/internal-workspace/claims.mjs';
+import { claimBody, claimRows, claimView } from '../webapp/internal-workspace/claims.mjs';
 import { areaLocation } from '../webapp/shared/areas.mjs';
 
 const kinds = [{ code: 'property_damage', label: 'Sachschaden' }, { code: 'key_loss', label: 'Schlüsselverlust' }];
-const statement = { id: 1, kind: 'report', channel: 'customer', description: '<b>Vase</b>', location: 'Flur', claimant: null,
-  estimated_amount: '80.00', recorded_at: '2026-12-24T10:00:00+00:00' };
-const claim = { id: 'c1', number: 'SCH-2026-000001', policy_id: 'p1', occurred_on: '2026-12-01', damage_kind: 'property_damage',
-  damage_label: 'Sachschaden', status_label: 'Gemeldet', outcome: 'insured', decision_reason: 'Schutz bestand.', recorded_at: statement.recorded_at };
-const internal = { ...claim, customer_name: 'Ada <i>', channel: 'customer', coverage_limit: '10000000', currency: 'EUR', statements: [statement],
-  policies: ['p1', 'p2'], changed: null, notes: [{ content: '<script>', recorded_by: 'anna', recorded_at: statement.recorded_at }],
-  assignments: [{ ...claim, product_version: 'demo-2', recorded_by: 'anna', reason: 'Tag <u>' }] };
+const statement = { id: 1, kind: 'report', channel: 'customer', description: '<b>Vase</b>', location: 'Flur',
+  recorded_at: '2026-12-24T10:00:00+00:00' };
+const item = { id: 7, position: 1, damage_kind: 'property_damage', damage_label: 'Sachschaden', description: '<em>Vase</em>', claimant: null,
+  estimated_amount: '80.00', outcome: 'insured', decision_reason: 'Schutz bestand.', product_version: 'demo-2' };
+const refusedItem = { ...item, position: 2, outcome: 'not_insured', decision_reason: 'Nicht im Tarif.' };
+const claim = { id: 'c1', number: 'SCH-2026-000001', policy_id: 'p1', occurred_on: '2026-12-01', items: [item], status_label: 'Gemeldet',
+  outcome: 'insured', recorded_at: statement.recorded_at };
+const internal = { ...claim, customer_name: 'Ada <i>', channel: 'customer', statements: [statement],
+  policies: ['p1', 'p2'], items: [{ ...item, coverage_limit: '10000000', currency: 'EUR', changed: null }], notes: [{ content: '<script>', recorded_by: 'anna', recorded_at: statement.recorded_at }],
+  assignments: [{ ...claim, recorded_by: 'anna', reason: 'Tag <u>' }] };
 
 test('claims are reachable in the portal and internally only', () => {
   assert.deepEqual(areaLocation('/kundenportal', '#/claims'), { area: 'customer', page: 'claims' });
@@ -21,9 +24,13 @@ test('claims are reachable in the portal and internally only', () => {
 });
 
 test('report sends only filled optional fields and a decimal point', () => {
-  const form = new Map([['policy_id', 'p1'], ['occurred_on', '2026-12-01'], ['damage_kind', 'key_loss'], ['description', 'Weg'],
-    ['location', ' '], ['claimant', ''], ['estimated_amount', '80,50']]);
-  assert.deepEqual(reportBody(form), { policy_id: 'p1', occurred_on: '2026-12-01', damage_kind: 'key_loss', description: 'Weg', estimated_amount: '80.50' });
+  const form = new FormData();
+  for (const [name, value] of [['policy_id', 'p1'], ['occurred_on', '2026-12-01'], ['description', 'Weg'], ['location', ' '],
+    ['damage_kind', 'key_loss'], ['item_description', 'Schlüssel'], ['claimant', ''], ['estimated_amount', '80,50'],
+    ['damage_kind', 'property_damage'], ['item_description', 'Tür'], ['claimant', 'Nachbarin'], ['estimated_amount', '']]) form.append(name, value);
+  assert.deepEqual(reportBody(form), { policy_id: 'p1', occurred_on: '2026-12-01', description: 'Weg', items: [
+    { damage_kind: 'key_loss', description: 'Schlüssel', estimated_amount: '80.50' },
+    { damage_kind: 'property_damage', description: 'Tür', claimant: 'Nachbarin' }] });
 });
 
 test('forms offer own contracts and the kinds of the line', () => {
@@ -35,14 +42,17 @@ test('forms offer own contracts and the kinds of the line', () => {
 test('customer text is escaped', () => {
   const html = statementList([statement]);
   assert.match(html, /&lt;b&gt;Vase/);
-  assert.match(html, /80\.00 EUR/);
   assert.doesNotMatch(html, /<b>/);
+  const items = itemList([item, refusedItem]);
+  assert.match(items, /&lt;em&gt;Vase[^]*80\.00 EUR[^]*Nicht im Tarif/);
+  assert.doesNotMatch(items, /<em>/);
 });
 
 test('customer card shows the result without a promise', () => {
   assert.match(ownClaim(claim), /keine Zusage/);
   assert.match(ownClaim(claim), /data-open/);
-  const refused = ownClaim({ ...claim, outcome: 'not_insured', statements: [statement] });
+  const refused = ownClaim({ ...claim, outcome: 'not_insured', items: [refusedItem], statements: [statement] });
+  assert.match(outcomeText({ outcome: 'partly_insured', items: [item, refusedItem] }), /Teilweise versichert, 2 Teilschäden/);
   assert.match(refused, /Nicht versichert/);
   assert.doesNotMatch(refused, /keine Zusage|data-open/);
 });
@@ -51,7 +61,13 @@ test('internal view shows assignments, notes and a changed contract', () => {
   const html = claimView(internal, kinds);
   assert.doesNotMatch(html, /<script>|<u>|<i>|weicht inzwischen/);
   assert.match(html, /<option selected>p1/);
-  assert.match(claimView({ ...internal, changed: { outcome: 'not_insured', decision_reason: 'Ende.', product_version: 'demo-2' } }, kinds), /weicht inzwischen ab/);
+  assert.match(claimView({ ...internal, items: [{ ...item, changed: { outcome: 'not_insured', decision_reason: 'Ende.', product_version: 'demo-2' } }] }, kinds), /weicht inzwischen ab/);
+});
+
+test('assignment sends corrected kinds by item number', () => {
+  const form = new FormData();
+  for (const [name, value] of [['policy_id', 'p1'], ['kind-1', 'key_loss'], ['kind-2', 'property_damage'], ['reason', 'x']]) form.append(name, value);
+  assert.deepEqual(claimBody('assignment', form), { policy_id: 'p1', reason: 'x', damage_kinds: { 1: 'key_loss', 2: 'property_damage' } });
 });
 
 test('list names claims that are not shown', () => {

@@ -37,6 +37,7 @@ ROUTES = {
         ("POST", "claims", "report_claim"),
         ("GET", "claims/{}", "claim_details"),
         ("POST", "claims/{}/statements", "supplement_claim"),
+        ("POST", "claims/{}/items", "add_claim_item"),
         ("GET", "products/versions", "product_versions"),
     ),
     "internal": (
@@ -65,6 +66,7 @@ ROUTES = {
         ("POST", "claims", "report_claim"),
         ("GET", "claims/{}", "claim_details"),
         ("POST", "claims/{}/statements", "supplement_claim"),
+        ("POST", "claims/{}/items", "add_claim_item"),
         ("POST", "claims/{}/notes", "add_claim_note"),
         ("POST", "claims/{}/assignment", "assign_claim"),
         ("GET", "termination-proposals", "termination_proposals"),

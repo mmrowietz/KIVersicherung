@@ -1,4 +1,4 @@
-"""Schadenmeldung, Ergänzung, Vertragszuordnung und interne Notiz, je in einer Transaktion."""
+"""Schadenmeldung, Nachmeldung von Teilschäden, Ergänzung, Vertragszuordnung und Notiz, je in einer Transaktion."""
 from contextlib import closing
 
 from . import clock, consequences
@@ -12,21 +12,26 @@ from ..modules.products.catalog import VERSIONS
 SHOWN_CLAIMS = 100
 _LABELS = {kind.code: kind.label for version in VERSIONS.values() if version.claim_rules for kind in version.claim_rules.kinds}
 # Was der Kunde zu seinem Schaden sieht. Neue Angaben bleiben intern, bis sie hier stehen.
-_CUSTOMER_FIELDS = ("id", "number", "policy_id", "recorded_at", "occurred_on", "damage_kind", "damage_label", "status",
-                    "status_label", "outcome", "decision_reason", "statements")
+_CUSTOMER_FIELDS = ("id", "number", "policy_id", "recorded_at", "occurred_on", "status", "status_label", "outcome", "statements")
+_CUSTOMER_ITEM_FIELDS = ("position", "damage_kind", "damage_label", "description", "claimant", "estimated_amount", "channel",
+                         "recorded_at", "outcome", "decision_reason")
 
 
 def damage_kinds():
     return [{"code": code, "label": label} for code, label in _LABELS.items()]
 
 
+def _with_labels(items):
+    return [dict(item, damage_label=_LABELS.get(item["damage_kind"], item["damage_kind"])) for item in items]
+
+
 def _labelled(claim):
-    return dict(claim, damage_label=_LABELS.get(claim["damage_kind"], claim["damage_kind"]),
-                status_label=repository.STATUS[claim["status"]])
+    return dict(claim, items=_with_labels(claim["items"]), status_label=repository.STATUS[claim["status"]])
 
 
 def _customer_view(claim):
-    return {key: claim[key] for key in _CUSTOMER_FIELDS if key in claim}
+    return {**{key: claim[key] for key in _CUSTOMER_FIELDS if key in claim},
+            "items": [{key: item[key] for key in _CUSTOMER_ITEM_FIELDS} for item in claim["items"]]}
 
 
 def _own(db, claim_id, customer_id):
@@ -43,14 +48,14 @@ def _details(db, claim_id, customer_id=None):
         return _customer_view(claim)
     root = identity.canonical(db, claim["customer_id"])
     person = identity.version_at(db, root) or {}
-    current = service.assess(db, claim["policy_id"], claim["customer_id"], claim["occurred_on"], claim["damage_kind"])
+    for item in claim["items"]:
+        current = service.assess(db, claim["policy_id"], claim["customer_id"], claim["occurred_on"], item["damage_kind"])
+        item["changed"] = ({key: current[key] for key in ("outcome", "decision_reason", "product_version", "coverage_limit")}
+                           if service.differs(item, current) else None)
     return dict(claim, customer_id=root, customer_name=" ".join(person.get(f, "") for f in ("first_name", "last_name")).strip(),
                 policies=holders.ever_held(db, identity.members(db, root)),
-                assignments=[dict(item, damage_label=_LABELS.get(item["damage_kind"], item["damage_kind"]))
-                             for item in repository.assignments(db, claim_id)],
-                notes=repository.notes(db, claim_id),
-                changed={key: current[key] for key in ("outcome", "decision_reason", "product_version", "coverage_limit")}
-                if service.differs(claim, current) else None)
+                assignments=[dict(entry, items=_with_labels(entry["items"])) for entry in repository.assignments(db, claim_id)],
+                notes=repository.notes(db, claim_id))
 
 
 def _apply(db, code, initiator, policy_id, day, recorded, change):
@@ -86,7 +91,7 @@ def report_claim(policy_id, details, actor, *, customer_id=None, path=None):
         if known:
             raise ValueError(f"Dieser Schaden ist bereits unter {known} gemeldet.")
         change = {"customer_id": owner, "report": report, "channel": "internal" if customer_id is None else "customer",
-                  "actor": actor, "damage_kind": report.damage_kind, "reason": None}
+                  "actor": actor, "reason": None}
         _apply(db, "claim_report", "customer", policy_id, report.occurred_on, recorded, change)
         return _details(db, change["claim_id"], customer_id)
 
@@ -108,21 +113,43 @@ def supplement_claim(claim_id, description, actor, *, customer_id=None, path=Non
         db, claim_id, description, "internal" if customer_id is None else "customer", actor, recorded), customer_id, path)
 
 
+def add_claim_item(claim_id, details, actor, *, customer_id=None, path=None):
+    """Weiterer Teilschaden desselben Ereignisses. Er folgt der geltenden Zuordnung."""
+    item = models.Item.read(details)
+
+    def action(db, claim, members, recorded):
+        if len(claim["items"]) >= models.MAX_ITEMS:
+            raise ValueError(f"Ein Schaden enthält höchstens {models.MAX_ITEMS} Teilschäden.")
+        if any((known["reported_kind"], known["description"], known["claimant"], known["estimated_amount"]) ==
+               (item.damage_kind, item.description, item.claimant, item.estimated_amount) for known in claim["items"]):
+            raise ValueError("Dieser Teilschaden ist bereits gemeldet.")
+        _apply(db, "claim_item_report", "customer", claim["policy_id"], claim["occurred_on"], recorded,
+               {"claim_id": claim_id, "customer_id": claim["customer_id"], "assignment_id": claim["assignment_id"], "item": item,
+                "channel": "internal" if customer_id is None else "customer", "actor": actor})
+    return _write(claim_id, action, customer_id, path)
+
+
 def add_claim_note(claim_id, content, actor, path=None):
     content = models.text(content, "Eine Notiz", models.MAX_DESCRIPTION, required=True)
     return _write(claim_id, lambda db, claim, members, recorded: repository.note(db, claim_id, content, actor, recorded), path=path)
 
 
-def assign_claim(claim_id, policy_id, occurred_on, damage_kind, reason, actor, path=None):
-    """Hält eine neue Zuordnung fest, auch zur erneuten Prüfung nach einer Vertragsänderung."""
+def assign_claim(claim_id, policy_id, occurred_on, reason, actor, damage_kinds=None, path=None):
+    """Neue Zuordnung mit Deckungsprüfung aller Teilschäden, auch nach einer Vertragsänderung.
+
+    ``damage_kinds`` berichtigt Schadenarten je Nummer des Teilschadens. Nicht genannte bleiben.
+    """
     reason = models.text(reason, "Eine Begründung", models.MAX_SHORT, required=True)
 
     def action(db, claim, members, recorded):
         day = models.loss_day(occurred_on, recorded)
         _require_contract(db, policy_id, members)
+        corrected = {} if damage_kinds is None else damage_kinds
+        if not isinstance(corrected, dict) or not set(corrected) <= {str(item["position"]) for item in claim["items"]}:
+            raise ValueError("Berichtigte Schadenarten beziehen sich auf Nummern vorhandener Teilschäden.")
         _apply(db, "claim_reassignment", "insurer", policy_id, day, recorded,
-               {"claim_id": claim_id, "customer_id": claim["customer_id"], "previous": claim, "damage_kind": damage_kind,
-                "reason": reason, "actor": actor})
+               {"claim_id": claim_id, "customer_id": claim["customer_id"], "previous": claim, "reason": reason, "actor": actor,
+                "kinds": {item["id"]: corrected.get(str(item["position"]), item["damage_kind"]) for item in claim["items"]}})
     return _write(claim_id, action, path=path)
 
 

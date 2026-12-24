@@ -39,8 +39,9 @@ Geschäftsvorfälle wie Kündigung oder Todesfall werden zentral definiert, zusa
 | `special_cancellation` | Kunde, Erfassung auch intern | Vertragsende zum Anpassungstag, Kündigungsbestätigung, Beitragsausgleich | umgesetzt |
 | `contract_renewal` | Versicherer, durch den Tageslauf | Vertrag verlängern und neu berechnen, Mitteilung, Rechnung | umgesetzt |
 | `contract_expiry` | Versicherer, durch den Tageslauf | Mitteilung über das Vertragsende | umgesetzt |
-| `claim_report` | Kunde, Erfassung auch intern | Schaden anlegen, Vertrag und Deckung am Schadentag festhalten, Eingangsbestätigung | umgesetzt |
-| `claim_reassignment` | Versicherer | Vertrag und Deckung neu festhalten, Kunden bei einer Abweichung informieren | umgesetzt |
+| `claim_report` | Kunde, Erfassung auch intern | Schaden mit Teilschäden anlegen, Vertrag festhalten, Deckung je Teilschaden prüfen, Eingangsbestätigung | umgesetzt |
+| `claim_item_report` | Kunde, Erfassung auch intern | Teilschaden anlegen, Deckung prüfen, Bestätigung | umgesetzt |
+| `claim_reassignment` | Versicherer | Vertrag neu festhalten, Deckung aller Teilschäden prüfen, Kunden bei einer Abweichung informieren | umgesetzt |
 
 `category` trennt Beendigungen (`termination`), Änderungen (`change`) und den Ablauf einer Laufzeit (`term`, siehe [Vertragsverlängerung](vertragsverlaengerung.md)). `claim` steht für [Schäden](schadenmeldung.md), die den Vertrag nicht ändern. Kündigungsabläufe sehen nur Beendigungen.
 

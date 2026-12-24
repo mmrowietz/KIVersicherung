@@ -47,8 +47,10 @@ PRIVATE_LIABILITY_EVENTS = LineEventCatalog(
         BusinessEvent("contract_expiry", "Auslaufen nach abgelehnter Verlängerung", "insurer", ("expiry_letter",),
                       effective_rule="term_end", notice_days=30, category="term"),
         BusinessEvent("claim_report", "Schadenmeldung", "customer",
-                      ("open_claim", "assign_claim_contract", "claim_receipt"), effective_rule="event_date", category="claim"),
+                      ("open_claim", "assign_claim_contract", "assess_claim_items", "claim_receipt"), effective_rule="event_date", category="claim"),
+        BusinessEvent("claim_item_report", "Nachmeldung eines Teilschadens", "customer",
+                      ("add_claim_item", "assess_claim_items", "claim_item_receipt"), effective_rule="event_date", category="claim"),
         BusinessEvent("claim_reassignment", "Änderung der Vertragszuordnung eines Schadens", "insurer",
-                      ("assign_claim_contract", "claim_assignment_letter"), effective_rule="event_date", category="claim"),
+                      ("assign_claim_contract", "assess_claim_items", "claim_assignment_letter"), effective_rule="event_date", category="claim"),
     ),
 )

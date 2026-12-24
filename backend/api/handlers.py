@@ -352,8 +352,7 @@ def own_claims(request):
 
 
 def report_claim(request):
-    details = _fields(request, ("policy_id", "occurred_on", "damage_kind", "description"),
-                      ("location", "claimant", "estimated_amount"))
+    details = _fields(request, ("policy_id", "occurred_on", "description", "items"), ("location",))
     return {"claim": applications.report_claim(details.pop("policy_id"), details, request.user["username"],
                                                customer_id=request.viewer)}
 
@@ -367,13 +366,17 @@ def supplement_claim(request):
                   request.user["username"], customer_id=request.viewer)
 
 
+def add_claim_item(request):
+    return _claim(applications.add_claim_item, request.params[0], request.body, request.user["username"], customer_id=request.viewer)
+
+
 def add_claim_note(request):
     return _claim(applications.add_claim_note, request.params[0], _fields(request, ("text",))["text"], request.user["username"])
 
 
 def assign_claim(request):
     return _claim(applications.assign_claim, request.params[0], actor=request.user["username"],
-                  **_fields(request, ("policy_id", "occurred_on", "damage_kind", "reason")))
+                  **_fields(request, ("policy_id", "occurred_on", "reason"), ("damage_kinds",)))
 
 
 def withdraw_cancellation(request):

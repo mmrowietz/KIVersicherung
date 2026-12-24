@@ -64,7 +64,7 @@ LEGACY_DEMO_VERSION = ProductVersion(
          "policyholder_death_continuation", "policyholder_death_retraction",
          "birth_date_correction", "payment_frequency_change", "mandate_grant", "mandate_revocation",
          "policyholder_change", "tariff_change", "premium_adjustment", "special_cancellation", "contract_renewal", "contract_expiry",
-         "claim_report", "claim_reassignment"),
+         "claim_report", "claim_item_report", "claim_reassignment"),
     ),
     payment_plan_rules=PaymentPlanRules("phv-payment-demo-v1", (("yearly", D("0")), ("quarterly", D("0")), ("monthly", D("0")))),
     renewal_rules=RenewalRules("phv-renewal-demo-v1"),

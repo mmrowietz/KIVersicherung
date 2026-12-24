@@ -38,6 +38,8 @@ BASES = {
     "claims": ("{r}.recorded_at", "{r}.effective_at"),
     "claim_statements": ("{r}.recorded_at", "{r}.effective_at"),
     "claim_assignments": ("{r}.recorded_at", "{r}.effective_at"),
+    "claim_items": ("{r}.recorded_at", "{r}.effective_at"),
+    "claim_item_assessments": ("{r}.recorded_at", "{r}.effective_at"),
     "claim_notes": ("{r}.recorded_at", "{r}.effective_at"),
     "job_runs": ("{r}.recorded_at", "{r}.effective_at"),
     "job_run_items": ("{r}.recorded_at", "{r}.effective_at"),

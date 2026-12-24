@@ -4,11 +4,11 @@ _CONTRACT = ("customers", "customer_merges", "policies", "policy_versions", "pol
              "products", "privacy_requests", "erasure_runs")
 
 SPEC = WorkflowSpec("claim-handling", "2", (
-    step("intake", "implemented", "atomic", "Meldung mit Eingangsbestätigung speichern, später Ergänzungen und interne Notizen.",
+    step("intake", "implemented", "atomic", "Meldung mit Teilschäden und Eingangsbestätigung speichern, später Teilschäden, Ergänzungen und interne Notizen.",
          reads=(*_CONTRACT, "claims", "customer_versions", "customer_intervals"), appends=("claims", "documents"),
-         rules=("Vorgang claim_report der Produktversion am Schadentag.",
+         rules=("Vorgänge claim_report und claim_item_report der Produktversion am Schadentag.",
                 "Angaben des Kunden bleiben unverändert, eine gleiche Meldung wird abgelehnt.")),
-    step("policy", "implemented", "atomic", "Versicherungsschutz am Schadentag prüfen und mit Regelversion festhalten.",
+    step("policy", "implemented", "atomic", "Versicherungsschutz am Schadentag je Teilschaden prüfen und mit Regelversion festhalten.",
          reads=(*_CONTRACT, "claims", "customer_versions", "customer_intervals"), appends=("claims", "documents"),
          rules=("Regel phv-claims-demo-v1. Die erste Zuordnung entsteht in der Transaktion der Meldung.",
                 "Vorgang claim_reassignment, nur mit Begründung und zu Verträgen dieses Kunden.")),

@@ -6,7 +6,9 @@ from decimal import Decimal
 
 CHANNELS = ("customer", "internal")
 MAX_DESCRIPTION = 4000
+MAX_ITEM = 1000
 MAX_SHORT = 200
+MAX_ITEMS = 20
 _AMOUNT = re.compile(r"[0-9]{1,9}(\.[0-9]{1,2})?")
 
 
@@ -42,18 +44,36 @@ def _estimate(value):
 
 
 @dataclass(frozen=True)
-class Report:
-    """Angaben einer Schadenmeldung, wie sie gemacht wurden."""
-    occurred_on: str
+class Item:
+    """Angaben zu einem Teilschaden, wie sie gemacht wurden."""
     damage_kind: str
     description: str
-    location: str | None = None
     claimant: str | None = None
     estimated_amount: str | None = None
 
     @classmethod
-    def read(cls, recorded, occurred_on, damage_kind, description, location=None, claimant=None, estimated_amount=None):
-        return cls(loss_day(occurred_on, recorded), text(damage_kind, "Die Schadenart", MAX_SHORT, required=True),
-                   text(description, "Eine Beschreibung", MAX_DESCRIPTION, required=True),
-                   text(location, "Der Ort", MAX_SHORT), text(claimant, "Die Angabe zu Geschädigten", MAX_SHORT),
-                   _estimate(estimated_amount))
+    def read(cls, values):
+        if not isinstance(values, dict) or not {"damage_kind", "description"} <= set(values) <= set(cls.__dataclass_fields__):
+            raise ValueError("Jeder Teilschaden benötigt eine Schadenart und eine Beschreibung.")
+        return cls(text(values["damage_kind"], "Die Schadenart", MAX_SHORT, required=True),
+                   text(values["description"], "Die Beschreibung eines Teilschadens", MAX_ITEM, required=True),
+                   text(values.get("claimant"), "Die Angabe zu Geschädigten", MAX_SHORT), _estimate(values.get("estimated_amount")))
+
+
+@dataclass(frozen=True)
+class Report:
+    """Angaben einer Schadenmeldung: das Ereignis und mindestens ein Teilschaden."""
+    occurred_on: str
+    description: str
+    items: tuple[Item, ...]
+    location: str | None = None
+
+    @classmethod
+    def read(cls, recorded, occurred_on, description, items, location=None):
+        if not isinstance(items, list) or not 1 <= len(items) <= MAX_ITEMS:
+            raise ValueError(f"Eine Meldung enthält 1 bis {MAX_ITEMS} Teilschäden.")
+        items = tuple(Item.read(item) for item in items)
+        if len(set(items)) != len(items):
+            raise ValueError("Zwei Teilschäden haben dieselben Angaben.")
+        return cls(loss_day(occurred_on, recorded), text(description, "Eine Beschreibung", MAX_DESCRIPTION, required=True), items,
+                   text(location, "Der Ort", MAX_SHORT))

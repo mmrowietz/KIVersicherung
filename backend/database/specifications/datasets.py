@@ -28,7 +28,7 @@ DATASETS = (
     DataSet("automation", ("event_outbox", "event_outbox_history", "action_decisions"), "history", "Bearbeitung und Entscheidung über Folgeaktionen"),
     DataSet("standalone_prices", ("premium_calculations",), "append", "Separater Beitragsrechner in calculations.db"),
     DataSet("accounts", ("users", "sessions", "login_attempts", "account_events"), "history", "Konten, Kontoänderungen, Sitzungen und Anmeldeversuche in auth.db"),
-    DataSet("claims", ("claims", "claim_statements", "claim_assignments", "claim_notes"), "append", "Schäden mit Angaben des Kunden, Vertragszuordnung und internen Notizen"),
+    DataSet("claims", ("claims", "claim_statements", "claim_items", "claim_assignments", "claim_item_assessments", "claim_notes"), "append", "Schäden mit Angaben des Kunden, Teilschäden, Vertragszuordnung, Deckungsprüfung und internen Notizen"),
     DataSet("claim_analyses", (), "planned", "Automatische Auswertungen der Schadenangaben mit Befunden und menschlicher Prüfung", True),
     DataSet("claim_decisions", (), "planned", "Prüfung, Entscheidung und Freigabe von Schadenleistungen", True),
     DataSet("billing", ("invoices", "invoice_segments", "invoice_installments"), "append", "Beitragsrechnungen mit Raten, Nachbelastungen, Gutschriften und ihre Zeitabschnitte"),

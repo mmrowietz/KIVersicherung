@@ -1,5 +1,5 @@
 /** Schäden in der internen Steuerung: erfassen, Vertragszuordnung prüfen und Notizen führen. */
-import { claimHeading, coverageText, escapeHtml, handleForms, kindOptions, reportBody, reportForm, request, statementList, supplementForm, today } from '../shared/claims.mjs';
+import { claimHeading, coverageText, escapeHtml, handleForms, handleItems, itemBodies, itemForm, itemList, kindOptions, outcomeText, reportBody, reportForm, request, statementList, supplementForm, today } from '../shared/claims.mjs';
 
 const BASE = '/api/internal/claims';
 const policyField = '<label>Policen-ID <input name="policy_id" required autocomplete="off"></label>';
@@ -7,15 +7,22 @@ const policyField = '<label>Policen-ID <input name="policy_id" required autocomp
 export function claimRows(claims, total) {
   if (!claims.length) return '<p>Kein Schaden gefunden.</p>';
   return claims.map((claim) => `<article class="application-card"><h3>${escapeHtml(claimHeading(claim))}</h3>
-    <p>${escapeHtml(`Police ${claim.policy_id} · ${coverageText(claim)}`)}</p>
+    <p>${escapeHtml(`Police ${claim.policy_id} · ${outcomeText(claim)}`)}</p>
     <button type="button" class="filter" data-open="${escapeHtml(claim.id)}">Schaden öffnen</button></article>`).join('')
     + (total > claims.length ? `<p>${total - claims.length} weitere Schäden. Bitte die Suche eingrenzen.</p>` : '');
 }
 
 function assignmentText(item) {
-  return [`${item.recorded_at.slice(0, 10)} von ${item.recorded_by}`, `Police ${item.policy_id}`, `${item.damage_label} am ${item.occurred_on}`,
-    `Tarif ${item.product_version}`, coverageText(item), item.coverage_limit && `Grenze ${item.coverage_limit} ${item.currency}`,
+  return [`${item.recorded_at.slice(0, 10)} von ${item.recorded_by}`, `Police ${item.policy_id}`, `Schadentag ${item.occurred_on}`,
     item.reason && `Begründung: ${item.reason}`].filter(Boolean).join(' · ');
+}
+
+const assessmentText = (item) => `Nr. ${item.position}, ${item.damage_label}, Tarif ${item.product_version}: ${coverageText(item)}`;
+
+function internalItem(item) {
+  return (item.coverage_limit ? `<br>${escapeHtml(`Leistungsgrenze ${item.coverage_limit} ${item.currency}, Tarif ${item.product_version}`)}` : '')
+    + (item.changed ? `<div class="notice">${escapeHtml(`Der Vertragsstand weicht inzwischen ab. Heute gilt: ${coverageText(item.changed)} Tarif ${item.changed.product_version}.`)}
+      Bitte die Zuordnung prüfen und mit Begründung neu speichern.</div>` : '');
 }
 
 export function claimView(claim, kinds) {
@@ -23,16 +30,17 @@ export function claimView(claim, kinds) {
   return `<button type="button" class="filter" data-close>Zur Liste</button>
     <h2>${escapeHtml(claimHeading(claim))}</h2>
     <p>${escapeHtml(`Kunde: ${claim.customer_name} · Police ${claim.policy_id} · ${claim.channel === 'customer' ? 'im Portal gemeldet' : 'intern erfasst'}`)}</p>
-    <p>${escapeHtml(coverageText(claim))}${claim.coverage_limit ? escapeHtml(` Leistungsgrenze ${claim.coverage_limit} ${claim.currency}.`) : ''}</p>
-    ${claim.changed ? `<div class="notice"><p>${escapeHtml(`Der Vertragsstand weicht inzwischen ab. Heute gilt: ${coverageText(claim.changed)} Tarif ${claim.changed.product_version}.`)}</p>
-      <p>Bitte die Zuordnung prüfen und mit Begründung neu speichern.</p></div>` : ''}
+    <p>${escapeHtml(outcomeText(claim))}</p>
+    <h3>Teilschäden</h3>${itemList(claim.items, internalItem)}${itemForm(kinds)}
     <h3>Angaben des Kunden</h3>${statementList(claim.statements)}${supplementForm}
-    <h3>Vertragszuordnung</h3>${list(claim.assignments.map((item) => `<li>${escapeHtml(assignmentText(item))}</li>`))}
+    <h3>Vertragszuordnung</h3>${list(claim.assignments.map((item) => `<li>${escapeHtml(assignmentText(item))}<ul>${
+    item.items.map((entry) => `<li>${escapeHtml(assessmentText(entry))}</li>`).join('')}</ul></li>`))}
     <form class="application-form" data-claim="assignment">
       <label>Vertrag <select name="policy_id" required>${claim.policies.map((id) =>
     `<option${id === claim.policy_id ? ' selected' : ''}>${escapeHtml(id)}</option>`).join('')}</select></label>
       <label>Schadentag <input name="occurred_on" type="date" max="${today()}" value="${escapeHtml(claim.occurred_on)}" required></label>
-      <label>Schadenart <select name="damage_kind" required>${kindOptions(kinds, claim.damage_kind)}</select></label>
+      ${claim.items.map((item) => `<label>Schadenart Nr. ${Number(item.position)} <select name="kind-${Number(item.position)}" required>${
+    kindOptions(kinds, item.damage_kind)}</select></label>`).join('')}
       <label>Begründung <input name="reason" maxlength="200" required></label>
       <button class="primary-button">Zuordnung speichern</button></form>
     <h3>Interne Notizen</h3><p>Für Kunden nicht sichtbar.</p>${list(claim.notes.map((item) =>
@@ -41,7 +49,17 @@ export function claimView(claim, kinds) {
       <button class="primary-button">Notiz speichern</button></form>`;
 }
 
-const messages = { statements: 'Ergänzung gespeichert.', notes: 'Notiz gespeichert.', assignment: 'Zuordnung gespeichert.' };
+export function claimBody(action, form) {
+  if (action === 'report') return reportBody(form);
+  if (action === 'items') return itemBodies(form)[0];
+  const values = Object.fromEntries(form);
+  if (action !== 'assignment') return values;
+  const entries = Object.entries(values);
+  return { ...Object.fromEntries(entries.filter(([name]) => !name.startsWith('kind-'))),
+    damage_kinds: Object.fromEntries(entries.filter(([name]) => name.startsWith('kind-')).map(([name, value]) => [name.slice(5), value])) };
+}
+
+const messages = { items: 'Teilschaden gespeichert.', statements: 'Ergänzung gespeichert.', notes: 'Notiz gespeichert.', assignment: 'Zuordnung gespeichert.' };
 
 export async function mountClaims(root) {
   root.innerHTML = `<div class="page-heading"><h1>Schäden</h1><p>Meldungen erfassen und dem Vertrag am Schadentag zuordnen.</p></div>
@@ -77,11 +95,12 @@ export async function mountClaims(root) {
       else { show(null); await load(); }
     } catch (error) { status.textContent = error.message; }
   });
+  handleItems(root, () => kinds);
   handleForms(root, status, async (action, form, element) => {
     if (action === 'search') { search = form.get('search').trim(); status.textContent = ''; await load(); return; }
     const { claim } = await request(action === 'report' ? BASE : `${BASE}/${current.id}/${action}`,
-      action === 'report' ? reportBody(form) : Object.fromEntries(form));
-    if (action === 'report') element.reset();
+      claimBody(action, form));
+    if (action === 'report') { element.reset(); element.querySelectorAll('[data-item]:not(:first-child)').forEach((item) => item.remove()); }
     show(claim);
     status.textContent = messages[action] || `Schaden ${claim.number} erfasst.`;
   });

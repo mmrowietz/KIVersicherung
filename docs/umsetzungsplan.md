@@ -131,10 +131,11 @@ Setzt das frühere Löschkonzept um. Der geltende Stand steht unter [Auskunft, S
 Umsetzung in drei Pull Requests: Meldung und Vertragszuordnung (umgesetzt), Prüfung und Entscheidung, Zahlung.
 
 - Der Vertragsstand zum Schadentag bestimmt die Deckung. Ohne Schutz am Schadentag ist keine Leistung möglich.
+- Ein Schaden besteht aus einem oder mehreren Teilschäden. Deckung, Entscheidung und Zahlung beziehen sich auf den Teilschaden (Vorgabe vom 24. Dezember 2026).
 - Entscheidungen sind begründet und historisiert. Leistungsgrenzen des Produkts werden eingehalten.
 - Eine Zahlung setzt eine Freigabe durch eine zweite Person voraus.
 - Kunden können eigene Schäden melden und den Stand sehen, interne Notizen nicht.
-- Auf den Angaben der Kunden sollen später automatische Extraktion und Modellierung laufen, auch mit KI. Die Ergebnisse werden für die Sachbearbeitung aufbereitet (Vorgabe vom 24. Dezember 2026). Die [Schnittstellen sind geplant](schadenauswertung.md), umgesetzt wird erst nach Entscheidung E13 in einem eigenen Pull Request.
+- Auf den Angaben der Kunden sollen später automatische Extraktion und Modellierung laufen, auch mit KI. Sie schätzen auch die Deckung ein, nennen die relevanten Leistungsversprechen und begründen, warum diese den Schaden decken. Die Ergebnisse werden für die Sachbearbeitung aufbereitet (Vorgabe vom 24. Dezember 2026). Die [Schnittstellen sind geplant](schadenauswertung.md), umgesetzt wird erst nach Entscheidung E13 in einem eigenen Pull Request.
 
 ## Block E: Unterlagen und Bearbeitung
 

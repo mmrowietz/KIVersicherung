@@ -335,6 +335,8 @@ body[data-area="public"] .content { max-width: 1150px; }
   .profile-properties dd { margin-bottom: 10px; }
 }
 .application-form label:has(textarea) { flex-basis: 100%; }
+[data-items] { flex-basis: 100%; display: grid; gap: .8rem; }
 .claim-text { white-space: pre-wrap; overflow-wrap: anywhere; }
 .application-form fieldset { display: flex; flex-wrap: wrap; gap: .8rem; border: 1px solid var(--line); border-radius: .45rem; padding: .4rem .7rem; }
 .application-form fieldset label { display: flex; align-items: center; gap: .3rem; }
+.application-form fieldset[data-item] label { display: grid; align-items: stretch; }
