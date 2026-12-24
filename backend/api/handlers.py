@@ -272,7 +272,8 @@ def release_dunning_hold(request):
 
 def policy_documents(request):
     _versions(request.params[0])
-    return {"documents": _own_records(request, documents.list_documents)}
+    return {"documents": [d for d in _own_records(request, documents.list_documents)
+                          if request.viewer is None or d["kind"] not in documents.INTERNAL_KINDS]}
 
 
 def cancel(request):
@@ -316,8 +317,9 @@ def reject_termination_proposal(request):
 
 
 def customers(request):
+    deceased = applications.death_dates()
     with open_store() as db:
-        return {"customers": customer_repository.list_customers(db)}
+        return {"customers": [dict(c, date_of_death=deceased.get(c["id"])) for c in customer_repository.list_customers(db)]}
 
 
 def own_customers(request):
@@ -356,6 +358,22 @@ def correct_birth_date(request):
     if set(payload) != {"birth_date", "reason"}:
         raise ValueError("Geburtsdatum und Begründung werden benötigt.")
     return applications.correct_birth_date(request.params[0], payload["birth_date"], payload["reason"])
+
+
+def death_reports(request):
+    return applications.death_reports(request.params[0])
+
+
+def report_death(request):
+    payload = request.data("Angaben zur Meldung werden benötigt.")
+    if not {"date_of_death", "evidence", "contact"} <= set(payload) <= {"date_of_death", "evidence", "contact", "continuation"}:
+        raise ValueError("Die Angaben sind unvollständig oder enthalten unbekannte Angaben.")
+    return {"report": applications.report_death(request.params[0], actor=request.user["username"], **payload)}
+
+
+def retract_death(request):
+    payload = request.data("Eine Begründung wird benötigt.")
+    return {"report": applications.retract_death(request.params[0], payload.get("reason"), request.user["username"])}
 
 
 def change_own_customer(request):
@@ -409,7 +427,9 @@ def assess(request):
 
 
 def accounts(request):
-    return {"accounts": auth.list_users()}
+    """Eine Portalsperre aus dem Vertragsbestand wird ohne ihren Grund angezeigt."""
+    return {"accounts": [dict(user, portal_locked=applications.portal_locked(user["customer_id"]))
+                         for user in auth.list_users()]}
 
 
 def accounts_history(request):

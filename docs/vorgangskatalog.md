@@ -26,7 +26,9 @@ Geschäftsvorfälle wie Kündigung oder Todesfall werden zentral definiert, zusa
 | `customer_cancellation` | Kunde | Vertragsende, Kündigungsbestätigung, Beitragsausgleich | umgesetzt |
 | `payment_default` | Versicherer | Vertragsende, Kündigungsschreiben, Beitragsausgleich | umgesetzt |
 | `insurer_ordinary` | Versicherer | Vertragsende, Kündigungsschreiben, Beitragsausgleich | umgesetzt |
-| `policyholder_death` | Dritte | Vertragsende, Beitragsausgleich, Mahnungen anhalten, Portalzugang sperren | Entwurf |
+| `policyholder_death` | Dritte | Vertragsende, Beitragsausgleich, Mahnungen anhalten, Mandat ruhen lassen, Portalzugang sperren, Schreiben an den Ansprechpartner | umgesetzt |
+| `policyholder_death_continuation` | Dritte | Vertrag übertragen und neu berechnen, Versicherungsschein für die neue Person, danach wie beim Todesfall ab Beitragsausgleich | umgesetzt |
+| `policyholder_death_retraction` | Versicherer | Vertragsstand wiederherstellen, Nachträge, Beitragsausgleich, Schreiben | umgesetzt |
 | `birth_date_correction` | Versicherer | Neuberechnung ab Versicherungsbeginn, Nachtrag, Beitragsausgleich | umgesetzt |
 | `payment_frequency_change` | Kunde | Zahlweise vereinbaren, Bestätigung | umgesetzt |
 | `mandate_grant` | Kunde | Mandat speichern und bisheriges beenden, Bestätigung | umgesetzt |
@@ -35,7 +37,7 @@ Geschäftsvorfälle wie Kündigung oder Todesfall werden zentral definiert, zusa
 
 `category` trennt Beendigungen (`termination`) von Änderungen (`change`). Kündigungsabläufe sehen nur Beendigungen.
 
-Die Folgen des Todesfalls sind ein Entwurf und nicht ausführbar. Schritt 8 des [Umsetzungsplans](umsetzungsplan.md) legt sie fest.
+Eine Folge mit `after_end` gilt auch für Verträge, die für den Kunden schon beendet oder übertragen sind. Das betrifft beim [Todesfall](todesfall.md) Mahnungen, Mandat und Portalzugang.
 
 ## Neuen Vorfall ergänzen
 

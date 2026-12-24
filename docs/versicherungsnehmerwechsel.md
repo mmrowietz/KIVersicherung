@@ -54,5 +54,6 @@ Dabei wurde ein Fehler im Bestand behoben: Bei mehreren Änderungen am selben Ta
 - Kein rückwirkender Wechsel.
 - Eine beim neuen Kunden bereits geplante spätere Anschriftsänderung wird nicht in den Vertrag übernommen. Sie ist nach dem Wechsel erneut zu erfassen.
 - Eine Mahnsperre gilt für alle Konten des Vertrags.
+- Nach einem [Todesfall](todesfall.md) erfolgt die Übertragung über die Todesfallmeldung. Nur dort lässt sie sich vollständig aufheben.
 - Das Portalkonto des neuen Kunden wird gesondert angelegt.
 - Rechtliche Voraussetzungen des Wechsels, etwa Zustimmungen, sind nicht geprüft. Die Regeln sind Demoannahmen.

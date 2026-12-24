@@ -8,7 +8,7 @@ from datetime import date, timedelta
 from decimal import Decimal
 
 from . import payments
-from ..customers import identity
+from ..customers import deaths, identity
 from ..documents import service as documents
 from ..policies import holders
 
@@ -79,6 +79,11 @@ def _active_hold(db, policy_id, today):
     """, (policy_id, today)).fetchone()
 
 
+def _paused(db, policy_id, customer_id):
+    """Eine Todesfallmeldung hält nur die Verfahren dieses Kunden an, die Mahnsperre alle des Vertrags."""
+    return deaths.restricted_since(db, "dunning", customer_id, policy_id)
+
+
 def close_settled(db, policy_id, today, recorded):
     """Beendet Verfahren ohne offene Forderung. Eine spätere Rücklastschrift beginnt ein neues Verfahren."""
     for customer_id in holders.parties(db, policy_id, today):
@@ -109,7 +114,7 @@ def advance(db, policy_id, today, recorded, rules=RULES):
     close_settled(db, policy_id, today, recorded)
     if _active_hold(db, policy_id, today):
         return []
-    return [notice for customer_id in holders.parties(db, policy_id, today)
+    return [notice for customer_id in holders.parties(db, policy_id, today) if not _paused(db, policy_id, customer_id)
             for notice in _advance_party(db, policy_id, customer_id, today, recorded, rules)]
 
 
@@ -149,6 +154,8 @@ def completed_cases(db, policy_id, today, rules=RULES):
     if _active_hold(db, policy_id, today):
         return []
     current = payments.account(db, policy_id, today)
+    if _paused(db, policy_id, current["customer_id"]):
+        return []
     charges = _open_charges(current)
     result = []
     for case in _cases(db, policy_id, current["customer_id"]):
@@ -167,8 +174,12 @@ def overview(db, policy_id, today, customer_id, rules=RULES):
         case["status"] = ("ended" if case["ended_at"] else
                           "completed" if last["stage"] == len(rules.deadlines) and last["deadline"] < today else "running")
     hold = _active_hold(db, policy_id, today)
-    return {"cases": cases, "hold": {key: hold[key] for key in ("id", "reason", "last_day", "recorded_by", "effective_at")}
-            if hold else None}
+    paused = _paused(db, policy_id, customer_id)
+    if hold:
+        shown = dict({key: hold[key] for key in ("id", "reason", "last_day", "recorded_by", "effective_at")}, kind="manual")
+    else:
+        shown = {"kind": "death", "reason": "Todesfallmeldung", "last_day": None, "effective_at": paused} if paused else None
+    return {"cases": cases, "hold": shown}
 
 
 def place_hold(db, policy_id, reason, last_day, actor, today, recorded):

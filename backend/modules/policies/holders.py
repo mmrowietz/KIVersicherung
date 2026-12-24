@@ -70,7 +70,8 @@ def recorded_spans(db, policy_id, start, end=None):
     first = db.execute("SELECT customer_id FROM issued_policies WHERE id = ?", (policy_id,)).fetchone()[0]
     points = {start: first}
     for row in _transfers(db, policy_id):
-        points[row["effective_at"]] = row["customer_id"]
+        if not row["withdrawn_at"]:
+            points[row["effective_at"]] = row["customer_id"]
     spans = []
     for day in sorted(points):
         if end is None or day < end or not spans:
@@ -81,8 +82,9 @@ def recorded_spans(db, policy_id, start, end=None):
 
 def _transfers(db, policy_id):
     return db.execute("""
-        SELECT id, customer_id, recorded_at, effective_at FROM policy_changes
-        WHERE policy_id = ? AND kind = 'holder' ORDER BY effective_at, recorded_at, rowid
+        SELECT c.id, c.customer_id, c.recorded_at, c.effective_at, w.recorded_at AS withdrawn_at FROM policy_changes c
+        LEFT JOIN policy_change_withdrawals w ON w.change_id = c.id
+        WHERE c.policy_id = ? AND c.kind = 'holder' ORDER BY c.effective_at, c.recorded_at, c.rowid
     """, (policy_id,)).fetchall()
 
 
@@ -91,7 +93,8 @@ def change_owners(db, policy_id):
     first = db.execute("SELECT customer_id FROM issued_policies WHERE id = ?", (policy_id,)).fetchone()[0]
     transfers = _transfers(db, policy_id)
     return {row["id"]: next((t["customer_id"] for t in reversed(transfers)
-                             if t["effective_at"] <= row["effective_at"] and t["recorded_at"] <= row["recorded_at"]), first)
+                             if t["effective_at"] <= row["effective_at"] and t["recorded_at"] <= row["recorded_at"]
+                             and not (t["withdrawn_at"] and t["withdrawn_at"] <= row["recorded_at"])), first)
             for row in db.execute("SELECT id, recorded_at, effective_at FROM policy_changes WHERE policy_id = ?", (policy_id,))}
 
 

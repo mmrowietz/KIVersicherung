@@ -3,6 +3,8 @@ import hashlib
 from decimal import Decimal
 from uuid import uuid4
 
+INTERNAL_KINDS = ("death",)  # Schreiben an Dritte, im Kundenportal nicht sichtbar
+
 NOTICE = "Fiktives Demodokument ohne Rechtswirkung. Steuern werden nicht gesondert ausgewiesen."
 
 
@@ -77,14 +79,15 @@ def create_insurer_cancellation_document(db, policy_id, snapshot, customer, reco
 
 
 def create_holder_documents(db, policy_id, change, premium, quote, end, previous, customer, recorded, *, updated=False):
-    """Schreiben an beide Kunden. Keiner erfährt daraus, wer der andere ist."""
+    """Schreiben an beide Kunden. Keiner erfährt daraus, wer der andere ist. ``previous`` entfällt nach einem Todesfall."""
     start = change["effective_at"]
     prefix = "Aktualisiert: " if updated else ""
-    _store(db, policy_id, "holder_change", f"{prefix}Vertragsübergang zu Police {policy_id}", previous, [
-        f"Sie sind bis zum {start} (ausschließlich) Versicherungsnehmer. Danach führt eine andere Person den Vertrag.",
-        "Der Beitrag wird zu diesem Tag abgerechnet. Offene Beträge aus Ihrer Zeit bleiben von Ihnen zu zahlen.",
-        "Ein von Ihnen erteiltes Lastschriftmandat wird ab diesem Tag nicht mehr verwendet.",
-    ], recorded)
+    if previous:
+        _store(db, policy_id, "holder_change", f"{prefix}Vertragsübergang zu Police {policy_id}", previous, [
+            f"Sie sind bis zum {start} (ausschließlich) Versicherungsnehmer. Danach führt eine andere Person den Vertrag.",
+            "Der Beitrag wird zu diesem Tag abgerechnet. Offene Beträge aus Ihrer Zeit bleiben von Ihnen zu zahlen.",
+            "Ein von Ihnen erteiltes Lastschriftmandat wird ab diesem Tag nicht mehr verwendet.",
+        ], recorded)
     _store(db, policy_id, "policy", f"{prefix}Versicherungsschein {policy_id}", customer, [
         f"Produkt: {quote['product']} · Tarif {quote['version']}",
         f"Sie sind Versicherungsnehmer ab: {start}",
@@ -92,6 +95,35 @@ def create_holder_documents(db, policy_id, change, premium, quote, end, previous
         f"Familienstand: {'Paar' if change['family'] == 'Couple' else change['family']} · Kinder: {change['children']}",
         f"Jahresbeitrag: {premium} {quote['currency']}",
         *_benefits(quote),
+    ], recorded)
+
+
+def create_death_letter(db, policy_id, contact, deceased, effective, continued, account, recorded):
+    """Schreiben an den Ansprechpartner. Es gehört zum Vertrag des Verstorbenen und bleibt intern."""
+    amount = (f"Guthaben: {account['credit']} {account['currency']}. Bitte teilen Sie uns mit, wohin wir es auszahlen dürfen."
+              if Decimal(account["credit"]) > 0 else f"Noch offen: {account['balance']} {account['currency']}"
+              if Decimal(account["balance"]) > 0 else "Es ist kein Betrag offen.")
+    _store(db, policy_id, "death", "Mitteilung zum Todesfall, Police " + policy_id, dict(contact, id=deceased["id"]), [
+        f"Uns wurde der Tod von {deceased['first_name']} {deceased['last_name']} gemeldet.",
+        f"Der Vertrag wird ab dem {effective} von einer anderen Person fortgeführt." if continued else
+        f"Der Vertrag endet zum {effective}. Ab diesem Tag besteht kein Versicherungsschutz mehr.",
+        amount,
+        "Mahnungen sind angehalten. Ein erteiltes Lastschriftmandat wird nicht mehr verwendet.",
+        "Ist die Meldung falsch, wenden Sie sich bitte an uns.",
+    ], recorded)
+
+
+def create_death_retraction_document(db, policy_id, customer, end, recorded):
+    _store(db, policy_id, "reinstatement", "Korrektur zu Police " + policy_id, customer, [
+        "Eine irrtümliche Meldung zu Ihrer Person wurde zurückgenommen.",
+        f"Das zuvor erfasste Vertragsende zum {end} gilt weiter." if end else "Ihr Vertrag besteht unverändert fort.",
+    ], recorded)
+
+
+def create_transfer_reversal_document(db, policy_id, customer, recorded):
+    _store(db, policy_id, "holder_change", "Aufhebung des Vertragsübergangs zu Police " + policy_id, customer, [
+        "Der Übergang dieses Vertrags auf Sie wurde aufgehoben, weil seine Grundlage entfallen ist.",
+        "Sie schulden daraus keinen Beitrag. Bereits gezahlte Beträge stehen als Guthaben auf Ihrem Konto.",
     ], recorded)
 
 

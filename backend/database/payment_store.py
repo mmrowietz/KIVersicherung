@@ -4,6 +4,7 @@ from contextlib import closing
 from . import application_calculations as calculations
 from . import clock, consequences, settlement
 from .clock import effective_date
+from .policy_store import require_living_holder
 from .store import open_store
 from ..modules.billing import dunning, installments, mandates, payments
 from ..modules.customers import identity
@@ -80,6 +81,7 @@ def _change(path, policy_id, code, details):
     """Führt einen Vorgang des Katalogs aus. ``details`` liefert Angaben und Wirksamkeit unter der Schreibsperre."""
     def change(db, recorded):
         product, customer_id = _product(db, policy_id)
+        require_living_holder(db, policy_id)
         event = product.business_events.resolve(code, "customer", "change")
         values = details(db, product, customer_id)
         result = consequences.apply(db, event, consequences.Context(

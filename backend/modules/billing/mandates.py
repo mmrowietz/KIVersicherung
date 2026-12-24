@@ -6,6 +6,7 @@ import re
 from uuid import uuid4
 
 from .payments import text_input
+from ..customers import deaths
 from ..policies import holders
 
 # Länge der IBAN je Teilnehmerland des SEPA-Raums.
@@ -40,7 +41,8 @@ def _active(db, policy_id, today):
         SELECT m.* FROM sepa_mandates m WHERE m.policy_id = ?
           AND NOT EXISTS (SELECT 1 FROM sepa_mandate_endings e WHERE e.mandate_id = m.id) ORDER BY m.recorded_at DESC
     """, (policy_id,)).fetchall():
-        if _tenure(db, spans, row) is holders.tenure_at(spans, today):
+        if _tenure(db, spans, row) is holders.tenure_at(spans, today) and not deaths.restricted_since(
+                db, "mandate", row["customer_id"], policy_id):
             return row
     return None
 
@@ -88,7 +90,8 @@ def revoke(db, policy_id, reason, actor, recorded):
 
 
 def overview(db, policy_id, today, customer_id):
-    """Wirksames Mandat und frühere Mandate des Kunden, immer mit maskierter IBAN. Ein Wechsel des Kunden beendet es."""
+    """Wirksames Mandat und frühere Mandate des Kunden, immer mit maskierter IBAN. Ein Wechsel des Kunden beendet es,
+    während einer Todesfallmeldung ruht es."""
     spans, active, rows = holders.tenures(db, policy_id), _active(db, policy_id, today), []
     for row in db.execute("""
         SELECT m.*, e.effective_at AS ended_at, e.kind FROM sepa_mandates m
@@ -100,5 +103,8 @@ def overview(db, policy_id, today, customer_id):
         if not ended_at and not (active and active["id"] == row["id"]):
             tenure = _tenure(db, spans, row)
             ended_at, kind = (tenure and tenure["to"]) or row["effective_at"], "holder_change"
+            suspended = deaths.restricted_since(db, "mandate", customer_id, policy_id)
+            if suspended and not (tenure and tenure["to"] and tenure["to"] <= today):
+                ended_at, kind = suspended, "death"
         rows.append(dict(_public(row), ended_at=ended_at, ended_kind=kind))
     return {"active": next((r for r in rows if not r["ended_at"]), None), "ended": [r for r in rows if r["ended_at"]]}

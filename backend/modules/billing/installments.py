@@ -71,6 +71,19 @@ def agree(db, policy_id, frequency, rules, effective, actor, recorded, reason=No
     """, (policy_id, frequency, str(rules.surcharge(frequency)), rules.version, reason, actor, recorded, effective))
 
 
+def restore_terms(db, policy_id, since, actor, recorded, reason):
+    """Stellt die Zahlweise wieder her, die vor ``since`` vereinbart war."""
+    for effective in [row[0] for row in db.execute("""
+        SELECT DISTINCT effective_at FROM payment_frequencies WHERE policy_id = ? AND recorded_at >= ? ORDER BY 1
+    """, (policy_id, since))]:
+        db.execute("""
+            INSERT INTO payment_frequencies
+            (policy_id, frequency, surcharge_percent, ruleset, reason, recorded_by, recorded_at, effective_at)
+            SELECT policy_id, frequency, surcharge_percent, ruleset, ?, ?, ?, ? FROM payment_frequencies
+            WHERE policy_id = ? AND recorded_at < ? AND effective_at <= ? ORDER BY effective_at DESC, id DESC LIMIT 1
+        """, (reason, actor, recorded, effective, policy_id, since, effective))
+
+
 def next_period(db, policy_id):
     """Beginn des ersten noch nicht berechneten Zeitraums, sofern der Vertrag dann noch besteht."""
     start = db.execute("SELECT MAX(period_to) FROM invoices WHERE policy_id = ? AND kind = 'premium'",

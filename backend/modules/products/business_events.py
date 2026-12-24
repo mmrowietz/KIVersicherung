@@ -12,6 +12,9 @@ EFFECTIVE_RULES = {
     "any_day": "Jeder Tag ab Ende der Vorfrist",
     "insurance_year_end": "Nur zum Ende eines Versicherungsjahres",
     "event_date": "Tag des Ereignisses",
+    "day_after_event": "Mit Ablauf des Ereignistags",
+    "report_day": "Ab dem Tag der Meldung",
+    "reverted_event": "Rückwirkend zum Wirksamkeitsdatum des zurückgenommenen Vorgangs",
     "next_period": "Ab dem nächsten noch nicht berechneten Versicherungsjahr",
     "after_withdrawal_period": "Ab heute, nach Versicherungsbeginn und Ablauf der Widerrufsfrist",
     "contract_start": "Rückwirkend ab Versicherungsbeginn",
@@ -24,6 +27,7 @@ class Consequence:
     code: str
     description: str
     state: str = "implemented"
+    after_end: bool = False  # Gilt auch für Verträge, die für den Kunden bereits beendet sind
 
 
 CONSEQUENCES = {item.code: item for item in (
@@ -41,8 +45,12 @@ CONSEQUENCES = {item.code: item for item in (
     Consequence("mandate_revocation_letter", "Bestätigung des Mandatswiderrufs erstellen."),
     Consequence("transfer_contract", "Vertrag mit den Merkmalen des neuen Kunden fortführen und neu berechnen."),
     Consequence("holder_change_letters", "Bisherigen Kunden informieren, neuem Kunden einen Versicherungsschein ausstellen."),
-    Consequence("pause_dunning", "Laufende Mahnungen anhalten.", "planned"),
-    Consequence("lock_portal_access", "Portalzugang des Kunden sperren.", "planned"),
+    Consequence("pause_dunning", "Mahnungen gegen den Kunden anhalten, bis die Meldung zurückgenommen wird.", after_end=True),
+    Consequence("suspend_mandate", "Mandat des Kunden nicht verwenden, bis die Meldung zurückgenommen wird.", after_end=True),
+    Consequence("lock_portal_access", "Portalzugang des Kunden sperren, bis die Meldung zurückgenommen wird.", after_end=True),
+    Consequence("death_letter", "Ansprechpartner über Vertrag und Kontostand informieren."),
+    Consequence("restore_contract", "Vertragsstand vor der Meldung wiederherstellen. Vorgänge einer Fortführung werden zurückgenommen."),
+    Consequence("death_retraction_letters", "Kunden und Personen einer aufgehobenen Fortführung informieren."),
 )}
 
 
@@ -125,6 +133,7 @@ class ProductEventCatalog:
             "code": e.code, "label": e.label, "initiator": e.initiator, "category": e.category, "state": e.state,
             "effective_rule": EFFECTIVE_RULES[e.effective_rule], "notice_days": e.notice_days,
             "preconditions": [PRECONDITIONS[p] for p in e.preconditions],
-            "consequences": [{"code": c, "description": CONSEQUENCES[c].description, "state": CONSEQUENCES[c].state}
+            "consequences": [{"code": c, "description": CONSEQUENCES[c].description, "state": CONSEQUENCES[c].state,
+                              "after_end": CONSEQUENCES[c].after_end}
                              for c in e.consequences],
         } for e in self.events()]}

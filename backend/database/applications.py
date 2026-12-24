@@ -8,3 +8,4 @@ from .payment_store import (record_payment, record_payout, reverse_payment, poli
 from .termination_store import (insurer_cancel, insurer_options, list_proposals, reject_proposal)
 from .holder_store import (change_holder, policy_holders)
 from .customer_store import (change_customer, correct_birth_date, customer_versions, merge_customers, reverse_merge, merge_history, own_customer)
+from .death_store import (report_death, retract_death, death_reports, death_dates, portal_locked)

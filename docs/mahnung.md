@@ -24,6 +24,7 @@ Fristen zählen ab dem Tag der Mahnung. Es entstehen keine Gebühren.
 - Jeder Kunde wird nur für eigene Forderungen gemahnt. Rückstände eines früheren Versicherungsnehmers berechtigen nicht zur Kündigung.
 - Teilzahlungen verringern den angemahnten Betrag und beenden das Verfahren nicht.
 - Wird eine Zahlung nach dem Ende des Verfahrens zurückgebucht, beginnt ein neues Verfahren mit der ersten Stufe.
+- Nach einer [Todesfallmeldung](todesfall.md) ruhen nur die Verfahren dieses Kunden, bis die Meldung zurückgenommen wird.
 - Während einer Sperre laufen gesetzte Fristen weiter. Danach entsteht höchstens die nächste Stufe.
 
 ## Umsetzung

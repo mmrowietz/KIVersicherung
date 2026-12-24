@@ -28,6 +28,7 @@ export function accountCard(account, customers) {
   const active = !account.disabled_at;
   return '<article class="application-card" data-username="' + escapeHtml(account.username) + '"><h3>' +
     escapeHtml(account.username) + '</h3><p>' + (active ? 'Aktiv' : 'Gesperrt') +
+    (account.portal_locked ? ' · Portalzugang gesperrt' : '') +
     (account.must_change_password ? ' · Passwortwechsel ausstehend' : '') + '</p>' +
     '<form class="application-form" data-action="accounts/roles">' +
     roleFields(customers, account.roles.split(','), account.customer_id) +

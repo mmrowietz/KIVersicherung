@@ -6,7 +6,7 @@ from . import application_calculations as calculations
 from . import clock, consequences, settlement
 from .clock import effective_date, recorded_cutoff
 from .store import open_store
-from ..modules.customers import identity
+from ..modules.customers import deaths, identity
 from ..modules.customers import repository as customers
 from ..modules.policies import endorsements, holders
 from ..modules.customers.service import birth_dates_conflict
@@ -18,6 +18,7 @@ def change_customer(customer_id, changes, effective, reason, path=None):
     effective = effective_date(effective)
     with open_store(path) as db:
         db.execute("BEGIN IMMEDIATE")
+        deaths.require_none(db, customer_id)
         previous = identity.version_at(db, customer_id, effective)
         version_id = identity.change(db, customer_id, changes, effective, reason)
         updated = identity.version_at(db, customer_id, effective)
@@ -57,6 +58,7 @@ def correct_birth_date(customer_id, birth_date, reason, path=None):
     """Berichtigt das Geburtsdatum und führt je Vertrag die im Produkt definierten Folgen aus."""
     with open_store(path) as db:
         db.execute("BEGIN IMMEDIATE")
+        deaths.require_none(db, customer_id)
         version_id = identity.correct_birth_date(db, customer_id, birth_date, reason)
         members = identity.members(db, customer_id)
         repriced, held = [], holders.ever_held(db, members)
@@ -112,6 +114,7 @@ def merge_customers(source, target, reason, path=None):
         for cid in (source, target):
             if not isinstance(cid, str) or not db.execute("SELECT 1 FROM customers WHERE id = ?", (cid,)).fetchone():
                 raise ValueError("Kunde nicht gefunden.")
+            deaths.require_none(db, cid)
         if source == target or identity.canonical(db, source) != source or identity.canonical(db, target) != target:
             raise ValueError("Zwei unterschiedliche, eigenständige Kunden werden benötigt.")
         if birth_dates_conflict(*(identity.version_at(db, cid)["birth_date"] for cid in (source, target))):
@@ -145,10 +148,12 @@ def reverse_merge(merge_id, reason, path=None):
         raise ValueError("Eine Begründung mit höchstens 500 Zeichen wird benötigt.")
     with open_store(path) as db:
         db.execute("BEGIN IMMEDIATE")
-        if not db.execute("SELECT 1 FROM customer_merges WHERE id = ?", (merge_id,)).fetchone():
+        merge = db.execute("SELECT target_id FROM customer_merges WHERE id = ?", (merge_id,)).fetchone()
+        if not merge:
             raise ValueError("Zusammenführung nicht gefunden.")
         if db.execute("SELECT 1 FROM customer_merge_reversals WHERE merge_id = ?", (merge_id,)).fetchone():
             raise ValueError("Zusammenführung wurde bereits zurückgenommen.")
+        deaths.require_none(db, merge["target_id"])
         recorded = clock.utc_now()
         db.execute("""
             INSERT INTO customer_merge_reversals (merge_id, reason, recorded_at, effective_at) VALUES (?, ?, ?, ?)

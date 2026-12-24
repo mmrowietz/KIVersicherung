@@ -7,13 +7,15 @@ from ..products.age import parse_birth_date
 FIELDS = ("first_name", "last_name", "street", "house_number", "postal_code", "city", "email")
 # Das Geburtsdatum darf bei Altbeständen fehlen und gehört nicht zum Suchschlüssel.
 VERSION_FIELDS = (*FIELDS, "birth_date")
+ADDRESS_FIELDS = tuple(field for field in FIELDS if field != "email")
 
 
-def normalize(payload):
+def normalize_address(payload, fields=ADDRESS_FIELDS):
+    """Name und Anschrift einer Person, auch ohne Kundendatensatz."""
     if not isinstance(payload, dict):
         raise ValueError("Kundendaten werden benötigt.")
     result = {}
-    for field in FIELDS:
+    for field in fields:
         value = payload.get(field)
         if not isinstance(value, str):
             raise ValueError("Alle Kundenmerkmale werden benötigt.")
@@ -23,6 +25,11 @@ def normalize(payload):
         result[field] = value
     if not re.fullmatch(r"[0-9]{5}", result["postal_code"]):
         raise ValueError("Die Anschrift benötigt eine fünfstellige Postleitzahl.")
+    return result
+
+
+def normalize(payload):
+    result = normalize_address(payload, FIELDS)
     if not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", result["email"]):
         raise ValueError("Die E-Mail-Adresse ist ungültig.")
     born = payload.get("birth_date")

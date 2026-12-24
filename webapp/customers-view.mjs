@@ -1,3 +1,5 @@
+import { deathBody, deathForms } from './death-report.mjs';
+
 const fields = { first_name: 'Vorname', last_name: 'Nachname', street: 'Straße', house_number: 'Hausnummer',
   postal_code: 'Postleitzahl', city: 'Ort', email: 'E-Mail' };
 const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (c) =>
@@ -29,13 +31,15 @@ export async function mountCustomers(root) {
   const list = root.querySelector('#customer-list');
   const message = root.querySelector('#customer-message');
   const merges = root.querySelector('#merge-list');
+  let customers = [];
   async function refresh() {
-    const { customers } = await request('/api/internal/customers');
+    ({ customers } = await request('/api/internal/customers'));
     const options = customers.map((c) => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.first_name)} ${escapeHtml(c.last_name)} · ${escapeHtml(c.id)}</option>`).join('');
     list.innerHTML = customers.map((c) => `
       <article class="application-card"><h3>${escapeHtml(c.first_name)} ${escapeHtml(c.last_name)}</h3>
       <p>${escapeHtml(c.street)} ${escapeHtml(c.house_number)}, ${escapeHtml(c.postal_code)} ${escapeHtml(c.city)}</p>
       <p>${escapeHtml(c.email)} · Kunden-ID ${escapeHtml(c.id)}</p>
+      ${c.date_of_death ? `<p><strong>Verstorben gemeldet, Todestag ${escapeHtml(c.date_of_death)}</strong></p>` : ''}
       <p>Policen: ${c.policy_ids.map(escapeHtml).join(', ') || 'Keine'}</p>
       <details><summary>Kundenmerkmale ändern</summary>
         <form class="application-form" data-change="${escapeHtml(c.id)}">
@@ -45,6 +49,7 @@ export async function mountCustomers(root) {
           <button class="primary-button">Neue Version speichern</button>
         </form></details>
       ${birthDateSection(c)}
+      <details data-death-section="${escapeHtml(c.id)}"><summary>Todesfall</summary><div></div></details>
       <button type="button" class="primary-button" data-versions="${escapeHtml(c.id)}">Zeitverlauf anzeigen</button>
       <pre class="application-result"></pre></article>`).join('') || '<p>Noch keine Kunden erfasst.</p>';
     const history = await request('/api/internal/customers/merges');
@@ -74,6 +79,10 @@ export async function mountCustomers(root) {
         await request('/api/internal/customers/' + form.dataset.change + '/changes', { changes, effective_at, reason });
       } else if (form.dataset.birthDate) {
         await request('/api/internal/customers/' + form.dataset.birthDate + '/birth-date', data);
+      } else if (form.hasAttribute('data-death') || form.hasAttribute('data-death-retract')) {
+        const base = '/api/internal/customers/' + form.closest('[data-death-section]').dataset.deathSection + '/death';
+        if (form.hasAttribute('data-death')) await request(base, deathBody(new FormData(form)));
+        else await request(base + '/retract', { reason: data.reason });
       } else if (form.hasAttribute('data-merge')) {
         await request('/api/internal/customers/merges', data);
       } else if (form.dataset.reverse) {
@@ -82,6 +91,22 @@ export async function mountCustomers(root) {
       message.textContent = 'Änderung gespeichert.';
       await refresh();
     } catch (error) { message.textContent = error.message; }
+  });
+  // „toggle“ steigt nicht auf, deshalb in der Erfassungsphase.
+  root.addEventListener('toggle', async (event) => {
+    const section = event.target;
+    if (!section.matches('[data-death-section]') || !section.open) return;
+    try {
+      const id = section.dataset.deathSection, today = new Date();
+      const local = [today.getFullYear(), String(today.getMonth() + 1).padStart(2, '0'), String(today.getDate()).padStart(2, '0')].join('-');
+      section.querySelector('div').innerHTML = deathForms(await request('/api/internal/customers/' + id + '/death'),
+        customers.filter((c) => c.id !== id && !c.date_of_death), local);
+    } catch (error) { message.textContent = error.message; }
+  }, true);
+  root.addEventListener('change', (event) => {
+    if (event.target.name !== 'continuation') return;
+    const person = event.target.form.querySelector('[data-continuation]');
+    person.hidden = person.disabled = !event.target.value;
   });
   root.addEventListener('click', async (event) => {
     const button = event.target.closest('[data-versions]');

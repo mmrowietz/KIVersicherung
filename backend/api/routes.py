@@ -61,22 +61,36 @@ def _body(handler):
     return json.loads(handler.rfile.read(length).decode("utf-8"))
 
 
+def _user(token):
+    """Angemeldetes Konto. Bei gesperrtem Portalzugang entfällt der Kundenbereich, weitere Rollen bleiben nutzbar."""
+    from ..database import applications
+
+    user = auth.session_user(token)
+    if user and "customer" in user["roles"] and applications.portal_locked(user["customer_id"]):
+        user = dict(user, roles=[role for role in user["roles"] if role != "customer"])
+    return user if user and user["roles"] else None
+
+
 def _session(handler, method, action):
     if method == "GET" and action == "session":
-        user = auth.session_user(_token(handler))
+        user = _user(_token(handler))
         _send_json(handler, 200, {"user": user})
     elif method == "POST" and action == "login":
         payload = _body(handler)
         if not isinstance(payload, dict):
             raise ValueError("Benutzername und Passwort werden benötigt.")
         token = auth.login(payload.get("username"), payload.get("password"))
-        _send_json(handler, 200, {"user": auth.session_user(token)},
+        user = _user(token)
+        if user is None:
+            auth.logout(token)
+            raise PermissionError("Dieser Zugang ist gesperrt. Bitte wenden Sie sich an den Versicherer.")
+        _send_json(handler, 200, {"user": user},
                    _cookie(token, int(auth.SESSION_LIFETIME.total_seconds())))
     elif method == "POST" and action == "logout":
         auth.logout(_token(handler))
         _send_json(handler, 200, {"user": None}, _cookie("", 0))
     elif method == "POST" and action == "password":
-        user = auth.session_user(_token(handler))
+        user = _user(_token(handler))
         if user is None:
             _send_json(handler, 401, {"error": "Bitte anmelden."})
             return
@@ -84,7 +98,7 @@ def _session(handler, method, action):
         if not isinstance(payload, dict):
             raise ValueError("Bisheriges und neues Passwort werden benötigt.")
         token = auth.change_password(user["username"], payload.get("current"), payload.get("new"))
-        _send_json(handler, 200, {"user": auth.session_user(token)},
+        _send_json(handler, 200, {"user": _user(token)},
                    _cookie(token, int(auth.SESSION_LIFETIME.total_seconds())))
     else:
         _send_json(handler, 404, {"error": "API-Route nicht gefunden"})
@@ -120,7 +134,7 @@ def _dispatch(handler, method):
         area, name, params = route
         user = None
         if area not in OPEN_AREAS:
-            user = auth.session_user(_token(handler))
+            user = _user(_token(handler))
             if user is None:
                 _send_json(handler, 401, {"error": "Bitte anmelden."})
                 return

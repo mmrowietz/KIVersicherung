@@ -9,7 +9,7 @@ from .clock import effective_date
 from .store import encode, open_store
 from ..modules.billing import installments
 from ..modules.billing import service as billing
-from ..modules.customers import identity
+from ..modules.customers import deaths, identity
 from ..modules.customers import repository as customers
 from ..modules.customers.service import FIELDS, birth_dates_conflict, normalize
 from ..modules.documents import service as documents
@@ -289,6 +289,7 @@ def issue(application_id, path=None):
         application = _application(row, db)
         if not application["customer_id"] or not application["line_id"]:
             raise ValueError("Die Kundenidentität muss zuerst geklärt werden.")
+        deaths.require_none(db, application["customer_id"])
         decision = db.execute("""
             SELECT outcome FROM application_decisions WHERE application_id = ? ORDER BY id DESC LIMIT 1
         """, (application_id,)).fetchone()
