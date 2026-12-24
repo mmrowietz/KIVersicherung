@@ -382,3 +382,10 @@ body[data-area="public"] .content { max-width: 1150px; }
 .path-table code { font-size: .78rem; color: var(--muted); }
 .path-jump { padding: 7px 13px; border: 0; border-radius: 18px; background: #edf4ed; color: var(--accent); font: inherit; font-size: 14px; }
 .path-jump:hover { text-decoration: underline; }
+.legal-table td { min-width: 85px; vertical-align: top; }
+.legal-provisions { margin: 0; padding: 0; list-style: none; }
+.legal-provisions a { display: block; padding: 7px 4px; border-top: 1px solid var(--line); color: var(--accent); text-decoration: none; overflow-wrap: anywhere; }
+.legal-provisions a:hover { background: #edf4ed; }
+.legal-search { display: grid; gap: 5px; max-width: 420px; margin: 10px 0; }
+.legal-text p { max-width: 78ch; margin: 0 0 9px; line-height: 1.5; overflow-wrap: anywhere; }
+.legal-text mark { background: #fbf0c4; color: inherit; }

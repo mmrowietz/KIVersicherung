@@ -181,7 +181,7 @@ SUBJECTS = {item.code: item for item in (
     Subject("legal_source", "Rechtsquelle", (
         State("none", "Nicht erfasst", "Die Quelle ist noch nicht abgerufen."),
         State("current", "Erfasst", "Die abgerufene Fassung ist gespeichert."),
-    ), "Geplant, noch nicht umgesetzt."),
+    ), "Bisher für Gesetze und EU-Rechtsakte umgesetzt. Ein Abruf ohne Änderung oder mit Fehler wird festgehalten, ändert aber nichts."),
     Subject("supervisory_report", "Aufsichtsbericht", (
         State("none", "Kein Bericht", "Für den Zeitraum gibt es keinen Bericht."),
         State("draft", "Entwurf", "Kennzahlen, Quellen und offene Punkte sind zusammengestellt."),

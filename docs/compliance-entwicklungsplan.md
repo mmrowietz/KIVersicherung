@@ -2,21 +2,74 @@
 
 ## Ziel und Umfang
 
-Das Modul soll relevante Rechtsnormen, Gerichtsentscheidungen und aufsichtsrechtliche Veröffentlichungen in einer historisierten Rechtsquellendatenbank bereitstellen. Ein zu entwickelnder KI-Agent soll Unternehmensprozesse anhand dieser Quellen prüfen und nachvollziehbare Befunde sowie Berichtsentwürfe erstellen. Fachlich Verantwortliche prüfen und genehmigen die Ergebnisse. Der aktuelle Stand enthält nur die beispielhafte Prüfung der Prozessdokumentation.
+Das Modul soll relevante Rechtsnormen, Gerichtsentscheidungen und aufsichtsrechtliche Veröffentlichungen in einer historisierten Rechtsquellendatenbank bereitstellen. Ein zu entwickelnder KI-Agent soll Unternehmensprozesse anhand dieser Quellen prüfen und nachvollziehbare Befunde sowie Berichtsentwürfe erstellen. Fachlich Verantwortliche prüfen und genehmigen die Ergebnisse. Umgesetzt sind der Abruf von Gesetzen und EU-Rechtsakten und eine beispielhafte Prüfung der Prozessdokumentation.
 
-Als Startannahme dienen deutsches Versicherungsrecht und einschlägiges EU-Recht. Rechtsräume, Geschäftstätigkeit, zuständige Aufsicht und verbindliche Berichtsformate müssen fachlich bestätigt werden. Die Quellenliste ist ein Ausgangspunkt und erhebt keinen Anspruch auf Vollständigkeit.
+**Stand 24. Dezember 2026: freigegeben, Teil 1 umgesetzt.** Der Stand der Umsetzung steht unter [Rechtsdatenbank](rechtsdatenbank.md). Umfang sind deutsches und europäisches Recht sowie Positionen der Aufsicht, etwa von BaFin und EIOPA (Vorgabe vom 24. Dezember 2026). Den Anfang macht, was für die Privathaftpflicht und den Betrieb eines Versicherers wichtig ist. Die Quellenliste erhebt keinen Anspruch auf Vollständigkeit. Ergebnisse sind keine Rechtsberatung.
+
+## Getrennte Ebenen
+
+| Ebene | Inhalt | Wer schreibt |
+| --- | --- | --- |
+| Quelle | Gesetze, EU-Rechtsakte, Entscheidungen und Aufsichtspositionen im amtlichen Wortlaut. Nur ein Rückruf durch die Quelle entfernt Text | Nur der Abruf |
+| Einordnung | Verbindlichkeit und eigene Haltung zu einer Quelle, getrennt vom Wortlaut | Regel nach Dokumentart, danach Menschen, später Vorschläge der KI |
+| Interpretation | Aussage zu einer Norm, belegt mit Textstellen aus Entscheidungen oder Aufsichtspositionen | Abruf (amtliche Leitsätze), Menschen, später KI |
+| Bewertung | Befund zu einem Prozess oder einer Struktur, gestützt auf Normen und Interpretationen | Menschen, später KI-Agent |
+
+Jede Ebene verweist auf die genaue Fassung der darunterliegenden. So bleibt erkennbar, was Gesetz ist, was ein Gericht gesagt hat und was abgeleitet wurde.
 
 ## Quellen und Abdeckung
 
-| Quellenart | Kandidaten | Geplante Erfassung |
+Zugänge am 24. Dezember 2026 geprüft, soweit angegeben.
+
+| Quelle | Zugang | Ergebnis |
 | --- | --- | --- |
-| Bundesrecht | [Gesetze im Internet](https://www.gesetze-im-internet.de/hinweise.html) | XML und Inhaltsverzeichnis für freigegebene Normen, etwa VVG, VAG und BGB |
-| Verkündungen | [Bundesgesetzblatt](https://www.recht.bund.de/) | Verkündungsstand und Inkrafttreten ergänzen, Änderungen mit konsolidierten Texten abgleichen |
-| Deutsche Rechtsprechung | [Rechtsprechung im Internet](https://www.rechtsprechung-im-internet.de/), [BGH](https://www.bundesgerichtshof.de/), bei Bedarf Landesjustizportale | Veröffentlichte Entscheidungen und Fundstellen erfassen, Abdeckung und Nutzungsbedingungen je Quelle prüfen |
-| EU-Recht und Rechtsprechung | [EUR-Lex](https://eur-lex.europa.eu/content/help/data-reuse/webservice.html), [Curia](https://curia.europa.eu/de/content/juris/contenu.htm) | Rechtsakte und Entscheidungen über dokumentierte Zugänge beziehen, CELEX und ECLI soweit vorhanden übernehmen |
-| Aufsicht | [BaFin](https://bafin.de/DE/unternehmen-maerkte/recht-regelungen/verwaltungspraxis/rundschreiben/rundschreiben_node.html) | Rundschreiben und weitere relevante Veröffentlichungen erfassen und als Aufsichtspraxis kennzeichnen |
+| Bundesrecht: [Gesetze im Internet](https://www.gesetze-im-internet.de/hinweise.html) | Geprüft. XML je Gesetz, Verzeichnis `gii-toc.xml`, Abruf durch `robots.txt` erlaubt, `ETag` und `Last-Modified` zeigen Änderungen | **Start.** Enthält nur die geltende konsolidierte, nicht amtliche Fassung. Frühere Fassungen entstehen erst durch eigene Abrufe |
+| Verkündungen: [Aktualitätendienst](https://www.gesetze-im-internet.de/aktuDienst.html) | Geprüft. RSS mit neuen Einträgen im Bundesgesetzblatt | **Start.** Hinweis auf kommende Änderungen |
+| Bundesgerichte: [Rechtsinformationen des Bundes](https://docs.rechtsinformationen.bund.de/) | Geprüft. Offizielle Schnittstelle mit Suche, Volltext und Änderungsprotokoll je Zeitraum, etwa 600 Anfragen je Minute. Die `robots.txt` des Testportals schließt Crawler aus, die Dokumentation der Schnittstelle erlaubt Anwendungen und beschreibt den täglichen Abgleich | **Start.** Testbetrieb: Bestand unvollständig, Schnittstelle kann sich ändern, Lizenz wird erst bis 2028 festgelegt |
+| Bundesgerichte: [Rechtsprechung im Internet](https://www.rechtsprechung-im-internet.de/) | Geprüft. `robots.txt` schließt allgemeine automatische Abrufe aus | Kein automatischer Abruf, nur Verweise |
+| EU-Recht: [Amt für Veröffentlichungen](https://publications.europa.eu/webapi/rdf/sparql) (Datenbestand von EUR-Lex) | Geprüft. Offener Abfragedienst, Texte über die CELEX-Nummer auf Deutsch, `ETag`. Frühere und bereits beschlossene künftige konsolidierte Fassungen sind abrufbar. Der Rechtshinweis erlaubt die Weiterverwendung | **Start** |
+| EuGH und EuG: gleicher Zugang | Geprüft. Der Dienst nennt zu einem Rechtsakt die Entscheidungen, die ihn auslegen | **Start** |
+| [BaFin](https://www.bafin.de/DE/service/rss/rss_node.html) | Geprüft. Eigene RSS-Feeds für Rundschreiben, Aufsicht und Maßnahmen. [Speichern und Weitergabe](https://www.bafin.de/DE/service/nutzungsbedingungen/nutzungsbedingungen_node.html) mit Quellenangabe erlaubt, amtliche Werke dürfen nicht verändert werden, Inhalte Dritter ausgenommen | **Start** |
+| [EIOPA](https://www.eiopa.europa.eu/legal-notice_en) | Geprüft. Wiedergabe mit Quellenangabe erlaubt, Bearbeitungen brauchen bei Veröffentlichung einen Hinweis. Ein verlässlicher Feed ist noch nicht bestätigt, einzelne Seiten waren nicht erreichbar | **Start**, notfalls mit gepflegter Dokumentliste |
+| Oberlandes- und Landgerichte | Je Land verschieden, nicht geprüft | **Bekannte Lücke.** Viel Versicherungsrecht entsteht dort |
+| Kommentare und Verlagsdatenbanken | Urheberrechtlich geschützt | Nur mit Lizenz |
+
+Gesetze, Entscheidungen und amtlich verfasste Leitsätze sind nach [§ 5 UrhG](https://www.gesetze-im-internet.de/urhg/__5.html) nicht geschützt. Leitsätze von Verlagen sind es.
+
+Vorgeschlagener Anfangsbestand:
+
+- **Deutschland:** VVG, VVG-InfoV, VAG, VersVermV, VersStG, BDSG und ausgewählte Teile des BGB
+- **EU:** Solvency II mit delegierter Verordnung, Vertriebsrichtlinie (IDD), Klauselrichtlinie, DSGVO, DORA, KI-Verordnung
+- **Urteile:** Entscheidungen, die eine beobachtete Norm nennen, vor allem IV. Zivilsenat des BGH und EuGH
+- **Aufsicht:** Rundschreiben und Auslegungsentscheidungen der BaFin für Versicherer, Leitlinien, Stellungnahmen und Q&A der EIOPA
+
+Texte bleiben in der abgerufenen Sprache. Liegt eine Position nur auf Englisch vor, wird eine Übersetzung als eigene, nicht amtliche Fassung gekennzeichnet.
 
 Die juristische Redaktion legt Quellen, Suchprofile und Prioritäten fest. Für jede Quelle sind Nutzungsrechte, verfügbare Schnittstellen, Abrufgrenzen und erkennbare Lücken zu dokumentieren. Eine frei erreichbare Veröffentlichung ist keine Zusage vollständiger oder automatisiert nutzbarer Daten. Kostenpflichtige Datenbanken werden erst nach fachlicher und wirtschaftlicher Entscheidung angebunden.
+
+## Einordnung
+
+Jede Quelle erhält zuerst eine **Verbindlichkeit** nach ihrer Art. Die Stufen sind ein Vorschlag und vor der Nutzung juristisch zu bestätigen.
+
+| Stufe | Beispiele | Bedeutung |
+| --- | --- | --- |
+| Unmittelbar geltend | Gesetz, Rechtsverordnung, EU-Verordnung, technische Standards als EU-Verordnung | Anforderung |
+| Umzusetzen | EU-Richtlinie | Richtet sich an den Staat. Maßgeblich ist das deutsche Umsetzungsgesetz, die Richtlinie hilft bei der Auslegung |
+| Gerichtliche Auslegung | EuGH, BVerfG, BGH | Gewicht nach Gericht und Verfahren, nicht nach Stufe allein |
+| Einhalten oder begründen | EIOPA-Leitlinien und Empfehlungen nach Art. 16 der Verordnung (EU) Nr. 1094/2010 | Aufsicht und Unternehmen sollen alle Anstrengungen unternehmen, ihnen nachzukommen |
+| Verwaltungspraxis | Rundschreiben und Auslegungsentscheidungen der BaFin | Zeigt, wie die Aufsicht Recht anwendet. Gerichte können anders entscheiden |
+| Orientierung | Q&A, Stellungnahmen, Merkblätter, Konsultationen, Reden | Hinweis. Entwürfe werden gesondert gekennzeichnet |
+
+Verfügungen an einzelne Unternehmen oder die Allgemeinheit werden im Einzelfall eingeordnet, weil sie für ihre Adressaten bindend sein können.
+
+Für Aufsichtspositionen folgt eine **eigene Einordnung** mit Begründung, Person, Datum und Historie:
+
+- **Übernahme:** Hat die BaFin eine EIOPA-Leitlinie übernommen, teilweise übernommen oder nicht? Die BaFin veröffentlicht [nicht übernommene Leitlinien](https://www.bafin.de/EN/RechtRegelungen/Leitlinien_und_Q_and_A_der_ESAs/Nicht_uebernommene_Leitlinien/nicht_uebernommene_leitlinien_node_en.html).
+- **Verhältnis zum Recht:** gibt das Gesetz wieder, konkretisiert es, geht darüber hinaus oder widerspricht einem Urteil
+- **Betroffenheit:** Sparten, Produkte, Prozesse und Strukturen
+- **Haltung:** umsetzen, begründet abweichen, beobachten oder nicht anwendbar
+
+Weicht ein Prozess nur von einer Aufsichtsposition ab, lautet der Befund „Abweichung von der Erwartung der Aufsicht“ und nicht „Rechtsverstoß“. Widersprüche zwischen Gesetz, Urteil und Aufsicht bleiben sichtbar und gehen an Menschen. Erscheint eine neue Fassung oder ein passendes Urteil, ist die eigene Einordnung erneut zu prüfen.
 
 ## Datenmodell und Aktualisierung
 
@@ -27,6 +80,20 @@ Die juristische Redaktion legt Quellen, Suchprofile und Prioritäten fest. Für 
 - Beziehungen zwischen Fassungen, Normen, Entscheidungen, internen Kontrollen und Prozessversionen. Unsichere Zuordnungen gehen zur Redaktion.
 - Abrufdienste je Quelle prüfen regelmäßig auf Änderungen. Als Startwert ist ein täglicher Lauf vorgesehen. Frequenz und Aktualitätsziele werden je Quelle festgelegt. Prüfsummen verhindern doppelte Fassungen. Fehler werden erneut versucht und bei anhaltender Störung gemeldet. Letzter erfolgreicher Stand und Lücken bleiben sichtbar.
 - Neue oder geänderte Quellen lösen einen Vergleich aus. Fachlich relevante Änderungen gehen zur Prüfung. Freigegebene Fassungen werden für Bewertungen bereitgestellt. Bereits erstellte Bewertungen behalten ihre Quellenstände.
+- Zieht eine Quelle eine Entscheidung zurück, etwa wegen mangelhafter Anonymisierung, wird der Text gelöscht. Kennung, Prüfsumme und Zeitpunkt bleiben als Nachweis.
+- Die Rechtsdaten liegen in einer eigenen Datei `data/legal.db`. Sie enthalten keine Daten aus Verträgen und haben eigene Laufzeiten und Sicherungen. Ziel ist später ein eigenes Schema in PostgreSQL.
+
+## Interpretationen
+
+- Eine Interpretation besteht aus Norm, Aussage, Belegen und Status. Jeder Beleg nennt Entscheidung, Randnummer und wörtliche Textstelle sowie die Richtung: stützt, schränkt ein oder widerspricht.
+- Das System prüft jeden Beleg gegen den gespeicherten Text. Steht das Zitat dort nicht wörtlich, wird die Interpretation abgelehnt. Das begrenzt erfundene Zitate einer KI.
+- Den Anfang bilden amtliche Leitsätze und die im Text genannten Paragraphen. Beides lässt sich ohne KI übernehmen.
+- Status: Vorschlag, freigegeben, erneut zu prüfen, abgelöst, abgelehnt. Nur freigegebene Interpretationen stützen eine Bewertung ohne Vorbehalt.
+- Ändert sich die Norm oder erscheint eine neue Entscheidung dazu, wechselt eine freigegebene Interpretation auf „erneut zu prüfen“. Sie wird nie still überschrieben.
+
+## Bewertungsgegenstand
+
+Bewertet werden der Vorgangskatalog mit Zuständen, Fristen, Voraussetzungen und Folgen, die Prozessschritte, die Produktregeln und die Datenbankspezifikation. Alles liegt bereits maschinenlesbar und überwiegend versioniert vor. Kundendaten sind dafür nicht nötig und werden dem Agenten nicht übergeben.
 
 ## KI-Agent und Prüfung
 
@@ -45,21 +112,29 @@ Die Webapp soll Quellenbestand, Aktualität, offene Änderungen, Prüfaufträge 
 
 ## Umsetzung und Abnahme
 
-| Phase | Ergebnis und Abnahme |
-| --- | --- |
-| 1. Fachlicher Umfang | Rechtsräume, Prozessarten, Quellenauswahl, Verantwortliche und Aktualitätsziele bestätigen. |
-| 2. Quellenbestand | Einen Normenimport und einen Entscheidungsimport prototypisch umsetzen. Wiederholte Importe erzeugen keine Duplikate. Fassungen und Fundstellen sind abrufbar. |
-| 3. Laufende Aktualisierung | Geplante Abrufe, Änderungsvergleich, Fehleranzeige und Wiederanlauf testen. Ausfälle und verspätete Quellenstände sind sichtbar. |
-| 4. Prüfagent | Einen ausgewählten Prozess mit kuratierten Prüffällen bewerten. Zitate müssen auf gespeicherte Fassungen verweisen. Unklare Fälle werden zur Prüfung vorgelegt. |
-| 5. Freigabe und Reporting | Prüferentscheidungen und Berichtsentwürfe historisieren. Ergebnisse aus einem früheren Kenntnisstand reproduzieren. |
-| 6. Ausbau | Weitere Quellen und Prozesse anhand gemessener Abdeckung, Aktualität, Qualität, Laufzeit und Kosten aufnehmen. |
+Jeder Teil wird ein eigener Pull Request.
+
+| Teil | Ergebnis | Abnahme |
+| --- | --- | --- |
+| 1. Gesetze und EU-Rechtsakte (umgesetzt) | Quellenregister mit Verbindlichkeit, Import der ersten Normen aus Deutschland und der EU, Fassungen je Paragraph oder Artikel, Ansicht im Bereich Recht | Zweiter Import ohne Änderung erzeugt keine neue Fassung. Eine geänderte Vorschrift erzeugt genau eine. Jeder frühere Kenntnisstand ist abrufbar, künftige Fassungen sind als solche erkennbar |
+| 2. Urteile | Bundesgerichte und EuGH, erkannte Vorschriften, Verknüpfung mit Normen | Entscheidung nur einmal gespeichert, Zitate wie „§ 28 Abs. 2 VVG“ oder „Art. 22 DSGVO“ richtig zugeordnet, unklare Treffer gekennzeichnet |
+| 3. Aufsicht | Positionen von BaFin und EIOPA, eigene Einordnung mit Historie | Wortlaut und Einordnung sind getrennt. Entwurf, geltende und aufgehobene Position sind unterscheidbar. Jede Quellenangabe ist vollständig |
+| 4. Laufende Aktualisierung | Täglicher Lauf über alle Quellen, Liste neuer und geänderter Dokumente, Anzeige von Ausfällen und Lücken | Nach einem Ausfall holt der nächste Lauf den ganzen Zeitraum nach. Eine gestörte Quelle hält die anderen nicht auf |
+| 5. Interpretationen | Leitsätze, eigene Interpretationen, Belegprüfung, Freigabe, Wirkung neuer Quellen | Falsches Zitat wird abgelehnt. Neue Quelle setzt betroffene Interpretationen und Einordnungen auf erneute Prüfung |
+| 6. Prüfaufträge | Versionierter Prüfgegenstand aus Katalog und Regeln, Befunde, Freigabe, feste Schnittstelle für den Agenten | Früherer Befund lässt sich mit seinen Quellenständen reproduzieren. Geänderte Quelle öffnet betroffene Befunde |
+| 7. KI-Agent | Vorschläge für Interpretationen, Einordnungen und Befunde über die Schnittstelle aus Teil 6 | Kuratierte Prüffälle, jedes Zitat belegt, unklare Fälle gehen an Menschen |
+| 8. Ausbau | Oberlandesgerichte, weitere Behörden wie EDSA oder Datenschutzkonferenz | Je Quelle geprüfte Bedingungen und bekannte Lücken |
+
+Die Teile 1 bis 6 brauchen weder KI-Dienst noch kostenpflichtige Daten. Tests laufen mit kleinen gespeicherten Beispielen und ohne Internetzugriff.
 
 Die lokale Entwicklung kann mit SQLite, einem geplanten Abrufprozess und einer austauschbaren Suchschnittstelle beginnen. Für wachsende Datenmengen ist PostgreSQL als Zielkandidat vorgesehen. Vor dem Wechsel werden Datenmigration, Wiederholbarkeit, Intervallabfragen und Ergebnisgleichheit anhand derselben Testfälle geprüft. Eine zusätzliche Suchinfrastruktur wird erst bei gemessenem Bedarf entschieden.
 
-## Offene Entscheidungen
+## Entscheidungen
 
-- Welche Rechtsräume, Sparten und Prozesse werden zuerst abgedeckt?
-- Wer verantwortet Quellenfreigaben, fachliche Prüfungen und Berichte?
-- Welche Aktualität, Abdeckung und Antwortzeiten werden benötigt?
-- Welche Behörden und Berichtsformate sind relevant?
-- Welche Kosten und Betriebsformen für Rechtsdaten und KI sind zulässig?
+| Nr. | Frage | Vorschlag |
+| --- | --- | --- |
+| E10a | Umfang zum Start | Entschieden: deutsches und europäisches Recht sowie Aufsichtspositionen mit eigener Einordnung. Vorgeschlagen ist der Anfangsbestand oben |
+| E10b | Wer gibt Interpretationen, Einordnungen und Befunde frei? | Eigene Rolle `legal`. Ohne juristisch qualifizierte Person bleibt alles als „nicht juristisch geprüft“ gekennzeichnet |
+| E10c | Automatischer Internetabruf | Einmal täglich im Tageslauf, abschaltbar, nur zu den eingetragenen Quellen. Es werden keine eigenen Daten gesendet, nur Suchbegriffe und Kennungen |
+| E10d | KI-Dienst, Kosten und Datenweitergabe | Erst vor Teil 7 entscheiden |
+| E10e | Kennzahlen, Behörden und Formate für den Aufsichtsbericht | Gehört zu Schritt 16, hier nicht nötig |

@@ -18,3 +18,8 @@ def calculations_path():
 def auth_path():
     """Konten und Sitzungen liegen getrennt und erscheinen nicht im Datenbank-Explorer."""
     return data_dir() / "auth.db"
+
+
+def legal_path():
+    """Rechtsquellen haben eigene Laufzeiten und enthalten keine Daten aus Verträgen."""
+    return data_dir() / "legal.db"

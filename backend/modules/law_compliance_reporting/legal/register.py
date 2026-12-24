@@ -1,0 +1,96 @@
+"""Quellenregister: Anbieter, Stufen der Verbindlichkeit und beobachtete Rechtsakte.
+
+Die Stufen ordnen eine Quelle nach ihrer Art ein. Sie sind ein Vorschlag und noch nicht juristisch bestätigt.
+"""
+import re
+from dataclasses import dataclass
+
+VERSION = "rechtsquellen-v1"
+
+BINDING = {
+    "direct": ("Unmittelbar geltend", "Gesetz, Rechtsverordnung oder EU-Verordnung. Enthält Anforderungen."),
+    "transposition": ("Umzusetzen", "EU-Richtlinie. Sie richtet sich an den Staat. Maßgeblich ist das deutsche Umsetzungsgesetz, "
+                                    "die Richtlinie hilft bei der Auslegung."),
+}
+
+
+@dataclass(frozen=True)
+class Source:
+    id: str
+    name: str
+    publisher: str
+    url: str
+    coverage: str
+    terms: str
+    gaps: str
+
+
+@dataclass(frozen=True)
+class Act:
+    id: str
+    source: str
+    reference: str  # Kürzel beim Anbieter, bei der EU die Kennung der konsolidierten Fassung ohne Datum
+    abbreviation: str
+    name: str
+    binding: str
+    note: str = ""
+    sections: tuple[tuple[int, int], ...] = ()  # Nur diese Paragraphen, leer: alle
+
+    def __post_init__(self):
+        if not re.fullmatch(r"[a-z0-9-]+", self.id) or self.source not in SOURCES or self.binding not in BINDING:
+            raise ValueError("Ungültiger Eintrag im Quellenregister.")
+        if any(first > last for first, last in self.sections):
+            raise ValueError("Ungültiger Bereich von Paragraphen.")
+
+    @property
+    def jurisdiction(self):
+        return "EU" if self.source == "eu" else "DE"
+
+    @property
+    def public_url(self):
+        if self.source == "eu":
+            return "https://eur-lex.europa.eu/legal-content/DE/TXT/?uri=CELEX:" + self.reference
+        return f"https://www.gesetze-im-internet.de/{self.reference}/"
+
+
+SOURCES = {item.id: item for item in (
+    Source("gii", "Gesetze im Internet", "Bundesministerium der Justiz und Bundesamt für Justiz", "https://www.gesetze-im-internet.de/",
+           "Geltendes Bundesrecht in konsolidierter Fassung",
+           "Gesetzestexte sind nach § 5 UrhG nicht geschützt. Maßgeblich ist das Bundesgesetzblatt.",
+           "Nur die geltende Fassung. Frühere Fassungen sind erst ab dem ersten Abruf belegt."),
+    Source("eu", "Amt für Veröffentlichungen der EU", "Europäische Union", "https://eur-lex.europa.eu/",
+           "Konsolidierte EU-Rechtsakte auf Deutsch, auch bereits beschlossene künftige Fassungen",
+           "Weiterverwendung nach Beschluss 2011/833/EU erlaubt. Konsolidierte Texte haben keine Rechtswirkung. Maßgeblich ist das Amtsblatt der EU.",
+           "Ohne Erwägungsgründe. Das Datum der Fassung ist nicht immer der Tag, ab dem eine Vorschrift anzuwenden ist."),
+)}
+
+ACTS = {item.id: item for item in (
+    Act("vvg", "gii", "vvg_2008", "VVG", "Versicherungsvertragsgesetz", "direct"),
+    Act("vvg-infov", "gii", "vvg-infov", "VVG-InfoV", "VVG-Informationspflichtenverordnung", "direct"),
+    Act("vag", "gii", "vag_2016", "VAG", "Versicherungsaufsichtsgesetz", "direct"),
+    Act("versvermv", "gii", "versvermv_2018", "VersVermV", "Versicherungsvermittlungsverordnung", "direct"),
+    Act("versstg", "gii", "versstg", "VersStG", "Versicherungsteuergesetz", "direct"),
+    Act("bdsg", "gii", "bdsg_2018", "BDSG", "Bundesdatenschutzgesetz", "direct"),
+    Act("bgb", "gii", "bgb", "BGB", "Bürgerliches Gesetzbuch", "direct",
+        "Auszug: Rechtsgeschäfte und Fristen (§§ 104 bis 218), Schuldrecht (§§ 241 bis 432), unerlaubte Handlungen (§§ 823 bis 853).",
+        ((104, 218), (241, 432), (823, 853))),
+    Act("solvency-2", "eu", "02009L0138", "Solvency II", "Richtlinie 2009/138/EG", "transposition"),
+    Act("solvency-2-dvo", "eu", "02015R0035", "Solvency II DVO", "Delegierte Verordnung (EU) 2015/35", "direct"),
+    Act("idd", "eu", "02016L0097", "IDD", "Richtlinie (EU) 2016/97 über Versicherungsvertrieb", "transposition"),
+    Act("klauselrichtlinie", "eu", "01993L0013", "Klauselrichtlinie", "Richtlinie 93/13/EWG über missbräuchliche Klauseln", "transposition"),
+    Act("dsgvo", "eu", "02016R0679", "DSGVO", "Verordnung (EU) 2016/679", "direct"),
+    Act("dora", "eu", "02022R2554", "DORA", "Verordnung (EU) 2022/2554 über digitale operationale Resilienz", "direct",
+        "Anzuwenden ab dem 17. Januar 2025, siehe Artikel 64."),
+    Act("ki-verordnung", "eu", "02024R1689", "KI-Verordnung", "Verordnung (EU) 2024/1689", "direct",
+        "Vorschriften gelten gestaffelt, siehe Artikel 113."),
+)}
+
+
+class UnknownAct(ValueError):
+    pass
+
+
+def act(act_id):
+    if act_id not in ACTS:
+        raise UnknownAct("Rechtsakt ist nicht im Quellenregister.")
+    return ACTS[act_id]

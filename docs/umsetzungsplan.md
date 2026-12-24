@@ -163,7 +163,7 @@ Drei getrennte Pull Requests, die Versicherungsteuer zuerst, weil sie Rechnungsb
 
 ### 17. Rechtsquellen und Prüfagent
 
-Folgt den Phasen und Abnahmen im [Entwicklungsplan](compliance-entwicklungsplan.md). Phase 1 sind fachliche Entscheidungen und kein Code.
+Vorgabe vom 24. Dezember 2026: Eine Rechtsdatenbank sammelt deutsches und europäisches Recht, Urteile, Positionen von Aufsichtsbehörden wie BaFin und EIOPA mit eigener Einordnung sowie darauf gestützte Interpretationen. Sie aktualisiert sich fortlaufend. Ein KI-Agent soll später Prozesse und Strukturen anhand dieser Daten bewerten. Teile, Abnahmen und die Entscheidungen E10a bis E10e stehen im [Entwicklungsplan](compliance-entwicklungsplan.md). Die Teile 1 bis 6 brauchen keinen KI-Dienst. Teil 1 mit Gesetzen und EU-Rechtsakten ist umgesetzt, siehe [Rechtsdatenbank](rechtsdatenbank.md).
 
 ## Block G: Ausbau und Betrieb
 
@@ -191,7 +191,7 @@ Die Vorschläge zu E1 bis E9 sind freigegeben.
 | E7 | Alter bei Tarifwechsel und Anpassung | Alter zum Wirksamkeitsdatum, wie bei anderen Neuberechnungen. Nur teurere Anpassungen lösen das Sonderkündigungsrecht aus. |
 | E8 | Freigabe von Schadenzahlungen | Zwei Personen, unabhängig vom Betrag. |
 | E9 | Steuer und PDF-Werkzeug | Beiträge gelten als Bruttobeträge, der Satz ist eine versionierte Regel. Für PDF wird eine Bibliothek vorgeschlagen, das wäre die erste Laufzeitabhängigkeit. |
-| E10 | Rechtsraum, Quellen, Kennzahlen, KI-Dienst | Offen, braucht deine Angaben. Bis dahin zurückgestellt. |
+| E10 | Rechtsraum, Quellen, Kennzahlen, KI-Dienst | E10a bis E10c freigegeben, siehe [Entwicklungsplan](compliance-entwicklungsplan.md). E10d (KI-Dienst) und E10e (Aufsichtsbericht) offen. |
 | E11 | Nächstes Produkt sowie offene Punkte der Privathaftpflicht (mitversicherte Kinder, Alter bei Paaren, maßgeblicher Wohnort) | Offen, braucht deine Angaben. Bis dahin gelten die heutigen Demoregeln. |
 | E12 | Nutzerzahl, Verfügbarkeit, Budget | Offen, braucht deine Angaben. Bis dahin bleibt der Betrieb lokal. |
 | E13 | Automatische Auswertung von Schadenangaben: Ziele, KI-Dienst und Datenweitergabe, Budget, Verantwortung | Offen, braucht deine Angaben. Bis dahin sind nur die Schnittstellen geplant. |

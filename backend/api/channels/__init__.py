@@ -111,6 +111,9 @@ ROUTES = {
         ("POST", "products/demo/premium", "demo_premium"),
         ("GET", "law-compliance-reporting/rules", "compliance_rules"),
         ("POST", "law-compliance-reporting/assessments", "assess"),
+        ("GET", "legal/acts", "legal_acts"),
+        ("GET", "legal/acts/{}", "legal_act"),
+        ("GET", "legal/acts/{}/provisions/{}", "legal_provision"),
     ),
     "admin": (
         ("GET", "accounts", "accounts"),

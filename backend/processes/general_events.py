@@ -215,8 +215,11 @@ EVENTS = (
     # Recht und Aufsicht
     GeneralEvent("compliance_assessment", "Beispielprüfung gegen Rechtsregeln", "compliance", "insurer",
                  ("Angaben prüfen und das Ergebnis anzeigen. Es wird nichts gespeichert.",), (T("compliance_finding", ("none",), None),)),
-    GeneralEvent("legal_source_update", "Abruf einer Rechtsquelle", "compliance", "insurer", ("Fassung mit Abrufzeit speichern.",),
-                 (T("legal_source", ("none",), "current"), T("legal_source", ("current",), "current", "Neue Fassung")), state="planned"),
+    GeneralEvent("legal_source_update", "Abruf einer Rechtsquelle", "compliance", "insurer",
+                 ("Quelle abrufen und auf Änderungen prüfen.", "Neue Fassung mit ihren Vorschriften, Gültigkeit und Abrufzeit speichern.",
+                  "Ergebnis des Abrufs festhalten, auch wenn er scheitert."),
+                 (T("legal_source", ("none",), "current"), T("legal_source", ("current",), "current", "Neue Fassung")),
+                 preconditions=("Rechtsakt steht im Quellenregister",)),
     GeneralEvent("compliance_review", "Prüfung eines Ablaufs mit Rechtsquelle", "compliance", "insurer", ("Befund mit Quellenfassung als Entwurf speichern.",),
                  (T("compliance_finding", ("none",), "draft"),), state="planned"),
     GeneralEvent("compliance_approval", "Freigabe eines Prüfbefunds", "compliance", "insurer", ("Fachliche Freigabe speichern.",),

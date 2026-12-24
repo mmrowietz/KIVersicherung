@@ -46,6 +46,8 @@ DATASETS = (
     DataSet("job_runs", ("job_runs", "job_run_items"), "history", "Zeitgesteuerte Läufe mit Ergebnis je Vertrag"),
     DataSet("documents", ("documents", "document_deliveries"), "append", "Dokumente mit ihrem Versandauftrag: Versicherungsscheine, Nachträge, Mahnungen, Kündigungsbestätigungen und Rechnungsdokumente"),
     DataSet("reports", (), "planned", "Aufsichtsberichte und Freigaben", True),
-    DataSet("legal_sources", (), "planned", "Rechtsquellen und Compliance-Befunde", True),
+    DataSet("legal_sources", ("legal_acts", "legal_act_versions", "legal_provision_versions", "legal_act_version_provisions", "legal_fetches"), "append",
+            "Gesetze und EU-Rechtsakte mit Fassungen je Vorschrift und allen Abrufen in legal.db"),
+    DataSet("legal_findings", (), "planned", "Interpretationen, Einordnungen und Prüfbefunde", True),
     DataSet("products", (), "code", "Produktversionen und Regeln im Produktkatalog"),
 )

@@ -9,6 +9,7 @@ from unittest.mock import patch
 
 from backend.auth import service as auth
 
+from backend.database import legal_store
 from backend.database.applications import open_store
 from backend.database.calculation_history import record_calculation
 from backend.database.specifications.areas import AREAS
@@ -33,6 +34,8 @@ class DatabaseSpecificationTests(unittest.TestCase):
             with patch.dict(os.environ, {"KIV_DATA_DIR": directory}):
                 auth.create_user("spec", "nur-ein-test-kennwort", ["internal"])
                 with closing(sqlite3.connect(auth.auth_path())) as db:
+                    tables.update(r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'"))
+                with legal_store.writing() as db:
                     tables.update(r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'"))
             for dataset in DATASETS:
                 self.assertTrue(set(dataset.tables) <= tables, dataset.id)

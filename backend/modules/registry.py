@@ -108,8 +108,8 @@ MODULES = [
         "icon": "shield",
         "category": "support",
         "categoryLabel": "Querschnitt",
-        "description": "Prozesse anhand von Prüfregeln bewerten und Berichtsentwürfe für die fachliche Prüfung erstellen.",
-        "responsibilities": ["Regelbasierte Prozessprüfung", "Berichtsentwürfe für Aufsichtsbehörden"],
+        "description": "Rechtsquellen führen, Prozesse anhand von Prüfregeln bewerten und Berichtsentwürfe für die fachliche Prüfung erstellen.",
+        "responsibilities": ["Rechtsdatenbank mit Fassungen", "Regelbasierte Prozessprüfung", "Berichtsentwürfe für Aufsichtsbehörden"],
         "connectsTo": ["Alle Module"],
     },
     {

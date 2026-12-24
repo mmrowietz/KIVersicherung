@@ -30,6 +30,7 @@ Der Explorer zeigt die Datenbanken als Karte. 79 Tabellen der Vertragsdatenbank 
 | Dokumente und Versand | Dokumente und Zustellung | 4 |
 | Datenschutz | Auskunft, Sperre, Löschläufe | 7 |
 | Ereignisse und Tageslauf | Vertragsereignisse, Auswertung, Läufe | 8 |
+| Aufsicht und Recht | [Rechtsakte](rechtsdatenbank.md), Fassungen, Abrufe | 5 in `legal.db` |
 
 Innerhalb eines Bereichs sind die Tabellen nach Datenbestand gruppiert. Die Zuordnung steht in `backend/database/specifications/areas.py`. Ein Bereich nennt Datenbestände aus `datasets.py`, keine einzelnen Tabellen. Konten, geplante Bestände und Produkte im Programmcode haben ebenfalls einen Bereich, erscheinen im Explorer aber nicht als Tabellen.
 
@@ -58,7 +59,7 @@ JSON-Felder lassen sich aufklappen. In `policy_time_intervals` stehen die vier t
 
 ## Lokaler Umfang
 
-Der Explorer kennt `data/automation.db` und `data/calculations.db`. Fehlende Dateien werden nicht erzeugt. Die Datenbanken werden im Lesemodus geöffnet. Änderungen erfolgen weiterhin über die fachlichen Prozesse. Es gibt keine freie SQL-Eingabe.
+Der Explorer kennt `data/automation.db`, `data/calculations.db` und `data/legal.db`. Fehlende Dateien werden nicht erzeugt. Die Datenbanken werden im Lesemodus geöffnet. Änderungen erfolgen weiterhin über die fachlichen Prozesse. Es gibt keine freie SQL-Eingabe.
 
 Der lokale Arbeitsplatz kann gespeicherte Fachdaten anzeigen. Für einen Einsatz mit echten Kundendaten sind Berechtigungen und ein geeignetes Betriebskonzept noch zu klären.
 
