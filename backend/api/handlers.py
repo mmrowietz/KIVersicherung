@@ -1,4 +1,4 @@
-"""Behandlungen der freigegebenen Routen. Jede erhält die Anfrage und liefert ein JSON-Objekt."""
+"""Behandlungen der freigegebenen Routen. Jede erhält die Anfrage und liefert ein JSON-Objekt oder eine Datei."""
 from dataclasses import dataclass
 from datetime import date
 from urllib.parse import unquote
@@ -16,6 +16,7 @@ from ..modules.catalog import module_catalog
 from ..modules.claims.repository import UnknownClaim
 from ..modules.customers import identity as customer_identity
 from ..modules.customers import repository as customer_repository
+from ..modules.documents import pdf
 from ..modules.documents import service as documents
 from ..modules.policies import holders
 from ..modules.products.age import with_age
@@ -44,7 +45,18 @@ class Request:
         return self.body
 
 
+@dataclass(frozen=True)
+class Download:
+    content: bytes
+    media_type: str
+    name: str  # Nur Buchstaben, Ziffern, Punkt und Bindestrich
+
+
 class NotFound(Exception):
+    pass
+
+
+class Unavailable(Exception):
     pass
 
 
@@ -273,10 +285,24 @@ def release_dunning_hold(request):
         request.params[0], payload["reason"], request.user["username"])}
 
 
-def policy_documents(request):
+def _visible_documents(request):
     _versions(request.params[0])
-    return {"documents": [d for d in _own_records(request, documents.list_documents)
-                          if request.viewer is None or d["kind"] not in documents.INTERNAL_KINDS]}
+    return [d for d in _own_records(request, documents.list_documents)
+            if request.viewer is None or d["kind"] not in documents.INTERNAL_KINDS]
+
+
+def policy_documents(request):
+    return {"documents": _visible_documents(request)}
+
+
+def policy_document_pdf(request):
+    document = next((d for d in _visible_documents(request) if d["id"] == request.params[1]), None)
+    if document is None:
+        raise NotFound("Dokument nicht gefunden.")
+    try:
+        return Download(pdf.render(document), "application/pdf", pdf.file_name(document))
+    except pdf.PdfUnavailable as error:
+        raise Unavailable(str(error)) from None
 
 
 def cancel(request):

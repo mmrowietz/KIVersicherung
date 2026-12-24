@@ -29,4 +29,4 @@ Der Ausgleich gegen den Sollbetrag ersetzt eigene Rechenregeln je Vorgang. Rück
 - Policen ohne Erstrechnung erhalten nur Dokumente.
 - Eine Gutschrift ist keine Auszahlung. Sie wird verrechnet oder gesondert ausgezahlt, siehe [Zahlungen](zahlungen.md).
 - Reine Namens- und E-Mail-Änderungen ändern den Vertrag nicht und erhalten keinen Nachtrag.
-- Die Steuer einer Korrektur beschreibt [Versicherungsteuer](versicherungsteuer.md). PDF und Versand fehlen. Taggenaue Abrechnung und Fälligkeiten sind Demoannahmen und vor einem echten Betrieb fachlich zu prüfen.
+- Die Steuer einer Korrektur beschreibt [Versicherungsteuer](versicherungsteuer.md). Der Versand fehlt. Taggenaue Abrechnung und Fälligkeiten sind Demoannahmen und vor einem echten Betrieb fachlich zu prüfen.

@@ -140,14 +140,14 @@ PROFILES = {
     },
     "documents": {
         "objects": [
-            obj("Dokument", "proposed", id="Dokumentkennung.", reference="Zugeordneter Vorgang.",
+            obj("Dokument", "implemented", id="Dokumentkennung.", reference="Vertrag, Rechnung oder Schaden.",
                 type="Dokumentart.", created_at="Erstellungszeitpunkt."),
             obj("Schreiben", "proposed", template="Vorlagenversion.", recipient="Empfängerbezug.",
                 status="Erstellungs- und Versandstand."),
         ],
         "restrictions": [
             rule("Sachbearbeitung", "proposed", "Dokumente dem fachlich passenden Vorgang zuordnen."),
-            rule("Kunde", "proposed", "Eigene bereitgestellte Vertragsunterlagen abrufen."),
+            rule("Kunde", "implemented", "Eigene Dokumente einsehen und als PDF abrufen, interne Schreiben ausgenommen."),
         ],
     },
     "access": {

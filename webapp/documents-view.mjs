@@ -1,0 +1,28 @@
+/** Abruf der Dokumente einer Police als PDF. */
+const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (c) =>
+  ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+
+export function documentButtons(documents) {
+  return documents.length ? `<h4>Dokumente als PDF</h4>${documents.map((d) => `<button type="button" class="filter"
+    data-pdf="${escapeHtml(d.id)}">${escapeHtml(d.recorded_at.slice(0, 10))} · ${escapeHtml(d.title)}</button>`).join(' ')}` : '';
+}
+
+export function fileName(disposition) {
+  return /filename="([\w.-]+)"/.exec(disposition || '')?.[1] || 'dokument.pdf';
+}
+
+/** Lädt über fetch, damit eine Fehlermeldung des Servers lesbar bleibt. */
+export async function loadPdf(url) {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error((await response.json().catch(() => ({}))).error || 'Das PDF konnte nicht geladen werden.');
+  return { blob: await response.blob(), name: fileName(response.headers.get('Content-Disposition')) };
+}
+
+export async function downloadPdf(url) {
+  const { blob, name } = await loadPdf(url);
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+}

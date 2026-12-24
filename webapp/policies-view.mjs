@@ -3,6 +3,7 @@ import { insurerForms, proposalList, submitInsurer } from './insurer-termination
 import { accountText, invoiceLabels, paymentForms, submitPayment, taxText } from './payments-view.mjs';
 import { submitTerms, termsForms } from './payment-terms.mjs';
 import { holderForms, submitHolder } from './holder-change.mjs';
+import { documentButtons, downloadPdf } from './documents-view.mjs';
 import { compareForm, loadComparison, submitTariff } from './tariff-change.mjs';
 
 const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (c) =>
@@ -52,7 +53,8 @@ export function increaseNotice(right) {
 }
 
 export function mountPolicies(root, { customerOnly = false } = {}) {
-  const request = (path, body) => requestLocal(path.replace('/api/', customerOnly ? '/api/customer/' : '/api/internal/'), body);
+  const inArea = (path) => path.replace('/api/', customerOnly ? '/api/customer/' : '/api/internal/');
+  const request = (path, body) => requestLocal(inArea(path), body);
   root.innerHTML = `
     <div class="page-heading"><div class="eyebrow">Vertragsbestand · Lokale Demo</div>
       <h1>Policenverwaltung</h1><p>Verträge, Änderungen, Rechnungen und Dokumente.</p></div>
@@ -150,6 +152,7 @@ export function mountPolicies(root, { customerOnly = false } = {}) {
             <label>Kenntniszeitpunkt (optional) <input name="known_at" placeholder="2026-01-01T12:00:00Z"></label>
             <button class="primary-button">Stand anzeigen</button>
           </form></details>
+        <div data-documents></div>
         <pre class="application-result"></pre></article>`;
     }).join('') || '<p>Keine Policen vorhanden.</p>';
   }
@@ -163,6 +166,7 @@ export function mountPolicies(root, { customerOnly = false } = {}) {
     card.querySelector('.application-result').textContent = heading + billingText(account.invoices, [], account)
       + others.map(([name, other]) => `\n\nKonto ${name}:\n${accountText(other)}`).join('')
       + documents.map((d) => '\n\n' + d.content).join('');
+    card.querySelector('[data-documents]').innerHTML = documentButtons(documents);
   }
 
   async function loadPaymentForms(card, party = card.querySelector('[data-party]')?.value) {
@@ -211,15 +215,24 @@ export function mountPolicies(root, { customerOnly = false } = {}) {
   });
   list.addEventListener('click', async (event) => {
     const button = event.target.closest('button');
-    if (!button || !['history', 'changes', 'billing'].some((name) => button.hasAttribute('data-' + name))) return;
+    if (!button || !['history', 'changes', 'billing', 'pdf'].some((name) => button.hasAttribute('data-' + name))) return;
     const card = button.closest('[data-id]');
     try {
       const base = '/api/policies/' + card.dataset.id;
       const result = card.querySelector('.application-result');
+      if (button.hasAttribute('data-pdf')) {
+        button.disabled = true;
+        try {
+          await downloadPdf(inArea(`${base}/documents/${encodeURIComponent(button.dataset.pdf)}/pdf`));
+          message.textContent = '';
+        } finally { button.disabled = false; }
+        return;
+      }
       if (button.hasAttribute('data-billing')) {
         await showBilling(card);
         return;
       }
+      card.querySelector('[data-documents]').replaceChildren();
       const data = await request(base + (button.hasAttribute('data-history') ? '/history' : '/changes'));
       result.textContent = JSON.stringify(data, null, 2);
     } catch (e) { message.textContent = e.message; }
