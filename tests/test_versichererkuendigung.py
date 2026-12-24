@@ -178,7 +178,7 @@ class InsurerCancellationTests(unittest.TestCase):
         self.default()
         events = replace(DEMO_VERSION.business_events, codes=("customer_cancellation",))
         key = ("phv-demo", "demo-2")
-        with patch.dict(catalog.VERSIONS, {key: replace(DEMO_VERSION, business_events=events, renewal_rules=None, tariff_change_rules=None)}):
+        with patch.dict(catalog.VERSIONS, {key: replace(DEMO_VERSION, business_events=events, renewal_rules=None, tariff_change_rules=None, adjustment_rules=None)}):
             self.assertEqual(self.propose(), 0)
             self.assertEqual(store.insurer_options(self.pid), [])
             with self.on(31), self.assertRaisesRegex(ValueError, "nicht vorgesehen"):

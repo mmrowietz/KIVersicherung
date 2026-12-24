@@ -8,6 +8,7 @@ export function parseRoute(hash) {
   if (path === 'architecture') return { page: 'architecture' };
   if (path === 'applications') return { page: 'applications' };
   if (path === 'policies') return { page: 'policies' };
+  if (path === 'premium-adjustments') return { page: 'premium-adjustments' };
   if (path === 'automation') return { page: 'automation' };
   if (path === 'modules') return { page: 'modules' };
   const match = /^module\/([a-z0-9-]+)$/.exec(path);

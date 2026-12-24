@@ -13,6 +13,7 @@ from .business_events import ProductEventCatalog
 from .payment_plan import PaymentPlanRules
 from .renewal import RenewalRules
 from .tariff_change import TariffChangeRules
+from .premium_adjustment import PremiumAdjustmentRules
 from .underwriting import AcceptanceRules, DecisionRule
 from .models import Coverage, FactorTable, PremiumModel, PremiumTerm, Product, ProductVersion
 
@@ -45,8 +46,9 @@ LEGACY_DEMO_VERSION = ProductVersion(
         ),
         "rejected", "Keine Annahmeregel ist erfüllt.",
     ),
-    change_pricing_rules=ChangePricingRules("phv-change-demo-v5",
-                                           ("family", "children", "postal_code", "birth_date", "holder", "renewal", "tariff"),
+    change_pricing_rules=ChangePricingRules("phv-change-demo-v6",
+                                           ("family", "children", "postal_code", "birth_date", "holder", "renewal", "tariff",
+                                            "adjustment"),
                                            ("street", "house_number", "city")),
     termination_terms=TerminationTerms("phv-termination-demo-v1", 14, 14, 30),
     termination_reasons=ProductReasonCatalog(
@@ -55,15 +57,16 @@ LEGACY_DEMO_VERSION = ProductVersion(
         ("customer_request", "duplicate_application"),
     ),
     business_events=ProductEventCatalog(
-        "phv-demo", "phv-demo-vorfaelle-v7", PRIVATE_LIABILITY_EVENTS,
+        "phv-demo", "phv-demo-vorfaelle-v8", PRIVATE_LIABILITY_EVENTS,
         ("customer_cancellation", "payment_default", "insurer_ordinary", "policyholder_death",
          "policyholder_death_continuation", "policyholder_death_retraction",
          "birth_date_correction", "payment_frequency_change", "mandate_grant", "mandate_revocation",
-         "policyholder_change", "tariff_change", "contract_renewal", "contract_expiry"),
+         "policyholder_change", "tariff_change", "premium_adjustment", "special_cancellation", "contract_renewal", "contract_expiry"),
     ),
     payment_plan_rules=PaymentPlanRules("phv-payment-demo-v1", (("yearly", D("0")), ("quarterly", D("0")), ("monthly", D("0")))),
     renewal_rules=RenewalRules("phv-renewal-demo-v1"),
     tariff_change_rules=TariffChangeRules("phv-tariff-change-demo-v1", ("demo-2", "demo-3")),
+    adjustment_rules=PremiumAdjustmentRules("phv-adjustment-demo-v1", D("20")),
 )
 
 DEMO_VERSION = replace(
@@ -76,8 +79,9 @@ DEMO_VERSION = replace(
         ),
         "rejected", "Keine Annahmeregel ist erfüllt.",
     ),
-    change_pricing_rules=ChangePricingRules("phv-change-demo-v5",
-                                           ("family", "children", "postal_code", "birth_date", "holder", "renewal", "tariff"),
+    change_pricing_rules=ChangePricingRules("phv-change-demo-v6",
+                                           ("family", "children", "postal_code", "birth_date", "holder", "renewal", "tariff",
+                                            "adjustment"),
                                            ("street", "house_number", "city")),
     tariff_change_rules=TariffChangeRules("phv-tariff-change-demo-v1", ("demo-3",)),
 )

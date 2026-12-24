@@ -103,6 +103,8 @@ class InventoryTests(PrivacyCase):
                       ("policy_holder_requests", "details"), ("policy_holder_requests", "decision_reason"),
                       ("policy_renewals", "details"), ("policy_renewals", "decision_reason"),
                       ("policy_tariff_requests", "details"), ("policy_tariff_requests", "decision_reason"),
+                      ("premium_adjustments", "reason"), ("premium_adjustment_decisions", "reason"),
+                      ("policy_premium_adjustments", "decision_reason"),
                       ("customer_privacy_requests", "details"), ("action_decisions", "reason"), ("erasure_results", "reason"),
                       ("erasure_run_decisions", "reason"), ("sepa_mandates", "reference"), ("documents", "title")}
         pattern = re.compile(r"name|street|house|postal|city|email|birth|holder$|iban|evidence|reason$|reference|content$|snapshot$|details?$|title")

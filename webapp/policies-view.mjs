@@ -41,6 +41,16 @@ export function billingText(invoices, documents, account) {
   return [...lines, '', ...documents.map((d) => d.content)].join('\n');
 }
 
+export function increaseNotice(right) {
+  if (!right) return '';
+  return `<p>Der Jahresbeitrag steigt zum ${escapeHtml(right.effective_at)} von ${escapeHtml(right.previous_premium)} auf ${escapeHtml(right.premium)} ${escapeHtml(right.currency)}.
+    Eine Kündigung zu diesem Tag ist bis einschließlich ${escapeHtml(right.terminable_until)} möglich.</p>
+    <details><summary>Wegen der Beitragserhöhung kündigen</summary>
+      <form class="application-form" data-action="special-cancellation">
+        <label><input type="checkbox" required> Der Vertrag soll zum ${escapeHtml(right.effective_at)} enden</label>
+        <button class="primary-button">Sonderkündigung erfassen</button></form></details>`;
+}
+
 export function mountPolicies(root, { customerOnly = false } = {}) {
   const request = (path, body) => requestLocal(path.replace('/api/', customerOnly ? '/api/customer/' : '/api/internal/'), body);
   root.innerHTML = `
@@ -95,6 +105,7 @@ export function mountPolicies(root, { customerOnly = false } = {}) {
         <p>Beginn: ${escapeHtml(p.effective_at)} · Ende: ${escapeHtml(termText(p))}</p>
         ${p.transferred_at ? `<p>Versicherungsnehmer bis ${escapeHtml(p.transferred_at)} (ausschließlich)</p>` : ''}
         <p>Familienstand: ${escapeHtml(p.inputs?.family)} · Kinder: ${escapeHtml(p.inputs?.children)} · PLZ: ${escapeHtml(p.inputs?.postal_code)}</p>
+        ${increaseNotice(p.special_termination)}
         <button type="button" class="primary-button" data-history>Historie</button>
         <button type="button" class="primary-button" data-changes>Änderungen und Preisentscheidungen</button>
         <button type="button" class="primary-button" data-billing>Rechnungen und Dokumente</button>
@@ -275,6 +286,8 @@ export function mountPolicies(root, { customerOnly = false } = {}) {
       }
       if (form.dataset.action === 'cancel') {
         await request('/api/policies/' + id + '/cancel', { effective_at, reason });
+      } else if (form.dataset.action === 'special-cancellation') {
+        await request('/api/policies/' + id + '/special-cancellation', {});
       } else if (form.dataset.action === 'family') {
         const changes = {};
         if (f.get('family')) changes.family = f.get('family');

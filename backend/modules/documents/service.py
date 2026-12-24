@@ -118,6 +118,19 @@ def create_renewal_document(db, policy_id, start, until, premium, currency, noti
     ], recorded)
 
 
+def create_adjustment_document(db, policy_id, adjustment, customer, recorded, *, updated=False):
+    day, currency, until = adjustment["effective_at"], adjustment["currency"], adjustment["terminable_until"]
+    title = ("Aktualisierte Mitteilung" if updated else "Mitteilung") + " zur Beitragsanpassung der Police " + policy_id
+    _store(db, policy_id, "premium_adjustment", title, customer, [
+        f"Zum {day} ändern wir die Beiträge im Tarif {adjustment['product_version']} um {adjustment['percent']} %.",
+        f"Grund: {adjustment['reason']}",
+        *([] if updated else [f"Bisheriger Jahresbeitrag: {adjustment['previous_premium']} {currency}"]),
+        f"Jahresbeitrag ab dem {day}: {adjustment['premium']} {currency}. Er berücksichtigt Ihr Alter an diesem Tag.",
+        *([f"Sie können den Vertrag bis einschließlich {until} zum {day} kündigen. Die übliche Kündigungsfrist gilt dafür nicht."]
+          if until else []),
+    ], recorded)
+
+
 def create_expiry_document(db, policy_id, end, reason, customer, recorded):
     _store(db, policy_id, "expiry", "Mitteilung zum Vertragsende der Police " + policy_id, customer, [
         f"Wir können Ihren Vertrag nicht verlängern. Er endet zum {end}. Ab diesem Tag besteht kein Versicherungsschutz mehr.",

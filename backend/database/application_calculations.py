@@ -46,6 +46,8 @@ def unpack(row):
         quote["contents"] = json.loads(row["contents"])
     if row["example"] is not None:
         quote["example"] = bool(row["example"])
+    if "adjustment_factor" in row.keys() and row["adjustment_factor"]:  # Nur bei Verträgen im Bestand
+        quote["adjustment_factor"] = row["adjustment_factor"]
     if row["extra"]:
         quote.update(json.loads(row["extra"]))
     return {"id": row["id"], "recorded_at": row["recorded_at"], "inputs": inputs, "quote": quote}

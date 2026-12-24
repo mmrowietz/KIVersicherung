@@ -20,6 +20,8 @@ Die zulässigen Begründungen sind in [beendigungsgruende.md](beendigungsgruende
 
 `termination_requests` speichert Eingangszeit, Wirksamkeitsdatum, Fristgrenze, Produktregelversion, Ergebnis und Begründungen. Ein verspäteter Widerruf ändert den Antragsstatus nicht. Ein erfolgreicher Widerruf erzeugt eine Antragsentscheidung. Bei einer bestehenden Police werden spätere Vertragsänderungen und Stornos in der neuen technischen Sicht zurückgenommen. Die Police ist ab Beginn widerrufen. Frühere Sichten bleiben abrufbar. Die Vertragsgrenze berücksichtigt nur aktive Zeiträume.
 
+Nach einer Beitragserhöhung gilt statt der Stornofrist ein befristetes Sonderkündigungsrecht, siehe [Beitragsanpassung](beitragsanpassung.md).
+
 ## Bedienung und API
 
 Unter **Neuanträge** beim Antrag **Neugeschäftsantrag widerrufen** öffnen. Über **Fristprüfungen anzeigen** sind auch abgelehnte Prüfungen sichtbar. Das Stornodatum wird anhand der Produktvorfrist vorgeschlagen.

@@ -10,7 +10,7 @@ from .store import open_store
 from ..modules.customers import identity
 from ..modules.customers.privacy import measures
 from ..modules.customers import repository as customers
-from ..modules.policies import endorsements, holders, renewals, tariffs
+from ..modules.policies import adjustments, endorsements, holders, renewals, tariffs
 from .rules_store import _termination_request, _reference_calculation, _check_policy_span
 
 
@@ -129,6 +129,48 @@ def cancel(policy_id, effective, path=None, reason=None, *, customer_id=None):
                         effective_at=effective, recorded_at=recorded, cancellation_reason=selected.label,
                         cancellation_reason_code=selected.code, reason_catalog_version=catalog.version,
                         termination_ruleset=terms.version, cancelled_by="customer")
+        return consequences.apply(db, event, consequences.Context(policy_id, recorded, snapshot, previous))
+
+
+def _special_termination(db, policy_id, today):
+    """Letzte mitgeteilte Beitragserhöhung und der Grund, aus dem keine Sonderkündigung mehr möglich ist."""
+    right = adjustments.last_increase(db, policy_id)
+    if right is None:
+        return None, "Für diesen Vertrag besteht kein Sonderkündigungsrecht."
+    if today > right["terminable_until"]:
+        return right, f"Das Sonderkündigungsrecht ist am {right['terminable_until']} abgelaufen."
+    cancellation = current_cancellation(db, policy_id)
+    if cancellation and (cancellation["effective_at"] <= right["effective_at"] or _cancelled_by(cancellation) in ("insurer", "death")):
+        return right, "Das Vertragsende steht bereits fest."
+    if not tariffs.matches(tariffs.at(db, policy_id, right["effective_at"]), right):
+        return right, "Die Beitragserhöhung gilt nach dem Tarifwechsel nicht mehr."
+    return right, None
+
+
+def cancel_after_increase(policy_id, path=None, *, customer_id=None):
+    """Kündigung zum Anpassungstag. Statt der üblichen Frist gilt die Frist ab der Mitteilung."""
+    with open_store(path) as db:
+        db.execute("BEGIN IMMEDIATE")
+        recorded = clock.utc_now()
+        right, problem = _special_termination(db, policy_id, recorded[:10])
+        if right is None:
+            raise ValueError(problem)
+        day = right["effective_at"]
+        _check_own_period(db, policy_id, customer_id, day, ending=True)
+        issue_row, holder_id, previous = open_cancellation(db, policy_id, day)
+        catalog = tariffs.at(db, policy_id, recorded[:10]).business_events
+        event = catalog.resolve("special_cancellation", "customer")
+        application_id = db.execute("SELECT application_id FROM issued_policies WHERE id = ?", (policy_id,)).fetchone()[0]
+        _termination_request(db, application_id, policy_id, "cancellation", recorded, day, right["terminable_until"],
+                             catalog.version, "rejected" if problem else "accepted",
+                             problem or "Die Frist ab der Mitteilung ist eingehalten.", event, catalog)
+        if problem:
+            db.commit()
+            raise ValueError(problem)
+        snapshot = dict(_reference_calculation(db, json.loads(issue_row["snapshot"])), customer_id=holder_id,
+                        status="cancelled", effective_at=day, recorded_at=recorded, cancellation_reason=event.label,
+                        cancellation_reason_code=event.code, reason_catalog_version=catalog.version,
+                        termination_ruleset=catalog.version, cancelled_by="customer")
         return consequences.apply(db, event, consequences.Context(policy_id, recorded, snapshot, previous))
 
 
@@ -281,6 +323,7 @@ def list_policies(customer_id=None, effective=None, path=None):
                 names[root] = identity.version_at(db, root)
             customer = names[root] or {}
             cancellation = current_cancellation(db, row["id"]) if stand["status"] != "revoked" else None
+            right, problem = _special_termination(db, row["id"], today)
             result.append({"id": row["id"], "customer_id": root,
                            "customer_name": " ".join(customer.get(f, "") for f in ("first_name", "last_name")).strip(),
                            "effective_at": start, "effective_until": end, "status": status,
@@ -288,6 +331,9 @@ def list_policies(customer_id=None, effective=None, path=None):
                            and not cancellation,
                            # Ein früherer Versicherungsnehmer erfährt nichts über die Zeit nach der Übertragung.
                            "cancelled_to": cancellation["effective_at"] if cancellation and not (span and span["to"]) else None,
+                           "special_termination": {key: right[key] for key in (
+                               "effective_at", "terminable_until", "previous_premium", "premium", "currency")}
+                           if right and not problem and stand["status"] == "active" and not (span and span["to"]) else None,
                            "transferred_at": span["to"] if span else None,
                            "quote": calculation["quote"], "inputs": inputs,
                            "business_valid_from": interval["business_valid_from"],

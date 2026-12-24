@@ -7,7 +7,7 @@ from ..modules.billing import dunning
 from ..modules.billing import service as billing
 from ..modules.customers import deaths, identity
 from ..modules.documents import service as documents
-from ..modules.policies import holders, renewals, tariffs
+from ..modules.policies import adjustments, endorsements, holders, renewals, tariffs
 
 
 def recipient(db, customer_id):
@@ -59,17 +59,31 @@ def endorsement_letters(db, policy_id, recorded):
             _renewal_letter(db, policy_id, change, recorded)
             continue
         snapshot = json.loads(change["snapshot"])
+        if change["kind"] == "adjustment":
+            # Die erste Mitteilung erstellt der Vorgang selbst, auch wenn die Anpassung erst mit der Verlängerung gilt.
+            announced = adjustments.announced(db, change["id"])
+            if snapshot["repriced"] and (change["updated"] or change["premium"] != announced["premium"]):
+                adjustment_letter(db, policy_id, change["id"], change["premium"], recorded, updated=True)
+            continue
         documents.create_endorsement(db, policy_id, change, change["premium"], change["currency"], snapshot["repriced"],
                                      holder(db, policy_id, change["effective_at"]),
                                      recorded, updated=bool(change["updated"]),
                                      benefits=tariffs.calculation(db, snapshot)["quote"] if change["kind"] == "tariff" else None)
 
 
+def adjustment_letter(db, policy_id, change_id, premium, recorded, *, updated=False):
+    announced = adjustments.announced(db, change_id)
+    documents.create_adjustment_document(db, policy_id, dict(announced, premium=premium),
+                                         holder(db, policy_id, announced["effective_at"]), recorded, updated=updated)
+
+
 def _renewal_letter(db, policy_id, change, recorded):
     snapshot = json.loads(change["snapshot"])
     quote = calculations.by_id(db, snapshot["calculation_id"])["quote"]
+    # Eine Beitragsanpassung zum selben Tag gehört zum mitgeteilten Beitrag.
+    premium = tariffs.calculation(db, endorsements.state_at(db, policy_id, change["effective_at"])[0])["quote"]["premium"]
     documents.create_renewal_document(
-        db, policy_id, change["effective_at"], change["renewed_until"], change["premium"], change["currency"],
+        db, policy_id, change["effective_at"], change["renewed_until"], premium, change["currency"],
         tariffs.version_of(snapshot, quote).termination_terms.cancellation_notice_days,
         holder(db, policy_id, change["effective_at"]), recorded, updated=bool(change["updated"]))
 

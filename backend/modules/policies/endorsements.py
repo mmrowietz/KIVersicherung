@@ -4,9 +4,9 @@ from uuid import uuid4
 
 from ...database import application_calculations, events, projections
 from ...database.temporal import ensure_temporal, utc_now
-from ...modules.products.catalog import calculate_version
 from ...modules.products.age import age_on, parse_birth_date
 from ...modules.products.change_pricing import CHANGE_FIELDS
+from . import adjustments, tariffs
 from .tariffs import version_of
 
 RISK = ("postal_code", "age", "family", "children")
@@ -108,10 +108,10 @@ def state_at(db, policy_id, day, *, before=False):
 def _superseded(change, changes):
     """Ein später erfasster Wechsel des Versicherungsnehmers hebt frühere Planungen ab seinem Datum auf.
 
-    Die Laufzeit gehört zum Vertrag und bleibt bestehen. Ein Tarifwechsel am selben Tag gilt weiter, weil der neue
+    Laufzeit und Beitragsanpassung gehören zum Vertrag und bleiben bestehen. Ein Tarifwechsel am selben Tag gilt weiter, weil der neue
     Kunde für diesen Tarif geprüft wurde.
     """
-    return change["kind"] != "renewal" and any(
+    return change["kind"] not in ("renewal", "adjustment") and any(
         c["kind"] == "holder" and (c["effective_at"] < change["effective_at"] or (
             c["effective_at"] == change["effective_at"] and change["kind"] != "tariff"))
         and (c["recorded_at"], c["id"]) > (change["recorded_at"], change["id"]) for c in changes)
@@ -145,16 +145,17 @@ def withdraw(db, change_ids, reason, actor, recorded):
 def _price(db, policy_id, change, snapshot, quote, recorded):
     inputs = {field: snapshot["risk_" + field] for field in RISK}
     version = version_of(snapshot, quote)
-    _, result = calculate_version(version.product.id, version.version, inputs)
+    result = tariffs.price(version, inputs, snapshot.get("premium_adjustments", ()))
     contents = [item.describe() for item in version.contents] if snapshot.get("tariff_version") else quote.get("contents", [])
     cursor = db.execute("""
         INSERT INTO policy_premium_calculations
         (policy_id, change_id, recorded_at, effective_at, product_id, product_version, postal_code, age,
-         family, children, damage_cost, fixed_cost, premium, currency, period, contents, example, extra, birth_date)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?)
+         family, children, damage_cost, fixed_cost, premium, currency, period, contents, example, extra, birth_date, adjustment_factor)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?)
     """, (policy_id, change["id"], recorded, change["effective_at"], result["product"], result["version"],
           *(inputs[f] for f in RISK), result["damage_cost"], result["fixed_cost"], result["premium"],
-          result["currency"], result["period"], json.dumps(contents), int(result.get("example", False)), snapshot.get("birth_date")))
+          result["currency"], result["period"], json.dumps(contents), int(result.get("example", False)), snapshot.get("birth_date"),
+          result.get("adjustment_factor")))
     snapshot["policy_calculation_id"] = cursor.lastrowid
     return result
 
@@ -184,7 +185,9 @@ def rebuild(db, policy_id, recorded):
     if cancellation and cancellation["operation"] == "upsert":
         timeline.append((cancellation["effective_at"], cancellation["recorded_at"], "cancellation", "cancel", cancellation))
     ineffective = _ineffective(db, policy_id, changes)
-    for effective, _, key, kind, event in sorted(timeline, key=lambda e: (e[0], e[3] != "cancel", e[1], e[2])):
+    # Eine Verlängerung zuerst: Erst danach besteht der Vertrag an diesem Tag und kann weitere Änderungen aufnehmen.
+    for effective, _, key, kind, event in sorted(
+            timeline, key=lambda e: (e[0], e[3] != "cancel", e[4].get("kind") != "renewal", e[1], e[2])):
         old = latest.get(key)
         if old and old["operation"] == "upsert" and key not in ineffective:
             old_snapshot = json.loads(old["snapshot"])
@@ -224,6 +227,11 @@ def rebuild(db, policy_id, recorded):
                 desired["tariff_version"] = event["tariff_version"]
                 changed.append("tariff")
             product = version_of(desired, quote)
+            if event["kind"] == "adjustment":
+                adjustment = adjustments.get(db, event["adjustment_id"])
+                desired["premium_adjustments"] = [*state.get("premium_adjustments", ()), tariffs.adjustment_entry(adjustment)]
+                if tariffs.matches(product, adjustment):  # Sonst wirkt sie erst nach einer Rückkehr in diesen Tarif.
+                    changed.append("adjustment")
             for field in CHANGE_FIELDS:
                 value = event.get(field)
                 if value is not None:
@@ -243,7 +251,7 @@ def rebuild(db, policy_id, recorded):
                     # Jede Neuberechnung verwendet das Alter zu ihrem Wirksamkeitsdatum.
                     desired["risk_age"] = age_on(desired["birth_date"], effective)
                 same_risk = all(old_snapshot.get(f) == desired.get(f)
-                                for f in ("tariff_version", *("risk_" + f for f in RISK)))
+                                for f in ("tariff_version", "premium_adjustments", *("risk_" + f for f in RISK)))
                 if same_risk and old_snapshot.get("policy_calculation_id"):
                     desired["policy_calculation_id"] = old_snapshot["policy_calculation_id"]
                 else:
@@ -318,6 +326,11 @@ def change_tariff(db, policy_id, effective, version, reason):
     if result["version_id"] is None:
         raise ValueError("Zum gewünschten Datum besteht kein aktiver Vertrag.")
     return result
+
+
+def adjust_premium(db, policy_id, effective, adjustment_id, reason):
+    """Merkt eine freigegebene Anpassung vor. Ab einer noch ausstehenden Verlängerung gilt sie erst mit dieser."""
+    return _store(db, policy_id, "adjustment", effective, {"adjustment_id": adjustment_id}, reason)
 
 
 def _store(db, policy_id, kind, effective, changes, reason, customer_version_id=None, customer_id=None):

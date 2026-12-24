@@ -1,8 +1,9 @@
 """Produktversion eines Vertrags im Zeitverlauf. Sie folgt aus dem Vertragsstand, nicht aus dem Antrag."""
 import json
+from decimal import ROUND_HALF_UP, Decimal
 
 from ...database import application_calculations
-from ..products.catalog import product_version
+from ..products.catalog import calculate_version, product_version
 
 
 def version_of(snapshot, quote):
@@ -16,6 +17,29 @@ def calculation(db, snapshot):
         return application_calculations.unpack(db.execute(
             "SELECT * FROM policy_premium_calculations WHERE id = ?", (snapshot["policy_calculation_id"],)).fetchone())
     return application_calculations.by_id(db, snapshot["calculation_id"])
+
+
+def adjustment_entry(adjustment):
+    """Angaben einer Beitragsanpassung, die der Vertragsstand mitführt."""
+    return {"id": adjustment["id"], "product_id": adjustment["product_id"],
+            "product_version": adjustment["product_version"], "percent": adjustment["percent"]}
+
+
+def matches(version, adjustment):
+    return (version.product.id, version.version) == (adjustment["product_id"], adjustment["product_version"])
+
+
+def price(version, inputs, adjustments=()):
+    """Tarifbeitrag samt den Anpassungen dieses Tarifs. Gerundet wird erst das Ergebnis."""
+    _, result = calculate_version(version.product.id, version.version, inputs)
+    factor = None
+    for adjustment in adjustments:
+        if matches(version, adjustment):
+            factor = (factor or Decimal(1)) * (1 + Decimal(adjustment["percent"]) / 100)
+    if factor is None:
+        return result
+    premium = (Decimal(result["damage_cost"]) + Decimal(result["fixed_cost"])) * factor
+    return dict(result, premium=str(premium.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)), adjustment_factor=str(factor))
 
 
 def at(db, policy_id, day):

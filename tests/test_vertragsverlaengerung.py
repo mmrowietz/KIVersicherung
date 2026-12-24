@@ -80,7 +80,7 @@ class RenewalTests(RenewalCase):
         self.assertEqual((self.policy()["effective_until"], self.policy()["renews"]), (self.term_end, True))
         self.assertEqual(self.renew(-31)["checked"], 0)
         self.assertEqual(self.renew()["created"], 1)
-        self.assertEqual(self.renew(-29, daily.run_all)[1]["created"], 0)
+        self.assertEqual(self.renew(-29, daily.run_all)[2]["created"], 0)
         self.assertEqual([(d["outcome"], d["effective_at"], d["renewed_until"]) for d in self.decisions()],
                          [("renewed", self.term_end, self.until)])
         first, second = self.premiums()
@@ -100,7 +100,7 @@ class RenewalTests(RenewalCase):
     def test_missed_runs_are_caught_up_without_gaps(self):
         with self.at(self.near(400)):
             results = daily.run_all(self.near(400))
-        self.assertEqual([(r["created"], r["failed"]) for r in results[:2]], [(2, 0), (0, 0)])
+        self.assertEqual([(r["created"], r["failed"]) for r in results[:3]], [(2, 0), (0, 0), (0, 0)])
         spans = [(p["period_from"], p["period_to"]) for p in self.premiums()]
         self.assertEqual([a[1] for a in spans[:-1]], [b[0] for b in spans[1:]])
         self.assertEqual((len(spans), len(self.letters("renewal"))), (3, 2))
@@ -279,7 +279,7 @@ class ChangeTests(RenewalCase):
         self.assertEqual(self.letters("renewal")[-1]["customer_id"], berta)
         self.assertEqual(store.policy_at(self.pid, self.near(5))["inputs"]["family"], "Couple")
         with self.at(self.near(-19)):
-            self.assertEqual(daily.run_all(self.near(-19))[1]["created"], 0)
+            self.assertEqual(daily.run_all(self.near(-19))[2]["created"], 0)
         self.assert_consistent()
 
     def test_renewal_is_decided_for_the_holder_on_that_day(self):
@@ -343,7 +343,7 @@ class RuleTests(unittest.TestCase):
     def test_product_needs_events_for_its_renewal_rules(self):
         events = replace(DEMO_VERSION.business_events, codes=("customer_cancellation",))
         with self.assertRaisesRegex(ValueError, "Verlängerungsregel"):
-            replace(DEMO_VERSION, business_events=events, tariff_change_rules=None)
+            replace(DEMO_VERSION, business_events=events, tariff_change_rules=None, adjustment_rules=None)
         for values in (("", 1), ("v", 0), ("v", True), ("v", 6)):
             with self.assertRaises(ValueError):
                 RenewalRules(*values)
