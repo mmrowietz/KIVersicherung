@@ -198,10 +198,17 @@ OPERATIONS = (
              reads=("products",), appends=("standalone_prices",),
              rules=("Frühere Berechnungen bleiben erhalten. Antragsberechnungen nutzen application_prices.",)),
     ), False),
-    WorkflowSpec("event-processing", "1", (
-        step("process", "implemented", "atomic", "Outbox-Eintrag, vorherigen Stand und Folgeentscheidung speichern.",
-             reads=("events", "automation"), appends=("automation",), revises=("automation",),
-             rules=("Unbekannte Ereignisse gehen zur Prüfung. Es erfolgt kein Versand.",)),
+    WorkflowSpec("event-processing", "2", (
+        step("start", "implemented", "atomic", "Beginn und Regelversion des Laufs festhalten.", appends=("job_runs",)),
+        step("process", "implemented", "atomic", "Je Vertrag Ereignisse auswerten und Outbox-Eintrag mit vorherigem Stand speichern.",
+             reads=("events", "automation", "documents", "policies", "policy_versions", "policy_changes"),
+             appends=("automation", "job_runs"), revises=("automation",),
+             rules=("Regel policy-events-demo-v2: erledigt nur, wenn die erwarteten Dokumente im selben Vorgang entstanden sind.",
+                    "Importe, unbekannte Ereignisse und entfallene Kundenänderungen gehen in die Prüfliste.",
+                    "Die Auswertung erstellt keine Dokumente oder Rechnungen.")),
+        step("finish", "implemented", "atomic", "Anzahl und Fehler des Laufs festhalten.", revises=("job_runs",)),
+        step("close", "implemented", "atomic", "Eintrag der Prüfliste mit Begründung abschließen.",
+             reads=("events", "automation"), appends=("automation",), rules=("Je Entscheidung höchstens ein Abschluss.",)),
     ), False),
     WorkflowSpec("compliance-assessment", "1", (
         step("assess", "partial", "read_only", "Beispielprüfung im Arbeitsspeicher ohne persistente Befunde.",

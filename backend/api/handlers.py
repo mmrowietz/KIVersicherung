@@ -303,6 +303,18 @@ def _delivery(state, viewer):
     return {key: state[key] for key in ("channel_label", "delivered_on")} if state["state"] == "delivered" else None
 
 
+def event_reviews(request):
+    return applications.list_reviews()
+
+
+def close_event_review(request):
+    review_id = _number(request, "Eintrag der Prüfliste nicht gefunden.")
+    try:
+        return applications.close_review(review_id, _fields(request, ("reason",))["reason"], request.user["username"])
+    except applications.UnknownReview as error:
+        raise NotFound(str(error)) from None
+
+
 def deliveries(request):
     return applications.list_deliveries()
 

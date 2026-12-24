@@ -76,6 +76,8 @@ ROUTES = {
         ("POST", "claims/{}/payments/{}/approve", "approve_claim_payment"),
         ("POST", "claims/{}/payments/{}/reject", "reject_claim_payment"),
         ("POST", "claims/{}/repayments", "record_claim_repayment"),
+        ("GET", "event-reviews", "event_reviews"),
+        ("POST", "event-reviews/{}/close", "close_event_review"),
         ("GET", "deliveries", "deliveries"),
         ("POST", "deliveries/{}/retry", "retry_delivery"),
         ("POST", "deliveries/{}/close", "close_delivery"),
