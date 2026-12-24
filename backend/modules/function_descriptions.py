@@ -32,6 +32,7 @@ FUNCTION_DESCRIPTIONS = {
     ],
     "documents": [
         "Dokumente Vorgängen und Verträgen zuordnen.",
+        "Neue Dokumente im Kundenportal oder simuliert per Post zustellen und jeden Versuch protokollieren.",
         "Vorlagen für Schreiben bereitstellen und Korrespondenz nachvollziehbar abbilden.",
     ],
     "access": [

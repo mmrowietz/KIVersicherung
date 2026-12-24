@@ -1,0 +1,60 @@
+# Dokumentenversand
+
+Schritt 14 im [Umsetzungsplan](umsetzungsplan.md), Teil 3. Jedes neue Dokument erhält einen Versandauftrag, den der [Tageslauf](tageslauf.md) abarbeitet. Der Postversand ist simuliert, es geht nichts hinaus.
+
+## Abnahmekriterien
+
+1. Dokument und Versandauftrag entstehen gemeinsam oder gar nicht.
+2. Kein Dokument wird doppelt zugestellt, auch bei wiederholtem oder parallelem Lauf. Das sichert auch die Datenbank ab.
+3. Jeder Versuch ist mit Weg, Zeitpunkt und Ergebnis protokolliert.
+4. Ein fehlgeschlagenes Dokument hält die übrigen nicht auf. Nach drei Fehlversuchen an verschiedenen Tagen wartet es auf Klärung.
+5. An Verstorbene und an Kunden mit eingeschränkter Verarbeitung wird nichts versendet.
+6. Mitarbeitende geben einen Auftrag mit Begründung erneut frei oder schließen ihn.
+7. Dokumente aus der Zeit vor dieser Funktion erhalten keinen Auftrag.
+
+## Regeln
+
+| Regel | Festlegung |
+| --- | --- |
+| Versandweg | Kundenportal, wenn der Kunde ein aktives Konto hat, sonst Post. Entschieden wird bei jedem Versuch neu. |
+| Interne Schreiben | Immer Post, etwa an den Ansprechpartner im [Todesfall](todesfall.md) |
+| Zeitpunkt | Einmal täglich. Im Portal ist ein Dokument schon vorher sichtbar. |
+| Prüfsumme | Passt der Text nicht zu ihr, gilt der Versuch als fehlgeschlagen. |
+| Versuche | Höchstens einer am Tag und drei bis zur Klärung. Eine erneute Freigabe erlaubt drei weitere. |
+| Gesperrte Empfänger | Der Auftrag ruht ohne Versuch und wird zur Klärung angezeigt. Endet die Sperre, geht er mit dem nächsten Lauf hinaus. |
+| Gelöschte Dokumente | Sie werden nicht mehr versendet. |
+
+## Umsetzung
+
+- `backend/modules/documents/deliveries.py`: Aufträge, Versuche, Entscheidungen und abgeleiteter Stand.
+- `backend/modules/documents/channels.py`: Versandwege als austauschbare Funktionen.
+- `backend/database/delivery_store.py`: Wahl des Weges, Abarbeitung und Klärung.
+- Lauf `document-delivery` als letzter im Tageslauf, damit auch die Dokumente desselben Tages enthalten sind.
+- Migration v023: `document_deliveries`, `document_delivery_attempts`, `document_delivery_decisions`. `finished_at` setzt die Datenbank selbst. Offene Aufträge findet ein eigener Index, unabhängig von der Zahl erledigter.
+- Oberfläche: **Interne Steuerung → Versand** mit Übersicht und Klärung. **Rechnungen und Dokumente** nennt je Dokument Weg und Tag der Zustellung.
+
+## Schnittstellen
+
+| Methode | Pfad | Inhalt |
+| --- | --- | --- |
+| GET | `/api/internal/deliveries` | Anzahlen und Aufträge zur Klärung, höchstens 100 |
+| POST | `/api/internal/deliveries/{id}/retry` | `reason` |
+| POST | `/api/internal/deliveries/{id}/close` | `reason` |
+
+`GET .../policies/{id}/documents` enthält je Dokument `delivery`. Kunden sehen darin nur Weg und Tag einer erfolgten Zustellung.
+
+## Übergangslösung
+
+Zielbild sind ein Druckdienstleister und eine Benachrichtigung per E-Mail. Auslöser ist der Betrieb mit echten Kunden.
+
+- **Schnittstelle:** Ein Versandweg erhält Auftragsnummer und Dokument. Die Auftragsnummer muss der Dienst als Schlüssel gegen doppelte Annahme verwenden, weil eine Antwort nach erfolgter Annahme verloren gehen kann.
+- **Änderung am Ablauf:** Heute laufen alle Versuche eines Vertrags in einer Transaktion. Mit einem echten Dienst sind Versuch und Rückmeldung zu trennen, damit kein Netzaufruf die Datenbank sperrt.
+- **Datenmigration:** Keine. Rückmeldungen wie „unzustellbar“ kommen als eigene Einträge hinzu.
+- **Abnahme:** `tests/test_dokumentenversand.py` muss weiter gelten, besonders der Paralleltest.
+
+## Grenzen
+
+- „Zugestellt“ heißt: im Portal bereitgestellt oder simuliert der Post übergeben. Ob jemand das Dokument gelesen hat, wird nicht erfasst.
+- Fristen, etwa bei Mahnungen, richten sich weiter nach dem Dokumentdatum und nicht nach der Zustellung.
+- Die Post verwendet die Anschrift im Dokument. Nach einem Umzug wird sie nicht ersetzt.
+- Rechtliche Anforderungen an den Zugang von Erklärungen sind nicht geprüft.

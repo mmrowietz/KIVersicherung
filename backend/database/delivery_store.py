@@ -1,0 +1,83 @@
+"""Dokumentenversand: Weg wählen, fällige Aufträge abarbeiten und gescheiterte klären."""
+from contextlib import closing
+
+from . import clock
+from .store import open_store
+from ..auth import service as auth
+from ..modules.billing.payments import text_input
+from ..modules.customers import identity
+from ..modules.customers.privacy import measures
+from ..modules.documents import channels, deliveries
+from ..modules.documents.service import INTERNAL_KINDS
+
+LIMIT = 100
+
+
+class UnknownDelivery(ValueError):
+    pass
+
+
+def _held(db, delivery):
+    """An Verstorbene und bei eingeschränkter Verarbeitung wird nichts versendet. Interne Schreiben gehen an andere Personen."""
+    return delivery["kind"] not in INTERNAL_KINDS and measures.portal_locked(db, delivery["customer_id"])
+
+
+def _channel(db, delivery):
+    if delivery["kind"] in INTERNAL_KINDS:
+        return "post"
+    return "portal" if auth.has_customer_access(identity.members(db, delivery["customer_id"])) else "post"
+
+
+def deliver_due(db, policy_id, today, recorded):
+    """Ein Versuch je fälligem Auftrag des Vertrags. Liefert Protokolltexte."""
+    results = []
+    for delivery in deliveries.due(db, today, policy_id):
+        if _held(db, delivery):
+            continue
+        channel = _channel(db, delivery)
+        failure = deliveries.attempt(db, delivery, channel, today, recorded)
+        results.append((f"Dokument {delivery['document_id']}, {channels.LABELS[channel]}: "
+                        + (deliveries.FAILURES[failure] if failure else "zugestellt"), None))
+    return results
+
+
+def _current(db, delivery):
+    state = "held" if delivery["state"] == "pending" and _held(db, delivery) else delivery["state"]
+    return dict({key: delivery[key] for key in ("id", "document_id", "policy_id", "title", "recorded_at", "attempts")}, state=state,
+                state_label=deliveries.STATES[state], failure_label=deliveries.FAILURES.get(delivery["failure"]))
+
+
+def list_deliveries(path=None):
+    with closing(open_store(path)) as db:
+        found = [_current(db, item) for item in deliveries.open_orders(db)]
+        unclear = [item for item in found if item["state"] != "pending"]
+        counts = {state: sum(item["state"] == state for item in found) for state in ("pending", "held", "failed")}
+        return {"counts": {**counts, **deliveries.finished_counts(db)}, "deliveries": unclear[:LIMIT], "total": len(unclear)}
+
+
+def _decide(delivery_id, action, allowed, reason, actor, path):
+    reason = text_input(reason, "Eine Begründung", required=True)
+    with closing(open_store(path)) as db, db:
+        db.execute("BEGIN IMMEDIATE")
+        found = deliveries.open_orders(db, delivery_id)
+        if not found:
+            raise UnknownDelivery("Offener Versandauftrag nicht gefunden.")
+        state = _current(db, found[0])["state"]
+        if state not in allowed:
+            raise ValueError(f"Das ist bei diesem Stand nicht möglich: {deliveries.STATES[state]}.")
+        deliveries.decide(db, found[0], action, reason, actor, clock.utc_now())
+    return list_deliveries(path)
+
+
+def retry_delivery(delivery_id, reason, actor, path=None):
+    """Gibt weitere Versuche frei. Den nächsten unternimmt der Tageslauf."""
+    return _decide(delivery_id, "retry", ("failed",), reason, actor, path)
+
+
+def close_delivery(delivery_id, reason, actor, path=None):
+    return _decide(delivery_id, "close", ("failed", "held"), reason, actor, path)
+
+
+def document_deliveries(policy_id, path=None):
+    with closing(open_store(path)) as db:
+        return deliveries.by_policy(db, policy_id)

@@ -60,4 +60,4 @@ Mehrere Teilschäden lassen sich zusammen entscheiden. Der Kunde erhält dann ei
 
 - Ändert sich der Vertrag nach der Entscheidung rückwirkend, zeigt die interne Ansicht die Abweichung. Die Entscheidung ändert sich nicht automatisch.
 - Selbstbeteiligung, Mitverschulden, Vorschüsse und eine Jahreshöchstleistung sind nicht abgebildet.
-- Begründungen und Texte sind fiktiv und rechtlich nicht geprüft. Es erfolgt kein Versand.
+- Begründungen und Texte sind fiktiv und rechtlich nicht geprüft. Der [Versand](dokumentenversand.md) ist simuliert.

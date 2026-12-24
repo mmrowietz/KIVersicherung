@@ -292,7 +292,35 @@ def _visible_documents(request):
 
 
 def policy_documents(request):
-    return {"documents": _visible_documents(request)}
+    found, states = _visible_documents(request), applications.document_deliveries(request.params[0])
+    return {"documents": [dict(d, delivery=_delivery(states.get(d["id"]), request.viewer)) for d in found]}
+
+
+def _delivery(state, viewer):
+    """Kunden sehen nur eine erfolgte Zustellung, keine internen Zwischenstände."""
+    if state is None or viewer is None:
+        return state
+    return {key: state[key] for key in ("channel_label", "delivered_on")} if state["state"] == "delivered" else None
+
+
+def deliveries(request):
+    return applications.list_deliveries()
+
+
+def _decide_delivery(request, decide):
+    delivery_id = _number(request, "Versandauftrag nicht gefunden.")
+    try:
+        return decide(delivery_id, _fields(request, ("reason",))["reason"], request.user["username"])
+    except applications.UnknownDelivery as error:
+        raise NotFound(str(error)) from None
+
+
+def retry_delivery(request):
+    return _decide_delivery(request, applications.retry_delivery)
+
+
+def close_delivery(request):
+    return _decide_delivery(request, applications.close_delivery)
 
 
 def policy_document_pdf(request):

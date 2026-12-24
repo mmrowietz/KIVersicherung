@@ -42,6 +42,6 @@ Das Ende steht weiterhin unverändert im Erststand. Verlängerungen kommen als e
 ## Grenzen
 
 - Die Ablehnung einer Verlängerung hat keine längere Vorfrist als 30 Tage. Die Regel ist fiktiv und rechtlich nicht geprüft.
-- Mitteilungen werden erstellt, aber noch nicht versendet.
+- Mitteilungen werden erstellt. Der [Versand](dokumentenversand.md) ist simuliert.
 - Der Kunde kann die Verlängerung nicht vorab abwählen. Er kündigt zum Vertragsende.
 - Beginnt ein neuer Vertrag erst im Laufe des neuen Zeitraums, entsteht nach dem Auslaufen eine Lücke. Die Mitteilung nennt das Ende.

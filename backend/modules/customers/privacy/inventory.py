@@ -52,6 +52,9 @@ _DURING = """EXISTS (SELECT 1 FROM json_each(:spans) s WHERE json_extract(s.valu
     AND (json_extract(s.value, '$.to') IS NULL OR recorded_at < json_extract(s.value, '$.to')))"""
 _REPORTS = f"report_id IN (SELECT id FROM customer_death_reports WHERE {_in('customer_id', 'customers')})"
 _INVOICES = f"invoice_id IN (SELECT id FROM invoices WHERE {_OWN})"
+# Schreiben zu einem Todesfall gehen an andere Personen und sind nicht Teil der Auskunft.
+_DOCUMENTS = f"document_id IN (SELECT id FROM documents WHERE {_OWN} AND kind <> 'death')"
+_DELIVERIES = f"delivery_id IN (SELECT id FROM document_deliveries WHERE {_DOCUMENTS})"
 _CASES = f"case_id IN (SELECT id FROM dunning_cases WHERE {_OWN})"
 # Ein Schaden gehört zum Kunden und zum zuletzt zugeordneten Vertrag.
 _CLAIMS = f"""(SELECT c.id FROM claims c WHERE {_in('c.customer_id', 'customers')} AND {_in(
@@ -184,6 +187,10 @@ TABLES = (
     Table("documents", "contract", "Dokumente", _OWN,
           {"content": ERASED, "sha256": hashlib.sha256(ERASED.encode()).hexdigest()}, only="kind <> 'death'",
           early="recorded_at < :cutoff AND (invoice_id IS NOT NULL OR kind = 'dunning')"),
+    Table("document_deliveries", "contract", "Versandaufträge", _DOCUMENTS),
+    Table("document_delivery_attempts", "contract", "Zustellversuche", _DELIVERIES),
+    Table("document_delivery_decisions", "contract", "Klärung des Versands", _DELIVERIES, {"reason": ERASED},
+          withheld=lambda row: ("reason",)),
     Table("job_run_items", "contract", "Meldungen des Tageslaufs", f"outcome = 'failed' AND {_DURING}", {"detail": ERASED},
           disclosed=False),
 )

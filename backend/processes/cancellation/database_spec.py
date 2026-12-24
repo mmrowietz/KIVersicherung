@@ -14,5 +14,5 @@ SPEC = WorkflowSpec("cancellation", "1", (
     step("settle", "implemented", "atomic", "Gutschrift und Kündigungsbestätigung in der Stornotransaktion.",
          reads=("policies", "policy_intervals", "policy_prices", "application_prices", "customer_intervals", "billing", "payments", "dunning"),
          appends=("billing", "documents", "dunning"),
-         rules=("Beitrag nach Vertragsende taggenau gutschreiben.", "Kein Versand. Folgen stehen im Vorgangskatalog der Produktversion.")),
+         rules=("Beitrag nach Vertragsende taggenau gutschreiben.", "Versand durch den Lauf document-delivery. Folgen stehen im Vorgangskatalog der Produktversion.")),
 ))

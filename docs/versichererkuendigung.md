@@ -38,5 +38,5 @@ Gründe, Fristen und Folgen stehen im [Vorgangskatalog](vorgangskatalog.md) der 
 
 - Ein abgelehnter Vorschlag wird für dasselbe Mahnverfahren nicht wiederholt. Eine direkte Kündigung bleibt möglich.
 - Eine Kündigung nach Schaden schlägt der Tageslauf nicht vor. Nach einer Ablehnung ist sie nicht möglich.
-- Es gibt keinen Versand, keinen Zugangsnachweis und keine Freigabe durch eine zweite Person.
+- Es gibt keinen Zugangsnachweis und keine Freigabe durch eine zweite Person. Der [Versand](dokumentenversand.md) ist simuliert.
 - Gründe, Fristen und Texte sind Demoannahmen und vor einem echten Betrieb rechtlich zu prüfen.

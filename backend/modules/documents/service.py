@@ -3,6 +3,8 @@ import hashlib
 from decimal import Decimal
 from uuid import uuid4
 
+from . import deliveries
+
 INTERNAL_KINDS = ("death",)  # Schreiben an Dritte, im Kundenportal nicht sichtbar
 
 NOTICE = "Fiktives Demodokument ohne Rechtswirkung."
@@ -17,6 +19,7 @@ def _store(db, policy_id, kind, title, customer, lines, recorded, invoice_id=Non
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     """, (document_id, policy_id, customer["id"], invoice_id, claim_id, kind, title, content,
           hashlib.sha256(content.encode()).hexdigest(), recorded, recorded[:10]))
+    deliveries.order(db, document_id, recorded)
     return document_id
 
 
