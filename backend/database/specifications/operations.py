@@ -35,6 +35,16 @@ OPERATIONS = (
              reads=("customers", "customer_merges", "policy_intervals", "products"), appends=("customer_merges",),
              rules=("Zusammenführung bei kollidierenden Vertragsgrenzen ablehnen.",)),
     ), False),
+    WorkflowSpec("follow-up-billing", "1", (
+        step("start", "implemented", "atomic", "Beginn und Regelversion des Tageslaufs festhalten.", appends=("job_runs",)),
+        step("invoice", "implemented", "atomic", "Fehlende Versicherungsjahre je Vertrag in eigener Transaktion berechnen.",
+             reads=("policies", "policy_versions", "policy_intervals", "application_prices", "policy_prices", "customer_intervals", "billing"),
+             appends=("billing", "documents", "job_runs"),
+             rules=("Je Vertrag und Versicherungsjahr genau eine Beitragsrechnung.", "30 Tage Vorlauf, verpasste Jahre werden nachgeholt.",
+                    "Keine Rechnung über das Vertragsende hinaus.")),
+        step("finish", "implemented", "atomic", "Anzahl und Fehler des Laufs festhalten.", revises=("job_runs",),
+             rules=("Fehler eines Vertrags stoppen die übrigen nicht.",)),
+    ), False),
     WorkflowSpec("application-withdrawal", "1", (
         step("withdraw", "implemented", "atomic", "Fristprüfung, Entscheidung und gegebenenfalls Policenrücknahme.",
              reads=("applications", "application_prices", "products", "policy_versions", "policy_changes"),

@@ -11,7 +11,7 @@
 
 ## Berechnung
 
-`backend/modules/billing/service.py` vergleicht je Erstrechnung den geschuldeten mit dem bisher berechneten Betrag. Der geschuldete Beitrag ist die Summe der aktiven Zeitabschnitte: Jahresbeitrag × Tage ÷ Tage des Versicherungsjahres, je Abschnitt kaufmännisch auf Cent gerundet. Aneinandergrenzende Abschnitte mit gleichem Beitrag gelten als einer, damit keine Rundungsdifferenzen entstehen.
+`backend/modules/billing/service.py` vergleicht je Beitragsrechnung den geschuldeten mit dem bisher berechneten Betrag. Der geschuldete Beitrag ist die Summe der aktiven Zeitabschnitte: Jahresbeitrag × Tage ÷ Tage des Versicherungsjahres, je Abschnitt kaufmännisch auf Cent gerundet. Aneinandergrenzende Abschnitte mit gleichem Beitrag gelten als einer, damit keine Rundungsdifferenzen entstehen.
 
 - Nachbelastungen sind 14 Tage nach Erfassung fällig, frühestens zu Beginn des Zeitraums. Gutschriften sind sofort fällig.
 - `related_invoice_id` verweist auf die vorherige Rechnung desselben Zeitraums. Der eindeutige Verweis verhindert zwei Ausgleiche auf demselben Stand.
@@ -25,7 +25,7 @@ Der Ausgleich gegen den Sollbetrag ersetzt eigene Rechenregeln je Vorgang. Rück
 
 ## Grenzen
 
-- Berechnet wird nur das erste Versicherungsjahr, weil es noch keine Folgerechnung gibt. Spätere Änderungen erhalten einen Nachtrag, aber keine Rechnung.
+- Ausgeglichen werden bereits berechnete Versicherungsjahre. Änderungen für spätere Jahre fließen in die [Folgerechnung](tageslauf.md) ein.
 - Policen ohne Erstrechnung erhalten nur Dokumente.
 - Zahlungen werden nicht erfasst. Eine Gutschrift ist deshalb keine Auszahlung.
 - Reine Namens- und E-Mail-Änderungen ändern den Vertrag nicht und erhalten keinen Nachtrag.

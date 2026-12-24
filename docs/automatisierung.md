@@ -16,4 +16,4 @@ Der Vertragsservice kann nach einer fachlichen Änderung `backend.automation.sto
 python3 -m backend.automation
 ```
 
-Der Befehl wertet offene Ereignisse aus. Unter **Automatisierung** zeigt die Webapp die letzten 100 Ereignisse und Entscheidungen. Eine Versandintegration, zeitliche Auslöser und eine Bearbeitung der Entscheidungen sind noch offen.
+Der Befehl wertet offene Ereignisse aus. Unter **Automatisierung** zeigt die Webapp die letzten 100 Ereignisse und Entscheidungen. Zeitgesteuerte Folgerechnungen übernimmt der [Tageslauf](tageslauf.md). Eine Versandintegration und eine Bearbeitung der Entscheidungen sind noch offen.

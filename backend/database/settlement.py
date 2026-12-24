@@ -18,6 +18,14 @@ def settle(db, policy_id, recorded):
         documents.create_invoice_document(db, invoice, holder(db, policy_id))
 
 
+def follow_up(db, policy_id, today, recorded):
+    """Rechnungen samt Dokument für die nächsten Versicherungsjahre."""
+    invoices = billing.create_follow_up_invoices(db, policy_id, today, recorded)
+    for invoice in invoices:
+        documents.create_invoice_document(db, invoice, holder(db, policy_id))
+    return invoices
+
+
 def _endorsements(db, policy_id, recorded):
     """Ein Nachtrag je Änderung, deren Vertragsstand in diesem Vorgang neu gespeichert wurde."""
     for change in db.execute("""

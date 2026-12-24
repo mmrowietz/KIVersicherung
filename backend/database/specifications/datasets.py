@@ -23,6 +23,7 @@ DATASETS = (
     DataSet("accounts", ("users", "sessions", "login_attempts", "account_events"), "history", "Konten, Kontoänderungen, Sitzungen und Anmeldeversuche in auth.db"),
     DataSet("claims", (), "planned", "Schadenmeldungen und Entscheidungen", True),
     DataSet("billing", ("invoices", "invoice_segments"), "append", "Beitragsrechnungen, Nachbelastungen, Gutschriften und ihre Zeitabschnitte"),
+    DataSet("job_runs", ("job_runs", "job_run_items"), "history", "Zeitgesteuerte Läufe mit Ergebnis je Vertrag"),
     DataSet("documents", ("documents",), "append", "Versicherungsscheine, Nachträge, Kündigungsbestätigungen und Rechnungsdokumente"),
     DataSet("reports", (), "planned", "Aufsichtsberichte und Freigaben", True),
     DataSet("legal_sources", (), "planned", "Rechtsquellen und Compliance-Befunde", True),
