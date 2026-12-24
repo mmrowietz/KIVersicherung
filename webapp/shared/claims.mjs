@@ -65,12 +65,16 @@ export const outcomeText = (claim) =>
   `${outcomes[claim.outcome]}, ${claim.items.length === 1 ? '1 Teilschaden' : claim.items.length + ' Teilschäden'}`;
 export const coverageText = (item) => `${outcomes[item.outcome]}: ${item.decision_reason}`;
 
+export const decisionText = (entry) =>
+  `${entry.label}${entry.amount ? `, ${entry.amount} ${entry.currency}` : ''}: ${entry.reason}`;
+
 /** `extra` ergänzt je Teilschaden interne Angaben als HTML. */
 export function itemList(items, extra = () => '') {
   return `<ol>${items.map((item) => `<li value="${Number(item.position)}"><strong>${escapeHtml(item.damage_label)}</strong>: <span class="claim-text">${escapeHtml(item.description)}</span>${
     [['Geschädigt', item.claimant], ['Geschätzte Höhe', item.estimated_amount && item.estimated_amount + ' EUR']]
       .filter(([, value]) => value).map(([label, value]) => `<br>${label}: ${escapeHtml(value)}`).join('')}
-    <br>${escapeHtml(coverageText(item))}${extra(item)}</li>`).join('')}</ol>`;
+    <br>${escapeHtml(coverageText(item))}${
+    item.decision ? `<br><strong>Entscheidung vom ${escapeHtml(item.decision.recorded_at.slice(0, 10))}</strong>: <span class="claim-text">${escapeHtml(decisionText(item.decision))}</span>` : ''}${extra(item)}</li>`).join('')}</ol>`;
 }
 
 export function statementList(statements) {

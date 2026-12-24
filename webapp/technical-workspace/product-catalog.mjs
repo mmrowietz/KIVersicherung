@@ -15,7 +15,7 @@ export async function mountProductCatalog(root, selection = []) {
       ['Änderungsregeln', product.change_pricing_rules], ['Fristen', product.termination_terms],
       ['Beendigungsgründe', product.termination_reasons], ['Vorgänge und Folgen', product.business_events],
       ['Zahlweisen', product.payment_plan_rules], ['Verlängerung', product.renewal_rules], ['Tarifwechsel', product.tariff_change_rules],
-      ['Beitragsanpassung', product.adjustment_rules], ['Schadenarten', product.claim_rules],
+      ['Beitragsanpassung', product.adjustment_rules], ['Schadenarten', product.claim_rules], ['Schadenreserven', product.reserve_rules],
     ]) {
       const details = document.createElement('details');
       const summary = document.createElement('summary');

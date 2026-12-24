@@ -12,7 +12,8 @@ export function ownClaim(claim, kinds = []) {
   return `<article class="application-card" data-id="${escapeHtml(claim.id)}"><h3>${escapeHtml(claimHeading(claim))}</h3>
     <p>${escapeHtml(`Gemeldet am ${claim.recorded_at.slice(0, 10)} · Police ${claim.policy_id}`)}</p>
     <p>${escapeHtml(outcomeText(claim))}</p>
-    ${claim.outcome !== 'not_insured' ? '<p>Das ist noch keine Zusage einer Leistung.</p>' : ''}
+    ${['reported', 'in_review'].includes(claim.status) && claim.outcome !== 'not_insured' ? '<p>Das ist noch keine Zusage einer Leistung.</p>' : ''}
+    ${claim.items.some((item) => item.decision?.amount) ? '<p>Vor einer Auszahlung folgt noch eine interne Freigabe.</p>' : ''}
     ${claim.statements ? itemList(claim.items) + itemForm(kinds) + statementList(claim.statements) + supplementForm : '<button type="button" class="filter" data-open>Angaben anzeigen</button>'}</article>`;
 }
 

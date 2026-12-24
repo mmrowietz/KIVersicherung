@@ -379,6 +379,15 @@ def assign_claim(request):
                   **_fields(request, ("policy_id", "occurred_on", "reason"), ("damage_kinds",)))
 
 
+def start_claim_review(request):
+    _fields(request, ())
+    return _claim(applications.start_claim_review, request.params[0], request.user["username"])
+
+
+def decide_claim(request):
+    return _claim(applications.decide_claim, request.params[0], _fields(request, ("items",))["items"], request.user["username"])
+
+
 def withdraw_cancellation(request):
     return applications.withdraw_cancellation(request.params[0])
 

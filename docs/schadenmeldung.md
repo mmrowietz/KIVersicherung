@@ -1,6 +1,6 @@
 # Schadenmeldung und Vertragszuordnung
 
-Teil 1 der Schadenbearbeitung (Schritt 13 im [Umsetzungsplan](umsetzungsplan.md)). Kunden und Mitarbeitende melden einen Schaden. Er beschreibt das Ereignis und besteht aus einem oder mehreren Teilschäden. Der Vertragsstand am Schadentag bestimmt je Teilschaden, ob Versicherungsschutz bestand. Teil 2 ergänzt Prüfung und Entscheidung, Teil 3 die Zahlung.
+Teil 1 der Schadenbearbeitung (Schritt 13 im [Umsetzungsplan](umsetzungsplan.md)). Kunden und Mitarbeitende melden einen Schaden. Er beschreibt das Ereignis und besteht aus einem oder mehreren Teilschäden. Der Vertragsstand am Schadentag bestimmt je Teilschaden, ob Versicherungsschutz bestand. Teil 2 ist die [Prüfung und Entscheidung](schadenentscheidung.md), Teil 3 ergänzt die Zahlung.
 
 ## Abnahmekriterien
 
@@ -13,6 +13,8 @@ Teil 1 der Schadenbearbeitung (Schritt 13 im [Umsetzungsplan](umsetzungsplan.md)
 7. Eine wiederholte gleiche Meldung legt keinen zweiten Schaden an.
 8. Schadendaten sind Teil von Auskunft und Löschung. Ein offener Schaden verhindert die Löschung des Vertrags.
 9. Jeder Schaden hat mindestens einen Teilschaden. Weitere lassen sich nachmelden und folgen der geltenden Zuordnung.
+
+Je Teilschaden entsteht mit der Meldung auch eine [Reserve](schadenreserven.md).
 
 ## Regeln
 
@@ -66,7 +68,6 @@ Der Stand wird aus den Einträgen abgeleitet und nicht gespeichert. In Teil 1 gi
 
 ## Grenzen
 
-- Schäden lassen sich noch nicht prüfen, entscheiden oder abschließen. Deshalb gilt jeder gemeldete Schaden als offen, auch ein irrtümlich gemeldeter.
 - Fotos und andere Dateien können nicht hochgeladen werden. Dafür fehlen Dateiablage und Prüfung auf Schadsoftware.
 - Angaben zu Geschädigten stehen als Freitext am Teilschaden. Eine eigene Beteiligtenverwaltung fehlt.
 - Schadenarten, Texte und Grenzen sind fiktiv. Obliegenheiten, Meldefristen und Ausschlüsse sind nicht abgebildet. Es erfolgt kein Versand.

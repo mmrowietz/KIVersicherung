@@ -1,9 +1,9 @@
-"""Schadenmeldung, Nachmeldung von Teilschäden, Ergänzung, Vertragszuordnung und Notiz, je in einer Transaktion."""
+"""Schadenmeldung, Nachmeldung von Teilschäden, Ergänzung, Vertragszuordnung, Notiz, Prüfung und Entscheidung, je in einer Transaktion."""
 from contextlib import closing
 
 from . import clock, consequences
 from .store import open_store
-from ..modules.claims import models, repository, service
+from ..modules.claims import decisions, models, repository, reserves, service
 from ..modules.customers import identity
 from ..modules.customers.privacy import erasure_journal, measures
 from ..modules.policies import holders, tariffs
@@ -14,7 +14,7 @@ _LABELS = {kind.code: kind.label for version in VERSIONS.values() if version.cla
 # Was der Kunde zu seinem Schaden sieht. Neue Angaben bleiben intern, bis sie hier stehen.
 _CUSTOMER_FIELDS = ("id", "number", "policy_id", "recorded_at", "occurred_on", "status", "status_label", "outcome", "statements")
 _CUSTOMER_ITEM_FIELDS = ("position", "damage_kind", "damage_label", "description", "claimant", "estimated_amount", "channel",
-                         "recorded_at", "outcome", "decision_reason")
+                         "recorded_at", "outcome", "decision_reason", "decision")
 
 
 def damage_kinds():
@@ -25,8 +25,13 @@ def _with_labels(items):
     return [dict(item, damage_label=_LABELS.get(item["damage_kind"], item["damage_kind"])) for item in items]
 
 
+def _with_result(entry):
+    return entry and dict(entry, label=decisions.OUTCOMES[entry["outcome"]])
+
+
 def _labelled(claim):
-    return dict(claim, items=_with_labels(claim["items"]), status_label=repository.STATUS[claim["status"]])
+    return dict(claim, items=[dict(item, decision=_with_result(item["decision"])) for item in _with_labels(claim["items"])],
+                status_label=repository.STATUS[claim["status"]])
 
 
 def _customer_view(claim):
@@ -55,6 +60,9 @@ def _details(db, claim_id, customer_id=None):
     return dict(claim, customer_id=root, customer_name=" ".join(person.get(f, "") for f in ("first_name", "last_name")).strip(),
                 policies=holders.ever_held(db, identity.members(db, root)),
                 assignments=[dict(entry, items=_with_labels(entry["items"])) for entry in repository.assignments(db, claim_id)],
+                reviews=repository.reviews(db, claim_id),
+                decisions=[_with_result(entry) for entry in repository.decisions(db, claim_id)],
+                reserves=[dict(entry, basis_label=reserves.BASES[entry["basis"]]) for entry in repository.reserves(db, claim_id)],
                 notes=repository.notes(db, claim_id))
 
 
@@ -153,6 +161,36 @@ def assign_claim(claim_id, policy_id, occurred_on, reason, actor, damage_kinds=N
     return _write(claim_id, action, path=path)
 
 
+def start_claim_review(claim_id, actor, path=None):
+    """Nimmt den Schaden in Prüfung, übernimmt sie von einer anderen Person oder bestätigt neue Angaben."""
+    def action(db, claim, members, recorded):
+        if claim["reviewer"] == actor and not claim["new_information"]:
+            raise ValueError("Sie prüfen diesen Schaden bereits.")
+        _apply(db, "claim_review", "insurer", claim["policy_id"], claim["occurred_on"], recorded,
+               {"claim_id": claim_id, "actor": actor})
+    return _write(claim_id, action, path=path)
+
+
+def decide_claim(claim_id, items, actor, path=None):
+    """Entscheidet einen oder mehrere Teilschäden. Vorher wird ihre Deckung mit dem heutigen Kenntnisstand verglichen."""
+    decided = decisions.read_all(items)
+
+    def action(db, claim, members, recorded):
+        if claim["reviewer"] != actor:
+            raise ValueError("Bitte den Schaden zuerst in Prüfung nehmen." if claim["reviewer"] is None else
+                             f"Diesen Schaden prüft {claim['reviewer']}. Bitte zuerst die Prüfung übernehmen.")
+        decisions.check(claim["items"], decided)
+        chosen = {decision.position for decision in decided}
+        for item in claim["items"]:
+            if item["position"] in chosen and service.differs(item, service.assess(
+                    db, claim["policy_id"], claim["customer_id"], claim["occurred_on"], item["damage_kind"])):
+                raise ValueError(f"Die Deckung von Teilschaden Nr. {item['position']} hat sich geändert. "
+                                 "Bitte zuerst die Zuordnung neu speichern.")
+        _apply(db, "claim_decision", "insurer", claim["policy_id"], claim["occurred_on"], recorded,
+               {"claim_id": claim_id, "previous": claim, "decisions": decided, "actor": actor})
+    return _write(claim_id, action, path=path)
+
+
 def claim_details(claim_id, *, customer_id=None, path=None):
     with closing(open_store(path)) as db:
         return _details(db, claim_id, customer_id)
@@ -167,4 +205,5 @@ def list_claims(search=None, path=None):
     search = models.text(search, "Der Suchbegriff", models.MAX_SHORT)
     with closing(open_store(path)) as db:
         claims, total = repository.recent(db, search, SHOWN_CLAIMS)
-        return {"claims": [_labelled(claim) for claim in claims], "total": total}
+        return {"claims": [_labelled(claim) for claim in claims], "total": total,
+                "reserve_totals": repository.reserve_totals(db)}

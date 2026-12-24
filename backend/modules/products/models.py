@@ -14,7 +14,8 @@ from .payment_plan import PaymentPlanRules
 from .renewal import RenewalRules
 from .tariff_change import TariffChangeRules
 from .premium_adjustment import PremiumAdjustmentRules
-from .claim_rules import ClaimRules
+from .claim_reserves import ReserveRules
+from .claim_rules import CLAIM_EVENTS, ClaimRules
 
 InputValue = str | int
 
@@ -116,6 +117,7 @@ class ProductVersion:
     tariff_change_rules: TariffChangeRules | None = None  # None: Kein Wechsel in eine andere Version
     adjustment_rules: PremiumAdjustmentRules | None = None  # None: Keine Beitragsanpassung im Bestand
     claim_rules: ClaimRules | None = None  # None: Keine Schadenmeldung
+    reserve_rules: ReserveRules | None = None  # Pflicht, wenn Schäden gemeldet werden können
 
     def __post_init__(self):
         if not isinstance(self.acceptance_rules, AcceptanceRules):
@@ -141,9 +143,14 @@ class ProductVersion:
         if self.adjustment_rules is not None and (self.business_events is None or not {
                 "premium_adjustment", "special_cancellation"} <= {event.code for event in self.business_events.events()}):
             raise ValueError("Eine Anpassungsregel benötigt die Vorgänge für Beitragsanpassung und Sonderkündigung.")
-        if self.claim_rules is not None and (self.business_events is None or not {
-                "claim_report", "claim_item_report", "claim_reassignment"} <= {event.code for event in self.business_events.events(category="claim")}):
-            raise ValueError("Eine Schadenregel benötigt die Vorgänge für Meldung, Nachmeldung und Vertragszuordnung.")
+        if self.claim_rules is not None and (self.business_events is None or not CLAIM_EVENTS <= {
+                event.code for event in self.business_events.events(category="claim")}):
+            raise ValueError("Eine Schadenregel benötigt alle Vorgänge von der Meldung bis zur Entscheidung.")
+        if self.reserve_rules is not None and self.reserve_rules.line.line_id != self.acceptance_rules.line_id:
+            raise ValueError("Reserven müssen zur Sparte passen.")
+        if self.claim_rules is not None and (self.reserve_rules is None or not {
+                kind.code for kind in self.claim_rules.kinds} <= set(self.reserve_rules.amounts())):
+            raise ValueError("Jede Schadenart benötigt eine Reserve.")
         if not self.version or not self.contents:
             raise ValueError("Version und Leistungsinhalte werden benötigt.")
         if self.valid_until is not None and self.valid_until < self.valid_from:

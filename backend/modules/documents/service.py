@@ -138,17 +138,36 @@ CLAIM_OCCASIONS = {
 }
 
 
-def create_claim_document(db, claim, items, customer, recorded, occasion):
-    """``items`` sind die Teilschäden dieses Schreibens mit Bezeichnung und Deckung."""
+def create_claim_document(db, claim, items, customer, recorded, occasion, revoked=False):
+    """``items`` sind die Teilschäden mit Bezeichnung und Deckung. ``revoked``: Frühere Entscheidungen entfallen."""
     title, opening = CLAIM_OCCASIONS[occasion]
     lines = [opening, f"Schadentag: {claim['occurred_on']}", f"Police: {claim['policy_id']}", "", "Teilschäden:"]
     lines += [f"- Nr. {item['position']}, {item['label']}: {item['decision_reason']}" for item in items]
+    if revoked:
+        lines += ["", "Unsere bisherige Entscheidung zu diesem Schaden gilt nicht mehr. Wir entscheiden neu."]
     if any(item["outcome"] == "insured" for item in items):
         lines += ["", "Wir prüfen Ihre Angaben noch. Dieses Schreiben ist keine Zusage einer Leistung."]
     if any(item["outcome"] == "not_insured" for item in items):
         lines += ["", "Für Teilschäden ohne Versicherungsschutz können wir nach heutigem Stand keine Leistung erbringen. "
                   "Ist eine Angabe falsch, ergänzen Sie bitte Ihre Meldung."]
     _store(db, claim["policy_id"], "claim", f"{title} {claim['number']}", customer, lines, recorded, claim_id=claim["id"])
+
+
+def create_claim_decision_document(db, claim, items, customer, recorded):
+    """``items`` sind die jetzt entschiedenen Teilschäden mit Bezeichnungen, ``replaced`` kennzeichnet eine ersetzte Entscheidung."""
+    lines = ["Wir haben über Ihren Schaden entschieden.", f"Schadentag: {claim['occurred_on']}", f"Police: {claim['policy_id']}"]
+    for item in items:
+        decision = item["decision"]
+        amount = f", {decision['amount']} {decision['currency']}" if decision["amount"] else ""
+        lines += ["", f"Teilschaden Nr. {item['position']}, {item['label']}: {decision['label']}{amount}",
+                  f"Begründung: {decision['reason']}"]
+        if item["replaced"]:
+            lines.append("Diese Entscheidung ersetzt unsere frühere Entscheidung zu diesem Teilschaden.")
+    if any(item["decision"]["amount"] for item in items):
+        lines += ["", "Vor einer Auszahlung folgt noch eine interne Freigabe."]
+    if any(item["decision"] is None for item in claim["items"]):
+        lines += ["", "Weitere Teilschäden prüfen wir noch."]
+    _store(db, claim["policy_id"], "claim", f"Entscheidung zum Schaden {claim['number']}", customer, lines, recorded, claim_id=claim["id"])
 
 
 def create_expiry_document(db, policy_id, end, reason, customer, recorded):

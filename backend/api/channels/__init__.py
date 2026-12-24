@@ -69,6 +69,8 @@ ROUTES = {
         ("POST", "claims/{}/items", "add_claim_item"),
         ("POST", "claims/{}/notes", "add_claim_note"),
         ("POST", "claims/{}/assignment", "assign_claim"),
+        ("POST", "claims/{}/review", "start_claim_review"),
+        ("POST", "claims/{}/decisions", "decide_claim"),
         ("GET", "termination-proposals", "termination_proposals"),
         ("GET", "policies/{}/insurer-cancellation", "insurer_cancellation_options"),
         ("POST", "policies/{}/insurer-cancellation", "insurer_cancel"),

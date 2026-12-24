@@ -1,6 +1,9 @@
 """Schadenarten einer Sparte und ihre Zuordnung zu den Leistungen einer Produktversion."""
 from dataclasses import dataclass
 
+# Ohne diese Vorgänge lässt sich ein Schaden nicht bearbeiten.
+CLAIM_EVENTS = {"claim_report", "claim_item_report", "claim_reassignment", "claim_review", "claim_decision"}
+
 
 @dataclass(frozen=True)
 class ClaimKind:

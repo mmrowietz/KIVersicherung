@@ -19,6 +19,7 @@ EFFECTIVE_RULES = {
     "after_withdrawal_period": "Ab heute, nach Versicherungsbeginn und Ablauf der Widerrufsfrist",
     "from_today": "Ab heute, während der Vertrag läuft",
     "term_end": "Zum vereinbarten Vertragsende",
+    "processing_day": "Am Tag der Bearbeitung",
     "adjustment_day": "Beginn des ersten Versicherungsjahres ab dem Stichtag",
     "announced_adjustment": "Zum mitgeteilten Tag der Beitragserhöhung, solange die Frist ab der Mitteilung läuft",
     "contract_start": "Rückwirkend ab Versicherungsbeginn",
@@ -26,6 +27,7 @@ EFFECTIVE_RULES = {
 PRECONDITIONS = {
     "completed_dunning": "Abgeschlossenes Mahnverfahren mit offener Rechnung und ohne Mahnsperre",
     "second_person_approval": "Freigabe durch eine zweite Person",
+    "current_claim_cover": "In Prüfung, mit unveränderter Deckung. Leistung nur mit Versicherungsschutz und innerhalb der Grenze",
     "premium_increase": "Mitgeteilte Beitragsanpassung mit höherem Beitrag",
 }
 
@@ -69,9 +71,14 @@ CONSEQUENCES = {item.code: item for item in (
     Consequence("add_claim_item", "Weiteren Teilschaden mit den unveränderten Angaben anlegen."),
     Consequence("assign_claim_contract", "Vertrag und Schadentag festhalten."),
     Consequence("assess_claim_items", "Je Teilschaden Schadenart, Vertragsstand am Schadentag, Leistungsgrenze und Deckung festhalten."),
+    Consequence("update_claim_reserves", "Reserve je Teilschaden bilden oder an Deckung und Entscheidung anpassen."),
     Consequence("claim_receipt", "Eingangsbestätigung mit Schadennummer und Deckung je Teilschaden erstellen."),
     Consequence("claim_item_receipt", "Nachmeldung eines Teilschadens mit seiner Deckung bestätigen."),
-    Consequence("claim_assignment_letter", "Kunden informieren, wenn sich Vertrag, Schadentag, Schadenart oder Deckung geändert haben."),
+    Consequence("claim_assignment_letter", "Kunden informieren, wenn sich Vertrag, Schadentag, Schadenart oder Deckung geändert haben "
+                "oder eine Entscheidung entfällt."),
+    Consequence("start_claim_review", "Prüfung mit der zuständigen Person festhalten."),
+    Consequence("decide_claim_items", "Entscheidung je Teilschaden mit Betrag, Begründung und Deckungsprüfung festhalten."),
+    Consequence("claim_decision_letter", "Kunden über Ergebnis, Betrag und Begründung je Teilschaden informieren."),
     Consequence("expiry_letter", "Mitteilung über das Vertragsende und den Grund erstellen."),
 )}
 
