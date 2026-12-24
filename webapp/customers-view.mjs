@@ -1,4 +1,5 @@
 import { deathBody, deathForms } from './death-report.mjs';
+import { downloadDisclosure, privacyBody, privacyForms } from './privacy.mjs';
 
 const fields = { first_name: 'Vorname', last_name: 'Nachname', street: 'Straße', house_number: 'Hausnummer',
   postal_code: 'Postleitzahl', city: 'Ort', email: 'E-Mail' };
@@ -37,20 +38,22 @@ export async function mountCustomers(root) {
     const options = customers.map((c) => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.first_name)} ${escapeHtml(c.last_name)} · ${escapeHtml(c.id)}</option>`).join('');
     list.innerHTML = customers.map((c) => `
       <article class="application-card"><h3>${escapeHtml(c.first_name)} ${escapeHtml(c.last_name)}</h3>
-      <p>${escapeHtml(c.street)} ${escapeHtml(c.house_number)}, ${escapeHtml(c.postal_code)} ${escapeHtml(c.city)}</p>
-      <p>${escapeHtml(c.email)} · Kunden-ID ${escapeHtml(c.id)}</p>
+      ${c.restricted_since ? `<p><strong>Verarbeitung eingeschränkt seit ${escapeHtml(c.restricted_since)}</strong></p><p>Kunden-ID ${escapeHtml(c.id)}</p>` :
+    `<p>${escapeHtml(c.street)} ${escapeHtml(c.house_number)}, ${escapeHtml(c.postal_code)} ${escapeHtml(c.city)}</p>
+      <p>${escapeHtml(c.email)} · Kunden-ID ${escapeHtml(c.id)}</p>`}
       ${c.date_of_death ? `<p><strong>Verstorben gemeldet, Todestag ${escapeHtml(c.date_of_death)}</strong></p>` : ''}
       <p>Policen: ${c.policy_ids.map(escapeHtml).join(', ') || 'Keine'}</p>
-      <details><summary>Kundenmerkmale ändern</summary>
+      ${c.restricted_since ? '' : `<details><summary>Kundenmerkmale ändern</summary>
         <form class="application-form" data-change="${escapeHtml(c.id)}">
           ${Object.entries(fields).map(([key, label]) => `<label>${label} <input name="${key}" value="${escapeHtml(c[key])}" required></label>`).join('')}
           <label>Fachlich gültig ab <input type="date" name="effective_at" required></label>
           <label>Begründung <input name="reason" required maxlength="500"></label>
           <button class="primary-button">Neue Version speichern</button>
         </form></details>
-      ${birthDateSection(c)}
+      ${birthDateSection(c)}`}
       <details data-death-section="${escapeHtml(c.id)}"><summary>Todesfall</summary><div></div></details>
-      <button type="button" class="primary-button" data-versions="${escapeHtml(c.id)}">Zeitverlauf anzeigen</button>
+      <details data-privacy-section="${escapeHtml(c.id)}"><summary>Datenschutz</summary><div></div></details>
+      ${c.restricted_since ? '' : `<button type="button" class="primary-button" data-versions="${escapeHtml(c.id)}">Zeitverlauf anzeigen</button>`}
       <pre class="application-result"></pre></article>`).join('') || '<p>Noch keine Kunden erfasst.</p>';
     const history = await request('/api/internal/customers/merges');
     merges.innerHTML = `<h3>Kunden zusammenführen</h3>
@@ -83,6 +86,15 @@ export async function mountCustomers(root) {
         const base = '/api/internal/customers/' + form.closest('[data-death-section]').dataset.deathSection + '/death';
         if (form.hasAttribute('data-death')) await request(base, deathBody(new FormData(form)));
         else await request(base + '/retract', { reason: data.reason });
+      } else if (form.dataset.privacy) {
+        const path = '/api/internal/customers/' + form.closest('[data-privacy-section]').dataset.privacySection + '/privacy/' + form.dataset.privacy;
+        const result = await request(path, privacyBody(form));
+        if (result.disclosure) downloadDisclosure(result.disclosure);
+        if (result.outcome === 'rejected') {
+          await refresh();
+          message.textContent = 'Das Löschersuchen ist gespeichert und abgelehnt, weil noch ein Vertrag läuft.';
+          return;
+        }
       } else if (form.hasAttribute('data-merge')) {
         await request('/api/internal/customers/merges', data);
       } else if (form.dataset.reverse) {
@@ -95,12 +107,17 @@ export async function mountCustomers(root) {
   // „toggle“ steigt nicht auf, deshalb in der Erfassungsphase.
   root.addEventListener('toggle', async (event) => {
     const section = event.target;
-    if (!section.matches('[data-death-section]') || !section.open) return;
+    if (!section.matches('[data-death-section], [data-privacy-section]') || !section.open) return;
     try {
+      if (section.dataset.privacySection) {
+        section.querySelector('div').innerHTML = privacyForms(
+          await request('/api/internal/customers/' + section.dataset.privacySection + '/privacy'));
+        return;
+      }
       const id = section.dataset.deathSection, today = new Date();
       const local = [today.getFullYear(), String(today.getMonth() + 1).padStart(2, '0'), String(today.getDate()).padStart(2, '0')].join('-');
       section.querySelector('div').innerHTML = deathForms(await request('/api/internal/customers/' + id + '/death'),
-        customers.filter((c) => c.id !== id && !c.date_of_death), local);
+        customers.filter((c) => c.id !== id && !c.date_of_death && !c.restricted_since), local);
     } catch (error) { message.textContent = error.message; }
   }, true);
   root.addEventListener('change', (event) => {

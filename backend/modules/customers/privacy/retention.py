@@ -1,0 +1,173 @@
+"""Aufbewahrungsfristen und Fälligkeit je Vertrag, Antrag und Kunde. Es wird nichts gespeichert."""
+from dataclasses import asdict, dataclass
+from datetime import date, timedelta
+from decimal import Decimal
+
+from . import erasure_journal, inventory, measures
+from .. import identity
+from ...billing import payments
+from ...policies import holders
+
+
+@dataclass(frozen=True)
+class RetentionRules:
+    version: str
+    application_years: int
+    contract_years: int
+    calculation_days: int
+    security_days: int
+    backup_days: int
+
+    def __post_init__(self):
+        if not self.version or min(list(asdict(self).values())[1:]) < 1:
+            raise ValueError("Regelversion und positive Fristen werden benötigt.")
+
+
+RULES = RetentionRules("retention-demo-v1", application_years=3, contract_years=10, calculation_days=90, security_days=30,
+                       backup_days=90)
+RUNNING = "Vertrag läuft"
+OPEN_AMOUNT = "Offener Betrag oder Guthaben"
+HOLD = "Löschsperre"
+DEPENDENT = "Verträge oder Anträge sind noch nicht gelöscht"
+
+
+@dataclass(frozen=True)
+class Unit:
+    """Gemeinsam löschbare Daten. ``erasable_from`` ist der erste zulässige Tag, ``blocked`` der Hinderungsgrund."""
+    kind: str
+    customer_id: str | None
+    policy_id: str | None = None
+    application_id: str | None = None
+    trigger_at: str | None = None
+    erasable_from: str | None = None
+    blocked: str | None = None
+    erased: bool = False
+
+    def due(self, today):
+        return not self.erased and not self.blocked and self.erasable_from is not None and self.erasable_from <= today
+
+
+def erasable_from(trigger, years):
+    """Volle Jahre nach dem Jahr des Auslösers, also ab dem folgenden 1. Januar."""
+    return f"{int(trigger[:4]) + years + 1}-01-01"
+
+
+def days_before(today, days):
+    return str(date.fromisoformat(today) - timedelta(days=days))
+
+
+def year_cutoff(today):
+    """Vor diesem Tag Erfasstes ist nach der Frist für Verträge löschbar."""
+    return f"{int(today[:4]) - RULES.contract_years}-01-01"
+
+
+def _contract_end(db, policy_id):
+    """Erster Tag ohne Versicherungsschutz, ``None`` bei unbefristeter Laufzeit."""
+    end, active = None, True
+    for row in db.execute("""
+        SELECT i.business_valid_from, i.business_valid_to, json_extract(v.snapshot, '$.status') AS status
+        FROM policy_time_intervals i JOIN policy_versions v ON v.id = i.version_id
+        WHERE i.policy_id = ? AND i.technical_valid_to IS NULL ORDER BY i.business_valid_from
+    """, (policy_id,)):
+        if row["status"] == "active":
+            end, active = row["business_valid_to"], True
+        elif active:
+            end, active = row["business_valid_from"], False
+    return end
+
+
+def _last_day(db, policy_id, members, today):
+    """Ende der Zeit dieses Kunden im Vertrag. ``None``, solange sie läuft oder noch bevorsteht."""
+    own = [span for span in holders.tenures(db, policy_id) if span["customer_id"] in members]
+    if not own:
+        return ""  # Nur eine zurückgenommene Übertragung, es zählen die Unterlagen.
+    end = own[-1]["to"] or _contract_end(db, policy_id)
+    return end if end and end <= today else None
+
+
+def _last_record(db, policy_id, members):
+    marks = ", ".join("?" for _ in members)
+    return db.execute(" UNION ALL ".join(
+        f"SELECT MAX(substr(recorded_at, 1, 10)) AS day FROM {table} WHERE policy_id = ? AND customer_id IN ({marks})"
+        for table in ("invoices", "payments", "documents")).join(("SELECT MAX(day) FROM (", ")")),
+        (policy_id, *members) * 3).fetchone()[0] or ""
+
+
+def _account(db, policy_id, customer_id, today):
+    if customer_id not in holders.parties(db, policy_id, today):
+        return Decimal(0), Decimal(0)
+    account = payments.account(db, policy_id, today, customer_id)
+    return Decimal(account["balance"]), Decimal(account["overdue"])
+
+
+def _contract(db, root, members, policy_id, today, held):
+    if erasure_journal.contract_erased(db, policy_id, members):
+        return [Unit("contract", root, policy_id, erased=True, erasable_from=erasure_journal.contract_due(
+            db, policy_id, members))]
+    end = _last_day(db, policy_id, members, today)
+    balance, overdue = _account(db, policy_id, root, today)
+    if end is None:
+        units = [Unit("contract", root, policy_id, blocked=RUNNING)]
+        cutoff = year_cutoff(today)
+        if inventory.count_early(db, inventory.subject(db, members, policy_id), cutoff):
+            units.append(Unit("billing", root, policy_id, trigger_at=cutoff, erasable_from=today,
+                              blocked=held or (OPEN_AMOUNT if overdue > 0 else None)))
+        return units
+    trigger = max(end, _last_record(db, policy_id, members))
+    if not trigger:  # Übertragung ohne Unterlagen, etwa eine sofort zurückgenommene.
+        trigger = db.execute("SELECT substr(MAX(recorded_at), 1, 10) FROM policy_changes WHERE policy_id = ?",
+                             (policy_id,)).fetchone()[0]
+    return [Unit("contract", root, policy_id, trigger_at=trigger, erasable_from=erasable_from(trigger, RULES.contract_years),
+                 blocked=held or (OPEN_AMOUNT if balance else None))]
+
+
+def _application(db, root, application_id, held=None):
+    trigger = db.execute("""
+        SELECT substr(COALESCE((SELECT MAX(recorded_at) FROM application_decisions WHERE application_id = a.id),
+                               a.recorded_at), 1, 10) FROM applications a WHERE a.id = ?
+    """, (application_id,)).fetchone()[0]
+    return Unit("application", root, application_id=application_id, trigger_at=trigger, blocked=held,
+                erasable_from=erasable_from(trigger, RULES.application_years),
+                erased=erasure_journal.application_erased(db, application_id))
+
+
+def customer_units(db, customer_id, today):
+    """Alle Einträge eines Kunden, der Kundendatensatz selbst zuletzt."""
+    root = identity.canonical(db, customer_id)
+    members = identity.members(db, root)
+    held = HOLD if measures.active(db, root, "hold") else None
+    units = [unit for policy_id in holders.ever_held(db, members)
+             for unit in _contract(db, root, members, policy_id, today, held)]
+    marks = ", ".join("?" for _ in members)
+    units += [_application(db, root, row[0], held) for row in db.execute(f"""
+        SELECT id FROM applications WHERE customer_id IN ({marks})
+          AND id NOT IN (SELECT application_id FROM issued_policies) ORDER BY recorded_at, id
+    """, members).fetchall()]
+    own = [unit for unit in units if unit.kind != "billing"]
+    if own:
+        due = None if any(unit.erasable_from is None for unit in own) else max(unit.erasable_from for unit in own)
+        trigger = None
+    else:
+        trigger = db.execute(f"SELECT substr(MAX(recorded_at), 1, 10) FROM customers WHERE id IN ({marks})", members).fetchone()[0]
+        due = erasable_from(trigger, RULES.application_years)
+    # Mitfällige Verträge desselben Laufs hindern nicht, sie werden vorher gelöscht.
+    waiting = next((unit.blocked or DEPENDENT for unit in own if not unit.erased and not unit.due(today)), None)
+    return [*units, Unit("customer", root, trigger_at=trigger, erasable_from=due, blocked=held or waiting,
+                         erased=erasure_journal.customer_erased(db, root))]
+
+
+def all_units(db, today):
+    erased = erasure_journal.erased_customers(db)
+    roots = sorted({identity.canonical(db, row[0]) for row in db.execute("SELECT id FROM customers").fetchall()} - erased)
+    units = [unit for root in roots for unit in customer_units(db, root, today)]
+    # Anträge ohne zugeordneten Kunden gehören zu niemandem, enthalten aber Angaben zur Person.
+    return units + [_application(db, None, row[0]) for row in db.execute(
+        "SELECT id FROM applications WHERE customer_id IS NULL ORDER BY recorded_at, id").fetchall()]
+
+
+def find(db, item, today):
+    """Aktueller Stand zu einem Eintrag der Vorschau."""
+    units = (customer_units(db, item["customer_id"], today) if item["customer_id"] else
+             [_application(db, None, item["application_id"])])
+    return next((unit for unit in units if (unit.kind, unit.policy_id, unit.application_id) ==
+                 (item["kind"], item["policy_id"], item["application_id"])), None)

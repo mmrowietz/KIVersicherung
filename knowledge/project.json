@@ -84,14 +84,15 @@
     "business_events": "CENTRAL RULE: define events (cancellation, death, ...) and consequences per line/product version in backend/modules/products/business_events.py + line_events.py; execution backend/database/consequences.py HANDLERS; category termination|change; Consequence.after_end = also runs for contracts already ended for the customer; docs/vorgangskatalog.md; tests/test_vorgangskatalog.py",
     "insurer_cancellation": "backend/database/termination_store.py; proposals by daily job, human decision; snapshot.cancelled_by insurer|customer; customers cannot replace/withdraw; webapp/insurer-termination.mjs; docs/versichererkuendigung.md; tests/test_versichererkuendigung.py",
     "daily_jobs": "backend/jobs/daily.py; run_all() = run() follow-up + run_dunning() + run_proposals(), per-policy transactions, job_runs/job_run_items log; server thread run_if_due hourly; CLI python3 -m backend.jobs; follow-up invoices 30 days ahead; tests/test_folgerechnung.py",
-    "roadmap": "docs/umsetzungsplan.md; approved steps 1-15 (1-8 done), one PR per step, E10-E12 open",
+    "roadmap": "docs/umsetzungsplan.md; approved steps 1-15 (1-9 done), one PR per step, E10-E12 open",
     "documents": "backend/modules/documents/service.py; immutable text documents: policy, invoice, endorsement, cancellation, reinstatement",
     "change_settlement": "backend/database/settlement.py; called in change_policy, change_customer, cancel, withdraw_cancellation, revoke_application transactions; tests/test_aenderungsabrechnung.py",
     "account_admin": "role admin; /verwaltung -> webapp/admin/accounts-view.mjs; /api/admin/* in backend/api/channels; own password POST /api/auth/password",
     "static_cache": "backend/server.py sends Cache-Control: no-cache for webapp files",
     "desktop_launcher": "outside repo: ~/Schreibtisch/KIVersicherung-starten.sh; depends on GET /api/public/health",
     "contract_invariant": "every issued_policies row has an existing customer; v004_contract_customer.py triggers; migration refuses orphans; tests/test_vertrag_kundenzuordnung.py",
-    "policyholder_death": "docs/todesfall.md; report per CUSTOMER covering all contracts; database/death_store.py (report_death, retract_death), modules/customers/deaths.py (active, require_none, restricted_since: measures hold while report not retracted, derived, never copied); events policyholder_death|_continuation|_retraction; last insured day = date of death; continuation via holder_store.prepare from report day; undo of holder change = policy_change_withdrawals (endorsements.withdraw), NOT a second change; guard every new contract/customer mutation with policy_store.require_living_holder or deaths.require_none; portal lock enforced in api/routes._user; document kind death is internal only (documents.INTERNAL_KINDS); v013; webapp/death-report.mjs; tests/test_todesfall.py, shared setup tests/holder_case.py"
+    "policyholder_death": "docs/todesfall.md; report per CUSTOMER covering all contracts; database/death_store.py (report_death, retract_death), modules/customers/deaths.py (active, require_none, restricted_since: measures hold while report not retracted, derived, never copied); events policyholder_death|_continuation|_retraction; last insured day = date of death; continuation via holder_store.prepare from report day; undo of holder change = policy_change_withdrawals (endorsements.withdraw), NOT a second change; guard every new contract/customer mutation with policy_store.require_living_holder or privacy.measures.require_open; portal lock enforced in api/routes._user; document kind death is internal only (documents.INTERNAL_KINDS); v013; webapp/death-report.mjs; tests/test_todesfall.py, shared setup tests/holder_case.py",
+    "privacy": "docs/auskunft-loeschung.md; modules/customers/privacy/: inventory.py = CENTRAL catalog of personal columns, drives BOTH disclosure and erasure; EVERY new table must be added to TABLES or WITHOUT_PERSON (tests/test_datenschutz.py fails otherwise); retention.py (retention-demo-v1, units contract|application|billing|customer derived, never stored), measures.py (restriction, hold, require_open = guard for every customer/contract mutation, includes deaths), erasure_journal.py; database/privacy_store.py; jobs/erasure.py (admin only: preview -> approve, one transaction per item, resumable, NOT part of daily job; also calculations.db, auth.db, data/backups); erased snapshots carry erased=true and are frozen in endorsements.rebuild; rows without customer_id are attributed via holders.owners_when_recorded; v014; webapp/privacy.mjs, webapp/admin/erasure-view.mjs"
   },
   "documentation": [
     "docs/skalierbarkeit-bewertung.md",
@@ -106,6 +107,7 @@
     "docs/mahnung.md",
     "docs/zahlweise-mandat.md",
     "docs/versicherungsnehmerwechsel.md",
+    "docs/auskunft-loeschung.md",
     "docs/todesfall.md",
     "docs/vorgangskatalog.md",
     "docs/versichererkuendigung.md",

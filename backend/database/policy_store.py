@@ -7,7 +7,8 @@ from . import cancellation_journal, clock, consequences, settlement
 from .cancellation_journal import current_cancellation
 from .clock import effective_date, recorded_cutoff
 from .store import open_store
-from ..modules.customers import deaths, identity
+from ..modules.customers import identity
+from ..modules.customers.privacy import measures
 from ..modules.customers import repository as customers
 from ..modules.policies import endorsements, holders
 from ..modules.products.catalog import product_version
@@ -63,10 +64,12 @@ def _cancelled_by(row):
 
 
 def require_living_holder(db, policy_id):
-    """Während einer Todesfallmeldung ändern nur Fortführung oder Rücknahme den Vertrag."""
+    """Während einer Todesfallmeldung ändern nur Fortführung oder Rücknahme den Vertrag. Gelöschte Zeiträume bleiben."""
+    if endorsements.erased_at(db, policy_id, clock.utc_now()[:10]):
+        raise ValueError(endorsements.ERASED)
     if _cancelled_by(current_cancellation(db, policy_id)) == "death":
         raise ValueError("Der Vertrag endet durch eine Todesfallmeldung. Nur deren Rücknahme hebt das auf.")
-    deaths.require_none(db, holders.holder_at(db, policy_id, clock.utc_now()[:10]))
+    measures.require_open(db, holders.holder_at(db, policy_id, clock.utc_now()[:10]))
 
 
 def open_cancellation(db, policy_id, effective):

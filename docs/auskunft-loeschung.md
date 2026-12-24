@@ -1,0 +1,74 @@
+# Auskunft, Sperrung und Löschung
+
+## Abnahmekriterien
+
+1. Eine Auskunft enthält alle gespeicherten Daten eines Kunden, auch aus zusammengeführten Datensätzen, und keine Daten Dritter. Jede Auskunft wird protokolliert, ohne ihren Inhalt.
+2. Ein Löschersuchen wird immer gespeichert. Bei laufendem Vertrag wird es abgelehnt, sonst wird die Verarbeitung bis zur Löschung eingeschränkt.
+3. Eine Einschränkung sperrt Portalzugang und Änderungen und blendet Anschrift, E-Mail und Geburtsdatum aus. Sie ist mit Begründung aufhebbar.
+4. Eine Löschsperre verhindert jede Löschung zum Kunden, bis sie aufgehoben wird.
+5. Ein Löschlauf entsteht nur auf Anforderung, zeigt zuerst eine Vorschau und wirkt erst nach Freigabe durch einen Admin. Er startet nie von selbst.
+6. Jeder Eintrag wird bei der Ausführung erneut geprüft. Neu hinzugekommene Fälle werden nicht gelöscht, inzwischen gesperrte übersprungen.
+7. Danach ist in den Datenbankdateien kein Personenbezug des Kunden auffindbar. Zeitintervalle, Beträge und Entscheidungen bleiben gültig.
+8. Bei einem übertragenen Vertrag werden nur die Daten des Kunden gelöscht, dessen Frist abgelaufen ist. Der Vertrag des anderen bleibt änderbar.
+9. Jede Tabelle ist im Personenbezugskatalog eingeordnet. Eine neue Tabelle ohne Einordnung lässt die Tests fehlschlagen.
+
+## Fristen `retention-demo-v1`
+
+| Eintrag | Auslöser | Frist | Maßnahme |
+| --- | --- | --- | --- |
+| `calculations`: anonyme Berechnungen | Berechnung | 90 Tage | Löschen |
+| `application`: Antrag ohne Vertrag | letzte Entscheidung | 3 Jahre zum Jahresende | Überschreiben |
+| `contract`: Vertrag je Kunde | Vertragsende oder Übertragung, spätestens letzte Rechnung, Zahlung oder letztes Dokument | 10 Jahre zum Jahresende | Überschreiben |
+| `billing`: Rechnungen, Mahnungen, Zahlungstexte, beendete Mandate und Mahnsperren im laufenden Vertrag | jeweiliger Eintrag oder sein Ende | 10 Jahre zum Jahresende | Überschreiben |
+| `customer`: Kundenmerkmale, Meldungen, Kundenkonto | letzter Vertrag oder Antrag abgelaufen und gelöscht | keine eigene | Überschreiben, Konto löschen |
+| `security`: Sitzungen und Anmeldeversuche | Ablauf | 30 Tage | Löschen |
+| `backup`: Dateien unter `data/backups/` | Änderungsdatum | 90 Tage | Datei löschen |
+
+„Zum Jahresende“ heißt: löschbar ab dem 1. Januar nach Ablauf der vollen Jahre. Offene Beträge und Guthaben, laufende Verträge und Löschsperren verhindern die Löschung.
+
+Der Versicherungsschein und andere Vertragsunterlagen folgen abweichend vom ersten Entwurf dem Vertragsende. Ein laufender Vertrag braucht sie auch nach zehn Jahren.
+
+## Was überschrieben wird
+
+Name, Anschrift, E-Mail, Geburtsdatum, Kontoinhaber, IBAN, Dokumentinhalte und Freitexte. Kennungen, Zeiträume, Beträge, Alter, Familienstand, Kinderzahl und Entscheidungen bleiben, damit Beiträge nachvollziehbar sind. Benutzernamen reiner Kundenkonten werden überall ersetzt.
+
+SQLite läuft dabei mit `secure_delete`. Alte Inhalte werden in der Datei mit Nullen überschrieben.
+
+## Auskunft
+
+- Sie entsteht aus dem Personenbezugskatalog, der auch die Löschung steuert. Beide erfassen damit dieselben Tabellen.
+- Weggelassen werden Ansprechpartner und Angaben aus Todesfallmeldungen, andere Versicherungsnehmer, Begründungen von Übertragungen und Namen von Beschäftigten. Die IBAN ist maskiert.
+- Freitexte können Dritte nennen. Vor der Herausgabe prüft ein Mensch die Datei.
+
+## Umsetzung
+
+- `backend/modules/customers/privacy/`: `inventory.py` (Personenbezugskatalog), `retention.py` (Fristen und Fälligkeit), `measures.py` (Einschränkung, Löschsperre, Ersuchen), `erasure_journal.py` (Läufe und Ergebnisse).
+- `backend/database/privacy_store.py` führt Auskunft, Ersuchen und Maßnahmen aus, `backend/jobs/erasure.py` Vorschau und Löschlauf über alle Datenbanken und Sicherungen.
+- Migration v014 mit `customer_privacy_*` und `erasure_*`. Ein Lauf, seine Einträge, die Entscheidung und jedes Ergebnis sind eigene Zeilen.
+- Gelöschte Vertragsstände tragen `erased`. `endorsements.rebuild` übernimmt sie unverändert, damit spätere Änderungen eines anderen Versicherungsnehmers sie nicht neu ableiten.
+
+| Route | Zweck |
+| --- | --- |
+| `GET /api/internal/customers/{id}/privacy` | Maßnahmen, Ersuchen und Fristen |
+| `POST /api/internal/customers/{id}/privacy/disclosure` mit `reason` | Auskunft erstellen und protokollieren |
+| `POST /api/internal/customers/{id}/privacy/erasure` mit `reason` | Löschersuchen erfassen |
+| `POST /api/internal/customers/{id}/privacy/measures` mit `kind`, `reason` | `restriction` oder `hold` setzen |
+| `POST /api/internal/customers/{id}/privacy/measures/lift` mit `kind`, `reason` | Maßnahme aufheben |
+| `GET /api/admin/erasure-runs` | Läufe mit Einträgen und Ergebnissen |
+| `POST /api/admin/erasure-runs` | Vorschau erstellen |
+| `POST /api/admin/erasure-runs/{id}/approve` mit `confirm: true` | Freigeben und ausführen, ein abgebrochener Lauf wird fortgesetzt |
+| `POST /api/admin/erasure-runs/{id}/reject` mit `reason` | Vorschau verwerfen |
+
+## Architekturentscheidung
+
+Fristen gelten für alle Sparten und stehen in einer eigenen versionierten Regel, nicht im [Vorgangskatalog](vorgangskatalog.md). Sie folgen aus der Aufbewahrung, nicht aus einem Vorfall eines Vertrags. Braucht eine Sparte andere Fristen, gehört die Regel an die Produktversion.
+
+Jeder Eintrag läuft in einer eigenen Transaktion. Ein Fehler hält die übrigen nicht auf, der Lauf lässt sich danach fortsetzen.
+
+## Grenzen
+
+- Fristen, Texte und Umfang sind Demoannahmen und rechtlich nicht geprüft.
+- Sicherungen können gelöschte Daten noch bis zu 90 Tage enthalten. Nach dem Einspielen einer Sicherung ist ein neuer Löschlauf nötig.
+- Einen zweiten Admin für die Freigabe verlangt die App nicht.
+- Kopien außerhalb des Datenverzeichnisses, etwa heruntergeladene Auskünfte, erfasst der Löschlauf nicht.
+- Die Vorschau prüft alle Kunden. Für große Bestände braucht das Zielsystem gespeicherte Fälligkeiten mit Index.

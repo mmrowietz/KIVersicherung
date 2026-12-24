@@ -1,10 +1,10 @@
 // Kontenverwaltung für die Rolle admin. Alle Regeln prüft das Backend.
 export const ROLE_LABELS = { admin: 'Admin', internal: 'Intern', technical: 'Technik', customer: 'Kunde' };
 
-const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g,
+export const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g,
   (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
 
-async function request(path, body) {
+export async function request(path, body) {
   const response = await fetch('/api/admin/' + path, body === undefined ? {} : {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
   });

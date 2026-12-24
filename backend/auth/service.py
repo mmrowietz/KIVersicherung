@@ -58,6 +58,7 @@ def _hash(password, salt):
 def _write():
     """Eine Schreibtransaktion, damit Prüfung und Änderung eines Kontos zusammengehören."""
     with closing(_open()) as db, db:
+        db.execute("PRAGMA secure_delete = ON")
         db.execute("BEGIN IMMEDIATE")
         yield db
 
@@ -244,3 +245,71 @@ def logout(token):
     if token and auth_path().is_file():
         with closing(_open()) as db, db:
             db.execute("UPDATE sessions SET revoked_at = ? WHERE token_hash = ?", (_stamp(_now()), _token_hash(token)))
+
+
+def customer_usernames(customer_ids):
+    """Konten, die ausschließlich dem Kunden dienen."""
+    if not auth_path().is_file():
+        return []
+    return [user["username"] for user in list_users() if user["customer_id"] in set(customer_ids) and user["roles"] == "customer"]
+
+
+def customer_accounts(customer_ids):
+    """Gespeicherte Angaben zu den Konten eines Kunden, ohne Passwort- und Sitzungsdaten."""
+    if not auth_path().is_file():
+        return []
+    with closing(_open()) as db:
+        result = []
+        for user in db.execute("SELECT * FROM users ORDER BY username").fetchall():
+            if user["customer_id"] not in set(customer_ids):
+                continue
+            name = (user["username"],)
+            result.append({
+                **{key: user[key] for key in ("username", "roles", "created_at", "disabled_at")},
+                "events": [dict(row) for row in db.execute(
+                    "SELECT action, recorded_at FROM account_events WHERE username = ? ORDER BY id", name)],
+                "sessions": [dict(row) for row in db.execute(
+                    "SELECT created_at, expires_at, revoked_at FROM sessions WHERE username = ? ORDER BY created_at", name)],
+                "login_attempts": [dict(row) for row in db.execute(
+                    "SELECT attempted_at, succeeded FROM login_attempts WHERE username = ? ORDER BY attempted_at", name)]})
+        return result
+
+
+_SECURITY_DATA = (("sessions", "expires_at"), ("login_attempts", "attempted_at"))
+
+
+def expired_security_data(cutoff):
+    if not auth_path().is_file():
+        return 0
+    with closing(_open()) as db:
+        return sum(db.execute(f"SELECT COUNT(*) FROM {table} WHERE {column} < ?", (cutoff,)).fetchone()[0]
+                   for table, column in _SECURITY_DATA)
+
+
+def delete_security_data(cutoff):
+    if not auth_path().is_file():
+        return 0
+    with _write() as db:
+        return sum(db.execute(f"DELETE FROM {table} WHERE {column} < ?", (cutoff,)).rowcount
+                   for table, column in _SECURITY_DATA)
+
+
+def erase_customers(customer_ids):
+    """Entfernt reine Kundenkonten. Bei weiteren Rollen entfällt nur der Kundenbereich. Wiederholbar."""
+    if not customer_ids or not auth_path().is_file():
+        return
+    with _write() as db:
+        for user in db.execute("SELECT * FROM users").fetchall():
+            if user["customer_id"] not in set(customer_ids):
+                continue
+            username, roles = user["username"], [role for role in user["roles"].split(",") if role != "customer"]
+            if roles:
+                db.execute("UPDATE users SET roles = ?, customer_id = NULL WHERE username = ?", (",".join(roles), username))
+                _revoke_sessions(db, username)
+                _log(db, username, "customer_erased", "erasure")
+                continue
+            _log(db, username, "customer_erased", "erasure")
+            for table in ("sessions", "login_attempts", "users"):
+                db.execute(f"DELETE FROM {table} WHERE username = ?", (username,))
+            for column in ("username", "actor"):
+                db.execute(f"UPDATE account_events SET {column} = 'gelöschtes Konto' WHERE {column} = ?", (username,))

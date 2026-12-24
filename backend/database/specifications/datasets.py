@@ -7,6 +7,8 @@ DATASETS = (
     DataSet("customer_intervals", ("customer_time_intervals",), "projection", "Bitemporale Kundensichten"),
     DataSet("identity_review", ("identity_requests", "identity_candidates", "identity_decisions"), "append", "Antragsmerkmale, Treffer und Zuordnungsentscheidungen"),
     DataSet("death_reports", ("customer_death_reports", "customer_death_retractions", "customer_death_contracts", "customer_death_measures"), "append", "Todesfallmeldungen mit Ansprechpartner, Ergebnis je Vertrag, Maßnahmen und Rücknahme"),
+    DataSet("privacy_requests", ("customer_privacy_requests", "customer_privacy_measures", "customer_privacy_measure_endings"), "append", "Auskünfte, Löschersuchen, Einschränkungen und Löschsperren"),
+    DataSet("erasure_runs", ("erasure_runs", "erasure_run_decisions", "erasure_items", "erasure_results"), "append", "Löschläufe mit Vorschau, Freigabe und Ergebnis, nur Kennungen"),
     DataSet("customer_merges", ("customer_merges", "customer_merge_reversals"), "append", "Zusammenführungen und Rücknahmen"),
     DataSet("applications", ("applications",), "state", "Antragsdaten und aktueller Bearbeitungsstand"),
     DataSet("assignments", ("customer_assignments",), "append", "Zuordnung von Anträgen zu Kunden"),

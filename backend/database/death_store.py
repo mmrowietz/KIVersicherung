@@ -9,6 +9,7 @@ from .store import open_store
 from .termination_store import active_on, contract_terms
 from ..modules.billing import payments
 from ..modules.customers import deaths, identity
+from ..modules.customers.privacy import measures
 from ..modules.customers.service import normalize_address
 from ..modules.policies import holders
 
@@ -21,6 +22,7 @@ def _customer(db, customer_id):
         raise ValueError("Kunde nicht gefunden.")
     if identity.canonical(db, customer_id) != customer_id:
         raise ValueError("Bitte den zusammengeführten Zielkunden verwenden.")
+    measures.require_not_erased(db, customer_id)
     return customer_id
 
 
@@ -153,8 +155,3 @@ def death_reports(customer_id, path=None):
 def death_dates(path=None):
     with closing(open_store(path)) as db:
         return deaths.active_dates(db)
-
-
-def portal_locked(customer_id, path=None):
-    with closing(open_store(path)) as db:
-        return deaths.restricted_since(db, "portal", customer_id) is not None

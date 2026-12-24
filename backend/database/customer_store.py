@@ -6,8 +6,9 @@ from . import application_calculations as calculations
 from . import clock, consequences, settlement
 from .clock import effective_date, recorded_cutoff
 from .store import open_store
-from ..modules.customers import deaths, identity
+from ..modules.customers import identity
 from ..modules.customers import repository as customers
+from ..modules.customers.privacy import measures
 from ..modules.policies import endorsements, holders
 from ..modules.customers.service import birth_dates_conflict
 from ..modules.policies.limits import peak_overlap, rule_for
@@ -18,7 +19,7 @@ def change_customer(customer_id, changes, effective, reason, path=None):
     effective = effective_date(effective)
     with open_store(path) as db:
         db.execute("BEGIN IMMEDIATE")
-        deaths.require_none(db, customer_id)
+        measures.require_open(db, customer_id)
         previous = identity.version_at(db, customer_id, effective)
         version_id = identity.change(db, customer_id, changes, effective, reason)
         updated = identity.version_at(db, customer_id, effective)
@@ -49,7 +50,8 @@ def _change_address(db, policy_id, start, address, reason, version_id):
         WHERE i.policy_id = ? AND i.technical_valid_to IS NULL AND i.business_valid_from <= ?
           AND (i.business_valid_to IS NULL OR ? < i.business_valid_to)
     """, (policy_id, start, start)).fetchone()
-    if active and json.loads(active["snapshot"]).get("status") != "revoked":
+    stand = json.loads(active["snapshot"]) if active else {}
+    if active and stand.get("status") != "revoked" and not stand.get("erased"):
         result = endorsements.add(db, policy_id, "address", start, address, reason, version_id, allow_inactive=True)
         settlement.after_change(db, policy_id, result["recorded_at"])
 
@@ -58,7 +60,7 @@ def correct_birth_date(customer_id, birth_date, reason, path=None):
     """Berichtigt das Geburtsdatum und führt je Vertrag die im Produkt definierten Folgen aus."""
     with open_store(path) as db:
         db.execute("BEGIN IMMEDIATE")
-        deaths.require_none(db, customer_id)
+        measures.require_open(db, customer_id)
         version_id = identity.correct_birth_date(db, customer_id, birth_date, reason)
         members = identity.members(db, customer_id)
         repriced, held = [], holders.ever_held(db, members)
@@ -71,6 +73,7 @@ def correct_birth_date(customer_id, birth_date, reason, path=None):
             # Je Zeitraum dieses Kunden, sofern der Vertrag dort nicht bereits mit diesem Datum rechnet.
             starts = [span["from"] for span in holders.recorded_spans(db, row["id"], row["business_valid_from"])
                       if span["customer_id"] in members
+                      and not endorsements.erased_at(db, row["id"], span["from"])
                       and endorsements.used_birth_date(db, row["id"], span["from"]) != birth_date]
             if not starts:
                 continue
@@ -96,6 +99,7 @@ def customer_versions(customer_id, effective=None, known_at=None, path=None):
     with open_store(path) as db:
         if not db.execute("SELECT 1 FROM customers WHERE id = ?", (customer_id,)).fetchone():
             raise ValueError("Kunde nicht gefunden.")
+        measures.require_unrestricted(db, customer_id)
         versions = [dict(r) for r in db.execute("""
             SELECT i.technical_valid_from, i.technical_valid_to, i.business_valid_from, i.business_valid_to,
                    v.*, r.reason AS change_reason
@@ -114,7 +118,7 @@ def merge_customers(source, target, reason, path=None):
         for cid in (source, target):
             if not isinstance(cid, str) or not db.execute("SELECT 1 FROM customers WHERE id = ?", (cid,)).fetchone():
                 raise ValueError("Kunde nicht gefunden.")
-            deaths.require_none(db, cid)
+            measures.require_open(db, cid)
         if source == target or identity.canonical(db, source) != source or identity.canonical(db, target) != target:
             raise ValueError("Zwei unterschiedliche, eigenständige Kunden werden benötigt.")
         if birth_dates_conflict(*(identity.version_at(db, cid)["birth_date"] for cid in (source, target))):
@@ -153,7 +157,7 @@ def reverse_merge(merge_id, reason, path=None):
             raise ValueError("Zusammenführung nicht gefunden.")
         if db.execute("SELECT 1 FROM customer_merge_reversals WHERE merge_id = ?", (merge_id,)).fetchone():
             raise ValueError("Zusammenführung wurde bereits zurückgenommen.")
-        deaths.require_none(db, merge["target_id"])
+        measures.require_open(db, merge["target_id"])
         recorded = clock.utc_now()
         db.execute("""
             INSERT INTO customer_merge_reversals (merge_id, reason, recorded_at, effective_at) VALUES (?, ?, ?, ?)

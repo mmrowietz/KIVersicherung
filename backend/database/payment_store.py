@@ -8,7 +8,8 @@ from .policy_store import require_living_holder
 from .store import open_store
 from ..modules.billing import dunning, installments, mandates, payments
 from ..modules.customers import identity
-from ..modules.policies import holders
+from ..modules.customers.privacy import erasure_journal
+from ..modules.policies import endorsements, holders
 from ..modules.products.catalog import product_version
 
 
@@ -21,6 +22,9 @@ def _transaction(path, action):
 def _book(path, policy_id, action):
     def book(db, recorded):
         booking = action(db, recorded)
+        # Nach der Löschung darf keine neue Angabe zu dieser Person entstehen.
+        if erasure_journal.contract_erased(db, policy_id, identity.members(db, booking["customer_id"])):
+            raise ValueError(endorsements.ERASED)
         dunning.close_settled(db, policy_id, recorded[:10], recorded)
         return booking
     return _transaction(path, book)

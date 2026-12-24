@@ -23,7 +23,7 @@ Stand 24. Dezember 2026, Grundlage ist `main` nach Pull Request 5. **Status: fre
 | 6 | Zahlweise und Bankverbindung (umgesetzt, siehe [Zahlweise und Mandat](zahlweise-mandat.md)) | M | 1, 2 | E4 |
 | 7 | Versicherungsnehmerwechsel (umgesetzt, siehe [Beschreibung](versicherungsnehmerwechsel.md)) | L | 2, 5 | E5 |
 | 8 | Todesfall (umgesetzt, siehe [Beschreibung](todesfall.md)) | M | 3, 7 | E5 |
-| 9 | Auskunft, Sperrung und Löschung | L | 2, 5, 6 | E6 |
+| 9 | Auskunft, Sperrung und Löschung (umgesetzt, siehe [Beschreibung](auskunft-loeschung.md)) | L | 2, 5, 6 | E6 |
 | 10 | Vertragsverlängerung | M | 1 | E1 |
 | 11 | Tarifwechsel | M | – | E7 |
 | 12 | Beitragsanpassung im Bestand | L | 1, 11 | E7 |
@@ -98,7 +98,7 @@ Schließt die geplante `policy-customer-assignment` ab. Heute steht der Kunde oh
 
 ### 9. Auskunft, Sperrung und Löschung
 
-Setzt das [Löschkonzept](datenschutz-loeschkonzept.md) um.
+Setzt das frühere Löschkonzept um. Der geltende Stand steht unter [Auskunft, Sperrung und Löschung](auskunft-loeschung.md).
 
 - Auskunft liefert alle Daten eines Kunden einschließlich zusammengeführter Datensätze, ohne Daten Dritter.
 - Bei laufender Aufbewahrungsfrist wird die Verarbeitung eingeschränkt statt gelöscht.
