@@ -11,11 +11,11 @@ export async function renderAutomation(container) {
     if (!response.ok) throw new Error();
     const { events } = await response.json();
     if (!panel.isConnected) return;
-    const outcomes = { ready: 'Zur Vorbereitung freigegeben', review: 'Fachprüfung erforderlich' };
-    panel.innerHTML = '<h2>Entscheidungshistorie</h2><p class="panel-copy">Die letzten 100 Ereignisse. Versand ist noch nicht angebunden.</p>' +
+    const outcomes = { ready: 'Zur Vorbereitung freigegeben', review: 'Fachprüfung erforderlich', completed: 'Erledigt' };
+    panel.innerHTML = '<h2>Entscheidungshistorie</h2><p class="panel-copy">Die letzten 100 Ereignisse. Offene Prüfungen bearbeitet die interne Steuerung in der Prüfliste.</p>' +
       (events.length ? '<div class="automation-list">' + events.map((event) =>
         '<article><strong>' + escapeHtml(event.kind) + '</strong><span>Vertrag ' + escapeHtml(event.policy_id) +
-        ' · ' + escapeHtml(event.origin) + '</span><span>' + escapeHtml(outcomes[event.outcome] || 'Auswertung ausstehend') +
+        ' · ' + escapeHtml(event.origin) + '</span><span>' + escapeHtml(event.closed_at ? 'Fachprüfung abgeschlossen am ' + event.closed_at.slice(0, 10) : outcomes[event.outcome] || 'Auswertung ausstehend') +
         '</span><small>' + escapeHtml(event.reason || event.occurred_at) + ' · ' + escapeHtml(event.ruleset || '–') + '</small></article>'
       ).join('') + '</div>' : '<p class="panel-copy">Noch keine Vertragsereignisse gespeichert.</p>');
   } catch {

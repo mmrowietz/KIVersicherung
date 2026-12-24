@@ -150,7 +150,7 @@ Drei getrennte Pull Requests, die Versicherungsteuer zuerst, weil sie Rechnungsb
 
 ### 15. Bearbeitung offener Automatisierungsentscheidungen
 
-- Ereignisse, die heute „zur Prüfung“ gehen, erscheinen in einer Arbeitsliste und lassen sich mit Begründung abschließen.
+- Ereignisse, die heute „zur Prüfung“ gehen, erscheinen in einer Arbeitsliste und lassen sich mit Begründung abschließen (umgesetzt, siehe [Ereignisse und Prüfliste](automatisierung.md)).
 - Die Regeln werden an den heutigen Stand angepasst. Kündigungsbestätigung und Rechnung entstehen bereits im Vertragsvorgang und dürfen nicht erneut vorbereitet werden.
 - Ereignisse aus bereits umgesetzten Schritten besitzen eine Regel. Spätere Schritte ergänzen ihre eigenen.
 

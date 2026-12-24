@@ -9,6 +9,7 @@ export function parseRoute(hash) {
   if (path === 'applications') return { page: 'applications' };
   if (path === 'policies') return { page: 'policies' };
   if (path === 'premium-adjustments') return { page: 'premium-adjustments' };
+  if (path === 'event-reviews') return { page: 'event-reviews' };
   if (path === 'deliveries') return { page: 'deliveries' };
   if (path === 'claims') return { page: 'claims' };
   if (path === 'automation') return { page: 'automation' };

@@ -11,6 +11,7 @@ import { renderAutomation } from './automation-view.mjs';
 import { mountPolicies } from './policies-view.mjs';
 import { AREAS, areaLocation } from './shared/areas.mjs';
 import { internalLinks } from './internal-workspace/navigation.mjs';
+import { mountEventReviews } from './internal-workspace/event-reviews.mjs';
 import { mountDeliveries } from './internal-workspace/deliveries.mjs';
 import { mountPremiumAdjustments } from './internal-workspace/premium-adjustments.mjs';
 import { mountClaims } from './internal-workspace/claims.mjs';
@@ -187,6 +188,7 @@ function internalOverview() {
     ['#/claims', 'Schäden', 'Schäden erfassen und Verträgen zuordnen.', 'shield'],
     ['#/premium-adjustments', 'Beitragsanpassung', 'Beiträge im Bestand ändern und freigeben.', 'chart'],
     ['#/deliveries', 'Versand', 'Zustellung der Dokumente verfolgen und klären.', 'file'],
+    ['#/event-reviews', 'Prüfliste', 'Unklare Vertragsereignisse prüfen und abschließen.', 'flow'],
     ['#/work-customers', 'Kundenverwaltung', 'Kundendaten und Historien bearbeiten.', 'people'],
     ['#/work-products', 'Produktverwaltung', 'Tarif und Produktregeln einsehen.', 'coins'],
     ['#/work-law-compliance-reporting', 'Compliance', 'Fachliche Prüfungen durchführen.', 'shield'],
@@ -252,7 +254,7 @@ function renderRoute() {
     window.scrollTo(0, 0);
     return;
   }
-  const title = route.page === 'overview' ? 'Übersicht' : route.page === 'modules' ? 'Modulkatalog' : route.page === 'product-catalog' ? 'Sparten und Produkte' : ['processes', 'process'].includes(route.page) ? 'Prozesswege' : route.page === 'architecture' ? 'Datenarchitektur' : route.page === 'automation' ? 'Automatisierung' : route.page === 'applications' ? 'Neuanträge' : route.page === 'policies' ? 'Policenverwaltung' : route.page === 'premium-adjustments' ? 'Beitragsanpassung' : route.page === 'claims' ? 'Schäden' : route.page === 'deliveries' ? 'Versand' : route.page === 'database' ? 'Datenbank-Explorer' : module?.name || 'Seite nicht gefunden';
+  const title = route.page === 'overview' ? 'Übersicht' : route.page === 'modules' ? 'Modulkatalog' : route.page === 'product-catalog' ? 'Sparten und Produkte' : ['processes', 'process'].includes(route.page) ? 'Prozesswege' : route.page === 'architecture' ? 'Datenarchitektur' : route.page === 'automation' ? 'Automatisierung' : route.page === 'applications' ? 'Neuanträge' : route.page === 'policies' ? 'Policenverwaltung' : route.page === 'premium-adjustments' ? 'Beitragsanpassung' : route.page === 'claims' ? 'Schäden' : route.page === 'deliveries' ? 'Versand' : route.page === 'event-reviews' ? 'Prüfliste' : route.page === 'database' ? 'Datenbank-Explorer' : module?.name || 'Seite nicht gefunden';
   document.querySelector('#current-page').textContent = title;
   document.title = title + ' | KIVersicherung';
   if (route.page === 'overview') internalOverview();
@@ -282,6 +284,10 @@ function renderRoute() {
   else if (route.page === 'premium-adjustments') {
     content.innerHTML = '<div id="adjustments-view"></div>';
     mountPremiumAdjustments(content.querySelector('#adjustments-view'), state.user.username);
+  }
+  else if (route.page === 'event-reviews') {
+    content.innerHTML = '<div id="event-reviews-view"></div>';
+    mountEventReviews(content.querySelector('#event-reviews-view'));
   }
   else if (route.page === 'deliveries') {
     content.innerHTML = '<div id="deliveries-view"></div>';

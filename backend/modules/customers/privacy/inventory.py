@@ -50,6 +50,7 @@ _OWN = f"{_in('policy_id', 'policies')} AND {_in('customer_id', 'customers')}"
 _DURING = """EXISTS (SELECT 1 FROM json_each(:spans) s WHERE json_extract(s.value, '$.policy_id') = policy_id
     AND recorded_at >= json_extract(s.value, '$.from')
     AND (json_extract(s.value, '$.to') IS NULL OR recorded_at < json_extract(s.value, '$.to')))"""
+_DURING_OR_ENDING = _DURING.replace("recorded_at < ", "recorded_at <= ")
 _REPORTS = f"report_id IN (SELECT id FROM customer_death_reports WHERE {_in('customer_id', 'customers')})"
 _INVOICES = f"invoice_id IN (SELECT id FROM invoices WHERE {_OWN})"
 # Schreiben zu einem Todesfall gehen an andere Personen und sind nicht Teil der Auskunft.
@@ -191,6 +192,10 @@ TABLES = (
     Table("document_delivery_attempts", "contract", "Zustellversuche", _DELIVERIES),
     Table("document_delivery_decisions", "contract", "Klärung des Versands", _DELIVERIES, {"reason": ERASED},
           withheld=lambda row: ("reason",)),
+    # Zum Zeitpunkt eines Wechsels kann die Begründung beide Personen nennen.
+    Table("action_decision_closures", "contract", "Abschlüsse der Prüfliste", f"""decision_id IN (
+        SELECT id FROM action_decisions WHERE event_id IN (SELECT id FROM domain_events WHERE {_DURING_OR_ENDING}))""",
+          {"reason": ERASED}, withheld=lambda row: ("reason",)),
     Table("job_run_items", "contract", "Meldungen des Tageslaufs", f"outcome = 'failed' AND {_DURING}", {"detail": ERASED},
           disclosed=False),
 )

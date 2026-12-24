@@ -42,7 +42,8 @@ def history(path=None):
     with connect(path) as db:
         return [dict(row) for row in db.execute("""
             SELECT e.id, e.policy_id, e.kind, e.origin, e.occurred_at,
-                   d.action, d.outcome, d.reason, d.ruleset, d.decided_at
+                   d.action, d.outcome, d.reason, d.ruleset, d.decided_at, c.recorded_at AS closed_at
             FROM domain_events e LEFT JOIN action_decisions d ON d.event_id = e.id
+            LEFT JOIN action_decision_closures c ON c.decision_id = d.id
             ORDER BY e.recorded_at DESC, e.id DESC LIMIT 100
         """)]
