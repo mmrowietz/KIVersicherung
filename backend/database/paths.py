@@ -13,3 +13,8 @@ def contracts_path():
 
 def calculations_path():
     return data_dir() / "calculations.db"
+
+
+def auth_path():
+    """Konten und Sitzungen liegen getrennt und erscheinen nicht im Datenbank-Explorer."""
+    return data_dir() / "auth.db"

@@ -252,3 +252,11 @@ def policy_history(policy_id, path=None):
                 for row in db.execute(
                     "SELECT * FROM policy_versions WHERE policy_id = ? ORDER BY recorded_at, id", (policy_id,)
                 )]
+
+
+def owns_policy(customer_id, policy_id, path=None):
+    """Gehört die Police zu diesem Kunden oder einem mit ihm zusammengeführten Datensatz?"""
+    with open_store(path) as db:
+        row = db.execute("SELECT customer_id FROM issued_policies WHERE id = ?", (policy_id,)).fetchone()
+        return bool(row and row["customer_id"]
+                    and identity.canonical(db, row["customer_id"]) == identity.canonical(db, customer_id))

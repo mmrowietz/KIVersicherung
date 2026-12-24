@@ -54,7 +54,7 @@ export async function renderPublic(root, page, selection = []) {
             age: Number(f.get('age')), family: f.get('family'), children: Number(f.get('children')) } }) });
         const data = await response.json();
         if (!response.ok) throw new Error(data.error);
-        result.textContent = 'Antrag gespeichert · ' + data.id + ' · ' + data.status;
+        result.textContent = data.message + ' Referenz: ' + data.reference;
       } catch (error) { result.textContent = error.message; }
     });
     return;

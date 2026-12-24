@@ -5,7 +5,7 @@ export async function mountProductRules(root) {
   const content = root.querySelector('[role="status"]');
   try {
     const [catalogResponse, rulesResponse] = await Promise.all([
-      fetch('/api/technical/product-catalog'), fetch('/api/products/versions')
+      fetch('/api/internal/product-catalog'), fetch('/api/internal/products/versions')
     ]);
     const catalog = await catalogResponse.json(), data = await rulesResponse.json();
     if (!catalogResponse.ok || !rulesResponse.ok) throw new Error('Produktregeln konnten nicht geladen werden.');

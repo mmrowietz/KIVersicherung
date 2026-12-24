@@ -122,3 +122,10 @@ def merge_history(path=None):
             FROM customer_merges m LEFT JOIN customer_merge_reversals r ON r.merge_id = m.id
             ORDER BY m.recorded_at DESC
         """)]
+
+
+def own_customer(customer_id, path=None):
+    """Aktueller Datensatz des Kunden hinter einem Konto."""
+    with open_store(path) as db:
+        root = identity.canonical(db, customer_id)
+        return next((c for c in customers.list_customers(db) if c["id"] == root), None)

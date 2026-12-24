@@ -63,8 +63,8 @@ export function mountApplications(root) {
   const list = root.querySelector('#application-list');
   const showError = (error) => { message.textContent = error.message; };
   async function refresh() {
-    const { applications } = await request('/api/applications');
-    const { versions } = await request('/api/products/versions');
+    const { applications } = await request('/api/internal/applications');
+    const { versions } = await request('/api/internal/products/versions');
     list.innerHTML = applications.length ? applications.map((a) => `
       <article class="application-card">
         <h3>${a.policy_id ? 'Police' : 'Antrag'} · ${escapeHtml(a.policy_id || a.id)}</h3>
@@ -132,7 +132,7 @@ export function mountApplications(root) {
     event.preventDefault();
     const f = new FormData(event.currentTarget);
     try {
-      await request('/api/applications', { inputs: { postal_code: f.get('postal_code'), age: Number(f.get('age')),
+      await request('/api/internal/applications', { inputs: { postal_code: f.get('postal_code'), age: Number(f.get('age')),
         family: f.get('family'), children: Number(f.get('children')) }, customer: customerData(f),
         effective_at: f.get('effective_at'), effective_until: f.get('effective_until') || null,
       })
@@ -145,11 +145,11 @@ export function mountApplications(root) {
     if (!button) return;
     try {
       if (button.dataset.issue) {
-        await request('/api/applications/' + button.dataset.issue + '/issue', {});
+        await request('/api/internal/applications/' + button.dataset.issue + '/issue', {});
         message.textContent = 'Police lokal erstellt.';
         await refresh();
       } else if (button.dataset.identity) {
-        const data = await request('/api/applications/' + button.dataset.identity + '/identity');
+        const data = await request('/api/internal/applications/' + button.dataset.identity + '/identity');
         button.closest('article').querySelector('.identity-review').innerHTML = `
           <p>Erfasst: ${Object.values(data.submitted).map(escapeHtml).join(' · ')}</p>
           <form data-resolve="${escapeHtml(button.dataset.identity)}" class="application-form">
@@ -161,22 +161,22 @@ export function mountApplications(root) {
             <button class="primary-button">Entscheidung speichern</button>
           </form>`;
       } else if (button.dataset.decisions) {
-        const data = await request('/api/applications/' + button.dataset.decisions + '/decisions');
+        const data = await request('/api/internal/applications/' + button.dataset.decisions + '/decisions');
         button.closest('article').querySelector('.application-decisions').textContent = JSON.stringify(data.decisions, null, 2);
       } else if (button.dataset.calculations) {
-        const data = await request('/api/applications/' + button.dataset.calculations + '/calculations');
+        const data = await request('/api/internal/applications/' + button.dataset.calculations + '/calculations');
         button.closest('article').querySelector('.application-decisions').textContent = JSON.stringify(data.calculations, null, 2);
       } else if (button.dataset.terminations) {
-        const data = await request('/api/applications/' + button.dataset.terminations + '/terminations');
+        const data = await request('/api/internal/applications/' + button.dataset.terminations + '/terminations');
         button.closest('article').querySelector('.application-decisions').textContent = JSON.stringify(data.terminations, null, 2);
       } else if (button.dataset.history) {
-        const data = await request('/api/policies/' + button.dataset.history + '/history');
+        const data = await request('/api/internal/policies/' + button.dataset.history + '/history');
         button.closest('article').querySelector('.application-result').textContent = JSON.stringify(data.versions, null, 2);
       } else if (button.dataset.changes) {
-        const data = await request('/api/policies/' + button.dataset.changes + '/changes');
+        const data = await request('/api/internal/policies/' + button.dataset.changes + '/changes');
         button.closest('article').querySelector('.application-result').textContent = JSON.stringify(data, null, 2);
       } else if (button.dataset.intervals) {
-        const { intervals } = await request('/api/policies/' + button.dataset.intervals + '/intervals');
+        const { intervals } = await request('/api/internal/policies/' + button.dataset.intervals + '/intervals');
         button.closest('article').querySelector('.application-intervals').innerHTML = `
           <p>Bis-Daten sind exklusiv. Offene Enden erscheinen als ∞.</p>
           <table><thead><tr><th>Stand</th><th>Technisch von (UTC)</th><th>Technisch bis (UTC)</th>
@@ -186,7 +186,7 @@ export function mountApplications(root) {
           <td>${escapeHtml(i.business_valid_from)}</td><td>${escapeHtml(i.business_valid_to ?? '∞')}</td></tr>`).join('')}
           </tbody></table>`;
       } else if (button.dataset.withdraw) {
-        await request('/api/policies/' + button.dataset.withdraw + '/withdraw-cancellation', {});
+        await request('/api/internal/policies/' + button.dataset.withdraw + '/withdraw-cancellation', {});
         message.textContent = 'Stornoänderung zurückgenommen.';
         await refresh();
       }
@@ -198,24 +198,24 @@ export function mountApplications(root) {
     const f = new FormData(form);
     try {
       if (form.dataset.revoke) {
-        const result = await request('/api/applications/' + form.dataset.revoke + '/revoke', { reason: f.get('reason') });
+        const result = await request('/api/internal/applications/' + form.dataset.revoke + '/revoke', { reason: f.get('reason') });
         message.textContent = result.reason;
         await refresh();
       } else if (form.dataset.resolve) {
-        await request('/api/applications/' + form.dataset.resolve + '/identity', {
+        await request('/api/internal/applications/' + form.dataset.resolve + '/identity', {
           candidate_index: f.get('candidate_index') === 'new' ? null : Number(f.get('candidate_index')),
           create_new: f.get('candidate_index') === 'new'
         });
         message.textContent = 'Identitätsentscheidung gespeichert.';
         await refresh();
       } else if (form.dataset.assign) {
-        await request('/api/applications/' + form.dataset.assign + '/customer', {
+        await request('/api/internal/applications/' + form.dataset.assign + '/customer', {
           customer: customerData(f)
         });
         message.textContent = 'Kunde zugeordnet.';
         await refresh();
       } else if (form.dataset.policy) {
-        await request('/api/policies/' + form.dataset.policy + '/cancel', { effective_at: f.get('effective_at'), reason: f.get('reason') });
+        await request('/api/internal/policies/' + form.dataset.policy + '/cancel', { effective_at: f.get('effective_at'), reason: f.get('reason') });
         message.textContent = 'Stornostand gespeichert.';
         await refresh();
       } else if (form.dataset.endorsement) {
@@ -223,7 +223,7 @@ export function mountApplications(root) {
         if (f.get('family')) changes.family = f.get('family');
         if (f.get('children') !== '') changes.children = Number(f.get('children'));
         if (!Object.keys(changes).length) throw new Error('Bitte eine Änderung angeben.');
-        await request('/api/policies/' + form.dataset.endorsement + '/changes', {
+        await request('/api/internal/policies/' + form.dataset.endorsement + '/changes', {
           changes, effective_at: f.get('effective_at'), reason: f.get('reason')
         });
         message.textContent = 'Vertragsänderung gespeichert.';
@@ -231,7 +231,7 @@ export function mountApplications(root) {
       } else if (form.dataset.view) {
         const query = new URLSearchParams({ effective_at: f.get('effective_at') });
         if (f.get('known_at')) query.set('known_at', f.get('known_at'));
-        const data = await request('/api/policies/' + form.dataset.view + '/at?' + query);
+        const data = await request('/api/internal/policies/' + form.dataset.view + '/at?' + query);
         form.closest('article').querySelector('.application-result').textContent =
           data.policy ? JSON.stringify(data.policy, null, 2) : 'Zu diesem Zeitpunkt kein wirksamer Vertragsstand.';
       }

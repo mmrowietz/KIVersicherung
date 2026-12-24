@@ -25,14 +25,14 @@ export function policySummary(policy) {
 }
 
 export function mountPolicies(root, { customerOnly = false } = {}) {
-  const request = (path, body) => requestLocal(customerOnly ? path.replace('/api/', '/api/customer/') : path, body);
+  const request = (path, body) => requestLocal(path.replace('/api/', customerOnly ? '/api/customer/' : '/api/internal/'), body);
   root.innerHTML = `
     <div class="page-heading"><div class="eyebrow">Vertragsbestand · Lokale Demo</div>
       <h1>Policenverwaltung</h1><p>Verträge aus Sicht des Versicherers oder eines ausgewählten Demo-Kunden verwalten.</p></div>
     <section class="detail-panel">
       <label ${customerOnly ? 'hidden' : ''}>Perspektive <select id="policy-perspective">${customerOnly ? '' : '<option value="insurer">Versicherer</option>'}
         <option value="customer">Kunde</option></select></label>
-      <label id="policy-customer-label" hidden>Demo-Kunde <select id="policy-customer"></select></label>
+      <label id="policy-customer-label" hidden>Kunde <select id="policy-customer"></select></label>
       <label>Stand zum <input id="policy-date" type="date" value="${dayAfter()}" required></label>
       <p class="scope-note">Die Kundenauswahl simuliert die Perspektive lokal. Eine Anmeldung und produktive Freigaben sind noch offen.</p>
     </section>
@@ -46,10 +46,10 @@ export function mountPolicies(root, { customerOnly = false } = {}) {
   let customers = [], versions = [];
 
   async function refresh() {
-    root.querySelector('#policy-customer-label').hidden = perspective.value !== 'customer';
+    root.querySelector('#policy-customer-label').hidden = customerOnly || perspective.value !== 'customer';
     const query = new URLSearchParams({ effective_at: date.value });
     if (perspective.value === 'customer') {
-      if (!customer.value) { list.innerHTML = '<p>Bitte einen Demo-Kunden auswählen.</p>'; return; }
+      if (!customer.value) { list.innerHTML = '<p>Bitte einen Kunden auswählen.</p>'; return; }
       query.set('customer_id', customer.value);
     }
     const { policies } = await request('/api/policies?' + query);
@@ -153,6 +153,7 @@ export function mountPolicies(root, { customerOnly = false } = {}) {
     customers = c.customers; versions = v.versions;
     customer.innerHTML = '<option value="">Bitte auswählen</option>' + customers.map((item) =>
       `<option value="${escapeHtml(item.id)}">${escapeHtml(item.first_name)} ${escapeHtml(item.last_name)}</option>`).join('');
+    if (customerOnly && customers.length) customer.value = customers[0].id;
     return refresh();
   }).catch((e) => { message.textContent = e.message; });
 }

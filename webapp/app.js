@@ -16,6 +16,7 @@ import { moduleProfileView } from './technical-workspace/module-profile.mjs';
 import { mountProductCatalog } from './technical-workspace/product-catalog.mjs';
 import { renderPublic } from './public-site/index.mjs';
 import { renderCustomerPortal } from './customer-portal/index.mjs';
+import { currentUser, hasRole, logout, renderLogin } from './shared/auth.mjs';
 
 const paths = {
   grid: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
@@ -46,7 +47,7 @@ const content = document.querySelector('#content');
 const sidebar = document.querySelector('#sidebar');
 const menuButton = document.querySelector('#menu-button');
 const scrim = document.querySelector('#scrim');
-const state = { modules: [], category: 'all', query: '' };
+const state = { modules: [], category: 'all', query: '', user: null };
 document.querySelectorAll('[data-icon]').forEach((element) => { element.innerHTML = icon(element.dataset.icon); });
 document.querySelector('.skip-link').addEventListener('click', (event) => {
   event.preventDefault();
@@ -213,6 +214,12 @@ function renderRoute() {
   const module = ['module', 'work'].includes(route.page) ? findModule(state.modules, route.id) : null;
   renderNavigation(route);
   closeMenu();
+  renderAccount();
+  if (!hasRole(state.user, route.area)) {
+    document.querySelector('#current-page').textContent = 'Anmelden';
+    renderLogin(content, state.user, start);
+    return;
+  }
   if (route.area === 'public' || route.area === 'customer') {
     const title = route.area === 'public' ? 'KI Versicherung' : 'Kundenportal';
     document.querySelector('#current-page').textContent = title;
@@ -258,18 +265,32 @@ function renderRoute() {
   window.scrollTo(0, 0);
 }
 
+function renderAccount() {
+  const button = document.querySelector('#logout');
+  button.hidden = !state.user;
+  button.textContent = state.user ? state.user.username + ' abmelden' : '';
+}
+
+document.querySelector('#logout').addEventListener('click', async () => {
+  await logout();
+  location.reload();
+});
+
 async function start() {
   try {
-    const response = await fetch('/api/modules');
-    if (!response.ok) throw new Error('API nicht erreichbar');
-    const data = await response.json();
-    state.modules = data.modules;
-    window.addEventListener('hashchange', renderRoute);
+    state.user = await currentUser();
+    const area = areaLocation(location.pathname, location.hash).area;
+    if (['internal', 'technical'].includes(area) && hasRole(state.user, area)) {
+      const response = await fetch('/api/' + area + '/modules');
+      if (!response.ok) throw new Error('API nicht erreichbar');
+      state.modules = (await response.json()).modules;
+    }
     renderRoute();
   } catch {
-    content.innerHTML = '<div class="notice"><h1>Module konnten nicht geladen werden</h1><p>Bitte starte den lokalen Server mit <code>python3 -m backend</code>.</p><button id="retry">Erneut versuchen</button></div>';
+    content.innerHTML = '<div class="notice"><h1>Die Anwendung ist nicht erreichbar</h1><p>Bitte starte den lokalen Server mit <code>python3 -m backend</code>.</p><button id="retry">Erneut versuchen</button></div>';
     document.querySelector('#retry').addEventListener('click', start);
   }
 }
 
+window.addEventListener('hashchange', renderRoute);
 start();

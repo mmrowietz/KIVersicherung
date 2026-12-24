@@ -2,6 +2,11 @@
 from .types import WorkflowSpec, step
 
 OPERATIONS = (
+    WorkflowSpec("authentication", "1", (
+        step("login", "implemented", "atomic", "Passwort prüfen, Versuch festhalten und Sitzung anlegen.",
+             reads=("accounts",), appends=("accounts",), revises=("accounts",),
+             rules=("Nach fünf Fehlversuchen 15 Minuten gesperrt. Nur Hashwerte speichern.",)),
+    ), False),
     WorkflowSpec("identity-review", "1", (
         step("resolve", "implemented", "atomic", "Interne Zuordnung und Antragsprüfung gemeinsam speichern.",
              reads=("identity_review", "customers", "customer_versions", "policy_intervals", "application_prices"),

@@ -3,5 +3,5 @@ from . import clock, events, projections
 from .clock import effective_date, recorded_cutoff, utc_now
 from .store import encode, open_store
 from .application_store import (termination_history, submit, resolve_identity, resolve_identity_choice, identity_details, list_applications, decision_history, calculation_history, revoke_application, assign_legacy, issue)
-from .policy_store import (change_policy, policy_changes, cancel, withdraw_cancellation, policy_intervals, policy_at, list_policies, policy_history)
-from .customer_store import (change_customer, customer_versions, merge_customers, reverse_merge, merge_history)
+from .policy_store import (change_policy, policy_changes, cancel, withdraw_cancellation, policy_intervals, policy_at, list_policies, policy_history, owns_policy)
+from .customer_store import (change_customer, customer_versions, merge_customers, reverse_merge, merge_history, own_customer)

@@ -18,7 +18,7 @@ export function mountDemoTariff(panel, { publicChannel = false, product, version
       const inputs = { postal_code: data.get('postal_code'), age: Number(data.get('age')),
         family: data.get('family'), children: Number(data.get('children')) };
       const response = await fetch(publicChannel && product && version ? '/api/public/products/quote' :
-        publicChannel ? '/api/public/products/demo/premium' : '/api/products/demo/premium', {
+        publicChannel ? '/api/public/products/demo/premium' : '/api/internal/products/demo/premium', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(publicChannel && product && version ? { product, version, inputs } : inputs),

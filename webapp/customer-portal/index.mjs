@@ -6,8 +6,8 @@ const escapeHtml = (v) => String(v ?? '').replace(/[&<>"']/g, c =>
 export function renderCustomerPortal(root, page) {
   if (page === 'policies') { mountPolicies(root, { customerOnly: true }); return; }
   if (page !== 'profile') { root.innerHTML = '<p>Seite nicht gefunden.</p>'; return; }
-  root.innerHTML = '<div class="page-heading"><h1>Meine Kundendaten</h1><p>Lokale Demo-Auswahl</p></div>' +
-    '<section class="detail-panel"><label>Demo-Kunde <select id="profile-customer"></select></label>' +
+  root.innerHTML = '<div class="page-heading"><h1>Meine Kundendaten</h1><p>Angaben zu Ihrem Konto</p></div>' +
+    '<section class="detail-panel"><select id="profile-customer" hidden></select>' +
     '<div id="profile-form"></div><p id="profile-message" role="status"></p></section>';
   const select = root.querySelector('select'), panel = root.querySelector('#profile-form');
   const message = root.querySelector('#profile-message');
@@ -26,7 +26,7 @@ export function renderCustomerPortal(root, page) {
     const response = await fetch('/api/customer/customers');
     if (!response.ok) throw new Error('Kundendaten konnten nicht geladen werden.');
     customers = (await response.json()).customers;
-    select.innerHTML = '<option value="">Bitte auswählen</option>' + customers.map(c =>
+    select.innerHTML = customers.map(c =>
       `<option value="${escapeHtml(c.id)}">${escapeHtml(c.first_name)} ${escapeHtml(c.last_name)}</option>`).join('');
     show();
   }
