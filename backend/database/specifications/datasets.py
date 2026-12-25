@@ -56,6 +56,9 @@ DATASETS = (
             "Eigene Einordnung je Fassung einer Aufsichtsposition mit Betroffenheit und Freigabe in legal.db"),
     DataSet("legal_interpretations", ("legal_interpretations", "legal_interpretation_versions", "legal_interpretation_evidence", "legal_interpretation_decisions"), "append",
             "Eigene Aussagen je Vorschrift mit Fassungen, Belegstellen, Freigaben und Ablehnungen in legal.db"),
-    DataSet("legal_findings", (), "planned", "Prüfbefunde", True),
+    DataSet("legal_reviews", ("legal_review_subjects", "legal_reviews", "legal_review_provisions"), "append",
+            "Prüfaufträge mit festgehaltenem Prüfgegenstand, Entwürfen angedachter Prozesse und Wortlaut der Vorschriften in legal.db"),
+    DataSet("legal_findings", ("legal_findings", "legal_finding_versions", "legal_finding_provisions", "legal_finding_interpretations", "legal_finding_decisions"), "append",
+            "Prüfbefunde mit Fassungen, Zitaten, Interpretationen, Freigaben und Zurückweisungen in legal.db"),
     DataSet("products", (), "code", "Produktversionen und Regeln im Produktkatalog"),
 )

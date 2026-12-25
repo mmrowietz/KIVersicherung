@@ -8,7 +8,7 @@ Eine Fassung eines Rechtsakts verweist auf die Fassungen ihrer Vorschriften. Unv
 import sqlite3
 from contextlib import closing, contextmanager
 
-from ..modules.law_compliance_reporting.legal import classifications, decision_repository, interpretations, position_repository, repository, updates
+from ..modules.law_compliance_reporting.legal import classifications, decision_repository, interpretations, position_repository, repository, reviews, updates
 from ..modules.law_compliance_reporting.legal.register import UnknownAct  # noqa: F401 - Teil der Schnittstelle
 from .paths import legal_path
 
@@ -184,7 +184,52 @@ CREATE INDEX legal_interpretation_decisions_version ON legal_interpretation_deci
 """ + "".join(f"""
 CREATE TRIGGER {table}_no_{action} BEFORE {action.upper()} ON {table}
 BEGIN SELECT RAISE(ABORT, 'Gespeicherte Interpretationen werden nicht geändert.'); END;""" for table in _IMMUTABLE_V5 for action in ("update", "delete"))
-MIGRATIONS = (_V1, _V2, _V3, _V4, _V5)
+_IMMUTABLE_V6 = ("legal_review_subjects", "legal_reviews", "legal_review_provisions", "legal_findings", "legal_finding_versions", "legal_finding_provisions",
+                 "legal_finding_interpretations", "legal_finding_decisions")
+
+_V6 = """
+CREATE TABLE legal_review_subjects (
+    id INTEGER PRIMARY KEY, kind TEXT NOT NULL CHECK (kind IN ('event', 'workflow', 'product', 'draft')), code TEXT NOT NULL, title TEXT NOT NULL,
+    state TEXT NOT NULL CHECK (state IN ('implemented', 'planned')), points TEXT NOT NULL CHECK (json_valid(points)), fields TEXT NOT NULL CHECK (json_valid(fields)),
+    content_hash TEXT NOT NULL, actor TEXT NOT NULL, recorded_at TEXT NOT NULL
+);
+CREATE INDEX legal_review_subjects_code ON legal_review_subjects(kind, code, id);
+CREATE TABLE legal_reviews (
+    id INTEGER PRIMARY KEY, subject_id INTEGER NOT NULL REFERENCES legal_review_subjects(id), question TEXT NOT NULL, on_date TEXT NOT NULL, actor TEXT NOT NULL,
+    recorded_at TEXT NOT NULL
+);
+CREATE TABLE legal_review_provisions (
+    review_id INTEGER NOT NULL REFERENCES legal_reviews(id), number INTEGER NOT NULL, act_id TEXT NOT NULL REFERENCES legal_acts(id), key TEXT NOT NULL,
+    provision_id INTEGER NOT NULL REFERENCES legal_provision_versions(id), PRIMARY KEY (review_id, number), UNIQUE (review_id, act_id, key)
+) WITHOUT ROWID;
+CREATE TABLE legal_findings (
+    id INTEGER PRIMARY KEY, review_id INTEGER NOT NULL REFERENCES legal_reviews(id), recorded_at TEXT NOT NULL
+);
+CREATE INDEX legal_findings_review ON legal_findings(review_id);
+CREATE TABLE legal_finding_versions (
+    id INTEGER PRIMARY KEY, finding_id INTEGER NOT NULL REFERENCES legal_findings(id), point TEXT NOT NULL,
+    result TEXT NOT NULL CHECK (result IN ('fulfilled', 'deviation', 'unclear', 'not_applicable')), statement TEXT NOT NULL, reasoning TEXT NOT NULL,
+    uncertainty TEXT NOT NULL, to_clarify TEXT NOT NULL, author_kind TEXT NOT NULL CHECK (author_kind IN ('person', 'agent')), actor TEXT NOT NULL,
+    model TEXT NOT NULL, ruleset TEXT NOT NULL, recorded_at TEXT NOT NULL, CHECK ((author_kind = 'agent') = (model <> '' AND ruleset <> ''))
+);
+CREATE INDEX legal_finding_versions_finding ON legal_finding_versions(finding_id, id);
+CREATE TABLE legal_finding_provisions (
+    version_id INTEGER NOT NULL REFERENCES legal_finding_versions(id), number INTEGER NOT NULL, provision_id INTEGER NOT NULL REFERENCES legal_provision_versions(id),
+    start INTEGER NOT NULL CHECK (start >= 0), length INTEGER NOT NULL CHECK (length > 0), PRIMARY KEY (version_id, number)
+) WITHOUT ROWID;
+CREATE TABLE legal_finding_interpretations (
+    version_id INTEGER NOT NULL REFERENCES legal_finding_versions(id), interpretation_version_id INTEGER NOT NULL REFERENCES legal_interpretation_versions(id),
+    state TEXT NOT NULL CHECK (state IN ('proposed', 'released')), PRIMARY KEY (version_id, interpretation_version_id)
+) WITHOUT ROWID;
+CREATE TABLE legal_finding_decisions (
+    id INTEGER PRIMARY KEY, version_id INTEGER NOT NULL REFERENCES legal_finding_versions(id),
+    outcome TEXT NOT NULL CHECK (outcome IN ('released', 'rejected')), reason TEXT NOT NULL, actor TEXT NOT NULL, recorded_at TEXT NOT NULL
+);
+CREATE INDEX legal_finding_decisions_version ON legal_finding_decisions(version_id, id);
+""" + "".join(f"""
+CREATE TRIGGER {table}_no_{action} BEFORE {action.upper()} ON {table}
+BEGIN SELECT RAISE(ABORT, 'Gespeicherte Prüfaufträge und Befunde werden nicht geändert.'); END;""" for table in _IMMUTABLE_V6 for action in ("update", "delete"))
+MIGRATIONS = (_V1, _V2, _V3, _V4, _V5, _V6)
 
 
 def _migrate(db):
@@ -453,3 +498,44 @@ def propose_interpretation(act_id, key, interpretation, *, actor, now, today):
 def decide_interpretation(version_id, outcome, **decision):
     with writing() as db:
         interpretations.decide(db, version_id, outcome, **decision)
+
+
+def review_overview(catalog, today):
+    with reading() as db:
+        return reviews.overview(db, catalog, today)
+
+
+def review_counts():
+    with reading() as db:
+        return reviews.counts(db)
+
+
+def review_details(review_id, catalog, today):
+    with reading() as db:
+        return reviews.details(db, review_id, catalog, today)
+
+
+def review_package(review_id, catalog, today):
+    """Unterlagen eines Prüfauftrags für den Agenten."""
+    with reading() as db:
+        return reviews.package(db, review_id, catalog, today)
+
+
+def save_draft(title, fields, replaces, *, actor, now):
+    with writing() as db:
+        return reviews.save_draft(db, title, fields, replaces, actor=actor, now=now)
+
+
+def create_review(kind, code, question, provisions, on_date, catalog, *, actor, now):
+    with writing() as db:
+        return reviews.create(db, kind, code, question, provisions, on_date, catalog, actor=actor, now=now)
+
+
+def propose_finding(review_id, finding, catalog, *, author, now, today):
+    with writing() as db:
+        return reviews.propose(db, review_id, finding, catalog, author=author, now=now, today=today)
+
+
+def decide_finding(version_id, outcome, catalog, **decision):
+    with writing() as db:
+        reviews.decide(db, version_id, outcome, catalog, **decision)

@@ -46,6 +46,8 @@ ROUTE_EVENTS = {
     "classify_position": ("position_classification",), "release_classification": ("position_classification_release",),
     "propose_interpretation": ("legal_interpretation_proposal",), "release_interpretation": ("legal_interpretation_release",),
     "reject_interpretation": ("legal_interpretation_rejection",),
+    "save_process_draft": ("process_draft",), "create_review": ("compliance_review",), "propose_finding": ("compliance_finding_proposal",),
+    "release_finding": ("compliance_approval",), "reject_finding": ("compliance_rejection",),
     "create_account": ("account_creation",), "change_account_roles": ("account_role_change",), "disable_account": ("account_disabling",),
     "enable_account": ("account_enabling",), "reset_account_password": ("password_reset",),
     "preview_erasure": ("erasure_preview",), "approve_erasure": ("erasure_approval",), "reject_erasure": ("erasure_rejection",),

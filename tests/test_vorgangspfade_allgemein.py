@@ -402,7 +402,7 @@ class LegalSourceTests(ProcessCase):
                     self.assertEqual(legal_decisions.import_decisions("ris").result, "complete")
         with patch.object(legal_positions, "fetch", samples.Supervisors()), self.step("legal_source_update"):
             self.assertEqual(legal_positions.import_positions("bafin").result, "complete")
-        self.assert_complete(("legal_interpretation", "released", "recheck"))  # siehe InterpretationTests
+        self.assert_complete(("legal_interpretation", "released", "recheck"), ("compliance_finding", "released", "recheck"))  # siehe InterpretationTests und ReviewTests
 
 
 class PositionClassificationTests(ProcessCase):
@@ -474,9 +474,101 @@ class InterpretationTests(ProcessCase):
             self.decide("release", fifth)
             courts.deleted = ["KORE1"]
             update("legal_decision_withdrawal")
-        self.assert_complete()
+        self.assert_complete(("compliance_finding", "released", "recheck"), ("compliance_finding", "recheck", "released"))  # siehe ReviewTests
         for event in ("legal_source_update", "legal_decision_withdrawal"):
             self.saw(event, ("legal_interpretation", "released", "recheck"))
+
+
+class ReviewTests(ProcessCase):
+    codes = ("process_draft", "compliance_review", "compliance_finding_proposal", "compliance_approval", "compliance_rejection")
+    USER = {"username": "bernd", "roles": ["internal", "legal"]}
+
+    def call(self, name, params, body):
+        with self.step(*({"save_process_draft": "process_draft", "create_review": "compliance_review", "propose_finding": "compliance_finding_proposal", "release_finding": "compliance_approval",
+                          "reject_finding": "compliance_rejection", "propose_interpretation": "legal_interpretation_proposal", "release_interpretation": "legal_interpretation_release",
+                          "reject_interpretation": "legal_interpretation_rejection"}[name],)):
+            return getattr(handlers, name)(handlers.Request([str(item) for item in params], {}, body, self.USER))["id"]
+
+    def draft(self, replaces=None, data=""):
+        return self.call("save_process_draft", [], {"title": "Beratung per Chat", "purpose": "Fragen beantworten.", "flow": "Frage erfassen und beantworten.", "decisions": "", "data": data, "replaces": replaces})
+
+    def order(self):
+        return self.call("create_review", [], {"kind": "draft", "code": "entwurf-1", "question": "Ist das zulässig?", "provisions": "§ 28 VVG", "on_date": str(TODAY)})
+
+    def find(self, review, *interpretations, replaces=None):
+        return self.call("propose_finding", [review], {"point": "", "result": "fulfilled", "statement": "Der Ablauf ist zulässig.", "reasoning": "Folgt aus der Vorschrift.", "uncertainty": "",
+                                                       "to_clarify": "", "provisions": [{"act": "vvg", "key": "p28", "quote": "Text der Vorschrift."}],
+                                                       "interpretations": list(interpretations), "replaces": replaces})
+
+    def approve(self, review, number):
+        shown = handlers.legal_review(handlers.Request([str(review)], {}, None, self.USER))["findings"]
+        self.call("release_finding", [number], {"reasons": next(item["reasons"] for thread in shown for item in thread["versions"] if item["id"] == number)})
+
+    def interpret(self, replaces=None):
+        evidence = {"source": "decision", "id": "KORE1", "place": "2", "quote": "Nach § 28 Abs. 2 VVG ist er frei.", "direction": "supports"}
+        return self.call("propose_interpretation", ["vvg", "p28"], {"statement": "Der Versicherer ist frei.", "reasoning": "Folgt aus dem Urteil.", "evidence": [evidence], "replaces": replaces})
+
+    def confirm(self, number):
+        shown = handlers.legal_provision_interpretations(handlers.Request(["vvg", "p28"], {}, None, self.USER))["interpretations"]
+        self.call("release_interpretation", [number], {"reasons": next(item["reasons"] for thread in shown for item in thread["versions"] if item["id"] == number)})
+
+    def test_all_paths(self):
+        web, courts, reason = samples.Web(), samples.Courts(), {"reason": "Die Aussage ist zu weit."}
+        courts.federal["KORE1"] = samples.judgment()
+        web.german(act("vvg"), samples.german(("§ 28", "Obliegenheit", "<P>Text der Vorschrift.</P>")))
+
+        def update(event="legal_source_update"):
+            with self.step(event):
+                self.assertEqual(legal_decisions.import_decisions("ris").result, "complete")
+
+        def arrive(number):
+            courts.federal[number], courts.changed = samples.judgment(number, file=number), [number]
+            update()
+
+        with patch.object(legal_import, "fetch", web), patch.object(legal_decisions, "fetch", courts), patch.object(legal_decisions, "PACES", {"ris": 10 ** 6}):
+            legal_import.import_act(act("vvg"))
+            update()
+            draft = self.draft()
+            review = self.order()
+            self.call("reject_finding", [self.find(review)], reason)
+            first = self.find(review)
+            second = self.find(review, replaces=first)
+            self.approve(review, second)
+            third = self.find(review, replaces=second)
+            self.approve(review, third)
+            arrive("KORE2")
+            self.approve(review, third)
+            arrive("KORE3")
+            fourth = self.find(review, replaces=third)
+            self.approve(review, fourth)
+            self.call("reject_finding", [fourth], reason)
+            # Der Befund folgt seiner Interpretation.
+            proposal = self.interpret()
+            self.approve(review, self.find(review, proposal))
+            released = self.interpret(proposal)
+            self.confirm(released)
+            self.approve(review, self.find(review, released))
+            arrive("KORE4")
+            self.confirm(released)
+            newer = self.interpret(released)
+            self.approve(review, self.find(review, newer))
+            self.confirm(newer)
+            self.approve(review, self.find(review, newer))
+            self.call("reject_interpretation", [newer], reason)
+            last = self.interpret()
+            self.confirm(last)
+            self.approve(review, self.find(review, last))
+            courts.deleted = ["KORE1"]
+            update("legal_decision_withdrawal")
+            number = self.find(review)
+            self.approve(review, number)
+            self.draft(draft, "Vertragsnummer")
+            self.call("reject_finding", [number], reason)
+        self.assert_complete()
+        affected, restored = ("compliance_finding", "released", "recheck"), ("compliance_finding", "recheck", "released")
+        for event in ("legal_source_update", "legal_decision_withdrawal", "legal_interpretation_proposal", "legal_interpretation_rejection"):
+            self.saw(event, affected)
+        self.saw("legal_interpretation_release", affected, restored)
 
 
 class CoverageTests(unittest.TestCase):

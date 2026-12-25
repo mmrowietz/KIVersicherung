@@ -133,8 +133,11 @@ Diese Vorgänge gelten für alle Sparten. Ihr Ablauf führt die Folgen selbst au
 | Recht und Aufsicht | `legal_interpretation_proposal` Vorschlag einer Interpretation | Versicherer | umgesetzt |
 | Recht und Aufsicht | `legal_interpretation_release` Freigabe einer Interpretation | Versicherer | umgesetzt |
 | Recht und Aufsicht | `legal_interpretation_rejection` Ablehnung einer Interpretation | Versicherer | umgesetzt |
-| Recht und Aufsicht | `compliance_review` Prüfung eines Ablaufs mit Rechtsquelle | Versicherer | geplant |
-| Recht und Aufsicht | `compliance_approval` Freigabe eines Prüfbefunds | Versicherer | geplant |
+| Recht und Aufsicht | `process_draft` Beschreibung eines angedachten Prozesses | Versicherer | umgesetzt |
+| Recht und Aufsicht | `compliance_review` Prüfauftrag zu einem Prozess | Versicherer | umgesetzt |
+| Recht und Aufsicht | `compliance_finding_proposal` Vorschlag eines Prüfbefunds | Versicherer | umgesetzt |
+| Recht und Aufsicht | `compliance_approval` Freigabe eines Prüfbefunds | Versicherer | umgesetzt |
+| Recht und Aufsicht | `compliance_rejection` Zurückweisung eines Prüfbefunds | Versicherer | umgesetzt |
 | Recht und Aufsicht | `supervisory_report_draft` Entwurf eines Aufsichtsberichts | Versicherer | geplant |
 | Recht und Aufsicht | `supervisory_report_approval` Freigabe eines Aufsichtsberichts | Versicherer | geplant |
 

@@ -8,4 +8,4 @@ Die Regeln enthalten derzeit keine verbindlichen Rechtsgrundlagen. Für rechtlic
 
 `legal/` enthält Quellenregister, Formate und SQL der [Rechtsdatenbank](../../../docs/rechtsdatenbank.md) mit Gesetzen, EU-Rechtsakten und Entscheidungen.
 
-Der geplante Ausbau umfasst Urteile, Aufsichtspositionen, die laufende Aktualisierung und einen KI-Agenten für belegbare Prozessprüfungen. Phasen, Datenmodell, Quellen und Abnahmekriterien stehen im [Entwicklungsplan](../../../docs/compliance-entwicklungsplan.md).
+Gesetze, Urteile, Aufsichtspositionen, Interpretationen und Prüfaufträge liegen unter `legal/`, siehe [Rechtsdatenbank](../../../docs/rechtsdatenbank.md). Der geplante Ausbau umfasst einen KI-Agenten für belegbare Prozessprüfungen. Phasen, Datenmodell, Quellen und Abnahmekriterien stehen im [Entwicklungsplan](../../../docs/compliance-entwicklungsplan.md).

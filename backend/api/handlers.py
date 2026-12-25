@@ -19,12 +19,13 @@ from ..modules.documents import pdf
 from ..modules.documents import service as documents
 from ..modules.policies import holders
 from ..modules.products.age import with_age
-from ..modules.law_compliance_reporting.legal import classifications, interpretations, position_repository, positions, updates
+from ..modules.law_compliance_reporting.legal import classifications, interpretations, position_repository, positions, reviews, updates
 from ..modules.law_compliance_reporting.legal.register import SOURCES
 from ..modules.law_compliance_reporting.assessment import RULES, RULESET_ID, assess as run_assessment
 from ..modules.products.catalog import calculate_version, new_business_version, version_rules
 from ..modules.products.demo_tariff import calculate_demo
 from ..modules.products.presentation import product_catalog, product_details as details_of
+from ..processes import review_subjects
 from ..processes.catalog import process_catalog
 from ..processes.event_catalog import event_catalog
 from ..processes.policy_issuance import service as issuance
@@ -742,7 +743,7 @@ def assess(request):
 
 def legal_acts(request):
     return legal_store.overview(clock.today()) | {"decisions": legal_store.decision_overview(), "positions": legal_store.position_overview(),
-                                                   "updates": legal_store.update_status(clock.utc_now()), "interpretations": legal_store.interpretation_overview(clock.today())["counts"]}
+                                                   "updates": legal_store.update_status(clock.utc_now()), "interpretations": legal_store.interpretation_overview(clock.today())["counts"], "reviews": legal_store.review_counts()}
 
 
 def legal_updates(request):
@@ -896,7 +897,22 @@ def propose_interpretation(request):
         raise NotFound(str(error)) from None
 
 
-def _decide_interpretation(request, outcome, reason, seen=()):
+def _seen(request):
+    """Anlässe, die der prüfenden Person angezeigt wurden."""
+    seen = _fields(request, ("reasons",))["reasons"]
+    if not isinstance(seen, list):
+        raise ValueError("Die angezeigten Anlässe fehlen.")
+    return seen
+
+
+def _rejection(request):
+    reason = _fields(request, ("reason",))["reason"]
+    if not isinstance(reason, str) or not 10 <= len(reason.strip()) <= 2000:
+        raise ValueError("Die Begründung benötigt 10 bis 2000 Zeichen.")
+    return reason.strip()
+
+
+def _decide_interpretation(request, outcome, reason="", seen=()):
     number = _legal_number(request, request.params[0], "Interpretation nicht gefunden.")
     try:
         legal_store.decide_interpretation(number, outcome, reason=reason, seen=seen, actor=request.user["username"], now=clock.utc_now(), today=clock.today())
@@ -906,17 +922,70 @@ def _decide_interpretation(request, outcome, reason, seen=()):
 
 
 def release_interpretation(request):
-    seen = _fields(request, ("reasons",))["reasons"]
-    if not isinstance(seen, list):
-        raise ValueError("Die angezeigten Anlässe fehlen.")
-    return _decide_interpretation(request, "released", "", seen)
+    return _decide_interpretation(request, "released", seen=_seen(request))
 
 
 def reject_interpretation(request):
-    reason = _fields(request, ("reason",))["reason"]
-    if not isinstance(reason, str) or not 10 <= len(reason.strip()) <= 2000:
-        raise ValueError("Die Begründung benötigt 10 bis 2000 Zeichen.")
-    return _decide_interpretation(request, "rejected", reason.strip())
+    return _decide_interpretation(request, "rejected", _rejection(request))
+
+
+def _review_id(request):
+    number = request.params[0]
+    if not number.isascii() or not number.isdigit() or len(number) > 15:
+        raise NotFound("Prüfauftrag nicht gefunden.")
+    return int(number)
+
+
+def legal_reviews(request):
+    return legal_store.review_overview(review_subjects.catalog(), clock.today())
+
+
+def legal_review(request):
+    try:
+        return legal_store.review_details(_review_id(request), review_subjects.catalog(), clock.today()) | {"can_decide": "legal" in request.user["roles"]}
+    except LookupError as error:
+        raise NotFound(str(error)) from None
+
+
+def save_process_draft(request):
+    try:
+        return {"id": legal_store.save_draft(*reviews.check_draft(request.body), actor=request.user["username"], now=clock.utc_now())}
+    except LookupError as error:
+        raise NotFound(str(error)) from None
+
+
+def create_review(request):
+    checked, on_date = reviews.check_review(request.body), clock.effective_date(request.body["on_date"])
+    try:
+        return {"id": legal_store.create_review(*checked, on_date, review_subjects.catalog(), actor=request.user["username"], now=clock.utc_now())}
+    except LookupError as error:
+        raise NotFound(str(error)) from None
+
+
+def propose_finding(request):
+    """Über die Schnittstelle schlagen nur Personen vor. Der spätere Agent nutzt ``legal_store`` mit eigener Kennung."""
+    try:
+        return {"id": legal_store.propose_finding(_review_id(request), reviews.check_finding(request.body), review_subjects.catalog(),
+                                                  author=reviews.Author(request.user["username"]), now=clock.utc_now(), today=clock.today())}
+    except LookupError as error:
+        raise NotFound(str(error)) from None
+
+
+def _decide_finding(request, outcome, reason="", seen=()):
+    number = _legal_number(request, request.params[0], "Befund nicht gefunden.")
+    try:
+        legal_store.decide_finding(number, outcome, review_subjects.catalog(), reason=reason, seen=seen, actor=request.user["username"], now=clock.utc_now(), today=clock.today())
+    except LookupError as error:
+        raise NotFound(str(error)) from None
+    return {"id": number}
+
+
+def release_finding(request):
+    return _decide_finding(request, "released", seen=_seen(request))
+
+
+def reject_finding(request):
+    return _decide_finding(request, "rejected", _rejection(request))
 
 
 def accounts(request):

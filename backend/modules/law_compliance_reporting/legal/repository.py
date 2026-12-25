@@ -88,15 +88,26 @@ def wording_at(db, act_id, key, on, known=None):
     return _wording(db, version_at(db, act_id, on, known), key)
 
 
+def provision_at(db, act_id, key, on):
+    """Gespeicherter Wortlaut einer Vorschrift an einem Tag mit seiner Kennung, sonst ``None``."""
+    version = version_at(db, act_id, on)
+    return version and db.execute("SELECT p.id, p.text FROM legal_act_version_provisions m JOIN legal_provision_versions p ON p.id = m.provision_id WHERE m.version_id = ? AND p.key = ?",
+                                  (version["id"], key)).fetchone()
+
+
 def provision_name(db, act_id, key):
     row = db.execute("SELECT label FROM legal_provision_versions WHERE act_id = ? AND key = ? ORDER BY id DESC LIMIT 1", (act_id, key)).fetchone()
     return f"{row['label'] if row else key} {act(act_id).abbreviation}"
 
 
-def wording_change(db, act_id, key, since, today):
-    """Satz über einen neuen oder angekündigten Wortlaut gegenüber dem Kenntnisstand ``since``, sonst leer."""
-    before, current = wording_at(db, act_id, key, clock.business_day(since), since), wording_at(db, act_id, key, today)
-    if before is None and version_at(db, act_id, clock.business_day(since), since) is None:
+def wording_change(db, act_id, key, since, today, on=""):
+    """Satz über einen neuen oder angekündigten Wortlaut gegenüber dem Kenntnisstand ``since``, sonst leer.
+
+    ``on`` nennt einen Prüfzeitpunkt. Liegt er in der Zukunft, zählt der Wortlaut an diesem Tag.
+    """
+    day, today = max(clock.business_day(since), on), max(today, on)
+    before, current = wording_at(db, act_id, key, day, since), wording_at(db, act_id, key, today)
+    if before is None and version_at(db, act_id, day, since) is None:
         return ""  # Der Rechtsakt war noch nicht abgerufen, eine Änderung ist nicht feststellbar.
     if before != current:
         return f"{provision_name(db, act_id, key)} hat einen neuen Wortlaut." if current else f"{provision_name(db, act_id, key)} ist entfallen."

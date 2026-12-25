@@ -9,9 +9,9 @@ const PAGE = '#/legal/interpretationen';
 const OPEN = ['proposed', 'released', 'recheck'];
 const day = (value) => escapeHtml(dayOf(value));
 const lines = (text) => text.split('\n').map((line) => `<p>${escapeHtml(line)}</p>`).join('');
-const badge = (state) => `<span class="badge legal-interpretation-${escapeHtml(state.id)}">${escapeHtml(state.label)}</span>`;
+export const stateBadge = (state) => `<span class="badge legal-interpretation-${escapeHtml(state.id)}">${escapeHtml(state.label)}</span>`;
 const sourceHref = (item) => (item.source === 'position' ? positionHref(item.id) : decisionHref(item.id));
-const reasonLines = (item) => item.reasons.map((reason) => `<p><span class="badge legal-unclear">Prüfen</span> ${escapeHtml(reason)}</p>`).join('');
+export const reasonLines = (item) => item.reasons.map((reason) => `<p><span class="badge legal-unclear">Prüfen</span> ${escapeHtml(reason)}</p>`).join('');
 
 export function evidenceItem(item) {
   return `<li><strong>${escapeHtml(item.direction.label)}</strong>: <a href="${sourceHref(item)}">${escapeHtml(item.name)}</a>${item.place_label ? `, ${escapeHtml(item.place_label)}` : ''}${
@@ -27,7 +27,7 @@ export function versionCard(item, canDecide) {
     ? `<button class="primary-button" type="button" data-release="${Number(item.id)}">${item.state.id === 'recheck' ? 'Unverändert bestätigen' : 'Freigeben'}</button>` : '';
   const reject = `<details><summary>Ablehnen</summary><form class="application-form" data-reject="${Number(item.id)}"><label>Begründung <textarea name="reason" rows="2" minlength="10" maxlength="2000" required></textarea></label>
     <button class="secondary-button">Ablehnen</button></form></details>`;
-  return `<article class="legal-decision"><p>${badge(item.state)} ${open ? NOT_REVIEWED : ''}</p>${lines(item.statement)}${reasonLines(item)}
+  return `<article class="legal-decision"><p>${stateBadge(item.state)} ${open ? NOT_REVIEWED : ''}</p>${lines(item.statement)}${reasonLines(item)}
     <details${item.state.id === 'proposed' || item.state.id === 'recheck' ? ' open' : ''}><summary>Begründung und Belege (${item.evidence.length})</summary>${lines(item.reasoning)}<ul class="legal-cited">${item.evidence.map(evidenceItem).join('')}</ul></details>
     <p class="panel-copy">Vorgeschlagen von ${escapeHtml(item.actor)} am ${day(item.recorded_at)}.${decided ? ` ${decided}.` : ''}</p>${
     open ? (canDecide ? `${release}${reject}` : '<p class="panel-copy">Freigabe und Ablehnung benötigen die Rolle legal.</p>') : ''}</article>`;
@@ -40,11 +40,11 @@ export function threadCard(thread, canDecide) {
     rest.length ? `<details><summary>Frühere Fassungen (${rest.length})</summary>${rest.map((item) => versionCard(item, false)).join('')}</details>` : ''}</div>`;
 }
 
-export function headnoteList({ items, total, page, size }) {
+export function headnoteList({ items, total, page, size }, usable = true) {
   if (!total) return '<p>Kein gespeicherter Leitsatz nennt diese Vorschrift.</p>';
   return `<p class="panel-copy">${total === 1 ? '1 Leitsatz' : `${Number(total)} Leitsätze`}. Wortlaut der Gerichte, beim Gerichtshof der EU der Tenor.</p>${items.map((item, index) =>
     `<article class="legal-decision"><h3><a href="${decisionHref(item.id)}">${escapeHtml(`${item.court} ${item.kind} vom ${item.decided_on} · ${item.file_numbers}`)}</a></h3>
-      <div lang="${escapeHtml(item.language)}">${lines(item.text)}</div><button class="secondary-button" type="button" data-cite="${index}">Als Beleg übernehmen</button></article>`).join('')}${pager(total, page, size)}`;
+      <div lang="${escapeHtml(item.language)}">${lines(item.text)}</div>${usable ? `<button class="secondary-button" type="button" data-cite="${index}">Als Beleg übernehmen</button>` : ''}</article>`).join('')}${pager(total, page, size)}`;
 }
 
 export function evidenceFields(directions, item = {}) {
@@ -144,7 +144,7 @@ export function interpretationsPage({ interpretations, counts, states }, state =
   return `<a class="back-link" href="#/legal">← Rechtsdatenbank</a><div class="page-heading"><h1>Interpretationen</h1><p>Eigene Aussagen zu Vorschriften mit geprüften Belegen. Vorschläge entstehen an der Vorschrift.</p></div>
     <section class="detail-panel"><label class="legal-search">Zustand <select data-state><option value="">Offene</option>${Object.entries(states).map(([code, label]) =>
       `<option value="${escapeHtml(code)}"${code === state ? ' selected' : ''}>${escapeHtml(label)} (${Number(counts[code])})</option>`).join('')}</select></label>${interpretations.map((item) =>
-      `<article class="legal-decision"><h3><a href="#/legal/${encodeURIComponent(item.act)}/${encodeURIComponent(item.key)}">${escapeHtml(item.name)}</a></h3><p>${badge(item.state)} ${NOT_REVIEWED}</p>${
+      `<article class="legal-decision"><h3><a href="#/legal/${encodeURIComponent(item.act)}/${encodeURIComponent(item.key)}">${escapeHtml(item.name)}</a></h3><p>${stateBadge(item.state)} ${NOT_REVIEWED}</p>${
         lines(item.statement)}${reasonLines(item)}</article>`).join('') || '<p>Keine Interpretationen in diesem Zustand.</p>'}</section>`;
 }
 

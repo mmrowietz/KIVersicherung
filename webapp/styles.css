@@ -408,6 +408,13 @@ body[data-area="public"] .content { max-width: 1150px; }
 .legal-feed-late, .legal-feed-partial, .legal-feed-never { background: #fbf0c4; color: #6b5510; }
 .legal-change-changed { background: #e6eefb; color: #274a86; }
 .legal-change-withdrawn { background: #eee; color: #555; }
+.application-form .legal-wide { flex: 1 1 100%; grid-template-columns: minmax(0, 1fr); min-width: 0; }
+.application-form .legal-wide :is(input, select) { width: 100%; }
+.legal-points { display: grid; grid-template-columns: minmax(90px, 150px) minmax(0, 1fr); gap: 4px 14px; margin: 0; }
+.legal-points dt { color: var(--muted); font-size: 14px; }
+.legal-points dd { margin: 0; overflow-wrap: anywhere; white-space: pre-line; }
+.legal-result-deviation { background: #f9dfdc; color: #8a2a1f; }
+.legal-result-unclear { background: #fbf0c4; color: #6b5510; }
 .legal-interpretation-released { background: #dff0e2; color: #1f5c33; }
 .legal-interpretation-recheck { background: #fbf0c4; color: #6b5510; }
 .legal-interpretation-superseded, .legal-interpretation-rejected { background: #eee; color: #555; }

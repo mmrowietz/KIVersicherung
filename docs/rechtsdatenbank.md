@@ -1,6 +1,6 @@
 # Rechtsdatenbank
 
-Sie speichert Gesetze und EU-Rechtsakte im Wortlaut der Anbieter, je Paragraph, Artikel oder Anhang und mit allen abgerufenen Fassungen. Dazu kommen Entscheidungen der Bundesgerichte und des Gerichtshofs der EU, verknüpft mit den Vorschriften, die sie nennen. Positionen von BaFin und EIOPA erhalten eine eigene Einordnung. Ein täglicher Lauf hält alle Quellen aktuell. Eigene [Interpretationen](#interpretationen) stützen sich auf geprüfte Zitate. Umgesetzt sind Teil 1 bis 5 aus dem [Entwicklungsplan](compliance-entwicklungsplan.md). Die Inhalte sind keine Rechtsberatung, die Einordnung ist **nicht juristisch geprüft**.
+Sie speichert Gesetze und EU-Rechtsakte im Wortlaut der Anbieter, je Paragraph, Artikel oder Anhang und mit allen abgerufenen Fassungen. Dazu kommen Entscheidungen der Bundesgerichte und des Gerichtshofs der EU, verknüpft mit den Vorschriften, die sie nennen. Positionen von BaFin und EIOPA erhalten eine eigene Einordnung. Ein täglicher Lauf hält alle Quellen aktuell. Eigene [Interpretationen](#interpretationen) stützen sich auf geprüfte Zitate. [Prüfaufträge](#prüfaufträge) bewerten damit bestehende und angedachte Prozesse. Umgesetzt sind Teil 1 bis 6 aus dem [Entwicklungsplan](compliance-entwicklungsplan.md). Die Inhalte sind keine Rechtsberatung, die Einordnung ist **nicht juristisch geprüft**.
 
 ## Abnahme
 
@@ -17,6 +17,10 @@ Sie speichert Gesetze und EU-Rechtsakte im Wortlaut der Anbieter, je Paragraph, 
 - Eine Interpretation wird nur gespeichert, wenn jedes Zitat wörtlich in der gespeicherten Quelle steht. Ein falsches Zitat oder eine falsche Randnummer wird abgelehnt.
 - Ändert sich die Vorschrift oder ein Beleg oder kommt eine Entscheidung oder Aufsichtsposition dazu, steht eine freigegebene Interpretation auf „Erneut zu prüfen“. Sie wird nie still überschrieben.
 - Ruft ein Gericht eine Entscheidung zurück, verschwindet auch das Zitat.
+- Ein früherer Befund ist mit seinem Prüfgegenstand, dem Wortlaut der Vorschriften und den Fassungen der Interpretationen reproduzierbar.
+- Ein geänderter Prozess, eine geänderte Vorschrift oder eine betroffene Interpretation öffnet die darauf gestützten Befunde.
+- Bestehende und angedachte Prozesse sind unterscheidbar. Ein Befund auf einer nicht freigegebenen Interpretation trägt einen Vorbehalt.
+- Ein Agent kann einen Auftrag allein mit dessen Unterlagen bearbeiten. Erfundene Zitate werden abgelehnt, freigeben können nur Menschen.
 - Nach einem Ausfall holt der nächste Lauf den ganzen Zeitraum nach. Was eine Quelle rückwirkend nicht anbietet, ist benannt.
 - Eine gestörte, hängende oder langsame Quelle hält die anderen nicht auf, auch nicht den Tageslauf der Verträge.
 - Neue, geänderte und zurückgezogene Dokumente stehen in einer Liste. Ausfälle, offene Dokumente und überfällige Läufe sind sichtbar.
@@ -150,6 +154,36 @@ Anlässe sind ein neuer oder angekündigter Wortlaut, eine neue Entscheidung ode
 
 **Grenzen:** Das System prüft nur, ob das Zitat wörtlich dort steht. Ob es die Aussage trägt, beurteilt ein Mensch. Leitsätze ohne genannte Vorschrift erscheinen nicht. Auch eine Entscheidung, die eine Vorschrift nur am Rande nennt, ist ein Anlass. Die Übersicht leitet alle Zustände beim Aufruf ab. Ab einigen Tausend Interpretationen braucht sie einen gespeicherten Zustand, den der tägliche Lauf fortschreibt.
 
+## Prüfaufträge
+
+Ein Prüfauftrag stellt eine Frage zu einem Prozess und nennt die Vorschriften, an denen er zu messen ist. Er liegt unter `/intern#/legal/pruefungen`.
+
+| Prüfgegenstand | Herkunft |
+| --- | --- |
+| Vorgang | [Vorgangskatalog](vorgangskatalog.md) mit Auslöser, Fristen, Voraussetzungen, Folgen und Zuständen |
+| Ablauf | [Datenbankspezifikation](prozess-datenbankspezifikation.md) mit Schritten, Regeln und Daten |
+| Produktversion | Leistungen, Annahmeregeln, Fristen und verwendete Beitragsmerkmale, ohne Tarifwerte |
+| Entwurf | Angedachter Prozess mit Zweck, Ablauf, Entscheidungen und Daten, als Fassungen in `legal.db` |
+
+- **Bestehend oder angedacht:** Vorgänge und Abläufe tragen ihren Stand aus dem Katalog, Entwürfe gelten als geplant. Kundendaten gehören nicht dazu.
+- **Auftrag:** Er hält den Gegenstand mit allen Prüfpunkten und den Wortlaut von 1 bis 20 Vorschriften fest. Vorschriften stehen im Klartext, etwa `§§ 28, 29 VVG; Art. 22 DSGVO`. Liegt der Prüfzeitpunkt in der Zukunft, gilt der dann anwendbare gespeicherte Wortlaut.
+- **Befund:** Prüfpunkt oder ganzer Gegenstand, Ergebnis (erfüllt, Abweichung, unklar, nicht anwendbar), Aussage, Begründung, Zitate, Interpretationen, offene Frage und Klärungsbedarf.
+- **Prüfung beim Speichern:** Zitate müssen wörtlich in einer Vorschrift des Auftrags stehen. „Erfüllt“ und „Abweichung“ brauchen mindestens eines, „unklar“ eine offene Frage. Bei geplanten Gegenständen nennen Abweichung und unklar, was vor der Umsetzung zu klären ist.
+- **Freigabe:** Zustände, Freigabe, Bestätigung und Zurückweisung folgen den Regeln der [Interpretationen](#interpretationen). Am geprüften Prozess ändert sich dadurch nichts.
+
+| Anlass | Wirkung auf einen freigegebenen Befund |
+| --- | --- |
+| Gegenstand geändert, umgesetzt oder entfallen | Erneut zu prüfen, nur mit neuem Auftrag |
+| Neuer Wortlaut, Zitat unverändert enthalten | Erneut zu prüfen, Bestätigung möglich |
+| Neuer Wortlaut ohne das Zitat | Erneut zu prüfen, nur mit neuem Auftrag |
+| Interpretation erneut zu prüfen | Erneut zu prüfen, bis die Interpretation bestätigt ist. Danach gilt der Befund wieder |
+| Interpretation abgelöst oder abgelehnt | Erneut zu prüfen, Überarbeitung nötig |
+| Neue Entscheidung zu einer Vorschrift ohne zugehörige Interpretation | Erneut zu prüfen, Bestätigung möglich |
+
+**Schnittstelle für den Agenten** (`pruefauftrag-v1`): `legal_store.review_package()` liefert Gegenstand, Vorschriften, offene Interpretationen, bis zu zehn Leitsätze je Vorschrift, Regeln und mögliche Ergebnisse. `legal_store.propose_finding()` nimmt den Befund mit `Author(name, "agent", Modell, Regelversion)` an. Es gelten dieselben Prüfungen wie für Menschen. Über HTTP schlagen nur Personen vor. Ein KI-Dienst ist nicht angebunden, das ist Teil 7. Eine Änderung des Aufbaus braucht eine neue Kennung.
+
+**Grenzen:** Das Programm vergleicht Texte, die fachliche Bewertung kommt von Menschen. Ein Entwurf, der umgesetzt wird, ist nicht mit dem neuen Vorgang verknüpft und braucht einen neuen Auftrag. Reine Änderungen von Tarifwerten öffnen keinen Befund. Die Übersicht leitet alle Zustände beim Aufruf ab. Ab einigen Tausend Befunden braucht sie einen gespeicherten Zustand und Seiten.
+
 ## Fassungen und Zeit
 
 Welche Fassung heute gilt, richtet sich nach dem deutschen Kalendertag (`clock.today()`, in der Webapp `dayOf()`). Zeitstempel bleiben UTC.
@@ -179,11 +213,13 @@ Erwägungsgründe, Fußnoten der EU-Texte und Bilder fehlen. Formeln stehen als 
 | `jobs/legal_import.py` | Abruf der Rechtsakte |
 | `jobs/legal_decisions.py` | Abruf der Entscheidungen, Änderungen und Rückrufe |
 | `modules/law_compliance_reporting/legal/interpretations.py` | Interpretationen: Belegprüfung, Zustände, Anlässe, Freigabe, Leitsätze |
+| `modules/law_compliance_reporting/legal/reviews.py` | Prüfaufträge, Entwürfe, Befunde und Schnittstelle für den Agenten |
+| `processes/review_subjects.py` | Prüfgegenstände aus Vorgangskatalog, Abläufen und Produkten |
 | `modules/law_compliance_reporting/legal/updates.py` | Abrufe, Fälligkeit, Stand, Ausfälle und Änderungsliste |
 | `jobs/legal_daily.py` | Tägliche Aktualisierung aller Quellen |
 | `jobs/legal_run.py` | Gemeinsamer Lauf mit Abrufgrenze, Ablehnungen und Protokoll |
 | `jobs/legal_positions.py`, `jobs/legal_pdf.py` | Abruf der Aufsichtspositionen, Text aus PDF |
-| `webapp/internal-workspace/legal.mjs`, `legal-decisions.mjs`, `legal-positions.mjs`, `legal-interpretations.mjs`, `legal-updates.mjs` | Ansicht **Rechtsdatenbank** unter `/intern` |
+| `webapp/internal-workspace/legal.mjs`, `legal-decisions.mjs`, `legal-positions.mjs`, `legal-interpretations.mjs`, `legal-reviews.mjs`, `legal-updates.mjs` | Ansicht **Rechtsdatenbank** unter `/intern` |
 
 Ändert sich die Zerlegung, ist `formats.VERSION`, `decisions.VERSION` oder `positions.VERSION` zu erhöhen. Dann wird auch eine unveränderte Quelle neu gelesen. Ergibt sich dabei ein anderer Text, entsteht eine neue Fassung.
 
@@ -208,6 +244,10 @@ Erwägungsgründe, Fußnoten der EU-Texte und Bilder fehlen. Formeln stehen als 
 | `legal_classifications`, `legal_classification_scopes`, `legal_classification_releases` | Eigene Einordnung, Betroffenheit und Freigabe |
 | `legal_interpretations`, `legal_interpretation_versions` | Interpretation je Vorschrift und ihre Fassungen |
 | `legal_interpretation_evidence`, `legal_interpretation_decisions` | Belegstellen mit Richtung, Freigaben, Bestätigungen und Ablehnungen |
+| `legal_review_subjects` | Festgehaltene Prüfgegenstände und alle Fassungen der Entwürfe |
+| `legal_reviews`, `legal_review_provisions` | Prüfauftrag und Wortlaut seiner Vorschriften |
+| `legal_findings`, `legal_finding_versions` | Befund und seine Fassungen mit Urheber, bei einem Agenten mit Modell und Regelversion |
+| `legal_finding_provisions`, `legal_finding_interpretations`, `legal_finding_decisions` | Zitatstellen, genutzte Interpretationen mit damaligem Zustand, Freigaben und Zurückweisungen |
 
 ## Schnittstelle
 
@@ -224,6 +264,13 @@ Für die Rolle `internal`:
 | GET | `/api/internal/legal/interpretations` | Übersicht mit Zahl je Zustand, Filter `state` |
 | POST | `/api/internal/legal/interpretations/{nr}/release` | Freigeben oder bestätigen, mit den angezeigten Anlässen in `reasons` und der Rolle `legal` |
 | POST | `/api/internal/legal/interpretations/{nr}/reject` | Ablehnen mit `reason` und der Rolle `legal` |
+| GET | `/api/internal/legal/reviews` | Prüfaufträge mit Zahl der Befunde, Prüfgegenstände und Entwürfe |
+| POST | `/api/internal/legal/reviews` | Auftrag anlegen: `kind`, `code`, `question`, `provisions`, `on_date` |
+| GET | `/api/internal/legal/reviews/{nr}` | Unterlagen des Auftrags und alle Befunde |
+| POST | `/api/internal/legal/reviews/{nr}/findings` | Befund als Entwurf speichern |
+| POST | `/api/internal/legal/findings/{nr}/release` | Freigeben oder bestätigen, mit `reasons` und der Rolle `legal` |
+| POST | `/api/internal/legal/findings/{nr}/reject` | Zurückweisen mit `reason` und der Rolle `legal` |
+| POST | `/api/internal/legal/drafts` | Fassung eines angedachten Prozesses speichern |
 | GET | `/api/internal/legal/updates` | Stand je Abruf mit Ausfällen, dazu Änderungen je Tag |
 | GET | `/api/internal/legal/changes` | Neue, geänderte und zurückgezogene Dokumente, mit `source`, `change`, `day` und `page` |
 | GET | `/api/internal/legal/decisions` | Suche mit `q` in Aktenzeichen, ECLI, Titel und Leitsatz, dazu `court` und `page` |
@@ -241,6 +288,6 @@ Die Rechtsdaten liegen getrennt vom Vertragsbestand, weil sie keine Kundendaten 
 
 - **Ziel:** eigenes Schema in PostgreSQL.
 - **Auslöser:** Umzug des Vertragsbestands nach PostgreSQL, mehrere Server oder eine Volltextsuche, die SQLite messbar nicht mehr schafft.
-- **Betroffen:** `legal_store.py`, `legal/repository.py`, `legal/decision_repository.py`, `legal/position_repository.py`, `legal/classifications.py`, `legal/interpretations.py`, `legal/updates.py` und der Datenbank-Explorer. Abruf, Zerlegung und API bleiben.
+- **Betroffen:** `legal_store.py`, `legal/repository.py`, `legal/decision_repository.py`, `legal/position_repository.py`, `legal/classifications.py`, `legal/interpretations.py`, `legal/reviews.py`, `legal/updates.py` und der Datenbank-Explorer. Abruf, Zerlegung und API bleiben.
 - **Migration:** Tabellen mit Kennungen und Zeitstempeln unverändert übernehmen, Prüfsummen neu berechnen und vergleichen.
-- **Abnahme:** `tests/test_rechtsdatenbank.py`, `tests/test_entscheidungen.py`, `tests/test_aufsicht.py`, `tests/test_interpretationen.py` und `tests/test_rechtsaktualisierung.py` laufen gegen das Zielsystem, Zahl und Prüfsummen der Fassungen stimmen überein.
+- **Abnahme:** `tests/test_rechtsdatenbank.py`, `tests/test_entscheidungen.py`, `tests/test_aufsicht.py`, `tests/test_interpretationen.py`, `tests/test_pruefauftraege.py` und `tests/test_rechtsaktualisierung.py` laufen gegen das Zielsystem, Zahl und Prüfsummen der Fassungen stimmen überein.

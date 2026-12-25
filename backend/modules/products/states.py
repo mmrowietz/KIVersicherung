@@ -173,11 +173,22 @@ SUBJECTS = {item.code: item for item in (
         State("proposed", "Vorgeschlagen", "Vorschläge liegen der Sachbearbeitung vor."),
         State("reviewed", "Geprüft", "Eine Person hat die Vorschläge übernommen oder verworfen."),
     ), "Geplant, noch nicht umgesetzt."),
-    Subject("compliance_finding", "Prüfbefund", (
+    Subject("process_draft", "Entwurf eines Prozesses", (
+        State("none", "Kein Entwurf", "Der angedachte Prozess ist nicht beschrieben."),
+        State("stored", "Beschrieben", "Zweck, Ablauf, Entscheidungen und Daten sind als Fassung gespeichert."),
+    ), "Für Prozesse, die noch nicht im Vorgangskatalog stehen."),
+    Subject("compliance_review", "Prüfauftrag", (
+        State("none", "Kein Auftrag", "Für den Gegenstand ist keine Prüfung angelegt."),
+        State("stored", "Angelegt", "Prüfgegenstand, Frage und Wortlaut der Vorschriften sind festgehalten."),
+    ), "Den Stand der Prüfung zeigen die Befunde."),
+    Subject("compliance_finding", "Fassung eines Prüfbefunds", (
         State("none", "Kein Befund", "Es ist kein Befund gespeichert."),
-        State("draft", "Entwurf", "Befund mit Rechtsquelle wartet auf fachliche Prüfung."),
-        State("approved", "Freigegeben", "Eine Person hat den Befund bestätigt."),
-    ), "Befunde werden noch nicht gespeichert. Umgesetzt ist nur eine Beispielprüfung."),
+        State("proposed", "Entwurf", "Befund mit geprüften Zitaten wartet auf fachliche Prüfung."),
+        State("released", "Freigegeben", "Eine Person mit der Rolle legal hat den Befund freigegeben. Er gilt weiter als nicht juristisch geprüft."),
+        State("recheck", "Erneut zu prüfen", "Seit der Freigabe hat sich Prozess, Vorschrift, Interpretation oder Rechtsprechung geändert."),
+        State("superseded", "Abgelöst", "Eine neuere Fassung ist an die Stelle getreten."),
+        State("rejected", "Zurückgewiesen", "Eine Person hat den Befund mit Begründung zurückgewiesen."),
+    ), "„Erneut zu prüfen“ entsteht beim Lesen, auch wenn sich der Katalog mit einer neuen Programmversion ändert."),
     Subject("legal_source", "Rechtsquelle", (
         State("none", "Nicht erfasst", "Die Quelle ist noch nicht abgerufen."),
         State("current", "Erfasst", "Die abgerufene Fassung ist gespeichert."),

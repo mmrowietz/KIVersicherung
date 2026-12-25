@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { actPage, legalHref, overviewPage, provisionList, provisionPage, validity, wordingText } from '../webapp/internal-workspace/legal.mjs';
 import { evidenceFields, headnoteList, interpretationsPage, proposalBody, threadCard } from '../webapp/internal-workspace/legal-interpretations.mjs';
+import { findingBody, findingCard, quoteFields, reviewPage, reviewsPage, subjectOptions } from '../webapp/internal-workspace/legal-reviews.mjs';
 import { changeList, outageSection, statusSection, updateOverview } from '../webapp/internal-workspace/legal-updates.mjs';
 import { decisionCard, decisionHref, decisionList, decisionOverview, decisionPage } from '../webapp/internal-workspace/legal-decisions.mjs';
 import { adoptionsPage, classificationBody, classificationSection, positionCard, positionHref, positionList, positionOverview, positionPage } from '../webapp/internal-workspace/legal-positions.mjs';
@@ -208,4 +209,45 @@ test('Vorschlag hat den Aufbau der Schnittstelle', () => {
 test('Übersicht zeigt Zustand, Anlass und Vorschrift', () => {
   const data = { interpretations: [statement(1, 'recheck', { act: 'vvg', key: 'p28', name: '§ 28 VVG', reasons: ['Neue Entscheidung'] })], counts: { recheck: 1 }, states: { recheck: 'Erneut zu prüfen' } };
   assert.match(interpretationsPage(data, 'recheck'), /value="recheck" selected>Erneut zu prüfen \(1\)[^]*#\/legal\/vvg\/p28"[^]*§ 28 VVG[^]*Neue Entscheidung/);
+});
+
+const finding = (state, values = {}) => ({ id: 3, point: 'consequence-1', point_text: 'Folge: <b>', result: { id: 'deviation', label: 'Abweichung' }, state: { id: state, label: state }, statement: 'Befund <i>', reasoning: 'Weil.',
+  uncertainty: '', to_clarify: 'Prüfen <x>', author_kind: 'person', actor: 'anna', model: '', ruleset: '', recorded_at: '2026-12-24T10:00:00+00:00', provisions: [{ act: 'vvg', key: 'p28', name: '§ 28 VVG', quote: 'Text' }],
+  interpretations: [], reservation: false, reasons: [], broken: false, decisions: [], ...values });
+const subject = { kind: 'event', kind_label: 'Vorgang', code: 'general:x', title: 'Angebot <b>', state: 'planned', points: [{ id: 'consequence-1', label: 'Folge', text: 'Speichern <i>' }] };
+const order = (values = {}) => ({ review: { id: 1, question: 'Zulässig?', on_date: '2026-12-25', actor: 'anna', recorded_at: '2026-12-24T10:00:00+00:00', outdated: '', subject, ...values }, can_decide: true, results: { fulfilled: 'Erfüllt' }, findings: [{ id: 1, versions: [finding('proposed')] }],
+  provisions: [{ act: 'vvg', key: 'p28', name: '§ 28 VVG', title: 'Pflicht', text: 'Text', changed: false, interpretations: [{ id: 5, statement: 'Aussage <b>', state: { id: 'released', label: 'Freigegeben' } }], headnotes: [] }] });
+
+test('Prüfaufträge haben eigene Adressen vor den Rechtsakten', () => {
+  assert.deepEqual(areaLocation('/intern', '#/legal/pruefungen'), { area: 'internal', page: 'legal', reviews: true, id: undefined });
+  assert.deepEqual(areaLocation('/intern', '#/legal/pruefungen/12'), { area: 'internal', page: 'legal', reviews: true, id: '12' });
+});
+
+test('Befund zeigt Vorbehalt, Klärung und Freigabe nur für die Rolle legal', () => {
+  assert.match(findingCard(finding('proposed', { reservation: true }), true), /Unter Vorbehalt[^]*Folge: &lt;b&gt;[^]*Befund &lt;i&gt;[^]*#\/legal\/vvg\/p28"[^]*Prüfen &lt;x&gt;[^]*data-release="3"[^]*data-reject="3"/);
+  assert.doesNotMatch(findingCard(finding('proposed'), false), /data-release|data-reject|<i>/);
+  assert.doesNotMatch(findingCard(finding('recheck', { broken: true }), true), /data-release/);
+  assert.match(findingCard(finding('proposed', { author_kind: 'agent', model: 'm<1>', ruleset: 'r1' }), true), /KI, m&lt;1&gt;, Regeln r1/);
+});
+
+test('Prüfauftrag bietet Punkte und Interpretationen, veraltet aber kein Formular', () => {
+  assert.match(reviewPage(order()), /Angebot &lt;b&gt;[^]*Geplant[^]*value="consequence-1"[^]*Vor der Umsetzung zu klären[^]*name="interpretation" value="5"[^]*Speichern &lt;i&gt;/);
+  const old = reviewPage(order({ outdated: 'Der Prüfgegenstand hat sich geändert.' }));
+  assert.match(old, /Veraltet[^]*neuen Prüfauftrag[^]*data-renew/);
+  assert.doesNotMatch(old, /data-propose|data-revise/);
+});
+
+test('Übersicht gruppiert Gegenstände und zeigt offene Befunde', () => {
+  const data = { kinds: { draft: 'Entwurf', event: 'Vorgang' }, subjects: [{ ...subject }], draft_fields: { purpose: 'Zweck' }, drafts: [{ id: 4, title: 'Chat <b>', recorded_at: '2026-12-24T10:00:00+00:00', purpose: 'Fragen <i>' }],
+    reviews: [{ ...order().review, counts: { recheck: 2, proposed: 0, released: 1 } }] };
+  assert.match(subjectOptions(data), /^<optgroup label="Vorgang"><option value="event\|general:x">Angebot &lt;b&gt; – geplant/);
+  assert.match(reviewsPage(data), /pruefungen\/1"[^]*2 erneut zu prüfen · 1 freigegeben[^]*data-draft="4"[^]*Fragen &lt;i&gt;/);
+});
+
+test('Befund hat den Aufbau der Schnittstelle', () => {
+  const form = new Map([['point', ''], ['result', 'fulfilled'], ['statement', 'A'], ['reasoning', 'B'], ['uncertainty', ''], ['to_clarify', '']]);
+  form.getAll = () => ['5'];
+  assert.deepEqual(findingBody(form, [{ provision: 'vvg|p28', quote: 'Text' }], null), { point: '', result: 'fulfilled', statement: 'A', reasoning: 'B', uncertainty: '', to_clarify: '',
+    provisions: [{ act: 'vvg', key: 'p28', quote: 'Text' }], interpretations: [5], replaces: null });
+  assert.match(quoteFields(order().provisions, { act: 'vvg', key: 'p28', quote: '<' }), /value="vvg\|p28" selected[^]*&lt;/);
 });
