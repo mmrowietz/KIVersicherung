@@ -53,6 +53,8 @@ Unter **Neuanträge** lässt sich der lokale Demo-Vertragsabschluss mit bitempor
 
 Nachrichten zwischen Kunde und Versicherer beschreibt [docs/postfach.md](docs/postfach.md), hochgeladene Dateien und ihre Prüfung [docs/dateianhaenge.md](docs/dateianhaenge.md).
 
+An welchen Abläufen Mitarbeitende noch beteiligt sind und was sich automatisieren lässt, zeigt [docs/mitarbeit-automatisierung.md](docs/mitarbeit-automatisierung.md).
+
 Die technischen und fachlichen Gültigkeitsintervalle sind in [docs/gueltigkeitsintervalle.md](docs/gueltigkeitsintervalle.md) beschrieben. Fachliche Tage folgen der deutschen Zeit, siehe [docs/fachlicher-tag.md](docs/fachlicher-tag.md).
 
 Unter **Datenbank-Explorer** lassen sich die lokalen Datenbanken als Karte, ihre Tabellen und Datensätze lesend ansehen. Siehe [docs/datenbank-explorer.md](docs/datenbank-explorer.md).

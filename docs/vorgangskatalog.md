@@ -25,6 +25,7 @@ Geschäftsvorfälle wie Kündigung oder Todesfall werden zentral definiert, zusa
 | `business_events` der Produktversion | Auswahl und Abweichungen des Produkts |
 | `backend/database/consequences.py` | Ausführung der Folgen in der laufenden Transaktion |
 | `backend/processes/termination_reviews.py` | Stand der Rechtsprüfung je Beendigung nach `legal_basis` |
+| `backend/processes/staff_tasks.py` | Rolle der Mitarbeitenden je Vorgang, siehe [Mitarbeiterbeteiligung](mitarbeit-automatisierung.md) |
 | `backend/processes/general_events.py` | Übergreifende Vorgänge mit Pfaden, Voraussetzungen und Folgen |
 | `backend/processes/event_catalog.py` | Gesamtkatalog, Zuordnung zu Routen, Tagesläufen und Prozessen |
 

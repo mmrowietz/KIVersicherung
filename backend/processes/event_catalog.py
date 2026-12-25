@@ -5,7 +5,7 @@ Jede schreibende Route und jeder Tageslauf nennt hier seine Vorgänge. ``tests/t
 from ..api.channels import ROUTES
 from ..jobs import daily
 from ..modules.products import presentation
-from . import general_events
+from . import general_events, staff_tasks
 from .catalog import process_catalog
 
 AREAS = {"public": "Öffentlicher Auftritt", "customer": "Kundenportal", "internal": "Interne Steuerung", "admin": "Kontenverwaltung"}
@@ -60,7 +60,7 @@ ROUTE_EVENTS = {
     "propose_interpretation": ("legal_interpretation_proposal",), "release_interpretation": ("legal_interpretation_release",),
     "reject_interpretation": ("legal_interpretation_rejection",),
     "save_process_draft": ("process_draft",), "create_review": ("compliance_review",), "create_termination_reviews": ("compliance_review",), "propose_finding": ("compliance_finding_proposal",),
-    "order_agent_review": ("agent_order",), "order_agent_interpretation": ("agent_order",),
+    "create_automation_reviews": ("compliance_review",), "order_agent_review": ("agent_order",), "order_agent_interpretation": ("agent_order",),
     "release_finding": ("compliance_approval",), "reject_finding": ("compliance_rejection",),
     "create_account": ("account_creation",), "change_account_roles": ("account_role_change",), "disable_account": ("account_disabling",),
     "enable_account": ("account_enabling",), "reset_account_password": ("password_reset",),
@@ -129,6 +129,11 @@ def triggers():
     return result
 
 
+def _staff(code):
+    task = staff_tasks.task_of(code)
+    return task and {"task": task.code, "title": task.title, "role": staff_tasks.ROLES[task.role][0], "description": staff_tasks.ROLES[task.role][1]}
+
+
 def event_catalog():
     """Vorgänge je Produkt samt den übergreifenden. ``executed_by`` nennt, ob der Katalog die Folgen steuert."""
     known, result = triggers(), presentation.event_catalog()
@@ -138,7 +143,8 @@ def event_catalog():
             processes.setdefault(code, []).append({"id": process, "title": titles[process]})
 
     def complete(events, executed_by):
-        return [dict(event, executed_by=executed_by, triggers=known.get(event["code"], []), processes=processes.get(event["code"], []))
+        return [dict(event, executed_by=executed_by, triggers=known.get(event["code"], []), processes=processes.get(event["code"], []),
+                     staff=_staff(event["code"]))
                 for event in events]
     for entry in result["catalogs"]:
         entry["catalog"] = dict(entry["catalog"], events=complete(entry["catalog"]["events"], "catalog"))

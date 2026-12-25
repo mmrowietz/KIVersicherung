@@ -1,0 +1,268 @@
+"""Aufgaben, an denen Mitarbeitende beteiligt sind, mit Prüfung auf Automatisierung und vorläufiger Rechtseinschätzung.
+
+Welche Vorgänge Mitarbeitende auslösen, folgt aus den freigegebenen Routen. Jeder davon gehört genau zu einer Aufgabe oder steht in
+``BY_RULE``, das prüft ``tests/test_mitarbeiterbeteiligung.py``. Die Einschätzungen sind Vorschläge und schalten nichts frei.
+"""
+from dataclasses import dataclass
+
+VERSION, AS_OF = "mitarbeit-v1", "2026-12-25"
+NOTICE = ("Vorläufige Einschätzung anhand der gespeicherten Rechtstexte, nicht juristisch geprüft. "
+          "Verbindlich wird sie erst mit einem Befund, den die Rolle „legal“ freigibt.")
+AREAS = {"application": "Angebot, Antrag und Abschluss", "customer": "Kunde und Datenschutz", "change": "Änderung am Vertrag", "term": "Laufzeit",
+         "billing": "Rechnung, Zahlung und Mahnung", "termination": "Beendigung", "claim": "Schaden", "operation": "Dokumente und Prüflisten",
+         "account": "Konten und Anmeldung", "compliance": "Recht und Aufsicht"}
+ROLES = {"required": ("Nötig", "Ohne Mitarbeitende geht es nicht weiter."),
+         "exception": ("Ausnahme", "Eine Regel erledigt den Normalfall, Mitarbeitende nur den Rest."),
+         "channel": ("Ersatzweg", "Der Kunde erledigt es selbst. Mitarbeitende können es für ihn erfassen.")}
+VERDICTS = {"automate": ("Automatisierbar", "Feste Regeln reichen aus."),
+            "partly": ("Teilweise automatisierbar", "Eindeutige Fälle entscheidet eine Regel, den Rest ein Mensch."),
+            "human": ("Bleibt beim Menschen", "Ermessen, Verantwortung oder Kontrolle verlangen eine Person."),
+            "done": ("Läuft schon ohne", "Für den Kunden gibt es einen Weg ohne Mitarbeitende.")}
+LEGAL = {"clear": ("Keine Hürde erkannt", "Es gelten nur die allgemeinen Anforderungen."),
+         "conditions": ("Mit Auflagen", "Zulässig, wenn die genannten Bedingungen erfüllt sind."),
+         "open": ("Rechtsfrage offen", "Vor der Umsetzung ist eine juristische Klärung nötig.")}
+
+# Vorgänge, die auch nach einer internen Eingabe allein eine Regel auslöst.
+BY_RULE = {
+    **dict.fromkeys(("identity_proof_request", "identity_proof_expiry", "start_confirmation_request", "inquiry_closure", "application_refusal",
+                     "application_rejection", "contract_issue", "portal_invitation"), "Schritt des automatischen Abschlusses"),
+    "refund_order": "Folge einer gebuchten Zahlung", "payment_default_cure": "Folge einer gebuchten Zahlung",
+    "customer_message": "Entsteht nur im Kundenportal, die Route ist gemeinsam",
+}
+
+
+@dataclass(frozen=True)
+class Source:
+    label: str
+    href: str
+
+
+_SCHUFA = Source("EuGH C-634/21, Rn. 43", "#/legal/entscheidungen/62021CJ0634")
+_LOGIC = Source("EuGH C-203/22, Rn. 66", "#/legal/entscheidungen/62022CJ0203")
+_MAGO = Source("BaFin-Rundschreiben 09/2025 (VA), Rn. 79 bis 81", "#/legal/aufsicht/bafin-rs-rundschreiben-09-25-va")
+_ADM = Source("Leitlinien zu automatisierten Entscheidungen (WP 251)", "#/legal/aufsicht/edsa-automated-decision-making-and-profiling")
+
+
+@dataclass(frozen=True)
+class Principle:
+    title: str
+    text: str
+    provisions: str
+    sources: tuple[Source, ...] = ()
+
+
+PRINCIPLES = (
+    Principle("Nachteilige Entscheidungen brauchen einen Weg zu einer Person",
+              "Trifft eine Regel allein eine Entscheidung mit rechtlicher Wirkung für den Kunden, ist das nur in drei Fällen erlaubt: Sie ist für den Vertrag "
+              "erforderlich, gesetzlich zugelassen oder ausdrücklich eingewilligt. Beim Vertrag und bei der Einwilligung muss der Kunde eine Person einschalten, "
+              "seinen Standpunkt darlegen und die Entscheidung anfechten können.", "Art. 22 DSGVO", (_SCHUFA,)),
+    Principle("Volle Leistungen dürfen automatisch ergehen",
+              "Für Leistungen aus einem Versicherungsvertrag gilt das Verbot nicht, wenn dem Begehren der betroffenen Person stattgegeben wird. "
+              "Ablehnungen und Kürzungen deckt diese Ausnahme nicht.", "§ 37 BDSG"),
+    Principle("Reines Abnicken zählt nicht als menschliche Entscheidung",
+              "Wer prüft, muss alle Angaben sehen und das Ergebnis ändern können und dürfen. Eine Bestätigung ohne echten Einfluss bleibt rechtlich eine automatische Entscheidung.",
+              "Art. 22 DSGVO", (_ADM,)),
+    Principle("Automatische Abläufe müssen gesteuert und überwacht werden",
+              "Die BaFin nennt Schadenentscheidungen und Bestandsverwaltung ausdrücklich. Nötig sind Dokumentation, Eingriffsmöglichkeiten, Prüfung vor und im Betrieb, "
+              "regelmäßige unabhängige Bewertung und Information der Geschäftsleitung.", "§§ 23, 29 VAG", (_MAGO,)),
+    Principle("Der Kunde muss die Regel nachvollziehen können",
+              "Bei automatischen Entscheidungen im Sinne von Art. 22 DSGVO informiert der Versicherer vorab. Auf Anfrage erläutert er, welche Daten wie zum Ergebnis geführt haben.",
+              "Art. 13, 15 DSGVO", (_LOGIC,)),
+    Principle("KI ist eine eigene Frage",
+              "Alle Vorschläge hier nutzen feste Regeln und, wenn nicht anders genannt, keine KI. Mit KI kommen KI-Kompetenz und Hinweise im direkten Kontakt hinzu. Als hochriskant nennt Anhang III "
+              "der KI-Verordnung bei Versicherungen nur Risikobewertung und Preisbildung in Leben und Kranken, nicht die Haftpflicht.", "Art. 4, 6, 50 KI-Verordnung"),
+)
+
+
+@dataclass(frozen=True)
+class Task:
+    code: str
+    area: str
+    title: str
+    events: tuple[str, ...]
+    role: str
+    verdict: str
+    today: str      # Was Mitarbeitende heute tun und warum
+    proposal: str   # Vorgeschlagene Regel
+    stays: str      # Was bei Menschen bleibt
+    legal: str
+    legal_text: str
+    provisions: str
+    needs: tuple[str, ...] = ()  # Voraussetzungen der Umsetzung
+    recommended: bool = False    # Als Nächstes sinnvoll
+
+    def __post_init__(self):
+        if self.area not in AREAS or self.role not in ROLES or self.verdict not in VERDICTS or self.legal not in LEGAL \
+                or not all((self.code, self.title, self.events, self.today, self.proposal, self.stays, self.legal_text, self.provisions)):
+            raise ValueError(f"Die Angaben zur Aufgabe {self.code} sind unvollständig.")
+
+
+TASKS = (
+    # Angebot, Antrag und Abschluss
+    Task("application-entry", "application", "Angebote und Anträge für Kunden erfassen",
+         ("premium_calculation", "offer_creation", "offer_acceptance", "application_submission", "application_withdrawal"), "channel", "done",
+         "Mitarbeitende erfassen, was Kunden telefonisch oder per Post mitteilen.",
+         "Keine weitere Automatisierung. Abschluss und Widerruf laufen öffentlich und im Portal ohne Mitarbeitende.",
+         "Hilfe für Kunden, die den Online-Weg nicht nutzen.", "conditions",
+         "Besteht ein Anlass zur Beratung, ist sie Pflicht und zu dokumentieren. Das gilt auch online. Der Widerruf muss in Textform ohne Begründung möglich sein.", "§§ 6, 8 VVG"),
+    Task("identity-clarification", "application", "Unklare Kundenidentität und Altanträge klären", ("identity_resolution", "application_assignment"), "exception", "human",
+         "Kunden weisen ihre Identität selbst mit einem Code nach. Mitarbeitende greifen nur ein, wenn das nicht gelingt oder ein alter Antrag keinen Kunden hat.",
+         "Keine. Der Normalfall ist automatisiert.",
+         "Der Eingriff selbst. Er ist der Weg zu einer Person, wenn eine Regel den Antrag ablehnt.", "conditions",
+         "Die automatische Ablehnung eines Antrags fällt unter Art. 22 DSGVO. Das Schreiben bietet die Prüfung durch einen Menschen schon an, ein geordneter Ablauf dafür fehlt. "
+         "Er entsteht mit den Einsprüchen in Schritt 22.", "Art. 13, 22 DSGVO", ("Einsprüche (Schritt 22)",)),
+    # Kunde und Datenschutz
+    Task("customer-data-entry", "customer", "Kundendaten für Kunden ändern", ("customer_change", "address_change"), "channel", "done",
+         "Mitarbeitende erfassen Änderungen, die Kunden nicht selbst im Portal eintragen.", "Keine weitere Automatisierung.", "Hilfe für Kunden ohne Portal.", "clear",
+         "Berichtigungen sind unverzüglich auszuführen. Das Portal erfüllt das sofort.", "Art. 16 DSGVO"),
+    Task("birth-date-correction", "customer", "Geburtsdatum berichtigen", ("birth_date_correction",), "required", "partly",
+         "Nur Mitarbeitende können ein falsches Geburtsdatum berichtigen, weil es Beitrag und Identität betrifft.",
+         "Der Kunde beantragt die Berichtigung im Portal. Ändert sich der Beitrag nicht, gilt sie sofort. Sonst sieht er den neuen Beitrag und lädt einen Nachweis hoch.",
+         "Prüfung des Nachweises und Fälle, in denen der Vertrag mit dem richtigen Alter nicht zustande gekommen wäre.", "conditions",
+         "Der Kunde hat Anspruch auf unverzügliche Berichtigung. Wegen falscher Angaben beim Antrag darf keine Regel allein Rechte des Versicherers ausüben, "
+         "denn das hängt vom Verschulden ab.", "Art. 16, 22 DSGVO; § 19 VVG", ("Nachweise hochladen auch ohne Schaden oder Nachricht",)),
+    Task("customer-merge", "customer", "Doppelte Kunden zusammenführen", ("customer_merge", "customer_merge_reversal"), "exception", "partly",
+         "Kunden ordnen einen zweiten Datensatz im Portal per Code selbst zu. Mitarbeitende führen übrige Dubletten zusammen.",
+         "Die App schlägt Dubletten mit gleichem Namen, Geburtsdatum und gleicher Anschrift vor und schickt dem Kunden einen Code zur Bestätigung.",
+         "Zusammenführung ohne Mitwirkung des Kunden und jede Rücknahme.", "conditions",
+         "Eine falsche Zusammenführung legt Daten gegenüber Fremden offen. Ähnlichkeit allein darf deshalb nicht genügen.", "Art. 5, 32 DSGVO"),
+    Task("disclosure", "customer", "Datenauskunft erstellen", ("customer_disclosure",), "required", "partly",
+         "Mitarbeitende lösen die Auskunft aus und prüfen vor der Herausgabe, ob Freitexte andere Personen nennen.",
+         "Angemeldete Kunden rufen ihre strukturierten Daten im Portal sofort ab. Freitexte und Dateien folgen nach einer Prüfung mit Frist.",
+         "Durchsicht von Freitexten und Dateien, die Dritte nennen können.", "conditions",
+         "Die Auskunft ist innerhalb eines Monats zu erteilen und darf Rechte anderer Personen nicht beeinträchtigen. Das Portalkonto belegt die Identität. "
+         "Die Teilung ist zulässig, wenn der Rest rechtzeitig folgt.", "Art. 12, 15 DSGVO", ("Aufgabe mit Frist für den geprüften Teil",), True),
+    Task("erasure", "customer", "Löschersuchen und Löschlauf", ("erasure_request", "erasure_preview", "erasure_approval", "erasure_rejection"), "required", "partly",
+         "Mitarbeitende erfassen das Ersuchen. Ein Admin erstellt die Vorschau und gibt jeden Löschlauf frei, weil er sich nicht umkehren lässt.",
+         "Der Kunde stellt das Ersuchen im Portal. Der Löschlauf startet regelmäßig selbst und löscht Daten, deren Frist abgelaufen ist.",
+         "Freigabe neuer Löschregeln, auffälliger Mengen und des ersten Laufs nach einer Regeländerung.", "conditions",
+         "Nicht mehr benötigte Daten sind unverzüglich zu löschen, eine fehlende Freigabe darf das nicht verzögern. Aufbewahrungspflichten und Rechtsansprüche gehen vor. "
+         "Die Fristen der Demo sind noch nicht rechtlich geprüft.", "Art. 5, 17 DSGVO; § 35 BDSG", ("Geprüfte Löschfristen", "Grenze für auffällige Mengen")),
+    Task("processing-restriction", "customer", "Verarbeitung einschränken", ("processing_restriction", "processing_release"), "required", "partly",
+         "Mitarbeitende setzen die Einschränkung und heben sie auf.",
+         "Bestreitet ein Kunde im Portal die Richtigkeit seiner Daten, gilt die Einschränkung sofort, bis das geklärt ist.",
+         "Klärung des Streits und Aufhebung.", "conditions",
+         "Vor der Aufhebung ist der Kunde zu unterrichten. Heute erinnert die App nur mit dem Pflichtfeld für die Begründung daran.", "Art. 18 DSGVO"),
+    Task("erasure-hold", "customer", "Löschsperre setzen und aufheben", ("erasure_hold_placement", "erasure_hold_release"), "required", "partly",
+         "Mitarbeitende setzen die Sperre, etwa wegen eines Rechtsstreits.", "Ein offener Einspruch oder ein Verfahren sperrt die Löschung von selbst und gibt sie nach dem Abschluss frei.",
+         "Sperren aus anderen Gründen.", "clear", "Daten dürfen bleiben, solange sie für Rechtsansprüche nötig sind. Die Sperre muss mit dem Grund enden.", "Art. 17 DSGVO", ("Einsprüche (Schritt 22)",)),
+    Task("mailbox", "customer", "Nachrichten der Kunden beantworten", ("insurer_message", "conversation_note", "conversation_assignment", "conversation_closure"), "required", "partly",
+         "Mitarbeitende beantworten jedes Anliegen. Zuständigkeit und Frist vergibt schon eine Regel.",
+         "Das Portal bietet beim Schreiben passende Funktionen an, etwa Kündigung, Widerruf oder Umzug, und Antworten auf häufige Fragen. Später kann ein KI-Modell Antworten entwerfen.",
+         "Beschwerden, Einzelfälle und Freigabe von Antwortentwürfen.", "conditions",
+         "Eine Kündigung per Nachricht kann schon mit dem Zugang wirken. Eine Regel darf sie nicht mit einem Verweis auf das Formular abtun. "
+         "Antwortet eine KI direkt, muss der Kunde das erkennen können.", "§ 130 BGB; Art. 50 KI-Verordnung"),
+    # Änderung am Vertrag
+    Task("contract-change-entry", "change", "Vertragsänderungen für Kunden erfassen",
+         ("household_change", "tariff_change", "payment_frequency_change", "mandate_grant", "mandate_revocation"), "channel", "done",
+         "Mitarbeitende erfassen Änderungen, die Kunden nicht selbst im Portal vornehmen.", "Keine weitere Automatisierung.", "Hilfe und Beratung.", "conditions",
+         "Während der Laufzeit besteht eine Beratungspflicht, wenn ein Anlass erkennbar ist. Vor einem Tarifwechsel mit weniger Schutz sollte das Portal darauf hinweisen.", "§ 6 VVG"),
+    Task("holder-change", "change", "Vertrag auf eine andere Person übertragen", ("policyholder_change",), "required", "automate",
+         "Mitarbeitende erfassen den Wechsel, weil zwei Kunden beteiligt sind.",
+         "Der bisherige Kunde lädt den neuen per Code ein. Dieser bestätigt seine Angaben, Unterlagen und den Beitrag. Dann prüfen die vorhandenen Annahmeregeln, und der Wechsel gilt.",
+         "Eingriff, wenn die Regel den neuen Kunden ablehnt.", "conditions",
+         "Bisheriger Kunde, neuer Kunde und Versicherer müssen zustimmen. Ob der neue Kunde wie bei einem Abschluss Unterlagen und Widerrufsrecht erhält, ist zu klären. "
+         "Eine Ablehnung fällt unter Art. 22 DSGVO.", "§§ 311, 415 BGB; §§ 7, 8 VVG; Art. 22 DSGVO", ("Unterlagen und Zustimmungen wie beim Antrag",)),
+    Task("death", "change", "Todesfall bearbeiten", ("policyholder_death", "policyholder_death_continuation", "policyholder_death_retraction"), "required", "partly",
+         "Mitarbeitende prüfen die Meldung, beenden oder übertragen die Verträge und nehmen falsche Meldungen zurück.",
+         "Angehörige melden online und laden die Sterbeurkunde hoch. Mahnungen und Lastschriften ruhen sofort. Nach der Prüfung laufen alle Folgen wie heute automatisch.",
+         "Prüfung der Urkunde und des Ansprechpartners, Fortführung und Rücknahme.", "open",
+         "Eine falsche Meldung beendet den Schutz eines lebenden Kunden, eine ungeprüfte Meldung darf das nicht auslösen. Zu klären sind der Nachweis der Erben und "
+         "der Zeitpunkt, bis zu dem der Beitrag zusteht. Das Erbrecht fehlt noch in der Rechtsdatenbank.", "§ 80 VVG; Art. 5, 22 DSGVO", ("Erbrecht in die Rechtsdatenbank aufnehmen",)),
+    Task("premium-adjustment", "change", "Beiträge im Bestand anpassen", ("adjustment_preview", "adjustment_approval", "adjustment_rejection"), "required", "human",
+         "Mitarbeitende erstellen eine Vorschau und geben sie frei. Die Anpassung selbst führt der Tageslauf aus.", "Nur die Vorschau kann regelmäßig von selbst entstehen.",
+         "Entscheidung, ob und wie stark der Bestand angepasst wird.", "conditions",
+         "Die Entscheidung betrifft alle Verträge und gehört zur Leitung und Risikosteuerung. Der Kunde muss mindestens einen Monat vorher informiert werden und darf kündigen. "
+         "Die Anpassungsklausel selbst muss der Inhaltskontrolle standhalten.", "§ 40 VVG; § 307 BGB; §§ 23, 26 VAG"),
+    # Zahlung
+    Task("payment-entry", "billing", "Zahlungen und Rücklastschriften buchen", ("payment_receipt", "payment_reversal"), "required", "automate",
+         "Mitarbeitende tragen jeden Zahlungseingang von Hand ein, weil keine Bank angebunden ist.",
+         "Kontoauszüge werden eingelesen und über Rechnungsnummer und Betrag zugeordnet. Eine Zahlung nach einer Kündigung wirkt damit am Tag des Eingangs.",
+         "Zahlungen ohne eindeutige Zuordnung.", "clear",
+         "Buchen ist keine Entscheidung über den Kunden. Fehler wirken aber auf Mahnung und Kündigung, deshalb braucht die Zuordnung Kontrollen.", "§ 38 VVG; § 29 VAG",
+         ("Format der Kontoauszüge und Bankanbindung wählen",), True),
+    Task("credit-payout", "billing", "Guthaben auszahlen", ("payment_payout",), "required", "automate",
+         "Mitarbeitende buchen Auszahlungen einzeln. Erstattungen nach einem Widerruf laufen schon automatisch.",
+         "Dieselbe Regel zahlt jedes Guthaben nach Vertragsende auf das Mandatskonto oder ein im Portal genanntes Konto aus.",
+         "Guthaben ohne Konto, nach einem Todesfall oder mit kürzlich geändertem Konto.", "clear",
+         "Der Kunde erhält, was ihm zusteht. Endet der Vertrag vorzeitig, darf der Versicherer nur den Beitrag bis zum Ende behalten.", "§ 39 VVG; § 29 VAG", (), True),
+    Task("dunning-hold", "billing", "Mahnsperre setzen und aufheben", ("dunning_hold_placement", "dunning_hold_release"), "required", "partly",
+         "Mitarbeitende halten Mahnungen an, etwa wenn der Kunde eine Rechnung bestreitet.", "Ein Einspruch gegen eine Rechnung hält deren Mahnung sofort an. Mit der Entscheidung läuft sie weiter.",
+         "Sperren aus anderen Gründen, etwa eine Stundung.", "clear", "Die Sperre begünstigt den Kunden. Nach ihrem Ende braucht eine Kündigung wieder eine wirksame Frist.", "§ 38 VVG", ("Einsprüche (Schritt 22)",)),
+    # Beendigung
+    Task("cancellation-entry", "termination", "Kündigungen für Kunden erfassen", ("customer_cancellation", "special_cancellation", "customer_after_claim", "cancellation_withdrawal"), "channel", "done",
+         "Mitarbeitende erfassen Kündigungen, die nicht über das Portal kommen, und nehmen Kündigungen des Versicherers zurück.",
+         "Keine weitere Automatisierung.", "Briefe und Nachrichten erkennen und erfassen, Rücknahme einer Kündigung des Versicherers.", "conditions",
+         "Für Briefe zählt der Tag des Zugangs, nicht der Tag der Erfassung.", "§§ 11, 40, 111 VVG; § 130 BGB"),
+    Task("default-termination", "termination", "Wegen Zahlungsverzugs kündigen", ("payment_default", "termination_proposal_rejection"), "required", "partly",
+         "Der Tageslauf mahnt und schlägt die Kündigung vor. Mitarbeitende kündigen oder lehnen den Vorschlag ab.",
+         "Der Tageslauf kündigt selbst, wenn Mahnung, Zustellung, Frist und Rückstand vollständig belegt sind und keine Sperre, kein Einspruch und kein offenes Anliegen besteht. "
+         "Der Kunde kann eine Person einschalten, und seine Zahlung innerhalb eines Monats hebt die Kündigung auf.",
+         "Fälle mit Zweifeln und jede Prüfung auf Wunsch des Kunden.", "open",
+         "Die Voraussetzungen der Kündigung lassen sich berechnen. Sie benachteiligt den Kunden aber erheblich, und § 37 BDSG hilft nicht. "
+         "Offen ist, ob eine Kündigung ohne Mensch für die Erfüllung des Vertrags erforderlich ist. Außerdem ist der Zugang der Mahnung bisher nur angenommen.",
+         "§§ 37, 38 VVG; Art. 22 DSGVO; § 37 BDSG", ("Freigegebener Befund zu Art. 22 DSGVO", "Nachweis der Zustellung", "Einsprüche (Schritt 22)")),
+    Task("discretionary-termination", "termination", "Ordentlich oder nach einem Schaden kündigen", ("insurer_ordinary", "insurer_after_claim"), "required", "human",
+         "Mitarbeitende entscheiden im Einzelfall, ob der Versicherer kündigt.", "Höchstens ein Hinweis auf Fristen. Kein Vorschlag, wen der Versicherer kündigen soll.",
+         "Die ganze Entscheidung.", "conditions",
+         "Es gibt keinen festen Tatbestand, der die Kündigung vorgibt. Eine Regel, die Kunden nach ihrem Schadenverlauf auswählt, wäre Profiling mit erheblicher Wirkung.", "§§ 11, 111 VVG; Art. 22 DSGVO"),
+    # Schaden
+    Task("claim-entry", "claim", "Schäden für Kunden melden und ergänzen", ("claim_report", "claim_item_report", "claim_supplement", "file_upload"), "channel", "done",
+         "Mitarbeitende erfassen Meldungen und Unterlagen, die nicht über das Portal kommen.", "Keine weitere Automatisierung.", "Aufnahme am Telefon und per Post.", "clear",
+         "Der Kunde muss einen Schaden unverzüglich anzeigen. Jeder Weg sollte offen bleiben.", "§§ 30, 31 VVG"),
+    Task("claim-review", "claim", "Schäden prüfen und zuordnen", ("claim_review", "claim_reassignment", "claim_note", "claim_analysis_review"), "required", "partly",
+         "Mitarbeitende nehmen jeden Schaden in Prüfung, berichtigen die Zuordnung und halten Notizen fest. Ob Schutz bestand, prüft schon eine Regel.",
+         "Eine Regel verteilt neue Schäden, prüft auf fehlende Angaben und fragt sie im Postfach nach. Eine Auswertung bereitet Hergang und Deckung auf.",
+         "Bewertung des Hergangs und Änderung der Zuordnung.", "conditions",
+         "Einen Monat nach der Anzeige kann der Kunde einen Abschlag verlangen, die Frist sollte überwacht werden. Personenschäden enthalten Gesundheitsdaten. "
+         "Für eine Auswertung mit KI sind Rechtsgrundlage und Information des Kunden offen.", "§§ 14, 31 VVG; Art. 9 DSGVO; Art. 4 KI-Verordnung", ("Entscheidung E13 zur Schadenauswertung",)),
+    Task("claim-decision", "claim", "Über Schäden entscheiden", ("claim_decision",), "required", "partly",
+         "Mitarbeitende entscheiden jeden Teilschaden und begründen das.",
+         "Kleine Sachschäden mit bestehendem Schutz, vollständigen Belegen und ohne Auffälligkeit werden bis zu einem festen Betrag voll anerkannt.",
+         "Jede Ablehnung und Kürzung, Personenschäden, hohe Beträge, Zweifel und eine Stichprobe der automatischen Fälle.", "conditions",
+         "Volle Leistungen darf eine Regel zusprechen. Ablehnungen und Kürzungen nicht ohne Weiteres, Kürzungen hängen zudem vom Verschulden ab. "
+         "In der Haftpflicht ist auch der Geschädigte betroffen. Ob § 37 BDSG ihm gegenüber gilt, ist zu prüfen.",
+         "§ 37 BDSG; Art. 9, 22 DSGVO; §§ 14, 28 VVG; §§ 23, 29 VAG", ("Betragsgrenze und Stichprobe festlegen", "Regeln gegen Betrug", "Prüfung der Belege")),
+    Task("claim-payment", "claim", "Schadenzahlungen vorschlagen und freigeben", ("claim_payment_proposal", "claim_payment_approval", "claim_payment_rejection"), "required", "partly",
+         "Eine Person schlägt die Zahlung vor, eine zweite gibt sie frei. So ist es seit Entscheidung E8 für jeden Betrag festgelegt.",
+         "Der Vorschlag entsteht mit der Entscheidung von selbst. Eine zweite Person gibt weiter frei. Bei automatisch anerkannten Kleinschäden ersetzt die Regel beide Schritte.",
+         "Freigabe aller übrigen Zahlungen.", "conditions",
+         "Kein geprüftes Gesetz verlangt zwei Personen je Schadenzahlung. Gefordert sind ein wirksames Kontrollsystem und getrennte Zuständigkeiten. "
+         "Das Vier-Augen-Prinzip der Aufsicht betrifft wesentliche Entscheidungen der Leitung.", "§ 14 VVG; §§ 23, 29 VAG", ("Bestätigung oder Änderung von E8", "Konto des Empfängers erfassen"), True),
+    Task("claim-repayment", "claim", "Rückzahlungen zu Schäden buchen", ("claim_repayment",), "required", "automate",
+         "Mitarbeitende tragen eingegangene Rückzahlungen ein.", "Eingänge werden wie Beitragszahlungen aus dem Kontoauszug zugeordnet.", "Unklare Eingänge und die Entscheidung, etwas zurückzufordern.",
+         "clear", "Buchen ist keine Entscheidung über den Kunden, die Rückforderung schon.", "§ 29 VAG", ("Kontoauszüge einlesen",)),
+    # Dokumente und Prüflisten
+    Task("delivery-exceptions", "operation", "Gescheiterten Versand klären", ("delivery_retry", "delivery_closure"), "exception", "partly",
+         "Der Tageslauf versendet und wiederholt. Mitarbeitende geben gescheiterte Schreiben erneut frei oder schließen sie.",
+         "Eine geänderte Anschrift löst einen neuen Versuch aus. Das Portal bittet den Kunden, seine Anschrift zu bestätigen.",
+         "Suche nach der Anschrift und Abschluss ohne Zustellung.", "conditions",
+         "Kündigungen und Mahnfristen wirken erst mit dem Zugang. Ein geschlossener Versand darf keine Frist auslösen.", "§ 130 BGB; § 38 VVG"),
+    Task("event-reviews", "operation", "Prüfliste abarbeiten", ("event_review_closure",), "exception", "partly",
+         "Eine Regel wertet jedes Vertragsereignis aus. Unklare Fälle schließen Mitarbeitende mit Begründung ab.",
+         "Fehlt nur ein Dokument, erzeugt die App es nach und schließt den Eintrag.", "Importe, unbekannte Ereignisse und entfallene Kundenänderungen.", "clear",
+         "Der Abschluss ändert den Vertrag nicht. Die Liste ist selbst eine Kontrolle der automatischen Abläufe und sollte bleiben.", "§§ 23, 29 VAG"),
+    # Konten
+    Task("staff-accounts", "account", "Konten und Rechte verwalten", ("account_creation", "account_role_change", "account_disabling", "account_enabling", "password_reset"), "required", "human",
+         "Admins legen Konten für Mitarbeitende an, vergeben Rollen und setzen Passwörter zurück. Kunden richten ihren Zugang selbst ein.",
+         "Ein Anmeldedienst übernimmt Passwörter und sperrt Konten beim Austritt.", "Vergabe von Rollen.", "conditions",
+         "Zugriffe sind auf das nötige Maß zu beschränken und zu verwalten. Wer Rechte erhält, bleibt eine verantwortete Entscheidung.", "Art. 9 DORA; Art. 32 DSGVO", ("Anmeldedienst für den öffentlichen Betrieb",)),
+    # Recht
+    Task("legal-review", "compliance", "Recht auslegen und Prozesse prüfen",
+         ("compliance_assessment", "position_classification", "position_classification_release", "legal_interpretation_proposal", "legal_interpretation_release",
+          "legal_interpretation_rejection", "process_draft", "compliance_review", "compliance_finding_proposal", "compliance_approval", "compliance_rejection", "agent_order"), "required", "partly",
+         "Mitarbeitende ordnen Texte ein, legen Prüfaufträge an und geben Befunde frei. Rechtsquellen ruft der Server selbst ab.",
+         "Der KI-Agent erstellt Entwürfe zu neuen Urteilen und geänderten Vorschriften ohne einzelnen Auftrag, sobald ein geprüftes Modell verfügbar ist.",
+         "Jede Freigabe.", "conditions",
+         "Beratung und Überwachung gehören zur Compliance-Funktion und lassen sich nicht an ein Modell abgeben. Die Zitatprüfung ersetzt keine rechtliche Bewertung.", "§ 29 VAG; Art. 4 KI-Verordnung",
+         ("Modell auswählen und messen (E10d)",)),
+    Task("supervisory-report", "compliance", "Berichte an die Aufsicht", ("supervisory_report_draft", "supervisory_report_approval"), "required", "human",
+         "Noch nicht umgesetzt.", "Der Entwurf entsteht aus dem Bestand.", "Prüfung und Freigabe.", "conditions",
+         "Berichte müssen vollständig, aktuell und genau sein. Dafür steht das Unternehmen ein.", "§ 43 VAG", ("Entscheidung E11",)),
+)
+_TASK_OF = {event: task for task in TASKS for event in task.events}
+
+
+def task_of(event):
+    """Aufgabe, in der Mitarbeitende diesen Vorgang auslösen, oder ``None``."""
+    return _TASK_OF.get(event)

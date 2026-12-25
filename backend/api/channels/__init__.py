@@ -163,6 +163,8 @@ ROUTES = {
         ("POST", "legal/findings/{}/release", "release_finding"),
         ("POST", "legal/findings/{}/reject", "reject_finding"),
         ("POST", "legal/drafts", "save_process_draft"),
+        ("GET", "staff-tasks", "staff_overview"),
+        ("POST", "staff-tasks/reviews", "create_automation_reviews"),
         ("GET", "legal/agent", "legal_agent_overview"),
         ("GET", "legal/predictions/{}", "legal_prediction"),
         ("POST", "legal/reviews/{}/agent", "order_agent_review"),

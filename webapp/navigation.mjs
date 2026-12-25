@@ -16,6 +16,8 @@ export function parseRoute(hash) {
   if (path === 'premium-adjustments') return { page: 'premium-adjustments' };
   if (path === 'event-reviews') return { page: 'event-reviews' };
   if (path === 'mailbox') return { page: 'mailbox' };
+  const staff = /^staff-tasks(?:\/([a-z-]+))?$/.exec(path);
+  if (staff) return { page: 'staff-tasks', id: staff[1] };
   if (path === 'deliveries') return { page: 'deliveries' };
   if (path === 'claims') return { page: 'claims' };
   if (path === 'legal/aktualisierung') return { page: 'legal', updates: true };

@@ -1,0 +1,58 @@
+# Mitarbeiterbeteiligung und Automatisierung
+
+Die Seite `/intern#/staff-tasks` zeigt, an welchen Abläufen Mitarbeitende noch mitwirken, was sich mit festen Regeln automatisieren lässt und welche Rechtsfragen dabei offen sind. Stand der Einschätzungen ist der 25. Dezember 2026.
+
+**Die Rechtseinschätzungen sind vorläufig und nicht juristisch geprüft.** Sie stützen sich auf die Texte in der [Rechtsdatenbank](rechtsdatenbank.md). Verbindlich wird eine Einschätzung erst mit einem Befund, den die Rolle `legal` freigibt. Die Übersicht schaltet keine Automatisierung frei.
+
+## Abnahme
+
+1. Jeder Vorgang, den Mitarbeitende auslösen können, gehört zu genau einer Aufgabe. Ausgenommen sind nur Vorgänge, die trotz interner Eingabe eine Regel auslöst. Sie stehen mit Grund in `BY_RULE`.
+2. Jede Aufgabe nennt den heutigen Ablauf, den Vorschlag, den Rest für Menschen, Voraussetzungen und eine Rechtseinschätzung mit Vorschriften.
+3. Vorschriften führen zum gespeicherten Wortlaut, Vorgänge in den [Vorgangskatalog](vorgangskatalog.md).
+4. Für jede vorgeschlagene Automatisierung lässt sich ein Prüfauftrag anlegen, alle fehlenden gemeinsam oder keiner. Ändert sich der Vorschlag, ist der Befund neu zu prüfen.
+5. Eine Aufgabe mit offener Rechtsfrage wird nicht als nächster Schritt empfohlen.
+
+## Ergebnis
+
+30 Aufgaben, davon 21 nur mit Mitarbeitenden möglich. 45 von 127 umgesetzten Vorgängen laufen ohne sie, 27 weitere lösen Mitarbeitende nur ersatzweise oder ausnahmsweise aus.
+
+| Einstufung | Aufgaben |
+| --- | --- |
+| Automatisierbar | Vertrag auf eine andere Person übertragen, Zahlungen und Rücklastschriften buchen, Guthaben auszahlen, Rückzahlungen zu Schäden buchen |
+| Teilweise automatisierbar | 16 Aufgaben, darunter Datenauskunft, Schadenentscheidung, Schadenzahlung, Todesfall und Kündigung wegen Zahlungsverzugs |
+| Bleibt beim Menschen | Unklare Identität klären, Beiträge im Bestand anpassen, ordentliche Kündigung und Kündigung nach einem Schaden, Rollen vergeben, Berichte an die Aufsicht |
+| Läuft schon ohne | Antrag, Kundendaten, Vertragsänderungen, Kündigung und Schadenmeldung |
+
+**Als Nächstes sinnvoll:** Zahlungen aus Kontoauszügen buchen, Guthaben auszahlen, strukturierte Datenauskunft im Portal und der automatische Vorschlag für Schadenzahlungen. Sie sparen wiederkehrende Arbeit und haben keine offene Rechtsfrage. Die Umsetzung ist noch nicht beschlossen.
+
+**Offene Rechtsfragen:** Kündigung wegen Zahlungsverzugs ohne menschliche Entscheidung (Art. 22 DSGVO) und Todesfall (Nachweis der Erben, Erbrecht fehlt in der Rechtsdatenbank). Vorschläge zur Schadenzahlung berühren außerdem die Entscheidung E8.
+
+**Lücke im heutigen Stand:** Eine Regel lehnt Anträge bereits automatisch ab. Das Schreiben bietet eine Prüfung durch einen Menschen an, ein geordneter Ablauf dafür entsteht mit den [Einsprüchen](einsprueche-rechtsstreitigkeiten.md).
+
+## Einstufungen
+
+| Beteiligung | Bedeutung |
+| --- | --- |
+| Nötig | Ohne Mitarbeitende geht es nicht weiter |
+| Ausnahme | Eine Regel erledigt den Normalfall, Mitarbeitende den Rest |
+| Ersatzweg | Der Kunde erledigt es selbst, Mitarbeitende können es für ihn erfassen |
+
+Das Diagramm zählt umgesetzte Vorgänge je Bereich des Vorgangskatalogs. Es misst nicht, wie oft ein Vorgang vorkommt oder wie lange er dauert. Dafür fehlen Betriebsdaten.
+
+## Aufbau
+
+| Ort | Inhalt |
+| --- | --- |
+| `backend/processes/staff_tasks.py` | Versionierter Katalog der Aufgaben, Einschätzungen und Leitplanken |
+| `backend/processes/staff_reviews.py` | Übersicht, Zählung und Prüfgegenstände `workflow` / `automatisierung:<Aufgabe>` |
+| `backend/processes/review_status.py` | Stand der Rechtsprüfung, gemeinsam mit den Beendigungen genutzt |
+| `webapp/internal-workspace/staff-tasks.mjs` | Übersicht, Filter und Einzelansicht |
+
+| Methode | Pfad | Wirkung |
+| --- | --- | --- |
+| GET | `/api/internal/staff-tasks` | Aufgaben, Zahlen je Bereich, Leitplanken, Stand der Rechtsprüfung |
+| POST | `/api/internal/staff-tasks/reviews` | Legt fehlende und veraltete Prüfaufträge an, leeres Objekt als Eingabe |
+
+Beide Wege brauchen die Rolle `internal`. Der Prüfgegenstand enthält Vorschlag und Voraussetzungen, aber nicht die vorläufige Einschätzung. So entsteht der Befund unabhängig von ihr. Gespeichert werden nur Prüfaufträge in `legal.db` über den Vorgang `compliance_review`. Eine Migration war nicht nötig.
+
+**Pflege:** Ein neuer interner Vorgang braucht eine Aufgabe, sonst schlägt `tests/test_mitarbeiterbeteiligung.py` fehl. Wird eine Automatisierung umgesetzt, sind Beteiligung, Einstufung und `VERSION` anzupassen.

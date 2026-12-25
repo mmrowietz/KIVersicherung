@@ -194,13 +194,14 @@ Anlässe sind ein neuer oder angekündigter Wortlaut, eine neue Entscheidung ode
 
 ## Prüfaufträge
 
-Ein Prüfauftrag stellt eine Frage zu einem Prozess und nennt die Vorschriften, an denen er zu messen ist. Er liegt unter `/intern#/legal/pruefungen`. Für alle Vorgänge, die einen Vertrag beenden oder eine Beendigung aufheben, zeigt die Seite zusätzlich Vorschriften und Stand. `POST /api/internal/legal/termination-reviews` legt fehlende und veraltete Aufträge gemeinsam an. Fehlt eine Vorschrift im Bestand, entsteht keiner.
+Ein Prüfauftrag stellt eine Frage zu einem Prozess und nennt die Vorschriften, an denen er zu messen ist. Er liegt unter `/intern#/legal/pruefungen`. Für alle Vorgänge, die einen Vertrag beenden oder eine Beendigung aufheben, zeigt die Seite zusätzlich Vorschriften und Stand. `POST /api/internal/legal/termination-reviews` legt fehlende und veraltete Aufträge gemeinsam an. Fehlt eine Vorschrift im Bestand, entsteht keiner. Ebenso entstehen Aufträge zu vorgeschlagenen Automatisierungen auf der Seite [Mitarbeiterbeteiligung](mitarbeit-automatisierung.md).
 
 | Prüfgegenstand | Herkunft |
 | --- | --- |
 | Vorgang | [Vorgangskatalog](vorgangskatalog.md) mit Auslöser, Fristen, Voraussetzungen, Folgen und Zuständen |
 | Ablauf | [Datenbankspezifikation](prozess-datenbankspezifikation.md) mit Schritten, Regeln und Daten |
 | Produktversion | Leistungen, Annahmeregeln, Fristen und verwendete Beitragsmerkmale, ohne Tarifwerte |
+| Automatisierung | Vorschlag der [Mitarbeiterbeteiligung](mitarbeit-automatisierung.md) mit heutigem Ablauf, Rest für Menschen und Voraussetzungen |
 | Entwurf | Angedachter Prozess mit Zweck, Ablauf, Entscheidungen und Daten, als Fassungen in `legal.db` |
 
 - **Bestehend oder angedacht:** Vorgänge und Abläufe tragen ihren Stand aus dem Katalog, Entwürfe gelten als geplant. Kundendaten gehören nicht dazu.
