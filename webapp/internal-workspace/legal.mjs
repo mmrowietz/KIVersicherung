@@ -4,6 +4,7 @@ import { citingPositionsSection, mountCitingPositions, mountPositions, positionO
 import { citingSection, decisionOverview, mountCiting, mountDecisions } from './legal-decisions.mjs';
 import { interpretationOverview, interpretationSection, mountInterpretations, mountProvisionInterpretations } from './legal-interpretations.mjs';
 import { mountReviews, reviewOverview } from './legal-reviews.mjs';
+import { agentOverview, mountAgent } from './legal-agent.mjs';
 import { mountUpdates, updateOverview } from './legal-updates.mjs';
 import { dayOf } from '../shared/dates.mjs';
 
@@ -28,7 +29,7 @@ export function validity(version) {
 const badge = (binding) => `<span class="badge" title="${escapeHtml(binding.meaning)}">${escapeHtml(binding.label)}</span>`;
 const failure = (item) => (item ? `<br><strong>Abruf gescheitert am ${day(item.recorded_at)}</strong>` : '');
 
-export function overviewPage({ acts, sources, decisions, positions, updates, interpretations, reviews }) {
+export function overviewPage({ acts, sources, decisions, positions, updates, interpretations, reviews, agent }) {
   const row = (act) => `<tr><td><a href="${legalHref(act.id)}">${escapeHtml(act.abbreviation)}</a><br>${escapeHtml(act.name)}</td>
     <td>${badge(act.binding)}</td><td>${act.current ? validity(act.current) : 'Noch nicht abgerufen'}${
       act.future ? `<br>${plural(act.future, 'künftige Fassung', 'künftige Fassungen')}` : ''}</td>
@@ -37,7 +38,7 @@ export function overviewPage({ acts, sources, decisions, positions, updates, int
     acts.filter((act) => act.jurisdiction === code).map(row))}</section>`;
   const empty = acts.some((act) => act.current) ? '' : `<p class="panel-copy">Der Bestand ist leer. Der Abruf startet auf dem Server mit
     <code>python3 -m backend.jobs.legal_daily</code>.</p>`;
-  return `<div class="page-heading"><h1>Rechtsdatenbank</h1><p>${HINT}</p></div>${empty}${updates ? updateOverview(updates) : ''}${group('DE', 'Deutsches Recht')}${group('EU', 'Recht der Europäischen Union')}${decisions ? decisionOverview(decisions) : ''}${positions ? positionOverview(positions) : ''}${interpretations ? interpretationOverview(interpretations) : ''}${reviews ? reviewOverview(reviews) : ''}
+  return `<div class="page-heading"><h1>Rechtsdatenbank</h1><p>${HINT}</p></div>${empty}${updates ? updateOverview(updates) : ''}${group('DE', 'Deutsches Recht')}${group('EU', 'Recht der Europäischen Union')}${decisions ? decisionOverview(decisions) : ''}${positions ? positionOverview(positions) : ''}${interpretations ? interpretationOverview(interpretations) : ''}${reviews ? reviewOverview(reviews) : ''}${agent ? agentOverview(agent) : ''}
     <section class="detail-panel"><h2>Quellen</h2>${sources.map((source) => `<h3>${escapeHtml(source.name)}</h3><p>${escapeHtml(source.coverage)}. ${
       escapeHtml(source.terms)}</p><p class="panel-copy">Lücken: ${escapeHtml(source.gaps)}</p>`).join('')}</section>`;
 }
@@ -94,10 +95,11 @@ export function provisionPage(item) {
     heading(item, escapeHtml(`${named.label} ${item.abbreviation}`), escapeHtml(named.title))}${item.wordings.map(wording).join('')}${interpretationSection}${citingSection}${citingPositionsSection}<p class="scope-note">${HINT}</p>`;
 }
 
-export async function mountLegal(root, { act, key, on, decisions, positions, updates, interpretations, reviews, id }, setTitle) {
+export async function mountLegal(root, { act, key, on, decisions, positions, updates, interpretations, reviews, agent, id }, setTitle) {
   root.innerHTML = '<div class="notice">Rechtsquellen werden geladen …</div>';
   try {
     if (updates) { await mountUpdates(root, setTitle); return; }
+    if (agent) { await mountAgent(root, setTitle); return; }
     if (reviews) { await mountReviews(root, id, setTitle); return; }
     if (interpretations) { await mountInterpretations(root, setTitle); return; }
     if (positions) { await mountPositions(root, id, setTitle); return; }

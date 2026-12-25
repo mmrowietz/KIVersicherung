@@ -125,14 +125,14 @@ Prozessdaten werden nur im erforderlichen Umfang bereitgestellt. Modell und Such
 
 ### Betrieb der Modelle
 
-**Vorgabe vom 25. Dezember 2026:** Perspektivisch laufen offene Modelle (Open Weight) auf lokalen oder gemieteten Rechnern. Ein externer Modelldienst ist nicht vorgesehen. Die folgende Ausgestaltung ist ein Vorschlag für Teil 7:
+**Vorgabe vom 25. Dezember 2026:** Perspektivisch laufen offene Modelle (Open Weight) auf lokalen oder gemieteten Rechnern. Ein externer Modelldienst ist nicht vorgesehen. Umgesetzt ist sie in Teil 7, Einrichtung und Grenzen stehen unter [KI-Agent](ki-agent.md):
 
 - **Eine Schnittstelle für beide Orte:** Der Agent spricht einen Modellserver über die verbreitete OpenAI-kompatible HTTP-Schnittstelle an. [llama.cpp](https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md) und [vLLM](https://docs.vllm.ai/en/latest/features/structured_outputs/) bieten sie an und können Antworten auf ein JSON-Schema festlegen (Stand der Dokumentation: 25. Dezember 2026). llama.cpp kommt für einen einzelnen Rechner in Frage, vLLM für einen Server mit Grafikkarte. Der Wechsel ändert Adresse und Modellname, nicht die Fachlogik.
 - **Schema ersetzt keine Prüfung:** Es sichert nur den Aufbau der Antwort. Zitate prüft weiterhin das System, freigeben können nur Menschen.
 - **Nachvollziehbarkeit:** Jeder Vorschlag nennt Modell, genaue Fassung der Gewichte mit Komprimierung und Regelversion. Ein anderes Modell oder eine andere Komprimierung gilt als neue Fassung und durchläuft die Prüffälle erneut.
 - **Modellwahl nach Messung:** Kuratierte Prüffälle vergleichen die Kandidaten auf Deutsch: Anteil wörtlich richtiger Zitate, richtige Ergebnisse, erkannte unklare Fälle, Laufzeit und Speicherbedarf. Vor dem Einsatz wird die Lizenz jedes Modells geprüft, „Open Weight“ erlaubt nicht immer jede Nutzung.
 - **Daten:** Der Agent erhält Rechtstexte, Interpretationen und Prozessbeschreibungen, keine Kundendaten. Auch ein gemieteter Rechner gehört einem Dritten. Entwürfe angedachter Prozesse können vertraulich sein. Vor der Miete sind Standort, Vertrag, verschlüsselter Zugang und Löschung zu klären.
-- **Eigene Prüfung:** Der KI-Agent ist selbst ein angedachter Prozess. Vor seinem Einsatz wird er als Entwurf beschrieben und an KI-Verordnung und DSGVO geprüft.
+- **Eigene Prüfung:** Der KI-Agent ist selbst ein Prüfgegenstand. Vor seinem Einsatz mit einem echten Modell ist der Vorgang per Prüfauftrag an KI-Verordnung und DSGVO zu prüfen. Das steht noch aus.
 - **Zeitunkritisch:** Prüfungen laufen als Auftrag im Hintergrund. Ein gemieteter Rechner kann deshalb nur bei Bedarf laufen. Ist kein Modell erreichbar, arbeitet der übrige Bereich unverändert weiter.
 
 Der jetzige Entwicklungsrechner hat 14 GB Arbeitsspeicher und keine eigene Grafikkarte. Er eignet sich für den Bau und Probeläufe mit kleinen Modellen. Ob deren Qualität für Rechtstexte reicht, ist nicht gemessen. Automatische Tests nutzen einen nachgestellten Modellserver.
@@ -153,10 +153,10 @@ Jeder Teil wird ein eigener Pull Request.
 | 4. Laufende Aktualisierung (umgesetzt) | Täglicher Lauf über alle Quellen, Liste neuer und geänderter Dokumente, Anzeige von Ausfällen und Lücken | Nach einem Ausfall holt der nächste Lauf den ganzen Zeitraum nach. Eine gestörte Quelle hält die anderen nicht auf |
 | 5. Interpretationen (umgesetzt) | Leitsätze, eigene Interpretationen, Belegprüfung, Freigabe, Wirkung neuer Quellen | Falsches Zitat wird abgelehnt. Neue Quelle setzt betroffene Interpretationen und Einordnungen auf erneute Prüfung |
 | 6. Prüfaufträge (umgesetzt) | Versionierter Prüfgegenstand aus Katalog, Regeln und Entwürfen für bestehende und angedachte Prozesse, Befunde, Freigabe, feste Schnittstelle für den Agenten | Früherer Befund lässt sich mit seinen Quellenständen reproduzieren. Geänderte Quelle oder Interpretation öffnet betroffene Befunde. Bestehende und angedachte Prozesse sind unterscheidbar |
-| 7. KI-Agent | Urteile interpretieren und damit bestehende und angedachte Prozesse prüfen. Vorschläge für Interpretationen, Einordnungen und Befunde über die Schnittstelle aus Teil 6 | Kuratierte Prüffälle, jedes Zitat belegt, unklare Fälle gehen an Menschen. Befunde auf nicht freigegebenen Interpretationen tragen einen Vorbehalt |
+| 7. KI-Agent (umgesetzt ohne Einordnungen, noch kein echtes Modell gemessen) | Urteile interpretieren und damit bestehende und angedachte Prozesse prüfen. Vorschläge für Interpretationen, Einordnungen und Befunde über die Schnittstelle aus Teil 6 | Kuratierte Prüffälle, jedes Zitat belegt, unklare Fälle gehen an Menschen. Befunde auf nicht freigegebenen Interpretationen tragen einen Vorbehalt |
 | 8. Ausbau | Oberlandesgerichte, weitere Behörden wie EDSA oder Datenschutzkonferenz | Je Quelle geprüfte Bedingungen und bekannte Lücken |
 
-Die Teile 1 bis 6 brauchen weder KI-Dienst noch kostenpflichtige Daten. Tests laufen mit kleinen gespeicherten Beispielen und ohne Internetzugriff.
+Die Teile 1 bis 6 brauchen weder KI-Dienst noch kostenpflichtige Daten. Teil 7 braucht für den Einsatz einen eigenen Modellserver. Tests laufen mit kleinen gespeicherten Beispielen und ohne Internetzugriff.
 
 Die lokale Entwicklung kann mit SQLite, einem geplanten Abrufprozess und einer austauschbaren Suchschnittstelle beginnen. Für wachsende Datenmengen ist PostgreSQL als Zielkandidat vorgesehen. Vor dem Wechsel werden Datenmigration, Wiederholbarkeit, Intervallabfragen und Ergebnisgleichheit anhand derselben Testfälle geprüft. Eine zusätzliche Suchinfrastruktur wird erst bei gemessenem Bedarf entschieden.
 

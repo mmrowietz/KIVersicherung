@@ -1,7 +1,7 @@
 """Prüfaufträge und Befunde: Ein festgehaltener Prüfgegenstand wird anhand von Vorschriften und Interpretationen bewertet.
 
 Prüfgegenstand, Wortlaut und Interpretation sind je Befund mit ihrer Fassung gespeichert. Zustände und Anlässe werden beim Lesen
-abgeleitet. ``package`` und ``propose`` sind die feste Schnittstelle für Menschen und den späteren KI-Agenten.
+abgeleitet. ``package`` und ``propose`` sind die feste Schnittstelle für Menschen und den KI-Agenten.
 Transaktionen öffnet ``database/legal_store.py``.
 """
 import hashlib
@@ -10,7 +10,7 @@ from dataclasses import dataclass
 
 from ....database import clock
 from . import citations, decision_repository, interpretations, repository
-from .interpretations import MAX_TEXT, MIN_TEXT, OPEN, find_quote, required_text, settle
+from .interpretations import MAX_TEXT, MIN_TEXT, OPEN, Author, find_quote, required_text, settle
 
 INTERFACE = "pruefauftrag-v1"
 KINDS = {"event": "Vorgang", "workflow": "Ablauf", "product": "Produktversion", "draft": "Entwurf"}
@@ -40,19 +40,6 @@ class Subject:
     @property
     def hash(self):
         return hashlib.sha256(json.dumps([self.title, self.state, self.content], ensure_ascii=False).encode()).hexdigest()
-
-
-@dataclass(frozen=True)
-class Author:
-    """Wer den Befund vorschlägt. Ein Agent nennt Modell und Regelversion."""
-    name: str
-    kind: str = "person"
-    model: str = ""
-    ruleset: str = ""
-
-    def __post_init__(self):
-        if self.kind not in ("person", "agent") or not self.name or (self.kind == "agent") != bool(self.model and self.ruleset):
-            raise ValueError("Ein Agent benötigt Modell und Regelversion, eine Person nicht.")
 
 
 @dataclass(frozen=True)

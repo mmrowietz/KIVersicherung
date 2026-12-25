@@ -17,13 +17,14 @@ from backend.auth import __main__ as cli
 from backend.auth import service as auth
 from backend.database import applications as store
 from backend.database.paths import contracts_path
-from backend.jobs import daily, erasure, legal_decisions, legal_import, legal_positions
+from backend.jobs import daily, erasure, legal_agent, legal_decisions, legal_import, legal_positions
 from backend.modules.documents import channels
 from backend.modules.law_compliance_reporting.legal.register import act
 from backend.modules.products.demo_tariff import calculate_demo
 from backend.modules.products.line_events import PRIVATE_LIABILITY_EVENTS
 from backend.processes import general_events
 from backend.processes.policy_issuance import service as issuance
+from model_server import FakeModel, data, serve
 
 GENERAL = {event.code: event for event in general_events.EVENTS}
 EVENTS = GENERAL | {event.code: event for event in PRIVATE_LIABILITY_EVENTS.events}
@@ -569,6 +570,60 @@ class ReviewTests(ProcessCase):
         for event in ("legal_source_update", "legal_decision_withdrawal", "legal_interpretation_proposal", "legal_interpretation_rejection"):
             self.saw(event, affected)
         self.saw("legal_interpretation_release", affected, restored)
+
+
+class AgentTests(ProcessCase):
+    codes = ("agent_order", "agent_run", "model_check")
+    USER = {"username": "bernd", "roles": ["internal", "legal"]}
+
+    def test_all_paths(self):
+        web, courts = samples.Web(), samples.Courts()
+        courts.federal["KORE1"] = samples.judgment()
+        web.german(act("vvg"), samples.german(("§ 28", "Obliegenheit", "<P>Text der Vorschrift.</P>")))
+        good = {"reasoning": "Folgt aus der Vorschrift.", "provisions": [{"provision": "V1", "quote": "Text der Vorschrift."}], "interpretations": [], "result": "fulfilled",
+                "statement": "Der Ablauf ist zulässig.", "uncertainty": "", "to_clarify": ""}
+        model = FakeModel(lambda body: good)
+
+        def order(name, *params):
+            with self.step("agent_order"):
+                getattr(handlers, name)(handlers.Request([str(item) for item in params], {}, {}, self.USER))
+
+        def work(result):
+            with self.step("agent_run"):
+                self.assertEqual(legal_agent.run_pending(), [result])
+
+        def measure(passed):
+            with self.step("model_check"), patch.object(legal_agent.model_cases, "judge", lambda results: (passed, {})):
+                legal_agent.measure(legal_agent.legal_model.configured())
+        with (patch.object(legal_import, "fetch", web), patch.object(legal_decisions, "fetch", courts), patch.object(legal_decisions, "PACES", {"ris": 10 ** 6}), serve(model),
+              patch.object(legal_agent, "wake", lambda: None)):
+            legal_import.import_act(act("vvg"))
+            legal_decisions.import_decisions("ris")
+            measure(False)
+            measure(True)
+            handlers.save_process_draft(handlers.Request([], {}, {"title": "Beratung per Chat", "purpose": "Fragen beantworten.", "flow": "Fragen beantworten.", "decisions": "", "data": "",
+                                                                  "replaces": None}, self.USER))
+            review = handlers.create_review(handlers.Request([], {}, {"kind": "draft", "code": "entwurf-1", "question": "Ist das zulässig?", "provisions": "§ 28 VVG",
+                                                                      "on_date": str(TODAY)}, self.USER))["id"]
+            order("order_agent_review", review)
+            work("complete")
+            with patch.dict("os.environ", {"KIV_MODEL_VERSION": "Q8"}):
+                measure(True)
+                order("order_agent_review", review)
+                work("complete")
+            quote = "Nach § 28 Abs. 2 VVG ist er frei."
+            model.reply = lambda body: {"interpretations": [{"reasoning": "Folgt aus dem Urteil.", "statement": "Der Versicherer ist frei.", "evidence": [
+                {"source": next(item["nummer"] for item in data(body)["quellen"] if quote in item["text"]), "direction": "supports", "quote": quote}]}]}
+            order("order_agent_interpretation", "vvg", "p28")
+            work("complete")
+            model.reply = lambda body: {}
+            order("order_agent_interpretation", "vvg", "p28")
+            work("partial")
+            model.status = 503
+            order("order_agent_interpretation", "vvg", "p28")
+            for _ in range(5):
+                work("interrupted")
+        self.assert_complete()
 
 
 class CoverageTests(unittest.TestCase):

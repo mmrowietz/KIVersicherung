@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { actPage, legalHref, overviewPage, provisionList, provisionPage, validity, wordingText } from '../webapp/internal-workspace/legal.mjs';
 import { evidenceFields, headnoteList, interpretationsPage, proposalBody, threadCard } from '../webapp/internal-workspace/legal-interpretations.mjs';
+import { agentPage, agentPanel, authorText } from '../webapp/internal-workspace/legal-agent.mjs';
 import { findingBody, findingCard, quoteFields, reviewPage, reviewsPage, subjectOptions } from '../webapp/internal-workspace/legal-reviews.mjs';
 import { changeList, outageSection, statusSection, updateOverview } from '../webapp/internal-workspace/legal-updates.mjs';
 import { decisionCard, decisionHref, decisionList, decisionOverview, decisionPage } from '../webapp/internal-workspace/legal-decisions.mjs';
@@ -250,4 +251,28 @@ test('Befund hat den Aufbau der Schnittstelle', () => {
   assert.deepEqual(findingBody(form, [{ provision: 'vvg|p28', quote: 'Text' }], null), { point: '', result: 'fulfilled', statement: 'A', reasoning: 'B', uncertainty: '', to_clarify: '',
     provisions: [{ act: 'vvg', key: 'p28', quote: 'Text' }], interpretations: [5], replaces: null });
   assert.match(quoteFields(order().provisions, { act: 'vvg', key: 'p28', quote: '<' }), /value="vvg\|p28" selected[^]*&lt;/);
+});
+
+const agentOrder = (state, answers = []) => ({ id: 1, task: 'review', review_id: 4, title: 'Angebot <b>', actor: 'anna', recorded_at: '2026-12-25T10:00:00+00:00', state: { id: state, label: state },
+  runs: [{ model: 'm <1>', ruleset: 'r1', started_at: '2026-12-25T10:00:00+00:00', detail: 'Grund <i>', answers }] });
+
+test('KI-Agent hat eine eigene Adresse', () => {
+  assert.deepEqual(areaLocation('/intern', '#/legal/ki-agent'), { area: 'internal', page: 'legal', agent: true });
+});
+
+test('KI-Agent nennt den Hinderungsgrund oder nimmt einen Auftrag an', () => {
+  assert.doesNotMatch(agentPanel({ ready: false, model: '', hint: 'Kein <b> Modell', orders: [] }, 'Prüfen'), /data-order|<b>/);
+  assert.match(agentPanel({ ready: true, model: 'm', hint: '', orders: [] }, 'Prüfen'), /keine Kundendaten[^]*data-order>/);
+  assert.match(agentPanel({ ready: true, model: 'm', hint: '', orders: [agentOrder('waiting')] }, 'Prüfen'), /data-order disabled[^]*data-refresh/);
+  assert.equal(authorText({ actor: 'KI-Agent', author_kind: 'agent', model: '<m>', ruleset: 'r1' }), 'KI-Agent (KI, &lt;m&gt;, Regeln r1)');
+  assert.equal(authorText({ actor: 'anna', author_kind: 'person' }), 'anna');
+});
+
+test('Protokoll und Messungen sind lesbar und maskiert', () => {
+  const answers = [{ outcome: 'stored', outcome_label: 'Als Entwurf gespeichert', attempt: 2, target_text: 'Folge: <u>', detail: '', reasoning: '', milliseconds: 1500 },
+    { outcome: 'not_applicable', outcome_label: 'Nicht anwendbar', attempt: 1, target_text: '', detail: '', reasoning: 'Kein Bezug <p>', milliseconds: 0 }];
+  const checks = [{ model: 'm', ruleset: 'r1', cases: 'c1', passed: false, recorded_at: '2026-12-25T10:00:00+00:00', figures: { cases: 2, correct: 0.5, usable: 1, first: 1, careful: 0, milliseconds: 3000,
+    wrong: [{ id: 'a', expected: 'unclear', result: null }] } }];
+  assert.match(agentPage({ ready: true, model: 'm', hint: '', orders: [agentOrder('done', answers)], checks }),
+    /pruefungen\/4">Angebot &lt;b&gt;[^]*1 als Entwurf gespeichert · 1 nicht anwendbar · 1,5 s[^]*Grund &lt;i&gt;[^]*nach Rückfrage: Folge: &lt;u&gt;[^]*Kein Bezug &lt;p&gt;[^]*Nicht bestanden[^]*50 % richtig[^]*1,5 s je Fall[^]*nichts Verwertbares/);
 });

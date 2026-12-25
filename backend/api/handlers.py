@@ -8,7 +8,7 @@ from ..database import applications, clock, explorer, legal_store
 from ..database.calculation_history import record_calculation
 from ..database.specifications.catalog import specification_catalog
 from ..database.store import open_store
-from ..jobs import erasure, legal_daily
+from ..jobs import erasure, legal_agent, legal_daily
 from ..modules.billing import dunning, payments
 from ..modules.billing import service as billing
 from ..modules.catalog import module_catalog
@@ -743,7 +743,8 @@ def assess(request):
 
 def legal_acts(request):
     return legal_store.overview(clock.today()) | {"decisions": legal_store.decision_overview(), "positions": legal_store.position_overview(),
-                                                   "updates": legal_store.update_status(clock.utc_now()), "interpretations": legal_store.interpretation_overview(clock.today())["counts"], "reviews": legal_store.review_counts()}
+                                                   "updates": legal_store.update_status(clock.utc_now()), "interpretations": legal_store.interpretation_overview(clock.today())["counts"], "reviews": legal_store.review_counts(),
+                                                   "agent": legal_agent.status()}
 
 
 def legal_updates(request):
@@ -879,7 +880,8 @@ def legal_provision_interpretations(request):
         found = legal_store.provision_interpretations(*request.params, _page(request), clock.today())
     except legal_store.UnknownAct as error:
         raise NotFound(str(error)) from None
-    return found | {"directions": interpretations.DIRECTIONS, "can_decide": "legal" in request.user["roles"]}
+    return found | {"directions": interpretations.DIRECTIONS, "can_decide": "legal" in request.user["roles"],
+                    "agent": legal_agent.status() | {"orders": legal_store.agent_orders(provision=tuple(request.params))}}
 
 
 def legal_interpretations(request):
@@ -891,7 +893,7 @@ def legal_interpretations(request):
 
 def propose_interpretation(request):
     try:
-        return {"id": legal_store.propose_interpretation(*request.params, interpretations.check(request.body), actor=request.user["username"], now=clock.utc_now(),
+        return {"id": legal_store.propose_interpretation(*request.params, interpretations.check(request.body), author=interpretations.Author(request.user["username"]), now=clock.utc_now(),
                                                          today=clock.today())}
     except (LookupError, legal_store.UnknownAct) as error:
         raise NotFound(str(error)) from None
@@ -942,7 +944,9 @@ def legal_reviews(request):
 
 def legal_review(request):
     try:
-        return legal_store.review_details(_review_id(request), review_subjects.catalog(), clock.today()) | {"can_decide": "legal" in request.user["roles"]}
+        number = _review_id(request)
+        return legal_store.review_details(number, review_subjects.catalog(), clock.today()) | {
+            "can_decide": "legal" in request.user["roles"], "agent": legal_agent.status() | {"orders": legal_store.agent_orders(review_id=number)}}
     except LookupError as error:
         raise NotFound(str(error)) from None
 
@@ -963,12 +967,38 @@ def create_review(request):
 
 
 def propose_finding(request):
-    """Über die Schnittstelle schlagen nur Personen vor. Der spätere Agent nutzt ``legal_store`` mit eigener Kennung."""
+    """Über die Schnittstelle schlagen nur Personen vor. Der KI-Agent nutzt ``legal_store`` mit eigener Kennung."""
     try:
         return {"id": legal_store.propose_finding(_review_id(request), reviews.check_finding(request.body), review_subjects.catalog(),
                                                   author=reviews.Author(request.user["username"]), now=clock.utc_now(), today=clock.today())}
     except LookupError as error:
         raise NotFound(str(error)) from None
+
+
+def legal_agent_overview(request):
+    return legal_agent.status() | {"orders": legal_store.agent_orders(), "checks": legal_store.model_checks()}
+
+
+def _order_agent(order, *target):
+    """Aufträge nimmt der Agent nur mit einem Modell an, das die Prüffälle bestanden hat."""
+    if hint := legal_agent.status()["hint"]:
+        raise ValueError(hint)
+    try:
+        number = order(*target)
+    except (LookupError, legal_store.UnknownAct) as error:
+        raise NotFound(str(error)) from None
+    legal_agent.wake()
+    return {"id": number}
+
+
+def order_agent_review(request):
+    return _order_agent(lambda number: legal_store.order_agent_review(number, review_subjects.catalog(), actor=request.user["username"], now=clock.utc_now(), today=clock.today()),
+                        _review_id(request))
+
+
+def order_agent_interpretation(request):
+    return _order_agent(lambda act_id, key: legal_store.order_agent_interpretation(act_id, key, actor=request.user["username"], now=clock.utc_now(), today=clock.today()),
+                        *request.params)
 
 
 def _decide_finding(request, outcome, reason="", seen=()):

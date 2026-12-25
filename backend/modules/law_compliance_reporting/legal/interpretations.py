@@ -24,6 +24,19 @@ _TABLES = {"decision": ("legal_decision_versions", "decision_id", "legal_decisio
 
 
 @dataclass(frozen=True)
+class Author:
+    """Wer eine Interpretation oder einen Befund vorschlägt. Ein Agent nennt Modell und Regelversion."""
+    name: str
+    kind: str = "person"
+    model: str = ""
+    ruleset: str = ""
+
+    def __post_init__(self):
+        if self.kind not in ("person", "agent") or not self.name or (self.kind == "agent") != bool(self.model and self.ruleset):
+            raise ValueError("Ein Agent benötigt Modell und Regelversion, eine Person nicht.")
+
+
+@dataclass(frozen=True)
 class Evidence:
     source: str
     id: str
@@ -107,7 +120,7 @@ def _locate(db, item, number):
     raise ValueError(f"Beleg {number}: Das Zitat steht {where} nicht wörtlich in der gespeicherten Quelle.")
 
 
-def propose(db, act_id, key, item, *, actor, now, today):
+def propose(db, act_id, key, item, *, author, now, today):
     """Speichert einen Vorschlag, wenn jeder Beleg wörtlich in der neuesten Fassung seiner Quelle steht. Liefert die Kennung der Fassung."""
     act(act_id)
     if repository.wording_at(db, act_id, key, today) is None:
@@ -123,8 +136,8 @@ def propose(db, act_id, key, item, *, actor, now, today):
             raise ValueError("Inzwischen gibt es eine neuere Fassung. Bitte die Seite neu laden.")
     places = [_locate(db, evidence, number) for number, evidence in enumerate(item.evidence, 1)]
     thread_id = thread["id"] if thread else db.execute("INSERT INTO legal_interpretations (act_id, key, recorded_at) VALUES (?, ?, ?)", (act_id, key, now)).lastrowid
-    version_id = db.execute("INSERT INTO legal_interpretation_versions (interpretation_id, statement, reasoning, actor, recorded_at) VALUES (?, ?, ?, ?, ?)",
-                            (thread_id, item.statement, item.reasoning, actor, now)).lastrowid
+    version_id = db.execute("INSERT INTO legal_interpretation_versions (interpretation_id, statement, reasoning, author_kind, actor, model, ruleset, recorded_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                            (thread_id, item.statement, item.reasoning, author.kind, author.name, author.model, author.ruleset, now)).lastrowid
     db.executemany("INSERT INTO legal_interpretation_evidence (version_id, number, direction, decision_version_id, position_version_id, passage, start, length, quote_hash) "
                    "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
                    [(version_id, number, evidence.direction, *((source, None) if evidence.source == "decision" else (None, source)), *place)
@@ -216,7 +229,7 @@ def _thread(db, thread, today):
             broken = list(dict.fromkeys(filter(None, (_broken(db, item) for item in evidence))))
             reasons = broken + _news(db, thread["act_id"], thread["key"], evidence, decisions[-1]["recorded_at"] if decisions else row["recorded_at"], today)
             state = "recheck" if state == "released" and reasons else state
-        versions.append({name: row[name] for name in ("id", "statement", "reasoning", "actor", "recorded_at")} | {
+        versions.append({name: row[name] for name in ("id", "statement", "reasoning", "author_kind", "actor", "model", "ruleset", "recorded_at")} | {
             "state": {"id": state, "label": STATES[state]}, "evidence": evidence, "reasons": reasons, "broken": bool(broken), "decisions": decisions})
     return {"id": thread["id"], "act": thread["act_id"], "key": thread["key"], "versions": versions[::-1]}
 

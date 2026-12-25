@@ -1,6 +1,7 @@
 /** Prüfaufträge: Prozesse und Entwürfe anhand von Vorschriften und Interpretationen prüfen, Befunde freigeben. */
 import { escapeHtml, request } from '../shared/claims.mjs';
 import { dayOf, today } from '../shared/dates.mjs';
+import { agentPanel, authorText, orderAgent } from './legal-agent.mjs';
 import { headnoteList, reasonLines, stateBadge } from './legal-interpretations.mjs';
 import { NOT_REVIEWED } from './legal-positions.mjs';
 
@@ -64,7 +65,7 @@ export function findingCard(item, canDecide) {
     item.reservation ? '<p class="panel-copy">Der Befund stützt sich auf eine nicht freigegebene Interpretation.</p>' : ''}${reasonLines(item)}
     <details${['proposed', 'recheck'].includes(item.state.id) ? ' open' : ''}><summary>Begründung und Grundlagen</summary>${lines(item.reasoning)}${quotes || cited ? `<ul class="legal-cited">${quotes}${cited}</ul>` : ''}</details>${
     item.uncertainty ? `<p><strong>Offene Frage:</strong> ${escapeHtml(item.uncertainty)}</p>` : ''}${item.to_clarify ? `<p><strong>Zu klären:</strong> ${escapeHtml(item.to_clarify)}</p>` : ''}
-    <p class="panel-copy">Vorgeschlagen von ${escapeHtml(item.actor)}${item.author_kind === 'agent' ? ` (KI, ${escapeHtml(item.model)}, Regeln ${escapeHtml(item.ruleset)})` : ''} am ${day(item.recorded_at)}.${decided ? ` ${decided}.` : ''}</p>${actions}</article>`;
+    <p class="panel-copy">Vorgeschlagen von ${authorText(item)} am ${day(item.recorded_at)}.${decided ? ` ${decided}.` : ''}</p>${actions}</article>`;
 }
 
 function findingThread(thread, canDecide, revisable) {
@@ -95,6 +96,7 @@ export function reviewPage(data) {
     <p>${planned(subject)} <span class="panel-copy">Prüfzeitpunkt ${day(review.on_date)}, angelegt von ${escapeHtml(review.actor)} am ${day(review.recorded_at)}</span></p>${outdatedLine(review)}</div>
     <section class="detail-panel" data-findings><h2>Befunde</h2>${findings.map((thread) => findingThread(thread, canDecide, usable)).join('') || '<p>Noch kein Befund.</p>'}${
       usable ? form : '<p class="panel-copy">Neue Befunde brauchen einen neuen Prüfauftrag, weil sich eine Grundlage geändert hat.</p>'}<button class="secondary-button" type="button" data-renew>Neuen Auftrag mit diesen Angaben anlegen</button><p role="status"></p></section>
+    ${data.agent && usable ? `<section class="detail-panel" data-agent>${agentPanel(data.agent, 'Alle Prüfpunkte prüfen lassen')}</section>` : ''}
     <section class="detail-panel"><h2>Prüfgegenstand</h2><p class="panel-copy">Stand bei Anlage des Auftrags.</p><dl class="legal-points">${subject.points.map((item) => `<dt>${escapeHtml(item.label)}</dt><dd>${escapeHtml(item.text)}</dd>`).join('')}</dl></section>
     ${provisions.map((item) => `<section class="detail-panel legal-text"><h2><a href="${provisionHref(item)}">${escapeHtml(item.name)}</a> ${escapeHtml(item.title)}</h2>${
       item.changed ? '<p><span class="badge legal-unclear">Geändert</span> Inzwischen gilt ein anderer Wortlaut.</p>' : ''}<details><summary>Wortlaut</summary>${lines(item.text)}</details><details><summary>Interpretationen (${item.interpretations.length})</summary>${
@@ -142,6 +144,8 @@ async function mountReview(root, id, setTitle, message = '') {
   const form = section.querySelector('[data-propose]'), list = form?.querySelector('[data-quotes]');
   const versions = data.findings.flatMap((thread) => thread.versions);
   const add = (item) => list.insertAdjacentHTML('beforeend', quoteFields(data.provisions, item));
+  const agent = root.querySelector('[data-agent]');
+  if (agent) orderAgent(agent, `${API}/reviews/${id}/agent`, () => mountReview(root, id, setTitle));
   let replaces = null;
   status.textContent = message;
   if (form) add();
