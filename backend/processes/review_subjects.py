@@ -13,7 +13,7 @@ from .event_catalog import event_catalog
 
 _INITIATORS = {"customer": "Kunde", "insurer": "Versicherer", "third_party": "Dritte", "user": "Kontoinhaber"}
 _STATES = {"implemented": "", "partial": " (teilweise umgesetzt)", "planned": " (geplant)"}
-_SECTIONS = {"contents": "Leistungen", "acceptance_rules": "Annahmeregeln", "change_pricing_rules": "Beitrag bei Änderungen", "termination_terms": "Kündigungsfristen",
+_SECTIONS = {"contents": "Leistungen", "acceptance_rules": "Annahmeregeln", "change_pricing_rules": "Beitrag bei Änderungen", "termination_terms": "Kündigungsfristen", "legal_minimum": "Gesetzliche Mindestanforderungen",
              "premium_model": "Beitragsmerkmale", "valid_from": "Gültig ab", "valid_until": "Gültig bis", "new_business": "Neugeschäft",
              "termination_reasons": "Kündigungsgründe", "payment_plan_rules": "Zahlweise", "renewal_rules": "Verlängerung", "claim_rules": "Schadenregeln",
              "adjustment_rules": "Beitragsanpassung", "tariff_change_rules": "Tarifwechsel", "reserve_rules": "Schadenreserven", "tax_rules": "Versicherungsteuer"}

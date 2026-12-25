@@ -1,6 +1,6 @@
 """Unveränderliche Textdokumente zu Policen und Rechnungen."""
 import hashlib
-from datetime import date, datetime, timedelta
+from datetime import datetime
 from decimal import Decimal
 from uuid import uuid4
 
@@ -137,12 +137,12 @@ def create_holder_documents(db, policy_id, change, premium, quote, end, previous
     ], recorded)
 
 
-def create_renewal_document(db, policy_id, start, until, premium, currency, notice_days, customer, recorded, *, updated=False):
+def create_renewal_document(db, policy_id, start, until, premium, currency, notice_days, year_end, customer, recorded, *, updated=False):
     title = ("Aktualisierte Mitteilung" if updated else "Mitteilung") + " zur Verlängerung der Police " + policy_id
     _store(db, policy_id, "renewal", title, customer, [
         f"Ihr Vertrag verlängert sich vom {start} bis zum {until} (ausschließlich).",
         f"Jahresbeitrag ab dem {start}: {premium} {currency}. Er berücksichtigt Ihr Alter an diesem Tag.",
-        f"Sie können den Vertrag mit einer Frist von {notice_days} Tagen kündigen, auch zum {start}.",
+        f"Sie können den Vertrag mit einer Frist von {notice_days} Tagen{' zum Ende eines Versicherungsjahres' if year_end else ''} kündigen, auch zum {start}.",
     ], recorded)
 
 
@@ -233,8 +233,7 @@ def create_withdrawal_document(db, policy_id, received_at, covered_until, refund
     ], recorded)
 
 
-def create_withdrawal_rejection(db, policy_id, received_at, reason, notice_days, customer, recorded):
-    earliest = date.fromisoformat(business_day(recorded)) + timedelta(days=notice_days)
+def create_withdrawal_rejection(db, policy_id, received_at, reason, earliest, customer, recorded):
     _store(db, policy_id, "withdrawal", "Ihr Widerruf zu Police " + policy_id, customer, [
         f"Ihr Widerruf ist am {_received(received_at)} eingegangen. Er ist nicht wirksam, der Vertrag besteht unverändert.",
         f"Grund: {reason}",

@@ -184,7 +184,7 @@ class InsurerCancellationTests(InsurerCase):
 
     def test_product_without_the_event_neither_proposes_nor_cancels(self):
         self.default()
-        events = replace(DEMO_VERSION.business_events, codes=("customer_cancellation",))
+        events = replace(DEMO_VERSION.business_events, codes=("application_withdrawal", "customer_cancellation"))
         key = ("phv-demo", "demo-2")
         with patch.dict(catalog.VERSIONS, {key: replace(DEMO_VERSION, business_events=events, renewal_rules=None, tariff_change_rules=None,
                                                           adjustment_rules=None, claim_rules=None)}):

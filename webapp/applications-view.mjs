@@ -74,7 +74,7 @@ export function mountApplications(root) {
         <p>Tarif ${escapeHtml(a.quote.version)} · ${escapeHtml(a.quote.premium)} EUR / Jahr · Zahlweise ${escapeHtml(frequencyLabels[a.payment_frequency] ?? a.payment_frequency)}</p>
         ${versions.filter((v) => v.product === a.quote.product && v.version === a.quote.version).map((v) => `
           <p>Produktfristen · Widerruf ${escapeHtml(v.termination_terms.application_withdrawal_days)} Tage ab Zugang von Versicherungsschein und Belehrung ·
-          Stornovorfrist ${escapeHtml(v.termination_terms.cancellation_notice_days)} Tage ·
+          Stornovorfrist ${escapeHtml(v.termination_terms.cancellation_notice_days)} Tage, ${escapeHtml(v.cancellation_rule)} ·
           Rückdatierung bis ${escapeHtml(v.termination_terms.cancellation_backdating_days)} Tage</p>`).join('')}
         <p>Kunde: ${a.customer ? escapeHtml(a.customer.first_name + ' ' + a.customer.last_name) : 'Noch nicht zugeordnet'}</p>
         <p>Status: ${escapeHtml(({ submitted: 'Eingereicht', accepted: 'Angenommen', issued: 'Policiert', rejected: 'Abgelehnt', revoked: 'Widerrufen', identity_review: 'Identität prüfen', legacy: 'Altbestand' })[a.status] ?? a.status)} · ${escapeHtml(a.reason ?? '')}</p>

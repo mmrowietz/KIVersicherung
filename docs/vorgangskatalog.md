@@ -200,7 +200,7 @@ Von dort lässt sich Zustand für Zustand weitergehen. Weichen Produktversionen 
 
 1. Fehlende Folge in `CONSEQUENCES` beschreiben und in `HANDLERS` umsetzen.
 2. Vorfall mit seinen Zustandsübergängen im Spartenkatalog definieren und die Katalogversion erhöhen. Fehlende Zustände in `states.py` ergänzen.
-3. Vorfall im Produkt auswählen, abweichende Fristen oder Folgen als Ersatz angeben.
+3. Vorfall im Produkt auswählen, abweichende Fristen oder Folgen als Ersatz angeben. Bei Widerruf und Kündigung gelten die [gesetzlichen Mindestanforderungen](gesetzliche-mindestfristen.md).
 4. Bewegt der Vorfall den Vertrag, den Änderungsschlüssel ergänzen.
 5. Tests, Datenbankspezifikation und diese Tabelle ergänzen. `tests/state_observer.py` prüft die Pfade beim Ausführen.
 6. Route oder Tageslauf in `event_catalog.py` dem Vorgang zuordnen.

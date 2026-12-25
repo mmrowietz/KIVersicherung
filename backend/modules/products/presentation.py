@@ -3,6 +3,7 @@ from dataclasses import asdict
 from datetime import date
 from decimal import Decimal
 
+from . import legal_minimum
 from .catalog import NEW_BUSINESS_VERSIONS, VERSIONS, product_version
 from .states import SUBJECTS
 
@@ -44,6 +45,7 @@ def product_details(line, product, version):
         raise ValueError("Produkt gehört nicht zur angegebenen Sparte.")
     return {**_serializable(asdict(selected)),
             "business_events": selected.business_events.describe() if selected.business_events else None,
+            "legal_minimum": legal_minimum.describe(selected),
             "new_business": (product, version) in NEW_BUSINESS_VERSIONS}
 
 

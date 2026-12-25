@@ -10,7 +10,7 @@ from .store import open_store
 from ..modules.customers import identity
 from ..modules.customers.privacy import measures
 from ..modules.customers import repository as customers
-from ..modules.policies import adjustments, endorsements, holders, renewals, tariffs
+from ..modules.policies import adjustments, cancellations, endorsements, holders, renewals, tariffs
 from .rules_store import _termination_request, _reference_calculation, _check_policy_span
 
 
@@ -120,9 +120,10 @@ def cancel(policy_id, effective, path=None, reason=None, *, customer_id=None):
         deadline = (date.fromisoformat(effective) + timedelta(days=terms.cancellation_backdating_days)
                     if effective < clock.business_day(recorded) else
                     date.fromisoformat(effective) - timedelta(days=terms.cancellation_notice_days))
-        allowed = terms.cancellation_allowed(recorded, effective)
+        problem = cancellations.day_problem(db, policy_id, product, effective, clock.business_day(recorded))
+        allowed = problem is None and terms.cancellation_allowed(recorded, effective)
         message = ("Die produktbezogene Stornofrist ist eingehalten." if allowed else
-                   "Das Stornodatum verletzt die produktbezogene Vor- oder Rückdatierungsfrist.")
+                   problem or "Das Stornodatum verletzt die produktbezogene Vor- oder Rückdatierungsfrist.")
         application_id = db.execute("SELECT application_id FROM issued_policies WHERE id = ?", (policy_id,)).fetchone()[0]
         _termination_request(db, application_id, policy_id, event.code, recorded, effective, deadline,
                              terms.version, "accepted" if allowed else "rejected", message, selected, catalog)
@@ -343,6 +344,8 @@ def list_policies(customer_id=None, effective=None, path=None):
                            "special_termination": {key: right[key] for key in (
                                "effective_at", "terminable_until", "previous_premium", "premium", "currency")}
                            if right and not problem and stand["status"] == "active" and not (span and span["to"]) else None,
+                           "earliest_cancellation": str(cancellations.earliest(db, row["id"], tariffs.at(db, row["id"], today), today))
+                           if status in ("active", "scheduled") else None,
                            "transferred_at": span["to"] if span else None,
                            "quote": calculation["quote"], "inputs": inputs,
                            "business_valid_from": interval["business_valid_from"],

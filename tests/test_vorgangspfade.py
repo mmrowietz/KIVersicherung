@@ -98,7 +98,7 @@ class CatalogRouteTests(unittest.TestCase):
         self.assertEqual(request("/api/technical/business-events", user=USERS["internal"]).status, 403)
 
     def test_versions_with_other_events_are_listed_separately(self):
-        fewer = replace(DEMO_VERSION.business_events, codes=DEMO_VERSION.business_events.codes[:3])
+        fewer = replace(DEMO_VERSION.business_events, codes=("application_withdrawal", "customer_cancellation"))
         changed = replace(DEMO_VERSION, business_events=fewer, renewal_rules=None, tariff_change_rules=None,
                           adjustment_rules=None, claim_rules=None, reserve_rules=None)
         with patch.dict(catalog.VERSIONS, {("phv-demo", "demo-2"): changed}):
