@@ -1,12 +1,13 @@
 /** Entscheidungen der Rechtsdatenbank: Suche, einzelne Entscheidung und Liste an einer Vorschrift. */
 import { escapeHtml, request } from '../shared/claims.mjs';
+import { dayOf } from '../shared/dates.mjs';
 
 const API = '/api/internal/legal';
 export const HINT = 'Zitate sind automatisch erkannt und nicht juristisch geprüft. Der Bestand ist eine Auswahl. Ob eine Entscheidung rechtskräftig oder überholt ist, prüft die Rechtsdatenbank nicht.';
 
 export const decisionHref = (id) => '#/legal/entscheidungen' + (id ? '/' + encodeURIComponent(id) : '');
 const provisionHref = (item) => `#/legal/${encodeURIComponent(item.act)}/${encodeURIComponent(item.key)}`;
-const day = (value) => escapeHtml(value.slice(0, 10));
+const day = (value) => escapeHtml(dayOf(value));
 const short = (text, length = 420) => (text.length > length ? text.slice(0, text.lastIndexOf(' ', length)) + ' …' : text);
 const label = (item) => [item.court, item.kind, 'vom', item.decided_on.slice(0, 10), '·', item.file_numbers].filter(Boolean).join(' ');
 

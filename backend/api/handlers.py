@@ -742,13 +742,13 @@ def assess(request):
 
 
 def legal_acts(request):
-    return legal_store.overview(clock.utc_now()[:10]) | {"decisions": legal_store.decision_overview(), "positions": legal_store.position_overview()}
+    return legal_store.overview(clock.today()) | {"decisions": legal_store.decision_overview(), "positions": legal_store.position_overview()}
 
 
 def legal_act(request):
     on, known = request.first("on"), request.first("known")
     try:
-        return {"act": legal_store.act_details(request.params[0], clock.utc_now()[:10], clock.effective_date(on) if on else None,
+        return {"act": legal_store.act_details(request.params[0], clock.today(), clock.effective_date(on) if on else None,
                                                clock.recorded_cutoff(known) if known else None)}
     except legal_store.UnknownAct as error:
         raise NotFound(str(error)) from None
@@ -756,7 +756,7 @@ def legal_act(request):
 
 def legal_provision(request):
     try:
-        found = legal_store.provision_details(*request.params, clock.utc_now()[:10])
+        found = legal_store.provision_details(*request.params, clock.today())
     except legal_store.UnknownAct as error:
         raise NotFound(str(error)) from None
     if found is None:
@@ -794,7 +794,7 @@ def legal_decision(request):
 
 def legal_citing_positions(request):
     try:
-        return legal_store.citing_positions(*request.params, _page(request), clock.utc_now()[:10])
+        return legal_store.citing_positions(*request.params, _page(request), clock.today())
     except legal_store.UnknownAct as error:
         raise NotFound(str(error)) from None
 
@@ -811,7 +811,7 @@ def legal_positions(request):
     chosen = {name: request.first(name, "") for name in filters}
     if any(value and value not in filters[name] for name, value in chosen.items()):
         raise ValueError("Unbekannter Filter.")
-    return legal_store.search_positions(clock.utc_now()[:10], query=query, page=_page(request), **chosen) | {"filters": filters}
+    return legal_store.search_positions(clock.today(), query=query, page=_page(request), **chosen) | {"filters": filters}
 
 
 def legal_adoptions(request):
@@ -826,7 +826,7 @@ def _scopes():
 
 
 def legal_position(request):
-    found = legal_store.position_details(request.params[0], clock.utc_now()[:10])
+    found = legal_store.position_details(request.params[0], clock.today())
     if found is None:
         raise NotFound("Aufsichtsposition nicht gefunden.")
     return {"position": found, "choices": classifications.CHOICES, "scopes": {kind: {"label": classifications.SCOPES[kind], "items": items} for kind, items in _scopes().items()},

@@ -1,13 +1,14 @@
 /** Aufsichtspositionen von BaFin und EIOPA: Suche, Wortlaut, Erklärung der BaFin und eigene Einordnung. */
 import { escapeHtml, request } from '../shared/claims.mjs';
 import { LANGUAGES, pagedList, pager, passageSections, runLines } from './legal-decisions.mjs';
+import { dayOf } from '../shared/dates.mjs';
 
 const API = '/api/internal/legal';
 export const HINT = 'Positionen der Aufsicht sind kein Gesetz. Genannte Vorschriften sind automatisch erkannt. „Geltend“ heißt, dass keine Aufhebung bekannt ist.';
 const NOT_REVIEWED = '<span class="badge legal-unclear">Nicht juristisch geprüft</span>';
 
 export const positionHref = (id) => '#/legal/aufsicht' + (id ? '/' + encodeURIComponent(id) : '');
-const day = (value) => escapeHtml((value || '').slice(0, 10));
+const day = (value) => escapeHtml(dayOf(value || ''));
 const external = (url, text) => (/^https:\/\//.test(url) ? `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(text)}</a>` : '');
 const stateBadge = (item) => `<span class="badge legal-state-${escapeHtml(item.state)}">${escapeHtml(item.state_label)}</span>`;
 const recheckLines = (item) => item.recheck.map((reason) => `<p><span class="badge legal-unclear">Erneut prüfen</span> ${escapeHtml(reason)}</p>`).join('');

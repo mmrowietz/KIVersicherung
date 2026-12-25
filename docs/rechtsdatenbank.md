@@ -95,6 +95,8 @@ Ein weiterer Rechtsakt dieser Anbieter braucht nur einen Eintrag im Register. Di
 
 ## Fassungen und Zeit
 
+Welche Fassung heute gilt, richtet sich nach dem deutschen Kalendertag (`clock.today()`, in der Webapp `dayOf()`). Zeitstempel bleiben UTC.
+
 - **Gültigkeit:** Bei der EU gilt das Datum der konsolidierten Fassung. Gespeichert werden die heute geltende und alle veröffentlichten künftigen Fassungen. Einzelne Vorschriften können später anzuwenden sein, etwa bei DORA und der KI-Verordnung.
 - **Deutsche Gesetze:** Der Anbieter führt nur die geltende Fassung ohne Datum. `valid_from` ist deshalb der Tag des ersten Abrufs (`valid_from_basis = observed`). Was davor galt, ist nicht belegt.
 - **Kenntnisstand:** `recorded_at` hält fest, seit wann eine Fassung bekannt ist. Berichtigt der Anbieter eine Fassung, kommt eine neue mit gleicher Gültigkeit hinzu. Die alte heißt „Berichtigt“.
