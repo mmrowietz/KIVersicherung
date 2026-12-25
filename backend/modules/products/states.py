@@ -222,7 +222,7 @@ SUBJECTS = {item.code: item for item in (
     ), "Jede Antwort des Modells wird festgehalten, auch eine abgelehnte."),
     Subject("model_check", "Messung eines Sprachmodells", (
         State("none", "Nicht gemessen", "Die Fassung des Modells hat die Prüffälle noch nicht durchlaufen."),
-        State("passed", "Bestanden", "Der KI-Agent darf diese Fassung nutzen, bis sich Regeln oder Prüffälle ändern."),
+        State("passed", "Bestanden", "Der KI-Agent darf diese Fassung nutzen, bis sich Regeln oder Prüffälle ändern. Ein Frontier-Modell bleibt reiner Maßstab."),
         State("failed", "Nicht bestanden", "Der KI-Agent nutzt diese Fassung nicht."),
     ), "Die Prüffälle messen Texttreue und den Umgang mit Lücken, kein juristisches Fachwissen."),
     Subject("prediction_set", "Fallsammlung echter Urteile", (

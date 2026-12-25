@@ -331,7 +331,7 @@ OPERATIONS = (
              rules=("Geänderter Gegenstand, neuer Wortlaut, betroffene Interpretation oder neue Entscheidung ohne Interpretation.",
                     "Eine nicht freigegebene Interpretation gibt dem Befund einen Vorbehalt.")),
     ), False),
-    WorkflowSpec("compliance-agent", "3", (
+    WorkflowSpec("compliance-agent", "4", (
         step("measure", "implemented", "atomic", "Sprachmodell an erfundenen Prüffällen messen und Ergebnis speichern.",
              appends=("legal_model_checks",), rules=("Messung gilt für Modell, Gewichte, Regelversion und Prüffälle.", "Unter den Grenzwerten nutzt der Agent das Modell nicht.")),
         step("select_judgments", "implemented", "atomic", "Echte Urteile für die Urteilsvorhersage auswählen und mit erwartetem Ausgang festhalten.",
@@ -340,6 +340,10 @@ OPERATIONS = (
         step("predict", "implemented", "atomic", "Ausgang der Urteile vom Sprachmodell vorhersagen lassen und mit den Vergleichswerten auswerten.",
              reads=("legal_sources", "legal_decisions", "legal_predictions"), appends=("legal_predictions",),
              rules=("Tenor, Leitsätze, Gründe und Aktenzeichen gelangen nicht in die Anfrage.", "Jede Antwort wird sofort gespeichert.", "Der Lauf gibt kein Modell frei.")),
+        step("benchmark", "implemented", "atomic", "Frontier-Modelle an denselben Prüffällen und Urteilen als Maßstab messen.",
+             reads=("legal_sources", "legal_decisions", "legal_predictions"), appends=("legal_model_checks", "legal_predictions"),
+             rules=("Nur als Befehl und nur mit Kostengrenze.", "Gesendet werden erfundene Fälle und veröffentlichte Texte, nie Kundendaten oder Prüfaufträge.",
+                    "Als Maßstab gekennzeichnet, ohne Freigabe für den Agenten.", "Störungen des Anbieters zählen nicht als falsche Antwort.")),
         step("order", "implemented", "atomic", "Prüfauftrag oder Vorschrift für den Agenten vormerken.",
              reads=("legal_sources", "legal_decisions", "legal_positions", "legal_interpretations", "legal_reviews", "legal_findings", "legal_agent", "legal_model_checks", "products"), appends=("legal_agent",), rules=("Nur mit bestandener Messung.", "Höchstens ein wartender Auftrag je Ziel.")),
         step("propose", "implemented", "atomic", "Unterlagen auswerten und Befunde oder Interpretationen als Entwurf vorschlagen.",

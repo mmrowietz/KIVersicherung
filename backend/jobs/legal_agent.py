@@ -11,7 +11,7 @@ from dataclasses import replace
 
 from ..database import clock, legal_store
 from ..database.paths import legal_path
-from ..modules.law_compliance_reporting.legal import agent, model_cases, reviews
+from ..modules.law_compliance_reporting.legal import agent, benchmark, model_cases, reviews
 from ..processes import review_subjects
 from . import legal_model
 from .legal_model import ModelSettings, ModelUnavailable
@@ -165,17 +165,21 @@ def run_pending(report=lambda text: None):
     return results
 
 
-def measure(model, report=lambda text: None):
-    """Misst das Modell an allen Prüffällen und speichert das Ergebnis. Liefert, ob es bestanden hat, und die Kennzahlen."""
-    legal_model.check(model)
+def measure(model, report=lambda text: None, access=legal_model):
+    """Misst das Modell an allen Prüffällen und speichert das Ergebnis. Liefert, ob es bestanden hat, und die Kennzahlen.
+
+    ``access`` stellt die Anfragen mit ``check`` und ``ask``.
+    """
+    access.check(model)
     results, spent = [], [0, 0, 0]
     for name, expected, careful, request, read in model_cases.questions():
         found, attempt = None, 0
         while found is None and attempt < ATTEMPTS:
             attempt += 1
             try:
-                answer = legal_model.ask(model, request)
-            except ValueError:
+                answer = access.ask(model, request)
+            except ValueError as error:
+                spent = [total + value for total, value in zip(spent, getattr(error, "usage", (0, 0, 0)))]
                 continue
             spent = [total + value for total, value in zip(spent, answer.usage)]
             try:
@@ -186,7 +190,9 @@ def measure(model, report=lambda text: None):
         report(f"  {name}: {'richtig' if found == expected else f'erwartet {expected or 'keine Aussage'}, erhalten {'nichts Verwertbares' if found is None else found or 'keine Aussage'}'}")
     passed, figures = model_cases.judge(results)
     figures |= dict(zip(("prompt_tokens", "completion_tokens", "milliseconds"), spent))
-    legal_store.record_model_check(model.label, passed, figures, clock.utc_now())
+    if model.prices:
+        figures["cost_usd"] = benchmark.cost(model.prices, *spent[:2])
+    legal_store.record_model_check(model.label, passed, figures, clock.utc_now(), kind=model.kind)
     return passed, figures
 
 

@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from ..modules.products.states import Transition as T
 from ..modules.products.states import paths
 
-VERSION = "uebergreifend-vorfaelle-v3"
+VERSION = "uebergreifend-vorfaelle-v4"
 CATEGORIES = ("application", "customer", "billing", "termination", "change", "claim", "operation", "account", "compliance")
 INITIATORS = ("customer", "insurer", "third_party", "user")  # user: Inhaber eines Kontos
 NOW = "Sofort mit der Erfassung"
@@ -344,7 +344,8 @@ EVENTS = (
                   T("compliance_finding", ("proposed",), "superseded", "Entwurf einer anderen Modellfassung ersetzt"), T("legal_interpretation", ("none",), "proposed")),
                  preconditions=("Modellserver ist erreichbar", "Freigabe bleibt Menschen vorbehalten")),
     GeneralEvent("model_check", "Messung eines Sprachmodells", "compliance", "insurer",
-                 ("Alle Prüffälle stellen und mit den erwarteten Ergebnissen vergleichen.", "Kennzahlen, Fassungen und Entscheidung nach versionierter Regel speichern."),
+                 ("Alle Prüffälle stellen und mit den erwarteten Ergebnissen vergleichen.", "Kennzahlen, Fassungen und Entscheidung nach versionierter Regel speichern.",
+                  "Frontier-Modelle eines Anbieters nur als Maßstab messen, mit Kostengrenze und ohne Freigabe."),
                  (T("model_check", ("none",), "passed", "Grenzwerte erreicht"), T("model_check", ("none",), "failed", "Grenzwerte verfehlt"))),
     GeneralEvent("prediction_set_creation", "Fallsammlung für die Urteilsvorhersage", "compliance", "insurer",
                  ("Ausgang der Urteile nach festen Regeln aus dem Tenor bestimmen, unklare Fälle ausschließen und zählen.",
@@ -352,7 +353,7 @@ EVENTS = (
                  (T("prediction_set", ("none",), "stored"),), preconditions=("Geeignete Urteile zu jedem Ausgang sind gespeichert",)),
     GeneralEvent("model_prediction", "Urteilsvorhersage durch ein Sprachmodell", "compliance", "insurer",
                  ("Sachverhalt und Vorschriften vorlegen, nie Tenor, Leitsätze, Gründe oder Aktenzeichen.", "Jede Vorhersage sofort speichern. Ein abgebrochener Lauf geht weiter.",
-                  "Trefferquote mit Unsicherheitsbereich neben die Vergleichswerte stellen.", "Über die Nutzung des Modells entscheidet der Lauf nicht."),
+                  "Trefferquote mit Unsicherheitsbereich neben die Vergleichswerte stellen.", "Über die Nutzung des Modells entscheidet der Lauf nicht.", "Frontier-Modelle als Maßstab gesondert kennzeichnen."),
                  (T("model_prediction", ("none",), "open", "Modellserver nicht erreichbar oder Lauf abgebrochen"),
                   T("model_prediction", ("none", "open"), "better", "Beide Vergleichswerte belegbar übertroffen"), T("model_prediction", ("none", "open"), "not_better", "Vergleichswerte nicht belegbar übertroffen")),
                  preconditions=("Eine Fallsammlung zu den geltenden Regeln liegt vor",)),

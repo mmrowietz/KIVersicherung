@@ -134,7 +134,7 @@ Der Tarif enthält heute je Leistung nur Titel, eine kurze Beschreibung und eine
 - Wiederholte und parallele Läufe speichern je Eingabe, Verfahren und Version ein Ergebnis.
 - Jeder angezeigte Befund verweist auf eine vorhandene Textstelle.
 - Nach der Löschung enthält keine Auswertung mehr Kundentext.
-- Die Trefferquote wird auf fiktiven, von Hand bewerteten Meldungen gemessen, bevor ein Verfahren angezeigt wird.
+- Die Trefferquote wird auf fiktiven, von Hand bewerteten Meldungen gemessen, bevor ein Verfahren angezeigt wird. Maßstab sind auch hier [Frontier-Modelle](ki-agent.md#benchmark-mit-frontier-modellen), mit denselben fiktiven Meldungen.
 
 ## Architekturentscheidung
 

@@ -1047,7 +1047,7 @@ def propose_finding(request):
 
 
 def legal_agent_overview(request):
-    return legal_agent.status() | {"orders": legal_store.agent_orders(), "checks": legal_store.model_checks(),
+    return legal_agent.status() | {"orders": legal_store.agent_orders(), "checks": legal_store.model_checks(), "benchmarks": legal_store.model_benchmarks(),
                                     "prediction_sets": legal_store.prediction_sets(), "predictions": legal_store.prediction_runs()}
 
 

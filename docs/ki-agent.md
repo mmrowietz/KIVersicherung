@@ -131,6 +131,81 @@ Regeln `urteilsvorhersage-v1`. Auf einer Kopie des Bestands vom 25. Dezember 202
 - Veröffentlichte Urteile sind eine Auswahl.
 - Zieht ein Gericht ein Urteil zurück, verschwinden mit dem Text auch die Begründungen des Modells dazu. Der Fall entfällt in neuen Läufen.
 
+## Benchmark mit Frontier-Modellen
+
+Vorgabe vom 25. Dezember 2026: Die stärksten Modelle von Anthropic und OpenAI sind der Maßstab für die KI-Anwendungen des Projekts. Sie lösen dieselben Aufgaben mit denselben Anweisungen und derselben Auswertung wie ein selbst betriebenes Modell. So zeigt sich, ob eine Schwäche am Modell liegt oder an der Aufgabe.
+
+**Stand 25. Dezember 2026:** Geprüft ist der Ablauf mit nachgestellten Anbietern. Ein echter Lauf steht aus, er braucht eigene Zugänge und kostet Geld.
+
+| Aufgabe (`--task`) | Fälle | Was an die Anbieter geht |
+| --- | --- | --- |
+| `agent` | 16 Prüffälle | Nur erfundene Vorschriften, Urteile und Abläufe |
+| `prediction` | Neueste Fallsammlung | Sachverhalte veröffentlichter Urteile ohne Gericht und Aktenzeichen, dazu Gesetzestexte |
+
+Die [Schadenauswertung](schadenauswertung.md) ist noch nicht umgesetzt. Ihr Benchmark braucht Leistungstexte und fiktive, von Hand bewertete Meldungen (E13).
+
+### Starten
+
+Ohne Kostengrenze zeigt der Befehl nur Umfang, geschätzte Kosten und fehlende Zugänge. Er sendet nichts:
+
+```bash
+python3 -m backend.jobs.ai_benchmark --task all
+```
+
+Mit Kostengrenze in US-Dollar misst er alle Modelle oder eine Auswahl:
+
+```bash
+python3 -m backend.jobs.ai_benchmark --task agent --models claude-opus-5-6,gpt-6.2-sol --max-cost 10
+```
+
+| Variable | Inhalt |
+| --- | --- |
+| `ANTHROPIC_API_KEY` | Schlüssel für Anthropic. Alternativ `ANTHROPIC_AUTH_TOKEN` mit einem kurzlebigen Token, etwa `ANTHROPIC_AUTH_TOKEN=$(ant auth print-credentials --access-token)` nach `ant auth login` |
+| `OPENAI_API_KEY` | Schlüssel für OpenAI |
+
+Schlüssel gehören nur in die Umgebung, nie ins Repository. Das Programm speichert sie nicht und gibt sie nicht aus.
+
+Eine abgebrochene Urteilsvorhersage setzt derselbe Befehl fort. Abgebrochene Prüffälle beginnen neu.
+
+### Modelle
+
+Je Anbieter das stärkste allgemein verfügbare Modell und das nächstgünstigere. Namen, Preise und Trainingsstand stammen aus den Übersichten von [Anthropic](https://platform.claude.com/docs/en/models/overview) und [OpenAI](https://developers.openai.com/api/docs/models), geprüft am 25. Dezember 2026. Neue Modelle in `jobs/reference_models.py` eintragen.
+
+| Modell | US-Dollar je Million Tokens, Anfrage / Antwort | Trainingsstand | Geschätzt für `agent` |
+| --- | --- | --- | --- |
+| `claude-fable-5-2` | 8 / 40 | Juni 2026 | 1,73 $ |
+| `claude-opus-5-6` | 4 / 20 | Oktober 2026 | 0,87 $ |
+| `gpt-6.3-astra` | 8 / 40 | 18. Mai 2026 | 1,73 $ |
+| `gpt-6.2-sol` | 2 / 10 | 1. Juni 2026 | 0,43 $ |
+
+Die Schätzung nimmt 2.500 Tokens je Antwort an. Dieser Wert ist nicht gemessen. Verlässlich ist die Kostengrenze: Vor jeder Anfrage muss auch der teuerste Fall noch hineinpassen. Für `claude-fable-5-2` und `gpt-6.3-astra` sind das gut 0,80 $ je Anfrage, eine kleinere Grenze lässt keine zu.
+
+### Abnahme
+
+- Ein Frontier-Modell wird nie für den KI-Agenten freigegeben, auch nicht unter gleichem Namen. Der Agent kennt diese Zugänge nicht.
+- Ohne Kostengrenze wird nichts gesendet. Server und Tageslauf starten den Benchmark nie.
+- Störungen, abgewiesene Anfragen und Antworten eines anderen Modells zählen nicht als falsche Antwort, sie brechen den Lauf ab. Überlastung wird bis zu dreimal wiederholt.
+- Verweigerte und abgeschnittene Antworten zählen als nicht verwertbar, ihr Aufwand zählt zu den Kosten.
+- Verglichen werden nur Messungen mit denselben Fällen und Regeln, je Modell die neueste.
+
+### Ergebnis lesen
+
+**Rechtsdatenbank → KI-Agent** zeigt je Aufgabe eine Rangliste. Maßstab ist das beste Frontier-Modell. Der Abstand zählt nur Fälle, die genau eines der beiden Modelle richtig hat. „Belegbar“ heißt: Der Unterschied ist mit weniger als 5 % Wahrscheinlichkeit Zufall (Vorzeichentest). Dafür braucht es mindestens sechs solche Fälle, alle in dieselbe Richtung.
+
+- 16 Prüffälle trennen starke Modelle vermutlich kaum. Der Vergleich zeigt vor allem, was einem kleinen Modell fehlt.
+- **Frontier-Modelle können Urteile auswendig kennen.** Fast alle gespeicherten Urteile liegen vor ihrem Trainingsstand. Ihre Trefferquote ist deshalb womöglich zu hoch. Getrennt ausgewiesen sind spätere Urteile, davon gibt es bisher sehr wenige.
+- Beide Anbieter laufen mit dem Aufwand `high`. Der Name ist gleich, der tatsächliche Aufwand nicht unbedingt.
+- Antworten schwanken zwischen Läufen. Vor einer Entscheidung mehrmals messen.
+- Bei Anthropic steht die Höchstzahl von Listeneinträgen nur als Hinweis im Schema, weil die Schnittstelle die Vorgabe ablehnt.
+
+### Daten und Entscheidung
+
+`claude-fable-5-2` und `claude-opus-5-6` setzen voraus, dass Anthropic Anfragen 30 Tage aufbewahrt. OpenAI speichert Protokolle zur Missbrauchserkennung bis zu 30 Tage. Das Speichern der Antwort ist dort abgeschaltet (`store: false`). Deshalb gehen nur erfundene oder veröffentlichte Texte hinaus, nie Prüfaufträge, interne Abläufe oder Kundendaten.
+
+Die Anbindung nutzt wie der Modellserver die Standardbibliothek statt der beiden offiziellen Pakete. Beide Anbieter werden so gleich behandelt, und das Projekt bekommt keine weitere Abhängigkeit. Auslöser für einen Wechsel wäre eine Nutzung über den Benchmark hinaus. Zu ändern wäre dann nur `jobs/reference_models.py`, Abnahme sind dieselben Tests.
+
+Bewusst fehlt bei Anthropic der automatische Wechsel auf ein anderes Modell nach einer Verweigerung. Er würde ein anderes Modell messen.
+
 ## Aufbau
 
 | Baustein | Aufgabe |
@@ -143,8 +218,11 @@ Regeln `urteilsvorhersage-v1`. Auf einer Kopie des Bestands vom 25. Dezember 202
 | `jobs/legal_model.py` | Zugang zum Modellserver |
 | `jobs/legal_agent.py` | Abarbeitung, Messung, Befehl |
 | `jobs/legal_prediction.py` | Befehl der Urteilsvorhersage |
+| `modules/law_compliance_reporting/legal/benchmark.py` | Rangliste, Abstand zum Maßstab, Kosten |
+| `jobs/reference_models.py` | Zugang zu Anthropic und OpenAI mit Kostengrenze |
+| `jobs/ai_benchmark.py` | Befehl des Benchmarks |
 | `webapp/internal-workspace/legal-agent.mjs` | Ansicht |
-| `tests/test_ki_agent.py`, `tests/test_urteilsvorhersage.py`, `tests/model_server.py` | Tests mit nachgestelltem Modellserver |
+| `tests/test_ki_agent.py`, `tests/test_urteilsvorhersage.py`, `tests/test_ki_benchmark.py`, `tests/model_server.py` | Tests mit nachgestelltem Modellserver |
 
 Wer Anweisungen oder Schemas ändert, erhöht `agent.RULESET`. Wer Prüffälle ändert, erhöht `model_cases.VERSION`, bei anderen Grenzen `model_cases.RULES`. Wer Auswahl, Anfrage oder Auswertung der Urteilsvorhersage ändert, erhöht `prediction.RULESET` und legt eine neue Fallsammlung an.
 
@@ -153,7 +231,7 @@ Wer Anweisungen oder Schemas ändert, erhöht `agent.RULESET`. Wer Prüffälle �
 | `legal_agent_orders` | Auftrag zu einem Prüfauftrag oder einer Vorschrift |
 | `legal_agent_runs`, `legal_agent_results` | Lauf mit Modell und Regelversion, sein Ergebnis |
 | `legal_agent_answers` | Jede Antwort mit Versuch, Ergebnis, Grund, Tokens und Dauer |
-| `legal_model_checks` | Messung mit Kennzahlen |
+| `legal_model_checks` | Messung mit Kennzahlen, `kind` trennt eigene Modelle (`candidate`) und Maßstab (`reference`) |
 | `legal_prediction_sets`, `legal_prediction_cases`, `legal_prediction_provisions` | Fallsammlung mit Verweisen auf Urteile und Vorschriften, erwartetem Ausgang und Antwort des Wortzählers |
 | `legal_prediction_runs`, `legal_prediction_answers`, `legal_prediction_results` | Lauf mit Modell und Trainingsstand, Vorhersagen und Kennzahlen |
 | `legal_prediction_reasonings` | Begründungen des Modells |
@@ -173,6 +251,7 @@ Der Agent hängt nur an der HTTP-Schnittstelle des Modellservers. Lokal, gemiete
 
 ## Offen
 
+- Erster [Benchmark](#benchmark-mit-frontier-modellen) mit echten Zugängen, danach festlegen, wie nah ein eigenes Modell an den Maßstab kommen muss.
 - Erste [Urteilsvorhersage](#urteilsvorhersage) mit einem echten Modell. Danach die Schwelle fachlich freigeben und entscheiden, ob sie Voraussetzung für Aufträge wird.
 - Modell nach Messung, Rechner und Budget (E10d), vor einer Miete auch Standort und Vertrag.
 - **Vor dem Einsatz mit echtem Modell:** den Vorgang „Lauf des KI-Agenten“ selbst per Prüfauftrag an KI-Verordnung und DSGVO prüfen, durch Menschen.

@@ -305,7 +305,13 @@ CREATE TABLE legal_prediction_results (
 """ + "".join(f"""
 CREATE TRIGGER {table}_no_{action} BEFORE {action.upper()} ON {table}
 BEGIN SELECT RAISE(ABORT, 'Gespeicherte Fallsammlungen und Vorhersagen werden nicht geändert.'); END;""" for table in _IMMUTABLE_V8 for action in ("update", "delete"))
-MIGRATIONS = (_V1, _V2, _V3, _V4, _V5, _V6, _V7, _V8)
+
+# Frontier-Modelle der Anbieter sind nur Maßstab. Bisherige Messungen betrafen selbst betriebene Modelle.
+_V9 = """
+ALTER TABLE legal_model_checks ADD COLUMN kind TEXT NOT NULL DEFAULT 'candidate' CHECK (kind IN ('candidate', 'reference'));
+ALTER TABLE legal_prediction_runs ADD COLUMN kind TEXT NOT NULL DEFAULT 'candidate' CHECK (kind IN ('candidate', 'reference'));
+"""
+MIGRATIONS = (_V1, _V2, _V3, _V4, _V5, _V6, _V7, _V8, _V9)
 
 
 def _migrate(db):
@@ -673,9 +679,9 @@ def finish_agent_run(run_id, result, detail, now):
         agent_repository.finish(db, run_id, result, detail, now)
 
 
-def record_model_check(model, passed, figures, now):
+def record_model_check(model, passed, figures, now, kind="candidate"):
     with writing() as db:
-        return agent_repository.record_check(db, model, passed, figures, now)
+        return agent_repository.record_check(db, model, passed, figures, now, kind)
 
 
 def model_released(model):
@@ -698,9 +704,9 @@ def prediction_sets():
         return prediction_repository.sets(db)
 
 
-def begin_prediction(model, knowledge, with_law, now):
+def begin_prediction(model, knowledge, with_law, now, kind="candidate"):
     with writing() as db:
-        return prediction_repository.begin(db, model, knowledge, with_law, now)
+        return prediction_repository.begin(db, model, knowledge, with_law, now, kind)
 
 
 def open_prediction_cases(run_id):
@@ -713,9 +719,21 @@ def record_prediction(run_id, position, **answer):
         prediction_repository.answer(db, run_id, position, **answer)
 
 
-def finish_prediction(run_id, now):
+def finish_prediction(run_id, now, prices=None):
     with writing() as db:
-        return prediction_repository.finish(db, run_id, now)
+        return prediction_repository.finish(db, run_id, now, prices)
+
+
+def newest_prediction_cases():
+    """Fälle der neuesten Sammlung, ohne einen Lauf zu beginnen."""
+    with reading() as db:
+        return prediction_repository.cases(db, prediction_repository.newest_set(db))
+
+
+def model_benchmarks():
+    """Ranglisten der gemessenen Modelle je Aufgabe."""
+    with reading() as db:
+        return {"agent": agent_repository.compared_checks(db), "prediction": prediction_repository.compared(db)}
 
 
 def prediction_runs():

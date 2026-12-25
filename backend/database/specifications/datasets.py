@@ -67,7 +67,7 @@ DATASETS = (
             "Prüfaufträge mit festgehaltenem Prüfgegenstand, Entwürfen angedachter Prozesse und Wortlaut der Vorschriften in legal.db"),
     DataSet("legal_agent", ("legal_agent_orders", "legal_agent_runs", "legal_agent_answers", "legal_agent_results"), "append",
             "Aufträge an den KI-Agenten mit Läufen, Antworten ohne Zitattext, Aufwand und Ergebnis in legal.db"),
-    DataSet("legal_model_checks", ("legal_model_checks",), "append", "Messungen von Sprachmodellen mit Kennzahlen und Fassungen in legal.db"),
+    DataSet("legal_model_checks", ("legal_model_checks",), "append", "Messungen eigener Sprachmodelle und der Frontier-Modelle als Maßstab, mit Kennzahlen, Fassungen und Kosten in legal.db"),
     DataSet("legal_predictions", ("legal_prediction_sets", "legal_prediction_cases", "legal_prediction_provisions", "legal_prediction_runs", "legal_prediction_answers", "legal_prediction_reasonings",
                                   "legal_prediction_results"), "append",
             "Fallsammlungen aus echten Urteilen, Vorhersagen von Sprachmodellen und Kennzahlen in legal.db. Begründungen entfallen mit einem zurückgezogenen Urteil"),

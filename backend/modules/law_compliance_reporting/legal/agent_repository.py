@@ -4,7 +4,7 @@ Alle Einträge sind unveränderlich. Der Zustand eines Auftrags folgt aus den Er
 """
 import json
 
-from . import agent, citations, decision_repository, interpretations, model_cases, repository, reviews
+from . import agent, benchmark, citations, decision_repository, interpretations, model_cases, repository, reviews
 from .register import act
 
 STATES = {"waiting": "Wartet", "done": "Abgeschlossen", "partial": "Mit offenen Punkten", "failed": "Gescheitert"}
@@ -102,14 +102,14 @@ def answer(db, run_id, target, attempt, outcome, *, detail="", content=None, usa
                (run_id, target, attempt, outcome, detail[:1000], json.dumps(agent.logged(content), ensure_ascii=False), *usage, finding, interpretation, now))
 
 
-def record_check(db, model, passed, figures, now):
-    return db.execute("INSERT INTO legal_model_checks (model, ruleset, cases, rules, passed, figures, recorded_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
-                      (model, agent.RULESET, model_cases.VERSION, model_cases.RULES, int(passed), json.dumps(figures, ensure_ascii=False), now)).lastrowid
+def record_check(db, model, passed, figures, now, kind):
+    return db.execute("INSERT INTO legal_model_checks (model, ruleset, cases, rules, passed, figures, recorded_at, kind) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                      (model, agent.RULESET, model_cases.VERSION, model_cases.RULES, int(passed), json.dumps(figures, ensure_ascii=False), now, kind)).lastrowid
 
 
 def released(db, model):
-    """Ob die neueste Messung dieser Modellfassung mit den heutigen Regeln und Prüffällen bestanden ist."""
-    row = db.execute("SELECT passed FROM legal_model_checks WHERE model = ? AND ruleset = ? AND cases = ? AND rules = ? ORDER BY id DESC LIMIT 1",
+    """Ob die neueste Messung dieser Modellfassung mit den heutigen Regeln und Prüffällen bestanden ist. Referenzen werden nie freigegeben."""
+    row = db.execute("SELECT passed FROM legal_model_checks WHERE kind = 'candidate' AND model = ? AND ruleset = ? AND cases = ? AND rules = ? ORDER BY id DESC LIMIT 1",
                      (model, agent.RULESET, model_cases.VERSION, model_cases.RULES)).fetchone() if db else None
     return bool(row and row["passed"])
 
@@ -144,8 +144,21 @@ def orders(db, *, review_id=None, provision=None, limit=20):
 
 
 def checks(db, limit=10):
-    return [{name: row[name] for name in ("id", "model", "ruleset", "cases", "rules", "recorded_at")} | {"passed": bool(row["passed"]), "figures": json.loads(row["figures"])}
+    return [{name: row[name] for name in ("id", "model", "kind", "ruleset", "cases", "rules", "recorded_at")} | {"passed": bool(row["passed"]), "figures": json.loads(row["figures"])}
             for row in db.execute("SELECT * FROM legal_model_checks ORDER BY id DESC LIMIT ?", (limit,))] if db else []
+
+
+def compared_checks(db):
+    """Rangliste der Messungen mit den heutigen Regeln und Prüffällen."""
+    names, entries = {name for name, *_ in model_cases.questions()}, []
+    for row in db.execute("SELECT * FROM legal_model_checks WHERE ruleset = ? AND cases = ? ORDER BY id DESC", (agent.RULESET, model_cases.VERSION)) if db else ():
+        found = json.loads(row["figures"])
+        if "correct" not in found:
+            continue
+        wrong = {item["id"] for item in found["wrong"]}
+        entries.append({name: row[name] for name in ("model", "kind", "recorded_at")} | {name: found.get(name) for name in ("cases", "correct", "careful", "first", "milliseconds", "cost_usd")}
+                       | {"passed": bool(row["passed"]), "answers": {name: name not in wrong for name in names}})
+    return benchmark.ranking(entries)
 
 
 def order_states(db):
