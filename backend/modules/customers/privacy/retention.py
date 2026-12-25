@@ -7,7 +7,8 @@ from . import erasure_journal, inventory, measures
 from .. import conversations, identity
 from ...billing import payments
 from ...claims import repository as claims
-from ...policies import holders
+from ...disputes import journal as disputes
+from ...policies import holders, renewals
 from ....database.clock import business_day
 
 
@@ -25,12 +26,13 @@ class RetentionRules:
             raise ValueError("Regelversion und positive Fristen werden benötigt.")
 
 
-RULES = RetentionRules("retention-demo-v3", application_years=3, contract_years=10, calculation_days=90, security_days=30,
+RULES = RetentionRules("retention-demo-v4", application_years=3, contract_years=10, calculation_days=90, security_days=30,
                        backup_days=90)
 RUNNING = "Vertrag läuft"
 OPEN_AMOUNT = "Offener Betrag oder Guthaben"
 OPEN_CLAIM = "Offener Schaden"
 OPEN_CONVERSATION = "Unbeantwortetes Anliegen"
+OPEN_DISPUTE = "Offener Einspruch"
 HOLD = "Löschsperre"
 DEPENDENT = "Verträge oder Anträge sind noch nicht gelöscht"
 
@@ -65,27 +67,12 @@ def year_cutoff(today):
     return f"{int(today[:4]) - RULES.contract_years}-01-01"
 
 
-def _contract_end(db, policy_id):
-    """Erster Tag ohne Versicherungsschutz, ``None`` bei unbefristeter Laufzeit."""
-    end, active = None, True
-    for row in db.execute("""
-        SELECT i.business_valid_from, i.business_valid_to, json_extract(v.snapshot, '$.status') AS status
-        FROM policy_time_intervals i JOIN policy_versions v ON v.id = i.version_id
-        WHERE i.policy_id = ? AND i.technical_valid_to IS NULL ORDER BY i.business_valid_from
-    """, (policy_id,)):
-        if row["status"] == "active":
-            end, active = row["business_valid_to"], True
-        elif active:
-            end, active = row["business_valid_from"], False
-    return end
-
-
 def _last_day(db, policy_id, members, today):
     """Ende der Zeit dieses Kunden im Vertrag. ``None``, solange sie läuft oder noch bevorsteht."""
     own = [span for span in holders.tenures(db, policy_id) if span["customer_id"] in members]
     if not own:
         return ""  # Nur eine zurückgenommene Übertragung, es zählen die Unterlagen.
-    end = own[-1]["to"] or _contract_end(db, policy_id)
+    end = own[-1]["to"] or renewals.cover_end(db, policy_id)
     return end if end and end <= today else None
 
 
@@ -110,20 +97,21 @@ def _contract(db, root, members, policy_id, today, held):
         return [Unit("contract", root, policy_id, erased=True, erasable_from=erasure_journal.contract_due(
             db, policy_id, members))]
     end = _last_day(db, policy_id, members, today)
+    disputed = disputes.is_open(db, policy_id=policy_id, members=members)
     balance, overdue = _account(db, policy_id, root, today)
     if end is None:
         units = [Unit("contract", root, policy_id, blocked=RUNNING)]
         cutoff = year_cutoff(today)
         if inventory.count_early(db, inventory.subject(db, members, policy_id), cutoff):
             units.append(Unit("billing", root, policy_id, trigger_at=cutoff, erasable_from=today,
-                              blocked=held or (OPEN_AMOUNT if overdue > 0 else None)))
+                              blocked=held or (OPEN_AMOUNT if overdue > 0 else OPEN_DISPUTE if disputed else None)))
         return units
     trigger = max(end, _last_record(db, policy_id, members), claims.last_record(db, policy_id, members),
-                  conversations.last_record(db, members, policy_id))
+                  conversations.last_record(db, members, policy_id), disputes.last_record(db, policy_id=policy_id, members=members))
     if not trigger:  # Übertragung ohne Unterlagen, etwa eine sofort zurückgenommene.
         trigger = business_day(db.execute("SELECT MAX(recorded_at) FROM policy_changes WHERE policy_id = ?",
                                           (policy_id,)).fetchone()[0])
-    still_open = (OPEN_CLAIM if claims.is_open(db, policy_id, members) else OPEN_AMOUNT if balance else
+    still_open = (OPEN_DISPUTE if disputed else OPEN_CLAIM if claims.is_open(db, policy_id, members) else OPEN_AMOUNT if balance else
                   OPEN_CONVERSATION if conversations.is_open(db, members, policy_id) else None)
     return [Unit("contract", root, policy_id, trigger_at=trigger, erasable_from=erasable_from(trigger, RULES.contract_years),
                  blocked=held or still_open)]
@@ -134,6 +122,9 @@ def _application(db, root, application_id, held=None):
         SELECT COALESCE((SELECT MAX(recorded_at) FROM application_decisions WHERE application_id = a.id), a.recorded_at)
         FROM applications a WHERE a.id = ?
     """, (application_id,)).fetchone()[0])
+    trigger = max(trigger, disputes.last_record(db, application_id=application_id))
+    if disputes.is_open(db, application_id=application_id):
+        held = held or OPEN_DISPUTE
     return Unit("application", root, application_id=application_id, trigger_at=trigger, blocked=held,
                 erasable_from=erasable_from(trigger, RULES.application_years),
                 erased=erasure_journal.application_erased(db, application_id))

@@ -1,0 +1,74 @@
+/** Einsprüche im Kundenportal: einlegen, ergänzen, zurücknehmen und den Stand verfolgen. */
+import { escapeHtml, handleForms, request } from '../shared/claims.mjs';
+import { contentField, decisionOptions, decisionText } from '../shared/disputes.mjs';
+import { momentOf } from '../shared/mailbox.mjs';
+
+const BASE = '/api/customer/disputes';
+
+export const stateText = (item) => item.state === 'open' ? `Wir antworten bis ${item.due_on}.` : item.state_label;
+
+export function disputeRows(disputes) {
+  return disputes.map((item) => `<article class="application-card"><h3>${escapeHtml(item.number)}</h3><p>${escapeHtml(decisionText(item.decision))}</p>
+    <p>${escapeHtml(`Eingegangen am ${item.received_on} · ${stateText(item)}`)}</p>
+    <button type="button" class="filter" data-open="${escapeHtml(item.id)}">Öffnen</button></article>`).join('') || '<p>Kein Einspruch vorhanden.</p>';
+}
+
+export function disputeView(item) {
+  return `<button type="button" class="filter" data-close>Zur Übersicht</button><h2>${escapeHtml(item.number)}</h2>
+    <p>${escapeHtml(`Es geht um: ${decisionText(item.decision)}`)}</p>
+    <p>${escapeHtml(`Eingegangen am ${item.received_on} · ${stateText(item)}`)}</p>
+    <ol class="mailbox-entries">${item.entries.map((entry) => `<li class="customer"><strong>${entry.kind === 'withdrawal' ? 'Zurückgenommen' : 'Ihre Angaben'}</strong>, ${
+    escapeHtml(momentOf(entry.recorded_at))}${entry.content ? `<br><span class="claim-text">${escapeHtml(entry.content)}</span>` : ''}</li>`).join('')}</ol>
+    ${item.state === 'open' ? `<form class="application-form" data-claim="statements">${contentField('Weitere Angaben', 4)}<button class="primary-button">Angaben senden</button></form>
+      <p class="scope-note">Dateien senden Sie über das <a href="#/mailbox">Postfach</a>. Nennen Sie dabei die Nummer ${escapeHtml(item.number)}.</p>
+      <details><summary>Einspruch zurücknehmen</summary><form class="application-form" data-claim="withdrawal">
+        <label class="check"><input type="checkbox" required> Ich nehme ${escapeHtml(item.number)} zurück. Der Schutz vor Mahnungen endet damit.</label>
+        <button class="filter">Zurücknehmen</button></form></details>`
+    : '<p>Mit neuen Angaben können Sie jederzeit erneut Einspruch einlegen.</p>'}`;
+}
+
+export async function mountDisputes(root) {
+  root.innerHTML = `<div class="page-heading"><h1>Einsprüche</h1><p>Sind Sie mit einer Entscheidung nicht einverstanden? Eine unbeteiligte Person ist für Ihren Einspruch zuständig.</p></div>
+    <p role="status" aria-live="polite"></p>
+    <section class="detail-panel" data-view hidden></section>
+    <div data-overview><section class="detail-panel"><h2>Meine Einsprüche</h2><div data-list></div></section>
+      <section class="detail-panel"><h2>Einspruch einlegen</h2><form class="application-form" data-claim="file">
+        <label>Wogegen richtet er sich? <select name="decision" required></select></label>${contentField('Was ist aus Ihrer Sicht falsch?')}
+        <button class="primary-button">Einspruch senden</button>
+        <p class="scope-note">Eine Frist gibt es dafür nicht. Wir bestätigen den Eingang am selben Tag und antworten innerhalb von 14 Tagen. Bestrittene Rechnungen mahnen wir bis dahin nicht. Eine Kündigung läuft weiter, wir bearbeiten den Einspruch dann vorrangig.</p></form></section></div>`;
+  const find = (selector) => root.querySelector(selector);
+  const status = find('[role="status"]'), view = find('[data-view]'), overview = find('[data-overview]');
+  let current = null;
+
+  async function load() {
+    const { disputes, decisions } = await request(BASE);
+    find('[data-list]').innerHTML = disputeRows(disputes);
+    find('[name="decision"]').innerHTML = decisionOptions(decisions);
+  }
+  function show(item) {
+    current = item;
+    view.hidden = !item;
+    overview.hidden = Boolean(item);
+    view.innerHTML = item ? disputeView(item) : '';
+    window.scrollTo(0, 0);
+  }
+
+  root.addEventListener('click', async (event) => {
+    const open = event.target.closest('[data-open]');
+    if (!open && !event.target.closest('[data-close]')) return;
+    status.textContent = '';
+    try {
+      if (open) show((await request(`${BASE}/${open.dataset.open}`)).dispute);
+      else { show(null); await load(); }
+    } catch (error) { status.textContent = error.message; }
+  });
+  handleForms(root, status, async (action, form, element) => {
+    const filed = action === 'file';
+    const { dispute } = await request(filed ? BASE : `${BASE}/${current.id}/${action}`, Object.fromEntries(form));
+    if (filed) element.reset();
+    show(dispute);
+    status.textContent = filed ? `Ihr Einspruch ist unter ${dispute.number} gespeichert. ${stateText(dispute)} Die Bestätigung finden Sie bei Ihren Dokumenten.`
+      : action === 'withdrawal' ? 'Der Einspruch ist zurückgenommen.' : 'Angaben gespeichert.';
+  });
+  try { await load(); } catch (error) { status.textContent = error.message; }
+}

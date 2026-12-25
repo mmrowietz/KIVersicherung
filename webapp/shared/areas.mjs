@@ -27,7 +27,7 @@ export function areaLocation(pathname, hash = '') {
     }
     return { area, page: 'not-found' };
   }
-  if (area === 'customer') return { area, page: ['', 'policies', 'claims', 'mailbox', 'profile'].includes(fragment) ? fragment || 'policies' : 'not-found' };
+  if (area === 'customer') return { area, page: ['', 'policies', 'claims', 'disputes', 'mailbox', 'profile'].includes(fragment) ? fragment || 'policies' : 'not-found' };
   if (area === 'admin') return { area, page: ['', 'accounts', 'erasure'].includes(fragment) ? fragment || 'accounts' : 'not-found' };
   if (area === 'technical') {
     const product = productFragment(fragment);
@@ -40,6 +40,6 @@ export function areaLocation(pathname, hash = '') {
   const route = fragment ? parseRoute(hash) : { page: area === 'technical' ? 'architecture' : 'overview' };
   const allowed = area === 'technical'
     ? ['architecture', 'database', 'automation', 'processes', 'process', 'events', 'event', 'event-state', 'modules', 'module']
-    : ['overview', 'applications', 'policies', 'claims', 'mailbox', 'premium-adjustments', 'deliveries', 'event-reviews', 'staff-tasks', 'legal'];
+    : ['overview', 'applications', 'policies', 'claims', 'disputes', 'mailbox', 'premium-adjustments', 'deliveries', 'event-reviews', 'staff-tasks', 'legal'];
   return { area, ...route, page: allowed.includes(route.page) ? route.page : 'not-found' };
 }

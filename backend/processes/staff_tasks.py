@@ -5,7 +5,7 @@ Welche Vorgänge Mitarbeitende auslösen, folgt aus den freigegebenen Routen. Je
 """
 from dataclasses import dataclass
 
-VERSION, AS_OF = "mitarbeit-v1", "2026-12-25"
+VERSION, AS_OF = "mitarbeit-v2", "2026-12-25"
 NOTICE = ("Vorläufige Einschätzung anhand der gespeicherten Rechtstexte, nicht juristisch geprüft. "
           "Verbindlich wird sie erst mit einem Befund, den die Rolle „legal“ freigibt.")
 AREAS = {"application": "Angebot, Antrag und Abschluss", "customer": "Kunde und Datenschutz", "change": "Änderung am Vertrag", "term": "Laufzeit",
@@ -109,8 +109,8 @@ TASKS = (
          "Kunden weisen ihre Identität selbst mit einem Code nach. Mitarbeitende greifen nur ein, wenn das nicht gelingt oder ein alter Antrag keinen Kunden hat.",
          "Keine. Der Normalfall ist automatisiert.",
          "Der Eingriff selbst. Er ist der Weg zu einer Person, wenn eine Regel den Antrag ablehnt.", "conditions",
-         "Die automatische Ablehnung eines Antrags fällt unter Art. 22 DSGVO. Das Schreiben bietet die Prüfung durch einen Menschen schon an, ein geordneter Ablauf dafür fehlt. "
-         "Er entsteht mit den Einsprüchen in Schritt 22.", "Art. 13, 22 DSGVO", ("Einsprüche (Schritt 22)",)),
+         "Die automatische Ablehnung eines Antrags fällt unter Art. 22 DSGVO. Der Kunde kann Einspruch einlegen, und eine unbeteiligte Person ist dafür zuständig. "
+         "Die Entscheidung über den Einspruch bildet die App erst mit Schritt 23 ab.", "Art. 13, 22 DSGVO", ("Entscheidung über Einsprüche (Schritt 23)",)),
     # Kunde und Datenschutz
     Task("customer-data-entry", "customer", "Kundendaten für Kunden ändern", ("customer_change", "address_change"), "channel", "done",
          "Mitarbeitende erfassen Änderungen, die Kunden nicht selbst im Portal eintragen.", "Keine weitere Automatisierung.", "Hilfe für Kunden ohne Portal.", "clear",
@@ -144,8 +144,16 @@ TASKS = (
          "Klärung des Streits und Aufhebung.", "conditions",
          "Vor der Aufhebung ist der Kunde zu unterrichten. Heute erinnert die App nur mit dem Pflichtfeld für die Begründung daran.", "Art. 18 DSGVO"),
     Task("erasure-hold", "customer", "Löschsperre setzen und aufheben", ("erasure_hold_placement", "erasure_hold_release"), "required", "partly",
-         "Mitarbeitende setzen die Sperre, etwa wegen eines Rechtsstreits.", "Ein offener Einspruch oder ein Verfahren sperrt die Löschung von selbst und gibt sie nach dem Abschluss frei.",
-         "Sperren aus anderen Gründen.", "clear", "Daten dürfen bleiben, solange sie für Rechtsansprüche nötig sind. Die Sperre muss mit dem Grund enden.", "Art. 17 DSGVO", ("Einsprüche (Schritt 22)",)),
+         "Ein offener Einspruch sperrt die Löschung schon von selbst. Mitarbeitende setzen die Sperre in allen anderen Fällen, etwa wegen eines Gerichtsverfahrens.", "Auch ein Gerichtsverfahren sperrt die Löschung von selbst und gibt sie nach dem Abschluss frei.",
+         "Sperren aus anderen Gründen.", "clear", "Daten dürfen bleiben, solange sie für Rechtsansprüche nötig sind. Die Sperre muss mit dem Grund enden.", "Art. 17 DSGVO", ("Verfahren außerhalb des Hauses (Schritt 25)",)),
+    Task("dispute-entry", "customer", "Einsprüche und Beschwerden für Kunden erfassen", ("dispute_filing", "dispute_supplement", "dispute_withdrawal"), "channel", "done",
+         "Kunden legen Einspruch im Portal ein. Mitarbeitende erfassen, was per Brief, E-Mail oder Telefon eingeht, auch zu Anträgen ohne Kundenkonto.",
+         "Keine weitere Automatisierung. Bestätigung, Frist, Zuständigkeit und Schutz vor Mahnung und Löschung entstehen nach Regel.", "Hilfe für Kunden ohne Portal.", "conditions",
+         "Der Weg zu einer Person muss offen und einfach sein. Form und Verspätung dürfen den Eingang nicht verhindern.", "Art. 12, 22 DSGVO"),
+    Task("dispute-handling", "customer", "Einsprüche bearbeiten und beantworten", ("dispute_assignment",), "required", "human",
+         "Eine Regel weist jeden Fall einer unbeteiligten Person zu, bei Kündigungen mit der Rolle „legal“. Diese Person prüft und antwortet, bis Schritt 23 über das Postfach oder per Brief. Mitarbeitende können die Zuständigkeit ändern.",
+         "Keine für die Entscheidung. Tatsachen, Prüfpunkte und Fundstellen lassen sich später automatisch zusammenstellen.", "Die ganze Entscheidung.", "conditions",
+         "Wer eine automatische Entscheidung anficht, hat Anspruch auf das Eingreifen einer Person. Diese muss das Ergebnis ändern können und dürfen.", "Art. 22 DSGVO", ("Entscheidung über Einsprüche (Schritt 23)",)),
     Task("mailbox", "customer", "Nachrichten der Kunden beantworten", ("insurer_message", "conversation_note", "conversation_assignment", "conversation_closure"), "required", "partly",
          "Mitarbeitende beantworten jedes Anliegen. Zuständigkeit und Frist vergibt schon eine Regel.",
          "Das Portal bietet beim Schreiben passende Funktionen an, etwa Kündigung, Widerruf oder Umzug, und Antworten auf häufige Fragen. Später kann ein KI-Modell Antworten entwerfen.",
@@ -187,8 +195,8 @@ TASKS = (
          "Guthaben ohne Konto, nach einem Todesfall oder mit kürzlich geändertem Konto.", "clear",
          "Der Kunde erhält, was ihm zusteht. Endet der Vertrag vorzeitig, darf der Versicherer nur den Beitrag bis zum Ende behalten.", "§ 39 VVG; § 29 VAG", (), True),
     Task("dunning-hold", "billing", "Mahnsperre setzen und aufheben", ("dunning_hold_placement", "dunning_hold_release"), "required", "partly",
-         "Mitarbeitende halten Mahnungen an, etwa wenn der Kunde eine Rechnung bestreitet.", "Ein Einspruch gegen eine Rechnung hält deren Mahnung sofort an. Mit der Entscheidung läuft sie weiter.",
-         "Sperren aus anderen Gründen, etwa eine Stundung.", "clear", "Die Sperre begünstigt den Kunden. Nach ihrem Ende braucht eine Kündigung wieder eine wirksame Frist.", "§ 38 VVG", ("Einsprüche (Schritt 22)",)),
+         "Ein Einspruch gegen eine Rechnung oder Mahnung hält das Mahnverfahren schon von selbst an. Mitarbeitende sperren aus anderen Gründen.", "Eine vereinbarte Stundung setzt die Sperre mit ihrem Enddatum.",
+         "Die Zusage einer Stundung und Sperren im Einzelfall.", "clear", "Die Sperre begünstigt den Kunden. Nach ihrem Ende braucht eine Kündigung wieder eine wirksame Frist.", "§ 38 VVG", ("Regeln für Stundungen",)),
     # Beendigung
     Task("cancellation-entry", "termination", "Kündigungen für Kunden erfassen", ("customer_cancellation", "special_cancellation", "customer_after_claim", "cancellation_withdrawal"), "channel", "done",
          "Mitarbeitende erfassen Kündigungen, die nicht über das Portal kommen, und nehmen Kündigungen des Versicherers zurück.",
@@ -201,7 +209,7 @@ TASKS = (
          "Fälle mit Zweifeln und jede Prüfung auf Wunsch des Kunden.", "open",
          "Die Voraussetzungen der Kündigung lassen sich berechnen. Sie benachteiligt den Kunden aber erheblich, und § 37 BDSG hilft nicht. "
          "Offen ist, ob eine Kündigung ohne Mensch für die Erfüllung des Vertrags erforderlich ist. Außerdem ist der Zugang der Mahnung bisher nur angenommen.",
-         "§§ 37, 38 VVG; Art. 22 DSGVO; § 37 BDSG", ("Freigegebener Befund zu Art. 22 DSGVO", "Nachweis der Zustellung", "Einsprüche (Schritt 22)")),
+         "§§ 37, 38 VVG; Art. 22 DSGVO; § 37 BDSG", ("Freigegebener Befund zu Art. 22 DSGVO", "Nachweis der Zustellung", "Entscheidung über Einsprüche (Schritt 23)")),
     Task("discretionary-termination", "termination", "Ordentlich oder nach einem Schaden kündigen", ("insurer_ordinary", "insurer_after_claim"), "required", "human",
          "Mitarbeitende entscheiden im Einzelfall, ob der Versicherer kündigt.", "Höchstens ein Hinweis auf Fristen. Kein Vorschlag, wen der Versicherer kündigen soll.",
          "Die ganze Entscheidung.", "conditions",

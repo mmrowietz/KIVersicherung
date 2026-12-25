@@ -6,6 +6,7 @@ from . import clock
 from ..modules.billing import dunning
 from ..modules.billing import service as billing
 from ..modules.customers import deaths, identity
+from ..modules.customers.privacy import erasure_journal
 from ..modules.documents import service as documents
 from ..modules.policies import adjustments, cancellations, endorsements, holders, renewals, tariffs, withdrawals
 
@@ -19,6 +20,13 @@ def recipient(db, customer_id):
 def holder(db, policy_id, day=None):
     """Versicherungsnehmer zum Datum, ohne Angabe der heutige."""
     return recipient(db, holders.holder_at(db, policy_id, day or clock.today()))
+
+
+def own_policies(db, customer_id, today):
+    """Verträge, die dieser Kunde hält oder hielt und deren Daten noch bestehen."""
+    members = identity.members(db, customer_id)
+    return [policy_id for policy_id in holders.ever_held(db, members) if holders.visible_tenures(db, policy_id, customer_id, today)
+            and not erasure_journal.contract_erased(db, policy_id, members)]
 
 
 def settle(db, policy_id, recorded):

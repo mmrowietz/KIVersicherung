@@ -20,6 +20,7 @@ export function ownClaim(claim, kinds = []) {
     <p>${escapeHtml(`Gemeldet am ${dayOf(claim.recorded_at)} · Police ${claim.policy_id}`)}</p>
     <p>${escapeHtml(outcomeText(claim))}</p>
     ${promiseNote(claim)}
+    ${claim.items.some((item) => item.outcome !== 'insured' || (item.decision && item.decision.outcome !== 'full')) ? '<p>Nicht einverstanden? <a href="#/disputes">Einspruch einlegen</a></p>' : ''}
     ${claim.items.some((item) => Number(item.decision?.amount || 0) > Number(item.paid || 0)) ? '<p>Vor einer Auszahlung folgt noch eine interne Freigabe.</p>' : ''}
     ${claim.statements ? itemList(claim.items) + itemForm(kinds) + statementList(claim.statements) + supplementForm + fileSection(claim.attachments, 'customer') : '<button type="button" class="filter" data-open>Angaben anzeigen</button>'}</article>`;
 }

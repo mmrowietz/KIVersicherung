@@ -14,6 +14,21 @@ def agreed_end(db, policy_id):
     return row and row[0]
 
 
+def cover_end(db, policy_id):
+    """Erster Tag ohne Versicherungsschutz, ``None`` bei unbefristeter Laufzeit."""
+    end, active = None, True
+    for row in db.execute("""
+        SELECT i.business_valid_from, i.business_valid_to, json_extract(v.snapshot, '$.status') AS status
+        FROM policy_time_intervals i JOIN policy_versions v ON v.id = i.version_id
+        WHERE i.policy_id = ? AND i.technical_valid_to IS NULL ORDER BY i.business_valid_from
+    """, (policy_id,)):
+        if row["status"] == "active":
+            end, active = row["business_valid_to"], True
+        elif active:
+            end, active = row["business_valid_from"], False
+    return end
+
+
 def _agreed_rules(db, policy_id):
     return db.execute(f"""SELECT json_extract(v.snapshot, '$.renewal_ruleset') FROM policy_versions v
                           WHERE {_ISSUE} AND v.policy_id = ?""", (policy_id,)).fetchone()[0]

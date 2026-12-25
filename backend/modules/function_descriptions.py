@@ -25,6 +25,12 @@ FUNCTION_DESCRIPTIONS = {
         "Zahlungen vorschlagen, durch eine zweite Person freigeben und Rückzahlungen buchen.",
         "Automatische Auswertung der Angaben ist geplant.",
     ],
+    "disputes": [
+        "Einsprüche gegen Entscheidungen zu Schaden, Vertrag, Beitrag, Rechnung, Mahnung und Antrag sowie Beschwerden aufnehmen.",
+        "Eingang bestätigen, Antwortfrist setzen und eine unbeteiligte Person zuweisen, überfällige Fälle melden.",
+        "Mahnung und Kündigung wegen bestrittener Beträge und die Löschung der Daten bis zum Ende des Falls anhalten.",
+        "Bewertung und Entscheidung sind geplant.",
+    ],
     "billing": [
         "Fällige Beiträge und Rechnungen aus Vertragsdaten ableiten.",
         "Zahlungseingänge und Erstattungen den jeweiligen Forderungen zuordnen.",

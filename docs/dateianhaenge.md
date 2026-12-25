@@ -1,6 +1,6 @@
 # Dateianhänge
 
-Schritt 21, dritter Teil (Anforderung A9). Dateien zu Schäden und zu Anliegen im [Postfach](postfach.md). Dateien zu Einsprüchen folgen mit Schritt 22 über dieselben Bausteine.
+Schritt 21, dritter Teil (Anforderung A9). Dateien zu Schäden und zu Anliegen im [Postfach](postfach.md). Dateien zu [Einsprüchen](einsprueche.md) gehen vorerst über das Postfach ein, später direkt am Fall über dieselben Bausteine.
 
 ## Abnahmekriterien
 

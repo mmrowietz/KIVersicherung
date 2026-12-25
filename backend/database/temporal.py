@@ -42,6 +42,8 @@ BASES = {
     "conversations": ("{r}.recorded_at", "{r}.effective_at"),
     "conversation_entries": ("{r}.recorded_at", "{r}.effective_at"),
     "conversation_reads": ("{r}.recorded_at", "{r}.effective_at"),
+    "disputes": ("{r}.recorded_at", "{r}.effective_at"),
+    "dispute_entries": ("{r}.recorded_at", "{r}.effective_at"),
     "attachments": ("{r}.recorded_at", "{r}.effective_at"),
     "attachment_checks": ("{r}.recorded_at", "{r}.effective_at"),
     "application_intakes": ("{r}.recorded_at", "{r}.effective_at"),

@@ -289,7 +289,7 @@ h2 { font-size: clamp(23px, 2.2vw, 30px); letter-spacing: -.035em; line-height: 
 }
 
 .application-form { display: flex; flex-wrap: wrap; align-items: end; gap: 1rem; margin: 1rem 0; }
-.application-form label { display: grid; gap: .35rem; font-size: .9rem; }
+.application-form label { display: grid; grid-template-columns: minmax(0, auto); gap: .35rem; min-width: 0; max-width: 100%; font-size: .9rem; }
 .application-form input, .application-form select, .application-form textarea { padding: .6rem; border: 1px solid #aebdb7; border-radius: .45rem; font: inherit; max-width: 100%; }
 .application-form label.check { display: flex; flex-basis: 100%; align-items: start; }
 .application-form label.check input { flex: none; margin-top: .2rem; }

@@ -39,6 +39,8 @@ DATASETS = (
     DataSet("claims", ("claims", "claim_statements", "claim_items", "claim_assignments", "claim_item_assessments", "claim_notes"), "append", "Schäden mit Angaben des Kunden, Teilschäden, Vertragszuordnung, Deckungsprüfung und internen Notizen"),
     DataSet("conversations", ("conversations", "conversation_entries", "conversation_reads"), "append",
             "Anliegen im Postfach mit Nachrichten, Notizen, Zuständigkeit, Fristmeldungen, Abschluss und Lesestand"),
+    DataSet("disputes", ("disputes", "dispute_entries"), "append",
+            "Einsprüche und Beschwerden mit angefochtener Entscheidung, Vorbringen, Zuständigkeit, Fristmeldung und Rücknahme"),
     DataSet("attachments", ("attachments", "attachment_checks"), "append",
             "Dateien zu Schäden und Anliegen mit Prüfsumme und Prüfergebnis, Inhalte im Ordner data/anhaenge"),
     DataSet("claim_analyses", (), "planned", "Automatische Auswertungen der Schadenangaben mit Befunden und menschlicher Prüfung", True),

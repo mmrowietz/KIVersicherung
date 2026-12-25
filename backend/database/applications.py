@@ -18,6 +18,7 @@ from .offer_store import create_offer, get_offer, list_offers, require_open, Unk
 from .claim_payment_store import (propose_claim_payment, approve_claim_payment, reject_claim_payment, record_claim_repayment)
 from .claim_store import (report_claim, supplement_claim, add_claim_item, add_claim_note, assign_claim, start_claim_review, decide_claim, claim_details, own_claims, list_claims, damage_kinds)
 from .conversation_store import (start_conversation, send_message, read_conversation, note_conversation, assign_conversation, close_conversation, conversation_details, own_conversations, list_conversations, conversation_topics)
+from .dispute_store import (file_dispute, supplement_dispute, withdraw_dispute, assign_dispute, dispute_details, own_disputes, list_disputes, disputable_decisions)
 from .attachment_store import attach_to_claim, attach_to_conversation, open_file
 from .holder_store import (change_holder, policy_holders)
 from .access_store import request_code, activate, link_contract, access_overview, CodeRejected

@@ -5,7 +5,7 @@
 1. Der Tageslauf erkennt überfällige Forderungen und erstellt je Verfahren und Stufe genau ein Mahndokument, auch bei wiederholtem oder parallelem Lauf.
 2. Fristen und Stufen stehen in einer versionierten Regel. Jede Forderung durchläuft alle Stufen mit voller Frist, auch nach verpassten Läufen.
 3. Sind alle Forderungen eines Verfahrens ausgeglichen, endet es im selben Vorgang wie die Zahlung oder Gutschrift.
-4. Eine Mahnsperre mit Begründung verhindert neue Mahnungen, bis sie aufgehoben wird oder ihr letzter Tag vorbei ist.
+4. Eine Mahnsperre mit Begründung verhindert neue Mahnungen, bis sie aufgehoben wird oder ihr letzter Tag vorbei ist. Ein offener [Einspruch](einsprueche.md) gegen eine Rechnung oder Mahnung wirkt ebenso, ohne dass jemand eine Sperre setzt.
 5. Nach der letzten Frist folgt keine automatische Kündigung.
 6. Die letzte Mahnung nennt Betrag, Frist und Rechtsfolgen. Ohne ihre Zustellung und zwei volle Wochen danach ist das Verfahren nicht abgeschlossen.
 7. Kunden sehen Mahnungen und Fristen eigener Verträge, aber keine Angaben zur Sperre.

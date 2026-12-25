@@ -4,7 +4,7 @@ from contextlib import closing
 
 from ..automation import rules as event_rules
 from ..automation import worker
-from ..database import access_store, adjustment_store, attachment_store, clock, conclusion_store, conversation_store, delivery_store, refund_store, renewal_store, settlement, termination_store, withdrawal_store
+from ..database import access_store, adjustment_store, attachment_store, clock, conclusion_store, conversation_store, delivery_store, dispute_store, refund_store, renewal_store, settlement, termination_store, withdrawal_store
 from ..database.store import open_store
 from ..modules.billing import dunning, refunds
 from ..modules.billing import service as billing
@@ -22,6 +22,7 @@ REFUND_JOB = "withdrawal-refunds"
 EVENT_JOB = "event-decisions"
 DELIVERY_JOB = "document-delivery"
 MAILBOX_JOB = "mailbox"
+DISPUTE_JOB = "disputes"
 CHECK_SECONDS = 3600
 
 
@@ -172,18 +173,29 @@ def run_events(today=None, path=None):
     return _run(EVENT_JOB, event_rules.RULESET, worker.policies_open, _events, today, path)
 
 
-def run_mailbox(today=None, path=None):
-    """Prüft offene Dateien erneut, sichert die Zuständigkeit im Postfach und meldet überfällige Anliegen."""
+def _supervise(job, ruleset, checks, today, path):
+    """Lauf ohne Bezug zu einzelnen Verträgen. Jede Prüfung liefert die Zahl der geprüften, geänderten und gescheiterten Einträge."""
     started = clock.utc_now()
     today = clock.effective_date(today or clock.business_day(started))
     with closing(open_store(path)) as db, db:
         run_id = db.execute("INSERT INTO job_runs (job, ruleset, recorded_at, effective_at) VALUES (?, ?, ?, ?)",
-                            (MAILBOX_JOB, conversation_store.RULES.version, started, today)).lastrowid
-    checked, created, failed = map(sum, zip(attachment_store.recheck(path), conversation_store.supervise(today, path)))
+                            (job, ruleset, started, today)).lastrowid
+    checked, created, failed = map(sum, zip(*(check() for check in checks)))
     with closing(open_store(path)) as db, db:
         db.execute("UPDATE job_runs SET finished_at = ?, checked = ?, created = ?, failed = ? WHERE id = ?",
                    (clock.utc_now(), checked, created, failed, run_id))
-    return {"job": MAILBOX_JOB, "run_id": run_id, "checked": checked, "created": created, "failed": failed}
+    return {"job": job, "run_id": run_id, "checked": checked, "created": created, "failed": failed}
+
+
+def run_mailbox(today=None, path=None):
+    """Prüft offene Dateien erneut, sichert die Zuständigkeit im Postfach und meldet überfällige Anliegen."""
+    return _supervise(MAILBOX_JOB, conversation_store.RULES.version,
+                      (lambda: attachment_store.recheck(path), lambda: conversation_store.supervise(today, path)), today, path)
+
+
+def run_disputes(today=None, path=None):
+    """Sichert die Zuständigkeit für offene Einsprüche und meldet überfällige."""
+    return _supervise(DISPUTE_JOB, dispute_store.RULES.version, (lambda: dispute_store.supervise(today, path),), today, path)
 
 
 def run_deliveries(today=None, path=None):
@@ -196,7 +208,7 @@ def run_deliveries(today=None, path=None):
 # Versand zuletzt, damit er die Dokumente der übrigen Läufe enthält.
 # Abschlüsse vor allen anderen, damit neue Verträge am selben Tag berücksichtigt werden.
 JOBS = ((CONCLUSION_JOB, run_conclusions), (ACCESS_JOB, run_invitations), (RENEWAL_JOB, run_renewals), (ADJUSTMENT_JOB, run_adjustments), (JOB, run), (DUNNING_JOB, run_dunning), (PROPOSAL_JOB, run_proposals),
-        (REFUND_JOB, run_refunds), (EVENT_JOB, run_events), (DELIVERY_JOB, run_deliveries), (MAILBOX_JOB, run_mailbox))
+        (REFUND_JOB, run_refunds), (EVENT_JOB, run_events), (DELIVERY_JOB, run_deliveries), (MAILBOX_JOB, run_mailbox), (DISPUTE_JOB, run_disputes))
 
 
 def run_all(today=None, path=None):
@@ -234,6 +246,9 @@ def summary(result):
                 f"{result['failed']} Fehler.")
     if result["job"] == ACCESS_JOB:
         return (f"Tageslauf: {result['checked']} offene Einladungen geprüft, {result['created']} Schreiben mit Code versendet, "
+                f"{result['failed']} Fehler.")
+    if result["job"] == DISPUTE_JOB:
+        return (f"Tageslauf: {result['checked']} offene Einsprüche geprüft, {result['created']} Schritte ausgeführt, "
                 f"{result['failed']} Fehler.")
     if result["job"] == MAILBOX_JOB:
         return (f"Tageslauf: {result['checked']} wartende Anliegen und Dateien geprüft, {result['created']} Schritte ausgeführt, "

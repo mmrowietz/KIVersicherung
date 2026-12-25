@@ -14,20 +14,20 @@ Die Seite `/intern#/staff-tasks` zeigt, an welchen Abläufen Mitarbeitende noch 
 
 ## Ergebnis
 
-30 Aufgaben, davon 21 nur mit Mitarbeitenden möglich. 45 von 127 umgesetzten Vorgängen laufen ohne sie, 27 weitere lösen Mitarbeitende nur ersatzweise oder ausnahmsweise aus.
+32 Aufgaben, davon 22 nur mit Mitarbeitenden möglich. 46 von 132 umgesetzten Vorgängen laufen ohne sie, 30 weitere lösen Mitarbeitende nur ersatzweise oder ausnahmsweise aus.
 
 | Einstufung | Aufgaben |
 | --- | --- |
 | Automatisierbar | Vertrag auf eine andere Person übertragen, Zahlungen und Rücklastschriften buchen, Guthaben auszahlen, Rückzahlungen zu Schäden buchen |
 | Teilweise automatisierbar | 16 Aufgaben, darunter Datenauskunft, Schadenentscheidung, Schadenzahlung, Todesfall und Kündigung wegen Zahlungsverzugs |
-| Bleibt beim Menschen | Unklare Identität klären, Beiträge im Bestand anpassen, ordentliche Kündigung und Kündigung nach einem Schaden, Rollen vergeben, Berichte an die Aufsicht |
-| Läuft schon ohne | Antrag, Kundendaten, Vertragsänderungen, Kündigung und Schadenmeldung |
+| Bleibt beim Menschen | Unklare Identität klären, [Einsprüche](einsprueche.md) bearbeiten, Beiträge im Bestand anpassen, ordentliche Kündigung und Kündigung nach einem Schaden, Rollen vergeben, Berichte an die Aufsicht |
+| Läuft schon ohne | Antrag, Kundendaten, Vertragsänderungen, Kündigung, Schadenmeldung und Eingang von Einsprüchen |
 
 **Als Nächstes sinnvoll:** Zahlungen aus Kontoauszügen buchen, Guthaben auszahlen, strukturierte Datenauskunft im Portal und der automatische Vorschlag für Schadenzahlungen. Sie sparen wiederkehrende Arbeit und haben keine offene Rechtsfrage. Die Umsetzung ist noch nicht beschlossen.
 
 **Offene Rechtsfragen:** Kündigung wegen Zahlungsverzugs ohne menschliche Entscheidung (Art. 22 DSGVO) und Todesfall (Nachweis der Erben, Erbrecht fehlt in der Rechtsdatenbank). Vorschläge zur Schadenzahlung berühren außerdem die Entscheidung E8.
 
-**Lücke im heutigen Stand:** Eine Regel lehnt Anträge bereits automatisch ab. Das Schreiben bietet eine Prüfung durch einen Menschen an, ein geordneter Ablauf dafür entsteht mit den [Einsprüchen](einsprueche-rechtsstreitigkeiten.md).
+**Lücke im heutigen Stand:** Eine Regel lehnt Anträge bereits automatisch ab. Das Schreiben bietet eine Prüfung durch einen Menschen an, dafür lässt sich jetzt ein [Einspruch](einsprueche.md) aufnehmen. Die erneute Prüfung selbst folgt mit Schritt 23.
 
 ## Einstufungen
 

@@ -1,7 +1,7 @@
 """Postfach zwischen Kunde und Versicherer. Jeder Eintrag ist unveränderlich, Zuständigkeit und Frist folgen einer Regel."""
 from contextlib import closing
 
-from . import clock
+from . import clock, settlement
 from .store import open_store
 from ..auth import service as auth
 from ..modules.claims import models
@@ -42,8 +42,7 @@ def require_kept(db, item, owner):
 def _topics(db, customer_id, today):
     """Worauf sich eine Nachricht beziehen kann. Es zählen nur Verträge, Schäden und Rechnungen dieses Kunden."""
     members = identity.members(db, customer_id)
-    policies = [policy for policy in holders.ever_held(db, members)
-                if holders.visible_tenures(db, policy, customer_id, today) and not erasure_journal.contract_erased(db, policy, members)]
+    policies = settlement.own_policies(db, customer_id, today)
     result = {"general": ({"topic": "general"}, conversations.TOPICS["general"])}
     for policy in policies:
         result[f"contract:{policy}"] = {"topic": "contract", "policy_id": policy}, f"Vertrag {policy}"

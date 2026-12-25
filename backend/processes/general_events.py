@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from ..modules.products.states import Transition as T
 from ..modules.products.states import paths
 
-VERSION = "uebergreifend-vorfaelle-v6"
+VERSION = "uebergreifend-vorfaelle-v7"
 CATEGORIES = ("application", "customer", "billing", "termination", "change", "claim", "operation", "account", "compliance")
 INITIATORS = ("customer", "insurer", "third_party", "user")  # user: Inhaber eines Kontos
 NOW = "Sofort mit der Erfassung"
@@ -56,6 +56,8 @@ _CODE_SENT = T("portal_code", ("none",), "open")
 _CODE_REPLACED = T("portal_code", ("open",), "replaced", "Früherer Code des Kunden")
 _CODE_LOCKED = T("portal_code", ("open",), "locked", "Fünfter Fehlversuch")
 _ANY_CONVERSATION = T("conversation", ("waiting", "replied", "closed"), None)
+_OPEN_DISPUTE = T("dispute", ("open",), None)
+_INTAKE = "Ab dem Tag der Entscheidung, sonst ohne Frist und ohne besondere Form"
 _WRITABLE = "Verarbeitung nicht eingeschränkt, Kunde und Vertrag nicht gelöscht"
 _ACCESS_OPEN = "Keine Todesfallmeldung, Einschränkung oder Löschung"
 _SECOND_PERSON = "Freigabe durch eine zweite Person"
@@ -222,7 +224,7 @@ EVENTS = (
     GeneralEvent("dunning_notice", "Mahnung", "billing", "insurer",
                  ("Ausgeglichene Verfahren beenden.", "Mahnung mit neuer Zahlungsfrist von 14 Tagen erstellen."),
                  (T("dunning_case", ("none",), "first_notice"), T("dunning_case", ("first_notice",), "second_notice")), DAILY,
-                 ("Forderung oder letzte Zahlungsfrist ist überfällig", "Keine Mahnsperre und keine Todesfallmeldung")),
+                 ("Forderung oder letzte Zahlungsfrist ist überfällig", "Keine Mahnsperre und keine Todesfallmeldung", "Kein offener Einspruch gegen einen der Beträge")),
     GeneralEvent("dunning_hold_placement", "Mahnsperre setzen", "billing", "insurer", ("Sperre mit Begründung und optionalem Ende speichern.",),
                  (T("dunning_hold", ("none",), "active"),), preconditions=(_REASON,)),
     GeneralEvent("dunning_hold_release", "Mahnsperre aufheben", "billing", "insurer", ("Ende der Sperre mit Begründung speichern.",),
@@ -230,7 +232,7 @@ EVENTS = (
     # Vorbereitung von Vorgängen am Vertrag
     GeneralEvent("termination_proposal", "Vorschlag einer Kündigung wegen Zahlungsverzugs", "termination", "insurer",
                  ("Je Mahnverfahren höchstens einen Vorschlag speichern. Gekündigt wird erst durch eine Person.",),
-                 (T("termination_proposal", ("none",), "open"),), DAILY, ("Letzte Mahnfrist abgelaufen, Forderung offen, keine Mahnsperre",)),
+                 (T("termination_proposal", ("none",), "open"),), DAILY, ("Letzte Mahnfrist abgelaufen, Forderung offen, keine Mahnsperre, kein offener Einspruch",)),
     GeneralEvent("termination_proposal_rejection", "Ablehnung eines Kündigungsvorschlags", "termination", "insurer",
                  ("Ablehnung mit Begründung speichern.",), (T("termination_proposal", ("open",), "rejected"),), preconditions=(_REASON,)),
     GeneralEvent("adjustment_preview", "Vorschau einer Beitragsanpassung", "change", "insurer",
@@ -284,6 +286,25 @@ EVENTS = (
     GeneralEvent("account_enabling", "Freigabe eines Kontos", "account", "insurer", ("Sperre aufheben.",),
                  (T("account", ("disabled",), "active", "Eigenes Passwort war gesetzt"), T("account", ("disabled",), "start_password", "Startpasswort wurde noch nicht geändert")),
                  preconditions=(_ADMIN,)),
+    # Einsprüche und Beschwerden
+    GeneralEvent("dispute_filing", "Einspruch oder Beschwerde", "customer", "customer",
+                 ("Akte mit der angefochtenen Entscheidung und dem unveränderten Vorbringen anlegen.",
+                  "Antwortfrist von 14 Tagen ab Eingang festhalten.", "Unbeteiligte Person nach Regel zuweisen, bei Kündigungen mit der Rolle legal.",
+                  "Mahnung der bestrittenen Beträge und Kündigung deswegen anhalten, Löschung sperren.", "Eingangsbestätigung am selben Tag erstellen."),
+                 (T("dispute", ("none", "withdrawn"), "open"),),
+                 preconditions=("Eigene Entscheidung oder eigener Vertrag, bei einem Antrag ohne Kunden erfasst ihn der Versicherer",
+                                "Zu dieser Entscheidung ist kein Einspruch offen", _INTAKE)),
+    GeneralEvent("dispute_supplement", "Ergänzung eines Einspruchs", "customer", "customer", ("Weitere Angaben unveränderlich speichern.",),
+                 (_OPEN_DISPUTE,), preconditions=("Einspruch ist offen",)),
+    GeneralEvent("dispute_withdrawal", "Rücknahme eines Einspruchs", "customer", "customer",
+                 ("Einspruch beenden und das Ende der Schutzwirkung bestätigen.", "Vor einer Kündigung wegen Zahlungsverzugs beginnt die Mindestfrist erneut."),
+                 (T("dispute", ("open",), "withdrawn"),), preconditions=("Einspruch ist offen",)),
+    GeneralEvent("dispute_assignment", "Zuständigkeit für einen Einspruch", "customer", "insurer", ("Neue zuständige Person speichern.",),
+                 (_OPEN_DISPUTE,), preconditions=("Aktives internes Konto, an der Entscheidung nicht beteiligt", "Bei Kündigungen zusätzlich die Rolle legal")),
+    GeneralEvent("dispute_supervision", "Überwachung der Einsprüche", "operation", "insurer",
+                 ("Fehlt eine geeignete zuständige Person, nach Regel eine bestimmen.",
+                  "Nach Ablauf der Frist einmal eine Meldung speichern und den Fall an eine andere geeignete Person geben, falls es eine gibt."),
+                 (_OPEN_DISPUTE,), DAILY),
     # Postfach und Dateien
     GeneralEvent("customer_message", "Nachricht des Kunden", "customer", "customer",
                  ("Nachricht unveränderlich speichern.", "Zuständige Person nach Regel bestimmen, wenn es keine mit nutzbarem Konto gibt.",

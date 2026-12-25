@@ -47,6 +47,8 @@ ROUTE_EVENTS = {
     "start_conversation": ("customer_message", "insurer_message"), "send_message": ("customer_message", "insurer_message"),
     "read_conversation": ("conversation_reading",), "note_conversation": ("conversation_note",),
     "assign_conversation": ("conversation_assignment",), "close_conversation": ("conversation_closure",),
+    "file_dispute": ("dispute_filing",), "supplement_dispute": ("dispute_supplement",), "withdraw_dispute": ("dispute_withdrawal",),
+    "assign_dispute": ("dispute_assignment",),
     "attach_to_conversation": ("file_upload",), "attach_to_claim": ("file_upload",),
     "close_event_review": ("event_review_closure",), "retry_delivery": ("delivery_retry",), "close_delivery": ("delivery_closure",),
     "change_own_customer": ("customer_change", "address_change"), "change_customer": ("customer_change", "address_change"),
@@ -73,7 +75,7 @@ JOB_EVENTS = {
     daily.JOB: ("invoice_creation",), daily.DUNNING_JOB: ("dunning_notice",), daily.PROPOSAL_JOB: ("termination_proposal",),
     daily.REFUND_JOB: ("withdrawal_check", "application_withdrawal", "refund_order", "refund_payout"),
     daily.EVENT_JOB: ("event_evaluation",), daily.DELIVERY_JOB: ("document_delivery",),
-    daily.MAILBOX_JOB: ("conversation_supervision", "file_check"),
+    daily.MAILBOX_JOB: ("conversation_supervision", "file_check"), daily.DISPUTE_JOB: ("dispute_supervision",),
 }
 AUTH_EVENTS = {"login": ("login",), "logout": ("logout",), "password": ("password_change",)}  # /api/auth/…
 

@@ -1,6 +1,6 @@
 # Einsprüche und Rechtsstreitigkeiten (Plan)
 
-**Stand: Entwurf vom 25. Dezember 2026, nicht umgesetzt.** Grundlage sind die Anforderungen A11 bis A14 im [Abgleich](anforderungsabgleich.md). Schritte 22, 23 und 25 im [Umsetzungsplan](umsetzungsplan.md#block-h-kundenkontakt-und-streitfälle), Entscheidungen E15 bis E18.
+**Stand: 25. Dezember 2026. Schritt 22 ist umgesetzt, siehe [Einsprüche aufnehmen](einsprueche.md). Die Schritte 23 und 25 sind ein Entwurf.** Grundlage sind die Anforderungen A11 bis A14 im [Abgleich](anforderungsabgleich.md). Schritte 22, 23 und 25 im [Umsetzungsplan](umsetzungsplan.md#block-h-kundenkontakt-und-streitfälle), Entscheidungen E15 bis E18.
 
 ## Ziel und Begriffe
 
@@ -152,6 +152,15 @@ Tabellen werden nur ergänzt und stehen im Personenbezugskatalog, in Auskunft un
 | `deadline_entry`, `deadline_confirmation`, `deadline_completion` | Versicherer |
 
 Die Vorgänge kommen mit dem jeweiligen Schritt in den Katalog und in die Datenbankspezifikation.
+
+## Abweichungen in Schritt 22
+
+- Ein gemeinsamer Verlauf `dispute_entries` ersetzt `dispute_statements` und `dispute_assignments`.
+- Sperren werden aus offenen Fällen abgeleitet, nicht gespeichert.
+- Der Tageslauf heißt im Katalog `dispute_supervision` statt `dispute_reminder`.
+- Vertretungen und Dateien direkt am Fall folgen später. Dateien gehen über das Postfach ein.
+- Ein Einspruch gegen eine Beitragsanpassung hält keine Mahnung an, nur einer gegen die Rechnung oder Mahnung.
+- Eine Entscheidung gibt es noch nicht. Ein Fall endet bis Schritt 23 nur durch Rücknahme.
 
 ## Abnahme
 

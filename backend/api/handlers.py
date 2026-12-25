@@ -15,6 +15,7 @@ from ..modules.catalog import module_catalog
 from ..modules.claims.repository import UnknownClaim
 from ..modules.customers import identity as customer_identity
 from ..modules.customers.conversations import UnknownConversation
+from ..modules.disputes.journal import UnknownDispute
 from ..modules.customers import repository as customer_repository
 from ..modules.documents import pdf
 from ..modules.documents.attachments import DamagedFile, UnknownFile
@@ -673,6 +674,57 @@ def assign_conversation(request):
 
 def close_conversation(request):
     return _conversation(applications.close_conversation, request.params[0], _fields(request, ("reason",))["reason"], request.user["username"])
+
+
+def _dispute(load, *args, **options):
+    """Fremde und unbekannte Einsprüche sind nicht unterscheidbar."""
+    try:
+        return {"dispute": load(*args, **options)}
+    except UnknownDispute as error:
+        raise NotFound(str(error)) from None
+
+
+# Wie und wann ein Schreiben einging, geben nur Mitarbeitende an. Im Portal zählt der Moment des Absendens.
+_INTAKE = ("channel", "received_on")
+
+
+def disputes(request):
+    return applications.own_disputes(request.viewer) if request.viewer else applications.list_disputes()
+
+
+def disputable_decisions(request):
+    return applications.disputable_decisions(customer_id=request.params[0])
+
+
+def disputable_application(request):
+    return applications.disputable_decisions(application_id=request.params[0])
+
+
+def file_dispute(request):
+    details = _fields(request, ("decision", "content", *(() if request.viewer else _INTAKE)), () if request.viewer else ("customer_id", "application_id"))
+    content, decision = details.pop("content"), details.pop("decision")
+    if request.viewer:
+        details = {"customer_id": request.viewer, "by_customer": True}
+    return {"dispute": applications.file_dispute(decision, content, request.user["username"], **details)}
+
+
+def dispute_details(request):
+    return _dispute(applications.dispute_details, request.params[0], customer_id=request.viewer)
+
+
+def supplement_dispute(request):
+    details = _fields(request, ("content", *(() if request.viewer else _INTAKE)))
+    return _dispute(applications.supplement_dispute, request.params[0], details.pop("content"), request.user["username"],
+                    customer_id=request.viewer, **details)
+
+
+def withdraw_dispute(request):
+    return _dispute(applications.withdraw_dispute, request.params[0], request.user["username"], customer_id=request.viewer,
+                    **_fields(request, () if request.viewer else _INTAKE))
+
+
+def assign_dispute(request):
+    return _dispute(applications.assign_dispute, request.params[0], _fields(request, ("assignee",))["assignee"], request.user["username"])
 
 
 def _attached(store, request):

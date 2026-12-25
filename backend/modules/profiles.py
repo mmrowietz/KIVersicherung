@@ -118,6 +118,19 @@ PROFILES = {
             rule("Schadenbearbeitung", "implemented", "Keine Leistung ohne Versicherungsschutz am Schadentag oder über der Leistungsgrenze."),
         ],
     },
+    "disputes": {
+        "objects": [
+            obj("Einspruch", "implemented", number="Fallnummer.", decision="Angefochtene Entscheidung mit ihrer Kennung.", received_on="Tag des Eingangs.",
+                due_on="Letzter Tag für die Antwort.", assignee="Zuständige, unbeteiligte Person.", state="In Bearbeitung oder zurückgenommen."),
+            obj("Eintrag", "implemented", kind="Vorbringen, Rücknahme, Zuständigkeit oder Fristmeldung.", channel="Portal, Brief, E-Mail, Telefon oder Postfach."),
+            obj("Entscheidung über den Einspruch", "proposed", outcome="Abhilfe, teilweise Abhilfe oder Zurückweisung.", reason="Begründung mit Belegen."),
+        ],
+        "restrictions": [
+            rule("Kunde", "implemented", "Einspruch gegen eigene Entscheidungen einlegen, ergänzen und zurücknehmen, ohne Frist und Form."),
+            rule("Sachbearbeitung", "implemented", "Wer entschieden oder freigegeben hat, ist nicht für den Einspruch zuständig."),
+            rule("Sachbearbeitung", "implemented", "Einsprüche gegen Kündigungen des Versicherers bearbeitet nur die Rolle legal."),
+        ],
+    },
     "billing": {
         "objects": [
             obj("Rechnungsempfänger", "implemented", customer_id="Kunde, dem Rechnung, Zahlung oder Mahnung gehört."),

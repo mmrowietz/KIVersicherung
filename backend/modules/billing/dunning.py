@@ -9,6 +9,7 @@ from decimal import Decimal
 
 from . import payments
 from ..customers import deaths, identity
+from ..disputes import journal as disputes
 from ..documents import deliveries
 from ..documents import service as documents
 from ..policies import holders
@@ -57,6 +58,8 @@ def _cases(db, policy_id, customer_id):
         case["items"] = [row[0] for row in db.execute(
             "SELECT COALESCE(installment_id, invoice_id, payment_id) FROM dunning_case_items WHERE case_id = ? ORDER BY id",
             (case["id"],))]
+        case["sources"] = {row[0] for row in db.execute(
+            "SELECT COALESCE(invoice_id, payment_id) FROM dunning_case_items WHERE case_id = ?", (case["id"],))}
         case["notices"] = [dict(row) for row in db.execute("""
             SELECT stage, amount, currency, deadline, effective_at, document_id
             FROM dunning_notices WHERE case_id = ? ORDER BY stage
@@ -88,6 +91,27 @@ def _active_hold(db, policy_id, today):
 def _paused(db, policy_id, customer_id):
     """Eine Todesfallmeldung hält nur die Verfahren dieses Kunden an, die Mahnsperre alle des Vertrags."""
     return deaths.restricted_since(db, "dunning", customer_id, policy_id)
+
+
+def _contested(db, policy_id):
+    """Bestrittene Forderungen nach Rechnung oder Zahlung: ``None`` bei offenem Einspruch, sonst der Tag, an dem der letzte endete."""
+    result = {}
+    for (kind, key), ended in disputes.contested(db, policy_id, ("invoice", "dunning_notice")).items():
+        sources = [key] if kind == "invoice" else [row[0] for row in db.execute("""
+            SELECT COALESCE(i.invoice_id, i.payment_id) FROM dunning_case_items i JOIN dunning_notices n ON n.case_id = i.case_id WHERE n.id = ?
+        """, (key,))]
+        for source in sources:
+            result[source] = None if ended is None or source in result and result[source] is None else max(ended, result.get(source) or "")
+    return result
+
+
+def _is_open(contested, source):
+    return source in contested and contested[source] is None
+
+
+def _pauses(case, contested):
+    """Ein bestrittener Betrag hält das ganze Verfahren an, denn eine Mahnung nennt nur eine Summe."""
+    return any(_is_open(contested, source) for source in case["sources"])
 
 
 def close_settled(db, policy_id, today, recorded):
@@ -129,18 +153,21 @@ def advance(db, policy_id, today, recorded):
 def _advance_party(db, policy_id, customer_id, today, recorded):
     current = payments.account(db, policy_id, today, customer_id)
     customer = dict(identity.version_at(db, customer_id), id=customer_id)
-    charges = _open_charges(current)
+    charges, contested = _open_charges(current), _contested(db, policy_id)
     result, covered = [], set()
     for case in _cases(db, policy_id, customer_id):
         if case["ended_at"]:
             continue
         covered.update(case["items"])
+        if _pauses(case, contested):
+            continue
         last, rules = case["notices"][-1], _VERSIONS[case["ruleset"]]
         if last["deadline"] < today and last["stage"] < len(rules.deadlines):
             result.append(_notice(db, policy_id, case["id"], last["stage"] + 1,
                                   [charges[item] for item in case["items"] if item in charges],
                                   current["currency"], customer, today, recorded, rules))
-    overdue = [c for c in charges.values() if c["due"] < today and c["id"] not in covered]
+    overdue = [c for c in charges.values() if c["due"] < today and c["id"] not in covered
+               and not _is_open(contested, c["columns"].get("invoice_id") or c["columns"].get("payment_id"))]
     if overdue:
         case_id = db.execute(
             "INSERT INTO dunning_cases (policy_id, customer_id, ruleset, recorded_at, effective_at) VALUES (?, ?, ?, ?, ?)",
@@ -154,11 +181,16 @@ def _advance_party(db, policy_id, customer_id, today, recorded):
     return result
 
 
-def _completed(case, delivered, today):
-    """Die letzte Mahnung ist zugestellt, ihre Zahlungsfrist und die gesetzliche Mindestfrist ab Zugang sind abgelaufen."""
+def _completed(case, delivered, contested, today):
+    """Die letzte Mahnung ist zugestellt, ihre Zahlungsfrist und die gesetzliche Mindestfrist ab Zugang sind abgelaufen.
+
+    Nach dem Ende eines Einspruchs läuft die Mindestfrist erneut. Solange er offen ist, ist das Verfahren nicht abgeschlossen.
+    """
+    if _pauses(case, contested):
+        return False
     last, day = case["notices"][-1], None
     if last["document_id"] in delivered:
-        day = delivered[last["document_id"]]["delivered_on"]
+        day = max([delivered[last["document_id"]]["delivered_on"]] + [contested[source] for source in case["sources"] if source in contested])
     return bool(day and last["stage"] == len(_VERSIONS[case["ruleset"]].deadlines) and last["deadline"] < today
                 and str(next_working_day(date.fromisoformat(day) + timedelta(days=STATUTORY_DAYS))) < today)
 
@@ -186,7 +218,8 @@ def open_premium(db, policy_id, today, case_ids):
 def completed_cases(db, policy_id, today):
     """Verfahren des heutigen Versicherungsnehmers mit abgelaufener letzter Frist und offener Rechnung.
 
-    Schulden eines früheren Kunden berechtigen nicht zur Kündigung des Vertrags. Eine Mahnsperre schließt alle aus.
+    Schulden eines früheren Kunden berechtigen nicht zur Kündigung des Vertrags. Eine Mahnsperre schließt alle aus,
+    ein Einspruch die Verfahren mit bestrittenen Beträgen.
     """
     if _active_hold(db, policy_id, today):
         return []
@@ -194,9 +227,9 @@ def completed_cases(db, policy_id, today):
     if _paused(db, policy_id, current["customer_id"]):
         return []
     charges, delivered = _open_charges(current), deliveries.by_policy(db, policy_id)
-    result = []
+    result, contested = [], _contested(db, policy_id)
     for case in _cases(db, policy_id, current["customer_id"]):
-        if (not case["ended_at"] and _completed(case, delivered, today)
+        if (not case["ended_at"] and _completed(case, delivered, contested, today)
                 and any(item in charges and "invoice_id" in charges[item]["columns"] for item in case["items"])):
             result.append(case["id"])
     return result
@@ -204,9 +237,12 @@ def completed_cases(db, policy_id, today):
 
 def overview(db, policy_id, today, customer_id):
     """Verfahren und wirksame Sperre. ``completed`` heißt: letzte Frist abgelaufen und weiterhin offen."""
+    contested = _contested(db, policy_id)
     cases, delivered = _cases(db, policy_id, customer_id), deliveries.by_policy(db, policy_id)
     for case in cases:
-        case["status"] = "ended" if case["ended_at"] else "completed" if _completed(case, delivered, today) else "running"
+        case["status"] = "ended" if case["ended_at"] else "completed" if _completed(case, delivered, contested, today) else "running"
+        case["disputed"] = _pauses(case, contested)
+        del case["sources"]
     hold = _active_hold(db, policy_id, today)
     paused = _paused(db, policy_id, customer_id)
     if hold:
