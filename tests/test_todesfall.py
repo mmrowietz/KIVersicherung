@@ -4,6 +4,7 @@ from datetime import date, timedelta
 from decimal import Decimal as D
 from unittest.mock import patch
 
+from business_time import today
 from api_client import USERS, request
 from demo_customers import DEMO_CUSTOMER
 from holder_case import BERTA, RISK, HolderCase
@@ -17,7 +18,7 @@ from backend.modules.products.demo_tariff import calculate_demo
 IBAN = "DE89370400440532013000"  # Beispiel-IBAN
 CONTACT = {"first_name": "Carla", "last_name": "Kontakt", "street": "Briefweg", "house_number": "9",
            "postal_code": "50667", "city": "Briefstadt"}
-CENT, TODAY = D("0.01"), date.today()
+CENT, TODAY = D("0.01"), today()
 PASSWORD = "nur-ein-test-kennwort"
 
 

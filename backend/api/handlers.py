@@ -1,6 +1,5 @@
 """Behandlungen der freigegebenen Routen. Jede erhält die Anfrage und liefert ein JSON-Objekt oder eine Datei."""
 from dataclasses import dataclass
-from datetime import date
 from urllib.parse import unquote
 
 from ..auth import service as auth
@@ -95,14 +94,14 @@ def quote(request):
     if not isinstance(payload, dict) or set(payload) != {"product", "version", "inputs"}:
         raise ValueError("Produkt, Version und Tarifeingaben werden benötigt.")
     new_business_version(payload["product"], payload["version"])
-    inputs = with_age(payload["inputs"], date.today().isoformat())
+    inputs = with_age(payload["inputs"], clock.today())
     _, report = calculate_version(payload["product"], payload["version"], inputs)
     report["calculation_id"] = record_calculation(inputs, report)
     return report
 
 
 def demo_premium(request):
-    inputs = with_age(request.body, date.today().isoformat())
+    inputs = with_age(request.body, clock.today())
     report = calculate_demo(inputs)
     report["calculation_id"] = record_calculation(inputs, report)
     return report

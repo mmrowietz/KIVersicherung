@@ -38,5 +38,5 @@ def close_review(decision_id, reason, actor, path=None):
         recorded = clock.utc_now()
         db.execute("""
             INSERT INTO action_decision_closures (decision_id, reason, recorded_by, recorded_at, effective_at) VALUES (?, ?, ?, ?, ?)
-        """, (decision_id, reason, actor, recorded, recorded[:10]))
+        """, (decision_id, reason, actor, recorded, clock.business_day(recorded)))
     return list_reviews(path)

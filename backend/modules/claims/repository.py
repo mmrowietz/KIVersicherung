@@ -4,6 +4,7 @@ from decimal import Decimal
 from uuid import uuid4
 
 from . import payments
+from ...database.clock import business_day
 
 STATUS = {"reported": "Gemeldet", "in_review": "In Prüfung", "decided": "Entschieden", "closed": "Abgeschlossen"}
 
@@ -35,7 +36,7 @@ def create(db, customer_id, report, channel, actor, recorded):
     """Legt den Schaden mit den unveränderten Angaben der Meldung an, noch ohne Teilschäden."""
     claim_id = str(uuid4())
     entry = _entry(actor, recorded, report.occurred_on)
-    _insert(db, "claims", {"id": claim_id, "number": _next_number(db, recorded[:4]), "customer_id": customer_id,
+    _insert(db, "claims", {"id": claim_id, "number": _next_number(db, business_day(recorded)[:4]), "customer_id": customer_id,
                            "channel": channel, **entry})
     _insert(db, "claim_statements", {"claim_id": claim_id, "kind": "report", "channel": channel, "occurred_on": report.occurred_on,
                                      "description": report.description, "location": report.location, **entry})
@@ -47,16 +48,16 @@ def add_item(db, claim_id, item, channel, actor, recorded):
     return _insert(db, "claim_items", {
         "claim_id": claim_id, "position": position, "channel": channel, "damage_kind": item.damage_kind,
         "description": item.description, "claimant": item.claimant, "estimated_amount": item.estimated_amount,
-        **_entry(actor, recorded, recorded[:10])})
+        **_entry(actor, recorded, business_day(recorded))})
 
 
 def supplement(db, claim_id, description, channel, actor, recorded):
     return _insert(db, "claim_statements", {"claim_id": claim_id, "kind": "supplement", "channel": channel,
-                                            "description": description, **_entry(actor, recorded, recorded[:10])})
+                                            "description": description, **_entry(actor, recorded, business_day(recorded))})
 
 
 def note(db, claim_id, content, actor, recorded):
-    return _insert(db, "claim_notes", {"claim_id": claim_id, "content": content, **_entry(actor, recorded, recorded[:10])})
+    return _insert(db, "claim_notes", {"claim_id": claim_id, "content": content, **_entry(actor, recorded, business_day(recorded))})
 
 
 def assign(db, claim_id, policy_id, day, reason, actor, recorded):
@@ -70,18 +71,18 @@ def assess(db, item_id, assignment_id, day, damage_kind, assessment, actor, reco
 
 
 def start_review(db, claim_id, actor, recorded):
-    return _insert(db, "claim_reviews", {"claim_id": claim_id, **_entry(actor, recorded, recorded[:10])})
+    return _insert(db, "claim_reviews", {"claim_id": claim_id, **_entry(actor, recorded, business_day(recorded))})
 
 
 def decide(db, decision, currency, actor, recorded):
     return _insert(db, "claim_decisions", {"assessment_id": decision.assessment_id, "outcome": decision.outcome,
                                            "amount": decision.amount, "currency": currency, "reason": decision.reason,
-                                           **_entry(actor, recorded, recorded[:10])})
+                                           **_entry(actor, recorded, business_day(recorded))})
 
 
 def reserve(db, item, values, actor, recorded):
     return _insert(db, "claim_reserves", {"item_id": item["id"], "assessment_id": item["assessment_id"], **values,
-                                          **_entry(actor, recorded, recorded[:10])})
+                                          **_entry(actor, recorded, business_day(recorded))})
 
 
 def duplicate(db, members, policy_id, report):
@@ -259,7 +260,7 @@ def is_open(db, policy_id, members):
 
 def benefit_since(db, policy_id, members, day):
     """Wurde seit diesem Tag eine noch geltende Leistung an diese Kunden zum Vertrag entschieden?"""
-    return any(item["decision"] and item["decision"]["amount"] and item["decision"]["recorded_at"][:10] >= day
+    return any(item["decision"] and item["decision"]["amount"] and business_day(item["decision"]["recorded_at"]) >= day
                for claim in _on_policy(db, policy_id, members) for item in claim["items"])
 
 
@@ -273,7 +274,8 @@ def last_record(db, policy_id, members):
         UNION ALL SELECT MAX(r.recorded_at) FROM claim_payment_decisions r JOIN claim_payments p ON p.id = r.payment_id
         JOIN claim_items i ON i.id = p.item_id WHERE i.claim_id = c.id
         UNION ALL SELECT MAX(b.recorded_at) FROM claim_repayments b JOIN claim_items i ON i.id = b.item_id WHERE i.claim_id = c.id"""
-    return db.execute(f"""
-        SELECT MAX(substr((SELECT MAX(recorded_at) FROM ({parts})), 1, 10)) {_CURRENT}
+    last = db.execute(f"""
+        SELECT MAX((SELECT MAX(recorded_at) FROM ({parts}))) {_CURRENT}
         WHERE a.policy_id = ? AND c.customer_id IN ({', '.join('?' for _ in members)})
-    """, (policy_id, *members)).fetchone()[0] or ""
+    """, (policy_id, *members)).fetchone()[0]
+    return business_day(last) if last else ""

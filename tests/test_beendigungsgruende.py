@@ -1,9 +1,10 @@
 import tempfile
 import unittest
 from dataclasses import replace
-from datetime import date, timedelta
+from datetime import timedelta
 from pathlib import Path
 
+from business_time import today
 from demo_customers import DEMO_CUSTOMER
 from backend.database import applications as store
 from backend.modules.products.demo_tariff import DEMO_VERSION, calculate_demo
@@ -15,10 +16,10 @@ class ReasonTests(unittest.TestCase):
         self.addCleanup(temp.cleanup)
         self.path = Path(temp.name) / "reasons.db"
         inputs = dict(postal_code="10115", age=35, family="Single", children=0)
-        self.app = store.submit(inputs, calculate_demo(inputs), date.today().isoformat(),
+        self.app = store.submit(inputs, calculate_demo(inputs), today().isoformat(),
                                 self.path, customer=DEMO_CUSTOMER)
         self.pid = store.issue(self.app["id"], self.path)["policy_id"]
-        self.target = (date.today() + timedelta(days=30)).isoformat()
+        self.target = (today() + timedelta(days=30)).isoformat()
 
     def test_only_product_and_operation_specific_codes_are_accepted(self):
         for reason in (None, "", "Freitext", "duplicate_application", "incorrect_application"):

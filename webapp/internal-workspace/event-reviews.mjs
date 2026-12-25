@@ -1,10 +1,11 @@
 /** Prüfliste: Vertragsereignisse, die eine Regel nicht selbst abschließen konnte. */
 import { escapeHtml, request } from '../shared/claims.mjs';
+import { dayOf } from '../shared/dates.mjs';
 
 const BASE = '/api/internal/event-reviews';
 
 export function reviewCard(item) {
-  const text = [`Police ${item.policy_id}`, `wirksam ab ${item.occurred_at.slice(0, 10)}`, `erfasst am ${item.recorded_at.slice(0, 10)}`,
+  const text = [`Police ${item.policy_id}`, `wirksam ab ${dayOf(item.occurred_at)}`, `erfasst am ${dayOf(item.recorded_at)}`,
     item.origin_label].join(' · ');
   return `<article class="application-card"><h3>${escapeHtml(item.label)}</h3><p>${escapeHtml(item.reason)}</p><p>${escapeHtml(text)}</p>
     <form class="application-form" data-id="${Number(item.id)}"><label>Begründung <input name="reason" required maxlength="200"></label>

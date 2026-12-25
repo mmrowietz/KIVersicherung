@@ -5,6 +5,7 @@ from itertools import groupby
 from uuid import uuid4
 
 from .service import FIELDS, VERSION_FIELDS, birth_dates_conflict, identity_parts, normalize
+from ...database.clock import today
 from ...database.intervals import project_intervals
 from ...database.temporal import ensure_temporal, utc_now
 
@@ -70,7 +71,7 @@ def initialize(db):
             db.execute("BEGIN IMMEDIATE")
             for row in missing:
                 exists = db.execute("SELECT 1 FROM customer_versions WHERE customer_id = ?", (row["id"],)).fetchone()
-                if not exists:
+                if not exists:  # Altbestand: Der Tag folgt wie bei allen Migrationen dem Wortlaut des Zeitstempels.
                     add_version(db, row["id"], dict(row), row["recorded_at"][:10], recorded=row["recorded_at"])
 
 
@@ -136,9 +137,9 @@ def planned_changes(db, customer_id, fields, start, end):
 
 
 def version_at(db, customer_id, effective=None, known_at=None):
-    effective = effective or date.today().isoformat()
+    effective = effective or today()
     try:
-        stamp = datetime.fromisoformat(known_at) if known_at else datetime.now(timezone.utc)
+        stamp = datetime.fromisoformat(known_at or utc_now())
         if stamp.tzinfo is None or date.fromisoformat(effective).isoformat() != effective:
             raise ValueError
     except (ValueError, TypeError):
@@ -220,14 +221,14 @@ def request_details(db, application_id):
         SELECT c.customer_id, c.match_kind FROM identity_candidates c WHERE c.application_id = ?
         ORDER BY c.customer_id
     """, (application_id,)).fetchall()
-    result = []
+    result, day = [], today()
     for index, match in enumerate(matches):
         version = db.execute("""
             SELECT v.* FROM customer_time_intervals i JOIN customer_versions v ON v.id = i.version_id
             WHERE i.customer_id = ? AND i.technical_valid_to IS NULL
-              AND i.business_valid_from <= date('now') AND (i.business_valid_to IS NULL OR date('now') < i.business_valid_to)
+              AND i.business_valid_from <= ? AND (i.business_valid_to IS NULL OR ? < i.business_valid_to)
             ORDER BY i.business_valid_from DESC LIMIT 1
-        """, (match["customer_id"],)).fetchone()
+        """, (match["customer_id"], day, day)).fetchone()
         if version:
             result.append({"candidate_index": index, "customer_id": match["customer_id"], "match_kind": match["match_kind"],
                            **{f: version[f] for f in VERSION_FIELDS}})

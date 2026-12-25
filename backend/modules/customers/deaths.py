@@ -5,6 +5,7 @@ gesperrt. Deshalb steht sie immer am führenden Datensatz des Kunden.
 """
 from . import identity
 from .service import ADDRESS_FIELDS
+from ...database.clock import business_day
 
 REPORT, RETRACTION = "policyholder_death", "policyholder_death_retraction"
 _ACTIVE = f"""r.change_code = '{REPORT}' AND NOT EXISTS (SELECT 1 FROM change_cases x WHERE x.reverses_id = r.id)"""
@@ -45,7 +46,7 @@ def record(db, customer_id, date_of_death, evidence, contact, actor, recorded):
 def retract(db, report, reason, actor, recorded):
     _insert(db, "change_cases", {
         "change_code": RETRACTION, "customer_id": report["customer_id"], "reason": reason, "reverses_id": report["id"],
-        "recorded_by": actor, "recorded_at": recorded, "effective_at": recorded[:10]})
+        "recorded_by": actor, "recorded_at": recorded, "effective_at": business_day(recorded)})
 
 
 def record_contract(db, report_id, policy_id, outcome, ruleset, effective, recorded, previous_version_id=None,
@@ -62,7 +63,7 @@ def restrict(db, report_id, measure, recorded, policy_id=None):
                       (report_id, measure, policy_id)).fetchone():
         _insert(db, "change_effects", {
             "case_id": report_id, "effect": measure, "policy_id": policy_id, "recorded_at": recorded,
-            "effective_at": recorded[:10]})
+            "effective_at": business_day(recorded)})
 
 
 def restricted_since(db, measure, customer_id, policy_id=None):

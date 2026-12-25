@@ -3,11 +3,12 @@ import tempfile
 import threading
 import unittest
 from contextlib import closing
-from datetime import date, timedelta
+from datetime import timedelta
 from decimal import Decimal
 from pathlib import Path
 from unittest.mock import patch
 
+from business_time import today
 from demo_customers import DEMO_CUSTOMER
 from backend.database import applications as store
 from backend.jobs import daily
@@ -24,7 +25,7 @@ class FollowUpTests(unittest.TestCase):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.path = Path(temp.name) / "jobs.db"
-        self.start = date.today() + timedelta(days=30)
+        self.start = today() + timedelta(days=30)
         self.second = billing._one_year_later(self.start)
         self.third = billing._one_year_later(self.second)
         self.single = Decimal(calculate_demo(SINGLE)["premium"])

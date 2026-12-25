@@ -63,7 +63,7 @@ def submit(inputs, quote, start, path=None, *, customer=None, end=None, policy_r
         _decision(db, application["id"], start, end, rule, "submitted", "Antrag wurde eingereicht.")
         exact = [cid for cid, kind in matches.items() if kind == "exact"]
         if not matches:
-            customer_id = customers.create_customer(db, customer, min(start, clock.utc_now()[:10]))
+            customer_id = customers.create_customer(db, customer, min(start, clock.today()))
             identity.record_decision(db, application["id"], customer_id, "new", "Kein passender Kunde gefunden.", start)
         elif len(exact) == 1 and not any(kind == "historical" for kind in matches.values()):
             customer_id = exact[0]
@@ -109,7 +109,7 @@ def resolve_identity(application_id, customer_id, create_new, path=None):
         if create_new:
             if any(c["match_kind"] in ("exact", "historical") for c in details["candidates"]):
                 raise ValueError("Für diese Merkmale besteht bereits ein vollständiger Treffer. Bitte Zuordnung klären.")
-            customer_id = customers.create_customer(db, details["submitted"], min(row["effective_at"], clock.utc_now()[:10]))
+            customer_id = customers.create_customer(db, details["submitted"], min(row["effective_at"], clock.today()))
         else:
             if not isinstance(customer_id, str) or not db.execute("SELECT 1 FROM customers WHERE id = ?", (customer_id,)).fetchone():
                 raise ValueError("Kunde nicht gefunden.")
@@ -199,7 +199,7 @@ def revoke_application(application_id, reason, path=None):
         """, (application_id,)).fetchone()
         if last and last["outcome"] in ("revoked", "rejected"):
             outcome, message = "rejected", "Der Antrag ist bereits widerrufen oder abgelehnt."
-        elif date.fromisoformat(recorded[:10]) > deadline:
+        elif date.fromisoformat(clock.business_day(recorded)) > deadline:
             outcome, message = "rejected", "Die produktbezogene Widerrufsfrist ist abgelaufen."
         else:
             outcome, message = "accepted", "Der Antragswiderruf liegt innerhalb der Produktfrist."
@@ -244,7 +244,7 @@ def assign_legacy(application_id, customer, path=None, *, customer_id=None, reas
                 raise ValueError("Kunde nicht gefunden.")
             customer_id = identity.canonical(db, customer_id)
         else:
-            customer_id = customers.get_or_create(db, customer, min(app["effective_at"], clock.utc_now()[:10]))
+            customer_id = customers.get_or_create(db, customer, min(app["effective_at"], clock.today()))
         identity.adopt_birth_date(db, customer_id, app["inputs"].get("birth_date"))
         rule, outcome, reason, details = _assess(db, customer_id, app["quote"], app["inputs"],
                                                 app["effective_at"], app["effective_until"])
@@ -299,7 +299,7 @@ def issue(application_id, path=None):
         renewal = product.renewal_rules if application["effective_until"] else None
         if renewal:
             snapshot["renewal_ruleset"] = renewal.version
-        holder = dict(identity.version_at(db, application["customer_id"], max(application["effective_at"], recorded[:10])),
+        holder = dict(identity.version_at(db, application["customer_id"], max(application["effective_at"], clock.business_day(recorded))),
                       id=application["customer_id"])
         event = product.business_events.resolve("contract_issue", "insurer", "application")
         result = consequences.apply(db, event, consequences.Context(policy_id, recorded, snapshot, change={

@@ -3,6 +3,8 @@ import hashlib
 from datetime import datetime
 from pathlib import Path
 
+from ...database.clock import business_day
+
 FONT = Path(__file__).parent / "fonts" / "DejaVuSans.ttf"
 MARGIN = 20  # Millimeter
 
@@ -12,7 +14,7 @@ class PdfUnavailable(Exception):
 
 
 def file_name(document):
-    return f"{document['kind'].replace('_', '-')}-{document['recorded_at'][:10]}-{document['id'][:8]}.pdf"
+    return f"{document['kind'].replace('_', '-')}-{business_day(document['recorded_at'])}-{document['id'][:8]}.pdf"
 
 
 def render(document):

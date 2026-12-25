@@ -8,6 +8,7 @@ from .. import identity
 from ...billing import payments
 from ...claims import repository as claims
 from ...policies import holders
+from ....database.clock import business_day
 
 
 @dataclass(frozen=True)
@@ -89,10 +90,11 @@ def _last_day(db, policy_id, members, today):
 
 def _last_record(db, policy_id, members):
     marks = ", ".join("?" for _ in members)
-    return db.execute(" UNION ALL ".join(
-        f"SELECT MAX(substr(recorded_at, 1, 10)) AS day FROM {table} WHERE policy_id = ? AND customer_id IN ({marks})"
-        for table in ("invoices", "payments", "documents")).join(("SELECT MAX(day) FROM (", ")")),
-        (policy_id, *members) * 3).fetchone()[0] or ""
+    last = db.execute(" UNION ALL ".join(
+        f"SELECT MAX(recorded_at) AS recorded_at FROM {table} WHERE policy_id = ? AND customer_id IN ({marks})"
+        for table in ("invoices", "payments", "documents")).join(("SELECT MAX(recorded_at) FROM (", ")")),
+        (policy_id, *members) * 3).fetchone()[0]
+    return business_day(last) if last else ""
 
 
 def _account(db, policy_id, customer_id, today):
@@ -117,17 +119,17 @@ def _contract(db, root, members, policy_id, today, held):
         return units
     trigger = max(end, _last_record(db, policy_id, members), claims.last_record(db, policy_id, members))
     if not trigger:  # Übertragung ohne Unterlagen, etwa eine sofort zurückgenommene.
-        trigger = db.execute("SELECT substr(MAX(recorded_at), 1, 10) FROM policy_changes WHERE policy_id = ?",
-                             (policy_id,)).fetchone()[0]
+        trigger = business_day(db.execute("SELECT MAX(recorded_at) FROM policy_changes WHERE policy_id = ?",
+                                          (policy_id,)).fetchone()[0])
     return [Unit("contract", root, policy_id, trigger_at=trigger, erasable_from=erasable_from(trigger, RULES.contract_years),
                  blocked=held or (OPEN_CLAIM if claims.is_open(db, policy_id, members) else OPEN_AMOUNT if balance else None))]
 
 
 def _application(db, root, application_id, held=None):
-    trigger = db.execute("""
-        SELECT substr(COALESCE((SELECT MAX(recorded_at) FROM application_decisions WHERE application_id = a.id),
-                               a.recorded_at), 1, 10) FROM applications a WHERE a.id = ?
-    """, (application_id,)).fetchone()[0]
+    trigger = business_day(db.execute("""
+        SELECT COALESCE((SELECT MAX(recorded_at) FROM application_decisions WHERE application_id = a.id), a.recorded_at)
+        FROM applications a WHERE a.id = ?
+    """, (application_id,)).fetchone()[0])
     return Unit("application", root, application_id=application_id, trigger_at=trigger, blocked=held,
                 erasable_from=erasable_from(trigger, RULES.application_years),
                 erased=erasure_journal.application_erased(db, application_id))
@@ -150,7 +152,7 @@ def customer_units(db, customer_id, today):
         due = None if any(unit.erasable_from is None for unit in own) else max(unit.erasable_from for unit in own)
         trigger = None
     else:
-        trigger = db.execute(f"SELECT substr(MAX(recorded_at), 1, 10) FROM customers WHERE id IN ({marks})", members).fetchone()[0]
+        trigger = business_day(db.execute(f"SELECT MAX(recorded_at) FROM customers WHERE id IN ({marks})", members).fetchone()[0])
         due = erasable_from(trigger, RULES.application_years)
     # Mitfällige Verträge desselben Laufs hindern nicht, sie werden vorher gelöscht.
     waiting = next((unit.blocked or DEPENDENT for unit in own if not unit.erased and not unit.due(today)), None)

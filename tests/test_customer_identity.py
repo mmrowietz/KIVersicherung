@@ -1,9 +1,10 @@
 import tempfile
 import unittest
 from contextlib import closing
-from datetime import date, timedelta
+from datetime import timedelta
 from pathlib import Path
 
+from business_time import today
 from demo_customers import DEMO_CUSTOMER
 from backend.database import applications as store
 from backend.database.temporal import utc_now
@@ -15,8 +16,8 @@ class CustomerIdentityTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.path = Path(self.temp.name) / "contracts.db"
-        self.today = date.today().isoformat()
-        self.future = (date.today() + timedelta(days=30)).isoformat()
+        self.today = today().isoformat()
+        self.future = (today() + timedelta(days=30)).isoformat()
         self.inputs = {"postal_code": "10115", "age": 35, "family": "Single", "children": 0}
         self.quote = calculate_demo(self.inputs)
 
@@ -91,7 +92,7 @@ class CustomerIdentityTests(unittest.TestCase):
 
     def test_backdated_change_propagates_to_scheduled_changes(self):
         cid = self.submit()["customer_id"]
-        middle = (date.today() + timedelta(days=10)).isoformat()
+        middle = (today() + timedelta(days=10)).isoformat()
         store.change_customer(cid, {"street": "Zukunftsweg"}, self.future, "Geplanter Umzug.", self.path)
         known = utc_now()
         store.change_customer(cid, {"last_name": "Neuername"}, middle, "Namensänderung.", self.path)

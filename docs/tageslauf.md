@@ -10,7 +10,7 @@
 
 ## Ausführung
 
-Der Server prüft beim Start und danach stündlich, ob der Lauf des Tages (UTC) schon abgeschlossen ist, und holt ihn sonst nach. Von Hand startet ihn
+Der Server prüft beim Start und danach stündlich, ob der Lauf des Tages ([deutsche Zeit](fachlicher-tag.md)) schon abgeschlossen ist, und holt ihn sonst nach. Von Hand startet ihn
 
 ```bash
 python3 -m backend.jobs

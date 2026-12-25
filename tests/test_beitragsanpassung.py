@@ -8,6 +8,7 @@ from datetime import date, timedelta
 from decimal import ROUND_HALF_UP, Decimal as D
 from unittest.mock import patch
 
+from business_time import today
 from api_client import USERS, request
 from demo_customers import DEMO_CUSTOMER
 from holder_case import BERTA, RISK, HolderCase
@@ -45,7 +46,7 @@ class AdjustmentCase(HolderCase):
         return str(date.fromisoformat(base or self.year) + timedelta(days=days))
 
     def propose(self, percent="5", start=None, version="demo-2"):
-        return store.preview_adjustment("phv-demo", version, percent, start or str(date.today()), "Höhere Schadenkosten", "anna")
+        return store.preview_adjustment("phv-demo", version, percent, start or str(today()), "Höhere Schadenkosten", "anna")
 
     def approved(self, *args, **options):
         adjustment = self.propose(*args, **options)
@@ -74,7 +75,7 @@ class AdjustmentCase(HolderCase):
     def known_berta(self):
         """Berta als Kundin ohne Vertrag. Neue Kunden lassen sich mit vorgestellter Uhr nicht anlegen."""
         risk = dict(RISK, postal_code=BERTA["postal_code"], age=36, birth_date="1990-05-05")
-        return store.submit(risk, calculate_demo(risk), str(date.today()), customer=BERTA)["customer_id"]
+        return store.submit(risk, calculate_demo(risk), str(today()), customer=BERTA)["customer_id"]
 
     def policy(self):
         return next(p for p in store.list_policies() if p["id"] == self.pid)
@@ -87,15 +88,15 @@ class AdjustmentCase(HolderCase):
 
 class PreviewTests(AdjustmentCase):
     def test_shows_number_and_effect_without_changing_contracts(self):
-        other = self.other_contract(str(date.today()))
+        other = self.other_contract(str(today()))
         before = self.rows("SELECT COUNT(*) AS n FROM policy_versions") + self.rows("SELECT COUNT(*) AS n FROM documents")
-        result = self.propose(start=str(date.today() + timedelta(days=1)))
+        result = self.propose(start=str(today() + timedelta(days=1)))
         expected = tariff("1.05") + tariff("1.05", postal_code="80331")
         old = tariff() + tariff(postal_code="80331")
         self.assertEqual((result["policies"], result["increases"], D(result["previous_total"]), D(result["total"]), D(result["difference"])),
                          (2, 2, old, expected, expected - old))
         self.assertEqual({i["policy_id"]: i["effective_at"] for i in store.adjustment_details(result["id"])["items"]},
-                         {self.pid: self.year, other: str(one_year_later(date.today()))})
+                         {self.pid: self.year, other: str(one_year_later(today()))})
         self.assertEqual(self.rows("SELECT COUNT(*) AS n FROM policy_versions") + self.rows("SELECT COUNT(*) AS n FROM documents"), before)
 
     def test_without_approval_nothing_happens(self):
@@ -135,7 +136,7 @@ class PreviewTests(AdjustmentCase):
         for percent in ("0", "20.01", "-21", "1.005", "x", "", "NaN", "Infinity", "1e9", 5, None):
             with self.assertRaises(ValueError, msg=percent):
                 self.propose(percent)
-        for start in (str(date.today() - timedelta(days=1)), str(one_year_later(date.today()) + timedelta(days=1)), "morgen"):
+        for start in (str(today() - timedelta(days=1)), str(one_year_later(today()) + timedelta(days=1)), "morgen"):
             with self.assertRaises(ValueError, msg=start):
                 self.propose(start=start)
         with self.assertRaisesRegex(ValueError, "Unbekannte Produktversion"):
@@ -151,11 +152,11 @@ class PreviewTests(AdjustmentCase):
         store.reject_adjustment(first["id"], "Neu rechnen", "anna")
         self.approved()
         with self.assertRaisesRegex(ValueError, "ein Jahr danach"):
-            self.propose(start=str(one_year_later(date.today()) - timedelta(days=1)))
-        self.propose(start=str(one_year_later(date.today())))
+            self.propose(start=str(one_year_later(today()) - timedelta(days=1)))
+        self.propose(start=str(one_year_later(today())))
 
     def test_contracts_from_the_key_date_on_are_not_included(self):
-        self.other_contract(str(date.today()))
+        self.other_contract(str(today()))
         self.assertEqual(self.propose()["policies"], 1)
 
     def test_rules_keep_the_deadline_before_the_adjustment(self):
@@ -224,7 +225,7 @@ class RunTests(AdjustmentCase):
     def test_two_adjustments_multiply_and_round_once(self):
         self.approved("3.33")
         self.run_at(self.near(-60))
-        second = str(one_year_later(date.today()))
+        second = str(one_year_later(today()))
         self.approved("-1.11", second)
         following = str(one_year_later(date.fromisoformat(self.year)))
         self.run_at(self.near(-60, following))
@@ -244,7 +245,7 @@ class RunTests(AdjustmentCase):
 
     def test_other_tariff_on_the_day_is_skipped(self):
         self.approved()
-        store.change_tariff(self.pid, "demo-3", str(date.today()), str(tariff(version=EXTENDED_DEMO_VERSION)), "tester")
+        store.change_tariff(self.pid, "demo-3", str(today()), str(tariff(version=EXTENDED_DEMO_VERSION)), "tester")
         self.run_at(self.near(-60))
         self.assertIn("anderen Tarif", self.results()[0]["decision_reason"])
         self.assertEqual(self.premium_at(self.year), tariff(version=EXTENDED_DEMO_VERSION))
@@ -428,7 +429,7 @@ class AgeTests(AdjustmentCase):
     """Zum nächsten Versicherungsjahr sinkt der Altersfaktor von 1,2 auf 1."""
     @property
     def risk(self):
-        day = date.today() + timedelta(days=30)
+        day = today() + timedelta(days=30)
         return dict(RISK, age=29, birth_date=str(date(day.year - 30, day.month, min(day.day, 28))))
 
     def test_age_on_the_adjustment_day_decides_about_the_right(self):
@@ -496,7 +497,7 @@ class ApiTests(AdjustmentCase):
     def test_internal_workflow_with_two_accounts(self):
         base = "/api/internal/premium-adjustments"
         anna, bernd = (dict(USERS["internal"], username=name) for name in ("anna", "bernd"))
-        body = {"product": "phv-demo", "version": "demo-2", "percent": "5", "effective_from": str(date.today()), "reason": "Kosten"}
+        body = {"product": "phv-demo", "version": "demo-2", "percent": "5", "effective_from": str(today()), "reason": "Kosten"}
         for area in ("customer", "technical"):
             self.assertEqual(request(base, body, USERS[area]).status, 403)
         self.assertEqual(request(base, dict(body, actor="x"), anna).status, 400)

@@ -145,7 +145,7 @@ def merge_customers(source, target, reason, path=None):
                 raise ValueError("Die Zusammenführung würde eine Vertragsgrenze verletzen.")
         merge_id, recorded = str(uuid4()), clock.utc_now()
         db.execute("INSERT INTO customer_merges (id, source_id, target_id, reason, recorded_at, effective_at) VALUES (?, ?, ?, ?, ?, ?)",
-                   (merge_id, source, target, reason.strip(), recorded, recorded[:10]))
+                   (merge_id, source, target, reason.strip(), recorded, clock.business_day(recorded)))
         return merge_id
 
 
@@ -163,7 +163,7 @@ def reverse_merge(merge_id, reason, path=None):
         recorded = clock.utc_now()
         db.execute("""
             INSERT INTO customer_merge_reversals (merge_id, reason, recorded_at, effective_at) VALUES (?, ?, ?, ?)
-        """, (merge_id, reason.strip(), recorded, recorded[:10]))
+        """, (merge_id, reason.strip(), recorded, clock.business_day(recorded)))
 
 
 def merge_history(path=None):

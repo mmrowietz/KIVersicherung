@@ -1,5 +1,6 @@
 import { deathBody, deathForms } from './death-report.mjs';
 import { downloadDisclosure, privacyBody, privacyForms } from './privacy.mjs';
+import { today } from './shared/dates.mjs';
 
 const fields = { first_name: 'Vorname', last_name: 'Nachname', street: 'Straße', house_number: 'Hausnummer',
   postal_code: 'Postleitzahl', city: 'Ort', email: 'E-Mail' };
@@ -114,10 +115,9 @@ export async function mountCustomers(root) {
           await request('/api/internal/customers/' + section.dataset.privacySection + '/privacy'));
         return;
       }
-      const id = section.dataset.deathSection, today = new Date();
-      const local = [today.getFullYear(), String(today.getMonth() + 1).padStart(2, '0'), String(today.getDate()).padStart(2, '0')].join('-');
+      const id = section.dataset.deathSection;
       section.querySelector('div').innerHTML = deathForms(await request('/api/internal/customers/' + id + '/death'),
-        customers.filter((c) => c.id !== id && !c.date_of_death && !c.restricted_since), local);
+        customers.filter((c) => c.id !== id && !c.date_of_death && !c.restricted_since), today());
     } catch (error) { message.textContent = error.message; }
   }, true);
   root.addEventListener('change', (event) => {

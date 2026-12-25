@@ -8,6 +8,7 @@ from uuid import uuid4
 from .payments import text_input
 from ..customers import deaths
 from ..policies import holders
+from ...database.clock import business_day
 
 # Länge der IBAN je Teilnehmerland des SEPA-Raums.
 LENGTHS = {"AD": 24, "AT": 20, "BE": 16, "BG": 22, "CH": 21, "CY": 28, "CZ": 24, "DE": 22, "DK": 18, "EE": 20,
@@ -51,7 +52,7 @@ def _end(db, mandate_id, kind, reason, actor, recorded):
     db.execute("""
         INSERT INTO sepa_mandate_endings (mandate_id, kind, reason, recorded_by, recorded_at, effective_at)
         VALUES (?, ?, ?, ?, ?, ?)
-    """, (mandate_id, kind, reason, actor, recorded, recorded[:10]))
+    """, (mandate_id, kind, reason, actor, recorded, business_day(recorded)))
 
 
 def _public(row):
@@ -66,23 +67,23 @@ def grant(db, policy_id, customer_id, account_holder, iban, actor, recorded):
         SELECT 1 FROM policy_time_intervals i JOIN policy_versions v ON v.id = i.version_id
         WHERE i.policy_id = ? AND i.technical_valid_to IS NULL AND json_extract(v.snapshot, '$.status') = 'active'
           AND (i.business_valid_to IS NULL OR i.business_valid_to > ?)
-    """, (policy_id, recorded[:10])).fetchone():
+    """, (policy_id, business_day(recorded))).fetchone():
         raise ValueError("Ein Mandat ist nur für einen bestehenden Vertrag möglich.")
-    previous = _active(db, policy_id, recorded[:10])
+    previous = _active(db, policy_id, business_day(recorded))
     if previous and (previous["iban"], previous["account_holder"]) == (iban, holder):
         raise ValueError("Für diese Bankverbindung besteht bereits ein Mandat.")
     if previous:
         _end(db, previous["id"], "replaced", None, actor, recorded)
     mandate = {"id": str(uuid4()), "policy_id": policy_id, "customer_id": customer_id,
                "reference": "KIV-" + uuid4().hex[:16].upper(), "account_holder": holder, "iban": iban,
-               "recorded_by": actor, "recorded_at": recorded, "effective_at": recorded[:10]}
+               "recorded_by": actor, "recorded_at": recorded, "effective_at": business_day(recorded)}
     db.execute(f"INSERT INTO sepa_mandates ({', '.join(mandate)}) VALUES ({', '.join('?' for _ in mandate)})",
                tuple(mandate.values()))
     return _public(mandate)
 
 
 def revoke(db, policy_id, reason, actor, recorded):
-    mandate = _active(db, policy_id, recorded[:10])
+    mandate = _active(db, policy_id, business_day(recorded))
     if mandate is None:
         raise ValueError("Für diesen Vertrag besteht kein Mandat.")
     _end(db, mandate["id"], "revoked", text_input(reason, "Die Begründung"), actor, recorded)

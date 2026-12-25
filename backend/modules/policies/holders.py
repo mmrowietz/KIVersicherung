@@ -4,6 +4,7 @@ Der erste Kunde steht an der Police, jeder Wechsel im Änderungsjournal des Vert
 Versicherungsnehmer ist, folgt daraus über den ``customer_id`` des jeweils geltenden Vertragsstands.
 """
 from ..customers import identity
+from ...database.clock import day_start
 
 HOLDER = "COALESCE(json_extract(v.snapshot, '$.customer_id'), p.customer_id)"
 
@@ -106,7 +107,7 @@ def owners_when_recorded(db, policy_id):
     """
     first = db.execute("SELECT customer_id FROM issued_policies WHERE id = ?", (policy_id,)).fetchone()[0]
     transfers = _transfers(db, policy_id)
-    starts = {t["id"]: max(t["recorded_at"], t["effective_at"]) for t in transfers}
+    starts = {t["id"]: max(t["recorded_at"], day_start(t["effective_at"])) for t in transfers}
     spans = []
     for moment in sorted({"", *starts.values(), *(t["withdrawn_at"] for t in transfers if t["withdrawn_at"])}):
         _append(spans, next((t["customer_id"] for t in reversed(transfers) if starts[t["id"]] <= moment

@@ -14,6 +14,7 @@
     "data_access": "backend/database/",
     "database_status": "SQLite calculation history, applications, bitemporal policies and automation outbox implemented locally",
     "history": "backend/database/calculation_history.py",
+    "business_day": "docs/fachlicher-tag.md; RULE: business day = calendar day Europe/Berlin, technical timestamps stay UTC. ONLY source backend/database/clock.py: today(), business_day(stamp), day_start(day)=UTC stamp for comparing a day with recorded_at; NEVER stamp[:10], date.today(), SQL date('now') or substr(recorded_at,1,10) (guard: tests/test_fachlicher_tag.py). Webapp: webapp/shared/dates.mjs today(offset), dayOf(stamp). Set business_valid_from explicitly on insert when it is the recording day (triggers only know UTC). Tests: tests/business_time.py today(); HolderCase.at(day) starts at 00:00 German time (UTC day is still the day before). Rows older than this rule keep their UTC day; migrations unchanged",
     "automation": "backend/automation/",
     "automation_status": "docs/automatisierung.md; daily job event-decisions evaluates outbox once per event via automation/rules.py (policy-events-demo-v2: completed only if expected document kinds exist with SAME policy_id and recorded_at as the event, else review); NEW event kinds must be added to rules.EXPECTED and LABELS; worklist database/review_store.py + action_decision_closures (v024), webapp/internal-workspace/event-reviews.mjs; creates no documents itself; outcome ready = only old ruleset",
     "process_status": "six definitions, dependency validation and in-memory step runner; no domain service integration",
@@ -164,7 +165,8 @@
     "docs/modulprofile.md",
     "docs/produktnavigation.md",
     "docs/zugriff-und-konten.md",
-    "docs/datenschutz-loeschkonzept.md"
+    "docs/datenschutz-loeschkonzept.md",
+    "docs/fachlicher-tag.md"
   ],
   "checks": [
     "python3 -m unittest discover -s tests",

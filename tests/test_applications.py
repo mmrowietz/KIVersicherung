@@ -84,8 +84,8 @@ class ApplicationTests(unittest.TestCase):
                 store.effective_date(value)
 
     def test_future_change_withdrawn_before_effective_date(self):
-        app = store.submit(self.inputs, self.quote, "2027-01-01", self.path, customer=DEMO_CUSTOMER)
         with patch.object(store.clock, "utc_now", return_value="2026-12-01T10:00:00.000000+00:00"):
+            app = store.submit(self.inputs, self.quote, "2027-01-01", self.path, customer=DEMO_CUSTOMER)
             pid = store.issue(app["id"], self.path)["policy_id"]
         with patch.object(store.clock, "utc_now", return_value="2026-12-02T10:00:00.000000+00:00"):
             store.cancel(pid, "2027-06-01", self.path, reason="customer_request")
