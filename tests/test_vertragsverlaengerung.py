@@ -15,6 +15,7 @@ from holder_case import BERTA, RISK, HolderCase
 from backend.database import applications as store
 from backend.jobs import daily
 from backend.modules.documents import service as documents
+from backend.modules.policies.change_reviews import RENEWAL
 from backend.modules.policies.periods import one_year_later, year_end_from
 from backend.modules.products import catalog
 from backend.modules.products.demo_tariff import DEMO_VERSION, calculate_demo
@@ -54,7 +55,7 @@ class RenewalCase(HolderCase):
         return result
 
     def decisions(self):
-        return self.rows("SELECT * FROM policy_renewals ORDER BY id")
+        return self.rows(f"SELECT * FROM {RENEWAL.rows} ORDER BY id")
 
     def letters(self, kind):
         return self.rows("SELECT * FROM documents WHERE policy_id = ? AND kind = ? ORDER BY recorded_at", self.pid, kind)

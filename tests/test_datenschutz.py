@@ -99,12 +99,10 @@ class InventoryTests(PrivacyCase):
             personal.setdefault(table.name, set()).update(table.personal)
         # Regeltexte des Systems, keine Eingaben.
         rule_texts = {("application_decisions", "reason"), ("application_decisions", "details"), ("identity_decisions", "reason"),
-                      ("termination_requests", "reason"), ("policy_change_evaluations", "reason"), ("dunning_closures", "reason"),
-                      ("policy_holder_requests", "details"), ("policy_holder_requests", "decision_reason"),
-                      ("policy_renewals", "details"), ("policy_renewals", "decision_reason"),
-                      ("policy_tariff_requests", "details"), ("policy_tariff_requests", "decision_reason"),
+                      ("change_reviews", "decision_reason"), ("change_reviews", "details"),
+                      ("policy_change_evaluations", "reason"), ("dunning_closures", "reason"),
                       ("premium_adjustments", "reason"), ("premium_adjustment_decisions", "reason"),
-                      ("policy_premium_adjustments", "decision_reason"), ("claim_item_assessments", "decision_reason"),
+                      ("claim_item_assessments", "decision_reason"),
                       ("customer_privacy_requests", "details"), ("action_decisions", "reason"), ("erasure_results", "reason"),
                       ("erasure_run_decisions", "reason"), ("sepa_mandates", "reference"), ("documents", "title")}
         pattern = re.compile(r"name|street|house|postal|city|email|birth|holder$|iban|evidence|reason$|reference|content$|snapshot$|details?$|title")

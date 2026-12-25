@@ -102,7 +102,8 @@ def report_death(customer_id, date_of_death, evidence, contact, actor, continuat
                 raise ValueError("Dieser Vertrag läuft nicht mehr oder gehört nicht zum Kunden.")
             # Vor der Meldung prüfen: Bei einer Ablehnung bleibt nur diese gespeichert.
             catalog, request = holder_store.prepare(db, continued, clock.business_day(recorded), reason="Fortführung nach Todesfall",
-                                                    actor=actor, recorded=recorded, **person)
+                                                    actor=actor, recorded=recorded,
+                                                    change_code="policyholder_death_continuation", **person)
         report = deaths.record(db, customer_id, date_of_death, evidence, contact, actor, recorded)
         # Auch ohne Vertrag darf niemand mehr das Konto verwenden.
         deaths.restrict(db, report["id"], "portal", recorded)

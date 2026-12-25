@@ -16,6 +16,7 @@ from backend.database import applications as store
 from backend.database.migrations import runner
 from backend.modules.billing import service as billing
 from backend.modules.documents import service as documents
+from backend.modules.policies.change_reviews import TERMINATION
 from backend.modules.products.demo_tariff import calculate_demo
 from backend.processes.policy_issuance import service
 
@@ -151,7 +152,7 @@ class CustomerBirthDateTests(unittest.TestCase):
         self.assertEqual(self.letters(policy), [])
         app = self.rows("SELECT application_id FROM issued_policies")[0]["application_id"]
         store.revoke_application(app, "customer_request")
-        self.assertEqual(self.rows("SELECT outcome FROM termination_requests"), [{"outcome": "accepted"}])
+        self.assertEqual(self.rows(f"SELECT outcome FROM {TERMINATION.rows}"), [{"outcome": "accepted"}])
         self.assertEqual(store.correct_birth_date(customer, OLDER, "Nachweis geprüft")["policies"], [])
 
     def test_open_application_with_the_old_date_is_not_issued(self):

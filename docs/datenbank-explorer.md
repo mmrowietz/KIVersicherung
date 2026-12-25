@@ -1,6 +1,6 @@
 # Datenbank-Explorer
 
-Der Explorer zeigt die Datenbanken als Karte. 79 Tabellen der Vertragsdatenbank sind dafür in zehn fachliche Bereiche geteilt.
+Der Explorer zeigt die Datenbanken als Karte. 75 Tabellen der Vertragsdatenbank sind dafür in zehn fachliche Bereiche geteilt.
 
 ## Abnahme
 
@@ -23,7 +23,7 @@ Der Explorer zeigt die Datenbanken als Karte. 79 Tabellen der Vertragsdatenbank 
 | Kunden | Kunde, Änderungen der Merkmale, Zusammenführung | 6 |
 | Angebote und Anträge | Angebot, Antrag, Berechnung, Zuordnung zum Kunden | 9, dazu 1 in `calculations.db` |
 | Verträge | Police, Versionen, Zeitintervalle, Beiträge, Zahlweise | 5 |
-| Änderung und Beendigung | [Änderungsschlüssel](aenderungsschluessel.md), Wechsel, Beitragsanpassung, Verlängerung, Kündigung, Todesfall | 16 |
+| Änderung und Beendigung | [Änderungsschlüssel](aenderungsschluessel.md), [Prüfungen](aenderungspruefungen.md), Vertragsänderungen, Beitragsanpassung, Kündigungsvorschläge, Todesfall | 12 |
 | Rechnung und Zahlung | Rechnungen, Raten, Mandate, Zahlungen | 6 |
 | Mahnung | Mahnverfahren, Stufen, Sperren | 6 |
 | Schäden | Meldung, Prüfung, Reserve, Zahlung | 12 |

@@ -12,6 +12,7 @@ from .. import identity
 from ..service import ADDRESS_FIELDS, FIELDS
 from ...billing.mandates import mask_iban
 from ...policies import holders
+from ...policies.change_reviews import ADJUSTMENT, HOLDER, RENEWAL, TARIFF, TERMINATION
 from ....database.clock import day_start
 
 ERASED = "gelöscht"
@@ -78,6 +79,14 @@ class Table:
     only: str = "1"
     withheld: Callable = lambda row: ()
     early: str | None = None
+    columns: str = "*"
+    section: str | None = None  # Name in der Auskunft, wenn er vom Tabellennamen abweicht
+
+
+def _reviews(section, scope, label, kind, link, *args, **options):
+    """Eine Art von Prüfungen. Ihr Schlüssel fehlt in der Auskunft, er kann einen Todesfall verraten."""
+    return Table("change_reviews", scope, label, f"{kind.condition} AND {link}", *args, columns=kind.columns, section=section,
+                 **options)
 
 
 def _cause(row):
@@ -111,7 +120,7 @@ TABLES = (
           f"measure_id IN (SELECT id FROM customer_privacy_measures WHERE {_in('customer_id', 'customers')})",
           {"reason": ERASED}),
     # Abgelehnte Übertragungen führen zu keinem Vertrag, die Begründung bleibt sonst am Kunden hängen.
-    Table("policy_holder_requests", "customer", "Übertragungen", _EITHER, {"reason": ERASED}, disclosed=False),
+    _reviews("policy_holder_requests", "customer", "Übertragungen", HOLDER, _EITHER, {"reason": ERASED}, disclosed=False),
 
     Table("applications", "application", "Anträge", _in("id", "applications")),
     # Nicht angenommene Angebote gehören zu keiner Person. Der Löschlauf bereinigt sie nach ihrem Ablauf.
@@ -124,8 +133,8 @@ TABLES = (
     Table("application_calculations", "application", "Beitragsberechnungen im Antrag", _in("application_id", "applications"),
           {"postal_code": ERASED, "birth_date": None}),
     Table("application_decisions", "application", "Entscheidungen zum Antrag", _in("application_id", "applications")),
-    Table("termination_requests", "application", "Widerrufe ohne Vertrag",
-          f"policy_id IS NULL AND {_in('application_id', 'applications')}", {"request_reason": ERASED}),
+    _reviews("termination_requests", "application", "Widerrufe ohne Vertrag", TERMINATION,
+             f"policy_id IS NULL AND {_in('application_id', 'applications')}", {"reason": ERASED}),
 
     Table("issued_policies", "contract", "Verträge", _in("id", "policies")),
     Table("policy_versions", "contract", "Vertragsstände", _in("id", "versions"), {"snapshot": _SNAPSHOT}, withheld=_cause),
@@ -136,20 +145,20 @@ TABLES = (
            "birth_date": None}, withheld=_reason_of_transfer),
     # Die Begründung einer Übertragung kann beide Personen nennen. Sie endet mit der ersten Löschung.
     Table("policy_changes", "contract", "Übertragung an eine andere Person", f"""id IN (
-        SELECT change_id FROM policy_holder_requests WHERE {_in('policy_id', 'policies')}
+        SELECT change_id FROM change_reviews WHERE {HOLDER.condition} AND {_in('policy_id', 'policies')}
         AND {_in('previous_customer_id', 'customers')})""", {"reason": ERASED}, disclosed=False),
     Table("policy_change_withdrawals", "contract", "Rücknahmen von Vertragsänderungen", _in("change_id", "changes"),
           {"reason": ERASED}, withheld=lambda row: ("reason",)),
     Table("policy_change_evaluations", "contract", "Preisentscheidungen zu Vertragsänderungen", _in("version_id", "versions")),
-    Table("policy_holder_requests", "contract", "Übertragungen", f"{_in('policy_id', 'policies')} AND {_EITHER}",
-          {"reason": ERASED}, withheld=lambda row: ("reason",)),
-    Table("policy_renewals", "contract", "Entscheidungen zur Vertragsverlängerung", _OWN),
-    Table("policy_tariff_requests", "contract", "Tarifwechsel und ihre Prüfung", _OWN, {"reason": ERASED}),
-    Table("policy_premium_adjustments", "contract", "Beitragsanpassungen", _OWN),
+    _reviews("policy_holder_requests", "contract", "Übertragungen", HOLDER, f"{_in('policy_id', 'policies')} AND {_EITHER}",
+             {"reason": ERASED}, withheld=lambda row: ("reason",)),
+    _reviews("policy_renewals", "contract", "Entscheidungen zur Vertragsverlängerung", RENEWAL, _OWN),
+    _reviews("policy_tariff_requests", "contract", "Tarifwechsel und ihre Prüfung", TARIFF, _OWN, {"reason": ERASED}),
+    _reviews("policy_premium_adjustments", "contract", "Beitragsanpassungen", ADJUSTMENT, _OWN),
     Table("premium_adjustment_items", "contract", "Vorschau von Beitragsanpassungen", _DURING),
     Table("policy_premium_calculations", "contract", "Neuberechnungen des Beitrags", _in("change_id", "changes"),
           {"postal_code": ERASED, "birth_date": None}),
-    Table("termination_requests", "contract", "Kündigungen und Widerrufe", _DURING, {"request_reason": ERASED}),
+    _reviews("termination_requests", "contract", "Kündigungen und Widerrufe", TERMINATION, _DURING, {"reason": ERASED}),
     Table("termination_proposals", "contract", "Kündigungsvorschläge", _DURING),
     Table("termination_proposal_decisions", "contract", "Entscheidungen zu Kündigungsvorschlägen",
           f"proposal_id IN (SELECT id FROM termination_proposals WHERE {_DURING})", {"reason": ERASED}),
@@ -343,9 +352,9 @@ def disclose(db, customer_id, usernames=()):
     result = []
     for table in TABLES:
         if table.disclosed:
-            rows = db.execute(f"SELECT * FROM {table.name} WHERE {table.link} AND {table.only} ORDER BY rowid",
+            rows = db.execute(f"SELECT {table.columns} FROM {table.name} WHERE {table.link} AND {table.only} ORDER BY rowid",
                               who.params()).fetchall()
             if rows:
-                result.append({"name": table.name, "label": table.label,
+                result.append({"name": table.section or table.name, "label": table.label,
                                "records": [_public(table, row, who, usernames) for row in rows]})
     return who, result

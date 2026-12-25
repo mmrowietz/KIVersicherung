@@ -14,6 +14,7 @@ from holder_case import BERTA, RISK, HolderCase
 from backend.database import applications as store
 from backend.jobs import daily
 from backend.modules.documents import service as documents
+from backend.modules.policies.change_reviews import HOLDER, RENEWAL, TARIFF, TERMINATION
 from backend.modules.policies.periods import one_year_later
 from backend.modules.products import catalog
 from backend.modules.products.demo_tariff import DEMO_VERSION, EXTENDED_DEMO_VERSION, LEGACY_DEMO_VERSION, calculate_demo
@@ -44,7 +45,7 @@ class TariffCase(HolderCase):
         return quote["version"], D(quote["premium"])
 
     def requests(self):
-        return self.rows("SELECT * FROM policy_tariff_requests ORDER BY id")
+        return self.rows(f"SELECT * FROM {TARIFF.rows} ORDER BY id")
 
     def total(self, customer=None):
         return sum(D(i["amount"]) for i in self.rows("SELECT * FROM invoices") if customer in (None, i["customer_id"]))
@@ -238,7 +239,7 @@ class LaterProcessTests(TariffCase):
             with self.assertRaisesRegex(ValueError, "Vor- oder Rückdatierungsfrist"):
                 store.cancel(self.pid, self.day(130), reason="customer_request")
             store.cancel(self.pid, self.day(160), reason="customer_request")
-        self.assertEqual({r["ruleset"] for r in self.rows("SELECT ruleset FROM termination_requests")}, {"lang-v1"})
+        self.assertEqual({r["ruleset"] for r in self.rows(f"SELECT ruleset FROM {TERMINATION.rows}")}, {"lang-v1"})
         self.assertEqual(store.policy_at(self.pid, self.day(160))["tariff_version"], "demo-3")
 
     def test_follow_up_invoice_uses_the_new_premium(self):
@@ -261,7 +262,7 @@ class HolderTests(TariffCase):
         self.assertEqual(policy["customer_id"], berta)
         for text in ("Tarif demo-3", "Schlüsselverlust"):
             self.assertIn(text, policy["content"])
-        details = self.rows("SELECT details FROM policy_holder_requests")[0]["details"]
+        details = self.rows(f"SELECT details FROM {HOLDER.rows}")[0]["details"]
         self.assertIn('"demo-3"', details)
         self.assert_consistent()
 
@@ -282,7 +283,7 @@ class HolderTests(TariffCase):
         self.switch_to(day=130)
         self.change(self.day(130))
         self.assertEqual((self.stand(129)[0], self.stand(130)[0]), ("demo-2", "demo-3"))
-        self.assertIn('"demo-3"', self.rows("SELECT details FROM policy_holder_requests")[0]["details"])
+        self.assertIn('"demo-3"', self.rows(f"SELECT details FROM {HOLDER.rows}")[0]["details"])
 
     def test_retracted_death_removes_the_switch_of_the_new_holder(self):
         store.report_death(self.ada, self.day(99), "Anruf", CONTACT, "tester", continuation={
@@ -310,7 +311,7 @@ class RenewalTests(TariffCase):
         daily.run_renewals()
         until = date.fromisoformat(self.term_end)
         self.assertEqual([self.stand(d)[0] for d in (349, 350, 370)], ["demo-2", "demo-3", "demo-3"])
-        details = self.rows("SELECT details FROM policy_renewals")[0]["details"]
+        details = self.rows(f"SELECT details FROM {RENEWAL.rows}")[0]["details"]
         self.assertIn('"demo-3"', details)
         self.assertEqual(self.rows("SELECT amount FROM invoices WHERE period_from = ?", str(until))[0]["amount"], str(premium("demo-3")))
 

@@ -15,6 +15,7 @@ from holder_case import BERTA, RISK, HolderCase
 from backend.database import applications as store
 from backend.jobs import daily
 from backend.modules.documents import service as documents
+from backend.modules.policies.change_reviews import ADJUSTMENT, RENEWAL, TERMINATION
 from backend.modules.policies.periods import months_later, one_year_later
 from backend.modules.products.demo_tariff import DEMO_VERSION, EXTENDED_DEMO_VERSION, calculate_demo
 from backend.modules.products.premium_adjustment import PremiumAdjustmentRules
@@ -60,7 +61,7 @@ class AdjustmentCase(HolderCase):
         return result
 
     def results(self):
-        return self.rows("SELECT * FROM policy_premium_adjustments ORDER BY id")
+        return self.rows(f"SELECT * FROM {ADJUSTMENT.rows} ORDER BY id")
 
     def letters(self, kind="premium_adjustment"):
         return self.rows("SELECT * FROM documents WHERE policy_id = ? AND kind = ? ORDER BY recorded_at, rowid", self.pid, kind)
@@ -273,9 +274,9 @@ class RunTests(AdjustmentCase):
         self.approved()
         self.run_at(self.near(-60))
         with closing(store.open_store()) as db:
-            columns = ", ".join(r[1] for r in db.execute("PRAGMA table_info(policy_premium_adjustments)") if r[1] not in ("id", "change_id"))
+            columns = ", ".join(r[1] for r in db.execute("PRAGMA table_info(change_reviews)") if r[1] not in ("id", "change_id"))
             with self.assertRaises(sqlite3.IntegrityError):
-                db.execute(f"INSERT INTO policy_premium_adjustments ({columns}) SELECT {columns} FROM policy_premium_adjustments")
+                db.execute(f"INSERT INTO change_reviews ({columns}) SELECT {columns} FROM change_reviews")
             with self.assertRaises(sqlite3.IntegrityError):
                 db.execute("""INSERT INTO policy_changes (id, policy_id, kind, recorded_at, effective_at, reason, change_code, adjustment_id)
                               SELECT 'x', policy_id, kind, recorded_at, effective_at, reason, change_code, adjustment_id FROM policy_changes""")
@@ -360,7 +361,7 @@ class SpecialTerminationTests(AdjustmentCase):
         self.run_at(self.near(-60))
 
     def requests(self):
-        return self.rows("SELECT * FROM termination_requests ORDER BY recorded_at")
+        return self.rows(f"SELECT * FROM {TERMINATION.rows} ORDER BY recorded_at")
 
     def test_ends_the_contract_on_the_adjustment_day(self):
         self.adjust()
@@ -464,7 +465,7 @@ class FixedTermTests(AdjustmentCase):
             self.assertIsNotNone(self.policy()["special_termination"])
             store.cancel_after_increase(self.pid)
         self.run_at(self.near(-30), daily.run_all)
-        self.assertEqual(self.rows("SELECT * FROM policy_renewals"), [])
+        self.assertEqual(self.rows(f"SELECT * FROM {RENEWAL.rows}"), [])
         self.assertEqual(sum(D(i["amount"]) for i in self.rows("SELECT * FROM invoices")), self.premium)
 
     def test_key_date_after_the_renewal_counts_for_the_following_year(self):

@@ -30,7 +30,6 @@ BASES = {
     "premium_adjustments": ("{r}.recorded_at", "{r}.effective_at"),
     "premium_adjustment_items": ("{r}.recorded_at", "{r}.effective_at"),
     "premium_adjustment_decisions": ("{r}.recorded_at", "{r}.effective_at"),
-    "policy_premium_adjustments": ("{r}.recorded_at", "{r}.effective_at"),
     "claims": ("{r}.recorded_at", "{r}.effective_at"),
     "claim_statements": ("{r}.recorded_at", "{r}.effective_at"),
     "claim_assignments": ("{r}.recorded_at", "{r}.effective_at"),
@@ -51,7 +50,6 @@ BASES = {
     "document_deliveries": ("{r}.recorded_at", "{r}.effective_at"),
     "document_delivery_attempts": ("{r}.recorded_at", "{r}.effective_at"),
     "document_delivery_decisions": ("{r}.recorded_at", "{r}.effective_at"),
-    "policy_holder_requests": ("{r}.recorded_at", "{r}.effective_at"),
     "customer_privacy_requests": ("{r}.recorded_at", "{r}.effective_at"),
     "customer_privacy_measures": ("{r}.recorded_at", "{r}.effective_at"),
     "customer_privacy_measure_endings": ("{r}.recorded_at", "{r}.effective_at"),
@@ -60,13 +58,11 @@ BASES = {
     "erasure_items": ("{r}.recorded_at", "{r}.effective_at"),
     "erasure_results": ("{r}.recorded_at", "{r}.effective_at"),
     "policy_change_withdrawals": ("{r}.recorded_at", "{r}.effective_at"),
-    "policy_tariff_requests": ("{r}.recorded_at", "{r}.effective_at"),
-    "policy_renewals": ("{r}.recorded_at", "{r}.effective_at"),
     "change_types": ("{r}.recorded_at", "{r}.effective_at"),
     "change_cases": ("{r}.recorded_at", "{r}.effective_at"),
     "change_effects": ("{r}.recorded_at", "{r}.effective_at"),
+    "change_reviews": ("{r}.recorded_at", "{r}.effective_at"),
     "policy_changes": ("{r}.recorded_at", "{r}.effective_at"),
-    "termination_requests": ("{r}.recorded_at", "{r}.effective_at"),
     "policy_premium_calculations": ("{r}.recorded_at", "{r}.effective_at"),
     "policy_change_evaluations": ("{r}.recorded_at", "{r}.effective_at"),
     "application_calculations": ("{r}.recorded_at", "{r}.effective_at"),
@@ -100,9 +96,10 @@ BASES = {
         "(SELECT business_valid_from FROM domain_events WHERE id = {r}.event_id)",
     ),
 }
-# Nur noch für ältere Migrationen: v026 führt diese Tabellen in change_cases und change_effects zusammen.
-BASES.update({"customer_death_" + name: ("{r}.recorded_at", "{r}.effective_at")
-              for name in ("reports", "retractions", "contracts", "measures")})
+# Nur noch für ältere Migrationen: v026 und v027 führen diese Tabellen zusammen.
+BASES.update({name: ("{r}.recorded_at", "{r}.effective_at") for name in (
+    "customer_death_reports", "customer_death_retractions", "customer_death_contracts", "customer_death_measures",
+    "policy_holder_requests", "policy_tariff_requests", "policy_renewals", "policy_premium_adjustments", "termination_requests")})
 COLUMNS = ("technical_valid_from", "technical_valid_to", "business_valid_from", "business_valid_to")
 
 

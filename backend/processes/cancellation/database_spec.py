@@ -4,7 +4,7 @@ SPEC = WorkflowSpec("cancellation", "1", (
     step("request", "implemented", "read_only", "Policenstand für Storno bestimmen.",
          reads=("policies", "policy_versions", "policy_intervals", "products")),
     step("review", "implemented", "atomic", "Prüfung und Erfassung gehören zur Stornotransaktion.",
-         reads=("products", "policy_intervals", "assignments"), appends=("termination_requests",),
+         reads=("products", "policy_intervals", "assignments"), appends=("change_reviews",),
          rules=("Nur zulässige Produktgründe und Fristen akzeptieren.",
                 "Abgelehnte Fristprüfungen bleiben gespeichert.")),
     step("close", "implemented", "atomic", "Storno, Vertragsprojektion und Outbox gemeinsam speichern.",

@@ -124,7 +124,7 @@ def cancel(policy_id, effective, path=None, reason=None, *, customer_id=None):
         message = ("Die produktbezogene Stornofrist ist eingehalten." if allowed else
                    "Das Stornodatum verletzt die produktbezogene Vor- oder Rückdatierungsfrist.")
         application_id = db.execute("SELECT application_id FROM issued_policies WHERE id = ?", (policy_id,)).fetchone()[0]
-        _termination_request(db, application_id, policy_id, "cancellation", recorded, effective, deadline,
+        _termination_request(db, application_id, policy_id, event.code, recorded, effective, deadline,
                              terms.version, "accepted" if allowed else "rejected", message, selected, catalog)
         if not allowed:
             db.commit()
@@ -165,7 +165,7 @@ def cancel_after_increase(policy_id, path=None, *, customer_id=None):
         catalog = tariffs.at(db, policy_id, clock.business_day(recorded)).business_events
         event = catalog.resolve("special_cancellation", "customer")
         application_id = db.execute("SELECT application_id FROM issued_policies WHERE id = ?", (policy_id,)).fetchone()[0]
-        _termination_request(db, application_id, policy_id, "cancellation", recorded, day, right["terminable_until"],
+        _termination_request(db, application_id, policy_id, event.code, recorded, day, right["terminable_until"],
                              catalog.version, "rejected" if problem else "accepted",
                              problem or "Die Frist ab der Mitteilung ist eingehalten.", event, catalog)
         if problem:

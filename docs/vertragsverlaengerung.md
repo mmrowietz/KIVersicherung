@@ -33,7 +33,7 @@ Die Vorgänge `contract_renewal` und `contract_expiry` mit ihren Folgen stehen i
 - `backend/modules/policies/renewals.py`: vereinbartes Ende, fällige Verträge und Entscheidungen. Alle Abläufe lesen das Vertragsende über `agreed_end`, nicht aus dem Erststand.
 - `backend/database/renewal_store.py`: Prüfung und Ausführung je Vertrag. Der Lauf heißt `contract-renewals` und kommt vor den Folgerechnungen. Eine zum selben Tag angekündigte [Beitragsanpassung](beitragsanpassung.md) ist im mitgeteilten Beitrag enthalten.
 - Eine Verlängerung ist eine Vertragsänderung (`policy_changes`, Art `renewal`, mit `renewed_until`). Dadurch wird sie bei Kündigung, Rücknahme und Berichtigung wie jede Änderung neu abgeleitet.
-- `policy_renewals` hält jede Entscheidung mit Prüfungen, Regelversionen und Ergebnis. Migration v015.
+- [`change_reviews`](aenderungspruefungen.md) hält jede Entscheidung mit Prüfungen, Regelversionen und Ergebnis. Migration v027 hat `policy_renewals` dorthin übernommen.
 
 ## Architekturentscheidung
 

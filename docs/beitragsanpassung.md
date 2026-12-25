@@ -37,7 +37,7 @@ Alle Werte stehen in `adjustment_rules` der Produktversion. Die Vorgänge `premi
 - `backend/database/adjustment_store.py`: Vorschau, Freigabe und Umsetzung je Vertrag. `policy_store.cancel_after_increase` führt die Sonderkündigung aus.
 - `backend/jobs/daily.py`: Lauf `premium-adjustments`, nach den Verlängerungen und vor den Folgerechnungen.
 - Eine Anpassung ist eine Vertragsänderung (`policy_changes`, Art `adjustment`, mit `adjustment_id`). Der Vertragsstand führt alle Anpassungen in `premium_adjustments`. `tariffs.price` rechnet sie ein.
-- Migration v017: `premium_adjustments`, `premium_adjustment_items` (Bestand der Vorschau), `premium_adjustment_decisions` und `policy_premium_adjustments` (Ergebnis je Vertrag). `policy_premium_calculations.adjustment_factor` hält den verwendeten Faktor fest.
+- Migration v017: `premium_adjustments`, `premium_adjustment_items` (Bestand der Vorschau) und `premium_adjustment_decisions`. Das Ergebnis je Vertrag steht seit v027 in [`change_reviews`](aenderungspruefungen.md). `policy_premium_calculations.adjustment_factor` hält den verwendeten Faktor fest.
 - `webapp/internal-workspace/premium-adjustments.mjs`: Vorschau und Freigabe unter **Interne Steuerung → Beitragsanpassung**. Die Sonderkündigung steht in der Policenübersicht, auch im Kundenportal.
 
 ## Schnittstellen

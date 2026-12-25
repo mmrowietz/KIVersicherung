@@ -89,7 +89,7 @@ def _renewal_letter(db, policy_id, change, recorded):
 
 
 def _holder_letters(db, policy_id, change, recorded):
-    previous = db.execute("SELECT previous_customer_id FROM policy_holder_requests WHERE change_id = ?",
+    previous = db.execute("SELECT previous_customer_id FROM change_reviews WHERE change_id = ?",
                           (change["id"],)).fetchone()[0]
     quote = tariffs.calculation(db, json.loads(change["snapshot"]))["quote"]
     documents.create_holder_documents(db, policy_id, change, change["premium"], quote,

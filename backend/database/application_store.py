@@ -11,6 +11,7 @@ from ..modules.customers import identity
 from ..modules.customers.privacy import erasure_journal, measures
 from ..modules.customers import repository as customers
 from ..modules.customers.service import FIELDS, birth_dates_conflict, normalize
+from ..modules.policies.change_reviews import TERMINATION
 from ..modules.policies.limits import rule_for
 from ..modules.products.catalog import product_version
 from .rules_store import _decision, _termination_request, _assess, _application
@@ -25,8 +26,9 @@ def termination_history(application_id, path=None):
     with open_store(path) as db:
         if not db.execute("SELECT 1 FROM applications WHERE id = ?", (application_id,)).fetchone():
             raise ValueError("Antrag nicht gefunden.")
-        return [dict(row) for row in db.execute("""
-            SELECT * FROM termination_requests WHERE application_id = ? ORDER BY recorded_at, rowid
+        return [dict(row) for row in db.execute(f"""
+            SELECT {TERMINATION.columns} FROM change_reviews
+            WHERE {TERMINATION.condition} AND application_id = ? ORDER BY recorded_at, rowid
         """, (application_id,))]
 
 

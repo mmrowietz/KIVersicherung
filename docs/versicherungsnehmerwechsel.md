@@ -23,7 +23,7 @@
 
 `issued_policies.customer_id` ist der erste Versicherungsnehmer. Jeder Wechsel ist eine Zeile in `policy_changes` mit `kind = 'holder'` und dem neuen Kunden. Der Vertragsstand trägt dadurch die `customer_id`, die Historie folgt den vorhandenen bitemporalen Intervallen. `backend/modules/policies/holders.py` leitet daraus die Zeiträume ab.
 
-`policy_holder_requests` protokolliert jede geprüfte Anfrage mit Ergebnis, Regelversion, Begründung und Konto. Rechnungen, Zahlungen, Dokumente und Mahnverfahren haben eine eigene, unveränderliche `customer_id`. Migration v012 ergänzt sie für den Bestand aus der Police.
+[`change_reviews`](aenderungspruefungen.md) protokolliert jede geprüfte Anfrage mit Ergebnis, Regelversion, Begründung und Konto. Rechnungen, Zahlungen, Dokumente und Mahnverfahren haben eine eigene, unveränderliche `customer_id`. Migration v012 ergänzt sie für den Bestand aus der Police.
 
 ## Abrechnung
 

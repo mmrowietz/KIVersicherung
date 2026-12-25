@@ -15,7 +15,8 @@ Eine Änderung verursacht eine Bewegung des Vertrags. Die Bewegung erzeugt neue 
 
 | Schritt | Tabelle | `change_code` bedeutet |
 | --- | --- | --- |
-| Änderung | `policy_changes`, bei Kündigungen `termination_requests` und beim Todesfall `change_cases` | Schlüssel der Änderung, nicht in `termination_requests` |
+| Prüfung | `change_reviews`, auch für abgelehnte Änderungen | Geprüfte Änderung |
+| Änderung | `policy_changes`, beim Todesfall `change_cases`. Eine Kündigung steht nur als Prüfung und Bewegung | Schlüssel der Änderung |
 | Bewegung | `policy_versions`, alle Einträge mit gleichem `recorded_at` | Änderung, durch die der Stand entstanden ist |
 | Zeitscheibe | `policy_time_intervals` | Änderung, durch die die Zeitscheibe entstanden ist |
 
@@ -49,6 +50,7 @@ Die Schlüssel gelten für alle Sparten. Voraussetzungen und Folgen stehen weite
 | `change_types` | Schlüssel, Bezeichnung und Art |
 | `change_cases` | Änderungsvorgang zu einer Person mit Schlüssel, Datum, Begründung, Ansprechpartner und Verweis auf den zurückgenommenen Vorgang |
 | `change_effects` | Folgen eines Vorgangs: Ergebnis je Vertrag und Maßnahmen |
+| `change_reviews` | [Prüfungen von Vertragsänderungen](aenderungspruefungen.md) mit Ergebnis und Regelversion |
 
 Migration v026 legt die Tabellen an, übernimmt `customer_death_reports`, `customer_death_retractions`, `customer_death_contracts` und `customer_death_measures` vollständig und entfernt sie danach. Vor der Migration entsteht wie immer eine Sicherung.
 
@@ -56,7 +58,8 @@ Migration v026 legt die Tabellen an, übernimmt `customer_death_reports`, `custo
 
 1. Schlüssel in `backend/modules/policies/change_types.py` eintragen.
 2. Migration ergänzen, die ihn in `change_types` speichert. Ein Test vergleicht beide Listen.
-3. Vorfall mit demselben Schlüssel im Vorgangskatalog definieren. Ein Test lehnt vertragsbewegende Vorfälle ohne Schlüssel ab.
+3. Wird die Änderung geprüft und kann abgelehnt werden, eine [Prüfart](aenderungspruefungen.md#neue-art-ergänzen) ergänzen.
+4. Vorfall mit demselben Schlüssel im Vorgangskatalog definieren. Ein Test lehnt vertragsbewegende Vorfälle ohne Schlüssel ab.
 
 ## Anzeige
 
@@ -65,5 +68,5 @@ Migration v026 legt die Tabellen an, übernimmt `customer_death_reports`, `custo
 ## Grenzen
 
 - Zahlweise, Mandate und Schäden bewegen den Vertrag nicht und erzeugen keine Zeitscheiben. Sie haben deshalb keinen Schlüssel.
-- `change_cases` enthält bisher nur Todesfall und Rücknahme. Andere Vorgänge behalten ihre Prüftabellen, etwa `policy_holder_requests` und `termination_requests`.
+- `change_cases` enthält bisher nur Todesfall und Rücknahme, weil sie eine Person und alle ihre Verträge betreffen. Prüfungen zu einem Vertrag stehen in `change_reviews`.
 - `policy_changes.kind` bleibt als technische Angabe, welche Merkmale sich ändern.
