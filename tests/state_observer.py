@@ -59,6 +59,8 @@ def _states(db, event, context, day, customer_id):
         claim_id = context.change.get("claim_id")
         claim = claims.get(db, claim_id) if claim_id else {"items": []}
         result = {("claim_item", item["id"]): _item(claim, item) for item in claim["items"]}
+        if claim_id:
+            result |= {("proceeding", item["id"]): item["state"] for item in proceedings.of_claim(db, claim_id)}
         return result | {("claim_payment", payment["id"]): payment["state"] for item in claim["items"] for payment in item["payments"]}
     start = installments.next_period(db, context.policy_id)
     if event.code == "application_withdrawal":

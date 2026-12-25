@@ -18,8 +18,8 @@ Vorgang `customer_after_claim` im [Vorgangskatalog](vorgangskatalog.md), Regeln 
 
 | Frage | Regel |
 | --- | --- |
-| Wann entsteht das Recht? | Mit jeder Entscheidung über einen Schaden: Leistung, Teilleistung oder Ablehnung. „Ohne Entscheidung geschlossen“ zählt nicht |
-| Wie lange? | `claim_cancellation_months` Monate ab Zugang, Demotarife ein Monat. Als zugegangen gilt die Mitteilung vier Tage nach der Entscheidung |
+| Wann entsteht das Recht? | Mit jeder Entscheidung über einen Schaden: Leistung, Teilleistung oder Ablehnung. „Ohne Entscheidung geschlossen“ zählt nicht. Außerdem mit jeder [Klage gegen den Kunden](abwehr-fuer-kunden.md), deren Verteidigung der Versicherer übernimmt |
+| Wie lange? | `claim_cancellation_months` Monate ab Zugang, Demotarife ein Monat. Als zugegangen gilt die Mitteilung vier Tage nach der Entscheidung. Bei einer Klage während des Verfahrens und einen Monat nach seinem Ende |
 | Zu welchem Tag? | Frühestens der Folgetag, spätestens das Ende des laufenden Versicherungsjahres |
 | Wer? | Der heutige Versicherungsnehmer, wenn der Schaden von ihm stammt. Mitarbeitende erfassen einen Brief nach denselben Regeln |
 | Vertrag schon gekündigt? | Eine eigene Kündigung lässt sich durch ein früheres Ende ersetzen. Kündigung des Versicherers und Todesfall gehen vor |
@@ -52,5 +52,5 @@ Jede Prüfung steht in `change_reviews`, siehe [Änderungsprüfungen](aenderungs
 ## Grenzen
 
 - Die Regeln folgen der Lesart von Claude und sind **nicht juristisch geprüft**. [Prüfaufträge](rechtsdatenbank.md#prüfaufträge) zu geänderten Vorgängen und Produkten gelten als veraltet.
-- Die Weisung, es auf einen Rechtsstreit ankommen zu lassen (§ 111 Abs. 1 VVG), ist kein Auslöser. Die Abwehr von Ansprüchen gegen Kunden folgt mit Schritt 25, Teil 2, im [Umsetzungsplan](umsetzungsplan.md).
+- Die Weisung, es auf einen Rechtsstreit ankommen zu lassen (§ 111 Abs. 1 VVG), wird nicht einzeln erfasst. Die Übernahme der Verteidigung gilt als solche.
 - Den Zugang der Entscheidung nimmt die Regel pauschal nach vier Tagen an, unabhängig vom tatsächlichen Versand.

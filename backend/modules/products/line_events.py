@@ -107,6 +107,8 @@ TRANSITIONS = {
     "claim_payment_rejection": (Transition("claim_item", ("payable",), None), Transition("claim_payment", ("pending",), "rejected")),
     "claim_supplement": (Transition("claim_item", ("reported", *_DECIDABLE), None, "Neue Angaben sind vor der nächsten Entscheidung zu bestätigen"),),
     "claim_note": (Transition("claim_item", ("reported", *_DECIDABLE), None),),
+    "claim_defence": (Transition("proceeding", ("none",), "running"),
+                      Transition("claim_item", ("reported", *_DECIDABLE), None, "Die Klage ändert die Entscheidung nicht, der Schaden bleibt aber offen")),
 }
 
 
@@ -115,7 +117,7 @@ def _event(code, *values, **options):
 
 
 PRIVATE_LIABILITY_EVENTS = LineEventCatalog(
-    "privathaftpflicht", "phv-vorfaelle-v19", (
+    "privathaftpflicht", "phv-vorfaelle-v20", (
         _event("contract_issue", "Vertragsbeginn", "insurer",
                ("issue_contract", "agree_payment_frequency", "policy_letter", "first_invoice", "invite_to_portal"), effective_rule="agreed_start",
                preconditions=("accepted_application",), category="application"),
@@ -206,5 +208,8 @@ PRIVATE_LIABILITY_EVENTS = LineEventCatalog(
                effective_rule="processing_day", category="claim"),
         _event("claim_note", "Interne Notiz zu einem Schaden", "insurer", ("add_claim_note",),
                effective_rule="processing_day", category="claim"),
+        _event("claim_defence", "Klage gegen den Kunden zu einem Schaden", "third_party",
+               ("open_claim_defence", "update_claim_reserves", "claim_defence_letter"), effective_rule="processing_day",
+               preconditions=("insured_claim_items",), category="claim"),
     ),
 )

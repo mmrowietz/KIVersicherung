@@ -16,15 +16,22 @@ def _flat(rules, item):
 ESTIMATORS = {"flat": _flat}
 
 
-def _amount_and_basis(rules, item):
-    if item["decision"]:
-        return (Decimal(item["payable"]), "decision") if item["decision"]["amount"] else (Decimal(0), "no_benefit")
-    if item["outcome"] != "insured":
-        return Decimal(0), "not_insured"
+def _estimate(rules, item):
     estimate = ESTIMATORS[rules.method](rules, item)
     if item["coverage_limit"] is not None:
         estimate = min(estimate, Decimal(item["coverage_limit"]))
-    return max(estimate - Decimal(item["paid"]), Decimal(0)), "estimate"
+    return max(estimate - Decimal(item["paid"]), Decimal(0))
+
+
+def _amount_and_basis(rules, item):
+    """Solange der Kunde wegen des Teilschadens verklagt ist, bleibt mindestens die Schätzung stehen, auch nach einer Ablehnung."""
+    if item["decision"]:
+        amount, basis = (Decimal(item["payable"]), "decision") if item["decision"]["amount"] else (Decimal(0), "no_benefit")
+        estimate = _estimate(rules, item) if item["defended"] and item["outcome"] == "insured" else Decimal(0)
+        return (estimate, "estimate") if estimate > amount else (amount, basis)
+    if item["outcome"] != "insured":
+        return Decimal(0), "not_insured"
+    return _estimate(rules, item), "estimate"
 
 
 def required(rules, item):

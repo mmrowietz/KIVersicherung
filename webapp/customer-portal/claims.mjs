@@ -2,8 +2,15 @@
 import { claimHeading, escapeHtml, handleForms, handleItems, itemBodies, itemForm, itemList, outcomeText, reportBody, reportForm, request, statementList, supplementForm } from '../shared/claims.mjs';
 import { dayOf } from '../shared/dates.mjs';
 import { fileSection, upload, uploadMessage } from '../shared/mailbox.mjs';
+import { proceedingList } from './disputes.mjs';
 
 const BASE = '/api/customer/claims';
+
+/** Eine Klage muss sofort zum Versicherer, sonst laufen Fristen ab. */
+function defenceNote(claim) {
+  const running = claim.in_defence ? '<p><strong>Wir verteidigen Sie gegen die Klage.</strong> Laden Sie jedes Schreiben des Gerichts noch am selben Tag hier hoch und stimmen Sie sich mit uns ab, bevor Sie zahlen oder etwas anerkennen.</p>' : '';
+  return running || !claim.statements ? running : '<p class="scope-note">Haben Sie eine Klage, einen Mahnbescheid oder ein Anwaltsschreiben zu diesem Schaden erhalten? Laden Sie es sofort hier hoch. Gerichte setzen kurze Fristen.</p>';
+}
 
 export function policyChoice(policies) {
   return `<label>Vertrag <select name="policy_id" required>${policies.map((policy) =>
@@ -20,6 +27,7 @@ export function ownClaim(claim, kinds = []) {
     <p>${escapeHtml(`Gemeldet am ${dayOf(claim.recorded_at)} · Police ${claim.policy_id}`)}</p>
     <p>${escapeHtml(outcomeText(claim))}</p>
     ${promiseNote(claim)}
+    ${defenceNote(claim)}${proceedingList({ proceedings: claim.proceedings ?? [] }, 'Klage gegen Sie')}
     ${claim.items.some((item) => item.outcome !== 'insured' || (item.decision && item.decision.outcome !== 'full')) ? '<p>Nicht einverstanden? <a href="#/disputes">Einspruch einlegen</a></p>' : ''}
     ${claim.items.some((item) => Number(item.decision?.amount || 0) > Number(item.paid || 0)) ? '<p>Vor einer Auszahlung folgt noch eine interne Freigabe.</p>' : ''}
     ${claim.statements ? itemList(claim.items) + itemForm(kinds) + statementList(claim.statements) + supplementForm + fileSection(claim.attachments, 'customer') : '<button type="button" class="filter" data-open>Angaben anzeigen</button>'}</article>`;

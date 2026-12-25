@@ -7,6 +7,7 @@ from ..modules.billing import dunning
 from ..modules.billing import service as billing
 from ..modules.customers import deaths, identity
 from ..modules.customers.privacy import erasure_journal
+from ..modules.customers.service import ADDRESS_FIELDS
 from ..modules.documents import service as documents
 from ..modules.policies import adjustments, cancellations, endorsements, holders, renewals, tariffs, withdrawals
 
@@ -15,6 +16,15 @@ def recipient(db, customer_id):
     """Aktueller Stand eines Kunden, nach Zusammenführung der Zielkunde."""
     root = identity.canonical(db, customer_id)
     return dict(identity.version_at(db, root), id=root)
+
+
+def reachable(db, customer_id):
+    """Empfänger eines Schreibens zu einem Streit und ob es an die Kontaktperson aus einer Todesfallmeldung geht."""
+    person = recipient(db, customer_id)
+    report = deaths.active(db, person["id"])
+    if report is None:
+        return person, False
+    return dict({field: report["contact_" + field] for field in ADDRESS_FIELDS}, id=person["id"]), True
 
 
 def holder(db, policy_id, day=None):

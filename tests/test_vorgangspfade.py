@@ -462,6 +462,20 @@ class ClaimPathTests(ObservedCase, PaymentCase):
         write(paid, "closed")
         write(self.redecide(self.review(paid)), "reclaim")
 
+    def test_lawsuit_against_the_customer_keeps_every_state(self):
+        def sue(claim, state):
+            store.open_defence(claim["id"], "Gericht", f"Klage {state}", store.clock.today(), "Vera Beispielfrau", [1], "anna", reference=state)
+            self.saw(("claim_defence", state, state), subject="claim_item")
+        claim = self.report()
+        sue(claim, "reported")
+        claim = self.review(claim)
+        sue(claim, "in_review")
+        sue(self.decide(claim), "payable")
+        paid = self.paid(day=120)
+        sue(paid, "closed")
+        sue(self.redecide(paid), "reclaim")
+        self.saw(("claim_defence", "none", "running"), subject="proceeding")
+
     def test_payment_from_proposal_to_approval(self):
         self.redecide(self.propose(self.decided()))
         self.saw(("claim_payment_proposal", "none", "pending"), ("claim_decision", "pending", "outdated"), subject="claim_payment")

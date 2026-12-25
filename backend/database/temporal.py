@@ -53,6 +53,7 @@ BASES = {
     "proceeding_deadline_entries": ("{r}.recorded_at", "{r}.effective_at"),
     "proceeding_costs": ("{r}.recorded_at", "{r}.effective_at"),
     "proceeding_reserves": ("{r}.recorded_at", "{r}.effective_at"),
+    "proceeding_claim_items": ("{r}.recorded_at", "{r}.effective_at"),
     "mail_preferences": ("{r}.recorded_at", "{r}.effective_at"),
     "mail_notices": ("{r}.recorded_at", "{r}.effective_at"),
     "attachments": ("{r}.recorded_at", "{r}.effective_at"),

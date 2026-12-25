@@ -18,6 +18,8 @@ Für jeden gemeldeten Teilschaden bildet der Versicherer eine Reserve: den Betra
 | Versichert, noch nicht entschieden | Pauschale der Schadenart, höchstens die Leistungsgrenze | `estimate` |
 | Leistung oder Teilleistung entschieden | Entschiedener Betrag abzüglich [Zahlungen](schadenzahlung.md) | `decision` |
 | Abgelehnt oder geschlossen | 0 | `no_benefit` |
+| Abgelehnt, aber [Klage gegen den Kunden](abwehr-fuer-kunden.md) läuft | Pauschale der Schadenart | `estimate` |
+| Leistung entschieden, Klage läuft | mindestens die Pauschale | `estimate` oder `decision` |
 | Kein Versicherungsschutz | 0 | `not_insured` |
 
 Fiktive Pauschalen der Privathaftpflicht (`phv-reserven-v1`):
@@ -58,6 +60,6 @@ Die Reserve gehört zum Teilschaden, weil Schadenart, Deckung und Entscheidung d
 
 - Nur Einzelreserven für gemeldete Schäden. Reserven für noch nicht gemeldete Schäden, Regulierungskosten und Rückversicherung fehlen.
 - Die Pauschale wird je Teilschaden auf die Leistungsgrenze begrenzt, nicht über alle Teilschäden zusammen.
-- Kosten der Abwehr unberechtigter Ansprüche sind nicht berücksichtigt, deshalb ist die Reserve ohne Versicherungsschutz 0.
+- Kosten der Abwehr stehen als eigene Reserve beim Verfahren und nicht hier.
 - Eine manuelle Anpassung im Einzelfall ist nicht vorgesehen.
 - Beträge sind fiktiv und weder versicherungsmathematisch noch bilanziell geprüft.

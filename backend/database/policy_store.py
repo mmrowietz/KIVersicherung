@@ -179,10 +179,11 @@ def cancel_after_increase(policy_id, path=None, *, customer_id=None):
 def _claim_termination(db, policy_id, today):
     """Kündigungsrecht nach einem Schaden und der Grund, aus dem es heute nicht besteht."""
     members = identity.members(db, holders.holder_at(db, policy_id, today))
-    decided = claims.last_decision(db, policy_id, members)
-    if decided is None:
+    decided, sued = claims.last_decision(db, policy_id, members), claims.defence_since(db, policy_id, members, today)
+    if decided is None and sued is None:
         return None, "Zu diesem Vertrag ist über keinen Schaden entschieden, der ein Kündigungsrecht begründet."
-    right = cancellations.after_claim(db, policy_id, tariffs.at(db, policy_id, today), clock.business_day(decided), today)
+    since = max(clock.business_day(decided) if decided else "", sued or "")
+    right = cancellations.after_claim(db, policy_id, tariffs.at(db, policy_id, today), since, today)
     if today > right["terminable_until"]:
         return right, f"Das Kündigungsrecht nach dem Schaden ist am {right['terminable_until']} abgelaufen."
     cancellation = current_cancellation(db, policy_id)

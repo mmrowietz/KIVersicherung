@@ -1,5 +1,7 @@
 # Schlichtung, Aufsicht und Klagen des Kunden
 
+Klagen Dritter gegen den Kunden folgen denselben Abläufen und gehören zum Schaden, siehe [Abwehr für Kunden](abwehr-fuer-kunden.md).
+
 Schritt 25, erster Teil (Anforderung A14), Umfang nach E18. Baut auf [Einsprüche entscheiden](einspruch-entscheidung.md) auf. Die App führt die Akte zu einem Verfahren außerhalb des Hauses. Sie gibt keine Rechtsberatung und übermittelt nichts an Gerichte, Schlichtungsstellen oder Behörden.
 
 ## Abnahmekriterien
@@ -37,7 +39,7 @@ Interne Konten nehmen unter **Einsprüche** in der Akte ein Verfahren auf. Klagt
 
 **Widerspruch zwischen Instanzen:** Ist eine Instanz schon umgesetzt und entscheidet die nächste anders, zeigt die Akte einen Hinweis. Den Ausgleich klärt ein Mensch.
 
-## Regeln `proceeding-demo-v1`
+## Regeln `proceeding-demo-v2`
 
 | Regel | Demowert |
 | --- | --- |
@@ -104,4 +106,4 @@ Tests: `tests/test_verfahren.py`, Pfade in `tests/test_vorgangspfade_allgemein.p
 - Vertretungen mit Vollmacht fehlen. Schreiben gehen an den Kunden, auch wenn ein Anwalt ihn vertritt. Vor einem echten Betrieb ist das zu ändern.
 - Zinsen und Verfahrenskosten zahlt die App nicht aus. Die Person führt solche Folgen selbst aus und nennt sie in der Erläuterung.
 - Notizen, Fristen, Kosten und Reserve fehlen in der Datenauskunft. Ob das zulässig ist, ist rechtlich zu prüfen.
-- Die Abwehr von Ansprüchen gegen Kunden (Teil 2) sowie eigene Klagen und Mahnbescheide (Teil 3) folgen.
+- Eigene Klagen und Mahnbescheide (Teil 3) folgen.

@@ -232,12 +232,12 @@ SUBJECTS = {item.code: item for item in (
     ), "Zu einer Entscheidung ist höchstens ein Einspruch offen. Nach seinem Ende ist mit neuen Tatsachen ein weiterer möglich."),
     Subject("proceeding", "Verfahren außerhalb des Hauses", (
         State("none", "Kein Verfahren", "Es gibt kein Verfahren dieser Art und Instanz."),
-        State("running", "Läuft", "Schlichtung, Aufsicht oder Gericht prüft. Bestrittene Beträge werden nicht gemahnt, die Daten nicht gelöscht."),
+        State("running", "Läuft", "Schlichtung, Aufsicht oder Gericht prüft. Bestrittene Beträge werden nicht gemahnt, die Daten nicht gelöscht. Bei einer Klage gegen den Kunden bleibt der Schaden offen."),
         State("decided", "Entscheidung liegt vor", "Das Ergebnis ist gespeichert, aber noch nicht wirksam."),
         State("effective", "Umsetzung nötig", "Das Ergebnis wirkt und ist noch umzusetzen."),
         State("provisional", "Vorläufig umgesetzt", "Ein vorläufig vollstreckbares Urteil ist umgesetzt, die Rechtskraft steht aus."),
         State("ended", "Beendet", "Das Verfahren ist abgeschlossen oder in der nächsten Instanz."),
-    ), "Ein Verfahren gehört zu einem Einspruch und schützt den Kunden auch nach dessen Ende. Eine weitere Instanz ist ein eigenes Verfahren."),
+    ), "Ein Verfahren gegen den Versicherer gehört zu einem Einspruch und schützt den Kunden auch nach dessen Ende. Eine Klage gegen den Kunden gehört zum Schaden. Eine weitere Instanz ist ein eigenes Verfahren."),
     Subject("proceeding_deadline", "Frist in einem Verfahren", (
         State("none", "Keine Frist", "Es ist keine Frist eingetragen."),
         State("unconfirmed", "Nicht bestätigt", "Eine Person hat das Datum eingetragen, die zweite fehlt."),

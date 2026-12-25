@@ -1,13 +1,12 @@
 """Einsprüche gegen Entscheidungen des Versicherers. Akte, Bestätigung und Schutzwirkung entstehen gemeinsam oder gar nicht."""
 from contextlib import closing
 
-from . import clock, dispute_decisions, dispute_evidence, dispute_remedies, settlement
+from . import clock, dispute_decisions, dispute_evidence, dispute_remedies, proceeding_opening, settlement
 from .store import open_store
 from ..auth import service as auth
 from ..modules.claims import models
-from ..modules.customers import deaths, identity
+from ..modules.customers import identity
 from ..modules.customers.privacy import erasure_journal, measures
-from ..modules.customers.service import ADDRESS_FIELDS
 from ..modules.disputes import assessments, checkpoints, journal, proceedings
 from ..modules.documents import application_letters as letters
 from ..modules.documents import service as documents
@@ -88,9 +87,8 @@ def _proceedings(db, item, internal):
         return {"proceedings": [proceedings.for_customer(entry) for entry in found]}
     shown = [proceedings.for_staff(db, entry, today) for entry in found]
     remedies = dispute_remedies.options(db, item, today) if any(entry["can_implement"] for entry in shown) else []
-    return {"proceedings": shown, "proceeding_staff": auth.staff_names("legal"), "proceeding_remedies": remedies, "proceeding_labels": {
-        "kinds": proceedings.KINDS, "notes": proceedings.NOTES, "costs": proceedings.COSTS, "parties": proceedings.PARTIES,
-        "outcomes": proceedings.OUTCOMES, "bases": proceedings.BASES}}
+    return {"proceedings": shown, "proceeding_staff": proceeding_opening.eligible(db, {"dispute_id": item["id"], "claim_id": None}),
+            "proceeding_remedies": remedies, "proceeding_labels": proceedings.labels(proceedings.DISPUTED)}
 
 
 def details(db, dispute_id, customer_id):
@@ -103,9 +101,10 @@ def details(db, dispute_id, customer_id):
 
 
 def eligible(db, item):
-    """Wer den Fall bearbeiten darf: nie, wer die Entscheidung getroffen oder freigegeben hat."""
+    """Wer den Fall bearbeiten darf: nie, wer entschieden oder freigegeben hat oder den Kunden zum selben Schaden verteidigt."""
     names = auth.staff_names(*(("legal",) if item["decision_kind"] in dispute_decisions.LEGAL_KINDS else ()))
-    return [name for name in names if name not in dispute_decisions.deciders(db, item["decision_kind"], item["decision_id"])]
+    excluded = dispute_decisions.deciders(db, item["decision_kind"], item["decision_id"]) | proceedings.defenders(db, item["claim_id"])
+    return [name for name in names if name not in excluded]
 
 
 def assign_by_rule(db, dispute_id, recorded, instead_of=None):
@@ -123,17 +122,14 @@ def assign_by_rule(db, dispute_id, recorded, instead_of=None):
 def letter(db, item, write, recorded, **contents):
     """Nach einer Todesfallmeldung geht das Schreiben an die gemeldete Kontaktperson und bleibt im Portal unsichtbar."""
     if item["customer_id"]:
-        recipient = settlement.recipient(db, item["customer_id"])
-        report = deaths.active(db, recipient["id"])
-        if report:
-            recipient = dict({field: report["contact_" + field] for field in ADDRESS_FIELDS}, id=recipient["id"])
+        recipient, contact = settlement.reachable(db, item["customer_id"])
     else:
-        recipient, report = identity.request_details(db, item["application_id"])["submitted"], None
+        recipient, contact = identity.request_details(db, item["application_id"])["submitted"], False
     decision = dispute_decisions.describe(db, item["decision_kind"], item["decision_id"])
     if item["application_id"]:
         letters.dispute(db, item, decision, recipient, recorded, write, **contents)
     else:
-        documents.create_dispute_document(db, item, decision, recipient, recorded, write, internal=report is not None, **contents)
+        documents.create_dispute_document(db, item, decision, recipient, recorded, write, internal=contact, **contents)
 
 
 def _received(received_on, today, earliest=None):

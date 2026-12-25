@@ -12,5 +12,6 @@ DEFINITION = Process(
         Step("review", "Fall prüfen", "Prüfung übernehmen und den Sachverhalt je Teilschaden klären.", ("claims",), ("policy",)),
         Step("decision", "Entscheidung dokumentieren", "Je Teilschaden Leistung, Teilleistung, Ablehnung oder Schließen begründen.", ("claims", "documents"), ("review",)),
         Step("payment", "Zahlung freigeben", "Entschiedene Leistungen vorschlagen und durch eine zweite Person freigeben.", ("claims", "documents"), ("decision",)),
+        Step("defence", "Klage gegen den Kunden abwehren", "Klage der geschädigten Person aufnehmen, den Kunden verteidigen und das Ergebnis als Entscheidung umsetzen.", ("claims", "documents"), ("policy",)),
     ),
 )

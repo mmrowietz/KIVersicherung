@@ -40,6 +40,7 @@ PRECONDITIONS = {
     "second_person_approval": "Freigabe durch eine zweite Person",
     "current_claim_cover": "In Prüfung, mit unveränderter Deckung. Leistung nur mit Versicherungsschutz und innerhalb der Grenze",
     "recent_claim_benefit": f"Entschiedene Leistung an den heutigen Versicherungsnehmer in den letzten {RECENT_CLAIM_DAYS} Tagen, höchstens einem Monat, vor Zugang der Kündigung",
+    "insured_claim_items": "Alle betroffenen Teilschäden sind mit unveränderter Deckung versichert, die Akte ist nicht gelöscht",
     "payable_claim_decision": "Geltende Entscheidung mit offenem Betrag und unveränderter Deckung",
     "open_claim_reclaim": "Neu entschiedener Teilschaden, für den mehr gezahlt als entschieden ist",
     "granted_dispute": "Einspruch gegen die Anpassung mit Abhilfe entschieden",
@@ -50,7 +51,7 @@ PRECONDITIONS = {
     "cure_payment": "Der im Kündigungsschreiben genannte Betrag ist innerhalb eines Monats nach dessen Zugang gezahlt",
     "own_cancellation": "Erfasste Kündigung. Kunden nehmen nur ihre eigene zurück, bis zum Tag vor dem Vertragsende. "
                         "Der Versicherer stimmt dem vorab zu",
-    "recent_claim_decision": "Entscheidung über einen Schaden des heutigen Versicherungsnehmers zu diesem Vertrag, "
+    "recent_claim_decision": "Entscheidung über einen Schaden des heutigen Versicherungsnehmers zu diesem Vertrag oder Klage gegen ihn dazu, "
                              "solange die Frist der Produktversion ab Zugang läuft",
 }
 
@@ -98,6 +99,8 @@ CONSEQUENCES = {item.code: item for item in (
     Consequence("assign_claim_contract", "Vertrag und Schadentag festhalten."),
     Consequence("assess_claim_items", "Je Teilschaden Schadenart, Vertragsstand am Schadentag, Leistungsgrenze und Deckung festhalten."),
     Consequence("update_claim_reserves", "Reserve je Teilschaden bilden oder an Deckung und Entscheidung anpassen."),
+    Consequence("open_claim_defence", "Klage mit Gericht, Forderung und betroffenen Teilschäden als Verfahren speichern, zuständige Person ohne Beteiligung an einem Streit mit dem Kunden bestimmen und Kostenreserve bilden."),
+    Consequence("claim_defence_letter", "Verteidigung und Übernahme ihrer Kosten bestätigen, Aufgaben des Kunden nennen und auf eine Forderung über der Leistungsgrenze hinweisen."),
     Consequence("claim_receipt", "Eingangsbestätigung mit Schadennummer und Deckung je Teilschaden erstellen."),
     Consequence("claim_item_receipt", "Nachmeldung eines Teilschadens mit seiner Deckung bestätigen."),
     Consequence("claim_assignment_letter", "Kunden informieren, wenn sich Vertrag, Schadentag, Schadenart oder Deckung geändert haben "

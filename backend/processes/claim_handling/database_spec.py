@@ -3,7 +3,7 @@ from ...database.specifications.types import WorkflowSpec, step
 _CONTRACT = ("customers", "customer_merges", "policies", "policy_versions", "policy_changes", "policy_intervals", "application_prices",
              "products", "privacy_requests", "erasure_runs")
 
-SPEC = WorkflowSpec("claim-handling", "5", (
+SPEC = WorkflowSpec("claim-handling", "6", (
     step("intake", "implemented", "atomic", "Meldung mit Teilschäden und Eingangsbestätigung speichern, später Teilschäden, Ergänzungen und interne Notizen.",
          reads=(*_CONTRACT, "claims", "attachments", "claim_reserves", "customer_versions", "customer_intervals"), appends=("claims", "claim_reserves", "documents"),
          rules=("Vorgänge claim_report und claim_item_report der Produktversion am Schadentag.",
@@ -32,4 +32,12 @@ SPEC = WorkflowSpec("claim-handling", "5", (
                 "Je geltender Entscheidung höchstens eine offene oder freigegebene Zahlung.",
                 "Entscheidung, Vorschlag und Freigabe: Die freigebende Person hat weder entschieden noch vorgeschlagen.",
                 "Das Beitragskonto bleibt unberührt.")),
+    step("defence", "implemented", "atomic", "Klage gegen den Kunden als Verfahren aufnehmen, zuweisen, Reserven bilden und den Kunden informieren.",
+         reads=(*_CONTRACT, "claims", "attachments", "claim_decisions", "claim_reserves", "claim_payments", "customer_versions", "customer_intervals",
+                "disputes", "proceedings", "proceeding_costs"),
+         appends=("proceedings", "proceeding_costs", "claim_reserves", "documents"),
+         rules=("Vorgang claim_defence der Produktversion am Schadentag, nur für versicherte Teilschäden.",
+                "Zuständig ist niemand, der einen Streit mit dem Kunden zum selben Schaden führt.",
+                "Der Verlauf folgt operations.py, Ablauf proceedings.",
+                "Solange die Klage läuft, ist der Schaden offen und behält mindestens die geschätzte Reserve.")),
 ))

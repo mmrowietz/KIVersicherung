@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from ..modules.products.states import Transition as T
 from ..modules.products.states import paths
 
-VERSION = "uebergreifend-vorfaelle-v10"
+VERSION = "uebergreifend-vorfaelle-v11"
 CATEGORIES = ("application", "customer", "billing", "termination", "change", "claim", "operation", "account", "compliance")
 INITIATORS = ("customer", "insurer", "third_party", "user")  # user: Inhaber eines Kontos
 NOW = "Sofort mit der Erfassung"
@@ -345,21 +345,21 @@ EVENTS = (
     GeneralEvent("proceeding_note", "Eintrag in einem Verfahren", "customer", "insurer",
                  ("Schriftsatz, Mandat, Termin, Beweis oder neues Aktenzeichen unveränderlich speichern.",), (T("proceeding", _PROCEEDING, None),)),
     GeneralEvent("proceeding_assignment", "Zuständigkeit für ein Verfahren", "customer", "insurer", ("Neue zuständige Person speichern.",),
-                 (T("proceeding", _PROCEEDING, None),), preconditions=("Aktives internes Konto mit der Rolle legal",)),
+                 (T("proceeding", _PROCEEDING, None),), preconditions=("Aktives internes Konto mit der Rolle legal, nicht zugleich für den Kunden und gegen ihn",)),
     GeneralEvent("proceeding_result", "Ergebnis eines Verfahrens", "customer", "insurer",
-                 ("Ergebnis mit Inhalt und Tag speichern. Am Vertrag ändert sich noch nichts.", "Ist nichts umzusetzen, das Verfahren beenden und den Kunden informieren."),
+                 ("Ergebnis mit Inhalt und Tag speichern, bei einer Klage gegen den Kunden mit dem festgestellten Betrag. Es ändert noch nichts.", "Ist nichts umzusetzen, das Verfahren beenden und den Kunden informieren."),
                  (T("proceeding", ("running", "decided"), "decided", "Annahme, Bindung oder Rechtskraft steht aus"),
                   T("proceeding", ("running",), "effective", "Die Aufsicht beanstandet das Vorgehen"),
                   T("proceeding", ("running", "decided"), "ended", "Rücknahme, Ende ohne Entscheidung, keine Beanstandung oder erfolglose Schlichtung")),
                  preconditions=(_LAWYER, _NO_DEADLINES)),
     GeneralEvent("proceeding_effect", "Wirksamkeit eines Ergebnisses", "customer", "insurer",
                  ("Grund der Wirksamkeit mit Nachweis und Tag speichern.", "Ist nichts umzusetzen, das Verfahren beenden und den Kunden informieren."),
-                 (T("proceeding", ("decided",), "effective", "Angenommen, bindend, vorläufig vollstreckbar oder rechtskräftig zugunsten des Kunden"),
-                  T("proceeding", ("decided",), "ended", "Rechtskräftig zugunsten des Versicherers oder Vorschlag nicht angenommen"),
+                 (T("proceeding", ("decided",), "effective", "Angenommen, bindend, vorläufig vollstreckbar oder rechtskräftig mit einer Folge für den Versicherer"),
+                  T("proceeding", ("decided",), "ended", "Rechtskräftig ohne Folge oder Vorschlag nicht angenommen"),
                   T("proceeding", ("effective",), None, "Rechtskraft vor der Umsetzung"), T("proceeding", ("provisional",), "ended", "Rechtskraft nach der Umsetzung")),
                  preconditions=(_LAWYER, _NO_DEADLINES)),
     GeneralEvent("proceeding_implementation", "Umsetzung eines Ergebnisses", "customer", "insurer",
-                 ("Folge über den vorhandenen Vorgang ausführen, wie bei einer Abhilfe.", "Umsetzung mit Erläuterung speichern.", "Den Kunden mit einem Schreiben informieren."),
+                 ("Folge über den vorhandenen Vorgang ausführen, wie bei einer Abhilfe. Nach einer Klage gegen den Kunden ist das die Schadenentscheidung.", "Umsetzung mit Erläuterung speichern.", "Den Kunden mit einem Schreiben informieren."),
                  (T("proceeding", ("effective",), "provisional", "Nur vorläufig vollstreckbar"), T("proceeding", ("effective",), "ended", "Endgültig wirksam")),
                  preconditions=(_LAWYER, "Ergebnis ist wirksam", "Zahlungen brauchen weiter eine zweite Person", _NO_DEADLINES)),
     GeneralEvent("proceeding_appeal", "Rechtsmittel gegen ein Urteil", "customer", "third_party",
