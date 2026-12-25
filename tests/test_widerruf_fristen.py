@@ -82,12 +82,12 @@ class TerminationTests(unittest.TestCase):
         self.assertFalse(terms.cancellation_allowed(self.stamp(31), self.day(0)))
 
     def test_product_version_controls_deadlines(self):
-        terms = TerminationTerms("other", 2, 3, 0)
+        terms = TerminationTerms("other", 20, 3, 0)
         with patch.object(store.clock, "utc_now", return_value=self.stamp(0)):
             app = self.issued()
         with patch.object(withdrawal_store, "product_version", return_value=replace(DEMO_VERSION, termination_terms=terms)):
-            with patch.object(store.clock, "utc_now", return_value=self.stamp(14)):  # Zugang nach vier Tagen, danach zwei Tage Frist.
-                self.assertEqual(store.revoke_application(app["id"], "customer_request", self.path)["outcome"], "rejected")
+            with patch.object(store.clock, "utc_now", return_value=self.stamp(24)):  # Zugang nach vier Tagen, danach 20 statt 14 Tage Frist.
+                self.assertEqual(store.revoke_application(app["id"], "customer_request", self.path)["outcome"], "accepted")
 
     def test_contract_limit_remains_active_after_endorsement(self):
         app = self.submit()

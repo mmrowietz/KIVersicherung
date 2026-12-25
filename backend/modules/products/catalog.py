@@ -1,5 +1,6 @@
 """Auflösung unveränderlicher Produktversionen für historische Anträge."""
 from .demo_tariff import DEMO_VERSION, EXTENDED_DEMO_VERSION, LEGACY_DEMO_VERSION, calculate_demo
+from .business_events import EFFECTIVE_RULES
 from .tariff_change import check_targets
 from dataclasses import asdict
 
@@ -22,6 +23,7 @@ def version_rules():
              "acceptance_rules": asdict(p.acceptance_rules),
              "change_pricing_rules": asdict(p.change_pricing_rules),
              "termination_terms": asdict(p.termination_terms),
+             "cancellation_rule": EFFECTIVE_RULES[p.business_events.resolve("customer_cancellation", "customer").effective_rule],
              "payment_plan_rules": p.payment_plan_rules.describe(),
              "renewal_rules": p.renewal_rules.describe() if p.renewal_rules else None,
              "tariff_change_rules": asdict(p.tariff_change_rules) if p.tariff_change_rules else None,

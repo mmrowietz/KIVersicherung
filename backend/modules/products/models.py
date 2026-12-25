@@ -8,6 +8,7 @@ from typing import Mapping
 from .underwriting import AcceptanceRules
 from .change_pricing import ChangePricingRules
 from .termination_terms import TerminationTerms
+from . import legal_minimum
 from .termination_reasons import ProductReasonCatalog
 from .business_events import ProductEventCatalog
 from .payment_plan import PaymentPlanRules
@@ -161,3 +162,4 @@ class ProductVersion:
             raise ValueError("Ungültiger Gültigkeitszeitraum.")
         if len({item.id for item in self.contents}) != len(self.contents):
             raise ValueError("Leistungskennungen müssen eindeutig sein.")
+        legal_minimum.require(self)

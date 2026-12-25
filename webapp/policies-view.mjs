@@ -91,8 +91,6 @@ export function mountPolicies(root, { customerOnly = false } = {}) {
     const { policies } = await request('/api/policies?' + query);
     list.innerHTML = policies.map((p) => {
       const c = customers.find((item) => item.id === p.customer_id);
-      const notice = versions.find((v) => v.product === p.quote?.product && v.version === p.quote?.version)
-        ?.termination_terms?.cancellation_notice_days ?? 0;
       const product = versions.find((v) => v.product === p.quote?.product && v.version === p.quote?.version);
       const editable = ['active', 'scheduled'].includes(p.status);
       const addressFields = { street: 'Straße', house_number: 'Hausnummer', postal_code: 'Postleitzahl', city: 'Ort' };
@@ -122,7 +120,8 @@ export function mountPolicies(root, { customerOnly = false } = {}) {
         <details><summary>Storno erfassen</summary>
           <form class="application-form" data-action="cancel">
             <label>Wirksam ab <input name="effective_at" type="date"
-              value="${escapeHtml(p.effective_at > today(notice) ? p.effective_at : today(notice))}" required></label>
+              value="${escapeHtml(p.earliest_cancellation)}" required></label>
+            <p class="scope-note">Kündigungsfrist ${escapeHtml(product?.termination_terms?.cancellation_notice_days)} Tage. Zulässig: ${escapeHtml(product?.cancellation_rule)}.</p>
             ${reasonSelect(product, 'cancellation')}
             <button class="primary-button">Storno prüfen und erfassen</button>
           </form></details>` : ''}

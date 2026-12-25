@@ -11,7 +11,7 @@ from .store import open_store
 from ..modules.billing import payments, refunds
 from ..modules.customers import identity
 from ..modules.documents import service as documents
-from ..modules.policies import holders, withdrawals
+from ..modules.policies import cancellations, holders, tariffs, withdrawals
 from ..modules.policies.limits import rule_for
 from ..modules.products.catalog import product_version
 
@@ -70,8 +70,10 @@ def _decide(db, application_id, received_at, recorded, reason="customer_request"
               "ruleset": terms.version}
     if problem:
         if policy_id and last["outcome"] != "revoked":
+            today = clock.business_day(recorded)
+            earliest = cancellations.earliest(db, policy_id, tariffs.at(db, policy_id, today), today)
             documents.create_withdrawal_rejection(
-                db, policy_id, received_at, message, terms.cancellation_notice_days, settlement.recipient(db, app["customer_id"]), recorded)
+                db, policy_id, received_at, message, earliest, settlement.recipient(db, app["customer_id"]), recorded)
         return dict(result, repeated=bool(last) and last["outcome"] == "revoked")
     event = product.business_events.resolve("application_withdrawal", "customer", "application")
     consequences.apply(db, event, consequences.Context(

@@ -35,6 +35,7 @@ Erklärung -> gespeichert und bestätigt -> Name und Nummer passen zusammen? -> 
 | Vertrag, Versicherungsschein mit Belehrung zugegangen | 14 Tage nach Zugang, nicht vor 14 Tagen nach Vertragsschluss, sonst der nächste Werktag |
 | Belehrung zugegangen, Unterlagen nicht | 12 Monate und 14 Tage nach Vertragsschluss, mindestens 14 Tage nach der Belehrung |
 
+- Die Tabelle zeigt die Werte der Demotarife. Jedes Produkt darf günstigere festlegen, siehe [gesetzliche Mindestanforderungen](gesetzliche-mindestfristen.md).
 - Vertragsschluss ist der Tag der Policierung. Als Zugang gilt der vierte Tag nach einer erfolgreichen Zustellung im [Dokumentenversand](dokumentenversand.md). Es zählen Kalendertage in Deutschland, siehe [fachlicher-tag.md](fachlicher-tag.md).
 - Der Versicherungsschein enthält die Widerrufsbelehrung. `withdrawal_instructions` hält fest, welche Schreiben sie enthalten. Für ältere Verträge fehlt dieser Nachweis, sie bleiben deshalb ohne Frist widerrufbar.
 - Die Regel gilt für alle Verträge. Sie ist nie kürzer als die frühere Frist von 14 Tagen ab Antragseingang, eine neue Produktversion war deshalb nicht nötig.
@@ -62,7 +63,7 @@ Der Stand steht im Vertragskonto: Konto fehlt, beauftragt, ausgezahlt oder ohne 
 
 ## Storno
 
-Die Stornovorfrist beträgt 14 Kalendertage zwischen Eingang und gewünschtem Wirksamkeitsdatum. Rückdatierungen um höchstens 30 Kalendertage sind in dieser Demo möglich. Eine Stornierung am Eingangstag erfüllt die Vorfrist nicht. Nach einer Beitragserhöhung gilt stattdessen ein befristetes Sonderkündigungsrecht, siehe [Beitragsanpassung](beitragsanpassung.md). Zulässige Begründungen stehen in [beendigungsgruende.md](beendigungsgruende.md).
+Die Fristen legt das Produkt innerhalb der [gesetzlichen Grenzen](gesetzliche-mindestfristen.md) fest. In den Demotarifen beträgt die Stornovorfrist 14 Kalendertage zwischen Eingang und gewünschtem Wirksamkeitsdatum. Rückdatierungen um höchstens 30 Kalendertage sind in dieser Demo möglich. Eine Stornierung am Eingangstag erfüllt die Vorfrist nicht. Nach einer Beitragserhöhung gilt stattdessen ein befristetes Sonderkündigungsrecht, siehe [Beitragsanpassung](beitragsanpassung.md). Zulässige Begründungen stehen in [beendigungsgruende.md](beendigungsgruende.md).
 
 ## Daten
 

@@ -7,7 +7,7 @@ from ..modules.billing import dunning
 from ..modules.billing import service as billing
 from ..modules.customers import deaths, identity
 from ..modules.documents import service as documents
-from ..modules.policies import adjustments, endorsements, holders, renewals, tariffs, withdrawals
+from ..modules.policies import adjustments, cancellations, endorsements, holders, renewals, tariffs, withdrawals
 
 
 def recipient(db, customer_id):
@@ -82,9 +82,10 @@ def _renewal_letter(db, policy_id, change, recorded):
     quote = calculations.by_id(db, snapshot["calculation_id"])["quote"]
     # Eine Beitragsanpassung zum selben Tag gehört zum mitgeteilten Beitrag.
     premium = tariffs.calculation(db, endorsements.state_at(db, policy_id, change["effective_at"])[0])["quote"]["premium"]
+    product = tariffs.version_of(snapshot, quote)
     documents.create_renewal_document(
         db, policy_id, change["effective_at"], change["renewed_until"], premium, change["currency"],
-        tariffs.version_of(snapshot, quote).termination_terms.cancellation_notice_days,
+        product.termination_terms.cancellation_notice_days, cancellations.only_at_year_end(product),
         holder(db, policy_id, change["effective_at"]), recorded, updated=bool(change["updated"]))
 
 
