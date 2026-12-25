@@ -5,7 +5,7 @@ Die Stufen ordnen eine Quelle nach ihrer Art ein. Sie sind ein Vorschlag und noc
 import re
 from dataclasses import dataclass
 
-VERSION = "rechtsquellen-v2"
+VERSION = "rechtsquellen-v3"
 
 BINDING = {
     "direct": ("Unmittelbar geltend", "Gesetz, Rechtsverordnung oder EU-Verordnung. Enthält Anforderungen."),
@@ -80,6 +80,10 @@ SOURCES = {item.id: item for item in (
            "Entscheidungen der Bundesgerichte, ausgewählt nach Suchbegriffen",
            "Entscheidungen und amtliche Leitsätze sind nach § 5 UrhG nicht geschützt. Der Dienst ist im Testbetrieb, seine Lizenz wird bis 2028 festgelegt.",
            "Der Bestand ist unvollständig. Oberlandes- und Landgerichte fehlen."),
+    Source("nrw", "Justiz Nordrhein-Westfalen", "Ministerium der Justiz des Landes Nordrhein-Westfalen", "https://nrwesuche.justiz.nrw.de/",
+           "Entscheidungen der Oberlandes- und Landgerichte in Nordrhein-Westfalen ab 2016, ausgewählt nach Suchbegriffen",
+           "Abruf und jede Art der Nutzung sind nach Angabe des Anbieters kostenfrei. Entscheidungen und amtliche Leitsätze sind nach § 5 UrhG nicht geschützt.",
+           "Nur Entscheidungen, die die Gerichte veröffentlichen, und nur aus Nordrhein-Westfalen. Berichtigungen im Text zeigt die Quelle nicht an."),
     Source("bafin", "BaFin", "Bundesanstalt für Finanzdienstleistungsaufsicht", "https://www.bafin.de/",
            "Rundschreiben, Auslegungsentscheidungen, Merkblätter, Aufsichtsmitteilungen und Konsultationen zur Versicherungsaufsicht und die Übernahmetabelle für Leitlinien",
            "Speichern, Weitergabe und Wiedergabe mit Quellenangabe erlaubt. Amtliche Werke dürfen nicht verändert werden (§ 5 Abs. 2, § 62 UrhG). Inhalte Dritter sind ausgenommen.",
@@ -88,6 +92,14 @@ SOURCES = {item.id: item for item in (
            "Leitlinien, Empfehlungen, Stellungnahmen und Konsultationen, amtlich auf Deutsch, soweit vorhanden, sonst auf Englisch",
            "Wiedergabe mit Quellenangabe erlaubt. Inhalte Dritter sind ausgenommen.",
            "Fragen und Antworten (Q&A) fehlen. Der Anbieter begrenzt automatische Abrufe stark, der Bestand wächst daher über mehrere Läufe."),
+    Source("dsk", "Datenschutzkonferenz", "Konferenz der unabhängigen Datenschutzaufsichtsbehörden des Bundes und der Länder", "https://www.datenschutzkonferenz-online.de/",
+           "Beschlüsse, Orientierungshilfen, Kurzpapiere und Anwendungshinweise ab 2017",
+           "Amtliche Veröffentlichungen. Nutzungsbedingungen nennt die Seite nicht, übernommen wird mit Quellenangabe und ohne Änderung.",
+           "Entschließungen, Protokolle und Papiere einzelner Landesbehörden fehlen. Manche Dokumente nennen nur den Monat."),
+    Source("edsa", "EDSA", "Europäischer Datenschutzausschuss", "https://www.edpb.europa.eu/",
+           "Leitlinien, Empfehlungen und allgemeine Stellungnahmen, amtlich auf Deutsch, soweit vorhanden, sonst auf Englisch",
+           "Weiterverwendung mit Quellenangabe erlaubt, der Sinn darf nicht verändert werden.",
+           "Verbindliche Beschlüsse zu einzelnen Verfahren, Stellungnahmen zu Entwürfen nationaler Behörden, Erklärungen und Schreiben fehlen."),
 )}
 
 # Suchbegriff und Gericht, leer: alle Bundesgerichte. Die Suche begrenzt den Bestand, die Zuordnung zu Normen prüft jeden Text selbst.
@@ -100,6 +112,14 @@ DECISION_SEARCHES = (
     # Ohne das Bundespatentgericht: Dort geht es um Patente und Marken. Die Suche findet auch gebeugte Formen.
     *(("künstliche Intelligenz", court) for court in ("BGH", "BVerfG", "BAG", "BVerwG", "BFH", "BSG")),
 )
+
+# Suchbegriffe und Gerichtsarten bei der Justiz in Nordrhein-Westfalen
+STATE_SEARCHES = tuple((term, court) for court in ("Oberlandesgericht", "Landgericht") for term in (
+    "VVG", "Versicherungsvertragsgesetz", "Versicherungsaufsichtsgesetz", "VersVermV", "DSGVO", "DS-GVO", "Datenschutz-Grundverordnung", "KI-VO", "KI-Verordnung"))
+STATE_SINCE = 2016  # Ältere Entscheidungen betreffen oft überholtes Recht. Der Beginn begrenzt den ersten Abruf.
+
+DECISION_SOURCES = ("ris", "eu", "nrw")
+POSITION_SOURCES = ("bafin", "eiopa", "dsk", "edsa")
 
 ACTS = {item.id: item for item in (
     Act("vvg", "gii", "vvg_2008", "VVG", "Versicherungsvertragsgesetz", "direct",

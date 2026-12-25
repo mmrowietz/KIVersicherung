@@ -252,7 +252,7 @@ class DecisionImportTests(DecisionCase):
         for failing, code, text in ((set(), 0, "1 gefunden, 1 neu"), ({"sparql"}, 1, "gescheitert")):
             self.web.failing = failing
             with contextlib.redirect_stdout(io.StringIO()) as output:
-                self.assertEqual(legal_decisions.main([]), code)
+                self.assertEqual(legal_decisions.main(["ris", "eu"]), code)
             self.assertIn(text, output.getvalue())
         with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
             legal_decisions.main(["fremd"])

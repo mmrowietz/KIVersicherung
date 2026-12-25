@@ -51,7 +51,7 @@ DATASETS = (
     DataSet("legal_runs", ("legal_runs",), "append", "Läufe aller Abrufe von Rechtsquellen in legal.db mit Ergebnis, offenen Dokumenten und Regelversion"),
     DataSet("legal_positions", ("legal_positions", "legal_position_versions", "legal_position_passages", "legal_position_citation_runs", "legal_position_citations",
                                 "legal_adoptions"), "append",
-            "Positionen von BaFin und EIOPA mit Fassungen, zitierten Vorschriften und Erklärungen der BaFin zur Übernahme in legal.db"),
+            "Positionen von BaFin, EIOPA, Datenschutzkonferenz und EDSA mit Fassungen, zitierten Vorschriften und Erklärungen der BaFin zur Übernahme in legal.db"),
     DataSet("legal_classifications", ("legal_classifications", "legal_classification_scopes", "legal_classification_releases"), "append",
             "Eigene Einordnung je Fassung einer Aufsichtsposition mit Betroffenheit und Freigabe in legal.db"),
     DataSet("legal_interpretations", ("legal_interpretations", "legal_interpretation_versions", "legal_interpretation_evidence", "legal_interpretation_decisions"), "append",

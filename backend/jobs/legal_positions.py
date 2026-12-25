@@ -1,25 +1,28 @@
-"""Abruf von Aufsichtspositionen: python3 -m backend.jobs.legal_positions [bafin] [eiopa]
+"""Abruf von Aufsichtspositionen: python3 -m backend.jobs.legal_positions [bafin] [eiopa] [dsk] [edsa]
 
 BaFin: Themenseiten zur Versicherungsaufsicht nennen die geltenden Dokumente, die Seitenübersicht die Konsultationen.
 EIOPA: Die Seitenübersicht nennt alle Dokumente mit Änderungsdatum, abgerufen werden nur neue und geänderte.
+Datenschutzkonferenz: Listen je Dokumentart. EDSA: Seitenübersicht mit Änderungsdatum wie bei der EIOPA.
 """
 import argparse
 import re
 import urllib.error
 from html import unescape
-from urllib.parse import urljoin
+from urllib.parse import quote, urljoin
 
 from ..database import clock, legal_store
 from ..modules.law_compliance_reporting.legal import formats, positions
+from ..modules.law_compliance_reporting.legal.register import SOURCES
 from . import legal_pdf
 from .legal_run import Run, rejected
 from .legal_web import ERRORS, fetch
 
 BAFIN, EIOPA = "https://www.bafin.de", "https://www.eiopa.europa.eu"
+DSK, EDSA = "https://www.datenschutzkonferenz-online.de", "https://www.edpb.europa.eu"
 ADOPTIONS = f"{BAFIN}/SharedDocs/Downloads/DE/Aufsichtsrecht/LeitlinienESA/dl_uebernahme-verwaltungspraxis-esa.html"
 # Abrufe je Minute, gleichzeitige Abrufe, Wartezeit nach einer Ablehnung und Versuche. Die EIOPA lehnt manche Abrufe ab, ein neuer Versuch
 # folgt dort erst im nächsten Lauf.
-LIMITS = {"bafin": (240, 4, 30, 3), "eiopa": (6, 1, 60, 1)}
+LIMITS = {"bafin": (240, 4, 30, 3), "eiopa": (6, 1, 60, 1), "dsk": (60, 2, 30, 3), "edsa": (60, 2, 60, 8)}  # Der EDSA bricht Übertragungen oft ab.
 SHORT_PAGE = 1500  # Eine Seite mit weniger Zeichen kündigt die Datei nur an.
 
 _TOPICS = re.compile(r"/DE/.*(?:recht-regelungen|versicher|alle-unternehmen)", re.I)
@@ -66,17 +69,22 @@ def _bafin_documents(run):
     return result
 
 
-def _passages(run, address):
-    """Wortlaut einer Datei. ``None``: Das Programm zum Lesen fehlt oder der Anbieter hat abgelehnt, der nächste Lauf holt ihn nach."""
+def _text(run, address, columns=False):
+    """Text einer Datei. ``None``: Das Programm zum Lesen fehlt oder der Anbieter hat abgelehnt, der nächste Lauf holt ihn nach."""
     if not legal_pdf.available():
         return None
     try:
-        return positions.pdf_passages(legal_pdf.text(run.get(address, "application/pdf")))
+        return legal_pdf.text(run.get(address, "application/pdf"), columns)
     except urllib.error.HTTPError as error:
         if not rejected(error):
             raise
         run.leave_open(f"Wortlaut offen, Datei abgelehnt: {address.split('?')[0]}")
         return None
+
+
+def _passages(run, address):
+    text = _text(run, address)
+    return None if text is None else positions.pdf_passages(text)
 
 
 def _import_adoptions(run):
@@ -146,7 +154,97 @@ def import_eiopa(run):
     run.each(sorted((item for item in documents.items() if due(item[0], item[1][2])), key=lambda item: (item[0] in stored, order[item[1][0]], item[0])), work)
 
 
-IMPORTS = {"bafin": import_bafin, "eiopa": import_eiopa}
+_DSK_LISTS = {"beschluesse-dsk": "dsk_decision", "orientierungshilfen": "dsk_guide", "kurzpapiere": "dsk_paper", "anwendungshinweise": "dsk_notice"}
+DSK_SINCE = "2017"  # Frühere Papiere betreffen das Recht vor der DSGVO.
+
+
+def import_dsk(run):
+    stored, documents = legal_store.stored_positions("dsk"), {}
+    for name, kind in _DSK_LISTS.items():
+        page = f"{DSK}/{name}.html"
+        for item in positions.dsk_list(run.get(page)):
+            if not item.published_on or item.published_on[:4] >= DSK_SINCE:
+                file = item.address.rsplit("/", 1)[1].removesuffix(".pdf").lower()
+                documents.setdefault("dsk-" + re.sub(r"[^a-z0-9]+", "-", file).strip("-"), (kind, page, item))
+    run.found = len(documents)
+    legal_store.position_listed(sorted(documents.keys() & stored.keys()), clock.utc_now())
+
+    def work(entry):
+        key, (kind, page, item) = entry
+        document = urljoin(page, quote(item.address, safe="/%:"))
+        text = _text(run, document, columns=True)  # Kurzpapiere sind zweispaltig.
+        passages = None if text is None else positions.pdf_passages(text)
+        published = item.published_on or positions.stated_day(text or "", item.address)
+        if not published:
+            raise formats.FormatError("Weder die Liste noch das Dokument nennt ein Datum.")
+        details = positions.Page(item.title, item.note, "", published, "", item.repealed, (), ())
+        return {"position_id": key, "url": page, "state": "" if passages is None else item.state,
+                "position": positions.position(kind, details, document_url=document, language="de", passages=passages or ())}
+    run.each([entry for entry in sorted(documents.items()) if stored.get(entry[0], ("", ""))[:2] != (entry[1][2].state, positions.VERSION)], work)
+
+
+_EDSA_KINDS = {"guideline": "edpb_guideline", "guidelines": "edpb_guideline", "recommendation": "edpb_recommendation", "recommendations": "edpb_recommendation",
+               "opinion-of-the-board-art-64": "edpb_opinion"}
+# Die meisten Stellungnahmen prüfen Entwürfe einer nationalen Behörde für einzelne Unternehmen oder Verfahren.
+_EDSA_OTHER = re.compile(r"draft|brand-compliance|supervisory-authority|supervisory$|certification|accreditation|corporate-rules|bcr|codes?-of-conduct|adequacy|-sa-|-dpa|privacy-seal|europrivacy|europrise")
+
+
+def _edsa_documents(run):
+    index = f"{EDSA}/sitemap.xml"
+    pages = [unescape(address) for address in re.findall(r"<loc>([^<]+sitemap\.xml\?page=\d+)</loc>", run.get(index).decode("utf-8", "replace"))]
+    result = {}
+    for page in pages:
+        for entry in re.findall(r"(?s)<url>(.*?)</url>", run.get(page).decode("utf-8", "replace")):
+            found = re.search(re.escape(f"<loc>{EDSA}/documents/") + r"([a-z0-9-]+)/([a-z0-9-]+)_en</loc>", entry)
+            changed = re.search(r"<lastmod>([^<]+)</lastmod>", entry)
+            if found and changed and found[1] in _EDSA_KINDS and not (found[1].startswith("opinion") and _EDSA_OTHER.search(found[2])):
+                language = "de" if 'hreflang="de"' in entry else "en"
+                result["edsa-" + found[2]] = (_EDSA_KINDS[found[1]], f"{EDSA}/documents/{found[1]}/{found[2]}_{language}", changed[1])
+    if not result:
+        raise formats.FormatError("Die Seitenübersicht nennt keine Dokumente.")
+    return result
+
+
+def _older_guideline(run, address):
+    """Sprache und Wortlaut einer Leitlinie der Vorgängergruppe: englische PDF und meist ein Paket mit allen Sprachen."""
+    if not legal_pdf.available():
+        return "en", None
+    english = None
+    page = run.get(address).decode("utf-8", "replace")
+    for link in dict.fromkeys(re.findall(r'href="(https?://ec\.europa\.eu/newsroom/(?:article29|just)/(?:redirection/document/\d+|document\.cfm\?doc_id=\d+))"', page)):
+        content = run.get(link)
+        if content.startswith(b"PK"):
+            if german := positions.language_files(content):
+                return "de", positions.pdf_passages(legal_pdf.text(german))
+        elif english is None:
+            english = content
+    if english is None:  # Manche Seiten verweisen nur auf Pfade, die die ``robots.txt`` sperrt.
+        return "en", ()
+    return "en", positions.pdf_passages(legal_pdf.text(english))
+
+
+def import_edsa(run):
+    documents, stored = _edsa_documents(run), legal_store.stored_positions("edsa")
+    run.found = len(documents)
+    legal_store.position_listed(sorted(documents.keys() & stored.keys()), clock.utc_now())
+
+    def work(item):
+        key, (kind, address, changed) = item
+        page, draft = positions.edpb_page(run.get(address))
+        passages, document, language = (), "", "en"
+        if page.documents:
+            _, language, link = page.documents[0]
+            document = urljoin(EDSA, link)
+            if document.startswith(EDSA):
+                passages = _passages(run, document)
+            else:
+                language, passages = _older_guideline(run, document)
+        return {"position_id": key, "url": address, "state": "" if passages is None else changed,
+                "position": positions.position(kind, page, document_url=document, language=language, passages=passages or (), draft=draft)}
+    run.each([item for item in sorted(documents.items()) if stored.get(item[0], ("", ""))[:2] != (item[1][2], positions.VERSION)], work)
+
+
+IMPORTS = {"bafin": import_bafin, "eiopa": import_eiopa, "dsk": import_dsk, "edsa": import_edsa}
 
 
 def import_positions(source):
@@ -166,13 +264,13 @@ def import_positions(source):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="python3 -m backend.jobs.legal_positions", description="Ruft Positionen der Aufsicht ab und ordnet sie Vorschriften zu.")
-    parser.add_argument("sources", nargs="*", metavar="QUELLE", help="bafin, eiopa, ohne Angabe beide")
+    parser.add_argument("sources", nargs="*", metavar="QUELLE", help="bafin, eiopa, dsk, edsa, ohne Angabe alle")
     chosen = parser.parse_args(argv).sources or list(IMPORTS)
     if unknown := set(chosen) - set(IMPORTS):
         parser.error("Unbekannte Quelle: " + ", ".join(sorted(unknown)))
     if not legal_pdf.available():
         print("pdftotext fehlt (Paket poppler-utils). Dokumente, die nur als PDF vorliegen, werden ohne Wortlaut gespeichert.")
-    names, labels, ok = {"bafin": "BaFin", "eiopa": "EIOPA"}, {"complete": "vollständig", "partial": "mit Fehlern", "failed": "gescheitert"}, True
+    names, labels, ok = {source: SOURCES[source].name for source in IMPORTS}, {"complete": "vollständig", "partial": "mit Fehlern", "failed": "gescheitert"}, True
     if analysed := legal_store.analyse_pending_positions(clock.utc_now()):
         print(f"{analysed} gespeicherte Positionen neu ausgewertet")
     for source in chosen:

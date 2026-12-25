@@ -12,7 +12,8 @@ from dataclasses import dataclass
 
 from ..modules.law_compliance_reporting.legal import formats
 
-HOSTS = ("www.gesetze-im-internet.de", "publications.europa.eu", "testphase.rechtsinformationen.bund.de", "www.bafin.de", "www.eiopa.europa.eu")
+HOSTS = ("www.gesetze-im-internet.de", "publications.europa.eu", "testphase.rechtsinformationen.bund.de", "www.bafin.de", "www.eiopa.europa.eu",
+         "nrwesuche.justiz.nrw.de", "nrwe.justiz.nrw.de", "www.datenschutzkonferenz-online.de", "www.edpb.europa.eu", "ec.europa.eu")
 AGENT = "legal-source-import/1.0"
 TIMEOUT = 60
 ERRORS = (OSError, http.client.HTTPException, formats.FormatError)
@@ -54,13 +55,14 @@ class _Redirects(urllib.request.HTTPRedirectHandler):
         return super().redirect_request(request, response, code, message, headers, _checked(url))
 
 
-def fetch(url, etag="", accept="*/*", language="deu"):
+def fetch(url, etag="", accept="*/*", language="deu", data=None):
+    """``data`` sind Felder eines Suchformulars, das nur POST annimmt."""
     headers = {"User-Agent": AGENT, "Accept": accept, "Accept-Language": language}
     if etag:
         headers["If-None-Match"] = etag
     opener = urllib.request.build_opener(_Redirects)
     try:
-        with opener.open(urllib.request.Request(_checked(url), headers=headers), timeout=TIMEOUT) as response:
+        with opener.open(urllib.request.Request(_checked(url), urllib.parse.urlencode(data).encode() if data else None, headers), timeout=TIMEOUT) as response:
             content = response.read(formats.MAX_XML + 1)
             if len(content) > formats.MAX_XML:
                 raise formats.FormatError("Die Datei ist zu groß.")

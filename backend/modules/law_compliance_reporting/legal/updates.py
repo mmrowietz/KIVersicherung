@@ -31,10 +31,14 @@ FEEDS = {item.id: item for item in (
          "Der nächste Lauf holt neue, geänderte und zurückgezogene Entscheidungen des ganzen Zeitraums nach. Mehrere Änderungen derselben Entscheidung erscheinen als eine."),
     Feed("eu", "Entscheidungen des Gerichtshofs der EU", "eu",
          "Der nächste Lauf holt neue und geänderte Entscheidungen des ganzen Zeitraums nach. Mehrere Änderungen derselben Entscheidung erscheinen als eine."),
+    Feed("nrw", "Entscheidungen der Gerichte in Nordrhein-Westfalen", "nrw",
+         "Der nächste Lauf holt neue Entscheidungen, nachgetragene Angaben und Rückrufe nach. Berichtigungen im Text zeigt die Quelle nicht an."),
     Feed("bafin", "Positionen der BaFin", "bafin",
          "Der nächste Lauf holt alle dann verlinkten Dokumente nach. Was in der Zwischenzeit erschien und wieder entfiel, bleibt unbekannt."),
     Feed("eiopa", "Positionen der EIOPA", "eiopa",
          "Der nächste Lauf holt neue und geänderte Dokumente nach. Lehnt der Anbieter Abrufe ab, verteilt sich das auf mehrere Tage."),
+    Feed("dsk", "Positionen der Datenschutzkonferenz", "dsk", "Der nächste Lauf holt alle dann verlinkten Dokumente nach."),
+    Feed("edsa", "Positionen des EDSA", "edsa", "Der nächste Lauf holt neue und geänderte Dokumente nach."),
 )}
 
 STATES = {"ok": "Aktuell", "partial": "Unvollständig", "failed": "Gestört", "late": "Überfällig", "never": "Noch kein Lauf"}

@@ -92,7 +92,7 @@ class PositionCase(unittest.TestCase):
         self.addCleanup(temp.cleanup)
         for item in (patch.dict(os.environ, {"KIV_DATA_DIR": temp.name}), patch.object(legal_positions, "fetch", self.web),
                      patch.object(legal_positions, "LIMITS", {"bafin": (10 ** 6, 2, 0, 1), "eiopa": (10 ** 6, 1, 0, 1)}),
-                     patch.object(legal_pdf, "available", lambda: self.pdf["available"]), patch.object(legal_pdf, "text", lambda content: content.decode())):
+                     patch.object(legal_pdf, "available", lambda: self.pdf["available"]), patch.object(legal_pdf, "text", lambda content, columns=False: content.decode())):
             item.start()
             self.addCleanup(item.stop)
 

@@ -14,6 +14,7 @@ from .legal_web import HALT, Halted
 
 CHECK_SECONDS = 3600
 IMPORTS = {"gii": legal_import.import_acts, "eu_acts": legal_import.import_acts, "ris": legal_decisions.import_decisions, "eu": legal_decisions.import_decisions,
+           "nrw": legal_decisions.import_decisions, "dsk": legal_positions.import_positions, "edsa": legal_positions.import_positions,
            "bafin": legal_positions.import_positions, "eiopa": legal_positions.import_positions}
 LABELS = {"complete": "vollständig", "partial": "unvollständig", "failed": "gescheitert"}
 

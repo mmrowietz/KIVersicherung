@@ -1,6 +1,6 @@
 # Rechtsdatenbank
 
-Sie speichert Gesetze und EU-Rechtsakte im Wortlaut der Anbieter, je Paragraph, Artikel oder Anhang und mit allen abgerufenen Fassungen. Dazu kommen Entscheidungen der Bundesgerichte und des Gerichtshofs der EU, verknüpft mit den Vorschriften, die sie nennen. Positionen von BaFin und EIOPA erhalten eine eigene Einordnung. Ein täglicher Lauf hält alle Quellen aktuell. Eigene [Interpretationen](#interpretationen) stützen sich auf geprüfte Zitate. [Prüfaufträge](#prüfaufträge) bewerten damit bestehende und angedachte Prozesse. Ein [KI-Agent](ki-agent.md) kann Interpretationen und Befunde als Entwurf vorschlagen. Umgesetzt sind Teil 1 bis 7 aus dem [Entwicklungsplan](compliance-entwicklungsplan.md). Die Inhalte sind keine Rechtsberatung, die Einordnung ist **nicht juristisch geprüft**.
+Sie speichert Gesetze und EU-Rechtsakte im Wortlaut der Anbieter, je Paragraph, Artikel oder Anhang und mit allen abgerufenen Fassungen. Dazu kommen Entscheidungen der Bundesgerichte, des Gerichtshofs der EU und der Oberlandes- und Landgerichte in Nordrhein-Westfalen, verknüpft mit den Vorschriften, die sie nennen. Positionen von BaFin, EIOPA, Datenschutzkonferenz und EDSA erhalten eine eigene Einordnung. Ein täglicher Lauf hält alle Quellen aktuell. Eigene [Interpretationen](#interpretationen) stützen sich auf geprüfte Zitate. [Prüfaufträge](#prüfaufträge) bewerten damit bestehende und angedachte Prozesse. Ein [KI-Agent](ki-agent.md) kann Interpretationen und Befunde als Entwurf vorschlagen. Umgesetzt sind Teil 1 bis 8 aus dem [Entwicklungsplan](compliance-entwicklungsplan.md). Die Inhalte sind keine Rechtsberatung, die Einordnung ist **nicht juristisch geprüft**.
 
 ## Abnahme
 
@@ -39,8 +39,11 @@ python3 -m backend.jobs.legal_daily
 | `eu_acts` EU-Rechtsakte | Alle seit dem ersten Abruf erschienenen Fassungen |
 | `ris` Bundesgerichte | Neue, geänderte und zurückgezogene Entscheidungen seit dem letzten vollständigen Lauf |
 | `eu` Gerichtshof der EU | Neue und geänderte Entscheidungen, erkannt am Bearbeitungsstand |
+| `nrw` Gerichte in Nordrhein-Westfalen | Neue Entscheidungen, nachgetragene Angaben und Rückrufe. Berichtigungen im Text zeigt die Quelle nicht an |
 | `bafin` | Alle dann verlinkten Dokumente. Was zwischendurch erschien und wieder entfiel, bleibt unbekannt |
 | `eiopa` | Neue und geänderte Dokumente laut Seitenübersicht, wegen der Abrufsperre über mehrere Tage |
+| `dsk` Datenschutzkonferenz | Alle dann verlinkten Dokumente |
+| `edsa` | Neue und geänderte Dokumente laut Seitenübersicht |
 
 - **Unabhängigkeit:** Jeder Anbieter läuft in einem eigenen Thread, Abrufe desselben Anbieters nacheinander.
 - **Wiederholung** (`updates.RULESET`): Ein vollständiger oder unvollständiger Lauf genügt für den Tag. Ein gescheiterter wird nach etwa einer Stunde wiederholt, höchstens dreimal am Tag. Auch Läufe von Hand zählen. Einzelne Abrufe versucht der Lauf bei Störungen (Status 500, 502 bis 504, Zeitüberschreitung) bis zu dreimal, bei der EIOPA einmal. Nach zehn Störungen in Folge endet er.
@@ -65,7 +68,7 @@ python3 -m backend.jobs.legal_decisions
 python3 -m backend.jobs.legal_positions
 ```
 
-Der erste Befehl holt die Rechtsakte, mit Kürzeln nur einzelne, etwa `vvg dsgvo`. Der zweite holt Entscheidungen, mit `ris` nur die der Bundesgerichte, mit `eu` nur die des Gerichtshofs. Der dritte holt Positionen der Aufsicht, mit `bafin` oder `eiopa` nur die einer Behörde. Der erste Abruf dauert rund zwei Minuten für die Rechtsakte, fünf für die Entscheidungen und eine für die BaFin, zusammen etwa 100 MB. Die EIOPA braucht mehrere Läufe. Gesendet werden Adressen, Kennungen und Suchbegriffe aus dem Quellenregister, keine eigenen Daten. Verweise auf andere als die eingetragenen Anbieter werden abgelehnt, der Abruf ist immer verschlüsselt.
+Der erste Befehl holt die Rechtsakte, mit Kürzeln nur einzelne, etwa `vvg dsgvo`. Der zweite holt Entscheidungen, mit `ris` nur die der Bundesgerichte, mit `eu` nur die des Gerichtshofs, mit `nrw` nur die aus Nordrhein-Westfalen. Der dritte holt Positionen der Aufsicht, mit `bafin`, `eiopa`, `dsk` oder `edsa` nur die einer Behörde. Der erste Abruf dauert rund zwei Minuten für die Rechtsakte, fünf für die Entscheidungen und eine für die BaFin, zusammen etwa 100 MB. Nordrhein-Westfalen braucht rund 20 Minuten, Datenschutzkonferenz und EDSA zusammen etwa vier Minuten. Die EIOPA braucht mehrere Läufe. Gesendet werden Adressen, Kennungen und Suchbegriffe aus dem Quellenregister, keine eigenen Daten. Verweise auf andere als die eingetragenen Anbieter werden abgelehnt, der Abruf ist immer verschlüsselt.
 
 ## Bestand
 
@@ -86,7 +89,7 @@ Der [Rechtshinweis von EUR-Lex](https://eur-lex.europa.eu/content/legal-notice/l
 | Datenschutz | DSGVO, BDSG | Art. 22 DSGVO zu automatisierten Entscheidungen, Art. 28 DSGVO zur Auftragsverarbeitung, etwa auf gemieteten Rechnern, Art. 35 DSGVO zur Folgenabschätzung |
 | Webauftritt | TDDDG (früher TTDSG), ePrivacy-Richtlinie | § 25 TDDDG zu Cookies und Zugriffen auf Endgeräte |
 
-Die Pflichten der KI-Verordnung gelten gestaffelt (Artikel 113). Zitate des TTDSG werden dem heutigen TDDDG zugeordnet. Leitlinien der Datenschutzbehörden (EDSA, Datenschutzkonferenz) fehlen noch, sie gehören zu Teil 8.
+Die Pflichten der KI-Verordnung gelten gestaffelt (Artikel 113). Zitate des TTDSG werden dem heutigen TDDDG zugeordnet. Leitlinien der Datenschutzbehörden stehen unter [Aufsicht](#aufsicht).
 
 Ein weiterer Rechtsakt dieser Anbieter braucht nur einen Eintrag im Register. Die Auswahl der BGB-Abschnitte ist ein Vorschlag und fachlich zu bestätigen.
 
@@ -96,15 +99,17 @@ Ein weiterer Rechtsakt dieser Anbieter braucht nur einen Eintrag im Register. Di
 | --- | --- | --- |
 | Rechtsinformationen des Bundes | Suchbegriffe in `DECISION_SEARCHES`, vor allem VVG und Haftpflichtversicherung beim BGH, Datenschutz und KI bei allen Bundesgerichten | 1803, davon 1370 BGH, 115 BAG, 97 BFH, 96 BVerwG, 75 BVerfG, 42 BSG, 8 BPatG |
 | Amt für Veröffentlichungen der EU | Urteile und Beschlüsse, die einen beobachteten EU-Rechtsakt auslegen | 306, davon 43 nur auf Französisch |
+| Justiz Nordrhein-Westfalen | Oberlandes- und Landgerichte, Suchbegriffe in `STATE_SEARCHES`: VVG, VAG, VersVermV, DSGVO und KI-Verordnung | 2354, davon 1196 Oberlandesgerichte und 1158 Landgerichte |
 
-- **Auswahl:** Entscheidungen ab 2010 (Bund) und 2000 (EU). Oberlandes- und Landgerichte fehlen. Die Suchbegriffe sind ein Vorschlag und fachlich zu bestätigen.
+- **Auswahl:** Entscheidungen ab 2010 (Bund), 2000 (EU) und 2016 (Nordrhein-Westfalen). Oberlandes- und Landgerichte anderer Länder fehlen, siehe [Geprüfte Quellen](#geprüfte-quellen). Die Suchbegriffe sind ein Vorschlag und fachlich zu bestätigen.
 - **KI:** Zur KI-Verordnung und zum KI-MIG gibt es im Bestand noch keine Entscheidung. Die Suche läuft täglich mit. Der Begriff „künstliche Intelligenz“ gilt nicht für das Bundespatentgericht, dort geht es um Patente und Marken.
 - **Datum:** Ohne Verkündung zählt der Tag der Zustellung.
 - **Zuordnung:** Normangaben des Gerichts oder Amts (`source`) und im Text erkannte Zitate (`text`) sind getrennt gespeichert. Zugeordnet wird nur, wenn der Rechtsakt beim Zitat steht. „§ 28 Abs. 2“ ohne Gesetz und Kommentarstellen wie „Prölss/Martin, VVG § 28 Rn. 5“ zählen nicht.
 - **Unklar** sind Zitate bestimmter, meist früherer Fassungen (`old`), Entscheidungen vor Inkrafttreten des heutigen Gesetzes (`before`) und in EuGH-Verfahren aus anderen Staaten deutsche Gesetzesnamen (`foreign`). So kann „Bürgerliches Gesetzbuch“ dort das slowakische meinen.
-- **Güte:** In 266 geprüften Entscheidungen fand die Texterkennung 363 von 398 Normangaben des Gerichts wieder (91 %). Eine Stichprobe von 36 Treffern war richtig zugeordnet. Das ersetzt keine juristische Prüfung.
+- **Güte:** In 266 geprüften Entscheidungen fand die Texterkennung 363 von 398 Normangaben des Gerichts wieder (91 %). Eine Stichprobe von 36 Treffern war richtig zugeordnet. Bei den Gerichten aus Nordrhein-Westfalen waren 24 von 24 geprüften Treffern richtig zugeordnet. Das ersetzt keine juristische Prüfung.
 - **Regeln:** Jedes Zitat trägt die Regelversion `citations.VERSION`. Nach einer Änderung wertet der nächste Lauf alle gespeicherten Texte neu aus, ohne sie erneut abzurufen.
 - **Änderungen:** Der Bund führt ein Änderungsprotokoll. Der Lauf liest es tageweise ab dem letzten vollständigen Lauf, weil der Anbieter längere Zeiträume nicht zuverlässig beantwortet. Bei der EU zeigt der Bearbeitungsstand eine Änderung. Scheitert ein Dokument, bleibt der Beginn stehen und der nächste Lauf holt den Zeitraum nach.
+- **Nordrhein-Westfalen:** Die Trefferliste zeigt neue Entscheidungen und nachgetragene Normen oder Leitsätze. Fehlt eine Entscheidung in der Liste, prüft der Lauf ihre Seite. Nur wenn auch die fehlt, gilt sie als zurückgezogen. Verschwinden mehr als 20 auf einmal, bricht der Lauf ab und löscht nichts. Eine Berichtigung, die nur den Text ändert, bleibt unbemerkt. Einige Gerichte tragen die Begründung in das Feld für den Tenor ein. Sie wird an der Überschrift abgetrennt, ohne Überschrift bleibt sie im Tenor.
 - **Rückruf:** Der Text aller Fassungen wird gelöscht und in der Datei überschrieben (`secure_delete`). Sicherungskopien von `data/legal.db` sind davon nicht erfasst und gesondert zu behandeln.
 - **Sprache:** Fehlt ein deutscher Text, wird die englische, sonst die französische Fassung gespeichert und gekennzeichnet. Jeder Lauf sucht erneut nach dem deutschen Text. Verbindlich ist die Verfahrenssprache.
 - **Grenzen:** Rechtskraft und Überholung durch spätere Entscheidungen werden nicht geprüft. Für die EU gibt es noch keinen Rückruf, weil das Verzeichnis keine Löschungen meldet.
@@ -116,6 +121,8 @@ Ein weiterer Rechtsakt dieser Anbieter braucht nur einen Eintrag im Register. Di
 | --- | --- | --- |
 | BaFin | Rundschreiben, Auslegungsentscheidungen, Merkblätter und Aufsichtsmitteilungen, die Themenseiten zur Versicherungsaufsicht verlinken, dazu Konsultationen ab 2024 | 50, davon 8 Entwürfe |
 | BaFin | Übernahmetabelle, Blatt EIOPA | 52 Leitlinien |
+| Datenschutzkonferenz | Beschlüsse, Orientierungshilfen, Kurzpapiere und Anwendungshinweise ab 2017 | 142, davon 9 aufgehoben |
+| EDSA | Leitlinien, Empfehlungen und allgemeine Stellungnahmen. Verbindliche Beschlüsse zu einzelnen Verfahren fehlen | 74, davon 7 Entwürfe und 19 nur auf Englisch, 1 ohne Wortlaut |
 | EIOPA | Leitlinien, Empfehlungen, aufsichtliche Stellungnahmen, Stellungnahmen und Konsultationen ab 2025, ohne Altersversorgung, Stresstests und Verwaltung | rund 140 gefunden, siehe Grenzen |
 
 - **Verbindlichkeit** folgt aus der Dokumentart (`positions.KINDS`): Leitlinien und Empfehlungen „Einhalten oder begründen“, Rundschreiben und Auslegungsentscheidungen „Verwaltungspraxis“, alles andere „Orientierung“.
@@ -124,7 +131,26 @@ Ein weiterer Rechtsakt dieser Anbieter braucht nur einen Eintrag im Register. Di
 - **Sprache:** Bei der EIOPA geht die amtliche deutsche Datei vor, neue Leitlinien gibt es meist nur auf Englisch. Artikel von EU-Rechtsakten erkennt `citations.in_foreign_text` auch auf Englisch und Französisch.
 - **PDF:** Den Text liest `pdftotext` (Paket `poppler-utils`). Ohne das Programm werden nur die Angaben der Seite gespeichert, der nächste Lauf mit Programm holt den Wortlaut nach. Tabellen, Fußnoten und Gliederung können abweichen, maßgeblich ist die verlinkte Datei.
 - **Grenzen:** Die Suche der BaFin ist für automatische Abrufe gesperrt (`robots.txt`), daher zählen nur verlinkte Dokumente. Die EIOPA lehnt viele Abrufe mit Status 429 ab. Der Lauf bleibt bei höchstens 6 Abrufen je Minute, wartet nach einer Ablehnung eine Minute und endet nach drei in Folge. Im abgebrochenen Probelauf kamen 7 Dokumente an, 4 davon mit Wortlaut. Die Sperre wird nicht umgangen. Fragen und Antworten der EIOPA, gemeinsame Leitlinien in der Übernahmetabelle und Verfügungen an einzelne Unternehmen fehlen.
+- **Datenschutz:** Leitlinien, Empfehlungen und Stellungnahmen des EDSA sowie Beschlüsse und Orientierungshilfen der Datenschutzkonferenz gelten als „Verwaltungspraxis“, Kurzpapiere und Anwendungshinweise als „Orientierung“. Eine Pflicht, Abweichungen zu begründen, gibt es hier anders als bei der EIOPA nicht. Diese Stufen sind ein Vorschlag und fachlich zu bestätigen.
+- **EDSA:** Eine erste Fassung nach beendeter Konsultation bleibt „Entwurf“, bis die endgültige erscheint. Leitlinien der früheren Artikel-29-Gruppe, etwa zu automatisierten Entscheidungen, holt der Lauf in der deutschen Fassung bei der Europäischen Kommission. Dateien unter Pfaden, die deren `robots.txt` sperrt, werden nicht abgerufen, das Dokument steht dann ohne Wortlaut da. Der Server bricht Übertragungen oft ab, der Lauf versucht es bis zu achtmal.
+- **Datenschutzkonferenz:** Nennt die Liste keinen Tag, zählt der Stand im Dateinamen oder Dokument. Nennt sie nur den Monat, steht der Monatserste mit Hinweis. Papiere vor 2017 betreffen das Recht vor der DSGVO und fehlen.
 - **Nutzung:** [BaFin](https://www.bafin.de/DE/service/nutzungsbedingungen/nutzungsbedingungen_node.html) und [EIOPA](https://www.eiopa.europa.eu/legal-notice_en) erlauben Speichern und Wiedergabe mit Quellenangabe. Amtliche Texte werden nicht verändert.
+
+## Geprüfte Quellen
+
+Stand 25. Dezember 2026. Angebunden ist nur, was automatische Abrufe und Speichern zulässt.
+
+| Quelle | Prüfung | Ergebnis |
+| --- | --- | --- |
+| [Justiz Nordrhein-Westfalen](https://nrwesuche.justiz.nrw.de/) | Kostenfrei, die Art der Nutzung ist nach Angabe des Anbieters gleichgültig, keine `robots.txt` | Angebunden, höchstens 120 Abrufe je Minute |
+| [EDSA](https://www.edpb.europa.eu/copyright_en) | Weiterverwendung mit Quellenangabe ohne Sinnänderung, `robots.txt` erlaubt die Dokumente | Angebunden |
+| [Datenschutzkonferenz](https://www.datenschutzkonferenz-online.de/) | Keine Nutzungsbedingungen und keine `robots.txt`, amtliche Veröffentlichungen | Angebunden mit Quellenangabe |
+| Bayern (gesetze-bayern.de) | Abruf erlaubt, Betreiber ist ein Verlag. Dessen Leitsätze sind geschützt, das Recht an der Datenbank ist ungeklärt | **Lücke.** Vor einer Anbindung den Betreiber fragen |
+| Baden-Württemberg (landesrecht-bw.de) | `robots.txt` schließt allgemeine automatische Abrufe aus | **Lücke** |
+| Übrige Länder | Nicht geprüft | **Lücke** |
+| openlegaldata.io | Schließt automatische Abrufe der Schnittstelle aus, bietet Datenpakete an | Nicht genutzt |
+
+Entscheidungen aus einem einzigen Land zeigen nicht die ganze Rechtsprechung. Andere Oberlandesgerichte können dieselbe Frage anders entscheiden.
 
 ## Eigene Einordnung
 

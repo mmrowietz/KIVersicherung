@@ -109,6 +109,7 @@ Der Agent hängt nur an der HTTP-Schnittstelle des Modellservers. Lokal, gemiete
 
 ## Offen
 
+- Der [Modelltest durch Urteilsvorhersage](compliance-entwicklungsplan.md#modelltest-durch-urteilsvorhersage) ist geplant (Teil 9) und kommt vor dem Einsatz eines echten Modells.
 - Modell nach Messung, Rechner und Budget (E10d), vor einer Miete auch Standort und Vertrag.
 - **Vor dem Einsatz mit echtem Modell:** den Vorgang „Lauf des KI-Agenten“ selbst per Prüfauftrag an KI-Verordnung und DSGVO prüfen, durch Menschen.
 - Vorschläge für Einordnungen von Aufsichtspositionen fehlen noch. Der Entwicklungsplan nennt sie für Teil 7.
