@@ -1,4 +1,5 @@
 """SQL der Rechtsdatenbank. Transaktionen öffnet ``database/legal_store.py``."""
+from ....database import clock
 from .register import ACTS, BINDING, SOURCES, act
 
 _VERSION = "id, source_version, title, status, valid_from, valid_from_basis, source_url, recorded_at"
@@ -74,6 +75,35 @@ def version_at(db, act_id, on, known=None):
     row = db.execute(f"SELECT {_VERSION} FROM legal_act_versions WHERE act_id = ? AND valid_from <= ? AND (? IS NULL OR recorded_at <= ?) "
                      "ORDER BY valid_from DESC, id DESC LIMIT 1", (act_id, on, known, known)).fetchone()
     return dict(row) if row else None
+
+
+def _wording(db, version, key):
+    """Bezeichnung, Titel und Text einer Vorschrift in einer Fassung, sonst ``None``."""
+    row = version and db.execute("SELECT p.label, p.title, p.text FROM legal_act_version_provisions m JOIN legal_provision_versions p ON p.id = m.provision_id "
+                                 "WHERE m.version_id = ? AND p.key = ?", (version["id"], key)).fetchone()
+    return tuple(row) if row else None
+
+
+def wording_at(db, act_id, key, on, known=None):
+    return _wording(db, version_at(db, act_id, on, known), key)
+
+
+def provision_name(db, act_id, key):
+    row = db.execute("SELECT label FROM legal_provision_versions WHERE act_id = ? AND key = ? ORDER BY id DESC LIMIT 1", (act_id, key)).fetchone()
+    return f"{row['label'] if row else key} {act(act_id).abbreviation}"
+
+
+def wording_change(db, act_id, key, since, today):
+    """Satz über einen neuen oder angekündigten Wortlaut gegenüber dem Kenntnisstand ``since``, sonst leer."""
+    before, current = wording_at(db, act_id, key, clock.business_day(since), since), wording_at(db, act_id, key, today)
+    if before is None and version_at(db, act_id, clock.business_day(since), since) is None:
+        return ""  # Der Rechtsakt war noch nicht abgerufen, eine Änderung ist nicht feststellbar.
+    if before != current:
+        return f"{provision_name(db, act_id, key)} hat einen neuen Wortlaut." if current else f"{provision_name(db, act_id, key)} ist entfallen."
+    for version in db.execute("SELECT id, valid_from FROM legal_act_versions WHERE act_id = ? AND valid_from > ? AND recorded_at > ? ORDER BY valid_from, id", (act_id, today, since)):
+        if _wording(db, version, key) != current:
+            return f"{provision_name(db, act_id, key)} hat ab {version['valid_from']} einen neuen Wortlaut."
+    return ""
 
 
 def _versions(db, act_id, today):

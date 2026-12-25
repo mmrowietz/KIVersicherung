@@ -7,7 +7,7 @@ PAGE = 25
 
 _HEAD = "v.id, v.decision_id, v.court, v.panel, v.kind, v.decided_on, v.file_numbers, v.ecli, v.source_url, v.recorded_at, v.language"
 # Neueste Fassung je Entscheidung, die nicht zurückgezogen ist.
-_CURRENT = ("v.id = (SELECT MAX(n.id) FROM legal_decision_versions n WHERE n.decision_id = v.decision_id) "
+CURRENT = ("v.id = (SELECT MAX(n.id) FROM legal_decision_versions n WHERE n.decision_id = v.decision_id) "
             "AND NOT EXISTS (SELECT 1 FROM legal_decision_withdrawals w WHERE w.version_id = v.id)")
 
 
@@ -19,7 +19,7 @@ def _latest(db, decision_id):
 def stored(db, source):
     """Kennung, Zustand der Quelle, Zerlegung und ob deutscher Text vorliegt, für alle nicht zurückgezogenen Entscheidungen einer Quelle."""
     rows = db.execute(f"SELECT v.decision_id, d.source_state, d.format_version, EXISTS (SELECT 1 FROM legal_decision_passages p WHERE p.version_id = v.id) "
-                      f"AND v.language = 'de' AS readable FROM legal_decision_versions v JOIN legal_decisions d ON d.id = v.decision_id WHERE d.source = ? AND {_CURRENT}", (source,))
+                      f"AND v.language = 'de' AS readable FROM legal_decision_versions v JOIN legal_decisions d ON d.id = v.decision_id WHERE d.source = ? AND {CURRENT}", (source,))
     return {row["decision_id"]: (row["source_state"], row["format_version"], bool(row["readable"])) for row in rows}
 
 
@@ -75,6 +75,20 @@ def withdraw(db, decision_id, now):
     return bool(versions)
 
 
+def news(db, provisions, since, decided_after=""):
+    """Satz über Entscheidungen zu den Vorschriften, die erst nach ``since`` in den Bestand kamen, sonst leer."""
+    if not provisions:
+        return ""
+    rows = db.execute(
+        f"SELECT DISTINCT v.court, v.decided_on, v.file_numbers FROM legal_citations c JOIN legal_decision_versions v ON v.id = c.version_id "
+        f"WHERE (c.act_id, c.key) IN (VALUES {', '.join(['(?, ?)'] * len(provisions))}) AND c.rule_version = ? AND c.unclear = '' AND v.recorded_at > ? AND v.decided_on > ? "
+        "AND NOT EXISTS (SELECT 1 FROM legal_decision_versions e WHERE e.decision_id = v.decision_id AND e.recorded_at <= ?) "
+        "AND NOT EXISTS (SELECT 1 FROM legal_decision_withdrawals w WHERE w.version_id = v.id) ORDER BY v.decided_on DESC LIMIT 4",
+        (*(value for pair in provisions for value in pair), citations.VERSION, since, decided_after, since)).fetchall()
+    named = ", ".join(f"{row['court']} {row['file_numbers']} vom {row['decided_on']}" for row in rows[:3])
+    return f"Neue Entscheidung zu einer genannten Vorschrift: {named}{' und weitere' if len(rows) > 3 else ''}." if rows else ""
+
+
 def last_run(db, source):
     row = db and db.execute("SELECT recorded_at, result, detail, added, changed, withdrawn, failed FROM legal_runs WHERE source = ? "
                             "ORDER BY id DESC LIMIT 1", (source,)).fetchone()
@@ -99,7 +113,7 @@ def _summary(db, row):
 def overview(db):
     """Zahl der Entscheidungen je Gericht und letzter Lauf je Quelle."""
     courts = [] if db is None else [dict(row) for row in db.execute(
-        f"SELECT v.court, COUNT(*) AS count, MAX(v.decided_on) AS newest FROM legal_decision_versions v WHERE {_CURRENT} GROUP BY v.court ORDER BY count DESC")]
+        f"SELECT v.court, COUNT(*) AS count, MAX(v.decided_on) AS newest FROM legal_decision_versions v WHERE {CURRENT} GROUP BY v.court ORDER BY count DESC")]
     return {"courts": courts, "runs": [last_run(db, source) for source in ("ris", "eu")]}
 
 
@@ -107,7 +121,7 @@ def search(db, query="", court="", page=1):
     """Neueste zuerst. Gesucht wird in Aktenzeichen, ECLI, Titel und Leitsatz."""
     if db is None:
         return {"decisions": [], "total": 0, "page": page, "size": PAGE}
-    where, values = [_CURRENT], []
+    where, values = [CURRENT], []
     if court:
         where.append("v.court = ?")
         values.append(court)
@@ -126,7 +140,7 @@ def citing(db, act_id, key, page=1):
     act(act_id)
     if db is None:
         return {"decisions": [], "total": 0, "page": page, "size": PAGE}
-    source = (f"FROM legal_citations c JOIN legal_decision_versions v ON v.id = c.version_id WHERE c.act_id = ? AND c.key = ? AND c.rule_version = ? AND {_CURRENT} "
+    source = (f"FROM legal_citations c JOIN legal_decision_versions v ON v.id = c.version_id WHERE c.act_id = ? AND c.key = ? AND c.rule_version = ? AND {CURRENT} "
               "GROUP BY v.id")
     values = (act_id, key, citations.VERSION)
     rows = db.execute(f"SELECT {_HEAD}, MIN(c.unclear <> '') AS doubtful, MAX(c.origin = 'source') AS given {source} "

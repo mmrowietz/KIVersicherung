@@ -188,6 +188,14 @@ SUBJECTS = {item.code: item for item in (
         State("draft", "Entwurf", "Eine Einordnung mit Begründung ist gespeichert und noch nicht freigegeben."),
         State("released", "Freigegeben", "Eine Person mit der Rolle legal hat die Einordnung freigegeben. Sie gilt weiter als nicht juristisch geprüft."),
     ), "Neue Fassungen, geänderte Erklärungen der BaFin und passende Urteile verlangen eine erneute Prüfung. Sie ändern den Zustand nicht."),
+    Subject("legal_interpretation", "Fassung einer Interpretation", (
+        State("none", "Keine Interpretation", "Zur Vorschrift ist keine eigene Aussage gespeichert."),
+        State("proposed", "Vorschlag", "Aussage mit geprüften Belegen wartet auf Freigabe."),
+        State("released", "Freigegeben", "Eine Person mit der Rolle legal hat die Aussage freigegeben. Sie gilt weiter als nicht juristisch geprüft."),
+        State("recheck", "Erneut zu prüfen", "Seit der Freigabe hat sich die Vorschrift, ein Beleg oder die Rechtsprechung geändert."),
+        State("superseded", "Abgelöst", "Eine neuere Fassung ist an die Stelle getreten."),
+        State("rejected", "Abgelehnt", "Eine Person hat die Aussage mit Begründung abgelehnt."),
+    ), "„Erneut zu prüfen“ entsteht beim Lesen aus den gespeicherten Quellen, auch wenn ein schon gespeicherter künftiger Wortlaut in Kraft tritt."),
     Subject("supervisory_report", "Aufsichtsbericht", (
         State("none", "Kein Bericht", "Für den Zeitraum gibt es keinen Bericht."),
         State("draft", "Entwurf", "Kennzahlen, Quellen und offene Punkte sind zusammengestellt."),

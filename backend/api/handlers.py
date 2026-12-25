@@ -19,7 +19,7 @@ from ..modules.documents import pdf
 from ..modules.documents import service as documents
 from ..modules.policies import holders
 from ..modules.products.age import with_age
-from ..modules.law_compliance_reporting.legal import classifications, position_repository, positions, updates
+from ..modules.law_compliance_reporting.legal import classifications, interpretations, position_repository, positions, updates
 from ..modules.law_compliance_reporting.legal.register import SOURCES
 from ..modules.law_compliance_reporting.assessment import RULES, RULESET_ID, assess as run_assessment
 from ..modules.products.catalog import calculate_version, new_business_version, version_rules
@@ -742,7 +742,7 @@ def assess(request):
 
 def legal_acts(request):
     return legal_store.overview(clock.today()) | {"decisions": legal_store.decision_overview(), "positions": legal_store.position_overview(),
-                                                   "updates": legal_store.update_status(clock.utc_now())}
+                                                   "updates": legal_store.update_status(clock.utc_now()), "interpretations": legal_store.interpretation_overview(clock.today())["counts"]}
 
 
 def legal_updates(request):
@@ -853,18 +853,70 @@ def classify_position(request):
         raise NotFound(str(error)) from None
 
 
-def release_classification(request):
-    position_id, number = request.params
+def _legal_number(request, number, missing):
+    """Nummer aus der Adresse, nur für die Rolle legal."""
     if "legal" not in request.user["roles"]:
         raise Forbidden("Die Freigabe benötigt die Rolle legal.")
-    _fields(request, ())
     if not number.isascii() or not number.isdigit() or len(number) > 15:
-        raise NotFound("Einordnung nicht gefunden.")
+        raise NotFound(missing)
+    return int(number)
+
+
+def release_classification(request):
+    position_id, number = request.params
+    number = _legal_number(request, number, "Einordnung nicht gefunden.")
+    _fields(request, ())
     try:
-        legal_store.release_classification(position_id, int(number), actor=request.user["username"], now=clock.utc_now())
+        legal_store.release_classification(position_id, number, actor=request.user["username"], now=clock.utc_now())
     except LookupError as error:
         raise NotFound(str(error)) from None
-    return {"id": int(number)}
+    return {"id": number}
+
+
+def legal_provision_interpretations(request):
+    try:
+        found = legal_store.provision_interpretations(*request.params, _page(request), clock.today())
+    except legal_store.UnknownAct as error:
+        raise NotFound(str(error)) from None
+    return found | {"directions": interpretations.DIRECTIONS, "can_decide": "legal" in request.user["roles"]}
+
+
+def legal_interpretations(request):
+    state = request.first("state", "")
+    if state and state not in interpretations.STATES:
+        raise ValueError("Unbekannter Filter.")
+    return legal_store.interpretation_overview(clock.today(), state)
+
+
+def propose_interpretation(request):
+    try:
+        return {"id": legal_store.propose_interpretation(*request.params, interpretations.check(request.body), actor=request.user["username"], now=clock.utc_now(),
+                                                         today=clock.today())}
+    except (LookupError, legal_store.UnknownAct) as error:
+        raise NotFound(str(error)) from None
+
+
+def _decide_interpretation(request, outcome, reason, seen=()):
+    number = _legal_number(request, request.params[0], "Interpretation nicht gefunden.")
+    try:
+        legal_store.decide_interpretation(number, outcome, reason=reason, seen=seen, actor=request.user["username"], now=clock.utc_now(), today=clock.today())
+    except LookupError as error:
+        raise NotFound(str(error)) from None
+    return {"id": number}
+
+
+def release_interpretation(request):
+    seen = _fields(request, ("reasons",))["reasons"]
+    if not isinstance(seen, list):
+        raise ValueError("Die angezeigten Anlässe fehlen.")
+    return _decide_interpretation(request, "released", "", seen)
+
+
+def reject_interpretation(request):
+    reason = _fields(request, ("reason",))["reason"]
+    if not isinstance(reason, str) or not 10 <= len(reason.strip()) <= 2000:
+        raise ValueError("Die Begründung benötigt 10 bis 2000 Zeichen.")
+    return _decide_interpretation(request, "rejected", reason.strip())
 
 
 def accounts(request):

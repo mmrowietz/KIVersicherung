@@ -54,6 +54,8 @@ DATASETS = (
             "Positionen von BaFin und EIOPA mit Fassungen, zitierten Vorschriften und Erklärungen der BaFin zur Übernahme in legal.db"),
     DataSet("legal_classifications", ("legal_classifications", "legal_classification_scopes", "legal_classification_releases"), "append",
             "Eigene Einordnung je Fassung einer Aufsichtsposition mit Betroffenheit und Freigabe in legal.db"),
-    DataSet("legal_findings", (), "planned", "Interpretationen und Prüfbefunde", True),
+    DataSet("legal_interpretations", ("legal_interpretations", "legal_interpretation_versions", "legal_interpretation_evidence", "legal_interpretation_decisions"), "append",
+            "Eigene Aussagen je Vorschrift mit Fassungen, Belegstellen, Freigaben und Ablehnungen in legal.db"),
+    DataSet("legal_findings", (), "planned", "Prüfbefunde", True),
     DataSet("products", (), "code", "Produktversionen und Regeln im Produktkatalog"),
 )

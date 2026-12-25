@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { actPage, legalHref, overviewPage, provisionList, provisionPage, validity, wordingText } from '../webapp/internal-workspace/legal.mjs';
+import { evidenceFields, headnoteList, interpretationsPage, proposalBody, threadCard } from '../webapp/internal-workspace/legal-interpretations.mjs';
 import { changeList, outageSection, statusSection, updateOverview } from '../webapp/internal-workspace/legal-updates.mjs';
 import { decisionCard, decisionHref, decisionList, decisionOverview, decisionPage } from '../webapp/internal-workspace/legal-decisions.mjs';
 import { adoptionsPage, classificationBody, classificationSection, positionCard, positionHref, positionList, positionOverview, positionPage } from '../webapp/internal-workspace/legal-positions.mjs';
@@ -166,4 +167,45 @@ test('Änderungsliste führt zum passenden Dokument', () => {
   assert.match(html, /4 Änderungen[^]*#\/legal\/vvg"[^]*entscheidungen\/KORE1"[^]*aufsicht\/bafin-x"[^]*aufsicht\/uebernahmen"/);
   assert.doesNotMatch(html, /<b>/);
   assert.match(changeList({ changes: [], total: 0, page: 1, size: 25 }), /Keine Änderungen/);
+});
+
+const evidence = (values = {}) => ({ source: 'decision', id: 'KORE1', name: 'BGH <b>', language: 'de', place: '2', place_label: 'Rn. 2', quote: 'Wort <i>', cites: true, direction: { id: 'supports', label: 'Stützt' }, ...values });
+const statement = (id, state, values = {}) => ({ id, statement: `Aussage ${id} <b>`, reasoning: 'Weil.', actor: 'anna', recorded_at: '2026-12-24T10:00:00+00:00', state: { id: state, label: state },
+  evidence: [evidence()], reasons: [], broken: false, decisions: [], ...values });
+
+test('Interpretationen haben eine eigene Adresse vor den Rechtsakten', () => {
+  assert.deepEqual(areaLocation('/intern', '#/legal/interpretationen'), { area: 'internal', page: 'legal', interpretations: true });
+});
+
+test('Freigabe erscheint nur mit der Rolle legal und nur, wenn die Belege tragen', () => {
+  const card = (item, allowed = true) => threadCard({ versions: [item] }, allowed);
+  assert.match(card(statement(1, 'proposed')), /data-release="1">Freigeben[^]*data-reject="1"[^]*data-revise="1"/);
+  assert.match(card(statement(1, 'recheck', { reasons: ['Neu <x>'] })), /Neu &lt;x&gt;[^]*Unverändert bestätigen/);
+  assert.doesNotMatch(card(statement(1, 'recheck', { broken: true })), /data-release/);
+  assert.doesNotMatch(card(statement(1, 'released')), /data-release/);
+  assert.doesNotMatch(card(statement(1, 'proposed'), false), /data-release|data-reject/);
+  assert.doesNotMatch(card(statement(1, 'proposed')), /<b>|<i>/);
+});
+
+test('Belege nennen Fundstelle, Rückruf und fehlenden Bezug', () => {
+  const html = threadCard({ versions: [statement(2, 'released', { evidence: [evidence(), evidence({ source: 'position', id: 'bafin-x', quote: null, cites: false })] }), statement(1, 'superseded')] }, true);
+  assert.match(html, /entscheidungen\/KORE1"[^]*Rn\. 2[^]*Wort &lt;i&gt;[^]*aufsicht\/bafin-x"[^]*gelöscht[^]*nicht erkennbar[^]*Frühere Fassungen \(1\)/);
+  assert.match(threadCard({ versions: [statement(1, 'rejected')] }, true), /Aussage 1[^]*data-revise="1"/);
+});
+
+test('Leitsätze lassen sich als Beleg übernehmen', () => {
+  const html = headnoteList({ items: [{ id: 'KORE1', court: 'BGH', kind: 'Urteil', decided_on: '2020-05-06', file_numbers: 'IV <b>', language: 'de', place: 'Leitsatz', text: 'Satz <i>' }], total: 1, page: 1, size: 10 });
+  assert.match(html, /1 Leitsatz\.[^]*IV &lt;b&gt;[^]*Satz &lt;i&gt;[^]*data-cite="0"/);
+  assert.match(headnoteList({ items: [], total: 0, page: 1, size: 10 }), /Kein gespeicherter Leitsatz/);
+  assert.match(evidenceFields({ supports: 'Stützt', limits: 'Schränkt ein' }, { source: 'position', id: '"x', direction: 'limits', quote: '<' }), /value="position" selected[^]*&quot;x[^]*value="limits" selected[^]*&lt;/);
+});
+
+test('Vorschlag hat den Aufbau der Schnittstelle', () => {
+  const row = { source: 'decision', id: 'KORE1', place: '2', quote: 'Wort', direction: 'supports' };
+  assert.deepEqual(proposalBody(new Map([['statement', 'A'], ['reasoning', 'B']]), [(name) => row[name]], 7), { statement: 'A', reasoning: 'B', replaces: 7, evidence: [row] });
+});
+
+test('Übersicht zeigt Zustand, Anlass und Vorschrift', () => {
+  const data = { interpretations: [statement(1, 'recheck', { act: 'vvg', key: 'p28', name: '§ 28 VVG', reasons: ['Neue Entscheidung'] })], counts: { recheck: 1 }, states: { recheck: 'Erneut zu prüfen' } };
+  assert.match(interpretationsPage(data, 'recheck'), /value="recheck" selected>Erneut zu prüfen \(1\)[^]*#\/legal\/vvg\/p28"[^]*§ 28 VVG[^]*Neue Entscheidung/);
 });
