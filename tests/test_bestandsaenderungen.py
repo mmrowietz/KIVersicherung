@@ -8,6 +8,7 @@ from unittest.mock import patch
 
 from business_time import today
 from demo_customers import DEMO_CUSTOMER
+from holder_case import use_empty_store
 from backend.database import applications as store
 from backend.modules.products.change_pricing import ChangePricingRules
 from backend.modules.products.demo_tariff import calculate_demo
@@ -19,6 +20,7 @@ class BestandTests(unittest.TestCase):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.path = Path(temp.name) / "bestand.db"
+        use_empty_store(self.path)
         self.inputs = dict(postal_code="10115", age=35, family="Single", children=0)
         self.day = lambda offset: (today() + timedelta(days=offset)).isoformat()
         app = store.submit(self.inputs, calculate_demo(self.inputs), self.day(0), self.path, customer=DEMO_CUSTOMER)

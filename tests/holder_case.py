@@ -32,6 +32,11 @@ def empty_store():
     return _empty["data"]
 
 
+def use_empty_store(path=None):
+    """Legt den leeren Bestand für den Test ab, ohne Angabe im Datenordner, statt ihn neu zu migrieren."""
+    (path or contracts_path()).write_bytes(empty_store())
+
+
 class HolderCase(unittest.TestCase):
     risk, term_days = RISK, None  # Tarifmerkmale und Laufzeit, ohne Laufzeit unbefristet
     begins_in = 1  # Tage bis zum Versicherungsbeginn, negativ für einen laufenden Vertrag

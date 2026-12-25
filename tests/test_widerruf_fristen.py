@@ -7,6 +7,7 @@ from unittest.mock import patch
 
 from business_time import today
 from demo_customers import DEMO_CUSTOMER
+from holder_case import use_empty_store
 from backend.database import applications as store, withdrawal_store
 from backend.jobs import daily
 from backend.modules.products.demo_tariff import calculate_demo, DEMO_VERSION
@@ -18,6 +19,7 @@ class TerminationTests(unittest.TestCase):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.path = Path(temp.name) / "terms.db"
+        use_empty_store(self.path)
         self.today = today()
         self.day = lambda n: (self.today + timedelta(days=n)).isoformat()
         self.stamp = lambda n: self.day(n) + "T12:00:00.000000+00:00"

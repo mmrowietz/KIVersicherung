@@ -13,6 +13,7 @@ from business_time import today
 from api_client import USERS, request
 from demo_customers import DEMO_CUSTOMER
 from dunning_case import dun
+from holder_case import use_empty_store
 from backend.database import applications as store
 from backend.jobs import daily
 from backend.modules.policies.change_reviews import TERMINATION
@@ -30,6 +31,7 @@ class InsurerCase(unittest.TestCase):
         env = patch.dict(os.environ, {"KIV_DATA_DIR": temp.name})
         env.start()
         self.addCleanup(env.stop)
+        use_empty_store()
         self.start = today() + timedelta(days=30)
         app = store.submit(SINGLE, calculate_demo(SINGLE), str(self.start), customer=DEMO_CUSTOMER)
         self.app, self.customer = app["id"], app["customer_id"]

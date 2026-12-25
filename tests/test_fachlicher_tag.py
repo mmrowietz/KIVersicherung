@@ -11,6 +11,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from demo_customers import DEMO_CUSTOMER
+from holder_case import use_empty_store
 from backend.automation.store import record_policy_event
 from backend.database import applications as store
 from backend.database import clock
@@ -101,6 +102,7 @@ class MidnightCase(unittest.TestCase):
         env = patch.dict(os.environ, {"KIV_DATA_DIR": temp.name})
         env.start()
         self.addCleanup(env.stop)
+        use_empty_store()
 
     def rows(self, sql, *params):
         with closing(store.open_store()) as db:

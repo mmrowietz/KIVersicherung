@@ -6,6 +6,7 @@ from contextlib import closing
 from pathlib import Path
 
 from demo_customers import DEMO_CUSTOMER
+from holder_case import use_empty_store
 from backend.database import applications as store
 from backend.modules.policies.limits import peak_overlap
 from backend.modules.products.demo_tariff import calculate_demo
@@ -16,6 +17,7 @@ class CustomerLimitTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.path = Path(self.temp.name) / "contracts.db"
+        use_empty_store(self.path)
         self.inputs = {"postal_code": "10115", "age": 35, "family": "Single", "children": 0}
         self.quote = calculate_demo(self.inputs)
 
@@ -84,6 +86,7 @@ class CustomerLimitTests(unittest.TestCase):
         self.assertEqual(store.policy_at(p["policy_id"], "2027-06-01", path=self.path)["status"], "cancelled")
 
     def test_legacy_assignment_and_validation(self):
+        self.path.unlink()  # Der Altbestand entsteht vor der ersten Migration.
         with closing(sqlite3.connect(self.path)) as db:
             db.execute("CREATE TABLE applications (id TEXT PRIMARY KEY, recorded_at TEXT NOT NULL, effective_at TEXT NOT NULL, inputs TEXT NOT NULL, quote TEXT NOT NULL)")
             db.execute("INSERT INTO applications (id, recorded_at, effective_at, inputs, quote) VALUES (?, ?, ?, ?, ?)",

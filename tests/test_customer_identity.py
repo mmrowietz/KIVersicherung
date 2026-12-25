@@ -6,6 +6,7 @@ from pathlib import Path
 
 from business_time import today
 from demo_customers import DEMO_CUSTOMER
+from holder_case import use_empty_store
 from backend.database import applications as store
 from backend.database.temporal import utc_now
 from backend.modules.products.demo_tariff import calculate_demo
@@ -16,6 +17,7 @@ class CustomerIdentityTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.path = Path(self.temp.name) / "contracts.db"
+        use_empty_store(self.path)
         self.today = today().isoformat()
         self.future = (today() + timedelta(days=30)).isoformat()
         self.inputs = {"postal_code": "10115", "age": 35, "family": "Single", "children": 0}
