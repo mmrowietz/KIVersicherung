@@ -4,7 +4,7 @@
 
 Das Modul soll relevante Rechtsnormen, Gerichtsentscheidungen und aufsichtsrechtliche Veröffentlichungen in einer historisierten Rechtsquellendatenbank bereitstellen. Ein zu entwickelnder KI-Agent soll Unternehmensprozesse anhand dieser Quellen prüfen und nachvollziehbare Befunde sowie Berichtsentwürfe erstellen. Fachlich Verantwortliche prüfen und genehmigen die Ergebnisse. Umgesetzt sind der Abruf von Gesetzen und EU-Rechtsakten und eine beispielhafte Prüfung der Prozessdokumentation.
 
-**Stand 24. Dezember 2026: freigegeben, Teil 1 bis 6 umgesetzt.** Der Stand der Umsetzung steht unter [Rechtsdatenbank](rechtsdatenbank.md). Umfang sind deutsches und europäisches Recht sowie Positionen der Aufsicht, etwa von BaFin und EIOPA (Vorgabe vom 24. Dezember 2026). Den Anfang macht, was für die Privathaftpflicht und den Betrieb eines Versicherers wichtig ist. Die Quellenliste erhebt keinen Anspruch auf Vollständigkeit. Ergebnisse sind keine Rechtsberatung.
+**Stand 24. Dezember 2026: freigegeben, Teil 1 bis 6 umgesetzt.** Der Stand der Umsetzung steht unter [Rechtsdatenbank](rechtsdatenbank.md). Umfang sind deutsches und europäisches Recht sowie Positionen der Aufsicht, etwa von BaFin und EIOPA (Vorgabe vom 24. Dezember 2026). Dazu gehören ausdrücklich KI-Recht wie die KI-Verordnung und Datenschutzrecht wie die DSGVO mit den zugehörigen Urteilen (Vorgabe vom 25. Dezember 2026). Den Anfang macht, was für die Privathaftpflicht und den Betrieb eines Versicherers wichtig ist. Die Quellenliste erhebt keinen Anspruch auf Vollständigkeit. Ergebnisse sind keine Rechtsberatung.
 
 ## Getrennte Ebenen
 
@@ -38,8 +38,8 @@ Gesetze, Entscheidungen und amtlich verfasste Leitsätze sind nach [§ 5 UrhG](h
 
 Vorgeschlagener Anfangsbestand:
 
-- **Deutschland:** VVG, VVG-InfoV, VAG, VersVermV, VersStG, BDSG und ausgewählte Teile des BGB
-- **EU:** Solvency II mit delegierter Verordnung, Vertriebsrichtlinie (IDD), Klauselrichtlinie, DSGVO, DORA, KI-Verordnung
+- **Deutschland:** VVG, VVG-InfoV, VAG, VersVermV, VersStG, BDSG, TDDDG, KI-MIG und ausgewählte Teile des BGB
+- **EU:** Solvency II mit delegierter Verordnung, Vertriebsrichtlinie (IDD), Klauselrichtlinie, DSGVO, ePrivacy-Richtlinie, DORA, KI-Verordnung
 - **Urteile:** Entscheidungen, die eine beobachtete Norm nennen, vor allem IV. Zivilsenat des BGH und EuGH
 - **Aufsicht:** Rundschreiben und Auslegungsentscheidungen der BaFin für Versicherer, Leitlinien, Stellungnahmen und Q&A der EIOPA
 
@@ -121,7 +121,21 @@ Ablauf einer Prüfung:
 5. Fachprüfer können Befunde bestätigen, korrigieren oder zurückweisen. Entscheidung, Begründung, Bearbeitungszeit, Modell- und Regelversion sowie verwendete Quellen werden historisiert.
 6. Bei geänderten Quellen betroffene Prozesse und frühere Bewertungen ermitteln und eine erneute Prüfung anstoßen. Keine eigenständige Änderung von Unternehmensprozessen.
 
-Prozessdaten sollen nur im erforderlichen Umfang bereitgestellt werden. Ob und welche Daten ein externer Modelldienst verarbeiten darf, ist vor dessen Einsatz fachlich zu entscheiden. Modell und Suchverfahren bleiben austauschbar. Ein lokaler Testbetrieb soll ohne kostenpflichtigen Modelldienst möglich sein.
+Prozessdaten werden nur im erforderlichen Umfang bereitgestellt. Modell und Suchverfahren bleiben austauschbar. Ein lokaler Testbetrieb ist ohne kostenpflichtigen Modelldienst möglich.
+
+### Betrieb der Modelle
+
+**Vorgabe vom 25. Dezember 2026:** Perspektivisch laufen offene Modelle (Open Weight) auf lokalen oder gemieteten Rechnern. Ein externer Modelldienst ist nicht vorgesehen. Die folgende Ausgestaltung ist ein Vorschlag für Teil 7:
+
+- **Eine Schnittstelle für beide Orte:** Der Agent spricht einen Modellserver über die verbreitete OpenAI-kompatible HTTP-Schnittstelle an. [llama.cpp](https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md) und [vLLM](https://docs.vllm.ai/en/latest/features/structured_outputs/) bieten sie an und können Antworten auf ein JSON-Schema festlegen (Stand der Dokumentation: 25. Dezember 2026). llama.cpp kommt für einen einzelnen Rechner in Frage, vLLM für einen Server mit Grafikkarte. Der Wechsel ändert Adresse und Modellname, nicht die Fachlogik.
+- **Schema ersetzt keine Prüfung:** Es sichert nur den Aufbau der Antwort. Zitate prüft weiterhin das System, freigeben können nur Menschen.
+- **Nachvollziehbarkeit:** Jeder Vorschlag nennt Modell, genaue Fassung der Gewichte mit Komprimierung und Regelversion. Ein anderes Modell oder eine andere Komprimierung gilt als neue Fassung und durchläuft die Prüffälle erneut.
+- **Modellwahl nach Messung:** Kuratierte Prüffälle vergleichen die Kandidaten auf Deutsch: Anteil wörtlich richtiger Zitate, richtige Ergebnisse, erkannte unklare Fälle, Laufzeit und Speicherbedarf. Vor dem Einsatz wird die Lizenz jedes Modells geprüft, „Open Weight“ erlaubt nicht immer jede Nutzung.
+- **Daten:** Der Agent erhält Rechtstexte, Interpretationen und Prozessbeschreibungen, keine Kundendaten. Auch ein gemieteter Rechner gehört einem Dritten. Entwürfe angedachter Prozesse können vertraulich sein. Vor der Miete sind Standort, Vertrag, verschlüsselter Zugang und Löschung zu klären.
+- **Eigene Prüfung:** Der KI-Agent ist selbst ein angedachter Prozess. Vor seinem Einsatz wird er als Entwurf beschrieben und an KI-Verordnung und DSGVO geprüft.
+- **Zeitunkritisch:** Prüfungen laufen als Auftrag im Hintergrund. Ein gemieteter Rechner kann deshalb nur bei Bedarf laufen. Ist kein Modell erreichbar, arbeitet der übrige Bereich unverändert weiter.
+
+Der jetzige Entwicklungsrechner hat 14 GB Arbeitsspeicher und keine eigene Grafikkarte. Er eignet sich für den Bau und Probeläufe mit kleinen Modellen. Ob deren Qualität für Rechtstexte reicht, ist nicht gemessen. Automatische Tests nutzen einen nachgestellten Modellserver.
 
 ## Reporting und Oberfläche
 
@@ -153,5 +167,5 @@ Die lokale Entwicklung kann mit SQLite, einem geplanten Abrufprozess und einer a
 | E10a | Umfang zum Start | Entschieden: deutsches und europäisches Recht sowie Aufsichtspositionen mit eigener Einordnung. Vorgeschlagen ist der Anfangsbestand oben |
 | E10b | Wer gibt Interpretationen, Einordnungen und Befunde frei? | Eigene Rolle `legal`. Ohne juristisch qualifizierte Person bleibt alles als „nicht juristisch geprüft“ gekennzeichnet |
 | E10c | Automatischer Internetabruf | Einmal täglich im Tageslauf, abschaltbar, nur zu den eingetragenen Quellen. Es werden keine eigenen Daten gesendet, nur Suchbegriffe und Kennungen |
-| E10d | KI-Dienst, Kosten und Datenweitergabe | Erst vor Teil 7 entscheiden |
+| E10d | KI-Dienst, Kosten und Datenweitergabe | Teilweise entschieden: offene Modelle auf lokalen oder gemieteten Rechnern, kein externer Modelldienst, keine Kundendaten, siehe [Betrieb der Modelle](#betrieb-der-modelle). Offen: Modell nach Messung, Rechner und Budget, vor einer Miete auch Standort und Vertrag |
 | E10e | Kennzahlen, Behörden und Formate für den Aufsichtsbericht | Gehört zu Schritt 16, hier nicht nötig |

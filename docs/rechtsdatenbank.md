@@ -65,7 +65,7 @@ python3 -m backend.jobs.legal_decisions
 python3 -m backend.jobs.legal_positions
 ```
 
-Der erste Befehl holt die Rechtsakte, mit Kürzeln nur einzelne, etwa `vvg dsgvo`. Der zweite holt Entscheidungen, mit `ris` nur die der Bundesgerichte, mit `eu` nur die des Gerichtshofs. Der dritte holt Positionen der Aufsicht, mit `bafin` oder `eiopa` nur die einer Behörde. Der erste Abruf dauert rund zwei Minuten für die Rechtsakte, fünf für die Entscheidungen und eine für die BaFin, zusammen etwa 60 MB. Die EIOPA braucht mehrere Läufe. Gesendet werden Adressen, Kennungen und Suchbegriffe aus dem Quellenregister, keine eigenen Daten. Verweise auf andere als die eingetragenen Anbieter werden abgelehnt, der Abruf ist immer verschlüsselt.
+Der erste Befehl holt die Rechtsakte, mit Kürzeln nur einzelne, etwa `vvg dsgvo`. Der zweite holt Entscheidungen, mit `ris` nur die der Bundesgerichte, mit `eu` nur die des Gerichtshofs. Der dritte holt Positionen der Aufsicht, mit `bafin` oder `eiopa` nur die einer Behörde. Der erste Abruf dauert rund zwei Minuten für die Rechtsakte, fünf für die Entscheidungen und eine für die BaFin, zusammen etwa 100 MB. Die EIOPA braucht mehrere Läufe. Gesendet werden Adressen, Kennungen und Suchbegriffe aus dem Quellenregister, keine eigenen Daten. Verweise auf andere als die eingetragenen Anbieter werden abgelehnt, der Abruf ist immer verschlüsselt.
 
 ## Bestand
 
@@ -73,21 +73,33 @@ Das Quellenregister `legal/register.py` nennt Anbieter, Nutzungsbedingungen, Lü
 
 | Rechtsraum | Rechtsakte | Quelle |
 | --- | --- | --- |
-| Deutschland | VVG, VVG-InfoV, VAG, VersVermV, VersStG, BDSG, BGB in Auszügen (§§ 104 bis 218, 241 bis 432, 823 bis 853) | Gesetze im Internet |
-| EU | Solvency II und delegierte Verordnung, IDD, Klauselrichtlinie, DSGVO, DORA, KI-Verordnung | Amt für Veröffentlichungen der EU |
+| Deutschland | VVG, VVG-InfoV, VAG, VersVermV, VersStG, BDSG, TDDDG, KI-MIG, BGB in Auszügen (§§ 104 bis 218, 241 bis 432, 823 bis 853) | Gesetze im Internet |
+| EU | Solvency II und delegierte Verordnung, IDD, Klauselrichtlinie, DSGVO, ePrivacy-Richtlinie, DORA, KI-Verordnung | Amt für Veröffentlichungen der EU |
 
 Der [Rechtshinweis von EUR-Lex](https://eur-lex.europa.eu/content/legal-notice/legal-notice.html?locale=de) erlaubt die Weiterverwendung der Rechtsdokumente, auch kommerziell (geprüft am 24. Dezember 2026). Deutsche Entscheidungen und amtliche Leitsätze sind nach § 5 UrhG nicht geschützt. Einzelne Dokumente können besondere Bedingungen haben.
+
+**KI und Datenschutz** gehören zum Umfang (Vorgabe vom 25. Dezember 2026), weil die Anwendung selbst KI nutzen soll:
+
+| Thema | Rechtsakte | Beispiele für Prüfaufträge |
+| --- | --- | --- |
+| KI | KI-Verordnung (AI Act), deutsches Durchführungsgesetz KI-MIG | Art. 6 und Anhang III zur Einstufung als Hochrisiko-System, Art. 26 zu Pflichten der Betreiber, Art. 50 zur Transparenz |
+| Datenschutz | DSGVO, BDSG | Art. 22 DSGVO zu automatisierten Entscheidungen, Art. 28 DSGVO zur Auftragsverarbeitung, etwa auf gemieteten Rechnern, Art. 35 DSGVO zur Folgenabschätzung |
+| Webauftritt | TDDDG (früher TTDSG), ePrivacy-Richtlinie | § 25 TDDDG zu Cookies und Zugriffen auf Endgeräte |
+
+Die Pflichten der KI-Verordnung gelten gestaffelt (Artikel 113). Zitate des TTDSG werden dem heutigen TDDDG zugeordnet. Leitlinien der Datenschutzbehörden (EDSA, Datenschutzkonferenz) fehlen noch, sie gehören zu Teil 8.
 
 Ein weiterer Rechtsakt dieser Anbieter braucht nur einen Eintrag im Register. Die Auswahl der BGB-Abschnitte ist ein Vorschlag und fachlich zu bestätigen.
 
 ## Entscheidungen
 
-| Quelle | Auswahl | Bestand am 24. Dezember 2026 |
+| Quelle | Auswahl | Probeabruf am 25. Dezember 2026 |
 | --- | --- | --- |
-| Rechtsinformationen des Bundes | Suchbegriffe in `DECISION_SEARCHES`, vor allem VVG, Haftpflichtversicherung und Datenschutz | 1333, davon 1285 BGH, 26 BVerfG, 22 BFH |
-| Amt für Veröffentlichungen der EU | Urteile und Beschlüsse, die einen beobachteten EU-Rechtsakt auslegen | 285, davon 42 nur auf Französisch |
+| Rechtsinformationen des Bundes | Suchbegriffe in `DECISION_SEARCHES`, vor allem VVG und Haftpflichtversicherung beim BGH, Datenschutz und KI bei allen Bundesgerichten | 1803, davon 1370 BGH, 115 BAG, 97 BFH, 96 BVerwG, 75 BVerfG, 42 BSG, 8 BPatG |
+| Amt für Veröffentlichungen der EU | Urteile und Beschlüsse, die einen beobachteten EU-Rechtsakt auslegen | 306, davon 43 nur auf Französisch |
 
 - **Auswahl:** Entscheidungen ab 2010 (Bund) und 2000 (EU). Oberlandes- und Landgerichte fehlen. Die Suchbegriffe sind ein Vorschlag und fachlich zu bestätigen.
+- **KI:** Zur KI-Verordnung und zum KI-MIG gibt es im Bestand noch keine Entscheidung. Die Suche läuft täglich mit. Der Begriff „künstliche Intelligenz“ gilt nicht für das Bundespatentgericht, dort geht es um Patente und Marken.
+- **Datum:** Ohne Verkündung zählt der Tag der Zustellung.
 - **Zuordnung:** Normangaben des Gerichts oder Amts (`source`) und im Text erkannte Zitate (`text`) sind getrennt gespeichert. Zugeordnet wird nur, wenn der Rechtsakt beim Zitat steht. „§ 28 Abs. 2“ ohne Gesetz und Kommentarstellen wie „Prölss/Martin, VVG § 28 Rn. 5“ zählen nicht.
 - **Unklar** sind Zitate bestimmter, meist früherer Fassungen (`old`), Entscheidungen vor Inkrafttreten des heutigen Gesetzes (`before`) und in EuGH-Verfahren aus anderen Staaten deutsche Gesetzesnamen (`foreign`). So kann „Bürgerliches Gesetzbuch“ dort das slowakische meinen.
 - **Güte:** In 266 geprüften Entscheidungen fand die Texterkennung 363 von 398 Normangaben des Gerichts wieder (91 %). Eine Stichprobe von 36 Treffern war richtig zugeordnet. Das ersetzt keine juristische Prüfung.

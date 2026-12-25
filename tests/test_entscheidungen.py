@@ -45,6 +45,10 @@ class DecisionFormatTests(unittest.TestCase):
         found = decisions.eu_decision(page, "61998CJ0240", "E", "2000-06-27", ()).passages
         self.assertEqual([(p.number, p.text) for p in found], [("", "Urteil"), ("1", "Erster Punkt.\n1998 war ein Jahr."), ("2", "Zweiter Punkt.")])
 
+    def test_delivery_replaces_a_missing_announcement(self):
+        page = samples.judgment(day="2019-07-25").replace(b"entscheidungsdatum", b"datumDerZustellungAnVerkuendungsStatt")
+        self.assertEqual(decisions.german_decision(page).decided_on, "2019-07-25")
+
     def test_unreadable_decisions_are_rejected(self):
         for content in (b"<x/>", b"kein XML", samples.judgment(day="gestern"), samples.judgment(file="")):
             with self.subTest(content[:20]), self.assertRaises(FormatError):
@@ -71,11 +75,21 @@ class CitationTests(unittest.TestCase):
         self.assertEqual(self.found("Art. 22 Abs. 1 DSGVO"), [("dsgvo", "art22", "")])
         self.assertEqual(self.found("Art. 6 Abs. 1 der Richtlinie 93/13/EWG"), [("klauselrichtlinie", "art6", "")])
 
+    def test_data_protection_and_ai_law(self):
+        for text, act_id, key in (
+                ("Art. 6 Abs. 2 KI-VO", "ki-verordnung", "art6"), ("Art. 26 der Verordnung (EU) 2024/1689", "ki-verordnung", "art26"), ("§ 2 Abs. 1 KI-MIG", "ki-mig", "p2"),
+                ("§ 25 Abs. 1 TDDDG", "tdddg", "p25"), ("§ 25 Abs. 1 TTDSG", "tdddg", "p25"), ("Art. 5 Abs. 3 der Richtlinie 2002/58/EG", "eprivacy", "art5"),
+                ("Art. 5 Abs. 3 ePrivacy-Richtlinie", "eprivacy", "art5"), ("§ 31 BDSG", "bdsg", "p31")):
+            with self.subTest(text):
+                self.assertEqual(self.found(text, "2026-09-01"), [(act_id, key, "")])
+        self.assertEqual(self.found("§ 25 TTDSG", "2021-01-01"), [("tdddg", "p25", "before")])
+
     def test_english_and_french_articles(self):
         for text, act_id, keys in (
                 ("Articles 40 to 42 and Article 93(1) of Directive 2009/138/EC", "solvency-2", ["art40", "art41", "art42", "art93"]),
                 ("Article 5(1)(a) and (b) of the GDPR", "dsgvo", ["art5"]), ("Article 22 GDPR", "dsgvo", ["art22"]),
                 ("l’article 4, paragraphe 2, et l’article 5 de la directive 93/13/CEE", "klauselrichtlinie", ["art4", "art5"]),
+                ("Article 5(3) of Directive 2002/58/EC", "eprivacy", ["art5"]), ("Article 6(2) of the AI Act", "ki-verordnung", ["art6"]),
                 ("Article 16 of Regulation (EU) 1094/2010", "", []), ("Article 3 of Directive 2016/970", "", [])):
             with self.subTest(text):
                 self.assertEqual([(item.act_id, item.key) for item in citations.in_foreign_text(text)], [(act_id, key) for key in keys])

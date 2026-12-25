@@ -75,7 +75,9 @@ def german_decision(content):
     def child(node, name):
         return next((_clean("".join(item.itertext())) for item in node.iter() if _name(item) == name), "")
     alias = {node.get("name"): node.get("value") or "" for node in by_name.get("FRBRalias", ())}
-    decided_on = next((node.get("date") or "" for node in by_name.get("FRBRdate", ()) if node.get("name") == "entscheidungsdatum"), "")
+    dates = {node.get("name"): node.get("date") for node in by_name.get("FRBRdate", ())}
+    # Ohne Verkündung nennt die Quelle nur den Tag der Zustellung.
+    decided_on = dates.get("entscheidungsdatum") or dates.get("datumDerZustellungAnVerkuendungsStatt") or ""
     court = next((node for node in by_name.get("gericht", ()) if any(_name(item) == "spruchkoerper" for item in node)), None)
     if court is None:  # Ohne Spruchkörper steht das erkennende Gericht in den Metadaten nach den Vorinstanzen.
         court = by_name["gericht"][-1] if "gericht" in by_name else None
