@@ -7,6 +7,7 @@ from datetime import date, timedelta
 from types import SimpleNamespace
 from unittest.mock import patch
 
+from business_time import today
 import legal_samples as samples
 from demo_customers import DEMO_CUSTOMER
 from holder_case import RISK, HolderCase
@@ -16,7 +17,7 @@ from backend.auth import __main__ as cli
 from backend.auth import service as auth
 from backend.database import applications as store
 from backend.database.paths import contracts_path
-from backend.jobs import daily, erasure, legal_decisions, legal_import
+from backend.jobs import daily, erasure, legal_decisions, legal_import, legal_positions
 from backend.modules.documents import channels
 from backend.modules.law_compliance_reporting.legal.register import act
 from backend.modules.products.demo_tariff import calculate_demo
@@ -26,7 +27,7 @@ from backend.processes.policy_issuance import service as issuance
 
 GENERAL = {event.code: event for event in general_events.EVENTS}
 EVENTS = GENERAL | {event.code: event for event in PRIVATE_LIABILITY_EVENTS.events}
-TODAY = date.today()
+TODAY = today()
 PASSWORD, OTHER = "nur-ein-test-kennwort", "anderes-test-kennwort"
 CONTACT = {"first_name": "Carla", "last_name": "Kontakt", "street": "Briefweg", "house_number": "9", "postal_code": "50667", "city": "Köln"}
 INPUTS = {"postal_code": "10115", "birth_date": "1990-05-01", "family": "Single", "children": 0}
@@ -88,7 +89,7 @@ class ApplicationProcessTests(ProcessCase):
             db.execute("CREATE TABLE applications (id TEXT PRIMARY KEY, recorded_at TEXT NOT NULL, effective_at TEXT NOT NULL, "
                        "inputs TEXT NOT NULL, quote TEXT NOT NULL)")
             db.executemany("INSERT INTO applications VALUES (?, ?, ?, ?, ?)", [
-                (name, f"{TODAY}T00:00:00.000000+00:00", ahead(1), store.encode(RISK), store.encode(calculate_demo(RISK))) for name in names])
+                (name, store.clock.day_start(str(TODAY)), ahead(1), store.encode(RISK), store.encode(calculate_demo(RISK))) for name in names])
 
     def test_every_path(self):
         self.legacy("alt-1", "alt-2", "alt-3")
@@ -154,8 +155,7 @@ class CustomerProcessTests(ProcessCase):
         """Vertrag im ersten Jahr beenden und ausgleichen, damit die Aufbewahrungsfrist abgelaufen ist."""
         with self.at(self.day(140)):
             store.cancel(self.pid, self.day(200), reason="customer_request")
-        with self.at(self.day(201)), patch("backend.modules.billing.payments.date") as clock:
-            clock.today.return_value = date.fromisoformat(self.day(201))
+        with self.at(self.day(201)):
             store.record_payment(self.pid, store.policy_account(self.pid, self.day(201))["balance"], self.day(201), "tester")
 
     def test_every_path(self):
@@ -400,6 +400,24 @@ class LegalSourceTests(ProcessCase):
                 courts.deleted = deleted
                 with self.step(event):
                     self.assertEqual(legal_decisions.import_decisions("ris").result, "complete")
+        with patch.object(legal_positions, "fetch", samples.Supervisors()), self.step("legal_source_update"):
+            self.assertEqual(legal_positions.import_positions("bafin").result, "complete")
+        self.assert_complete()
+
+
+class PositionClassificationTests(ProcessCase):
+    codes = ("position_classification", "position_classification_release")
+
+    def test_all_paths(self):
+        with patch.object(legal_positions, "fetch", samples.Supervisors()):
+            legal_positions.import_positions("bafin")
+        body = {"version_id": 1, "adoption": "open", "relation": "specifies", "stance": "watch", "reasoning": "Betrifft uns noch nicht.", "scopes": {}}
+        for event in ("position_classification", "position_classification", "position_classification_release", "position_classification"):
+            with self.step(event):
+                if event == "position_classification":
+                    number = handlers.classify_position(handlers.Request(["bafin-rs-09-25-va"], {}, body, {"username": "anna"}))["id"]
+                else:
+                    handlers.release_classification(handlers.Request(["bafin-rs-09-25-va", str(number)], {}, {}, {"username": "bernd", "roles": ["internal", "legal"]}))
         self.assert_complete()
 
 

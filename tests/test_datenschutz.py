@@ -9,6 +9,7 @@ from contextlib import closing
 from datetime import date, timedelta
 from unittest.mock import patch
 
+from business_time import today
 from api_client import USERS, request
 from demo_customers import DEMO_CUSTOMER
 from holder_case import BERTA, RISK, HolderCase
@@ -25,7 +26,7 @@ CONTACT = {"first_name": "Carla", "last_name": "Kontaktperson", "street": "Brief
            "postal_code": "50667", "city": "Briefstadt"}
 PASSWORD = "nur-ein-test-kennwort"
 ADMIN = {"username": "chefin", "roles": ["admin"], "customer_id": None}
-TODAY = date.today()
+TODAY = today()
 
 
 class PrivacyCase(HolderCase):
@@ -52,8 +53,7 @@ class PrivacyCase(HolderCase):
 
     def settle_at(self, day):
         """Gleicht das Konto an einem früheren Tag aus."""
-        with self.later(day), patch("backend.modules.billing.payments.date") as clock:
-            clock.today.return_value = date.fromisoformat(str(day))
+        with self.later(day):
             account = store.policy_account(self.pid, str(day), customer_id=self.ada)
             if float(account["balance"]) > 0:
                 store.record_payment(self.pid, account["balance"], str(day), "tester", reference="Adas Verwendungszweck",

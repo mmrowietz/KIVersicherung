@@ -1,5 +1,6 @@
 /** Dokumentenversand: Übersicht und Klärung gescheiterter oder ruhender Aufträge. */
 import { escapeHtml, request } from '../shared/claims.mjs';
+import { dayOf } from '../shared/dates.mjs';
 
 const BASE = '/api/internal/deliveries';
 
@@ -10,7 +11,7 @@ export function countText({ pending, held, failed, closed, delivered }) {
 
 export function deliveryCard(item) {
   const text = [item.state_label, item.failure_label, item.attempts && `${item.attempts} Versuche`,
-    `erstellt am ${item.recorded_at.slice(0, 10)}`, `Police ${item.policy_id}`].filter(Boolean).join(' · ');
+    `erstellt am ${dayOf(item.recorded_at)}`, `Police ${item.policy_id}`].filter(Boolean).join(' · ');
   return `<article class="application-card"><h3>${escapeHtml(item.title)}</h3><p>${escapeHtml(text)}</p>
     <form class="application-form" data-id="${Number(item.id)}"><label>Begründung <input name="reason" required maxlength="200"></label>
       ${item.state === 'failed' ? '<button class="primary-button" value="retry">Erneut versuchen</button>' : ''}

@@ -4,11 +4,12 @@ import sqlite3
 import tempfile
 import unittest
 from contextlib import closing
-from datetime import date, timedelta
+from datetime import timedelta
 from decimal import Decimal
 from pathlib import Path
 from unittest.mock import patch
 
+from business_time import today
 from api_client import USERS, request
 from demo_customers import DEMO_CUSTOMER
 from backend.database import applications as store
@@ -31,7 +32,7 @@ class CustomerBirthDateTests(unittest.TestCase):
         env.start()
         self.addCleanup(env.stop)
         self.path = Path(temp.name) / "automation.db"
-        self.start = date.today() + timedelta(days=30)
+        self.start = today() + timedelta(days=30)
 
     def day(self, offset):
         return str(self.start + timedelta(days=offset))
@@ -140,7 +141,7 @@ class CustomerBirthDateTests(unittest.TestCase):
         customer, first = self.policy(end=self.day(10))
         _, second = self.policy(offset=20)
         with self.assertRaisesRegex(ValueError, "zwischen 18 und 100"):
-            store.correct_birth_date(customer, str(date.today() - timedelta(days=3000)), "Kind statt Elternteil")
+            store.correct_birth_date(customer, str(today() - timedelta(days=3000)), "Kind statt Elternteil")
         self.assertEqual((self.born(customer), self.rows("SELECT * FROM policy_changes")), (YOUNG, []))
         self.assertEqual(set(store.correct_birth_date(customer, OLDER, "Nachweis geprüft")["policies"]), {first, second})
 

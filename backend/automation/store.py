@@ -1,11 +1,23 @@
 """Lokale Historie und transaktionale Outbox für Vertragsereignisse."""
 
 import json
-from datetime import datetime, timezone
+from datetime import datetime
+
+from ..database.clock import business_day, utc_now
 from ..database.store import connect
 
+
 def now():
-    return datetime.now(timezone.utc).isoformat(timespec="microseconds")
+    return utc_now()
+
+
+def _event_day(occurred_at, recorded):
+    """Genannter Tag, bei einem Zeitpunkt mit Zeitzone dessen fachlicher Tag, sonst der Tag der Erfassung."""
+    try:
+        moment = datetime.fromisoformat(occurred_at)
+    except ValueError:
+        return business_day(recorded)
+    return business_day(occurred_at) if moment.tzinfo else moment.date().isoformat()
 
 
 def record_policy_event(event_id, policy_id, snapshot, kind, origin, occurred_at, path=None):
@@ -29,11 +41,12 @@ def record_policy_event(event_id, policy_id, snapshot, kind, origin, occurred_at
             return existing["snapshot_id"]
         timestamp = now()
         snapshot_id = db.execute(
-            "INSERT INTO policy_snapshots (policy_id, recorded_at, snapshot) VALUES (?, ?, ?)",
-            (policy_id, timestamp, encoded),
+            "INSERT INTO policy_snapshots (policy_id, recorded_at, snapshot, business_valid_from) VALUES (?, ?, ?, ?)",
+            (policy_id, timestamp, encoded, None if snapshot.get("effective_at") else business_day(timestamp)),
         ).lastrowid
-        db.execute("INSERT INTO domain_events (id, snapshot_id, policy_id, kind, origin, occurred_at, recorded_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
-                   (event_id, snapshot_id, policy_id, kind, origin, occurred_at, timestamp))
+        db.execute("INSERT INTO domain_events (id, snapshot_id, policy_id, kind, origin, occurred_at, recorded_at, business_valid_from) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                   (event_id, snapshot_id, policy_id, kind, origin, occurred_at, timestamp,
+                    _event_day(occurred_at, timestamp)))
         db.execute("INSERT INTO event_outbox (event_id) VALUES (?)", (event_id,))
         return snapshot_id
 

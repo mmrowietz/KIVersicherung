@@ -4,7 +4,7 @@ import { adjustmentCard, contractList, previewForm, submitAdjustment } from '../
 import { increaseNotice } from '../webapp/policies-view.mjs';
 import { areaLocation } from '../webapp/shared/areas.mjs';
 
-const item = { id: 3, product_version: 'demo-2', percent: '5.00', effective_at: '2027-02-01', recorded_by: 'anna', recorded_at: '2027-01-02T00:00:00',
+const item = { id: 3, product_version: 'demo-2', percent: '5.00', effective_at: '2027-02-01', recorded_by: 'anna', recorded_at: '2027-01-02T00:00:00+00:00',
   reason: '<Kosten>', policies: 4, increases: 3, previous_total: '200.00', total: '210.00', difference: '10.00', currency: 'EUR',
   outcome: null, adjusted: 0, skipped: 0 };
 

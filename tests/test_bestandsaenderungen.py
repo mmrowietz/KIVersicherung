@@ -2,10 +2,11 @@ import sqlite3
 import tempfile
 import unittest
 from dataclasses import replace
-from datetime import date, timedelta
+from datetime import timedelta
 from pathlib import Path
 from unittest.mock import patch
 
+from business_time import today
 from demo_customers import DEMO_CUSTOMER
 from backend.database import applications as store
 from backend.modules.products.change_pricing import ChangePricingRules
@@ -19,7 +20,7 @@ class BestandTests(unittest.TestCase):
         self.addCleanup(temp.cleanup)
         self.path = Path(temp.name) / "bestand.db"
         self.inputs = dict(postal_code="10115", age=35, family="Single", children=0)
-        self.day = lambda offset: (date.today() + timedelta(days=offset)).isoformat()
+        self.day = lambda offset: (today() + timedelta(days=offset)).isoformat()
         app = store.submit(self.inputs, calculate_demo(self.inputs), self.day(0), self.path, customer=DEMO_CUSTOMER)
         policy = store.issue(app["id"], self.path)
         self.pid, self.cid = policy["policy_id"], app["customer_id"]

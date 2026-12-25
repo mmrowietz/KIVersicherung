@@ -1,6 +1,8 @@
 """Alter aus dem Geburtsdatum zum jeweiligen Wirksamkeitsdatum."""
 from datetime import date
 
+from ...database import clock
+
 
 def parse_birth_date(value):
     try:
@@ -9,7 +11,7 @@ def parse_birth_date(value):
         born = date.fromisoformat(value)
     except ValueError:
         raise ValueError("Ein Geburtsdatum im Format JJJJ-MM-TT wird benötigt.") from None
-    if born > date.today():
+    if value > clock.today():
         raise ValueError("Das Geburtsdatum liegt in der Zukunft.")
     return born
 

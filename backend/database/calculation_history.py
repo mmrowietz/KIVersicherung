@@ -4,6 +4,7 @@ import sqlite3
 from contextlib import closing
 from pathlib import Path
 from .paths import calculations_path
+from .clock import business_day
 from .temporal import ensure_temporal, utc_now
 
 def migrate_existing(path=None):
@@ -37,12 +38,13 @@ def record_calculation(inputs: dict, result: dict, path: Path | None = None) -> 
             )
         """)
         ensure_temporal(connection, ("premium_calculations",))
+        calculated = utc_now()
         cursor = connection.execute("""
             INSERT INTO premium_calculations
-            (calculated_at, product_id, product_version, postal_code, age, family, children,
+            (calculated_at, business_valid_from, product_id, product_version, postal_code, age, family, children,
              damage_cost, fixed_cost, premium, currency, period)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-        """, (utc_now(), result["product"], result["version"],
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """, (calculated, business_day(calculated), result["product"], result["version"],
               inputs["postal_code"], inputs["age"], inputs["family"], inputs["children"],
               result["damage_cost"], result["fixed_cost"], result["premium"],
               result["currency"], result["period"]))

@@ -28,12 +28,12 @@ def create_offer(inputs, quote, start, *, end=None, payment_frequency="yearly", 
     product_version(quote["product"], quote["version"]).payment_plan_rules.surcharge(payment_frequency)
     recorded = clock.utc_now()
     offer = {"id": str(uuid4()), "recorded_at": recorded, "effective_at": start, "effective_until": end,
-             "valid_until": service.RULES.valid_until(recorded[:10], start), "channel": channel, "recorded_by": actor,
+             "valid_until": service.RULES.valid_until(clock.business_day(recorded), start), "channel": channel, "recorded_by": actor,
              "ruleset": service.RULES.version, "payment_frequency": payment_frequency}
     with closing(open_store(path)) as db, db:
         db.execute("BEGIN IMMEDIATE")
         offers.insert(db, offer, inputs, quote)
-        return _described(offers.by_id(db, offer["id"]), recorded[:10])
+        return _described(offers.by_id(db, offer["id"]), clock.business_day(recorded))
 
 
 def get_offer(offer_id, path=None):
@@ -41,12 +41,12 @@ def get_offer(offer_id, path=None):
         row = offers.by_id(db, offer_id)
         if row is None:
             raise UnknownOffer("Angebot nicht gefunden.")
-        return _described(row, clock.utc_now()[:10])
+        return _described(row, clock.today())
 
 
 def list_offers(path=None):
     with closing(open_store(path)) as db:
-        today = clock.utc_now()[:10]
+        today = clock.today()
         return {"offers": [_described(row, today) for row in offers.latest(db, LIMIT)],
                 "total": db.execute("SELECT COUNT(*) FROM offers").fetchone()[0]}
 
@@ -62,5 +62,5 @@ def accept(db, offer_id, application_id, recorded):
     row = offers.by_id(db, offer_id)
     if row is None:
         raise UnknownOffer("Angebot nicht gefunden.")
-    require_open(_described(row, recorded[:10]))
+    require_open(_described(row, clock.business_day(recorded)))
     offers.accept(db, offer_id, application_id, recorded)

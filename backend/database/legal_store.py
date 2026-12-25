@@ -8,7 +8,7 @@ Eine Fassung eines Rechtsakts verweist auf die Fassungen ihrer Vorschriften. Unv
 import sqlite3
 from contextlib import closing, contextmanager
 
-from ..modules.law_compliance_reporting.legal import decision_repository, repository
+from ..modules.law_compliance_reporting.legal import classifications, decision_repository, position_repository, repository
 from ..modules.law_compliance_reporting.legal.register import UnknownAct  # noqa: F401 - Teil der Schnittstelle
 from .paths import legal_path
 
@@ -93,7 +93,61 @@ BEGIN SELECT RAISE(ABORT, 'Texte einer Entscheidung löscht nur ein Rückruf.');
 """ + "".join(f"""
 CREATE TRIGGER {table}_no_{action} BEFORE {action.upper()} ON {table}
 BEGIN SELECT RAISE(ABORT, 'Gespeicherte Rechtsquellen werden nicht geändert.'); END;""" for table in _IMMUTABLE_V2 for action in ("update", "delete"))
-MIGRATIONS = (_V1, _V2)
+
+_IMMUTABLE_V3 = ("legal_position_versions", "legal_position_passages", "legal_position_citation_runs", "legal_position_citations", "legal_adoptions",
+                 "legal_classifications", "legal_classification_scopes", "legal_classification_releases")
+
+_V3 = """
+ALTER TABLE legal_decision_runs RENAME TO legal_runs;
+ALTER TABLE legal_decision_versions ADD COLUMN language TEXT NOT NULL DEFAULT 'de';
+CREATE TABLE legal_positions (
+    id TEXT PRIMARY KEY, source TEXT NOT NULL, source_state TEXT NOT NULL, format_version TEXT NOT NULL, recorded_at TEXT NOT NULL, listed_at TEXT NOT NULL
+);
+CREATE TABLE legal_position_versions (
+    id INTEGER PRIMARY KEY, position_id TEXT NOT NULL REFERENCES legal_positions(id), kind TEXT NOT NULL, reference TEXT NOT NULL, reference_key TEXT NOT NULL,
+    title TEXT NOT NULL, summary TEXT NOT NULL, status TEXT NOT NULL CHECK (status IN ('draft', 'published', 'repealed')), published_on TEXT NOT NULL,
+    applicable_from TEXT NOT NULL, language TEXT NOT NULL, source_url TEXT NOT NULL, document_url TEXT NOT NULL, content_hash TEXT NOT NULL, recorded_at TEXT NOT NULL
+);
+CREATE INDEX legal_position_versions_position ON legal_position_versions(position_id, id);
+CREATE INDEX legal_position_versions_date ON legal_position_versions(published_on);
+CREATE TABLE legal_position_passages (
+    version_id INTEGER NOT NULL REFERENCES legal_position_versions(id), position INTEGER NOT NULL, section TEXT NOT NULL, number TEXT NOT NULL, text TEXT NOT NULL,
+    PRIMARY KEY (version_id, position)
+);
+CREATE TABLE legal_position_citation_runs (
+    version_id INTEGER NOT NULL REFERENCES legal_position_versions(id), rule_version TEXT NOT NULL, recorded_at TEXT NOT NULL, PRIMARY KEY (version_id, rule_version)
+) WITHOUT ROWID;
+CREATE TABLE legal_position_citations (
+    id INTEGER PRIMARY KEY, version_id INTEGER NOT NULL, rule_version TEXT NOT NULL, position INTEGER, act_id TEXT NOT NULL, key TEXT NOT NULL,
+    label TEXT NOT NULL, unclear TEXT NOT NULL,
+    FOREIGN KEY (version_id, rule_version) REFERENCES legal_position_citation_runs(version_id, rule_version)
+);
+CREATE INDEX legal_position_citations_provision ON legal_position_citations(act_id, key, rule_version, version_id);
+CREATE INDEX legal_position_citations_version ON legal_position_citations(version_id, rule_version);
+CREATE TABLE legal_adoptions (
+    id INTEGER PRIMARY KEY, reference_key TEXT NOT NULL, reference TEXT NOT NULL, title TEXT NOT NULL, published_on TEXT NOT NULL, applicable_from TEXT NOT NULL,
+    statement TEXT NOT NULL, note TEXT NOT NULL, table_date TEXT NOT NULL, source_url TEXT NOT NULL, recorded_at TEXT NOT NULL
+);
+CREATE INDEX legal_adoptions_reference ON legal_adoptions(reference_key, id);
+CREATE TABLE legal_classifications (
+    id INTEGER PRIMARY KEY, version_id INTEGER NOT NULL REFERENCES legal_position_versions(id), adoption_id INTEGER REFERENCES legal_adoptions(id),
+    adoption TEXT NOT NULL CHECK (adoption IN ('adopted', 'partial', 'rejected', 'open')),
+    relation TEXT NOT NULL CHECK (relation IN ('restates', 'specifies', 'exceeds', 'contradicts', 'open')),
+    stance TEXT NOT NULL CHECK (stance IN ('follow', 'deviate', 'watch', 'not_applicable')),
+    reasoning TEXT NOT NULL, actor TEXT NOT NULL, recorded_at TEXT NOT NULL
+);
+CREATE INDEX legal_classifications_version ON legal_classifications(version_id);
+CREATE TABLE legal_classification_scopes (
+    classification_id INTEGER NOT NULL REFERENCES legal_classifications(id), kind TEXT NOT NULL CHECK (kind IN ('line', 'product', 'process', 'module')),
+    code TEXT NOT NULL, PRIMARY KEY (classification_id, kind, code)
+) WITHOUT ROWID;
+CREATE TABLE legal_classification_releases (
+    classification_id INTEGER PRIMARY KEY REFERENCES legal_classifications(id), actor TEXT NOT NULL, recorded_at TEXT NOT NULL
+);
+""" + "".join(f"""
+CREATE TRIGGER {table}_no_{action} BEFORE {action.upper()} ON {table}
+BEGIN SELECT RAISE(ABORT, 'Gespeicherte Positionen und Einordnungen werden nicht geändert.'); END;""" for table in _IMMUTABLE_V3 for action in ("update", "delete"))
+MIGRATIONS = (_V1, _V2, _V3)
 
 
 def _migrate(db):
@@ -217,7 +271,7 @@ def withdraw_decision(decision_id, now):
         return decision_repository.withdraw(db, decision_id, now)
 
 
-def record_decision_run(source, **run):
+def record_run(source, **run):
     with writing() as db:
         decision_repository.record_run(db, source, **run)
 
@@ -257,3 +311,63 @@ def citing_decisions(act_id, key, page):
 def decision_details(decision_id):
     with reading() as db:
         return decision_repository.details(db, decision_id)
+
+
+def stored_positions(source):
+    with reading() as db:
+        return position_repository.stored(db, source) if db else {}
+
+
+def record_position(source, position_id, position, **fetch):
+    with writing() as db:
+        return position_repository.record(db, source, position_id, position, **fetch)
+
+
+def position_listed(position_ids, now):
+    with writing() as db:
+        position_repository.listed(db, position_ids, now)
+
+
+def record_adoptions(table_date, rows, **fetch):
+    with writing() as db:
+        return position_repository.record_adoptions(db, table_date, rows, **fetch)
+
+
+def analyse_pending_positions(now):
+    with writing() as db:
+        return position_repository.analyse_pending(db, now)
+
+
+def position_overview():
+    with reading() as db:
+        return position_repository.overview(db)
+
+
+def search_positions(today, **filters):
+    with reading() as db:
+        return position_repository.search(db, today, **filters)
+
+
+def citing_positions(act_id, key, page, today):
+    with reading() as db:
+        return position_repository.citing(db, act_id, key, page, today)
+
+
+def adoptions():
+    with reading() as db:
+        return position_repository.adoptions(db)
+
+
+def position_details(position_id, today):
+    with reading() as db:
+        return position_repository.details(db, position_id, today)
+
+
+def classify_position(position_id, classification, *, actor, now):
+    with writing() as db:
+        return classifications.record(db, position_id, classification, actor=actor, now=now)
+
+
+def release_classification(position_id, classification_id, *, actor, now):
+    with writing() as db:
+        classifications.release(db, position_id, classification_id, actor=actor, now=now)

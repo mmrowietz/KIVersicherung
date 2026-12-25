@@ -84,7 +84,7 @@ class AccountTests(unittest.TestCase):
                                    {"username": "chefin", "password": NEW_PASSWORD}).status, 400)
 
     def test_invalid_roles_and_unknown_customer_are_rejected(self):
-        for extra in ({"roles": []}, {"roles": "admin"}, {"roles": [1]}, {"roles": ["root"]},
+        for extra in ({"roles": []}, {"roles": "admin"}, {"roles": [1]}, {"roles": ["root"]}, {"roles": ["legal"]},
                       {"roles": ["customer"]}, {"roles": ["customer"], "customer_id": "unbekannt"}):
             body = {"username": "neu", "password": PASSWORD, **extra}
             self.assertEqual(self.post("accounts", body).status, 400, extra)

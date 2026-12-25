@@ -6,9 +6,10 @@ import tempfile
 import threading
 import unittest
 from contextlib import closing
-from datetime import date, timedelta
+from datetime import timedelta
 from unittest.mock import patch
 
+from business_time import today
 from api_client import USERS, request
 from demo_customers import DEMO_CUSTOMER
 from backend.auth import service as auth
@@ -36,7 +37,7 @@ class DeliveryCase(unittest.TestCase):
         self.pid, self.ada = self.policy("Ada")
 
     def policy(self, name):
-        app = store.submit(SINGLE, calculate_demo(SINGLE), str(date.today()), customer=dict(
+        app = store.submit(SINGLE, calculate_demo(SINGLE), str(today()), customer=dict(
             DEMO_CUSTOMER, first_name=name, last_name=name, street=name, email=name.lower() + "@example.test"))
         self.application = app["id"]
         return store.issue(app["id"])["policy_id"], app["customer_id"]
@@ -50,7 +51,7 @@ class DeliveryCase(unittest.TestCase):
             db.execute(sql, params)
 
     def deliver(self, offset=0):
-        result = daily.run_deliveries(str(date.today() + timedelta(days=offset)))
+        result = daily.run_deliveries(str(today() + timedelta(days=offset)))
         self.assertEqual(result["failed"], 0)
         return result["created"]
 
@@ -78,7 +79,7 @@ class DeliveryTests(DeliveryCase):
                                                                     "closed": 0}, []))
 
     def test_daily_run_delivers_its_own_documents(self):
-        day = str(date.today() + timedelta(days=340))
+        day = str(today() + timedelta(days=340))
         self.assertEqual([r["failed"] for r in daily.run_all(day)], [0] * len(daily.JOBS))
         self.assertGreater(len(self.rows("SELECT 1 FROM documents")), 2)
         self.assertEqual(self.rows("SELECT 1 FROM document_deliveries WHERE finished_at IS NULL"), [])
@@ -97,7 +98,7 @@ class DeliveryTests(DeliveryCase):
 
     def test_order_is_created_with_the_document_or_not_at_all(self):
         with patch.object(deliveries, "order", side_effect=RuntimeError), self.assertRaises(RuntimeError):
-            store.change_policy(self.pid, {"family": "Couple"}, str(date.today()), "Heirat")
+            store.change_policy(self.pid, {"family": "Couple"}, str(today()), "Heirat")
         self.assertEqual((len(self.rows("SELECT 1 FROM documents")), self.rows("SELECT 1 FROM policy_changes")), (2, []))
 
     def test_parallel_runs_deliver_once(self):
@@ -131,7 +132,7 @@ class DeliveryTests(DeliveryCase):
         self.assertEqual(self.deliver(), 0)
         documents = request(f"/api/internal/policies/{self.pid}/documents", user=USERS["internal"]).json()["documents"]
         self.assertEqual([d["delivery"] for d in documents], [None, None])
-        store.change_policy(self.pid, {"family": "Couple"}, str(date.today()), "Heirat")
+        store.change_policy(self.pid, {"family": "Couple"}, str(today()), "Heirat")
         self.assertEqual(self.deliver(), len(self.rows("SELECT 1 FROM documents")) - 2)
 
 
@@ -190,7 +191,7 @@ class ClarificationTests(DeliveryCase):
     def test_death_letter_goes_by_post_while_the_rest_is_paused(self):
         auth.create_user("ada-konto", "nur-ein-test-kennwort", ["customer"], self.ada)
         self.deliver()
-        store.report_death(self.ada, str(date.today()), "Anruf", CONTACT, "tester")
+        store.report_death(self.ada, str(today()), "Anruf", CONTACT, "tester")
         self.assertEqual(self.deliver(), 1)
         self.assertEqual(self.attempts()[-1]["channel"], "post")
         document = self.rows("SELECT d.kind FROM documents d JOIN document_deliveries v ON v.document_id = d.id WHERE v.id = ?",
@@ -229,7 +230,7 @@ class DeliveryRouteTests(DeliveryCase):
         self.deliver(5)
         shown = request(path, user=customer).json()["documents"]
         self.assertEqual([d["delivery"] for d in shown if d["delivery"]],
-                         [{"channel_label": "Post", "delivered_on": str(date.today() + timedelta(days=5))}])
+                         [{"channel_label": "Post", "delivered_on": str(today() + timedelta(days=5))}])
 
 
 if __name__ == "__main__":

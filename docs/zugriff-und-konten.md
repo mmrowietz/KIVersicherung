@@ -14,6 +14,7 @@
 | --- | --- |
 | `admin` | Kontenverwaltung unter `/verwaltung`; keine Vertrags- oder Technikdaten außer Kundennamen zur Zuordnung |
 | `internal` | Interne Steuerung |
+| `legal` | Kein eigener Bereich. Erlaubt in der internen Steuerung die Freigabe von [Einordnungen der Aufsicht](rechtsdatenbank.md#eigene-einordnung), setzt `internal` voraus |
 | `technical` | Technischer Arbeitsplatz |
 | `customer` | Kundenportal, nur eigene Daten |
 

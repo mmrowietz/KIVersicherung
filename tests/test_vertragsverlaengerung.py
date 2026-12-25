@@ -8,6 +8,7 @@ from datetime import date, timedelta
 from decimal import Decimal as D
 from unittest.mock import patch
 
+from business_time import today
 from api_client import USERS, request
 from demo_customers import DEMO_CUSTOMER
 from holder_case import BERTA, RISK, HolderCase
@@ -26,7 +27,7 @@ CONTACT = {"first_name": "Carla", "last_name": "Kontakt", "street": "Briefweg", 
 
 def birthday(age):
     """Geburtsdatum, mit dem diese Altersgrenze während der ersten Laufzeit erreicht wird."""
-    day = date.today() - timedelta(days=135)
+    day = today() - timedelta(days=135)
     return str(date(day.year - age, day.month, min(day.day, 28)))
 
 
@@ -284,9 +285,10 @@ class ChangeTests(RenewalCase):
         self.assert_consistent()
 
     def test_renewal_is_decided_for_the_holder_on_that_day(self):
+        self.other_contract(self.near(20), BERTA)
+        berta = next(r["id"] for r in self.rows("SELECT * FROM customers") if r["first_name"] == "Berta")
         with self.at(self.near(-60)):
-            berta = self.change(self.near(-5))
-            self.other_contract(self.near(20), BERTA)
+            self.change(self.near(-5), customer_id=berta)
         self.renew()
         self.assertEqual([(d["customer_id"], d["outcome"]) for d in self.decisions()], [(berta, "rejected")])
         self.assertEqual(self.letters("expiry")[0]["customer_id"], berta)

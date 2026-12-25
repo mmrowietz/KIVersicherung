@@ -1,9 +1,5 @@
 """Zeitspalten und Migrationen für die lokalen fachlichen und technischen Tabellen."""
-from datetime import datetime, timezone
-
-
-def utc_now():
-    return datetime.now(timezone.utc).isoformat(timespec="microseconds")
+from .clock import utc_now  # noqa: F401  Von hier beziehen Fachmodule und Migrationen die Uhr.
 
 
 # Ausdrücke beziehen sich auf die einzufügende bzw. zu migrierende Zeile.

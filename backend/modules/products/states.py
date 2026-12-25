@@ -182,7 +182,12 @@ SUBJECTS = {item.code: item for item in (
         State("none", "Nicht erfasst", "Die Quelle ist noch nicht abgerufen."),
         State("current", "Erfasst", "Die abgerufene Fassung ist gespeichert."),
         State("withdrawn", "Zurückgezogen", "Die Quelle hat die Entscheidung zurückgezogen. Der Text ist gelöscht, Kennung und Prüfsumme bleiben."),
-    ), "Umgesetzt für Gesetze, EU-Rechtsakte und Entscheidungen. Ein Abruf ohne Änderung oder mit Fehler wird festgehalten, ändert aber nichts."),
+    ), "Umgesetzt für Gesetze, EU-Rechtsakte, Entscheidungen und Positionen der Aufsicht. Ein Abruf ohne Änderung oder mit Fehler wird festgehalten, ändert aber nichts."),
+    Subject("position_classification", "Einordnung einer Aufsichtsposition", (
+        State("none", "Nicht eingeordnet", "Zur Position ist keine eigene Einordnung gespeichert."),
+        State("draft", "Entwurf", "Eine Einordnung mit Begründung ist gespeichert und noch nicht freigegeben."),
+        State("released", "Freigegeben", "Eine Person mit der Rolle legal hat die Einordnung freigegeben. Sie gilt weiter als nicht juristisch geprüft."),
+    ), "Neue Fassungen, geänderte Erklärungen der BaFin und passende Urteile verlangen eine erneute Prüfung. Sie ändern den Zustand nicht."),
     Subject("supervisory_report", "Aufsichtsbericht", (
         State("none", "Kein Bericht", "Für den Zeitraum gibt es keinen Bericht."),
         State("draft", "Entwurf", "Kennzahlen, Quellen und offene Punkte sind zusammengestellt."),

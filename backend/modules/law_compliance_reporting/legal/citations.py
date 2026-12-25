@@ -8,8 +8,9 @@ from dataclasses import dataclass
 
 from .register import ACTS
 
-VERSION = "zitate-v1"  # Nach einer Änderung der Regeln werden gespeicherte Entscheidungen neu ausgewertet.
+VERSION = "zitate-v2"  # Nach einer Änderung der Regeln werden gespeicherte Entscheidungen neu ausgewertet.
 MAX_RANGE = 40
+MAX_PARAGRAPH = 12  # Eine höhere Zahl mit Buchstaben ist nach „§ 19 Abs. 2, 28a“ kein Absatz mehr.
 
 REASONS = {
     "old": "Zitiert eine bestimmte, meist frühere Fassung.",
@@ -92,8 +93,8 @@ def _read(text, start):
                 return None
             position = refs[-1][2] = letter.end()
             continue
-        # „§ 28 Abs. 2 und 3“ nennt Absätze, „§§ 19 Abs. 2, 28“ den nächsten Paragraphen.
-        if not intro and has_sub and not (found[0][-1].isalpha() or plural and _number(found[0]) > _number(refs[-1][0])):
+        # „§ 28 Abs. 2 und 3“ und „§ 23 Abs. 1a bis 1c“ nennen Absätze, „§§ 19 Abs. 2, 28“ den nächsten Paragraphen.
+        if not intro and has_sub and not (plural and _number(found[0]) > _number(refs[-1][0]) or found[0][-1].isalpha() and _number(found[0]) > MAX_PARAGRAPH):
             position = refs[-1][2] = found.end()
             continue
         if join[0].strip() in ("bis", "-", "–") and found[0].isdigit() and refs[-1][0].isdigit():
@@ -129,6 +130,32 @@ def in_text(text, decided_on, position=None, foreign=False):
     return list(result.values())
 
 
+# „Articles 40 to 49 and Article 93 of Directive 2009/138/EC“, „l’article 4, paragraphe 2, sous a), de la directive 93/13“
+_PART = r"(?: ?\((?:\d+[a-z]?|[a-z]{1,4})\)|,? (?:paragraph(?:es|e|s)?\b|points?|sous|sub-?paragraph|premier alinéa|second alinéa)(?: (?:\(?\d+\)?|\(?[a-z]{1,2}\)))?)"
+_PLACE = rf"\d+(?:er\b|[a-z]\b)?{_PART}*(?:,? (?:and|or|et|ou) \((?:\d+[a-z]?|[a-z]{{1,4}})\))*"
+_AND = r",? (?:and|or|to|et|ou|à)(?: (?:in )?(?:of )?(?:l[’'])?[Aa]rticles?)? |, (?:(?:l[’'])?[Aa]rticles? )?"
+_ABROAD = re.compile(rf"(?<!\w)[Aa]rticles? (?P<places>{_PLACE}(?:(?:{_AND}){_PLACE})*),? (?:of (?:the )?|de la |du )?(?:"
+                     + "|".join(f"(?P<{item.id.replace('-', '_')}>{item.cited_abroad})" for item in ACTS.values() if item.cited_abroad) + r")(?![\w-]|/\d)")
+
+
+def in_foreign_text(text, position=None):
+    """Artikel beobachteter EU-Rechtsakte in englischen und französischen Texten. Deutsche Gesetze werden dort nicht zugeordnet."""
+    result = {}
+    for found in _ABROAD.finditer(_plain(text)):
+        item, last, end = _BY_GROUP[found.lastgroup], None, 0
+        places = found["places"]
+        for place in re.finditer(_PLACE, places):
+            number = re.match(r"\d+(?:(?!er\b)[a-z]\b)?", place[0])[0]
+            numbers = [number]
+            if last and re.fullmatch(r",? (?:to|à) .*|,? (?:to|à) ", places[end:place.start()]) and number.isdigit() and last < int(number) <= last + MAX_RANGE:
+                numbers = [str(value) for value in range(last + 1, int(number) + 1)]
+            last, end = int(number) if number.isdigit() else None, place.end()
+            for value in numbers:
+                label = f"Art. {place[0].strip() if value == number else value} {item.abbreviation}"
+                result.setdefault((item.id, value), Citation(item.id, "art" + value, label, "text", position))
+    return list(result.values())
+
+
 _CATALOGUE = {item.catalogue: item for item in ACTS.values()}
 _CELEX = {item.base_celex: item for item in ACTS.values() if item.source == "eu"}
 _PLACES = {"P": "Abs.", "PT": "Nr.", "SNT": "Satz", "L": "Buchst."}
@@ -158,7 +185,7 @@ def _foreign(court, passages):
     return court in ("EuGH", "EuG") and not any("(Deutschland)" in text for _, text in passages)
 
 
-def analyse(court, decided_on, norms, passages):
+def analyse(court, decided_on, norms, passages, language="de"):
     """Alle Zitate einer Entscheidung. ``norms`` sind Name, Angabe und Fassungsdatum, ``passages`` Stelle und Text."""
     foreign = _foreign(court, passages)
     given = {}
@@ -166,4 +193,6 @@ def analyse(court, decided_on, norms, passages):
         found = from_source(name, label, as_of, decided_on)
         if found:
             given.setdefault((found.act_id, found.key, found.unclear), found)
+    if language != "de":
+        return list(given.values()) + [item for position, text in passages for item in in_foreign_text(text, position)]
     return list(given.values()) + [item for position, text in passages for item in in_text(text, decided_on, position, foreign)]

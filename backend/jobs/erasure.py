@@ -4,7 +4,7 @@ Er wird nur durch einen Admin ausgelöst: erst Vorschau, dann Freigabe. Der Tage
 """
 import sqlite3
 from contextlib import closing
-from datetime import datetime, timezone
+from datetime import datetime
 
 from ..auth import service as auth
 from ..database import clock
@@ -30,7 +30,7 @@ def _old_backups(cutoff):
         return []
     return sorted(str(path.relative_to(root)) for path in root.rglob("*.db")
                   if path.is_file() and not path.is_symlink() and root.resolve() in path.resolve().parents
-                  and datetime.fromtimestamp(path.stat().st_mtime, timezone.utc).date().isoformat() < cutoff)
+                  and path.stat().st_mtime < datetime.fromisoformat(clock.day_start(cutoff)).timestamp())
 
 
 def _calculations(cutoff, delete=False):
@@ -41,8 +41,8 @@ def _calculations(cutoff, delete=False):
         if not db.execute("SELECT 1 FROM sqlite_master WHERE name = 'premium_calculations'").fetchone():
             return 0
         if delete:
-            return db.execute("DELETE FROM premium_calculations WHERE calculated_at < ?", (cutoff,)).rowcount
-        return db.execute("SELECT COUNT(*) FROM premium_calculations WHERE calculated_at < ?", (cutoff,)).fetchone()[0]
+            return db.execute("DELETE FROM premium_calculations WHERE calculated_at < ?", (clock.day_start(cutoff),)).rowcount
+        return db.execute("SELECT COUNT(*) FROM premium_calculations WHERE calculated_at < ?", (clock.day_start(cutoff),)).fetchone()[0]
 
 
 def _general_items(db, today):
@@ -51,7 +51,7 @@ def _general_items(db, today):
         RULES.calculation_days, RULES.security_days, RULES.backup_days))
     items = [{"kind": "calculations", "expected": _calculations(calculations) + offers.count_old(db, calculations),
               "trigger_at": calculations},
-             {"kind": "security", "expected": auth.expired_security_data(security), "trigger_at": security}]
+             {"kind": "security", "expected": auth.expired_security_data(clock.day_start(security)), "trigger_at": security}]
     return [item for item in items if item["expected"]] + [
         {"kind": "backup", "file_name": name, "trigger_at": backups} for name in _old_backups(backups)]
 
@@ -59,7 +59,7 @@ def _general_items(db, today):
 def preview(actor, path=None):
     """Speichert, was heute löschbar wäre. Es wird nichts gelöscht."""
     recorded = clock.utc_now()
-    today = recorded[:10]
+    today = clock.business_day(recorded)
     with closing(open_store(path)) as db, db:
         db.execute("BEGIN IMMEDIATE")
         general = _general_items(db, today)
@@ -92,7 +92,7 @@ def _erase_general(db, item):
     if item["kind"] == "calculations":
         return "erased", None, offers.erase_old(db, item["trigger_at"]) + _calculations(item["trigger_at"], delete=True)
     if item["kind"] == "security":
-        return "erased", None, auth.delete_security_data(item["trigger_at"])
+        return "erased", None, auth.delete_security_data(clock.day_start(item["trigger_at"]))
     if item["file_name"] not in _old_backups(item["trigger_at"]):
         return "skipped", "Datei fehlt oder wurde geändert", 0
     (_backup_dir() / item["file_name"]).unlink()
@@ -106,7 +106,7 @@ def _run_item(db, item):
         # Unter der Schreibsperre erneut lesen: Ein zweiter Aufruf kann den Eintrag bereits erledigt haben.
         if db.execute("SELECT 1 FROM erasure_results WHERE item_id = ?", (item["id"],)).fetchone():
             return None
-        outcome, reason, affected = (_erase_unit(db, item, recorded[:10]) if item["kind"] in _SCOPES else _erase_general(db, item))
+        outcome, reason, affected = (_erase_unit(db, item, clock.business_day(recorded)) if item["kind"] in _SCOPES else _erase_general(db, item))
         erasure_journal.finish(db, item["id"], outcome, reason, affected, recorded)
     return outcome
 

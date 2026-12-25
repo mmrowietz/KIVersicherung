@@ -28,7 +28,7 @@
 | `action_decisions` | Entscheidungszeitpunkt | Datum des zugehörigen Ereignisses |
 | `premium_calculations` | Berechnungszeitpunkt | Kalendertag der Berechnung |
 
-Technische Zeitpunkte sind UTC-Zeitstempel. Fachliche Zeitpunkte haben Tagesauflösung. Intervalle sind halboffen. `null` als Ende bedeutet, dass kein Ende bekannt ist.
+Technische Zeitpunkte sind UTC-Zeitstempel. Fachliche Zeitpunkte haben Tagesauflösung und sind Kalendertage in Deutschland, siehe [fachlicher-tag.md](fachlicher-tag.md). Intervalle sind halboffen. `null` als Ende bedeutet, dass kein Ende bekannt ist.
 
 ## Historisierung
 

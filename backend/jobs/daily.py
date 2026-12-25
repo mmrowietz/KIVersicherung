@@ -62,7 +62,7 @@ def _deliveries(db, policy_id, today, recorded):
 
 def _run(job, ruleset, find, handle, today, path):
     started = clock.utc_now()
-    today = clock.effective_date(today or started[:10])
+    today = clock.effective_date(today or clock.business_day(started))
     created = failed = 0
     with closing(open_store(path)) as db:
         with db:
@@ -139,7 +139,7 @@ def run_if_due(path=None):
     """Startet jeden Lauf, der heute noch nicht abgeschlossen wurde."""
     with closing(open_store(path)) as db:
         done = {row[0] for row in db.execute(
-            "SELECT job FROM job_runs WHERE effective_at = ? AND finished_at IS NOT NULL", (clock.utc_now()[:10],))}
+            "SELECT job FROM job_runs WHERE effective_at = ? AND finished_at IS NOT NULL", (clock.today(),))}
     return [job(path=path) for name, job in JOBS if name not in done] or None
 
 

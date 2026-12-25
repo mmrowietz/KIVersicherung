@@ -9,6 +9,7 @@ from datetime import date, timedelta
 from decimal import Decimal
 from unittest.mock import patch
 
+from business_time import today
 from api_client import USERS, request
 from demo_customers import DEMO_CUSTOMER
 from backend.database import applications as store
@@ -16,7 +17,7 @@ from backend.modules.billing import payments
 from backend.modules.products.demo_tariff import calculate_demo
 
 SINGLE = {"postal_code": "10115", "age": 35, "family": "Single", "children": 0}
-TODAY = date.today().isoformat()
+TODAY = today().isoformat()
 
 
 class PaymentTests(unittest.TestCase):
@@ -26,7 +27,7 @@ class PaymentTests(unittest.TestCase):
         env = patch.dict(os.environ, {"KIV_DATA_DIR": temp.name})
         env.start()
         self.addCleanup(env.stop)
-        self.start = date.today() + timedelta(days=30)
+        self.start = today() + timedelta(days=30)
         self.premium = Decimal(calculate_demo(SINGLE)["premium"])
         self.pid, self.customer = self.policy("Ada")
 
@@ -134,7 +135,7 @@ class PaymentTests(unittest.TestCase):
             with self.assertRaises(ValueError, msg=amount):
                 store.record_payment(self.pid, amount, TODAY, "tester")
         with self.assertRaisesRegex(ValueError, "Zukunft"):
-            store.record_payment(self.pid, "5", str(date.today() + timedelta(days=2)), "tester")
+            store.record_payment(self.pid, "5", str(today() + timedelta(days=2)), "tester")
         with self.assertRaisesRegex(ValueError, "Rechnung"):
             store.record_payment(self.pid, "5", TODAY, "tester", "unbekannt")
         with self.assertRaisesRegex(ValueError, "Police"):
@@ -143,7 +144,7 @@ class PaymentTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Begründung"):
             store.record_payout(self.pid, "5", TODAY, "tester", " ")
         with self.assertRaisesRegex(ValueError, "vor der ursprünglichen"):
-            store.reverse_payment(self.pid, payment, "correction", str(date.today() - timedelta(days=1)), "tester", "x")
+            store.reverse_payment(self.pid, payment, "correction", str(today() - timedelta(days=1)), "tester", "x")
         self.assertEqual(len(self.account()["payments"]), 1)
 
     def test_bookings_cannot_be_changed_in_the_database(self):

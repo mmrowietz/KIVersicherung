@@ -6,9 +6,10 @@ import tempfile
 import threading
 import unittest
 from contextlib import closing
-from datetime import date, timedelta
+from datetime import timedelta
 from unittest.mock import patch
 
+from business_time import today
 from api_client import USERS, request
 from demo_customers import DEMO_CUSTOMER
 from backend.database import applications as store
@@ -18,7 +19,7 @@ from backend.modules.customers.privacy import inventory
 from backend.modules.offers.service import RULES, OfferRules
 from backend.processes.policy_issuance import service as issuance
 
-TODAY = date.today()
+TODAY = today()
 START = str(TODAY + timedelta(days=60))
 INPUTS = {"postal_code": "10115", "birth_date": "1990-05-01", "family": "Single", "children": 1}
 PERSON = {key: value for key, value in DEMO_CUSTOMER.items() if key != "postal_code"}

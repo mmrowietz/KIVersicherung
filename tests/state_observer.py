@@ -6,6 +6,7 @@ from unittest.mock import patch
 from backend.auth import service as auth
 from backend.database import applications as store
 from backend.database import consequences, delivery_store, legal_store
+from backend.modules.law_compliance_reporting.legal import classifications
 from backend.database.cancellation_journal import current_cancellation
 from backend.database.paths import auth_path, calculations_path
 from backend.database.policy_store import _cancelled_by
@@ -159,6 +160,10 @@ def snapshot(today):
         for row in db.execute("SELECT v.decision_id, MAX(v.id), EXISTS (SELECT 1 FROM legal_decision_withdrawals w WHERE w.version_id = v.id) "
                               "FROM legal_decision_versions v GROUP BY v.decision_id") if db else ():
             result["legal_source", row[0]] = "withdrawn" if row[2] else "current"
+        for (key,) in db.execute("SELECT id FROM legal_positions") if db else ():
+            result["legal_source", key] = "current"
+            made = classifications.latest(db, key)
+            result["position_classification", key] = "none" if not made else "released" if made["released_at"] else "draft"
     return result
 
 

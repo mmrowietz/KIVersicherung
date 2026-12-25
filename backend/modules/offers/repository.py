@@ -1,6 +1,8 @@
 """Angebote und ihre Annahme. Die Berechnung liegt in denselben Spalten wie beim Antrag."""
 import json
 
+from ...database.clock import business_day
+
 _QUOTE = ("damage_cost", "fixed_cost", "premium", "currency", "period")
 _KNOWN = {"product", "version", "contents", "example", *_QUOTE}
 _SELECT = "SELECT o.*, a.application_id FROM offers o LEFT JOIN offer_acceptances a ON a.offer_id = o.id"
@@ -28,7 +30,7 @@ def latest(db, limit):
 
 def accept(db, offer_id, application_id, recorded):
     db.execute("INSERT INTO offer_acceptances (offer_id, application_id, recorded_at, effective_at) VALUES (?, ?, ?, ?)",
-               (offer_id, application_id, recorded, recorded[:10]))
+               (offer_id, application_id, recorded, business_day(recorded)))
 
 
 _OLD = """birth_date IS NOT NULL AND valid_until < ? AND NOT EXISTS (

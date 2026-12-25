@@ -13,6 +13,7 @@ from ..service import ADDRESS_FIELDS, FIELDS
 from ...billing.mandates import mask_iban
 from ...policies import holders
 from ...policies.change_reviews import ADJUSTMENT, HOLDER, RENEWAL, TARIFF, TERMINATION
+from ....database.clock import day_start
 
 ERASED = "gelöscht"
 ERASED_ACCOUNT = "gelöschtes Konto"
@@ -164,20 +165,20 @@ TABLES = (
     Table("invoices", "contract", "Rechnungen", _OWN),
     Table("invoice_installments", "contract", "Raten", _INVOICES),
     Table("invoice_segments", "contract", "Zeitabschnitte der Rechnungen", _INVOICES),
-    Table("payments", "contract", "Zahlungen", _OWN, {"reference": ERASED, "reason": ERASED}, early="recorded_at < :cutoff"),
+    Table("payments", "contract", "Zahlungen", _OWN, {"reference": ERASED, "reason": ERASED}, early="recorded_at < :cutoff_at"),
     Table("payment_frequencies", "contract", "Zahlweise", _DURING, {"reason": ERASED}),
     Table("sepa_mandates", "contract", "Lastschriftmandate", _OWN, {"account_holder": ERASED, "iban": ERASED},
-          early="id IN (SELECT mandate_id FROM sepa_mandate_endings WHERE recorded_at < :cutoff)"),
+          early="id IN (SELECT mandate_id FROM sepa_mandate_endings WHERE recorded_at < :cutoff_at)"),
     Table("sepa_mandate_endings", "contract", "Ende von Lastschriftmandaten",
-          f"mandate_id IN (SELECT id FROM sepa_mandates WHERE {_OWN})", {"reason": ERASED}, early="recorded_at < :cutoff"),
+          f"mandate_id IN (SELECT id FROM sepa_mandates WHERE {_OWN})", {"reason": ERASED}, early="recorded_at < :cutoff_at"),
     Table("dunning_cases", "contract", "Mahnverfahren", _OWN),
     Table("dunning_case_items", "contract", "Forderungen im Mahnverfahren", _CASES),
     Table("dunning_notices", "contract", "Mahnungen", _CASES),
     Table("dunning_closures", "contract", "Ende von Mahnverfahren", _CASES),
     Table("dunning_holds", "contract", "Mahnsperren", _DURING, {"reason": ERASED}, early="""(last_day < :cutoff
-          OR id IN (SELECT hold_id FROM dunning_hold_releases WHERE recorded_at < :cutoff))"""),
+          OR id IN (SELECT hold_id FROM dunning_hold_releases WHERE recorded_at < :cutoff_at))"""),
     Table("dunning_hold_releases", "contract", "Aufgehobene Mahnsperren",
-          f"hold_id IN (SELECT id FROM dunning_holds WHERE {_DURING})", {"reason": ERASED}, early="recorded_at < :cutoff"),
+          f"hold_id IN (SELECT id FROM dunning_holds WHERE {_DURING})", {"reason": ERASED}, early="recorded_at < :cutoff_at"),
     Table("claims", "contract", "Schäden", f"id IN {_CLAIMS}"),
     Table("claim_statements", "contract", "Angaben zu Schäden", f"claim_id IN {_CLAIMS}",
           {"description": ERASED, "location": ERASED}),
@@ -202,7 +203,7 @@ TABLES = (
     Table("claim_repayments", "contract", "Rückzahlungen zu Schäden", _CLAIM_ITEMS),
     Table("documents", "contract", "Dokumente", _OWN,
           {"content": ERASED, "sha256": hashlib.sha256(ERASED.encode()).hexdigest()}, only="kind <> 'death'",
-          early="recorded_at < :cutoff AND (invoice_id IS NOT NULL OR kind = 'dunning')"),
+          early="recorded_at < :cutoff_at AND (invoice_id IS NOT NULL OR kind = 'dunning')"),
     Table("document_deliveries", "contract", "Versandaufträge", _DOCUMENTS),
     Table("document_delivery_attempts", "contract", "Zustellversuche", _DELIVERIES),
     Table("document_delivery_decisions", "contract", "Klärung des Versands", _DELIVERIES, {"reason": ERASED},
@@ -287,10 +288,15 @@ def _assignments(table):
     return ", ".join(f"{column} = CASE WHEN {column} IS NULL THEN NULL ELSE :{column} END" for column in table.personal)
 
 
+def _cutoff(day):
+    """Stichtag für Kalendertage und sein Beginn für Zeitstempel."""
+    return {"cutoff": day, "cutoff_at": day and day_start(day)}
+
+
 def count_early(db, who, cutoff):
     """Noch nicht gelöschte Einträge eines laufenden Vertrags, deren eigene Frist abgelaufen ist."""
     return sum(db.execute(f"SELECT COUNT(*) FROM {table.name} WHERE {_where(table, True)} AND ({_changes(table)})",
-                          {**who.params(), "cutoff": cutoff, **table.personal}).fetchone()[0]
+                          {**who.params(), **_cutoff(cutoff), **table.personal}).fetchone()[0]
                for table in _tables(("contract",), True))
 
 
@@ -298,7 +304,7 @@ def erase(db, who, scopes, cutoff=None):
     """Überschreibt alle personenbezogenen Angaben. Liefert die Zahl der geänderten Zeilen."""
     total = 0
     for table in _tables(scopes, cutoff is not None):
-        params = {**who.params(), "cutoff": cutoff}
+        params = {**who.params(), **_cutoff(cutoff)}
         where = _where(table, cutoff is not None)
         if "snapshot" in table.personal:
             for row in db.execute(f"SELECT id, snapshot FROM {table.name} WHERE {where}", params).fetchall():

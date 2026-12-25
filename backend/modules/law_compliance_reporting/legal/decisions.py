@@ -37,10 +37,14 @@ class Decision:
     ecli: str
     norms: tuple[Norm, ...]
     passages: tuple[Passage, ...]
+    language: str = "de"
 
     @property
     def hash(self):
-        return hashlib.sha256(json.dumps(asdict(self), ensure_ascii=False, sort_keys=True).encode()).hexdigest()
+        content = asdict(self)
+        if self.language == "de":  # Prüfsummen aus der Zeit vor der Angabe der Sprache bleiben gültig.
+            del content["language"]
+        return hashlib.sha256(json.dumps(content, ensure_ascii=False, sort_keys=True).encode()).hexdigest()
 
 
 def _checked(decision, text_required=True):
@@ -137,10 +141,15 @@ def _joined(lines):
     return "\n".join(result + ([pending.strip()] if pending else []))
 
 
-_FORMULA = re.compile(r"(?:für Recht erkannt|(?:erkannt und )?entschieden|beschlossen):?$")
+# Sprachen in der Reihenfolge, in der sie gesucht werden, mit dem Beginn der Schlussformel und ihrem Ende.
+LANGUAGES = {
+    "de": ("deu", "Aus diesen Gründen", r"(?:für Recht erkannt|(?:erkannt und )?entschieden|beschlossen) ?:?$"),
+    "en": ("eng", "On those grounds", r"(?:hereby (?:rules|orders|declares)|rules|orders) ?:?$"),
+    "fr": ("fra", "Par ces motifs", r"(?:dit pour droit|ordonne|déclare(?: et arrête)?|arrête) ?:?$"),
+}
 
 
-def _eu_passages(content):
+def _eu_passages(content, language):
     if len(content) > MAX_XML:
         raise FormatError("Die Datei ist zu groß.")
     parser = _Lines()
@@ -155,14 +164,15 @@ def _eu_passages(content):
             groups.append(Passage(section, str(number) if section == "Gründe" else "", _joined(current)))
             current.clear()
     # Der Tenor beginnt mit der letzten Formel nach „Aus diesen Gründen“.
-    last_reason = max((index for index, line in enumerate(lines) if line.startswith("Aus diesen Gründen")), default=None)
-    formula = next((index for index in range(last_reason, len(lines)) if _FORMULA.search(lines[index])), last_reason) if last_reason is not None else None
+    _, opening, ending = LANGUAGES[language]
+    last_reason = max((index for index, line in enumerate(lines) if line.startswith(opening)), default=None)
+    formula = next((index for index in range(last_reason, len(lines)) if re.search(ending, lines[index])), last_reason) if last_reason is not None else None
     for index, line in enumerate(lines):
         if formula is not None and index > formula:
             if section != "Tenor":
                 close()
                 section = "Tenor"
-            if re.match(r"\(? ?\*|Unterschrift|Verkündet in öffentlicher|Der Kanzler$", line):  # Unterschriften und Fußnoten
+            if re.match(r"\(? ?\*|Unterschrift|Verkündet in öffentlicher|Der Kanzler$|Signatures?$|\[Signatures?\]", line):  # Unterschriften und Fußnoten
                 break
         elif found := re.match(rf"{number + 1}(?:$|\s+(?=\D))", line):
             close()
@@ -176,18 +186,18 @@ def _eu_passages(content):
 _EU_COURTS = {"C": "EuGH", "T": "EuG"}
 
 
-def eu_decision(content, celex, ecli, decided_on, locations):
-    """``content`` ist ``None``, wenn der Anbieter keinen deutschen Text hat. Dann bleiben Kennung und Vorschriften."""
+def eu_decision(content, celex, ecli, decided_on, locations, language="de"):
+    """``content`` ist ``None``, wenn der Anbieter in keiner gesuchten Sprache Text hat. Dann bleiben Kennung und Vorschriften."""
     found = re.fullmatch(r"6(\d{4})([CT])([JO])(\d{4})", celex)
     if not found:
         raise FormatError("Unbekannte Art der Entscheidung.")
     year, court, kind, number = found.groups()
-    passages = _eu_passages(content) if content is not None else []
+    passages = _eu_passages(content, language) if content is not None else []
     if passages and passages[0].section == "Einleitung":
         lines = passages[0].text.split("\n")
-        subject = next((line for line in lines if re.match(r"[„\"]", line)), "")
+        subject = next((line for line in lines if re.match(r"[„“«\"]", line)), "")
         if subject:
-            passages.insert(0, Passage(TITLE, "", subject.strip("„“\"")))
+            passages.insert(0, Passage(TITLE, "", subject.strip("„“”«»\" ")))
     norms = tuple(sorted({Norm(act, place) for act, place in locations}, key=lambda item: (item.name, item.label)))
     return _checked(Decision(_EU_COURTS[court], "", {"J": "Urteil", "O": "Beschluss"}[kind], decided_on, f"{court}-{int(number)}/{year[2:]}", ecli,
-                             norms, tuple(passages)), content is not None)
+                             norms, tuple(passages), language), content is not None)

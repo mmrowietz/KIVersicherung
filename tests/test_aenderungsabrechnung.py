@@ -3,11 +3,12 @@ import sqlite3
 import tempfile
 import unittest
 from contextlib import closing
-from datetime import date, timedelta
+from datetime import timedelta
 from decimal import Decimal, ROUND_HALF_UP
 from pathlib import Path
 from unittest.mock import patch
 
+from business_time import today
 from demo_customers import DEMO_CUSTOMER
 from backend.database import applications as store
 from backend.modules.billing import service as billing
@@ -23,7 +24,7 @@ class ChangeBillingTests(unittest.TestCase):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.path = Path(temp.name) / "billing.db"
-        self.start = date.today() + timedelta(days=30)
+        self.start = today() + timedelta(days=30)
         self.year_end = billing._one_year_later(self.start)
         self.year = (self.year_end - self.start).days
         self.single = Decimal(calculate_demo(SINGLE)["premium"])

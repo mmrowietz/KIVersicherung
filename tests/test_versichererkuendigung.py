@@ -5,10 +5,11 @@ import unittest
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
 from dataclasses import replace
-from datetime import date, timedelta
+from datetime import timedelta
 from decimal import Decimal
 from unittest.mock import patch
 
+from business_time import today
 from api_client import USERS, request
 from demo_customers import DEMO_CUSTOMER
 from backend.database import applications as store
@@ -28,7 +29,7 @@ class InsurerCancellationTests(unittest.TestCase):
         env = patch.dict(os.environ, {"KIV_DATA_DIR": temp.name})
         env.start()
         self.addCleanup(env.stop)
-        self.start = date.today() + timedelta(days=30)
+        self.start = today() + timedelta(days=30)
         app = store.submit(SINGLE, calculate_demo(SINGLE), str(self.start), customer=DEMO_CUSTOMER)
         self.app, self.customer = app["id"], app["customer_id"]
         self.pid = store.issue(self.app)["policy_id"]

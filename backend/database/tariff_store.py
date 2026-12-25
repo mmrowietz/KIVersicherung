@@ -63,7 +63,7 @@ def _decide(db, policy_id, contract, version):
 def tariff_options(policy_id, effective=None, path=None, *, customer_id=None):
     """Vergleich mit allen zugelassenen Tarifen. Es wird nichts gespeichert."""
     with closing(open_store(path)) as db:
-        today = clock.utc_now()[:10]
+        today = clock.today()
         effective = effective_date(effective) if effective else today
         contract = _prepare(db, policy_id, effective, today, customer_id)
         rules, options = contract["source"].tariff_change_rules, []
@@ -87,7 +87,7 @@ def change_tariff(policy_id, version, effective, expected_premium, actor, reason
     with closing(open_store(path)) as db, db:
         db.execute("BEGIN IMMEDIATE")
         recorded = clock.utc_now()
-        contract = _prepare(db, policy_id, effective, recorded[:10], customer_id)
+        contract = _prepare(db, policy_id, effective, clock.business_day(recorded), customer_id)
         rules = contract["source"].tariff_change_rules
         if not rules or version not in rules.targets:
             raise ValueError("Der Wechsel in diesen Tarif ist nicht vorgesehen.")

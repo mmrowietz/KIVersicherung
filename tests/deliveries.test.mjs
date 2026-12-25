@@ -28,6 +28,6 @@ test('Liste nennt nicht angezeigte Aufträge und Anzahlen', () => {
 test('Dokumente zeigen Weg und Tag der Zustellung', () => {
   assert.equal(deliveryText(null), '');
   assert.equal(deliveryText({ state_label: 'Versand steht aus' }), 'Versand steht aus');
-  assert.match(documentButtons([{ id: 'd', title: 'A', recorded_at: '2026-12-24T', delivery: { channel_label: 'Post', delivered_on: '2026-12-25' } }]),
+  assert.match(documentButtons([{ id: 'd', title: 'A', recorded_at: '2026-12-24T10:00:00+00:00', delivery: { channel_label: 'Post', delivered_on: '2026-12-25' } }]),
     /2026-12-24 · A · zugestellt am 2026-12-25 \(Post\)/);
 });

@@ -1,6 +1,5 @@
 """Behandlungen der freigegebenen Routen. Jede erhält die Anfrage und liefert ein JSON-Objekt oder eine Datei."""
 from dataclasses import dataclass
-from datetime import date
 from urllib.parse import unquote
 
 from ..auth import service as auth
@@ -20,6 +19,8 @@ from ..modules.documents import pdf
 from ..modules.documents import service as documents
 from ..modules.policies import holders
 from ..modules.products.age import with_age
+from ..modules.law_compliance_reporting.legal import classifications, position_repository, positions
+from ..modules.law_compliance_reporting.legal.register import SOURCES
 from ..modules.law_compliance_reporting.assessment import RULES, RULESET_ID, assess as run_assessment
 from ..modules.products.catalog import calculate_version, new_business_version, version_rules
 from ..modules.products.demo_tariff import calculate_demo
@@ -57,6 +58,10 @@ class NotFound(Exception):
     pass
 
 
+class Forbidden(Exception):
+    """Angemeldet, aber ohne die nötige Rolle."""
+
+
 class Unavailable(Exception):
     pass
 
@@ -89,14 +94,14 @@ def quote(request):
     if not isinstance(payload, dict) or set(payload) != {"product", "version", "inputs"}:
         raise ValueError("Produkt, Version und Tarifeingaben werden benötigt.")
     new_business_version(payload["product"], payload["version"])
-    inputs = with_age(payload["inputs"], date.today().isoformat())
+    inputs = with_age(payload["inputs"], clock.today())
     _, report = calculate_version(payload["product"], payload["version"], inputs)
     report["calculation_id"] = record_calculation(inputs, report)
     return report
 
 
 def demo_premium(request):
-    inputs = with_age(request.body, date.today().isoformat())
+    inputs = with_age(request.body, clock.today())
     report = calculate_demo(inputs)
     report["calculation_id"] = record_calculation(inputs, report)
     return report
@@ -736,13 +741,13 @@ def assess(request):
 
 
 def legal_acts(request):
-    return legal_store.overview(clock.utc_now()[:10]) | {"decisions": legal_store.decision_overview()}
+    return legal_store.overview(clock.today()) | {"decisions": legal_store.decision_overview(), "positions": legal_store.position_overview()}
 
 
 def legal_act(request):
     on, known = request.first("on"), request.first("known")
     try:
-        return {"act": legal_store.act_details(request.params[0], clock.utc_now()[:10], clock.effective_date(on) if on else None,
+        return {"act": legal_store.act_details(request.params[0], clock.today(), clock.effective_date(on) if on else None,
                                                clock.recorded_cutoff(known) if known else None)}
     except legal_store.UnknownAct as error:
         raise NotFound(str(error)) from None
@@ -750,7 +755,7 @@ def legal_act(request):
 
 def legal_provision(request):
     try:
-        found = legal_store.provision_details(*request.params, clock.utc_now()[:10])
+        found = legal_store.provision_details(*request.params, clock.today())
     except legal_store.UnknownAct as error:
         raise NotFound(str(error)) from None
     if found is None:
@@ -784,6 +789,69 @@ def legal_decision(request):
     if found is None:
         raise NotFound("Entscheidung nicht gefunden.")
     return {"decision": found}
+
+
+def legal_citing_positions(request):
+    try:
+        return legal_store.citing_positions(*request.params, _page(request), clock.today())
+    except legal_store.UnknownAct as error:
+        raise NotFound(str(error)) from None
+
+
+def _position_filters():
+    return {"source": {code: SOURCES[code].name for code in ("bafin", "eiopa")}, "kind": {code: label for code, (label, _) in positions.KINDS.items()},
+            "state": position_repository.STATUS_LABELS, "stance": {"none": "Noch nicht eingeordnet"} | classifications.CHOICES["stance"]}
+
+
+def legal_positions(request):
+    query, filters = request.first("q", ""), _position_filters()
+    if len(query) > 200:
+        raise ValueError("Die Suche ist auf 200 Zeichen begrenzt.")
+    chosen = {name: request.first(name, "") for name in filters}
+    if any(value and value not in filters[name] for name, value in chosen.items()):
+        raise ValueError("Unbekannter Filter.")
+    return legal_store.search_positions(clock.today(), query=query, page=_page(request), **chosen) | {"filters": filters}
+
+
+def legal_adoptions(request):
+    return {"adoptions": legal_store.adoptions()}
+
+
+def _scopes():
+    """Bekannte Sparten, Produkte, Prozesse und Strukturen für die Betroffenheit."""
+    lines = product_catalog()
+    return {"line": {line["id"]: line["name"] for line in lines}, "product": {product["id"]: product["name"] for line in lines for product in line["products"]},
+            "process": {process["id"]: process["title"] for process in process_catalog()}, "module": {module["id"]: module["name"] for module in module_catalog()}}
+
+
+def legal_position(request):
+    found = legal_store.position_details(request.params[0], clock.today())
+    if found is None:
+        raise NotFound("Aufsichtsposition nicht gefunden.")
+    return {"position": found, "choices": classifications.CHOICES, "scopes": {kind: {"label": classifications.SCOPES[kind], "items": items} for kind, items in _scopes().items()},
+            "can_release": "legal" in request.user["roles"]}
+
+
+def classify_position(request):
+    item = classifications.check(request.body, _scopes())
+    try:
+        return {"id": legal_store.classify_position(request.params[0], item, actor=request.user["username"], now=clock.utc_now())}
+    except LookupError as error:
+        raise NotFound(str(error)) from None
+
+
+def release_classification(request):
+    position_id, number = request.params
+    if "legal" not in request.user["roles"]:
+        raise Forbidden("Die Freigabe benötigt die Rolle legal.")
+    _fields(request, ())
+    if not number.isascii() or not number.isdigit() or len(number) > 15:
+        raise NotFound("Einordnung nicht gefunden.")
+    try:
+        legal_store.release_classification(position_id, int(number), actor=request.user["username"], now=clock.utc_now())
+    except LookupError as error:
+        raise NotFound(str(error)) from None
+    return {"id": int(number)}
 
 
 def accounts(request):

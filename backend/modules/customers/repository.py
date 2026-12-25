@@ -2,6 +2,7 @@
 from uuid import uuid4
 
 from .service import FIELDS, identity_parts
+from ...database.clock import business_day, today
 from ...database.temporal import utc_now
 
 
@@ -9,12 +10,13 @@ def create_customer(db, customer, effective):
     from . import identity
     parts = identity_parts(customer)
     customer_id = str(uuid4())
+    recorded = utc_now()
     columns = ", ".join("norm_" + field for field in FIELDS)
     db.execute(f"""
         INSERT INTO customers (id, identity_key, first_name, last_name, street, house_number,
-                               postal_code, city, email, recorded_at, {columns})
-        VALUES ({', '.join('?' for _ in range(10 + len(FIELDS)))})
-    """, (customer_id, customer_id, *(customer[field] for field in FIELDS), utc_now(), *parts))
+                               postal_code, city, email, recorded_at, business_valid_from, {columns})
+        VALUES ({', '.join('?' for _ in range(11 + len(FIELDS)))})
+    """, (customer_id, customer_id, *(customer[field] for field in FIELDS), recorded, business_day(recorded), *parts))
     identity.add_version(db, customer_id, customer, effective)
     return customer_id
 
@@ -47,6 +49,7 @@ def migrate_identity(db):
             db.execute("ROLLBACK TO customer_identity")
             db.execute("RELEASE customer_identity")
             raise
+    recorded = utc_now()
     columns = ", ".join("norm_" + field for field in FIELDS)
     db.execute("DROP INDEX IF EXISTS customers_identity")
     db.execute("CREATE INDEX IF NOT EXISTS customers_identity_lookup ON customers (" + columns + ")")
@@ -57,7 +60,7 @@ def list_customers(db):
     from .privacy.erasure_journal import erased_customers
     from ..policies import holders
     owned, erased = {}, erased_customers(db)
-    for policy_id, customer_id in holders.current(db, utc_now()[:10]):
+    for policy_id, customer_id in holders.current(db, today()):
         owned.setdefault(identity.canonical(db, customer_id), []).append(policy_id)
     rows = db.execute("""
         SELECT id, first_name, last_name, street, house_number, postal_code, city, email

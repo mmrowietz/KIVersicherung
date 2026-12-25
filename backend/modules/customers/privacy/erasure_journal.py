@@ -1,5 +1,6 @@
 """Protokoll der Löschläufe: Vorschau mit Einträgen, Entscheidung und Ergebnis je Eintrag. Nur Kennungen, keine Inhalte."""
 from .. import identity
+from ....database.clock import business_day
 
 _ERASED = "EXISTS (SELECT 1 FROM erasure_results r WHERE r.item_id = i.id AND r.outcome = 'erased')"
 ITEM_FIELDS = ("kind", "customer_id", "policy_id", "application_id", "file_name", "expected", "trigger_at", "erasable_from")
@@ -65,7 +66,7 @@ def decide(db, run_id, outcome, reason, actor, recorded):
     if db.execute("SELECT MAX(id) FROM erasure_runs").fetchone()[0] != run_id:
         raise ValueError("Es gibt eine neuere Vorschau. Bitte diese verwenden.")
     _insert(db, "erasure_run_decisions", {"run_id": run_id, "outcome": outcome, "reason": reason, "recorded_by": actor,
-                                          "recorded_at": recorded, "effective_at": recorded[:10]})
+                                          "recorded_at": recorded, "effective_at": business_day(recorded)})
 
 
 def pending(db, run_id):
@@ -77,7 +78,7 @@ def pending(db, run_id):
 
 def finish(db, item_id, outcome, reason, affected, recorded):
     _insert(db, "erasure_results", {"item_id": item_id, "outcome": outcome, "reason": reason, "affected": affected,
-                                    "recorded_at": recorded, "effective_at": recorded[:10]})
+                                    "recorded_at": recorded, "effective_at": business_day(recorded)})
 
 
 def runs(db, limit=20):

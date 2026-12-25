@@ -10,6 +10,7 @@ from datetime import date, timedelta
 from decimal import Decimal as D
 from unittest.mock import patch
 
+from business_time import today
 from api_client import USERS, request
 from demo_customers import DEMO_CUSTOMER
 from backend.database import applications as store
@@ -66,7 +67,7 @@ class PaymentTermsTests(unittest.TestCase):
         env = patch.dict(os.environ, {"KIV_DATA_DIR": temp.name})
         env.start()
         self.addCleanup(env.stop)
-        self.start = date.today() + timedelta(days=30)
+        self.start = today() + timedelta(days=30)
         self.second = one_year_later(self.start)
         self.premium = D(calculate_demo(SINGLE)["premium"])
 
@@ -100,7 +101,7 @@ class PaymentTermsTests(unittest.TestCase):
         return [r["content"] for r in self.rows("SELECT content FROM documents WHERE kind = ? ORDER BY rowid", kind)]
 
     def pay(self, policy, amount, invoice=None):
-        store.record_payment(policy, str(amount), date.today().isoformat(), "tester", invoice)
+        store.record_payment(policy, str(amount), today().isoformat(), "tester", invoice)
 
     def test_monthly_policy_is_billed_once_with_twelve_installments(self):
         invoice, = self.account(self.policy())["invoices"]

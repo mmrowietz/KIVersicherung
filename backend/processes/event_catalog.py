@@ -43,6 +43,7 @@ ROUTE_EVENTS = {
     "place_privacy_measure": ("processing_restriction", "erasure_hold_placement"),
     "lift_privacy_measure": ("processing_release", "erasure_hold_release"),
     "assess": ("compliance_assessment",),
+    "classify_position": ("position_classification",), "release_classification": ("position_classification_release",),
     "create_account": ("account_creation",), "change_account_roles": ("account_role_change",), "disable_account": ("account_disabling",),
     "enable_account": ("account_enabling",), "reset_account_password": ("password_reset",),
     "preview_erasure": ("erasure_preview",), "approve_erasure": ("erasure_approval",), "reject_erasure": ("erasure_rejection",),
@@ -57,7 +58,7 @@ AUTH_EVENTS = {"login": ("login",), "logout": ("logout",), "password": ("passwor
 # python3 -m backend.auth
 CLI_EVENTS = ("account_creation", "account_role_change", "account_disabling", "account_enabling", "password_reset")
 
-# python3 -m backend.jobs.legal_import und legal_decisions
+# python3 -m backend.jobs.legal_import, legal_decisions und legal_positions
 LEGAL_CLI_EVENTS = ("legal_source_update", "legal_decision_withdrawal")
 
 # Grafische Prozesse und ihre Vorgänge.
