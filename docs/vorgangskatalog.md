@@ -85,6 +85,7 @@ Diese Vorgänge gelten für alle Sparten. Ihr Ablauf führt die Folgen selbst au
 | Angebot, Antrag und Abschluss | `premium_calculation` Beitragsberechnung | Kunde | umgesetzt |
 | Angebot, Antrag und Abschluss | `offer_creation` Angebot | Kunde | umgesetzt |
 | Angebot, Antrag und Abschluss | `offer_acceptance` Annahme eines Angebots | Kunde | umgesetzt |
+| Angebot, Antrag und Abschluss | `application_information` Unterlagen vor dem Antrag | Kunde | umgesetzt |
 | Angebot, Antrag und Abschluss | `application_submission` Antrag | Kunde | umgesetzt |
 | Angebot, Antrag und Abschluss | `identity_resolution` Klärung der Kundenidentität | Versicherer | umgesetzt |
 | Angebot, Antrag und Abschluss | `identity_match` Zuordnung nach späterem Volltreffer | Versicherer | umgesetzt |
@@ -142,6 +143,11 @@ Diese Vorgänge gelten für alle Sparten. Ihr Ablauf führt die Folgen selbst au
 | Konten und Anmeldung | `account_role_change` Änderung der Rollen | Versicherer | umgesetzt |
 | Konten und Anmeldung | `account_disabling` Sperrung eines Kontos | Versicherer | umgesetzt |
 | Konten und Anmeldung | `account_enabling` Freigabe eines Kontos | Versicherer | umgesetzt |
+| Konten und Anmeldung | `portal_invitation` Einladung ins Kundenportal | Versicherer | umgesetzt |
+| Konten und Anmeldung | `portal_code_request` Neuer Code für das Kundenportal | Kunde | umgesetzt |
+| Konten und Anmeldung | `portal_activation` Zugang einrichten oder Passwort neu setzen | Kunde | umgesetzt |
+| Konten und Anmeldung | `portal_code_expiry` Ablauf eines Codes | Versicherer | umgesetzt |
+| Konten und Anmeldung | `portal_contract_link` Zuordnung eines weiteren Vertrags | Kunde | umgesetzt |
 | Konten und Anmeldung | `password_reset` Zurücksetzen eines Passworts | Versicherer | umgesetzt |
 | Recht und Aufsicht | `compliance_assessment` Beispielprüfung gegen Rechtsregeln | Versicherer | umgesetzt |
 | Recht und Aufsicht | `legal_source_update` Abruf einer Rechtsquelle | Versicherer | umgesetzt |

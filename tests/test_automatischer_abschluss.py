@@ -8,7 +8,7 @@ from contextlib import redirect_stdout
 from datetime import timedelta
 from unittest.mock import patch
 
-from api_client import USERS, request
+from api_client import USERS, agree, consents, request
 from demo_customers import DEMO_CUSTOMER
 from test_angebote import INPUTS, OfferCase, PERSON, START, TODAY
 from backend.database import applications as store
@@ -27,15 +27,17 @@ class ConclusionCase(OfferCase):
 
     def submit(self, existing=False, start=START, inputs=INPUTS, **person):
         return issuance.submit({"inputs": inputs, "effective_at": start, "customer": dict(DEMO_CUSTOMER, **person),
-                                "existing_customer": existing}, "public")
+                                "existing_customer": existing, "consents": consents(inputs, start)}, "public")
 
     def status(self, app):
         return store.application_status(app["id"])["status"]
 
     def codes(self):
-        """Codes aus der simulierten Postablage."""
+        """Codes zu Anträgen aus der simulierten Postablage, ohne Einladungen ins Kundenportal."""
         folder = data_dir() / "postausgang"
-        return [re.search(r"[A-Z0-9]{4}(-[A-Z0-9]{4}){2}", file.read_text()).group() for file in folder.glob("*.txt")] if folder.exists() else []
+        known = {row["id"] for row in self.rows("SELECT id FROM application_letters")}
+        return [re.search(r"[A-Z0-9]{4}(-[A-Z0-9]{4}){2}", file.read_text()).group() for file in folder.glob("*.txt")
+                if file.stem in known] if folder.exists() else []
 
     def letters(self, app):
         return [letter["kind"] for letter in store.application_letters(app["id"])]
@@ -247,6 +249,7 @@ class ReliabilityTests(ConclusionCase):
 class RouteTests(ConclusionCase):
     def send(self, existing, **person):
         answer = request("/api/public/applications", {"inputs": INPUTS, "effective_at": START, "existing_customer": existing,
+                                                      "consents": consents(INPUTS, START),
                                                       "customer": dict(DEMO_CUSTOMER, **person)})
         self.assertEqual(answer.status, 200, answer.wfile.getvalue())
         return answer.json()
@@ -271,12 +274,14 @@ class RouteTests(ConclusionCase):
         self.assertNotIn("customer_id", result.json())
 
     def test_answer_about_being_a_customer_must_be_a_choice(self):
-        body = {"inputs": INPUTS, "effective_at": START, "customer": DEMO_CUSTOMER, "existing_customer": "ja"}
+        body = {"inputs": INPUTS, "effective_at": START, "customer": DEMO_CUSTOMER, "existing_customer": "ja",
+                "consents": consents(INPUTS, START)}
         self.assertEqual(request("/api/public/applications", body).status, 400)
 
     def test_offer_follows_the_same_rules(self):
         offer = self.offer()
-        app = issuance.accept_offer(offer["id"], dict(PERSON, street="Neue Straße"), True, "public")
+        agreed = agree(issuance.offer_information(offer["id"]))
+        app = issuance.accept_offer(offer["id"], dict(PERSON, street="Neue Straße"), True, "public", agreed)
         self.assertEqual(app["status"], "identity_review")
 
 

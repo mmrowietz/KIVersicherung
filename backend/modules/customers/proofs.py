@@ -1,13 +1,11 @@
 """Nachweise zu einem Antrag: Wer ist die Person, und gilt ein neuer Beginn? Regeln, Codes und Einträge."""
-import hashlib
-import hmac
-import secrets
 from dataclasses import dataclass
 from datetime import date, timedelta
 
 from . import identity
 from .privacy import measures
 from .service import FIELDS, birth_dates_conflict, identity_parts
+from ...auth.one_time_codes import digest, matches, new_code, new_salt
 from ...database.clock import business_day
 
 
@@ -27,18 +25,6 @@ class ConclusionRules:
 
 
 RULES = ConclusionRules("application-conclusion-demo-v1", proof_days=14, attempts=5, open_codes=3)
-_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"  # ohne leicht verwechselbare Zeichen
-_LENGTH = 12
-
-
-def new_code():
-    code = "".join(secrets.choice(_ALPHABET) for _ in range(_LENGTH))
-    return "-".join(code[start:start + 4] for start in range(0, _LENGTH, 4))
-
-
-def _hash(code, salt):
-    code = "".join(sign for sign in code.upper() if sign.isalnum())
-    return hashlib.scrypt(code.encode(), salt=salt, n=2 ** 14, r=8, p=1).hex()
 
 
 def _insert(db, table, values, recorded):
@@ -72,10 +58,10 @@ def was_confirmed(db, application_id):
 
 def ask(db, application_id, kind, customer_id, code, today, recorded):
     """Ohne ``code`` ist nur der Nachweis im Portal möglich."""
-    salt = secrets.token_bytes(16)
+    salt = new_salt()
     return _insert(db, "application_inquiries", {
         "application_id": application_id, "kind": kind, "customer_id": customer_id, "salt": salt.hex() if code else None,
-        "code_hash": _hash(code, salt) if code else None, "deadline": RULES.deadline(today), "ruleset": RULES.version}, recorded)
+        "code_hash": digest(code, salt) if code else None, "deadline": RULES.deadline(today), "ruleset": RULES.version}, recorded)
 
 
 def may_send(db, customer_id):
@@ -94,7 +80,7 @@ def check_code(db, inquiry, code, recorded):
     failed = db.execute("SELECT COUNT(*) FROM application_inquiry_attempts WHERE inquiry_id = ?", (inquiry["id"],)).fetchone()[0]
     if inquiry["code_hash"] is None or failed >= RULES.attempts:
         return False
-    if hmac.compare_digest(_hash(code, bytes.fromhex(inquiry["salt"])), inquiry["code_hash"]):
+    if matches(code, bytes.fromhex(inquiry["salt"]), inquiry["code_hash"]):
         return True
     _insert(db, "application_inquiry_attempts", {"inquiry_id": inquiry["id"]}, recorded)
     return False

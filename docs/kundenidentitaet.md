@@ -46,7 +46,7 @@ Die Regelversion ist `identity-v2`. Migration v010 übernimmt das Datum für Alt
 
 `customer_merges` hält Quell-ID, Ziel-ID und Begründung. Bestehende Policen behalten ihre ursprünglichen IDs. Die aktuelle Vertragsgrenzenprüfung berücksichtigt alle IDs einer Zusammenführungsgruppe. Eine Zusammenführung mit kollidierenden Vertragsintervallen wird abgelehnt. `customer_merge_reversals` hält Rücknahmen fest. Bereits während einer Zusammenführung ausdrücklich dem Ziel zugeordnete Policen bleiben dort.
 
-Die Demo trifft keine automatische Ähnlichkeitsentscheidung. Haben sich alle Merkmale geändert und fehlt eine Referenz, kann die Identität nicht zuverlässig erkannt werden. Die Neuanlage kann deshalb einen weiteren Datensatz erzeugen. Zusammenführungen sind bewusste Bearbeitungsschritte.
+Kunden können einen zweiten Datensatz im Portal selbst [zuordnen](portalzugang.md), wenn Code, Vorname und Geburtsdatum passen. Sonst trifft die Demo keine automatische Ähnlichkeitsentscheidung. Haben sich alle Merkmale geändert und fehlt eine Referenz, kann die Identität nicht zuverlässig erkannt werden. Die Neuanlage kann deshalb einen weiteren Datensatz erzeugen. Zusammenführungen sind bewusste Bearbeitungsschritte.
 
 ## Bedienung und API
 

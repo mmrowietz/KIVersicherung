@@ -13,7 +13,7 @@ Die Strecke dient ausschließlich der fiktiven lokalen Entwicklung. Sie erzeugt 
 
 ## Bedienung
 
-Backend mit `python3 -m backend` starten und **Neuanträge** in der Seitenleiste öffnen. Eingaben und gewünschten Beginn erfassen. Der Antrag speichert den fiktiven Beitrag und die Leistungsinhalte der Tarifversion. Regeln prüfen ihn sofort und erstellen die lokale Police. Die produktbasierte Prüfung erfolgt bei Einreichung und erneut vor Policierung. Eine erneute Annahme wird abgewiesen. Details stehen in [antragspruefung.md](antragspruefung.md). Ein Antrag kann auch aus einem [Angebot](angebote.md) entstehen.
+Backend mit `python3 -m backend` starten und **Neuanträge** in der Seitenleiste öffnen. Eingaben und gewünschten Beginn erfassen. Der öffentliche Antrag zeigt vor dem Absenden die [Unterlagen](vorvertragliche-unterlagen.md). Der Antrag speichert den fiktiven Beitrag und die Leistungsinhalte der Tarifversion. Regeln prüfen ihn sofort und erstellen die lokale Police. Die produktbasierte Prüfung erfolgt bei Einreichung und erneut vor Policierung. Eine erneute Annahme wird abgewiesen. Details stehen in [antragspruefung.md](antragspruefung.md). Ein Antrag kann auch aus einem [Angebot](angebote.md) entstehen.
 
 Bei einer Police kann ein Storno mit Wirksamkeitsdatum erfasst und zurückgenommen werden. Die expliziten Zeitintervalle sind in [gueltigkeitsintervalle.md](gueltigkeitsintervalle.md) beschrieben. Eine weitere Erfassung korrigiert den Stornotermin. Die Historie zeigt alle gespeicherten Stände. Unter **Vertragsstand anzeigen** lässt sich zusätzlich ein Kenntniszeitpunkt mit Zeitzone angeben. Ohne Angabe gilt der aktuelle Kenntnisstand.
 

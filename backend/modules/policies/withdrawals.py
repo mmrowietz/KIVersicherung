@@ -9,7 +9,7 @@ from ..products.business_events import DELIVERY_DAYS
 from ...database.clock import business_day
 
 ERASED = "gelöscht"
-INSTRUCTION_RULESET = "withdrawal-instruction-demo-v1"
+INSTRUCTION_RULESET = "withdrawal-instruction-demo-v2"
 
 
 def _insert(db, table, values, recorded):
@@ -20,6 +20,11 @@ def _insert(db, table, values, recorded):
 def instruct(db, policy_id, document_id, recorded):
     """Hält fest, dass dieses Schreiben die Widerrufsbelehrung enthält."""
     _insert(db, "withdrawal_instructions", {"document_id": document_id, "policy_id": policy_id, "ruleset": INSTRUCTION_RULESET}, recorded)
+
+
+def early_start_agreed(db, application_id):
+    """Wurde der Kunde vor dem Antrag auf die Folge hingewiesen und hat dem Beginn vor Fristende zugestimmt (§ 9 Abs. 2 VVG)?"""
+    return bool(db.execute("SELECT 1 FROM application_consents WHERE application_id = ? AND early_start = 1", (application_id,)).fetchone())
 
 
 def evidence(db, policy_id):
@@ -63,10 +68,10 @@ def benefits(db, policy_id):
 def premium_limit(db, policy_id):
     """Höchster Beitrag für die Zeit bis zum Widerruf (§ 9 Abs. 4 VVG), ``None`` ohne Grenze.
 
-    Er ist auf die Leistungen begrenzt. Solange über einen Schaden zu entscheiden ist, steht die Grenze noch nicht fest.
+    Hat der Kunde dem frühen Beginn zugestimmt, schuldet er ihn ganz (Abs. 2). Sonst ist er auf die Leistungen begrenzt. Solange über einen Schaden zu entscheiden ist, steht die Grenze noch nicht fest.
     """
     decision = accepted(db, policy_id)
-    if decision is None or decision["covered_until"] is None:
+    if decision is None or decision["covered_until"] is None or early_start_agreed(db, decision["application_id"]):
         return None
     total, undecided = benefits(db, policy_id)
     return None if undecided else total

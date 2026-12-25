@@ -122,6 +122,10 @@ TABLES = (
     Table("customer_privacy_measure_endings", "customer", "Aufhebungen von Einschränkungen und Löschsperren",
           f"measure_id IN (SELECT id FROM customer_privacy_measures WHERE {_in('customer_id', 'customers')})",
           {"reason": ERASED}),
+    Table("portal_invitation_orders", "customer", "Aufträge für Schreiben zum Portalzugang", _in("customer_id", "customers")),
+    Table("portal_invitation_results", "customer", "Ergebnis der Aufträge zum Portalzugang",
+          f"order_id IN (SELECT id FROM portal_invitation_orders WHERE {_in('customer_id', 'customers')})"),
+    Table("portal_letters", "customer", "Schreiben zum Portalzugang", _in("customer_id", "customers"), {"content": ERASED}),
     # Abgelehnte Übertragungen führen zu keinem Vertrag, die Begründung bleibt sonst am Kunden hängen.
     _reviews("policy_holder_requests", "customer", "Übertragungen", HOLDER, _EITHER, {"reason": ERASED}, disclosed=False),
 
@@ -129,6 +133,8 @@ TABLES = (
     # Nicht angenommene Angebote gehören zu keiner Person. Der Löschlauf bereinigt sie nach ihrem Ablauf.
     Table("offers", "application", "Angenommene Angebote", f"id IN (SELECT offer_id FROM offer_acceptances WHERE {_in('application_id', 'applications')})",
           {"postal_code": ERASED, "birth_date": None}),
+    Table("application_information", "application", "Unterlagen vor dem Antrag", f"id IN (SELECT information_id FROM application_consents WHERE {_in('application_id', 'applications')})"),
+    Table("application_consents", "application", "Erhaltene Unterlagen und Zustimmungen zum Antrag", _in("application_id", "applications")),
     Table("application_intakes", "application", "Kanal und Angabe, ob der Antragsteller Kunde ist", _in("application_id", "applications")),
     Table("application_inquiries", "application", "Anfragen zu Identität und Beginn", _in("application_id", "applications"),
           {}, columns="id, application_id, kind, deadline, ruleset, recorded_at, effective_at"),

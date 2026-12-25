@@ -4,6 +4,7 @@ import json
 from unittest.mock import patch
 
 from backend.api import routes
+from backend.processes.policy_issuance import service as issuance
 
 USERS = {area: {"username": area, "roles": [area], "customer_id": None}
          for area in ("customer", "internal", "technical")}
@@ -43,3 +44,13 @@ def request(url, body=None, user=None, headers=None):
         with patch.object(routes.auth, "session_user", lambda token: user):
             dispatch(handler)
     return handler
+
+
+def agree(documents):
+    """Bestätigt Erhalt der Unterlagen und stimmt einem frühen Beginn zu."""
+    return {"information": documents["reference"], "received": True, "early_start": documents["early_start"]}
+
+
+def consents(inputs, start, **more):
+    """Lässt sich die Unterlagen anzeigen und stimmt zu, wie es der öffentliche Antrag verlangt."""
+    return agree(issuance.information({"inputs": inputs, "effective_at": start, **more}))

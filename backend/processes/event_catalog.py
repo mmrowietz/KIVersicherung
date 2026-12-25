@@ -11,7 +11,7 @@ from .catalog import process_catalog
 AREAS = {"public": "Öffentlicher Auftritt", "customer": "Kundenportal", "internal": "Interne Steuerung", "admin": "Kontenverwaltung"}
 _CANCELLATIONS = ("payment_default", "insurer_ordinary", "insurer_after_claim")
 _DEATH = ("policyholder_death", "policyholder_death_continuation")
-_AFTER = ("contract_issue", "application_rejection", "start_confirmation_request", "application_refusal")  # Schritte des automatischen Abschlusses
+_AFTER = ("contract_issue", "application_rejection", "start_confirmation_request", "application_refusal", "portal_invitation")  # Schritte des automatischen Abschlusses
 _SUBMISSION = ("application_submission", "identity_proof_request", "identity_proof_expiry", *_AFTER)
 _CONFIRMATION = ("identity_proof_result", "start_confirmation", *_AFTER)
 _WITHDRAWAL = ("withdrawal_declaration", "application_withdrawal")
@@ -19,6 +19,7 @@ _WITHDRAWAL = ("withdrawal_declaration", "application_withdrawal")
 # Behandlung einer schreibenden Route und die Vorgänge, die sie auslösen kann.
 ROUTE_EVENTS = {
     "quote": ("premium_calculation",), "demo_premium": ("premium_calculation",),
+    "application_information": ("application_information", "premium_calculation"), "offer_information": ("application_information",),
     "public_application": _SUBMISSION, "application": _SUBMISSION,
     "public_offer": ("offer_creation",), "offer": ("offer_creation",),
     "accept_public_offer": ("offer_acceptance", *_SUBMISSION), "accept_offer": ("offer_acceptance", *_SUBMISSION),
@@ -26,6 +27,7 @@ ROUTE_EVENTS = {
     "issue": _AFTER, "revoke": ("application_withdrawal",),
     "public_withdrawal": _WITHDRAWAL, "withdraw_contract": _WITHDRAWAL,
     "supplement_withdrawal": ("withdrawal_supplement", "application_withdrawal"), "name_refund_account": ("refund_account",),
+    "request_access_code": ("portal_code_request",), "activate_access": ("portal_activation",), "link_contract": ("portal_contract_link",),
     "assign": ("application_assignment",), "resolve_identity": ("identity_resolution", "inquiry_closure", *_AFTER),
     "cancel": ("customer_cancellation",), "cancel_after_increase": ("special_cancellation",),
     "cancel_after_claim": ("customer_after_claim",),
@@ -62,6 +64,7 @@ ROUTE_EVENTS = {
 }
 JOB_EVENTS = {
     daily.CONCLUSION_JOB: ("identity_match", "identity_proof_request", "identity_proof_expiry", "start_confirmation_expiry", "inquiry_closure", *_AFTER),
+    daily.ACCESS_JOB: ("portal_invitation", "portal_code_request", "portal_code_expiry"),
     daily.RENEWAL_JOB: ("contract_renewal", "contract_expiry"), daily.ADJUSTMENT_JOB: ("premium_adjustment",),
     daily.JOB: ("invoice_creation",), daily.DUNNING_JOB: ("dunning_notice",), daily.PROPOSAL_JOB: ("termination_proposal",),
     daily.REFUND_JOB: ("withdrawal_check", "application_withdrawal", "refund_order", "refund_payout"),
@@ -81,10 +84,10 @@ AGENT_CLI_EVENTS = ("agent_run", "model_check", "prediction_set_creation", "mode
 
 # Grafische Prozesse und ihre Vorgänge.
 PROCESS_EVENTS = {
-    "policy-issuance": ("premium_calculation", "offer_creation", "offer_acceptance", "application_submission", "identity_match", "identity_proof_request",
+    "policy-issuance": ("premium_calculation", "offer_creation", "offer_acceptance", "application_information", "application_submission", "identity_match", "identity_proof_request",
                         "identity_proof_result", "identity_proof_expiry", "identity_resolution", "start_confirmation_request", "start_confirmation",
                         "start_confirmation_expiry", "inquiry_closure", "application_refusal",
-                        "application_assignment", "application_rejection", "contract_issue", "withdrawal_declaration", "withdrawal_supplement", "withdrawal_check",
+                        "application_assignment", "application_rejection", "contract_issue", "portal_invitation", "withdrawal_declaration", "withdrawal_supplement", "withdrawal_check",
                         "application_withdrawal", "refund_order", "refund_account", "refund_payout"),
     "claim-handling": ("claim_report", "claim_item_report", "claim_supplement", "claim_reassignment", "claim_analysis",
                        "claim_analysis_review", "claim_review", "claim_note", "claim_decision", "claim_payment_proposal",

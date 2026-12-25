@@ -17,13 +17,14 @@
 | Eintrag | Auslöser | Frist | Maßnahme |
 | --- | --- | --- | --- |
 | `calculations`: Berechnungen ohne Personenbezug | Berechnung | 90 Tage | Löschen |
+| `calculations`: [Unterlagen](vorvertragliche-unterlagen.md) ohne Antrag | Erstellung | 90 Tage | Löschen |
 | `calculations`: nie angenommene [Angebote](angebote.md) | Ablauf | 90 Tage | Postleitzahl und Geburtsdatum entfernen |
 | `calculations`: [Widerrufserklärungen](widerruf-fristen.md) ohne zugehörigen Antrag | Eingang | 3 Jahre zum Jahresende, dazu 90 Tage | Name, Nummer, E-Mail und Bestätigungstext überschreiben |
 | `application`: Antrag ohne Vertrag, mit [Anfragen und Schreiben](automatischer-abschluss.md) | letzte Entscheidung | 3 Jahre zum Jahresende | Überschreiben |
 | `contract`: Vertrag je Kunde | Vertragsende oder Übertragung, spätestens letzte Rechnung, Zahlung, letztes Dokument oder letzter Eintrag zu einem Schaden | 10 Jahre zum Jahresende | Überschreiben |
 | `billing`: Rechnungen, Mahnungen, Zahlungstexte, beendete Mandate und Mahnsperren im laufenden Vertrag | jeweiliger Eintrag oder sein Ende | 10 Jahre zum Jahresende | Überschreiben |
-| `customer`: Kundenmerkmale, Meldungen, Kundenkonto | letzter Vertrag oder Antrag abgelaufen und gelöscht | keine eigene | Überschreiben, Konto löschen |
-| `security`: Sitzungen und Anmeldeversuche | Ablauf | 30 Tage | Löschen |
+| `customer`: Kundenmerkmale, Meldungen, Kundenkonto, Schreiben und Codes zum [Portalzugang](portalzugang.md) | letzter Vertrag oder Antrag abgelaufen und gelöscht | keine eigene | Überschreiben, Konto löschen |
+| `security`: Sitzungen, Anmeldeversuche und Codes | Ablauf | 30 Tage | Löschen |
 | `backup`: Dateien unter `data/backups/` | Änderungsdatum | 90 Tage | Datei löschen |
 
 „Zum Jahresende“ heißt: löschbar ab dem 1. Januar nach Ablauf der vollen Jahre. Offene Beträge und Guthaben, offene [Schäden](schadenentscheidung.md), laufende Verträge und Löschsperren verhindern die Löschung.

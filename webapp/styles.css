@@ -291,6 +291,9 @@ h2 { font-size: clamp(23px, 2.2vw, 30px); letter-spacing: -.035em; line-height: 
 .application-form { display: flex; flex-wrap: wrap; align-items: end; gap: 1rem; margin: 1rem 0; }
 .application-form label { display: grid; gap: .35rem; font-size: .9rem; }
 .application-form input, .application-form select, .application-form textarea { padding: .6rem; border: 1px solid #aebdb7; border-radius: .45rem; font: inherit; max-width: 100%; }
+.application-form label.check { display: flex; flex-basis: 100%; align-items: start; }
+.application-form label.check input { flex: none; margin-top: .2rem; }
+.application-form .scope-note { flex-basis: 100%; }
 .application-card { border-top: 1px solid #d5dfda; padding: 1rem 0; overflow-wrap: anywhere; }
 .application-result { white-space: pre-wrap; overflow-wrap: anywhere; }
 .application-letters pre { white-space: pre-wrap; overflow-wrap: anywhere; }

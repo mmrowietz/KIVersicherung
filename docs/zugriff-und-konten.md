@@ -28,13 +28,14 @@ Es gibt keine Standardkonten. Den ersten Admin legt man auf dem Server an, das P
 python3 -m backend.auth create mein-name --role admin --role internal --role technical
 ```
 
-Alle weiteren Konten legt ein Admin in der App unter `/verwaltung` an.
+Konten für Mitarbeitende legt ein Admin in der App unter `/verwaltung` an. Kunden richten ihres mit einem Code selbst ein, siehe [Portalzugang](portalzugang.md).
 
 ## Regeln der Kontenverwaltung
 
 - Der letzte aktive Admin kann weder gesperrt werden noch die Rolle verlieren.
 - Von einem Admin vergebene Passwörter müssen bei der ersten Anmeldung geändert werden. Bis dahin sind die geschützten Bereiche gesperrt.
 - Jeder Angemeldete kann sein Passwort ändern. Andere Sitzungen des Kontos enden dabei.
+- Reine Kundenkonten lassen sich mit einem Code per Post neu öffnen. Gesperrte Konten und Konten mit weiteren Rollen setzt nur ein Admin zurück.
 - Eine [Todesfallmeldung](todesfall.md) sperrt den Kundenbereich aller Konten dieses Kunden bis zu ihrer Rücknahme. Weitere Rollen bleiben nutzbar. Die Kontenverwaltung zeigt „Portalzugang gesperrt“ ohne Grund.
 - Dasselbe gilt bei [eingeschränkter Verarbeitung](auskunft-loeschung.md). Nach der Löschung eines Kunden wird sein reines Kundenkonto entfernt und sein Benutzername in Protokollen ersetzt.
 - Löschläufe erstellt und gibt nur die Rolle `admin` frei (`/verwaltung#/erasure`).

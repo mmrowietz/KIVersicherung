@@ -1,4 +1,5 @@
 """Tageslauf: Folgerechnungen je Versicherungsjahr."""
+import os
 import tempfile
 import threading
 import unittest
@@ -25,6 +26,10 @@ class FollowUpTests(unittest.TestCase):
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
+        # Der Tageslauf schreibt auch in Konten und Postablage, sie dürfen nicht im echten Datenverzeichnis liegen.
+        environ = patch.dict(os.environ, KIV_DATA_DIR=temp.name)
+        environ.start()
+        self.addCleanup(environ.stop)
         self.path = Path(temp.name) / "jobs.db"
         use_empty_store(self.path)
         self.start = today() + timedelta(days=30)

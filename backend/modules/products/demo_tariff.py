@@ -61,7 +61,7 @@ LEGACY_DEMO_VERSION = ProductVersion(
         ("customer_request", "duplicate_application"),
     ),
     business_events=ProductEventCatalog(
-        "phv-demo", "phv-demo-vorfaelle-v17", PRIVATE_LIABILITY_EVENTS,
+        "phv-demo", "phv-demo-vorfaelle-v18", PRIVATE_LIABILITY_EVENTS,
         ("contract_issue", "application_withdrawal", "cancellation_withdrawal", "payment_default_cure", "address_change", "household_change",
          "customer_cancellation", "customer_after_claim", "payment_default", "insurer_ordinary", "insurer_after_claim", "policyholder_death",
          "policyholder_death_continuation", "policyholder_death_retraction",

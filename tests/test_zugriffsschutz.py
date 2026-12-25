@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from api_client import request
+from api_client import consents, request
 from holder_case import use_empty_store
 from backend.auth import service as auth
 from backend.database import applications as store
@@ -36,6 +36,7 @@ class AccessTests(unittest.TestCase):
 
     def apply(self, **customer):
         handler = request("/api/public/applications", {"inputs": INPUTS, "effective_at": f"{YEAR}-01-01",
+                                                       "consents": consents(INPUTS, f"{YEAR}-01-01"),
                                                        "customer": dict(DEMO_CUSTOMER, **customer)})
         self.assertEqual(handler.status, 200, handler.wfile.getvalue())
         return handler.json()

@@ -62,9 +62,11 @@ def _decide(db, application_id, received_at, recorded, reason="customer_request"
     covered_until = None
     if policy_id and not problem:
         total, undecided = withdrawals.benefits(db, policy_id)
-        # Mit Leistungen bleibt der Schutz bis zum Ende des Eingangstags bestehen, sonst entfällt der Vertrag ab Beginn.
+        agreed = withdrawals.early_start_agreed(db, application_id)
+        # Mit Zustimmung zum frühen Beginn oder mit Leistungen bleibt der Schutz bis zum Ende des Eingangstags bestehen.
+        # Sonst entfällt der Vertrag ab Beginn.
         end = str(received_on + timedelta(days=1))
-        covered_until = end if (total or undecided) and app["effective_at"] < end else None
+        covered_until = end if (agreed or total or undecided) and app["effective_at"] < end else None
     request_id = _termination_request(db, application_id, policy_id, "application_withdrawal", recorded, covered_until or app["effective_at"],
                                       deadline, terms.version, outcome, message, selected, catalog, actor)
     withdrawals.record(db, request_id, application_id, policy_id, outcome, received_at, proof, deadline, covered_until, terms.version, recorded)
@@ -236,7 +238,8 @@ def policy_withdrawal(policy_id, customer_id=None, path=None):
         if row is None:
             raise ValueError("Police nicht gefunden.")
         if customer_id is not None and not holders.same(db, row["customer_id"], customer_id):
-            return {"possible": False, "deadline": None, "withdrawn_at": None, "covered_until": None, "refund": None}
+            return {"possible": False, "deadline": None, "withdrawn_at": None, "covered_until": None,
+                    "early_start_agreed": False, "refund": None}
         today, decision = clock.today(), withdrawals.accepted(db, policy_id)
         quote = _application(db.execute("SELECT * FROM applications WHERE id = ?", (row["application_id"],)).fetchone(), db)["quote"]
         deadline = product_version(quote["product"], quote["version"]).termination_terms.withdrawal_deadline(**withdrawals.evidence(db, policy_id))
@@ -245,6 +248,7 @@ def policy_withdrawal(policy_id, customer_id=None, path=None):
         return {"possible": not revoked and withdrawals.is_first_holder(db, policy_id, row["customer_id"], today)
                 and (deadline is None or today <= str(deadline)), "deadline": deadline and str(deadline),
                 "withdrawn_at": decision and decision["received_at"], "covered_until": decision and decision["covered_until"],
+                "early_start_agreed": withdrawals.early_start_agreed(db, row["application_id"]),
                 "refund": refunds.overview(db, policy_id, row["customer_id"], today)}
 
 

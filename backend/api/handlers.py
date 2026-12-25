@@ -125,14 +125,14 @@ RECEIVED = ("Ihr Antrag ist eingegangen. Das Ergebnis senden wir per Post. Für 
 def confirm_application(request):
     """Auch nach einem gültigen Code nennt die öffentliche Antwort kein Ergebnis."""
     payload = _fields(request, ("code",), ("effective_at",))
-    result = applications.confirm_by_code(request.params[0], payload["code"], payload.get("effective_at"))
+    result = issuance.confirm_by_code(request.params[0], payload["code"], payload.get("effective_at"))
     if result["status"] == "confirm_start":
         return result
     return {"status": "received", "message": "Vielen Dank, Ihre Bestätigung ist gespeichert. Das Ergebnis senden wir per Post."}
 
 
 def confirm_own_application(request):
-    result = applications.confirm_by_account(request.params[0], request.viewer, _fields(request, (), ("effective_at",)).get("effective_at"))
+    result = issuance.confirm_by_account(request.params[0], request.viewer, _fields(request, (), ("effective_at",)).get("effective_at"))
     return {key: value for key, value in result.items() if key not in ("customer_id", "application_id")}
 
 
@@ -164,8 +164,18 @@ def _known_offer(action, *args):
 
 
 def _accept_offer(request, channel):
-    payload = _fields(request, ("customer",), ("existing_customer",))
-    return _known_offer(issuance.accept_offer, request.params[0], payload["customer"], payload.get("existing_customer", False), channel)
+    payload = _fields(request, ("customer",), ("existing_customer", "consents"))
+    return _known_offer(issuance.accept_offer, request.params[0], payload["customer"], payload.get("existing_customer", False), channel,
+                        payload.get("consents"))
+
+
+def application_information(request):
+    return issuance.information(request.body)
+
+
+def offer_information(request):
+    _fields(request, ())
+    return _known_offer(issuance.offer_information, request.params[0])
 
 
 def public_offer(request):
@@ -192,12 +202,31 @@ def accept_offer(request):
     return _accept_offer(request, "internal")
 
 
+def request_access_code(request):
+    payload = _fields(request, ("contract_number", "last_name"))
+    return applications.request_code(payload["contract_number"], payload["last_name"])
+
+
+def activate_access(request):
+    payload = _fields(request, ("contract_number", "code"), ("username", "password"))
+    return applications.activate(payload["contract_number"], payload["code"], payload.get("username"), payload.get("password"))
+
+
+def link_contract(request):
+    payload = _fields(request, ("contract_number", "code"))
+    return applications.link_contract(request.viewer, payload["contract_number"], payload["code"])
+
+
+def customer_portal_access(request):
+    return applications.access_overview(request.params[0])
+
+
 def applications_(request):
     return {"applications": applications.list_applications()}
 
 
 def issue(request):
-    return applications.issue_by_staff(request.params[0])
+    return issuance.issue(request.params[0])
 
 
 def revoke(request):

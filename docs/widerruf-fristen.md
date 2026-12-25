@@ -49,7 +49,7 @@ Erklärung -> gespeichert und bestätigt -> Name und Nummer passen zusammen? -> 
 | Versicherter Schaden, noch offen | Bis zum Ende des Eingangstags | Taggenau bis dahin |
 | Schaden mit Leistung entschieden | Bis zum Ende des Eingangstags | Taggenau bis dahin, höchstens der Wert der Leistungen |
 
-Die volle Erstattung ist die für Kunden günstige Seite von § 9 VVG. Weniger wäre nur mit einem Hinweis und einer Zustimmung zum vorzeitigen Beginn zulässig. Beides erfasst erst Schritt 21. Entscheidungen über offene Schäden gleicht der Tageslauf nachträglich aus.
+Hat der Kunde vor dem Antrag dem Beginn vor dem Ende der Widerrufsfrist [zugestimmt](vorvertragliche-unterlagen.md) und der Schutz schon begonnen, bleibt er in jedem Fall bis zum Ende des Eingangstags bestehen. Der Beitrag dafür ist dann ganz geschuldet (§ 9 Abs. 2 VVG). Ohne Zustimmung gilt die Tabelle, die für Kunden günstige Seite von § 9 VVG. Entscheidungen über offene Schäden gleicht der Tageslauf nachträglich aus.
 
 ## Erstattung `withdrawal-refund-demo-v1`
 
@@ -106,4 +106,4 @@ Die Fristen legt das Produkt innerhalb der [gesetzlichen Grenzen](gesetzliche-mi
 - Nach dem Gesetz genügt das rechtzeitige Absenden. Ein Brief zählt hier aber ab dem Tag, an dem er erfasst wird.
 - Wer Name und Vertragsnummer eines anderen kennt, kann dessen Vertrag widerrufen. Das Schreiben an die gespeicherte Anschrift weist darauf hin. Rückgängig machen lässt sich das erst mit dem Einspruch (Schritt 22 und folgende).
 - Das öffentliche Formular begrenzt die Zahl der Anfragen noch nicht (Schritt 19). Es darf vorher nicht öffentlich erreichbar sein.
-- Einen Portalzugang legt bis Schritt 21 ein Admin an. Ohne Mandat und ohne Zugang bleibt eine Erstattung beim Stand „Konto fehlt“.
+- Ohne Mandat bleibt eine Erstattung beim Stand „Konto fehlt“, bis der Kunde seinen [Zugang einrichtet](portalzugang.md) und ein Konto nennt.

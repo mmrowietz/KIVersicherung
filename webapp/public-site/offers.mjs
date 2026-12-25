@@ -2,6 +2,7 @@
 import { request } from '../shared/claims.mjs';
 import { customerInputs, customerOf, escapeHtml, offerText } from '../shared/offers.mjs';
 import { customerQuestion, isCustomer } from '../shared/application-confirmation.mjs';
+import { showDocuments } from '../shared/application-documents.mjs';
 import { frequencySelect } from '../payment-terms.mjs';
 
 const BASE = '/api/public/offers';
@@ -41,7 +42,7 @@ export function offerPage(offer) {
     : `<p>${offer.status === 'accepted' ? 'Zu diesem Angebot gibt es bereits einen Antrag.' : 'Das Angebot ist abgelaufen.'}</p>
       <a href="#/produkte">Neuen Beitrag berechnen</a>`}</section>
     ${open ? `<section class="detail-panel"><h2>Antrag stellen</h2><form class="application-form">${customerInputs()}${customerQuestion()}
-      <button class="primary-button">Antrag einreichen</button></form></section>` : ''}<p role="status" aria-live="polite"></p>`;
+      <button class="primary-button">Weiter zu den Unterlagen</button></form><div data-documents></div></section>` : ''}<p role="status" aria-live="polite"></p>`;
 }
 
 export async function renderOffer(root, reference) {
@@ -60,15 +61,20 @@ export async function renderOffer(root, reference) {
     event.preventDefault();
     const button = form.querySelector('button');
     button.disabled = true;
+    status.textContent = '';
+    const data = new FormData(form);
     try {
-      const data = new FormData(form);
-      const result = await request(`${BASE}/${reference}/application`, { customer: customerOf(data), existing_customer: isCustomer(data) });
-      form.closest('section').remove();
-      root.querySelector('h2').textContent = 'Angenommen';
-      status.textContent = `Antragsnummer: ${result.reference}. ${result.message}`;
-    } catch (error) {
-      status.textContent = error.message;
-      button.disabled = false;
-    }
+      await showDocuments(root.querySelector('[data-documents]'), `${BASE}/${reference}/information`, {}, {
+        submit: async (consents) => {
+          const result = await request(`${BASE}/${reference}/application`, { customer: customerOf(data), existing_customer: isCustomer(data), consents });
+          form.closest('section').remove();
+          root.querySelector('h2').textContent = 'Angenommen';
+          status.textContent = `Antragsnummer: ${result.reference}. ${result.message}`;
+        },
+        onBack: () => { form.hidden = false; status.textContent = ''; },
+        onError: (error) => { status.textContent = error.message; } });
+      form.hidden = true;
+    } catch (error) { status.textContent = error.message; }
+    button.disabled = false;
   });
 }
