@@ -268,6 +268,15 @@ def benefit_since(db, policy_id, members, day):
                for claim in _on_policy(db, policy_id, members) for item in claim["items"])
 
 
+def last_decision(db, policy_id, members):
+    """Zeitpunkt der letzten Entscheidung über einen Schaden dieser Kunden zum Vertrag, auch wenn sie inzwischen ersetzt ist."""
+    return db.execute(f"""
+        SELECT MAX(d.recorded_at) FROM claim_decisions d JOIN claim_item_assessments s ON s.id = d.assessment_id
+        JOIN claim_assignments a ON a.id = s.assignment_id JOIN claims c ON c.id = a.claim_id
+        WHERE a.policy_id = ? AND d.outcome <> 'closed' AND c.customer_id IN ({', '.join('?' for _ in members)})
+    """, (policy_id, *members)).fetchone()[0]
+
+
 def last_record(db, policy_id, members):
     """Tag des letzten Eintrags zu Schäden dieser Kunden am Vertrag."""
     parts = " UNION ALL ".join(f"SELECT MAX(recorded_at) AS recorded_at FROM {table} WHERE claim_id = c.id" for table in (

@@ -24,7 +24,7 @@ Teil 3 der Schadenbearbeitung, baut auf der [Schadenentscheidung](schadenentsche
 | Neue Entscheidung | Ein offener Vorschlag zur früheren Entscheidung ist überholt und nicht mehr freigebbar. |
 | Ablehnung | Mit Begründung, auch durch die vorschlagende Person. Danach ist ein neuer Vorschlag möglich. |
 | Rückforderung | Erst wenn der Teilschaden neu entschieden ist. Eine Rückzahlung darf sie nicht übersteigen. |
-| Kündigung nach Schaden | `insurer_after_claim`: bis 30 Tage nach der Entscheidung über eine Leistung an den heutigen Versicherungsnehmer, mit 30 Tagen Frist. |
+| Kündigung nach Schaden | `insurer_after_claim`: bis 30 Tage nach der Entscheidung über eine Leistung an den heutigen Versicherungsnehmer, mit 30 Tagen Frist. Für Kunden gelten [eigene Regeln](kundenkuendigung.md). |
 
 Die Vorgänge `claim_payment_proposal`, `claim_payment_approval`, `claim_repayment` und `insurer_after_claim` stehen mit ihren Folgen im [Vorgangskatalog](vorgangskatalog.md).
 

@@ -7,6 +7,7 @@ from . import clock, consequences
 from .cancellation_journal import current_cancellation
 from .clock import effective_date, recorded_cutoff
 from .store import open_store
+from ..modules.claims import repository as claims
 from ..modules.customers import identity
 from ..modules.customers.privacy import measures
 from ..modules.customers import repository as customers
@@ -179,21 +180,109 @@ def cancel_after_increase(policy_id, path=None, *, customer_id=None):
         return consequences.apply(db, event, consequences.Context(policy_id, recorded, snapshot, previous))
 
 
-def withdraw_cancellation(policy_id, path=None, *, by_customer=False):
+def _claim_termination(db, policy_id, today):
+    """Kündigungsrecht nach einem Schaden und der Grund, aus dem es heute nicht besteht."""
+    members = identity.members(db, holders.holder_at(db, policy_id, today))
+    decided = claims.last_decision(db, policy_id, members)
+    if decided is None:
+        return None, "Zu diesem Vertrag ist über keinen Schaden entschieden, der ein Kündigungsrecht begründet."
+    right = cancellations.after_claim(db, policy_id, tariffs.at(db, policy_id, today), clock.business_day(decided), today)
+    if today > right["terminable_until"]:
+        return right, f"Das Kündigungsrecht nach dem Schaden ist am {right['terminable_until']} abgelaufen."
+    cancellation = current_cancellation(db, policy_id)
+    if cancellation:
+        # Eine eigene Kündigung lässt sich nur durch ein früheres Ende ersetzen.
+        right["latest"] = min(right["latest"], cancellations.withdrawable_until(cancellation))
+    if right["latest"] < right["earliest"] or _cancelled_by(cancellation) in ("insurer", "death"):
+        return right, "Das Vertragsende steht bereits fest."
+    return right, None
+
+
+def cancel_after_claim(policy_id, effective, path=None, *, customer_id=None, actor=None):
+    """Kündigung durch den Kunden nach der Entscheidung über einen Schaden, ohne die übliche Vorfrist."""
+    effective = effective_date(effective)
+    with open_store(path) as db:
+        db.execute("BEGIN IMMEDIATE")
+        recorded = clock.utc_now()
+        today = clock.business_day(recorded)
+        _first_issue(db, policy_id)
+        right, problem = _claim_termination(db, policy_id, today)
+        if right is None:
+            raise ValueError(problem)
+        _check_own_period(db, policy_id, customer_id, effective, ending=True)
+        issue_row, holder_id, previous = open_cancellation(db, policy_id, effective)
+        if problem is None and not right["earliest"] <= effective <= right["latest"]:
+            problem = f"Nach einem Schaden ist die Kündigung vom {right['earliest']} bis zum {right['latest']} möglich."
+        product = tariffs.at(db, policy_id, today)
+        catalog, terms = product.business_events, product.termination_terms
+        event = catalog.resolve("customer_after_claim", "customer")
+        _termination_request(db, _application_of(db, policy_id), policy_id, event.code, recorded, effective, right["terminable_until"],
+                             terms.version, "rejected" if problem else "accepted",
+                             problem or "Die Frist nach der Entscheidung über den Schaden ist eingehalten.", event, catalog, actor)
+        if problem:
+            db.commit()
+            raise ValueError(problem)
+        snapshot = dict(_reference_calculation(db, json.loads(issue_row["snapshot"])), customer_id=holder_id,
+                        status="cancelled", effective_at=effective, recorded_at=recorded, cancellation_reason=event.label,
+                        cancellation_reason_code=event.code, reason_catalog_version=catalog.version,
+                        termination_ruleset=terms.version, cancelled_by="customer")
+        return consequences.apply(db, event, consequences.Context(policy_id, recorded, snapshot, previous))
+
+
+def _application_of(db, policy_id):
+    return db.execute("SELECT application_id FROM issued_policies WHERE id = ?", (policy_id,)).fetchone()[0]
+
+
+def _first_issue(db, policy_id):
+    """Beginn des Vertrags."""
+    row = db.execute("SELECT effective_at FROM policy_versions WHERE policy_id = ? AND change_key = 'issue'", (policy_id,)).fetchone()
+    if row is None:
+        raise ValueError("Police nicht gefunden.")
+    return row["effective_at"]
+
+
+def _withdrawal_problem(db, policy_id, cancellation, today, by_customer):
+    """Grund, aus dem die Kündigung bestehen bleibt, sonst ``None``."""
+    if by_customer and _cancelled_by(cancellation) == "insurer":
+        return "Eine Kündigung durch den Versicherer kann nur dieser zurücknehmen."
+    until = cancellations.withdrawable_until(cancellation)
+    if by_customer and today > until:
+        return f"Der Vertrag ist beendet. Eine Rücknahme war bis zum {until} möglich."
+    try:
+        _check_policy_span(db, policy_id, _first_issue(db, policy_id), renewals.agreed_end(db, policy_id))
+    except ValueError as error:
+        return str(error)
+    return None
+
+
+def _withdrawable_until(db, policy_id, cancellation, today):
+    """Letzter Tag für die Rücknahme durch den Kunden, ``None`` ohne dieses Recht."""
+    if cancellation is None or _cancelled_by(cancellation) != "customer" or _withdrawal_problem(db, policy_id, cancellation, today, True):
+        return None
+    return cancellations.withdrawable_until(cancellation)
+
+
+def withdraw_cancellation(policy_id, path=None, *, by_customer=False, actor=None):
+    """Rücknahme einer Kündigung. Kunden nehmen nur ihre eigene zurück, solange der Vertrag läuft."""
     with open_store(path) as db:
         db.execute("BEGIN IMMEDIATE")
         previous = current_cancellation(db, policy_id)
         if previous is None:
             raise ValueError("Keine zurücknehmbare Stornoänderung vorhanden.")
         require_living_holder(db, policy_id)
-        if by_customer and _cancelled_by(previous) == "insurer":
-            raise ValueError("Eine Kündigung durch den Versicherer kann nur dieser zurücknehmen.")
-        issue_row = db.execute("""
-            SELECT effective_at FROM policy_versions WHERE policy_id = ? AND change_key = 'issue'
-        """, (policy_id,)).fetchone()
-        _check_policy_span(db, policy_id, issue_row["effective_at"], renewals.agreed_end(db, policy_id))
         recorded = clock.utc_now()
-        event = tariffs.at(db, policy_id, clock.business_day(recorded)).business_events.resolve("cancellation_withdrawal", "customer", "change")
+        today = clock.business_day(recorded)
+        problem = _withdrawal_problem(db, policy_id, previous, today, by_customer)
+        catalog = tariffs.at(db, policy_id, today).business_events
+        event = catalog.resolve("cancellation_withdrawal", "customer", "change")
+        _termination_request(db, _application_of(db, policy_id), policy_id, event.code, recorded, previous["effective_at"],
+                             cancellations.withdrawable_until(previous) if by_customer else None, catalog.version,
+                             "rejected" if problem else "accepted",
+                             problem or ("Der Vertrag läuft noch, der Versicherer stimmt der Rücknahme vorab zu." if by_customer
+                                         else "Der Versicherer hat die Rücknahme erfasst."), event, catalog, actor)
+        if problem:
+            db.commit()
+            raise ValueError(problem)
         return consequences.apply(db, event, consequences.Context(
             policy_id, recorded, {"effective_at": previous["effective_at"]}, change={"cancellation": previous}))
 
@@ -334,6 +423,8 @@ def list_policies(customer_id=None, effective=None, path=None):
             customer = names[root] or {}
             cancellation = current_cancellation(db, row["id"]) if stand["status"] != "revoked" else None
             right, problem = _special_termination(db, row["id"], today)
+            running = stand["status"] == "active" and not (span and span["to"])
+            after_claim, obstacle = _claim_termination(db, row["id"], today) if running else (None, None)
             result.append({"id": row["id"], "customer_id": root,
                            "customer_name": " ".join(customer.get(f, "") for f in ("first_name", "last_name")).strip(),
                            "effective_at": start, "effective_until": end, "status": status,
@@ -343,7 +434,9 @@ def list_policies(customer_id=None, effective=None, path=None):
                            "cancelled_to": cancellation["effective_at"] if cancellation and not (span and span["to"]) else None,
                            "special_termination": {key: right[key] for key in (
                                "effective_at", "terminable_until", "previous_premium", "premium", "currency")}
-                           if right and not problem and stand["status"] == "active" and not (span and span["to"]) else None,
+                           if right and not problem and running else None,
+                           "claim_termination": after_claim if after_claim and not obstacle else None,
+                           "cancellation_withdrawable_until": _withdrawable_until(db, row["id"], cancellation, today) if running else None,
                            "earliest_cancellation": str(cancellations.earliest(db, row["id"], tariffs.at(db, row["id"], today), today))
                            if status in ("active", "scheduled") else None,
                            "transferred_at": span["to"] if span else None,

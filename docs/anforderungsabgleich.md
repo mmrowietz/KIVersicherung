@@ -13,10 +13,10 @@ Stand 25. Dezember 2026. Die Zielbeschreibung stammt vom Nutzer, geprüft wurde 
 | Kunden sehen Police und Rechnungen im Portal | teilweise | Ja, sobald ein Admin ein Kundenkonto angelegt hat | A2 |
 | Kunden können Änderungen beantragen | ja | Umzug, Familienstand und Kinder, Tarif, Zahlweise, Mandat. Zulässige Änderungen gelten sofort, ohne Antrag | |
 | Ordentliche Kündigung | ja, mit Abweichung | Im Portal zu jedem Tag mit 14 Tagen Vorfrist | A4 |
-| Außerordentliche Kündigung | teilweise | Nur nach einer Beitragserhöhung. Nach einem Schaden kann nur der Versicherer kündigen | A3 |
+| Außerordentliche Kündigung | ja | Im Portal nach einer Beitragserhöhung und [nach einem Schaden](kundenkuendigung.md) | A3 (erfüllt) |
 | Bedingungen stammen aus dem Produkt | ja | Versioniert je Produktversion im [Vorgangskatalog](vorgangskatalog.md) | |
 | Bedingungen sind rechtlich geprüft | **nein** | Fristen des Versicherers sind an das Gesetz angepasst. Eine Übersicht legt die [Prüfaufträge](rechtsdatenbank.md#prüfaufträge) an, freigegebene Befunde fehlen | A4 |
-| Antrag und Storno können widerrufen werden | teilweise | [Widerruf](widerruf-fristen.md) öffentlich und im Portal, ohne Mitarbeitende. Für die Rücknahme der eigenen Kündigung gibt es im Kundenbereich nur die Schnittstelle, keine Schaltfläche | A5 |
+| Antrag und Storno können widerrufen werden | ja | [Widerruf](widerruf-fristen.md) öffentlich und im Portal, [Rücknahme der eigenen Kündigung](kundenkuendigung.md#rücknahme-der-eigenen-kündigung) im Portal, beides ohne Mitarbeitende | A5 (erfüllt) |
 | Korrespondenz über das Portal | **nein** | Dokumente sind sichtbar. Nachrichten gibt es nur als Ergänzung zu einem Schaden | A6 |
 | Ausgehende Schreiben im Portal | ja | Jedes Kundendokument mit Weg und Tag der Zustellung | |
 | Ausgehende Schreiben per E-Mail, Opt-out | **nein** | Die Adresse ist gespeichert, es gibt keinen Versand und keine Einstellung | A7, A8 |

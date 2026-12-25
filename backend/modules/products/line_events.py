@@ -51,6 +51,7 @@ TRANSITIONS = {
     "household_change": (_UNTIL_END,),
     "customer_cancellation": _BY_CUSTOMER,
     "special_cancellation": _BY_CUSTOMER,
+    "customer_after_claim": _BY_CUSTOMER,
     "payment_default": (*_BY_INSURER, Transition("contract", ("expiring",), "cancelled_insurer"),
                         Transition("termination_proposal", ("open",), "approved")),
     "insurer_ordinary": _BY_INSURER,
@@ -112,7 +113,7 @@ def _event(code, *values, **options):
 
 
 PRIVATE_LIABILITY_EVENTS = LineEventCatalog(
-    "privathaftpflicht", "phv-vorfaelle-v15", (
+    "privathaftpflicht", "phv-vorfaelle-v16", (
         _event("contract_issue", "Vertragsbeginn", "insurer",
                ("issue_contract", "agree_payment_frequency", "policy_letter", "first_invoice"), effective_rule="agreed_start",
                preconditions=("accepted_application",), category="application"),
@@ -131,6 +132,9 @@ PRIVATE_LIABILITY_EVENTS = LineEventCatalog(
                ("change_household", "endorsement_letters", "settle_premium"), effective_rule="chosen_day", category="change"),
         _event("customer_cancellation", "Kündigung durch den Kunden", "customer",
                ("end_contract", "confirm_cancellation", "settle_premium"), legal_basis="§§ 11, 18 VVG"),
+        _event("customer_after_claim", "Kündigung durch den Kunden nach einem Schaden", "customer",
+               ("end_contract", "confirm_cancellation", "settle_premium"), effective_rule="after_claim_decision",
+               preconditions=("recent_claim_decision",), legal_basis="§§ 92, 111 VVG"),
         _event("payment_default", "Kündigung wegen Zahlungsverzugs", "insurer",
                ("end_contract", "insurer_cancellation_letter", "offer_cure", "settle_premium"), notice_days=0,
                delivery_days=DELIVERY_DAYS, preconditions=("completed_dunning",), legal_basis="§§ 37, 38 VVG"),

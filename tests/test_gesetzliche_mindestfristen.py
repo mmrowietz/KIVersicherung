@@ -54,7 +54,7 @@ class MinimumTests(unittest.TestCase):
         event("insurer_after_claim", notice_days=0, notice_months=1)
 
     def test_better_rules_for_customers_are_allowed(self):
-        terms(application_withdrawal_days=60, withdrawal_longest_months=36, cancellation_notice_days=0, cancellation_backdating_days=90)
+        terms(application_withdrawal_days=60, withdrawal_longest_months=36, cancellation_notice_days=0, cancellation_backdating_days=90, claim_cancellation_months=3)
         event("insurer_ordinary", notice_days=200, notice_months=6)
         event("insurer_after_claim", effective_rule="insurance_year_end")
         for code in ("insurer_ordinary", "insurer_after_claim"):  # Auf eigene Rechte darf der Versicherer verzichten.
@@ -64,6 +64,7 @@ class MinimumTests(unittest.TestCase):
     def test_worse_terms_are_rejected_with_provision_and_values(self):
         for changes, parts in (
                 ({"application_withdrawal_days": 13}, ("§ 8 Abs. 1 VVG", "13 Tage", "mindestens 14 Tage")),
+                ({"claim_cancellation_months": 0}, ("§§ 92, 111 VVG", "0 Monate", "mindestens 1 Monat")),
                 ({"withdrawal_longest_months": 11}, ("§ 8 Abs. 4 VVG", "11 Monate", "mindestens 12 Monate")),
                 ({"cancellation_notice_days": 90}, ("§ 11 Abs. 3 VVG", "90 Tage", "höchstens 3 Monate"))):
             with self.subTest(changes):
@@ -84,6 +85,8 @@ class MinimumTests(unittest.TestCase):
                 (lambda: without("application_withdrawal"), "§§ 8 Abs. 1, 9"),
                 (lambda: event("application_withdrawal", consequences=("revoke_application", "revoke_contract")), "§§ 8 Abs. 1, 9"),
                 (lambda: without("customer_cancellation"), "§ 11 Abs. 2"),
+                (lambda: without("customer_after_claim"), "§§ 92, 111"),
+                (lambda: event("customer_after_claim", preconditions=("recent_claim_decision", "premium_increase")), "§§ 92, 111"),
                 (lambda: event("customer_cancellation", preconditions=("recent_claim_benefit",)), "§ 11 Abs. 2"),
                 (lambda: event("customer_cancellation", notice_days=5), "§ 11 Abs. 2"),
                 (lambda: event("customer_cancellation", effective_rule="term_end"), "§ 11 Abs. 2"),
@@ -114,7 +117,6 @@ class MinimumTests(unittest.TestCase):
         minimum = request(path, user=USERS["technical"]).json()["product"]["legal_minimum"]
         row = next(item for item in minimum["checks"] if item["code"] == "withdrawal_days")
         self.assertEqual((row["actual"], row["required"], row["provision"], row["met"]), ("14 Tage", "mindestens 14 Tage", "§ 8 Abs. 1 VVG", True))
-        self.assertIn("Schaden", minimum["open"][0]["label"])
         self.assertEqual(catalog.version_rules()[0]["cancellation_rule"], "Jeder Tag ab Ende der Vorfrist")
 
 

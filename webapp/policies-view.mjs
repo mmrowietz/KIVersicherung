@@ -48,6 +48,23 @@ export function increaseNotice(right) {
         <button class="primary-button">Sonderkündigung erfassen</button></form></details>`;
 }
 
+export function claimNotice(right) {
+  if (!right) return '';
+  return `<details><summary>Nach einem Schaden kündigen</summary>
+      <p>Am ${escapeHtml(right.decided_on)} wurde über einen Schaden entschieden. Bis einschließlich ${escapeHtml(right.terminable_until)} ist deshalb eine Kündigung ohne die übliche Frist möglich.</p>
+      <form class="application-form" data-action="claim-cancellation">
+        <label>Vertrag endet am <input name="effective_at" type="date" min="${escapeHtml(right.earliest)}" max="${escapeHtml(right.latest)}" value="${escapeHtml(right.earliest)}" required></label>
+        <p class="scope-note">Möglich vom ${escapeHtml(right.earliest)} bis zum ${escapeHtml(right.latest)}. Ab dem gewählten Tag besteht kein Versicherungsschutz mehr.</p>
+        <button class="primary-button">Kündigung bestätigen</button></form></details>`;
+}
+
+export function withdrawalNotice(policy) {
+  if (!policy.cancellation_withdrawable_until) return '';
+  return `<details><summary>Kündigung zurücknehmen</summary>
+      <p>Der Vertrag ist zum ${escapeHtml(policy.cancelled_to)} gekündigt. Bis einschließlich ${escapeHtml(policy.cancellation_withdrawable_until)} kann die Kündigung zurückgenommen werden. Der Vertrag läuft dann unverändert weiter.</p>
+      <form class="application-form" data-action="withdraw-cancellation"><button class="primary-button">Kündigung zurücknehmen</button></form></details>`;
+}
+
 export function mountPolicies(root, { customerOnly = false } = {}) {
   const inArea = (path) => path.replace('/api/', customerOnly ? '/api/customer/' : '/api/internal/');
   const request = (path, body) => requestLocal(inArea(path), body);
@@ -102,6 +119,8 @@ export function mountPolicies(root, { customerOnly = false } = {}) {
         ${p.transferred_at ? `<p>Versicherungsnehmer bis ${escapeHtml(p.transferred_at)} (ausschließlich)</p>` : ''}
         <p>Familienstand: ${escapeHtml(p.inputs?.family)} · Kinder: ${escapeHtml(p.inputs?.children)} · PLZ: ${escapeHtml(p.inputs?.postal_code)}</p>
         ${increaseNotice(p.special_termination)}
+        ${claimNotice(p.claim_termination)}
+        ${withdrawalNotice(p)}
         <button type="button" class="primary-button" data-history>Historie</button>
         <button type="button" class="primary-button" data-changes>Änderungen und Preisentscheidungen</button>
         <button type="button" class="primary-button" data-billing>Rechnungen und Dokumente</button>
@@ -323,6 +342,10 @@ export function mountPolicies(root, { customerOnly = false } = {}) {
         await request('/api/policies/' + id + '/cancel', { effective_at, reason });
       } else if (form.dataset.action === 'special-cancellation') {
         await request('/api/policies/' + id + '/special-cancellation', {});
+      } else if (form.dataset.action === 'claim-cancellation') {
+        await request('/api/policies/' + id + '/claim-cancellation', { effective_at });
+      } else if (form.dataset.action === 'withdraw-cancellation') {
+        await request('/api/policies/' + id + '/withdraw-cancellation', {});
       } else if (form.dataset.action === 'family') {
         const changes = {};
         if (f.get('family')) changes.family = f.get('family');

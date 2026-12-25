@@ -6,6 +6,7 @@ _POLICY_READ = (*(("GET", "policies/{}/" + part, "policy_" + part) for part in (
                 ("GET", "policies/{}/documents/{}/pdf", "policy_document_pdf"))
 _POLICY_WRITE = (("POST", "policies/{}/cancel", "cancel"),
                  ("POST", "policies/{}/special-cancellation", "cancel_after_increase"),
+                 ("POST", "policies/{}/claim-cancellation", "cancel_after_claim"),
                  ("POST", "policies/{}/changes", "change_policy"),
                  ("GET", "policies/{}/tariff", "policy_tariff"),
                  ("POST", "policies/{}/tariff", "change_tariff"))

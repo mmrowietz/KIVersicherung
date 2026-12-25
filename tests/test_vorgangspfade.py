@@ -325,6 +325,12 @@ class CancelledContractTests(ObservedCase, PaymentCase, DeathCase):
                 self.saw((reason, "cancelled_customer", "cancelled_insurer"))
                 store.withdraw_cancellation(self.pid)
 
+    def test_customer_ends_it_after_a_claim(self):
+        self.decide(store.start_claim_review(self.claim()["id"], "anna"))
+        store.cancel_after_claim(self.pid, ahead(20))
+        store.cancel_after_claim(self.pid, ahead(10))
+        self.saw(("customer_after_claim", "active", "cancelled_customer"), ("customer_after_claim", "cancelled_customer", "cancelled_customer"))
+
     def test_changes_before_the_end(self):
         for code, end in (("cancelled_customer", lambda: store.cancel(self.pid, ahead(400), reason="customer_request")),
                           ("cancelled_insurer", lambda: (self.default(), store.insurer_cancel(self.pid, "payment_default", ahead(400), "tester")))):

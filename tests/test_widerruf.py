@@ -30,7 +30,7 @@ def on(text):
 
 
 class DeadlineTests(unittest.TestCase):
-    """Fristregel phv-termination-demo-v2."""
+    """Fristregel phv-termination-demo-v3."""
     def deadline(self, concluded, documents=None, instructed=None):
         found = TERMS.withdrawal_deadline(on(concluded), documents and on(documents), instructed and on(instructed))
         return found and str(found)
@@ -118,7 +118,7 @@ class DecisionTests(WithdrawalCase):
         self.assertEqual((self.outcomes(), self.state()), (["rejected", "accepted"], "revoked"))
         kept, = self.rows("SELECT * FROM withdrawal_decisions WHERE outcome = 'accepted'")
         self.assertEqual((kept["concluded_on"], kept["instructed_on"], kept["deadline"], kept["ruleset"]),
-                         (self.day(0), self.day(4), str(last), "phv-termination-demo-v2"))
+                         (self.day(0), self.day(4), str(last), "phv-termination-demo-v3"))
 
     def test_without_proven_receipt_there_is_no_deadline(self):
         view = store.policy_withdrawal(self.pid, self.ada)

@@ -15,7 +15,7 @@ Vorgabe vom 25. Dezember 2026: Jede Produktversion darf eigene Regeln zu Widerru
 
 | Regel | Ort in der Produktversion |
 | --- | --- |
-| Widerrufsfrist, längste Widerrufsdauer, Kündigungsfrist und Rückdatierung des Kunden | `termination_terms` |
+| Widerrufsfrist, längste Widerrufsdauer, Kündigungsfrist und Rückdatierung des Kunden, Dauer des Kündigungsrechts nach einem Schaden | `termination_terms` |
 | Kündigungstermin des Kunden: jeder Tag oder nur das Ende eines Versicherungsjahres | Vorgang `customer_cancellation`, `effective_rule` |
 | Fristen und Termine des Versicherers | Vorgänge `insurer_ordinary`, `insurer_after_claim`, `payment_default` |
 | Sonderkündigung und Vorlauf bei Beitragserhöhungen | `adjustment_rules` |
@@ -25,7 +25,7 @@ Abweichende Vorgänge trägt das Produkt als `overrides` im [Vorgangskatalog](vo
 
 Die Demotarife behalten ihre Werte. Sie halten alle Grenzen ein.
 
-## Grenzen für die Privathaftpflicht `phv-gesetz-v1`
+## Grenzen für die Privathaftpflicht `phv-gesetz-v2`
 
 | Regel | Das Produkt darf | Vorschrift |
 | --- | --- | --- |
@@ -36,6 +36,7 @@ Die Demotarife behalten ihre Werte. Sie halten alle Grenzen ein.
 | Kündigungsfrist des Kunden | nicht über drei Monate und nicht länger als die des Versicherers | §§ 11 Abs. 3, 18 VVG |
 | Ordentliche Kündigung des Versicherers | nur zum Ende eines Versicherungsjahres, nicht unter einem Monat ab Zugang | § 11 Abs. 2 und 3 VVG |
 | Kündigung des Versicherers nach einem Schaden | nicht unter einem Monat ab Zugang, nur innerhalb eines Monats nach der Entscheidung | §§ 92, 111 VVG |
+| [Kündigung durch den Kunden nach einem Schaden](kundenkuendigung.md) | nicht fehlen, wenn das Produkt Schäden reguliert, nicht unter einem Monat nach der Entscheidung, mit sofortiger Wirkung möglich | §§ 92, 111 VVG |
 | Kündigung wegen Zahlungsverzugs | nur nach Mahnung, unwirksam bei Zahlung innerhalb eines Monats | § 38 VVG |
 | Sonderkündigung nach Beitragserhöhung | nicht unter einem Monat ab Zugang der Mitteilung | § 40 Abs. 1 VVG |
 | Mitteilung einer Beitragserhöhung | nicht weniger als einen Monat vorher zugehen | § 40 Abs. 1 VVG |
@@ -59,6 +60,5 @@ Der technische Produktkatalog zeigt je Version die Tabelle **Gesetzliche Mindest
 ## Grenzen der Prüfung
 
 - Die Werte folgen den gespeicherten Gesetzestexten in der Lesart von Claude und sind **nicht juristisch geprüft**.
-- Die Kündigung durch den Kunden nach einem Schaden (§§ 92, 111 VVG) fehlt noch für alle Produkte. Der Katalog nennt sie als offen. Sie folgt mit der Kündigung im Portal (A3). Danach wird auch sie zur Pflicht.
 - Mahnfristen und die Erstattung innerhalb von 30 Tagen gelten einheitlich für alle Produkte und sind hier nicht wählbar.
 - Mehr als „jeder Tag“ oder „Ende des Versicherungsjahres“ kann ein Produkt als Kündigungstermin nicht festlegen.

@@ -187,14 +187,14 @@ Reihenfolge nach der [Skalierbarkeitsbewertung](skalierbarkeit-bewertung.md): Da
 
 Vorgabe vom 25. Dezember 2026. Der [Abgleich](anforderungsabgleich.md) zeigt, was von der Zielbeschreibung schon gilt, und nennt die Anforderungen A1 bis A14. Die Abnahme steht dort und im [Plan für Einsprüche und Rechtsstreitigkeiten](einsprueche-rechtsstreitigkeiten.md).
 
-### 20. Kündigungs- und Widerrufsrechte
+### 20. Kündigungs- und Widerrufsrechte (umgesetzt)
 
 Zuerst, weil Einsprüche gegen Kündigungen sonst an ungeprüften Regeln gemessen würden (A3, A4, A5). Vier Pull Requests:
 
 - **Regeln (umgesetzt):** Übersicht mit einem Prüfauftrag je Beendigung gegen die Rechtsdatenbank und berichtigte Fristen des Versicherers. Abweichend vom Entwurf gibt es keine neue Produktversion: Alle Änderungen sind für Kunden günstiger und gelten über den Vorgangskatalog v14 für jeden Vertrag. Die Regeln für Kundenkündigungen bleiben (E15). Dazu die Unwirksamkeit einer Kündigung nach rechtzeitiger Zahlung und Rechtsfolgen in der letzten Mahnung.
 - **Widerruf (umgesetzt):** Öffentliche Widerrufsfunktion mit sofortiger Bestätigung, Entscheidung und Erstattung nach Regeln ohne Mitarbeitende, siehe [Widerruf](widerruf-fristen.md). Die Frist beginnt jetzt mit dem Zugang von Versicherungsschein und Belehrung.
 - **Eigene Fristen je Produkt (umgesetzt, Vorgabe vom 25. Dezember 2026):** Produkte regeln Widerruf und Kündigung selbst, nie schlechter als die [gesetzlichen Mindestanforderungen](gesetzliche-mindestfristen.md).
-- **Kündigung im Portal:** Kündigung nach Schaden und automatische Rücknahme der eigenen Kündigung.
+- **Kündigung im Portal (umgesetzt):** [Kündigung nach einem Schaden und Rücknahme der eigenen Kündigung](kundenkuendigung.md) nach Regeln, ohne Mitarbeitende.
 
 ### 21. Automatischer Abschluss und Portalzugang, Postfach, Dateien
 

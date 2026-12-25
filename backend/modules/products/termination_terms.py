@@ -16,12 +16,14 @@ class TerminationTerms:
     cancellation_notice_days: int
     cancellation_backdating_days: int
     withdrawal_longest_months: int = 12  # Danach erlischt der Widerruf auch ohne vollständige Unterlagen, wenn der Kunde belehrt wurde
+    claim_cancellation_months: int = 1  # So lange kann der Kunde nach der Entscheidung über einen Schaden kündigen
 
     def __post_init__(self):
         days = (self.application_withdrawal_days, self.cancellation_notice_days,
                 self.cancellation_backdating_days)
         if not self.version or any(type(n) is not int or not 0 <= n <= 3650 for n in days) \
-                or type(self.withdrawal_longest_months) is not int or not 0 <= self.withdrawal_longest_months <= 120:
+                or type(self.withdrawal_longest_months) is not int or not 0 <= self.withdrawal_longest_months <= 120 \
+                or type(self.claim_cancellation_months) is not int or not 0 <= self.claim_cancellation_months <= 12:
             raise ValueError("Ungültige Produktfristen.")
 
     def withdrawal_deadline(self, concluded, documents=None, instructed=None):

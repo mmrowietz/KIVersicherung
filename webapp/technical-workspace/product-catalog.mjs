@@ -7,8 +7,7 @@ export function legalMinimumTable(minimum) {
     <td>${escapeHtml(item.required)}</td><td>${escapeHtml(item.provision)}</td></tr>`).join('');
   return `<p>Regelstand ${escapeHtml(minimum.version)} vom ${escapeHtml(minimum.as_of)}. Nicht juristisch geprüft.</p>
     <div class="db-scroll legal-table" tabindex="0" role="region" aria-label="Gesetzliche Mindestanforderungen"><table>
-      <thead><tr><th>Regel</th><th>Dieses Produkt</th><th>Gesetz</th><th>Vorschrift</th></tr></thead><tbody>${rows}</tbody></table></div>
-    ${minimum.open.map((item) => `<p>Offen: ${escapeHtml(item.label)} (${escapeHtml(item.provision)}). ${escapeHtml(item.note)}</p>`).join('')}`;
+      <thead><tr><th>Regel</th><th>Dieses Produkt</th><th>Gesetz</th><th>Vorschrift</th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 
 export async function mountProductCatalog(root, selection = []) {
