@@ -150,6 +150,26 @@ def _step(db, application_id, today, recorded, by_staff=False):
     return None
 
 
+def reassess(db, application_id, reason, today, recorded):
+    """Prüft einen abgelehnten Antrag nach einem Einspruch erneut nach den geltenden Regeln und führt ihn fort. Liefert den neuen Stand."""
+    row = _application_row(db, application_id)
+    if _state(db, application_id) != "rejected":
+        raise ValueError("Der Antrag ist nicht mehr abgelehnt.")
+    if not row["customer_id"]:
+        raise ValueError("Der Antrag gehört noch keinem Kunden.")
+    problem = _blocked(db, row)
+    app = _application(row, db)
+    _, outcome, message, _ = _assess(db, row["customer_id"], app["quote"], app["inputs"], row["effective_at"], row["effective_until"])
+    if problem or outcome != "accepted":
+        raise ValueError(f"Der Antrag lässt sich nach den Regeln nicht annehmen: {problem or message}")
+    _decide(db, row, "accepted", reason)
+    while _step(db, application_id, today, recorded):
+        pass
+    if _state(db, application_id) not in ("issued", "start_confirmation"):
+        raise ValueError("Der Antrag lässt sich nicht fortführen.")
+    return _state(db, application_id)
+
+
 def advance_once(application_id, path=None, *, by_staff=False):
     """Der nächste fällige Schritt in eigener Transaktion. ``by_staff``: Mitarbeitende haben den Altantrag geprüft."""
     with closing(open_store(path)) as db, db:

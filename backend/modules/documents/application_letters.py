@@ -49,9 +49,9 @@ def refusal(db, application_id, reason, recipient, recorded):
         recorded)
 
 
-def dispute(db, item, decision, recipient, recorded, write):
+def dispute(db, item, decision, recipient, recorded, write, **contents):
     _store(db, item["application_id"], "dispute", remedies.title(item, write), recipient,
-           remedies.lines(item, decision, write, business_day(recorded)), recorded)
+           remedies.lines(item, decision, write, business_day(recorded), **contents), recorded)
 
 
 def has_refusal(db, application_id):

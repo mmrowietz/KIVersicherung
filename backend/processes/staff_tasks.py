@@ -5,7 +5,7 @@ Welche Vorgänge Mitarbeitende auslösen, folgt aus den freigegebenen Routen. Je
 """
 from dataclasses import dataclass
 
-VERSION, AS_OF = "mitarbeit-v2", "2026-12-25"
+VERSION, AS_OF = "mitarbeit-v3", "2026-12-25"
 NOTICE = ("Vorläufige Einschätzung anhand der gespeicherten Rechtstexte, nicht juristisch geprüft. "
           "Verbindlich wird sie erst mit einem Befund, den die Rolle „legal“ freigibt.")
 AREAS = {"application": "Angebot, Antrag und Abschluss", "customer": "Kunde und Datenschutz", "change": "Änderung am Vertrag", "term": "Laufzeit",
@@ -150,10 +150,10 @@ TASKS = (
          "Kunden legen Einspruch im Portal ein. Mitarbeitende erfassen, was per Brief, E-Mail oder Telefon eingeht, auch zu Anträgen ohne Kundenkonto.",
          "Keine weitere Automatisierung. Bestätigung, Frist, Zuständigkeit und Schutz vor Mahnung und Löschung entstehen nach Regel.", "Hilfe für Kunden ohne Portal.", "conditions",
          "Der Weg zu einer Person muss offen und einfach sein. Form und Verspätung dürfen den Eingang nicht verhindern.", "Art. 12, 22 DSGVO"),
-    Task("dispute-handling", "customer", "Einsprüche bearbeiten und beantworten", ("dispute_assignment",), "required", "human",
-         "Eine Regel weist jeden Fall einer unbeteiligten Person zu, bei Kündigungen mit der Rolle „legal“. Diese Person prüft und antwortet, bis Schritt 23 über das Postfach oder per Brief. Mitarbeitende können die Zuständigkeit ändern.",
-         "Keine für die Entscheidung. Tatsachen, Prüfpunkte und Fundstellen lassen sich später automatisch zusammenstellen.", "Die ganze Entscheidung.", "conditions",
-         "Wer eine automatische Entscheidung anficht, hat Anspruch auf das Eingreifen einer Person. Diese muss das Ergebnis ändern können und dürfen.", "Art. 22 DSGVO", ("Entscheidung über Einsprüche (Schritt 23)",)),
+    Task("dispute-handling", "customer", "Einsprüche bearbeiten und beantworten", ("dispute_assignment", "dispute_question", "dispute_interim_notice", "dispute_assessment", "dispute_decision", "invoice_waiver", "premium_adjustment_reversal"), "required", "human",
+         "Eine Regel weist jeden Fall einer unbeteiligten Person zu, bei Kündigungen mit der Rolle „legal“. Diese Person beurteilt jeden Prüfpunkt, entscheidet und löst die Abhilfe aus. Tatsachen und Fundstellen stellt die App zusammen, Abhilfe und Antwort führt sie aus. Mitarbeitende können die Zuständigkeit ändern.",
+         "Keine für die Entscheidung. Ein KI-Modell kann später Belege vorschlagen.", "Die ganze Entscheidung.", "conditions",
+         "Wer eine automatische Entscheidung anficht, hat Anspruch auf das Eingreifen einer Person. Diese muss das Ergebnis ändern können und dürfen.", "Art. 22 DSGVO"),
     Task("mailbox", "customer", "Nachrichten der Kunden beantworten", ("insurer_message", "conversation_note", "conversation_assignment", "conversation_closure"), "required", "partly",
          "Mitarbeitende beantworten jedes Anliegen. Zuständigkeit und Frist vergibt schon eine Regel.",
          "Das Portal bietet beim Schreiben passende Funktionen an, etwa Kündigung, Widerruf oder Umzug, und Antworten auf häufige Fragen. Später kann ein KI-Modell Antworten entwerfen.",

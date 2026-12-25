@@ -623,7 +623,8 @@ class PortalAccessProcessTests(ProcessCase):
 
 
 class DisputeProcessTests(ProcessCase):
-    codes = ("dispute_filing", "dispute_supplement", "dispute_withdrawal", "dispute_assignment", "dispute_supervision")
+    codes = ("dispute_filing", "dispute_supplement", "dispute_withdrawal", "dispute_assignment", "dispute_supervision", "dispute_question",
+             "dispute_interim_notice", "dispute_assessment", "dispute_decision", "invoice_waiver")
 
     def test_every_path(self):
         for name in ("anton", "bea"):
@@ -640,7 +641,55 @@ class DisputeProcessTests(ProcessCase):
         with self.step("dispute_withdrawal"):
             store.withdraw_dispute(item, "ada", customer_id=self.ada)
         with self.step("dispute_filing"):
-            file("Neue Tatsachen")
+            item = file("Neue Tatsachen")
+        details = lambda: store.dispute_details(item)
+
+        def assess():
+            points = {point["code"]: {"result": "met", "evidence": "Akte"} for point in details()["checklist"]}
+            store.assess_dispute(item, {"points": points, "summary": "Kurz", "prospects": "open", "amount": None, "recommendation": "rejected"}, details()["assignee"])
+        ask = lambda: store.question_dispute(item, "Wann?", details()["assignee"])
+        # Beide offenen Zustände mit den Vorgängen, die sie nicht verlassen.
+        for waiting in (False, True):
+            if waiting:
+                for _ in range(2):
+                    with self.step("dispute_question"):
+                        ask()
+            with self.step("dispute_assessment"):
+                assess()
+            with self.step("dispute_interim_notice"):
+                store.extend_dispute(item, ahead(40 if waiting else 30), "Gutachten fehlt", details()["assignee"])
+            with self.step("dispute_assignment"):
+                store.assign_dispute(item, next(name for name in ("anton", "bea") if name != details()["assignee"]), "anton")
+        with self.step("dispute_supervision"), self.at(ahead(50)):
+            daily.run_disputes(ahead(50))
+        with self.step("dispute_supplement"):
+            store.supplement_dispute(item, "Gestern", "ada", customer_id=self.ada)
+        ask()
+        with self.step("dispute_withdrawal"):
+            store.withdraw_dispute(item, "ada", customer_id=self.ada)
+        for number in range(8):
+            auth.create_user(f"person{number}", PASSWORD, ["internal"])
+        for waiting in (False, True):
+            for outcome in ("granted", "partly_granted", "rejected", "settled"):
+                with self.step("dispute_filing"):
+                    item = file(f"{outcome} {waiting}")
+                if waiting:
+                    ask()
+                assess()
+                agreed = {"agreed_on": str(TODAY), "agreed_channel": "phone"} if outcome == "settled" else {}
+                with self.step("dispute_decision"):
+                    store.decide_dispute(item, outcome, "Grund", details()["assignee"], **agreed)
+        with self.step("dispute_filing"):
+            file("Nach dem Vergleich")
+        # Verzicht auf einen Teil und auf den Rest des Beitrags.
+        invoice = next(item["id"] for item in store.disputable_decisions(self.ada)["decisions"] if item["id"].startswith("invoice:"))
+        for amount in ("5", None):
+            item = store.file_dispute(invoice, "Zu hoch", "ada", customer_id=self.ada, by_customer=True)["id"]
+            assess()
+            values = details()["remedies"][0]["values"]["invoices"][0]
+            with self.step("dispute_decision", "invoice_waiver"):
+                store.decide_dispute(item, "partly_granted", "Kulanz", details()["assignee"],
+                                     remedy={"kind": "waiver", "invoice_id": values["id"], "amount": amount or values["amount"]})
         self.assert_complete()
 
 

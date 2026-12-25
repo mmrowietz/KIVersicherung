@@ -288,13 +288,14 @@ def create_transfer_reversal_document(db, policy_id, customer, recorded):
     ], recorded)
 
 
-def create_reinstatement_document(db, policy_id, effective, customer, recorded):
+def create_reinstatement_document(db, policy_id, effective, customer, recorded, restored_end=None):
     _store(db, policy_id, "reinstatement", "Rücknahme der Kündigung " + policy_id, customer, [
-        f"Die Kündigung zum {effective} wurde zurückgenommen. Der Vertrag besteht unverändert fort.",
+        f"Die Kündigung zum {effective} wurde zurückgenommen. "
+        + (f"Ihre eigene Kündigung zum {restored_end} gilt weiter." if restored_end else "Der Vertrag besteht unverändert fort."),
     ], recorded)
 
 
-INVOICE_TITLES = {"premium": "Beitragsrechnung ", "adjustment": "Nachbelastung ", "credit": "Gutschrift "}
+INVOICE_TITLES = {"premium": "Beitragsrechnung ", "adjustment": "Nachbelastung ", "credit": "Gutschrift ", "goodwill": "Verzicht "}
 
 
 def create_invoice_document(db, invoice, customer):
@@ -366,10 +367,10 @@ def create_dunning_document(db, policy_id, stage, expected, charges, amount, cur
     ], recorded)
 
 
-def create_dispute_document(db, dispute, decision, recipient, recorded, write, *, internal=False):
-    """Bestätigt Eingang oder Rücknahme eines Einspruchs. ``internal``: an eine Kontaktperson nach einem Todesfall."""
+def create_dispute_document(db, dispute, decision, recipient, recorded, write, *, internal=False, **contents):
+    """Schreiben zu einem Einspruch, siehe ``remedies.lines``. ``internal``: an eine Kontaktperson nach einem Todesfall."""
     _store(db, dispute["policy_id"], "death" if internal else "dispute", remedies.title(dispute, write), recipient,
-           remedies.lines(dispute, decision, write, business_day(recorded)), recorded, claim_id=dispute["claim_id"])
+           remedies.lines(dispute, decision, write, business_day(recorded), **contents), recorded, claim_id=dispute["claim_id"])
 
 
 def list_documents(db, policy_id):

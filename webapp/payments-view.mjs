@@ -4,7 +4,7 @@ import { refundText } from './shared/withdrawal.mjs';
 const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (c) =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
-export const invoiceLabels = { premium: 'Rechnung', adjustment: 'Nachbelastung', credit: 'Gutschrift' };
+export const invoiceLabels = { premium: 'Rechnung', adjustment: 'Nachbelastung', credit: 'Gutschrift', goodwill: 'Verzicht' };
 const statusLabels = { open: 'offen', partial: 'teilweise bezahlt', overdue: 'überfällig', settled: 'ausgeglichen', credit: 'Guthaben' };
 const paymentLabels = { receipt: 'Zahlungseingang', payout: 'Auszahlung', chargeback: 'Rücklastschrift', correction: 'Korrektur' };
 

@@ -727,6 +727,24 @@ def assign_dispute(request):
     return _dispute(applications.assign_dispute, request.params[0], _fields(request, ("assignee",))["assignee"], request.user["username"])
 
 
+def question_dispute(request):
+    return _dispute(applications.question_dispute, request.params[0], _fields(request, ("content",))["content"], request.user["username"])
+
+
+def extend_dispute(request):
+    details = _fields(request, ("due_on", "content"))
+    return _dispute(applications.extend_dispute, request.params[0], details["due_on"], details["content"], request.user["username"])
+
+
+def assess_dispute(request):
+    return _dispute(applications.assess_dispute, request.params[0], _fields(request, ("assessment",))["assessment"], request.user["username"])
+
+
+def decide_dispute(request):
+    details = _fields(request, ("outcome", "content"), ("remedy", "agreed_on", "agreed_channel"))
+    return _dispute(applications.decide_dispute, request.params[0], details.pop("outcome"), details.pop("content"), request.user["username"], **details)
+
+
 def _attached(store, request):
     try:
         return {"attachment": store(request.params[0], request.body.name, request.body.content, request.user["username"], customer_id=request.viewer)}

@@ -24,15 +24,42 @@ def _subject(item):
     return "Beschwerde" if item["decision_kind"] == "complaint" else "Einspruch"
 
 
+_TITLES = {"receipt": "Eingangsbestätigung", "withdrawal": "Rücknahme bestätigt", "question": "Rückfrage", "interim": "Zwischenbescheid",
+           "decision": "Entscheidung"}
+_RESULTS = {
+    "granted": "Sie haben recht. Wir helfen Ihrem Anliegen ab.", "partly_granted": "Wir helfen Ihrem Anliegen teilweise ab.",
+    "rejected": "Wir haben unsere Entscheidung geprüft und bleiben dabei.", "settled": "Wir haben uns mit Ihnen auf eine Lösung geeinigt."}
+
+
 def title(item, write):
-    start = "Eingangsbestätigung" if write == "receipt" else "Rücknahme bestätigt"
+    start = _TITLES[write]
     return f"{start}: Ihr{'e' if _subject(item) == 'Beschwerde' else ''} {_subject(item)} {item['number']}"
 
 
-def lines(item, decision, write, today):
-    """Text der Bestätigung. ``write`` ist ``receipt`` für den Eingang oder ``withdrawal`` für die Rücknahme."""
+def _answer(item, about, content, outcome, remedy, agreed_on):
+    """Antwort mit Ergebnis, Begründung und weiteren Wegen. Die interne Bewertung bleibt ungenannt."""
+    return [_RESULTS[outcome], about, *([f"Sie haben der Lösung am {agreed_on} zugestimmt."] if agreed_on else []),
+            *(["", "Das ändert sich:", *remedy] if remedy else []), "", "Begründung:", content,
+            *(["", "Der Schutz vor Mahnungen endet. Vor einer Kündigung wegen eines noch offenen Betrags haben Sie erneut mindestens zwei Wochen Zeit zu zahlen."]
+              if item["decision_kind"] in ("invoice", "dunning_notice") else []),
+            *([] if outcome == "granted" else [
+                "", "Sind Sie weiter nicht einverstanden?",
+                "Mit neuen Tatsachen können Sie sich jederzeit wieder an uns wenden. Darüber entscheidet dann eine andere Person.", FURTHER])]
+
+
+def lines(item, decision, write, today, *, content=None, due_on=None, outcome=None, remedy=(), agreed_on=None):
+    """Text eines Schreibens. ``write`` ist einer der Schlüssel in ``_TITLES``, ``remedy`` beschreibt die ausgeführte Abhilfe."""
     word, own = _subject(item), "Ihre" if item["decision_kind"] == "complaint" else "Ihren"
     about = f"Es geht um: {decision.label}" + (f", vom {decision.day}." if decision.day else ".")
+    if write == "decision":
+        return _answer(item, about, content, outcome, remedy, agreed_on)
+    if write == "question":
+        return [about, "Damit wir entscheiden können, brauchen wir noch Angaben von Ihnen:", content, "",
+                f"Antworten Sie im Kundenportal unter „Einsprüche“ oder mit einem Schreiben an uns. Nennen Sie dabei {item['number']}.",
+                f"Unsere Antwort erhalten Sie weiterhin bis zum {item['due_on']}."]
+    if write == "interim":
+        return [about, "Wir brauchen für unsere Antwort länger als angekündigt.", f"Grund: {content}", f"Sie erhalten unsere Antwort bis zum {due_on}.",
+                "Bis dahin bleibt der Schutz aus Ihrem laufenden Fall bestehen.", "", FURTHER]
     if write == "withdrawal":
         return [f"Sie haben {own} {word} zurückgenommen. Der Fall ist damit beendet.", about,
                 *(["Der Schutz vor Mahnungen endet. Vor einer Kündigung wegen dieses Betrags haben Sie erneut mindestens zwei Wochen Zeit zu zahlen."]

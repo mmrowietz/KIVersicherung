@@ -179,6 +179,11 @@ def get(db, claim_id):
     return rows[0]
 
 
+def of_policy(db, policy_id, since):
+    """Schäden, die heute diesem Vertrag zugeordnet sind, ab diesem Schadentag."""
+    return _rows(db, "a.policy_id = ? AND a.effective_at >= ?", (policy_id, since))
+
+
 def of_customer(db, members):
     return _rows(db, f"c.customer_id IN ({', '.join('?' for _ in members)})", tuple(members))
 

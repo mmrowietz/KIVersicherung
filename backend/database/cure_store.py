@@ -3,8 +3,8 @@ import json
 from decimal import Decimal
 
 from . import clock, consequences
-from .cancellation_journal import current_cancellation
-from .policy_store import _cancelled_by, _check_policy_span, require_living_holder
+from .cancellation_journal import current_cancellation, replaced_cancellation
+from .policy_store import _check_policy_span, require_living_holder
 from ..modules.billing import cures
 from ..modules.policies import holders, renewals, tariffs
 
@@ -17,25 +17,13 @@ def _open_offer(db, policy_id):
     return cure, current
 
 
-def _own_cancellation(db, policy_id):
-    """Kündigung des Kunden, die der Versicherer mit seiner ersetzt hat."""
-    for row in db.execute("""
-        SELECT * FROM policy_versions WHERE policy_id = ? AND change_key = 'cancellation' ORDER BY recorded_at DESC, id DESC
-    """, (policy_id,)):
-        if row["operation"] != "upsert":
-            return None
-        if _cancelled_by(row) != "insurer":
-            return row if _cancelled_by(row) == "customer" else None
-    return None
-
-
 def apply_payment(db, policy_id, booking, recorded):
     """Prüft nach einer Buchung, ob die Kündigung unwirksam ist. Ein Hindernis hält die Buchung nicht auf."""
     cure, current = _open_offer(db, policy_id)
     if cure is None or Decimal(booking["amount"]) <= 0 or not holders.same(db, booking["customer_id"], cure["customer_id"]) \
             or cures.paid(db, cure) < Decimal(cure["amount"]):
         return None
-    restored = _own_cancellation(db, policy_id)
+    restored = replaced_cancellation(db, policy_id)
     try:
         require_living_holder(db, policy_id)
         start = db.execute("SELECT effective_at FROM policy_versions WHERE policy_id = ? AND change_key = 'issue'", (policy_id,)).fetchone()[0]

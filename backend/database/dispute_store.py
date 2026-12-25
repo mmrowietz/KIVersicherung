@@ -1,14 +1,14 @@
 """Einsprüche gegen Entscheidungen des Versicherers. Akte, Bestätigung und Schutzwirkung entstehen gemeinsam oder gar nicht."""
 from contextlib import closing
 
-from . import clock, dispute_decisions, settlement
+from . import clock, dispute_decisions, dispute_evidence, dispute_remedies, settlement
 from .store import open_store
 from ..auth import service as auth
 from ..modules.claims import models
 from ..modules.customers import deaths, identity
 from ..modules.customers.privacy import erasure_journal, measures
 from ..modules.customers.service import ADDRESS_FIELDS
-from ..modules.disputes import journal
+from ..modules.disputes import assessments, checkpoints, journal
 from ..modules.documents import application_letters as letters
 from ..modules.documents import service as documents
 from ..modules.policies import holders, renewals
@@ -37,7 +37,7 @@ def _name(db, item):
 
 def _urgent(db, item, today):
     """Bei einer bestrittenen Beendigung zählt, wie bald der Schutz endet."""
-    if item["state"] != "open" or item["decision_kind"] not in ("insurer_cancellation", "request_refusal"):
+    if item["state"] not in journal.ACTIVE or item["decision_kind"] not in ("insurer_cancellation", "request_refusal"):
         return False
     return RULES.is_urgent(renewals.cover_end(db, item["policy_id"]), today)
 
@@ -63,16 +63,31 @@ def _own(db, dispute_id, customer_id):
     return item
 
 
-def _details(db, dispute_id, customer_id):
+def _review(db, item):
+    """Bewertungen, Entscheidung und mögliche Abhilfen. Nur für Mitarbeitende."""
+    decision, today = assessments.decision_of(db, item["id"]), clock.today()
+    result = {"staff": sorted(eligible(db, item)), "assessments": assessments.of_dispute(db, item["id"]),
+              "decision_taken": decision and {
+                  "outcome": decision["outcome"], "outcome_label": decision["outcome_label"], "remedy": decision["remedy"],
+                  "remedy_label": dispute_remedies.TITLES.get(decision["remedy"]), "assessment_id": decision["assessment_id"],
+                  "agreed_on": decision["agreed_on"], "agreed_channel": decision["agreed_channel"], "recorded_by": decision["recorded_by"]}}
+    if item["state"] in journal.ACTIVE:
+        day = dispute_decisions.describe(db, item["decision_kind"], item["decision_id"]).day or item["received_on"]
+        result |= {"checklist": dispute_evidence.checklist(db, item, day, today), "remedies": dispute_remedies.options(db, item, today),
+                   "results": checkpoints.RESULTS, "outcomes": journal.OUTCOMES, "prospects": assessments.PROSPECTS}
+    return result
+
+
+def details(db, dispute_id, customer_id):
     internal = customer_id is None
     item = _own(db, dispute_id, customer_id)
-    shown = ("id", "kind", "content", "received_on", "recorded_at") + (("sender", "channel", "assignee", "recorded_by") if internal else ())
-    entries = journal.entries(db, dispute_id, None if internal else ["statement", "withdrawal"])
+    shown = ("id", "kind", "content", "received_on", "due_on", "recorded_at") + (("sender", "channel", "assignee", "recorded_by") if internal else ())
+    entries = journal.entries(db, dispute_id, None if internal else ["statement", "withdrawal", "question", "interim", "decision"])
     return dict(_summary(db, item, internal), entries=[{key: entry[key] for key in shown} for entry in entries],
-                **({"staff": sorted(_eligible(db, item))} if internal else {}))
+                **(_review(db, item) if internal else {}))
 
 
-def _eligible(db, item):
+def eligible(db, item):
     """Wer den Fall bearbeiten darf: nie, wer die Entscheidung getroffen oder freigegeben hat."""
     names = auth.staff_names(*(("legal",) if item["decision_kind"] in dispute_decisions.LEGAL_KINDS else ()))
     return [name for name in names if name not in dispute_decisions.deciders(db, item["decision_kind"], item["decision_id"])]
@@ -81,8 +96,8 @@ def _eligible(db, item):
 def assign_by_rule(db, dispute_id, recorded, instead_of=None):
     """Bestimmt die unbeteiligte Person mit den wenigsten offenen Einsprüchen. Ohne passende Person bleibt der Fall sichtbar offen."""
     item = journal.find(db, dispute_id)
-    staff = _eligible(db, item)
-    if item["state"] != "open" or item["assignee"] in staff and instead_of is None:
+    staff = eligible(db, item)
+    if item["state"] not in journal.ACTIVE or item["assignee"] in staff and instead_of is None:
         return None
     chosen = journal.least_busy(db, staff, instead_of)
     if chosen:
@@ -90,7 +105,7 @@ def assign_by_rule(db, dispute_id, recorded, instead_of=None):
     return chosen
 
 
-def _letter(db, item, write, recorded):
+def letter(db, item, write, recorded, **contents):
     """Nach einer Todesfallmeldung geht das Schreiben an die gemeldete Kontaktperson und bleibt im Portal unsichtbar."""
     if item["customer_id"]:
         recipient = settlement.recipient(db, item["customer_id"])
@@ -101,9 +116,9 @@ def _letter(db, item, write, recorded):
         recipient, report = identity.request_details(db, item["application_id"])["submitted"], None
     decision = dispute_decisions.describe(db, item["decision_kind"], item["decision_id"])
     if item["application_id"]:
-        letters.dispute(db, item, decision, recipient, recorded, write)
+        letters.dispute(db, item, decision, recipient, recorded, write, **contents)
     else:
-        documents.create_dispute_document(db, item, decision, recipient, recorded, write, internal=report is not None)
+        documents.create_dispute_document(db, item, decision, recipient, recorded, write, internal=report is not None, **contents)
 
 
 def _received(received_on, today, earliest=None):
@@ -152,19 +167,19 @@ def file_dispute(decision, content, actor, *, customer_id=None, application_id=N
         dispute_id = journal.create(db, chosen, received_on, actor, recorded)
         journal.add(db, dispute_id, "statement", "customer", actor, recorded, content=content, channel=channel, received_on=received_on)
         assign_by_rule(db, dispute_id, recorded)
-        _letter(db, journal.find(db, dispute_id), "receipt", recorded)
-        return _details(db, dispute_id, viewer)
+        letter(db, journal.find(db, dispute_id), "receipt", recorded)
+        return details(db, dispute_id, viewer)
 
 
-def _write(dispute_id, action, customer_id, path):
+def write(dispute_id, action, customer_id, path):
     with closing(open_store(path)) as db, db:
         db.execute("BEGIN IMMEDIATE")
         item = _own(db, dispute_id, customer_id)
-        if item["state"] != "open":
+        if item["state"] not in journal.ACTIVE:
             raise ValueError("Dieser Fall ist bereits beendet. Mit neuen Angaben ist ein weiterer Einspruch möglich.")
         recorded = clock.utc_now()
         action(db, item, recorded)
-        return _details(db, dispute_id, customer_id)
+        return details(db, dispute_id, customer_id)
 
 
 def supplement_dispute(dispute_id, content, actor, *, customer_id=None, channel=None, received_on=None, path=None):
@@ -179,7 +194,7 @@ def supplement_dispute(dispute_id, content, actor, *, customer_id=None, channel=
             journal.require_quota(db, identity.members(db, customer_id), today)
         journal.add(db, dispute_id, "statement", "customer", actor, recorded, content=content, channel=channel,
                     received_on=_received(received_on, today, item["received_on"]))
-    return _write(dispute_id, action, customer_id, path)
+    return write(dispute_id, action, customer_id, path)
 
 
 def withdraw_dispute(dispute_id, actor, *, customer_id=None, channel=None, received_on=None, path=None):
@@ -189,24 +204,24 @@ def withdraw_dispute(dispute_id, actor, *, customer_id=None, channel=None, recei
     def action(db, item, recorded):
         journal.add(db, dispute_id, "withdrawal", "customer", actor, recorded, channel=channel,
                     received_on=_received(received_on, clock.business_day(recorded), item["received_on"]))
-        _letter(db, item, "withdrawal", recorded)
-    return _write(dispute_id, action, customer_id, path)
+        letter(db, item, "withdrawal", recorded)
+    return write(dispute_id, action, customer_id, path)
 
 
 def assign_dispute(dispute_id, assignee, actor, path=None):
     def action(db, item, recorded):
-        if assignee not in _eligible(db, item):
+        if assignee not in eligible(db, item):
             raise ValueError("Zuständig sein kann nur ein aktives internes Konto, das an der Entscheidung nicht beteiligt war."
                              + (" Bei Kündigungen ist zusätzlich die Rolle „legal“ nötig." if item["decision_kind"] in dispute_decisions.LEGAL_KINDS else ""))
         if item["assignee"] == assignee:
             raise ValueError(f"{assignee} ist bereits zuständig.")
         journal.add(db, dispute_id, "assignment", "insurer", actor, recorded, assignee=assignee)
-    return _write(dispute_id, action, None, path)
+    return write(dispute_id, action, None, path)
 
 
 def dispute_details(dispute_id, *, customer_id=None, path=None):
     with closing(open_store(path)) as db:
-        return _details(db, dispute_id, customer_id)
+        return details(db, dispute_id, customer_id)
 
 
 def _selectable(db, choices):
@@ -255,7 +270,7 @@ def supervise(today=None, path=None):
 
 def _supervise_one(db, dispute_id, today):
     item, recorded = journal.find(db, dispute_id), clock.utc_now()
-    if item["state"] != "open":
+    if item["state"] not in journal.ACTIVE:
         return False
     if item["due_on"] < today and item["escalated_id"] is None:
         journal.add(db, dispute_id, "escalation", "rule", ACTOR, recorded)

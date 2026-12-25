@@ -15,6 +15,9 @@ _AFTER = ("contract_issue", "application_rejection", "start_confirmation_request
 _SUBMISSION = ("application_submission", "identity_proof_request", "identity_proof_expiry", *_AFTER)
 _CONFIRMATION = ("identity_proof_result", "start_confirmation", *_AFTER)
 _WITHDRAWAL = ("withdrawal_declaration", "application_withdrawal")
+# Abhilfen, die eine Entscheidung über einen Einspruch im selben Schritt ausführt
+_REMEDIES = ("invoice_waiver", "dunning_hold_placement", "premium_adjustment_reversal", "cancellation_withdrawal", "customer_cancellation",
+             "special_cancellation", "customer_after_claim", "application_withdrawal", "claim_review", "claim_decision", "claim_reassignment", *_AFTER)
 
 # Behandlung einer schreibenden Route und die Vorgänge, die sie auslösen kann.
 ROUTE_EVENTS = {
@@ -48,7 +51,8 @@ ROUTE_EVENTS = {
     "read_conversation": ("conversation_reading",), "note_conversation": ("conversation_note",),
     "assign_conversation": ("conversation_assignment",), "close_conversation": ("conversation_closure",),
     "file_dispute": ("dispute_filing",), "supplement_dispute": ("dispute_supplement",), "withdraw_dispute": ("dispute_withdrawal",),
-    "assign_dispute": ("dispute_assignment",),
+    "assign_dispute": ("dispute_assignment",), "question_dispute": ("dispute_question",), "extend_dispute": ("dispute_interim_notice",),
+    "assess_dispute": ("dispute_assessment",), "decide_dispute": ("dispute_decision", *_REMEDIES),
     "attach_to_conversation": ("file_upload",), "attach_to_claim": ("file_upload",),
     "close_event_review": ("event_review_closure",), "retry_delivery": ("delivery_retry",), "close_delivery": ("delivery_closure",),
     "change_own_customer": ("customer_change", "address_change"), "change_customer": ("customer_change", "address_change"),
@@ -102,7 +106,7 @@ PROCESS_EVENTS = {
     "policy-change": ("customer_change", "address_change", "household_change", "birth_date_correction", "tariff_change",
                       "payment_frequency_change", "mandate_grant", "mandate_revocation", "policyholder_change",
                       "policyholder_death_continuation", "policyholder_death_retraction", "adjustment_preview", "adjustment_approval",
-                      "adjustment_rejection", "premium_adjustment"),
+                      "adjustment_rejection", "premium_adjustment", "premium_adjustment_reversal"),
     "cancellation": ("customer_cancellation", "special_cancellation", "customer_after_claim", "termination_proposal", "termination_proposal_rejection",
                      *_CANCELLATIONS, "policyholder_death", "cancellation_withdrawal", "payment_default_cure"),
     "renewal": ("contract_renewal", "contract_expiry"),

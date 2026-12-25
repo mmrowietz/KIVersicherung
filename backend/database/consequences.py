@@ -118,8 +118,9 @@ def _withdraw_cancellation(db, context):
 
 
 def _reinstatement_letter(db, context):
+    restored = context.change.get("restored")
     documents.create_reinstatement_document(db, context.policy_id, context.change["cancellation"]["effective_at"],
-                                            settlement.holder(db, context.policy_id), context.recorded)
+                                            settlement.holder(db, context.policy_id), context.recorded, restored and restored["effective_at"])
 
 
 def _endorse(db, context, kind, **options):
@@ -337,6 +338,13 @@ def _adjust_premium(db, context):
     adjustments.record(db, policy_id, change["adjustment"], change, "adjusted", context.recorded, result["change_id"])
 
 
+def _reverse_adjustment(db, context):
+    """Nimmt die Anpassung zurück. Spätere Vertragsstände werden ohne sie neu berechnet."""
+    change = context.change
+    endorsements.withdraw(db, [change["change_id"]], change["reason"], change["actor"], context.recorded)
+    endorsements.rebuild(db, context.policy_id, context.recorded, context.code)
+
+
 def _adjustment_letter(db, context):
     settlement.adjustment_letter(db, context.policy_id, context.change["change_id"], context.change["premium"], context.recorded)
     settlement.endorsement_letters(db, context.policy_id, context.recorded)
@@ -509,6 +517,7 @@ HANDLERS = {
     "bill_renewal": _bill_renewal,
     "expiry_letter": _expiry_letter,
     "adjust_premium": _adjust_premium,
+    "reverse_adjustment": _reverse_adjustment,
     "adjustment_letter": _adjustment_letter,
     "open_claim": _open_claim,
     "add_claim_item": _add_claim_item,

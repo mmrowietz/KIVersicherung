@@ -35,7 +35,7 @@ Geschäftsvorfälle wie Kündigung oder Todesfall werden zentral definiert, zusa
 | --- | --- | --- | --- |
 | `contract_issue` | Versicherer | Vertrag anlegen, Zahlweise vereinbaren, Versicherungsschein, erste Rechnung | umgesetzt |
 | `application_withdrawal` | Kunde, Erfassung auch intern | Antrag als widerrufen festhalten, Vertrag aufheben, Beitragsausgleich, Erstattung beauftragen, [Schreiben](widerruf-fristen.md) | umgesetzt |
-| `cancellation_withdrawal` | Kunde, Erfassung auch intern | Vertragsende aufheben, Fortbestand bestätigen, Nachträge, Beitragsausgleich | umgesetzt |
+| `cancellation_withdrawal` | Kunde, Erfassung auch intern, nach einem Einspruch der Versicherer | Vertragsende aufheben, eine ersetzte Kündigung des Kunden wieder gelten lassen, Fortbestand bestätigen, Nachträge, Beitragsausgleich | umgesetzt |
 | `payment_default_cure` | Kunde, automatisch mit der [Zahlung](versichererkuendigung.md#zahlung-nach-der-kündigung) | Kündigung aufheben, Schreiben über den Fortbestand, Nachträge, Beitragsausgleich | umgesetzt |
 | `address_change` | Kunde, Erfassung auch intern | Anschrift ändern und neu berechnen, Nachtrag, Beitragsausgleich | umgesetzt |
 | `household_change` | Kunde, Erfassung intern | Familienstand oder Kinderzahl ändern und neu berechnen, Nachtrag, Beitragsausgleich | umgesetzt |
@@ -53,6 +53,7 @@ Geschäftsvorfälle wie Kündigung oder Todesfall werden zentral definiert, zusa
 | `policyholder_change` | Kunde, Erfassung nur intern | Vertrag übertragen und neu berechnen, Schreiben an beide Kunden, Beitragsausgleich | umgesetzt |
 | `tariff_change` | Kunde, Erfassung auch intern | Vertrag mit der neuen Produktversion führen und neu berechnen, Nachtrag, Beitragsausgleich | umgesetzt |
 | `premium_adjustment` | Versicherer, durch den Tageslauf nach Freigabe | Beitrag anpassen, Mitteilung, Beitragsausgleich | umgesetzt |
+| `premium_adjustment_reversal` | Versicherer, nach einem [Einspruch](einspruch-entscheidung.md) | Anpassung zurücknehmen, spätere Stände neu berechnen, Nachträge, Beitragsausgleich | umgesetzt |
 | `special_cancellation` | Kunde, Erfassung auch intern | Vertragsende zum Anpassungstag, Kündigungsbestätigung, Beitragsausgleich | umgesetzt |
 | `customer_after_claim` | Kunde, Erfassung auch intern | Vertragsende ab dem Folgetag, Kündigungsbestätigung, Beitragsausgleich | umgesetzt |
 | `contract_renewal` | Versicherer, durch den Tageslauf | Vertrag verlängern und neu berechnen, Mitteilung, Rechnung | umgesetzt |
@@ -125,6 +126,7 @@ Diese Vorgänge gelten für alle Sparten. Ihr Ablauf führt die Folgen selbst au
 | Rechnung, Zahlung und Mahnung | `dunning_notice` Mahnung | Versicherer | umgesetzt |
 | Rechnung, Zahlung und Mahnung | `dunning_hold_placement` Mahnsperre setzen | Versicherer | umgesetzt |
 | Rechnung, Zahlung und Mahnung | `dunning_hold_release` Mahnsperre aufheben | Versicherer | umgesetzt |
+| Rechnung, Zahlung und Mahnung | `invoice_waiver` Verzicht auf Beitrag nach einem Einspruch | Versicherer | umgesetzt |
 | Beendigung | `termination_proposal` Vorschlag einer Kündigung wegen Zahlungsverzugs | Versicherer | umgesetzt |
 | Beendigung | `termination_proposal_rejection` Ablehnung eines Kündigungsvorschlags | Versicherer | umgesetzt |
 | Änderung am Vertrag | `adjustment_preview` Vorschau einer Beitragsanpassung | Versicherer | umgesetzt |
@@ -151,6 +153,10 @@ Diese Vorgänge gelten für alle Sparten. Ihr Ablauf führt die Folgen selbst au
 | Einsprüche und Streitfälle | `dispute_withdrawal` Rücknahme eines Einspruchs | Kunde | umgesetzt |
 | Einsprüche und Streitfälle | `dispute_assignment` Zuständigkeit für einen Einspruch | Versicherer | umgesetzt |
 | Einsprüche und Streitfälle | `dispute_supervision` Überwachung der Einsprüche | Versicherer | umgesetzt |
+| Einsprüche und Streitfälle | `dispute_question` Rückfrage zu einem Einspruch | Versicherer | umgesetzt |
+| Einsprüche und Streitfälle | `dispute_interim_notice` Zwischenbescheid zu einem Einspruch | Versicherer | umgesetzt |
+| Einsprüche und Streitfälle | `dispute_assessment` Bewertung eines Einspruchs | Versicherer | umgesetzt |
+| Einsprüche und Streitfälle | `dispute_decision` Entscheidung über einen Einspruch | Versicherer | umgesetzt |
 | Konten und Anmeldung | `login` Anmeldung | Kontoinhaber | umgesetzt |
 | Konten und Anmeldung | `logout` Abmeldung | Kontoinhaber | umgesetzt |
 | Konten und Anmeldung | `password_change` Änderung des eigenen Passworts | Kontoinhaber | umgesetzt |
@@ -199,7 +205,7 @@ Voraussetzungen, Folgen und Pfade stehen in `general_events.py` und in der Webap
 | `portal_access` Portalzugang | `open`, `locked` |
 | `conversation` Anliegen im Postfach | `none`, `waiting`, `replied`, `closed` |
 | `attachment` Datei | `none`, `pending`, `released`, `blocked` |
-| `dispute` Einspruch | `none`, `open`, `withdrawn` |
+| `dispute` Einspruch | `none`, `open`, `waiting`, `withdrawn`, `granted`, `partly_granted`, `rejected`, `settled` |
 | `withdrawal` Widerrufserklärung | `none`, `pending`, `unmatched`, `accepted`, `rejected`, `repeated` |
 | `refund` Erstattung nach Widerruf | `none`, `account_missing`, `ordered`, `paid`, `settled` |
 | `claim_item` Teilschaden | `none`, `reported`, `in_review`, `payable`, `reclaim`, `closed` |

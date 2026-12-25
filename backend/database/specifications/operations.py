@@ -3,7 +3,7 @@ from .types import WorkflowSpec, step
 
 _MAILBOX = ("conversations", "attachments", "accounts", "customers", "customer_versions", "customer_merges", "privacy_requests", "change_cases", "erasure_runs")
 
-_DECISIONS = ("disputes", "policies", "policy_versions", "policy_changes", "change_reviews", "premium_adjustments", "claims", "claim_decisions", "billing", "dunning",
+_DECISIONS = ("disputes", "dispute_reviews", "policies", "policy_versions", "policy_changes", "change_reviews", "premium_adjustments", "claims", "claim_decisions", "billing", "dunning",
               "applications", "application_decisions", "identity_review", "accounts", "customers", "customer_versions", "customer_merges", "change_cases", "erasure_runs")
 
 OPERATIONS = (
@@ -66,7 +66,7 @@ OPERATIONS = (
     WorkflowSpec("disputes", "1", (
         step("file", "implemented", "atomic", "Einspruch mit angefochtener Entscheidung aufnehmen, zuweisen und bestätigen.",
              reads=_DECISIONS, appends=("disputes", "documents", "deliveries", "application_inquiries"),
-             rules=("Regel dispute-demo-v1: Bestätigung am selben Tag, Antwort in 14 Tagen ab Eingang, höchstens 20 Einträge eines Kunden im Portal am Tag.",
+             rules=("Regel dispute-demo-v2: Bestätigung am selben Tag, Antwort in 14 Tagen ab Eingang, höchstens 20 Einträge eines Kunden im Portal am Tag.",
                     "Je Entscheidung höchstens ein offener Einspruch.", "Zuständig ist nie, wer entschieden oder freigegeben hat. Bei Kündigungen ist die Rolle legal nötig.",
                     "Sperren für Mahnung, Kündigung und Löschung folgen aus dem offenen Einspruch und werden nicht extra gespeichert.")),
         step("supplement", "implemented", "atomic", "Weitere Angaben zu einem offenen Einspruch speichern.", reads=_DECISIONS, appends=("disputes",),
@@ -77,7 +77,20 @@ OPERATIONS = (
              rules=("Es gelten dieselben Anforderungen wie bei der Zuweisung nach Regel.",)),
         step("supervise", "implemented", "separate", "Tageslauf: Zuständigkeit sichern und Fristüberschreitung einmal melden.",
              reads=_DECISIONS, appends=("disputes", "job_runs"), revises=("job_runs",), rules=("Nach Fristablauf übernimmt eine andere geeignete Person, falls es eine gibt.",)),
-        step("decide", "planned", "planned", "Einspruch bewerten, entscheiden und die Folgen ausführen (Schritt 23).", reads=("disputes",), appends=("disputes", "documents")),
+        step("question", "implemented", "atomic", "Rückfrage an den Kunden speichern und senden.", reads=_DECISIONS,
+             appends=("disputes", "documents", "deliveries", "application_inquiries"), rules=("Frist und Sperren laufen weiter.",)),
+        step("interim", "implemented", "atomic", "Zwischenbescheid mit Grund und neuem Termin speichern und senden.", reads=_DECISIONS,
+             appends=("disputes", "documents", "deliveries", "application_inquiries"), rules=("Neuer Termin nach dem bisherigen, höchstens 60 Tage ab heute.",)),
+        step("assess", "implemented", "atomic", "Prüfpunkte mit Beleg, Fundstellen und Wortlaut am Tag der Entscheidung bewerten.",
+             reads=(*_DECISIONS, "attachments", "deliveries", "documents", "legal_sources"), appends=("dispute_reviews",),
+             rules=("Prüfliste dispute-check-demo-v1 je Art der Entscheidung.", "Nur die zuständige, unbeteiligte Person.")),
+        step("decide", "implemented", "atomic", "Entscheiden, Abhilfe ausführen und antworten.",
+             reads=(*_DECISIONS, "deliveries", "documents"),
+             appends=("disputes", "dispute_reviews", "documents", "deliveries", "policy_versions", "policy_changes", "change_reviews", "claims", "claim_decisions",
+                      "claim_reserves", "billing", "dunning", "policies", "application_decisions", "application_inquiries", "portal_access"),
+             rules=("Bewertung und Entscheidung kommen von derselben Person, auf dem Stand der letzten Angaben.",
+                    "Keine Zurückweisung, wenn ein Prüfpunkt nicht erfüllt ist.", "Scheitert die Abhilfe, entsteht auch keine Entscheidung.",
+                    "Die Datenbank prüft Beteiligung, Vollständigkeit und Ergebnis selbst.")),
     ), False),
     WorkflowSpec("attachments", "1", (
         step("upload", "implemented", "atomic", "Datei zu Schaden oder Anliegen annehmen und Inhalt ablegen.",

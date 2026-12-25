@@ -1,8 +1,6 @@
 # Einsprüche aufnehmen
 
-Schritt 22 (Anforderungen A11 und A12), Regeln nach E17. Kunden wehren sich gegen eine Entscheidung oder beschweren sich. Der Fall wird bestätigt, einer unbeteiligten Person zugeordnet und nach Frist überwacht. Bewertung und Entscheidung folgen mit Schritt 23, siehe [Plan](einsprueche-rechtsstreitigkeiten.md).
-
-**Grenze bis Schritt 23:** Ein Fall endet nur durch Rücknahme. Antworten gehen über das [Postfach](postfach.md) oder per Brief hinaus und beenden ihn nicht. Bis dahin bleiben alle Sperren bestehen.
+Schritt 22 (Anforderungen A11 und A12), Regeln nach E17. Kunden wehren sich gegen eine Entscheidung oder beschweren sich. Der Fall wird bestätigt, einer unbeteiligten Person zugeordnet und nach Frist überwacht. Er endet durch Rücknahme oder durch eine [Entscheidung](einspruch-entscheidung.md) (Schritt 23). Gerichte und Schlichtung stehen im [Plan](einsprueche-rechtsstreitigkeiten.md).
 
 ## Abnahmekriterien
 
@@ -14,15 +12,15 @@ Schritt 22 (Anforderungen A11 und A12), Regeln nach E17. Kunden wehren sich gege
 6. Überfällige Fälle und nahe Vertragsenden stehen oben in der Arbeitsliste.
 7. Kein belastendes Schreiben geht ohne Hinweis auf Einspruch, Schlichtung, Aufsicht und Gericht hinaus.
 
-## Regeln `dispute-demo-v1`
+## Regeln `dispute-demo-v2`
 
 | Regel | Wert |
 | --- | --- |
 | Eingangsbestätigung | Sofort als Dokument, nach einer Todesfallmeldung an die Kontaktperson |
-| Antwortfrist | 14 Kalendertage ab Eingang |
+| Antwortfrist | 14 Kalendertage ab Eingang, ein Zwischenbescheid nennt einen neuen Termin |
 | Eilig | Der betroffene Vertrag endet in höchstens 30 Tagen |
-| Zuständige Person | Unbeteiligt, aktives internes Konto, die wenigsten offenen Fälle, bei Gleichstand alphabetisch |
-| Frist abgelaufen | Einmal je Fall: Meldung speichern und an eine andere Person geben, falls es eine gibt |
+| Zuständige Person | Unbeteiligt, auch an früheren Einsprüchen gegen dieselbe Entscheidung, aktives internes Konto, die wenigsten offenen Fälle, bei Gleichstand alphabetisch |
+| Frist abgelaufen | Einmal je Termin: Meldung speichern und an eine andere Person geben, falls es eine gibt |
 | Einträge je Kunde und Tag im Portal | 20 |
 
 Gibt es keine geeignete Person, bleibt der Fall sichtbar ohne Zuständigkeit. Der Tageslauf `disputes` weist ihn zu, sobald es eine gibt.
@@ -80,9 +78,9 @@ Diese Sperren werden aus den offenen Fällen abgeleitet und nicht gespeichert. S
 | Tabelle | Inhalt |
 | --- | --- |
 | `disputes` | Nummer, Kunde oder Antrag, Bezug, Kennung der Entscheidung, Eingangstag, Regelversion |
-| `dispute_entries` | Vorbringen, Rücknahme, Zuständigkeit und Fristmeldung in einem Verlauf |
+| `dispute_entries` | Vorbringen, Rückfrage, Zwischenbescheid, Antwort, Rücknahme, Zuständigkeit und Fristmeldung in einem Verlauf |
 
-Migration v035. Trigger verhindern Änderungen, einen zweiten offenen Fall je Entscheidung und Einträge nach einer Rücknahme. Nur der Löschlauf ersetzt Texte. Die Auskunft enthält Vorbringen und Stand, aber keine Namen von Beschäftigten.
+Migrationen v035 und v036. Trigger verhindern Änderungen, einen zweiten offenen Fall je Entscheidung und Einträge nach dem Ende. Nur der Löschlauf ersetzt Texte. Die Auskunft enthält Vorbringen und Stand, aber keine Namen von Beschäftigten.
 
 - `backend/modules/disputes/journal.py`: Regeln, Zustand und Einträge, ohne Kenntnis von Schaden- und Vertragstabellen.
 - `backend/database/dispute_decisions.py`: Anfechtbare Entscheidungen und Beteiligte.
@@ -91,6 +89,6 @@ Migration v035. Trigger verhindern Änderungen, einen zweiten offenen Fall je En
 
 ## Offen
 
-- Bewertung, Entscheidung, Abhilfe und Antwort (Schritt 23), Verfahren und gerichtliche Fristen (Schritt 25).
+- Verfahren und gerichtliche Fristen (Schritt 25).
 - Dateien gehen über das Postfach ein. Vertretungen mit Vollmacht werden noch nicht erfasst.
 - Alle Fristen und Texte sind Demoannahmen. Ob die Neuberechnung der Zahlungsfrist nach einem Einspruch rechtlich nötig ist, ist zu prüfen.

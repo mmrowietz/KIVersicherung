@@ -1,6 +1,9 @@
 /** Gemeinsame Bausteine für Einsprüche im Kundenportal und in der internen Steuerung. */
 import { escapeHtml } from './claims.mjs';
 
+/** In diesen Zuständen läuft die Frist und der Schutz gilt. */
+export const isActive = (item) => ['open', 'waiting'].includes(item.state);
+
 export const decisionText = (decision) => decision.label + (decision.day ? `, vom ${decision.day}` : '');
 
 /** Auswahl nach Art der Entscheidung gruppiert, in der gelieferten Reihenfolge. */

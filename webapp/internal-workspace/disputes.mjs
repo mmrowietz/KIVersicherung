@@ -1,8 +1,9 @@
 /** Einsprüche in der internen Steuerung: Arbeitsliste nach Dringlichkeit, Akte und Erfassung für Kunden. */
 import { escapeHtml, handleForms, request } from '../shared/claims.mjs';
 import { today } from '../shared/dates.mjs';
-import { contentField, decisionOptions, decisionText } from '../shared/disputes.mjs';
+import { contentField, decisionOptions, decisionText, isActive } from '../shared/disputes.mjs';
 import { momentOf } from '../shared/mailbox.mjs';
+import { assessmentBody, decisionBody, reviewSection, toggleFields } from './dispute-review.mjs';
 
 const BASE = '/api/internal/disputes';
 const CHANNELS = { portal: 'Kundenportal', letter: 'Brief', email: 'E-Mail', phone: 'Telefon', mailbox: 'Postfach' };
@@ -14,7 +15,7 @@ const responsible = (item) => item.assignee ? `zuständig: ${item.assignee}` : '
 export function workRow(item) {
   return `<article class="application-card"><h3>${escapeHtml(item.number)}, ${escapeHtml(item.kind_label)}${badges(item)}</h3>
     <p>${escapeHtml(decisionText(item.decision))}</p>
-    <p>${escapeHtml([item.customer_name, `eingegangen ${item.received_on}`, dueText(item), item.state === 'open' && responsible(item)].filter(Boolean).join(' · '))}</p>
+    <p>${escapeHtml([item.customer_name, `eingegangen ${item.received_on}`, dueText(item), item.state === 'waiting' && 'Rückfrage offen', isActive(item) && responsible(item)].filter(Boolean).join(' · '))}</p>
     <button type="button" class="filter" data-open="${escapeHtml(item.id)}">Akte öffnen</button></article>`;
 }
 
@@ -32,6 +33,8 @@ const ENTRIES = {
   statement: (entry) => [`Vorbringen, ${CHANNELS[entry.channel]}, eingegangen ${entry.received_on}`, entry.content],
   withdrawal: (entry) => [`Rücknahme, ${CHANNELS[entry.channel]}, eingegangen ${entry.received_on}`, null],
   assignment: (entry) => ['Zuständig', entry.assignee], escalation: () => ['Frist überschritten', 'Der Fall wird weitergegeben, falls möglich'],
+  question: (entry) => ['Rückfrage an den Kunden', entry.content], interim: (entry) => [`Zwischenbescheid, neuer Termin ${entry.due_on}`, entry.content],
+  decision: (entry) => ['Antwort an den Kunden', entry.content],
 };
 
 function entryItem(entry) {
@@ -44,12 +47,12 @@ const channelList = Object.entries(CHANNELS).filter(([id]) => id !== 'portal').m
 
 export function disputeView(item) {
   const facts = [`Kunde: ${item.customer_name}`, item.policy_id && `Vertrag ${item.policy_id}`, item.application_id && `Antrag ${item.application_id}`,
-    `eingegangen ${item.received_on}`, dueText(item), item.state === 'open' && responsible(item)];
+    `eingegangen ${item.received_on}`, dueText(item), isActive(item) && responsible(item)];
   return `<button type="button" class="filter" data-close>Zur Liste</button><h2>${escapeHtml(item.number)}, ${escapeHtml(item.kind_label)}${badges(item)}</h2>
     <p><strong>Es geht um:</strong> ${escapeHtml(decisionText(item.decision))}</p><p>${escapeHtml(facts.filter(Boolean).join(' · '))}</p>
     <ol class="mailbox-entries">${item.entries.map(entryItem).join('')}</ol>
-    ${item.state !== 'open' ? '' : `<p class="scope-note">Bewertung und Entscheidung lassen sich hier noch nicht erfassen. Antworten Sie bis dahin über das Postfach oder per Brief. Der Fall bleibt offen, bis der Kunde ihn zurücknimmt.</p>
-      <h3>Zuständigkeit</h3>${item.staff.length ? `<form class="application-form" data-claim="assignment"><label>Zuständige Person <select name="assignee" required>${item.staff.map((name) =>
+    ${reviewSection(item, channelList)}
+    ${!isActive(item) ? '' : `<h3>Zuständigkeit</h3>${item.staff.length ? `<form class="application-form" data-claim="assignment"><label>Zuständige Person <select name="assignee" required>${item.staff.map((name) =>
     `<option${name === item.assignee ? ' selected' : ''}>${escapeHtml(name)}</option>`).join('')}</select></label><button class="filter">Zuweisen</button></form>
         <p class="scope-note">Zur Auswahl stehen nur Personen, die an der Entscheidung nicht beteiligt waren${item.decision_kind === 'insurer_cancellation' ? ' und die Rolle „legal“ haben' : ''}.</p>`
     : `<p>Niemand kommt infrage. Nötig ist ein internes Konto, das an der Entscheidung nicht beteiligt war${item.decision_kind === 'insurer_cancellation' ? ' und die Rolle „legal“ hat' : ''}.</p>`}
@@ -59,7 +62,9 @@ export function disputeView(item) {
         <button class="filter">Rücknahme speichern</button><p class="scope-note">Der Schutz vor Mahnung, Kündigung wegen dieses Betrags und Löschung endet. Der Kunde erhält eine Bestätigung.</p></form></details>`}`;
 }
 
-const messages = { statements: 'Angaben gespeichert.', withdrawal: 'Rücknahme gespeichert und bestätigt.', assignment: 'Zuständigkeit gespeichert.' };
+const BODIES = { assessment: assessmentBody, decision: decisionBody };
+const messages = { statements: 'Angaben gespeichert.', withdrawal: 'Rücknahme gespeichert und bestätigt.', assignment: 'Zuständigkeit gespeichert.', question: 'Frage gesendet.',
+  'interim-notice': 'Zwischenbescheid gesendet.', assessment: 'Bewertung gespeichert.', decision: 'Entschieden. Die Antwort ist als Schreiben erstellt.' };
 
 export async function mountDisputes(root) {
   root.innerHTML = `<div class="page-heading"><h1>Einsprüche</h1><p>Einsprüche und Beschwerden der Kunden, überfällige und eilige zuerst.</p></div>
@@ -103,6 +108,10 @@ export async function mountDisputes(root) {
       else { show(null); await load(); }
     } catch (error) { status.textContent = error.message; }
   });
+  view.addEventListener('change', (event) => {
+    const form = event.target.closest('[data-claim="decision"]');
+    if (form) toggleFields(form);
+  });
   for (const field of [customer, application]) field.addEventListener('change', () => loadDecisions().catch((error) => { status.textContent = error.message; }));
   handleForms(root, status, async (action, form, element) => {
     const filed = action === 'file', body = Object.fromEntries(form);
@@ -110,7 +119,7 @@ export async function mountDisputes(root) {
       if (body.customer_id) delete body.application_id;
       else { delete body.customer_id; body.application_id = body.application_id.trim(); }
     }
-    const { dispute } = await request(filed ? BASE : `${BASE}/${current.id}/${action}`, body);
+    const { dispute } = await request(filed ? BASE : `${BASE}/${current.id}/${action}`, (BODIES[action] ?? ((fields) => fields))(body));
     if (filed) { element.reset(); await loadDecisions(); }
     show(dispute);
     status.textContent = filed ? `${dispute.number} ist gespeichert und bestätigt.` : messages[action];

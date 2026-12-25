@@ -13,24 +13,34 @@ class DisputeRules:
     answer_days: int  # Kalendertage vom Eingang bis zur Antwort
     near_end_days: int  # Endet ein gekündigter Vertrag so bald, geht der Einspruch vor
     daily_entries: int  # Einsprüche und Ergänzungen eines Kunden am Tag
+    extension_days: int = 60  # So weit in der Zukunft darf der neue Termin eines Zwischenbescheids höchstens liegen
 
     def __post_init__(self):
-        if not self.version or min(self.answer_days, self.near_end_days, self.daily_entries) < 1:
+        if not self.version or min(self.answer_days, self.near_end_days, self.daily_entries, self.extension_days) < 1:
             raise ValueError("Regelversion und positive Fristen und Grenzen werden benötigt.")
 
     def due_on(self, received):
         return str(date.fromisoformat(received) + timedelta(days=self.answer_days))
+
+    def extended_to(self, day, due_on, today):
+        """Prüft den neuen Termin eines Zwischenbescheids."""
+        latest = str(date.fromisoformat(today) + timedelta(days=self.extension_days))
+        if not max(due_on, today) < day <= latest:
+            raise ValueError(f"Der neue Termin muss nach dem {max(due_on, today)} und spätestens am {latest} liegen.")
+        return day
 
     def is_urgent(self, contract_end, today):
         """Der Schutz endet bald. Nach dem Ende bleibt nur die gewöhnliche Frist."""
         return bool(contract_end) and today < contract_end <= str(date.fromisoformat(today) + timedelta(days=self.near_end_days))
 
 
-RULES = DisputeRules("dispute-demo-v1", answer_days=14, near_end_days=30, daily_entries=20)
+RULES = DisputeRules("dispute-demo-v2", answer_days=14, near_end_days=30, daily_entries=20)
 MAX_CONTENT = 4000
 CHANNELS = {"letter": "Brief", "email": "E-Mail", "phone": "Telefon", "mailbox": "Postfach"}  # Eingangswege, die Mitarbeitende erfassen
 PORTAL = "portal"
-STATES = {"open": "In Bearbeitung", "withdrawn": "Zurückgenommen"}
+OUTCOMES = {"granted": "Abgeholfen", "partly_granted": "Teilweise abgeholfen", "rejected": "Zurückgewiesen", "settled": "Verglichen"}
+ACTIVE = ("open", "waiting")  # In diesen Zuständen gelten alle Sperren.
+STATES = {"open": "In Bearbeitung", "waiting": "Wartet auf Angaben des Kunden", "withdrawn": "Zurückgenommen", **OUTCOMES}
 KINDS = {
     "claim_decision": "Entscheidung zu einem Schaden", "claim_cover": "Fehlender Versicherungsschutz für einen Schaden",
     "insurer_cancellation": "Kündigung durch den Versicherer", "request_refusal": "Abgelehnter Wunsch zum Vertrag",
@@ -69,19 +79,25 @@ def add(db, dispute_id, kind, sender, actor, recorded, **values):
 
 
 _STATE = """
-    SELECT d.*, w.recorded_at AS withdrawn_at,
+    SELECT * FROM (SELECT d.*, e.kind AS ended_by, e.recorded_at AS ended_at, r.outcome,
         (SELECT assignee FROM dispute_entries e WHERE e.dispute_id = d.id AND e.kind = 'assignment' ORDER BY id DESC LIMIT 1) AS assignee,
-        (SELECT MAX(id) FROM dispute_entries e WHERE e.dispute_id = d.id AND e.kind = 'escalation') AS escalated_id,
-        (SELECT MAX(recorded_at) FROM dispute_entries e WHERE e.dispute_id = d.id AND e.kind IN ('statement', 'withdrawal')) AS last_at
-    FROM disputes d LEFT JOIN dispute_entries w ON w.dispute_id = d.id AND w.kind = 'withdrawal'
+        (SELECT due_on FROM dispute_entries e WHERE e.dispute_id = d.id AND e.kind = 'interim' ORDER BY id DESC LIMIT 1) AS extended_to,
+        (SELECT kind FROM dispute_entries e WHERE e.dispute_id = d.id AND e.kind IN ('statement', 'question') ORDER BY id DESC LIMIT 1) AS last_word,
+        (SELECT MAX(id) FROM dispute_entries e WHERE e.dispute_id = d.id AND e.kind = 'escalation' AND e.id > COALESCE(
+            (SELECT MAX(id) FROM dispute_entries i WHERE i.dispute_id = d.id AND i.kind = 'interim'), 0)) AS escalated_id,
+        (SELECT MAX(id) FROM dispute_entries e WHERE e.dispute_id = d.id AND e.kind = 'statement') AS statement_id,
+        (SELECT MAX(recorded_at) FROM dispute_entries e WHERE e.dispute_id = d.id AND e.kind NOT IN ('assignment', 'escalation')) AS last_at
+    FROM disputes d LEFT JOIN dispute_entries e ON e.dispute_id = d.id AND e.kind IN ('withdrawal', 'decision')
+    LEFT JOIN dispute_decisions r ON r.dispute_id = d.id) d
 """
 
 
 def _described(row):
     item = dict(row)
-    state = "withdrawn" if item["withdrawn_at"] else "open"
+    state = ("withdrawn" if item["ended_by"] == "withdrawal" else item["outcome"] if item["ended_by"]
+             else "waiting" if item["last_word"] == "question" else "open")
     return dict(item, state=state, state_label=STATES[state], kind_label=KINDS[item["decision_kind"]],
-                due_on=RULES.due_on(item["received_on"]) if state == "open" else None)
+                due_on=(item["extended_to"] or RULES.due_on(item["received_on"])) if state in ACTIVE else None)
 
 
 def find(db, dispute_id):
@@ -98,22 +114,22 @@ def of_customer(db, members):
 
 def open_ones(db):
     """Offene Einsprüche, der älteste Eingang zuerst."""
-    return [_described(row) for row in db.execute(f"{_STATE} WHERE w.id IS NULL ORDER BY d.received_on, d.recorded_at, d.id")]
+    return [_described(row) for row in db.execute(f"{_STATE} WHERE d.ended_at IS NULL ORDER BY d.received_on, d.recorded_at, d.id")]
 
 
 def finished(db, limit):
-    rows = db.execute(f"{_STATE} WHERE w.id IS NOT NULL ORDER BY w.recorded_at DESC, d.id LIMIT ?", (limit,)).fetchall()
+    rows = db.execute(f"{_STATE} WHERE d.ended_at IS NOT NULL ORDER BY d.ended_at DESC, d.id LIMIT ?", (limit,)).fetchall()
     return [_described(row) for row in rows], db.execute("SELECT COUNT(*) FROM disputes").fetchone()[0]
 
 
 def open_about(db, kind, decision_id):
-    row = db.execute(f"{_STATE} WHERE d.decision_kind = ? AND d.decision_id = ? AND w.id IS NULL", (kind, decision_id)).fetchone()
+    row = db.execute(f"{_STATE} WHERE d.decision_kind = ? AND d.decision_id = ? AND d.ended_at IS NULL", (kind, decision_id)).fetchone()
     return _described(row) if row else None
 
 
 def entries(db, dispute_id, kinds=None):
     return [dict(row) for row in db.execute("""
-        SELECT id, kind, sender, content, channel, received_on, assignee, recorded_by, recorded_at FROM dispute_entries
+        SELECT id, kind, sender, content, channel, received_on, assignee, due_on, recorded_by, recorded_at FROM dispute_entries
         WHERE dispute_id = ? AND (? IS NULL OR kind IN (SELECT value FROM json_each(?))) ORDER BY id
     """, (dispute_id, kinds and 1, json.dumps(kinds or [])))]
 
@@ -139,7 +155,7 @@ def contested(db, policy_id, kinds):
     """Kennungen der Entscheidungen dieser Arten zu einem Vertrag mit Einspruch: offen ``None``, sonst der Tag des letzten Endes."""
     result = {}
     for row in db.execute(f"{_STATE} WHERE d.policy_id = ? AND d.decision_kind IN (SELECT value FROM json_each(?))", (policy_id, json.dumps(kinds))):
-        key, ended = (row["decision_kind"], row["decision_id"]), row["withdrawn_at"] and business_day(row["withdrawn_at"])
+        key, ended = (row["decision_kind"], row["decision_id"]), row["ended_at"] and business_day(row["ended_at"])
         result[key] = None if ended is None or key in result and result[key] is None else max(ended, result.get(key) or "")
     return result
 
@@ -155,6 +171,6 @@ def last_record(db, *, policy_id=None, application_id=None, members=()):
 
 def is_open(db, *, policy_id=None, application_id=None, members=()):
     return db.execute(f"""
-        SELECT 1 FROM ({_STATE} WHERE w.id IS NULL AND (d.application_id = ? OR d.policy_id = ?
+        SELECT 1 FROM ({_STATE} WHERE d.ended_at IS NULL AND (d.application_id = ? OR d.policy_id = ?
                        AND d.customer_id IN (SELECT value FROM json_each(?))))
     """, (application_id, policy_id, json.dumps(list(members)))).fetchone() is not None

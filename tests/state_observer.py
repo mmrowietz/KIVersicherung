@@ -114,9 +114,10 @@ def _general(db, today):
         yield "application_information", row["id"], "used" if row["application_id"] else "provided"
     for (key,) in rows("SELECT id FROM conversations"):
         yield "conversation", key, conversations.find(db, key)["state"]
-    # Der Zustand gehört zur Entscheidung: Nach einer Rücknahme eröffnet ein neuer Einspruch sie wieder.
+    # Der Zustand gehört zur Entscheidung: Nach seinem Ende eröffnet ein neuer Einspruch sie wieder.
     for kind, key in rows("SELECT DISTINCT decision_kind, decision_id FROM disputes"):
-        yield "dispute", (kind, key), "open" if disputes.open_about(db, kind, key) else "withdrawn"
+        last = db.execute("SELECT id FROM disputes WHERE decision_kind = ? AND decision_id = ? ORDER BY number DESC LIMIT 1", (kind, key)).fetchone()[0]
+        yield "dispute", (kind, key), disputes.find(db, last)["state"]
     for row in rows("SELECT a.id, c.outcome FROM attachments a LEFT JOIN attachment_checks c ON c.attachment_id = a.id"):
         yield "attachment", row["id"], row["outcome"] or "pending"
     for row in rows("SELECT r.id, d.outcome FROM erasure_runs r LEFT JOIN erasure_run_decisions d ON d.run_id = r.id"):
@@ -139,7 +140,7 @@ def _general(db, today):
     for row in rows("SELECT d.id, (SELECT outcome FROM withdrawal_results WHERE declaration_id = d.id ORDER BY id DESC LIMIT 1) FROM withdrawal_declarations d"):
         yield "withdrawal", row[0], row[1] or "pending"
     for (policy,) in rows("SELECT id FROM issued_policies"):
-        yield "dunning_hold", policy, "active" if dunning._active_hold(db, policy, today) else "none"
+        yield "dunning_hold", policy, "active" if dunning.active_hold(db, policy, today) else "none"
         for party in holders.parties(db, policy, today):
             for invoice in payments.account(db, policy, today, party)["invoices"]:
                 if float(invoice["amount"]) > 0:
