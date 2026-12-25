@@ -47,7 +47,7 @@ class EventCatalogTests(unittest.TestCase):
         with patch.dict(CONSEQUENCES, {"later": Consequence("later", "Später.", "planned")}), self.assertRaises(ValueError):
             BusinessEvent("a", "A", "insurer", ("later",))
         for values in ({"consequences": ("unknown",)}, {"consequences": ()}, {"initiator": "nobody"},
-                       {"notice_days": -1}, {"effective_rule": "x"}):
+                       {"notice_days": -1}, {"effective_rule": "x"}, {"notice_months": -1}, {"delivery_days": 13}):
             with self.assertRaises(ValueError, msg=values):
                 BusinessEvent(**{"code": "a", "label": "A", "initiator": "insurer", "consequences": ("end_contract",), **values})
         with self.assertRaises(ValueError):
@@ -56,7 +56,9 @@ class EventCatalogTests(unittest.TestCase):
     def test_technical_catalog_explains_events_and_consequences(self):
         events = {e["code"]: e for e in product_details("privathaftpflicht", "phv-demo", "demo-2")["business_events"]["events"]}
         self.assertEqual(events["policyholder_death"]["state"], "implemented")
-        self.assertIn("taggenau", events["payment_default"]["consequences"][2]["description"])
+        self.assertIn("taggenau", events["payment_default"]["consequences"][3]["description"])
+        self.assertEqual((events["insurer_ordinary"]["notice_months"], events["insurer_after_claim"]["notice_months"],
+                          events["payment_default"]["delivery_days"]), (3, 1, 4))
 
 
 if __name__ == "__main__":

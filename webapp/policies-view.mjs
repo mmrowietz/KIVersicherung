@@ -247,10 +247,16 @@ export function mountPolicies(root, { customerOnly = false } = {}) {
       if (form.dataset.payment) {
         const button = form.querySelector('button');
         button.disabled = true; // Ein Doppelklick darf nicht zweimal buchen.
+        let cure;
         try {
-          await submitPayment(request, id, form.dataset.payment, f, card.querySelector('[data-party]')?.value);
+          ({ cure } = (await submitPayment(request, id, form.dataset.payment, f, card.querySelector('[data-party]')?.value)).payment || {});
         } finally { button.disabled = false; }
-        message.textContent = 'Vorgang gespeichert.';
+        if (cure?.outcome === 'reinstated') {
+          await refresh();
+          message.textContent = 'Zahlung gespeichert. Die Kündigung ist damit unwirksam, der Vertrag besteht fort.';
+          return;
+        }
+        message.textContent = cure ? `Zahlung gespeichert. Der Vertrag konnte nicht fortgesetzt werden: ${cure.reason}` : 'Vorgang gespeichert.';
         await Promise.all([loadPaymentForms(card), showBilling(card), loadProposals()]);
         return;
       }

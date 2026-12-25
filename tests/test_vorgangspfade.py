@@ -10,6 +10,7 @@ from unittest.mock import patch
 from business_time import today
 from api_client import USERS, request
 from demo_customers import DEMO_CUSTOMER
+from dunning_case import dun
 from holder_case import BERTA, RISK
 from state_observer import observe, undeclared
 from test_schadenzahlung import PaymentCase
@@ -182,17 +183,17 @@ class ExpiringContractTests(ObservedCase, DeathCase):
     def test_withdrawn_cancellations_bring_the_expiry_back(self):
         store.cancel(self.pid, ahead(20), reason="customer_request")
         store.withdraw_cancellation(self.pid)
-        for days in (-320, -300):
-            daily.run_dunning(ahead(days))
+        dun(ahead(-320), ahead(-300))
         store.insurer_cancel(self.pid, "payment_default", ahead(10), "tester")
         store.withdraw_cancellation(self.pid)
         self.saw(("cancellation_withdrawal", "cancelled_customer", "expiring"), ("cancellation_withdrawal", "cancelled_insurer", "expiring"))
 
     def test_insurer_ends_it_for_unpaid_premium(self):
-        for days in (-320, -300):
-            daily.run_dunning(ahead(days))
+        dun(ahead(-320), ahead(-300))
         store.insurer_cancel(self.pid, "payment_default", ahead(10), "tester")
         self.saw(("payment_default", "expiring", "cancelled_insurer"))
+        store.record_payment(self.pid, store.policy_account(self.pid)["cure"]["amount"], ahead(0), "tester")
+        self.saw(("payment_default_cure", "cancelled_insurer", "expiring"))
 
     def test_longer_notice_periods_come_too_late(self):
         for option in store.insurer_options(self.pid):
@@ -275,7 +276,7 @@ class ExpiringContinuationTests(ObservedCase, DeathCase):
 
 class SpecialCancellationTests(ObservedCase, DeathCase):
     """Beitragserhöhung kurz vor dem Ende: Die Mitteilung kommt vor der Entscheidung, die Kündigung danach."""
-    begins_in, term_days = -(365 - 31), 370
+    begins_in, term_days = -(365 - 40), 370
 
     def test_special_cancellation_of_an_expiring_contract(self):
         start, year = self.day(0), self.start.replace(year=self.start.year + 1)
@@ -284,7 +285,7 @@ class SpecialCancellationTests(ObservedCase, DeathCase):
         store.issue(store.submit(risk, calculate_demo(risk), ahead(200), customer=DEMO_CUSTOMER)["id"])
         adjustment = store.preview_adjustment("phv-demo", "demo-2", "5", ahead(0), "Höhere Schadenkosten", "anna")
         store.approve_adjustment(adjustment["id"], "bernd")
-        notice, decision = str(year - timedelta(days=31)), str(date.fromisoformat(self.term_end) - timedelta(days=30))
+        notice, decision = str(year - timedelta(days=40)), str(date.fromisoformat(self.term_end) - timedelta(days=30))
         with self.at(notice):
             daily.run_adjustments(notice)
         with self.at(decision):
@@ -300,8 +301,7 @@ class CancelledContractTests(ObservedCase, PaymentCase, DeathCase):
     report, claim = DeathCase.report, PaymentCase.report
 
     def default(self):
-        for days in (-180, -160):
-            daily.run_dunning(ahead(days))
+        dun(ahead(-180), ahead(-160))
 
     def test_insurer_ends_a_contract_the_customer_cancelled(self):
         for reason, day in (("payment_default", ahead(10)), ("insurer_ordinary", str(self.start.replace(year=self.start.year + 1))),

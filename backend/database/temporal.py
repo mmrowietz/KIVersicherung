@@ -27,6 +27,8 @@ BASES = {
     "dunning_hold_releases": ("{r}.recorded_at", "{r}.effective_at"),
     "termination_proposals": ("{r}.recorded_at", "{r}.effective_at"),
     "termination_proposal_decisions": ("{r}.recorded_at", "{r}.effective_at"),
+    "cancellation_cures": ("{r}.recorded_at", "{r}.effective_at"),
+    "cancellation_cure_results": ("{r}.recorded_at", "{r}.effective_at"),
     "premium_adjustments": ("{r}.recorded_at", "{r}.effective_at"),
     "premium_adjustment_items": ("{r}.recorded_at", "{r}.effective_at"),
     "premium_adjustment_decisions": ("{r}.recorded_at", "{r}.effective_at"),

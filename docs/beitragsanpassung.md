@@ -7,7 +7,7 @@ Eine Anpassung ändert die Beiträge laufender Verträge eines Tarifs um einen P
 1. Eine Vorschau legt den Bestand fest und zeigt Anzahl und Beitragswirkung. Sie ändert keinen Vertrag.
 2. Erst die Freigabe durch eine zweite Person macht die Anpassung wirksam. Auch die Datenbank lehnt eine Freigabe durch den Ersteller ab.
 3. Je Vertrag gilt die Anpassung ab dem ersten Versicherungsjahr, das am oder nach dem Stichtag beginnt. Der Beitrag verwendet das Alter an diesem Tag.
-4. Jeder betroffene Kunde erhält eine Mitteilung. Steigt der Beitrag, kann er innerhalb eines Monats zum Anpassungstag kündigen, unabhängig von der üblichen Frist.
+4. Jeder betroffene Kunde erhält eine Mitteilung. Steigt der Beitrag, kann er innerhalb eines Monats nach Zugang zum Anpassungstag kündigen, unabhängig von der üblichen Frist.
 5. Der Tageslauf setzt die Anpassung um. Wiederholte oder parallele Läufe passen keinen Vertrag doppelt an.
 6. Vertragsänderung, Mitteilung und Beitragsausgleich entstehen gemeinsam oder gar nicht. Nicht angepasste Verträge sind mit Grund gespeichert.
 7. Spätere Vorgänge rechnen mit dem angepassten Beitrag. Frühere Zeiträume bleiben unverändert.
@@ -20,7 +20,7 @@ Eine Anpassung ändert die Beiträge laufender Verträge eines Tarifs um einen P
 | Stichtag | Ab heute, höchstens ein Jahr im Voraus und frühestens ein Jahr nach der letzten freigegebenen Anpassung desselben Tarifs. |
 | Offene Vorschau | Je Tarif höchstens eine. Sie wird freigegeben oder verworfen. |
 | Bestand | Verträge, die vor dem Stichtag begonnen haben und am Anpassungstag in diesem Tarif laufen. Später geschlossene Verträge gehören nicht dazu. |
-| Vorlauf | Mitteilung 60 Tage vor dem Anpassungstag, mindestens 31 Tage. Ist es dafür zu spät, gilt die Anpassung ab dem folgenden Versicherungsjahr. |
+| Vorlauf | Mitteilung 60 Tage vor dem Anpassungstag, mindestens 40 Tage: ein Monat für die Sonderkündigung, vier Tage bis zum Zugang und bis zu vier Tage, wenn die Frist an einem Wochenende oder Feiertag endet. Ist es dafür zu spät, gilt die Anpassung ab dem folgenden Versicherungsjahr. |
 | Häufigkeit | Höchstens eine Anpassung je Vertrag und Versicherungsjahr. |
 | Berechnung | Tarifbeitrag mit aktuellen Merkmalen mal Anpassungsfaktor, danach auf Cent gerundet. Mehrere Anpassungen werden multipliziert. |
 | Sonderkündigung | Nur wenn der neue Beitrag höher als der bisherige ist, auch bei einem Anstieg durch das Alter (Entscheidung E7). |

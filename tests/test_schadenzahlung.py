@@ -2,11 +2,13 @@
 import sqlite3
 import threading
 import unittest
+from datetime import date, timedelta
 from contextlib import closing
 from unittest.mock import patch
 
 from api_client import USERS, request
 from test_schadenentscheidung import DecisionCase
+from backend.modules.policies.periods import months_later
 from backend.database import applications as store
 from backend.modules.customers.privacy import inventory, retention
 
@@ -226,21 +228,30 @@ class CancellationTests(PaymentCase):
     def option(self, today):
         return next(o for o in store.insurer_options(self.pid, today) if o["code"] == "insurer_after_claim")
 
-    def test_only_within_thirty_days_after_a_benefit(self):
+    def earliest(self):
+        """Ein Monat, mindestens 30 Tage, ab dem angenommenen Zugang nach vier Tagen."""
+        received = date.fromisoformat(self.day(204))
+        return str(max(months_later(received, 1), received + timedelta(days=30)))
+
+    def test_only_within_a_month_after_a_benefit(self):
         self.assertFalse(self.option(self.day(200))["allowed"])
         claim = self.decided()
-        self.assertEqual((self.option(self.day(200))["allowed"], self.option(self.day(200))["earliest"]), (True, self.day(230)))
-        self.assertTrue(self.option(self.day(230))["allowed"])
-        self.assertFalse(self.option(self.day(231))["allowed"])
+        self.assertEqual((self.option(self.day(200))["allowed"], self.option(self.day(200))["earliest"]), (True, self.earliest()))
+        # Das Schreiben muss innerhalb eines Monats zugehen, dafür zählen vier Tage.
+        decided = date.fromisoformat(self.day(200))
+        last = min(months_later(decided, 1), decided + timedelta(days=30)) - timedelta(days=4)
+        self.assertTrue(self.option(str(last))["allowed"])
+        self.assertFalse(self.option(str(last + timedelta(days=1)))["allowed"])
         self.redecide(claim, "rejected", None)
         self.assertFalse(self.option(self.day(200))["allowed"])
 
     def test_cancellation_checks_notice_and_names_the_reason(self):
         self.decided()
+        earliest = self.earliest()
         with self.assertRaisesRegex(ValueError, "frühestens"):
-            store.insurer_cancel(self.pid, "insurer_after_claim", self.day(229), "tester")
-        store.insurer_cancel(self.pid, "insurer_after_claim", self.day(230), "tester")
-        self.assertEqual(store.policy_at(self.pid, self.day(230))["status"], "cancelled")
+            store.insurer_cancel(self.pid, "insurer_after_claim", str(date.fromisoformat(earliest) - timedelta(days=1)), "tester")
+        store.insurer_cancel(self.pid, "insurer_after_claim", earliest, "tester")
+        self.assertEqual(store.policy_at(self.pid, earliest)["status"], "cancelled")
         letter = self.rows("SELECT content FROM documents WHERE kind = 'cancellation'")[0]["content"]
         self.assertIn("nach einem Schaden", letter)
 

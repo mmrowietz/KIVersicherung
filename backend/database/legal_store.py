@@ -607,6 +607,12 @@ def create_review(kind, code, question, provisions, on_date, catalog, *, actor, 
         return reviews.create(db, kind, code, question, provisions, on_date, catalog, actor=actor, now=now)
 
 
+def create_reviews(items, on_date, catalog, *, actor, now):
+    """Mehrere Prüfaufträge in einer Transaktion. ``items`` nennt je Auftrag Art, Kennung, Frage und Vorschriften."""
+    with writing() as db:
+        return [reviews.create(db, *item, on_date, catalog, actor=actor, now=now) for item in items]
+
+
 def propose_finding(review_id, finding, catalog, *, author, now, today):
     with writing() as db:
         return reviews.propose(db, review_id, finding, catalog, author=author, now=now, today=today)

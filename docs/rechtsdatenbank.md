@@ -194,7 +194,7 @@ Anlässe sind ein neuer oder angekündigter Wortlaut, eine neue Entscheidung ode
 
 ## Prüfaufträge
 
-Ein Prüfauftrag stellt eine Frage zu einem Prozess und nennt die Vorschriften, an denen er zu messen ist. Er liegt unter `/intern#/legal/pruefungen`.
+Ein Prüfauftrag stellt eine Frage zu einem Prozess und nennt die Vorschriften, an denen er zu messen ist. Er liegt unter `/intern#/legal/pruefungen`. Für alle Vorgänge, die einen Vertrag beenden oder eine Beendigung aufheben, zeigt die Seite zusätzlich Vorschriften und Stand. `POST /api/internal/legal/termination-reviews` legt fehlende und veraltete Aufträge gemeinsam an. Fehlt eine Vorschrift im Bestand, entsteht keiner.
 
 | Prüfgegenstand | Herkunft |
 | --- | --- |

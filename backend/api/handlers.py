@@ -25,7 +25,7 @@ from ..modules.law_compliance_reporting.assessment import RULES, RULESET_ID, ass
 from ..modules.products.catalog import calculate_version, new_business_version, version_rules
 from ..modules.products.demo_tariff import calculate_demo
 from ..modules.products.presentation import product_catalog, product_details as details_of
-from ..processes import review_subjects
+from ..processes import review_subjects, termination_reviews
 from ..processes.catalog import process_catalog
 from ..processes.event_catalog import event_catalog
 from ..processes.policy_issuance import service as issuance
@@ -939,7 +939,17 @@ def _review_id(request):
 
 
 def legal_reviews(request):
-    return legal_store.review_overview(review_subjects.catalog(), clock.today())
+    data = legal_store.review_overview(review_subjects.catalog(), clock.today())
+    return data | {"terminations": termination_reviews.overview(data["reviews"])}
+
+
+def create_termination_reviews(request):
+    """Legt fehlende und veraltete Prüfaufträge zu allen Beendigungen an, alle oder keinen."""
+    if request.body != {}:
+        raise ValueError("Der Vorgang benötigt keine Angaben.")
+    today, subjects = clock.today(), review_subjects.catalog()
+    items = [reviews.check_review(order | {"on_date": today}) for order in termination_reviews.orders(legal_store.review_overview(subjects, today)["reviews"])]
+    return {"created": legal_store.create_reviews(items, today, subjects, actor=request.user["username"], now=clock.utc_now())}
 
 
 def legal_review(request):

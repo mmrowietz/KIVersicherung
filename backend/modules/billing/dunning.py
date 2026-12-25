@@ -9,17 +9,23 @@ from decimal import Decimal
 
 from . import payments
 from ..customers import deaths, identity
+from ..documents import deliveries
 from ..documents import service as documents
 from ..policies import holders
+from ..policies.periods import next_working_day
+from ..products.business_events import DELIVERY_DAYS
 
 
 @dataclass(frozen=True)
 class DunningRules:
     version: str
-    deadlines: tuple[int, ...]  # Zahlungsfrist in Tagen je Stufe
+    deadlines: tuple[int, ...]  # Zahlungsfrist in Tagen je Stufe, die letzte einschließlich der Zeit bis zum Zugang
 
 
-RULES = DunningRules("dunning-demo-v1", (14, 14))
+STATUTORY_DAYS = 14  # Mindestfrist ab Zugang der letzten Mahnung (§ 38 Abs. 1 VVG)
+RULES = DunningRules("dunning-demo-v2", (14, STATUTORY_DAYS + DELIVERY_DAYS))
+# Die zweite Mahnung nach v1 nennt keine Rechtsfolgen. Begonnene Verfahren erhalten deshalb eine dritte.
+_VERSIONS = {rules.version: rules for rules in (RULES, DunningRules("dunning-demo-v1", (14, *RULES.deadlines)))}
 
 
 def policies_to_check(db, today):
@@ -98,10 +104,12 @@ def close_settled(db, policy_id, today, recorded):
 
 
 def _notice(db, policy_id, case_id, stage, charges, currency, customer, today, recorded, rules):
-    deadline = str(date.fromisoformat(today) + timedelta(days=rules.deadlines[stage - 1]))
+    final, day = stage == len(rules.deadlines), date.fromisoformat(today)
+    deadline = day + timedelta(days=rules.deadlines[stage - 1])
+    deadline = str(next_working_day(deadline) if final else deadline)
     amount = str(sum((Decimal(c["open"]) for c in charges), payments.ZERO))
     document_id = documents.create_dunning_document(
-        db, policy_id, stage, stage == len(rules.deadlines), charges, amount, currency, deadline, customer, recorded)
+        db, policy_id, stage, final and str(day + timedelta(days=DELIVERY_DAYS)), charges, amount, currency, deadline, customer, recorded)
     db.execute("""
         INSERT INTO dunning_notices (case_id, stage, amount, currency, deadline, document_id, recorded_at, effective_at)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?)
@@ -109,16 +117,16 @@ def _notice(db, policy_id, case_id, stage, charges, currency, customer, today, r
     return {"case_id": case_id, "stage": stage, "amount": amount, "deadline": deadline}
 
 
-def advance(db, policy_id, today, recorded, rules=RULES):
+def advance(db, policy_id, today, recorded):
     """Beendet ausgeglichene Verfahren und erstellt fällige Mahnungen, je Verfahren höchstens eine Stufe."""
     close_settled(db, policy_id, today, recorded)
     if _active_hold(db, policy_id, today):
         return []
     return [notice for customer_id in holders.parties(db, policy_id, today) if not _paused(db, policy_id, customer_id)
-            for notice in _advance_party(db, policy_id, customer_id, today, recorded, rules)]
+            for notice in _advance_party(db, policy_id, customer_id, today, recorded)]
 
 
-def _advance_party(db, policy_id, customer_id, today, recorded, rules):
+def _advance_party(db, policy_id, customer_id, today, recorded):
     current = payments.account(db, policy_id, today, customer_id)
     customer = dict(identity.version_at(db, customer_id), id=customer_id)
     charges = _open_charges(current)
@@ -127,7 +135,7 @@ def _advance_party(db, policy_id, customer_id, today, recorded, rules):
         if case["ended_at"]:
             continue
         covered.update(case["items"])
-        last = case["notices"][-1]
+        last, rules = case["notices"][-1], _VERSIONS[case["ruleset"]]
         if last["deadline"] < today and last["stage"] < len(rules.deadlines):
             result.append(_notice(db, policy_id, case["id"], last["stage"] + 1,
                                   [charges[item] for item in case["items"] if item in charges],
@@ -136,17 +144,46 @@ def _advance_party(db, policy_id, customer_id, today, recorded, rules):
     if overdue:
         case_id = db.execute(
             "INSERT INTO dunning_cases (policy_id, customer_id, ruleset, recorded_at, effective_at) VALUES (?, ?, ?, ?, ?)",
-            (policy_id, customer_id, rules.version, recorded, today)).lastrowid
+            (policy_id, customer_id, RULES.version, recorded, today)).lastrowid
         for charge in overdue:
             item = {"case_id": case_id, **charge["columns"], "amount": charge["open"],
                     "recorded_at": recorded, "effective_at": today}
             db.execute(f"INSERT INTO dunning_case_items ({', '.join(item)}) VALUES ({', '.join('?' for _ in item)})",
                        tuple(item.values()))
-        result.append(_notice(db, policy_id, case_id, 1, overdue, current["currency"], customer, today, recorded, rules))
+        result.append(_notice(db, policy_id, case_id, 1, overdue, current["currency"], customer, today, recorded, RULES))
     return result
 
 
-def completed_cases(db, policy_id, today, rules=RULES):
+def _completed(case, delivered, today):
+    """Die letzte Mahnung ist zugestellt, ihre Zahlungsfrist und die gesetzliche Mindestfrist ab Zugang sind abgelaufen."""
+    last, day = case["notices"][-1], None
+    if last["document_id"] in delivered:
+        day = delivered[last["document_id"]]["delivered_on"]
+    return bool(day and last["stage"] == len(_VERSIONS[case["ruleset"]].deadlines) and last["deadline"] < today
+                and str(next_working_day(date.fromisoformat(day) + timedelta(days=STATUTORY_DAYS))) < today)
+
+
+def expired_final_notices(db, today):
+    """Verträge mit laufendem Verfahren, dessen letzte Frist abgelaufen und das noch nicht vorgeschlagen ist."""
+    stages = [value for rules in _VERSIONS.values() for value in (rules.version, len(rules.deadlines))]
+    return [row[0] for row in db.execute(f"""
+        SELECT DISTINCT c.policy_id FROM dunning_cases c JOIN dunning_notices n ON n.case_id = c.id
+        WHERE NOT EXISTS (SELECT 1 FROM dunning_closures e WHERE e.case_id = c.id)
+          AND NOT EXISTS (SELECT 1 FROM termination_proposals p WHERE p.case_id = c.id)
+          AND ({' OR '.join('(c.ruleset = ? AND n.stage = ?)' for _ in _VERSIONS)}) AND n.deadline < ? ORDER BY 1
+    """, (*stages, today))]
+
+
+def open_premium(db, policy_id, today, case_ids):
+    """Noch offene Beiträge aus diesen Verfahren des heutigen Versicherungsnehmers."""
+    current = payments.account(db, policy_id, today)
+    charges = _open_charges(current)
+    items = {item for case in _cases(db, policy_id, current["customer_id"]) if case["id"] in case_ids for item in case["items"]}
+    amount = sum((Decimal(charges[i]["open"]) for i in items if i in charges and "invoice_id" in charges[i]["columns"]), payments.ZERO)
+    return {"customer_id": current["customer_id"], "amount": str(amount), "currency": current["currency"]}
+
+
+def completed_cases(db, policy_id, today):
     """Verfahren des heutigen Versicherungsnehmers mit abgelaufener letzter Frist und offener Rechnung.
 
     Schulden eines früheren Kunden berechtigen nicht zur Kündigung des Vertrags. Eine Mahnsperre schließt alle aus.
@@ -156,23 +193,20 @@ def completed_cases(db, policy_id, today, rules=RULES):
     current = payments.account(db, policy_id, today)
     if _paused(db, policy_id, current["customer_id"]):
         return []
-    charges = _open_charges(current)
+    charges, delivered = _open_charges(current), deliveries.by_policy(db, policy_id)
     result = []
     for case in _cases(db, policy_id, current["customer_id"]):
-        last = case["notices"][-1]
-        if (not case["ended_at"] and last["stage"] == len(rules.deadlines) and last["deadline"] < today
+        if (not case["ended_at"] and _completed(case, delivered, today)
                 and any(item in charges and "invoice_id" in charges[item]["columns"] for item in case["items"])):
             result.append(case["id"])
     return result
 
 
-def overview(db, policy_id, today, customer_id, rules=RULES):
+def overview(db, policy_id, today, customer_id):
     """Verfahren und wirksame Sperre. ``completed`` heißt: letzte Frist abgelaufen und weiterhin offen."""
-    cases = _cases(db, policy_id, customer_id)
+    cases, delivered = _cases(db, policy_id, customer_id), deliveries.by_policy(db, policy_id)
     for case in cases:
-        last = case["notices"][-1]
-        case["status"] = ("ended" if case["ended_at"] else
-                          "completed" if last["stage"] == len(rules.deadlines) and last["deadline"] < today else "running")
+        case["status"] = "ended" if case["ended_at"] else "completed" if _completed(case, delivered, today) else "running"
     hold = _active_hold(db, policy_id, today)
     paused = _paused(db, policy_id, customer_id)
     if hold:

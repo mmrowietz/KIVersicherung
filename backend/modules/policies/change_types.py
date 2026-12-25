@@ -39,6 +39,7 @@ CHANGE_TYPES = tuple(ChangeType(*values) for values in (
     ("cancellation_withdrawal", "Rücknahme einer Kündigung", "reversal"),
     ("policyholder_death_retraction", "Rücknahme einer Todesfallmeldung", "reversal"),
     ("legacy_change", "Änderung ohne überlieferten Anlass", "unknown"),
+    ("payment_default_cure", "Unwirksame Kündigung nach Zahlung", "reversal"),
 ))
 LABELS = {item.code: item.label for item in CHANGE_TYPES}
 # Anlass einer Vertragsänderung, wenn der Vorgang keinen anderen nennt.

@@ -13,7 +13,7 @@ from ..modules.billing import dunning, payments
 from ..modules.claims import repository as claims
 from ..modules.customers import identity
 from ..modules.policies import holders, renewals, tariffs
-from ..modules.policies.periods import year_end_from
+from ..modules.policies.periods import months_later, year_end_from
 from ..modules.products.business_events import RECENT_CLAIM_DAYS
 
 PROPOSAL_EVENT = "payment_default"
@@ -48,8 +48,12 @@ def _prevents_renewal(db, policy_id, target):
             and active_on(db, policy_id, str(target - timedelta(days=1))))
 
 
-def _recent_claim_benefit(db, policy_id, today):
-    since = date.fromisoformat(today) - timedelta(days=RECENT_CLAIM_DAYS)
+def _recent_claim_benefit(db, policy_id, today, delivery_days):
+    """Die Kündigung muss innerhalb eines Monats nach der Entscheidung zugehen."""
+    received = date.fromisoformat(today) + timedelta(days=delivery_days)
+    since = received - timedelta(days=RECENT_CLAIM_DAYS)
+    while months_later(since, 1) < received:
+        since += timedelta(days=1)
     return claims.benefit_since(db, policy_id, identity.members(db, holders.holder_at(db, policy_id, today)), str(since))
 
 
@@ -57,15 +61,15 @@ def _review(db, policy_id, event, start, today, effective=None):
     """Prüft Voraussetzungen und Frist. Ohne ``effective`` gilt das früheste zulässige Datum."""
     start = date.fromisoformat(start)
     terms = [date.fromisoformat(day) for day in renewals.term_starts(db, policy_id)]
-    earliest = max(start, date.fromisoformat(today) + timedelta(days=event.notice_days))
+    earliest = max(start, event.earliest(date.fromisoformat(today)))
     if event.effective_rule == "insurance_year_end":
         earliest = year_end_from(start, earliest, terms)
     target = date.fromisoformat(effective) if effective else earliest
     problem = None
     if "completed_dunning" in event.preconditions and not dunning.completed_cases(db, policy_id, today):
         problem = "Eine Kündigung wegen Zahlungsverzugs setzt eine abgeschlossene Mahnung ohne Mahnsperre voraus."
-    elif "recent_claim_benefit" in event.preconditions and not _recent_claim_benefit(db, policy_id, today):
-        problem = f"Eine Kündigung nach einem Schaden setzt eine Leistung voraus, die in den letzten {RECENT_CLAIM_DAYS} Tagen entschieden wurde."
+    elif "recent_claim_benefit" in event.preconditions and not _recent_claim_benefit(db, policy_id, today, event.delivery_days):
+        problem = "Eine Kündigung nach einem Schaden muss dem Kunden innerhalb eines Monats nach der Entscheidung über eine Leistung zugehen."
     elif target < earliest:
         problem = f"Die Kündigung ist frühestens zum {earliest} möglich."
     elif event.effective_rule == "insurance_year_end" and year_end_from(start, target, terms) != target:
@@ -97,12 +101,7 @@ def _proposable(db, policy_id, today):
 
 
 def policies_to_propose(db, today):
-    return [row[0] for row in db.execute("""
-        SELECT DISTINCT c.policy_id FROM dunning_cases c JOIN dunning_notices n ON n.case_id = c.id
-        WHERE NOT EXISTS (SELECT 1 FROM dunning_closures e WHERE e.case_id = c.id)
-          AND NOT EXISTS (SELECT 1 FROM termination_proposals p WHERE p.case_id = c.id)
-        GROUP BY c.id HAVING MAX(n.stage) = ? AND MAX(n.deadline) < ? ORDER BY 1
-    """, (len(dunning.RULES.deadlines), today))]
+    return dunning.expired_final_notices(db, today)
 
 
 def propose(db, policy_id, today, recorded):
@@ -134,9 +133,11 @@ def list_proposals(today=None, path=None):
             seen.add(row["policy_id"])
             customer = settlement.holder(db, row["policy_id"])
             current = payments.account(db, row["policy_id"], today)
+            start, _, catalog = contract_terms(db, row["policy_id"], today)
+            earliest, _ = _review(db, row["policy_id"], catalog.resolve(PROPOSAL_EVENT, "insurer"), start, today)
             result.append({"id": row["id"], "policy_id": row["policy_id"], "proposed_at": row["effective_at"],
                            "customer_name": f"{customer['first_name']} {customer['last_name']}",
-                           "overdue": current["overdue"], "currency": current["currency"], "earliest": today})
+                           "overdue": current["overdue"], "currency": current["currency"], "earliest": earliest})
     return result
 
 
@@ -176,7 +177,8 @@ def insurer_cancel(policy_id, reason, effective, actor, path=None):
             _reference_calculation(db, json.loads(issue["snapshot"])), customer_id=customer_id, status="cancelled",
             effective_at=effective, recorded_at=recorded, cancellation_reason=event.label,
             cancellation_reason_code=event.code, reason_catalog_version=catalog.version,
-            termination_ruleset=catalog.version, cancelled_by="insurer"), previous))
+            termination_ruleset=catalog.version, cancelled_by="insurer"), previous, change={
+                "request_id": request_id, "cure": dunning.open_premium(db, policy_id, today, cases) if cases else None}))
         for proposal_id in proposals:
             _decide(db, proposal_id, "approved", None, request_id, actor, recorded)
         return result

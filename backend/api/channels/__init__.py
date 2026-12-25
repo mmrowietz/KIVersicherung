@@ -123,6 +123,7 @@ ROUTES = {
         ("POST", "legal/interpretations/{}/reject", "reject_interpretation"),
         ("GET", "legal/reviews", "legal_reviews"),
         ("POST", "legal/reviews", "create_review"),
+        ("POST", "legal/termination-reviews", "create_termination_reviews"),
         ("GET", "legal/reviews/{}", "legal_review"),
         ("POST", "legal/reviews/{}/findings", "propose_finding"),
         ("POST", "legal/findings/{}/release", "release_finding"),

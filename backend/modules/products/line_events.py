@@ -1,5 +1,5 @@
 """Geschäftsvorfälle je Sparte. Alle Fristen und Folgen sind fiktive Demoregeln."""
-from .business_events import BusinessEvent, LineEventCatalog
+from .business_events import DELIVERY_DAYS, BusinessEvent, LineEventCatalog
 from .states import Transition
 
 _DEATH = ("settle_premium", "pause_dunning", "suspend_mandate", "lock_portal_access", "death_letter")
@@ -41,6 +41,10 @@ TRANSITIONS = {
     "cancellation_withdrawal": (
         Transition("contract", ("cancelled_customer", "cancelled_insurer"), "active", "Verlängerung war nicht abgelehnt"),
         Transition("contract", ("cancelled_customer", "cancelled_insurer"), "expiring", "Verlängerung war zuvor abgelehnt")),
+    "payment_default_cure": (
+        Transition("contract", ("cancelled_insurer",), "active", "Verlängerung war nicht abgelehnt"),
+        Transition("contract", ("cancelled_insurer",), "expiring", "Verlängerung war zuvor abgelehnt"),
+        Transition("contract", ("cancelled_insurer",), "cancelled_customer", "Kunde hatte zuvor selbst gekündigt")),
     "address_change": (Transition("contract", _CONTRACT, None, "Vertrag gehört in dieser Zeit dem umgezogenen Kunden"),),
     "household_change": (_UNTIL_END,),
     "customer_cancellation": _BY_CUSTOMER,
@@ -106,30 +110,36 @@ def _event(code, *values, **options):
 
 
 PRIVATE_LIABILITY_EVENTS = LineEventCatalog(
-    "privathaftpflicht", "phv-vorfaelle-v13", (
+    "privathaftpflicht", "phv-vorfaelle-v14", (
         _event("contract_issue", "Vertragsbeginn", "insurer",
                ("issue_contract", "agree_payment_frequency", "policy_letter", "first_invoice"), effective_rule="agreed_start",
                preconditions=("accepted_application",), category="application"),
         _event("application_withdrawal", "Widerruf des Antrags", "customer",
                ("revoke_application", "revoke_contract", "settle_premium"), effective_rule="contract_start",
-               preconditions=("withdrawal_period",), category="application"),
+               preconditions=("withdrawal_period",), category="application", legal_basis="§§ 8, 9 VVG; § 356a BGB"),
         _event("cancellation_withdrawal", "Rücknahme einer Kündigung", "customer",
                ("withdraw_cancellation", "reinstatement_letter", "endorsement_letters", "settle_premium"),
-               effective_rule="reverted_event", preconditions=("own_cancellation",), category="change"),
+               effective_rule="reverted_event", preconditions=("own_cancellation",), category="change", legal_basis="§ 130 BGB"),
+        _event("payment_default_cure", "Unwirksame Kündigung nach Zahlung", "customer",
+               ("withdraw_cancellation", "cure_letter", "endorsement_letters", "settle_premium"),
+               effective_rule="reverted_event", preconditions=("cure_payment",), category="change", legal_basis="§ 38 VVG"),
         _event("address_change", "Umzug", "customer", ("change_address", "endorsement_letters", "settle_premium"),
                effective_rule="customer_move", category="change"),
         _event("household_change", "Änderung von Familienstand oder Kindern", "customer",
                ("change_household", "endorsement_letters", "settle_premium"), effective_rule="chosen_day", category="change"),
         _event("customer_cancellation", "Kündigung durch den Kunden", "customer",
-               ("end_contract", "confirm_cancellation", "settle_premium")),
-        _event("payment_default", "Kündigung wegen Zahlungsverzugs", "insurer", _INSURER_CANCELLATION,
-               notice_days=0, preconditions=("completed_dunning",)),
+               ("end_contract", "confirm_cancellation", "settle_premium"), legal_basis="§§ 11, 18 VVG"),
+        _event("payment_default", "Kündigung wegen Zahlungsverzugs", "insurer",
+               ("end_contract", "insurer_cancellation_letter", "offer_cure", "settle_premium"), notice_days=0,
+               delivery_days=DELIVERY_DAYS, preconditions=("completed_dunning",), legal_basis="§§ 37, 38 VVG"),
         _event("insurer_ordinary", "Ordentliche Kündigung durch den Versicherer", "insurer",
-               _INSURER_CANCELLATION, effective_rule="insurance_year_end", notice_days=90),
+               _INSURER_CANCELLATION, effective_rule="insurance_year_end", notice_days=90, notice_months=3,
+               delivery_days=DELIVERY_DAYS, legal_basis="§§ 11, 18 VVG"),
         _event("insurer_after_claim", "Kündigung durch den Versicherer nach einem Schaden", "insurer",
-               _INSURER_CANCELLATION, notice_days=30, preconditions=("recent_claim_benefit",)),
+               _INSURER_CANCELLATION, notice_days=30, notice_months=1, delivery_days=DELIVERY_DAYS,
+               preconditions=("recent_claim_benefit",), legal_basis="§§ 92, 111 VVG"),
         _event("policyholder_death", "Tod des Versicherungsnehmers", "third_party",
-               ("end_contract", *_DEATH), effective_rule="day_after_event"),
+               ("end_contract", *_DEATH), effective_rule="day_after_event", legal_basis="§ 80 VVG"),
         _event("policyholder_death_continuation", "Fortführung nach Tod des Versicherungsnehmers", "third_party",
                ("transfer_contract", "holder_change_letters", *_DEATH), effective_rule="report_day", category="change"),
         _event("policyholder_death_retraction", "Rücknahme einer Todesfallmeldung", "insurer",
@@ -156,12 +166,12 @@ PRIVATE_LIABILITY_EVENTS = LineEventCatalog(
                preconditions=("second_person_approval",), category="change"),
         _event("special_cancellation", "Sonderkündigung nach Beitragserhöhung", "customer",
                ("end_contract", "confirm_cancellation", "settle_premium"), effective_rule="announced_adjustment",
-               preconditions=("premium_increase",)),
+               preconditions=("premium_increase",), legal_basis="§ 40 VVG"),
         _event("contract_renewal", "Verlängerung eines befristeten Vertrags", "insurer",
                ("renew_contract", "renewal_letter", "bill_renewal"), effective_rule="term_end", notice_days=30,
                category="term"),
         _event("contract_expiry", "Auslaufen nach abgelehnter Verlängerung", "insurer", ("expiry_letter",),
-               effective_rule="term_end", notice_days=30, category="term"),
+               effective_rule="term_end", notice_days=30, category="term", legal_basis="§ 11 VVG"),
         _event("claim_report", "Schadenmeldung", "customer",
                ("open_claim", "assign_claim_contract", "assess_claim_items", "update_claim_reserves", "claim_receipt"), effective_rule="event_date", category="claim"),
         _event("claim_item_report", "Nachmeldung eines Teilschadens", "customer",

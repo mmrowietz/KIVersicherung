@@ -1,6 +1,6 @@
 # Umsetzungsplan
 
-Stand 24. Dezember 2026, Grundlage ist `main` nach Pull Request 5. **Status: freigegeben.** Die Vorschläge E1 bis E9 gelten. E10 bis E20 sind ganz oder teilweise offen. Die Schritte 20 bis 26 sind ein Entwurf vom 25. Dezember 2026 und noch nicht freigegeben.
+Stand 24. Dezember 2026, Grundlage ist `main` nach Pull Request 5. **Status: freigegeben.** Die Vorschläge E1 bis E9 gelten. E10 bis E14 und E16 bis E19 sind ganz oder teilweise offen. Schritt 20 ist seit dem 25. Dezember 2026 freigegeben, samt E15 und E20. Die Schritte 21 bis 26 sind ein Entwurf vom selben Tag und noch nicht freigegeben.
 
 ## Arbeitsweise
 
@@ -34,7 +34,7 @@ Stand 24. Dezember 2026, Grundlage ist `main` nach Pull Request 5. **Status: fre
 | 17 | Rechtsquellen und Prüfagent | L | – | E10 |
 | 18 | Weitere Produkte und Angebote | L | 11 | E11 |
 | 19 | Zielarchitektur und öffentlicher Betrieb | L | – | E12 |
-| 20 | Kündigungs- und Widerrufsrechte prüfen und berichtigen, Widerruf automatisch (Entwurf) | L | 17 | E15, E20 |
+| 20 | Kündigungs- und Widerrufsrechte prüfen und berichtigen, Widerruf automatisch (Teil „Regeln“ umgesetzt) | L | 17 | E15, E20 |
 | 21 | Automatischer Abschluss und Portalzugang, Postfach, Dateien (Entwurf) | L | 20 | E19 |
 | 22 | Einsprüche aufnehmen (Entwurf) | L | 21 | E17 |
 | 23 | Einsprüche bewerten und entscheiden (Entwurf) | L | 20, 22 | E17 |
@@ -191,7 +191,7 @@ Vorgabe vom 25. Dezember 2026. Der [Abgleich](anforderungsabgleich.md) zeigt, wa
 
 Zuerst, weil Einsprüche gegen Kündigungen sonst an ungeprüften Regeln gemessen würden (A3, A4, A5). Drei Pull Requests:
 
-- **Regeln:** Je Beendigung ein Prüfauftrag gegen die Rechtsdatenbank, danach eine neue Produktversion mit berichtigten Fristen. Bestehende Verträge behalten ihre Regeln, soweit sie für Kunden günstiger sind (E15). Dazu die Unwirksamkeit einer Kündigung nach rechtzeitiger Zahlung und Rechtsfolgen in der letzten Mahnung.
+- **Regeln (umgesetzt):** Übersicht mit einem Prüfauftrag je Beendigung gegen die Rechtsdatenbank und berichtigte Fristen des Versicherers. Abweichend vom Entwurf gibt es keine neue Produktversion: Alle Änderungen sind für Kunden günstiger und gelten über den Vorgangskatalog v14 für jeden Vertrag. Die Regeln für Kundenkündigungen bleiben (E15). Dazu die Unwirksamkeit einer Kündigung nach rechtzeitiger Zahlung und Rechtsfolgen in der letzten Mahnung.
 - **Widerruf:** Öffentliche Widerrufsfunktion mit sofortiger Bestätigung, Entscheidung und Erstattung nach Regeln ohne Mitarbeitende, siehe [automatische Kundenvorgänge](automatische-kundenvorgaenge.md).
 - **Kündigung im Portal:** Kündigung nach Schaden und automatische Rücknahme der eigenen Kündigung.
 
@@ -239,12 +239,12 @@ Die Vorschläge zu E1 bis E9 sind freigegeben.
 | E12 | Nutzerzahl, Verfügbarkeit, Budget | Offen, braucht deine Angaben. Bis dahin bleibt der Betrieb lokal. |
 | E13 | Automatische Auswertung von Schadenangaben: Ziele, KI-Dienst und Datenweitergabe, Budget, Verantwortung | Offen, braucht deine Angaben. Bis dahin sind nur die Schnittstellen geplant. |
 | E14 | Statistische Modelle für Schadenreserven: Datenmenge, Methodik, Verantwortung | Offen, braucht deine Angaben. Bis dahin gelten Pauschalen. |
-| E15 | Kündigungsfristen: tägliche Kündigung des Kunden behalten? | Offen. Vorschlag: für Kunden weiter täglich mit 14 Tagen als günstigere Regel, sofern die Rechtsprüfung das trägt. Fristen des Versicherers nach §§ 11, 38 und 111 VVG berichtigen. |
+| E15 | Kündigungsfristen: tägliche Kündigung des Kunden behalten? | Entschieden am 25. Dezember 2026: für Kunden weiter täglich mit 14 Tagen als günstigere Regel, sofern die Rechtsprüfung das trägt. Fristen des Versicherers nach §§ 11, 38 und 111 VVG berichtigen. |
 | E16 | E-Mail: Voreinstellung und Inhalt | Offen. Vorschlag: Hinweis ohne Vertragsdaten, voreingestellt an, abschaltbar. Werbung nie auf diesem Weg. Vor dem echten Versand rechtlich zu prüfen. |
 | E17 | Einsprüche: Fristen und wer entscheidet | Offen. Vorschlag: Eingangsbestätigung am selben Tag, Antwort in 14 Tagen, Entscheidung durch eine unbeteiligte Person mit der Rolle `internal`, bei Kündigungen mit `legal`. |
 | E18 | Umfang der Gerichtsverfahren | Offen. Vorschlag: zuerst Schlichtung, Aufsicht und Klagen des Kunden, danach Abwehr für Kunden, zuletzt eigene Klagen und Mahnbescheide. |
 | E19 | Unklare Identität beim Abschluss ohne Mitarbeitende | Offen. Vorschlag: Der Antragsteller weist sich über Portal oder Code an die gespeicherte Anschrift nach. Ohne Nachweis nach 14 Tagen eigener neuer Kunde, bei veralteten Angaben endet der Antrag. Doppelte Kunden sind dadurch möglich. |
-| E20 | Erstattung nach Widerruf ohne zweite Person | Offen. Vorschlag: automatisch, nur auf das Mandatskonto oder ein im Portal genanntes Konto. Schadenzahlungen brauchen weiter zwei Personen (E8). |
+| E20 | Erstattung nach Widerruf ohne zweite Person | Entschieden am 25. Dezember 2026: automatisch, nur auf das Mandatskonto oder ein im Portal genanntes Konto. Schadenzahlungen brauchen weiter zwei Personen (E8). |
 
 ## Meilensteine
 

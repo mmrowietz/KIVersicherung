@@ -12,7 +12,7 @@ from ..modules.billing import payments
 from ..modules.customers import deaths
 from ..modules.customers.privacy import measures
 from ..modules.policies import adjustments, endorsements, holders, renewals, tariffs
-from ..modules.policies.periods import months_later, one_year_later, year_end_from
+from ..modules.policies.periods import one_year_later, year_end_from
 from ..modules.products.age import age_on
 from ..modules.products.catalog import VERSIONS, product_version
 
@@ -152,7 +152,7 @@ def adjust_due(db, policy_id, today):
             continue
         version = product_version(adjustment["product_id"], adjustment["product_version"])
         higher = Decimal(forecast["premium"]) > Decimal(forecast["previous_premium"])
-        until = str(months_later(date.fromisoformat(today), version.adjustment_rules.termination_months)) if higher else None
+        until = str(version.adjustment_rules.terminable_until(date.fromisoformat(today))) if higher else None
         event = version.business_events.resolve("premium_adjustment", "insurer", "change")
         consequences.apply(db, event, consequences.Context(policy_id, recorded, {"effective_at": day}, change=dict(
             forecast, adjustment=adjustment, terminable_until=until, reason="Freigegebene Anpassung umgesetzt.")))

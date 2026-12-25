@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from . import cancellation_journal, clock, events, holder_requests, projections, settlement, tariff_requests
 from .rules_store import _decision, _reference_calculation
 from .store import encode
-from ..modules.billing import installments, mandates, payments
+from ..modules.billing import cures, installments, mandates, payments
 from ..modules.billing import service as billing
 from ..modules.claims import decisions as claim_decisions, payments as claim_payments, repository as claims, reserves, service as claim_service
 from ..modules.customers import deaths, identity
@@ -23,6 +23,7 @@ class Context:
     previous: bool = False  # Ein früheres Vertragsende wird ersetzt
     version_id: int | None = None
     change: dict | None = None  # Angaben des auslösenden Vorgangs
+    document_id: str | None = None  # Zuletzt erstelltes Schreiben, auf das sich eine Folge bezieht
     code: str | None = None  # Schlüssel des Vorfalls, zugleich Anlass der Vertragsbewegung
 
 
@@ -86,7 +87,7 @@ def _revoke_contract(db, context):
 
 def _withdraw_cancellation(db, context):
     context.snapshot = cancellation_journal.withdraw(db, context.policy_id, context.change["cancellation"], context.recorded,
-                                                     change_code=context.code)
+                                                     context.change.get("restored"), context.code)
     context.version_id = context.snapshot["version_id"]
 
 
@@ -133,8 +134,19 @@ def _confirm_cancellation(db, context):
 
 
 def _insurer_cancellation_letter(db, context):
-    documents.create_insurer_cancellation_document(db, context.policy_id, context.snapshot,
-                                                   settlement.holder(db, context.policy_id), context.recorded)
+    context.document_id = documents.create_insurer_cancellation_document(
+        db, context.policy_id, context.snapshot, settlement.holder(db, context.policy_id), context.recorded,
+        cure=(context.change or {}).get("cure"))
+
+
+def _offer_cure(db, context):
+    cures.offer(db, context.policy_id, context.change["request_id"], context.document_id, context.change["cure"], context.recorded)
+
+
+def _cure_letter(db, context):
+    restored = context.change.get("restored")
+    documents.create_cure_document(db, context.policy_id, context.change["cancellation"]["effective_at"],
+                                   restored and restored["effective_at"], settlement.holder(db, context.policy_id), context.recorded)
 
 
 def _settle_premium(db, context):
@@ -443,6 +455,8 @@ HANDLERS = {
     "end_contract": _end_contract,
     "confirm_cancellation": _confirm_cancellation,
     "insurer_cancellation_letter": _insurer_cancellation_letter,
+    "offer_cure": _offer_cure,
+    "cure_letter": _cure_letter,
     "settle_premium": _settle_premium,
     "reprice_birth_date": _reprice_birth_date,
     "endorsement_letters": _endorsement_letters,

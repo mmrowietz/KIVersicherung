@@ -246,6 +246,7 @@ class BillingProcessTests(ProcessCase):
         for day in map(self.due, days):
             with self.step("dunning_notice"):
                 self.assertEqual((daily.run_dunning(day)["created"], daily.run_dunning(day)["failed"]), (1, 0))
+            self.assertEqual(daily.run_deliveries(day)["failed"], 0)
 
     def propose(self):
         with self.step("termination_proposal"):
@@ -280,7 +281,7 @@ class BillingProcessTests(ProcessCase):
         self.dun(1, 16)
         self.propose()
         with self.at(self.due(40)), self.step("payment_default"):
-            store.insurer_cancel(self.pid, "payment_default", self.due(41), "tester")
+            store.insurer_cancel(self.pid, "payment_default", self.due(44), "tester")
         self.saw("payment_default", ("termination_proposal", "open", "approved"))
         with self.at(self.due(41)):
             store.withdraw_cancellation(self.pid)

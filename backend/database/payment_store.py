@@ -1,7 +1,7 @@
 """Transaktionen für Zahlungen, Mahnsperren, Zahlweise und Mandate. Prüfung und Buchung erfolgen unter derselben Schreibsperre."""
 from contextlib import closing
 
-from . import clock, consequences, settlement
+from . import clock, consequences, cure_store, settlement
 from .clock import effective_date
 from .policy_store import require_living_holder
 from .store import open_store
@@ -23,8 +23,9 @@ def _book(path, policy_id, action):
         # Nach der Löschung darf keine neue Angabe zu dieser Person entstehen.
         if erasure_journal.contract_erased(db, policy_id, identity.members(db, booking["customer_id"])):
             raise ValueError(endorsements.ERASED)
+        cure = cure_store.apply_payment(db, policy_id, booking, recorded)
         dunning.close_settled(db, policy_id, clock.business_day(recorded), recorded)
-        return booking
+        return dict(booking, cure=cure) if cure else booking
     return _transaction(path, book)
 
 
@@ -66,6 +67,7 @@ def policy_account(policy_id, today=None, path=None, customer_id=None):
             terms["next"] = None  # Ein früherer Versicherungsnehmer hat keine künftige Zahlweise.
         rules = _product(db, policy_id)[0].payment_plan_rules
         return dict(current, dunning=dunning.overview(db, policy_id, today, party),
+                    cure=cure_store.overview(db, policy_id, today, party),
                     mandate=mandates.overview(db, policy_id, today, party), parties=_parties(db, policy_id, today),
                     payment_terms=dict(terms, **rules.describe()))
 

@@ -4,13 +4,16 @@ Die Sparte definiert Vorfälle, das Produkt wählt daraus aus und kann einzelne 
 Hier stehen nur Regeln. Die Ausführung der Folgen liegt in ``backend/database/consequences.py``.
 """
 from dataclasses import dataclass
+from datetime import timedelta
 
+from ..policies.periods import months_later
 from .states import Transition, paths
 
 INITIATORS = ("customer", "insurer", "third_party")
 CATEGORIES = ("application", "termination", "change", "term", "claim")  # application: Antrag und Abschluss, term: Ablauf einer Laufzeit
 STATES = ("implemented", "planned")
-RECENT_CLAIM_DAYS = 30  # So lange nach der Entscheidung ist eine Kündigung nach Schaden möglich
+RECENT_CLAIM_DAYS = 30  # So lange nach der Entscheidung darf eine Kündigung nach Schaden zugehen, höchstens einen Monat
+DELIVERY_DAYS = 4  # Angenommene Zeit bis zum Zugang eines Schreibens
 EFFECTIVE_RULES = {
     "any_day": "Jeder Tag ab Ende der Vorfrist",
     "insurance_year_end": "Nur zum Ende eines Versicherungsjahres",
@@ -34,12 +37,13 @@ PRECONDITIONS = {
     "completed_dunning": "Abgeschlossenes Mahnverfahren mit offener Rechnung und ohne Mahnsperre",
     "second_person_approval": "Freigabe durch eine zweite Person",
     "current_claim_cover": "In Prüfung, mit unveränderter Deckung. Leistung nur mit Versicherungsschutz und innerhalb der Grenze",
-    "recent_claim_benefit": f"Entschiedene Leistung an den heutigen Versicherungsnehmer in den letzten {RECENT_CLAIM_DAYS} Tagen",
+    "recent_claim_benefit": f"Entschiedene Leistung an den heutigen Versicherungsnehmer in den letzten {RECENT_CLAIM_DAYS} Tagen, höchstens einem Monat, vor Zugang der Kündigung",
     "payable_claim_decision": "Geltende Entscheidung mit offenem Betrag und unveränderter Deckung",
     "open_claim_reclaim": "Neu entschiedener Teilschaden, für den mehr gezahlt als entschieden ist",
     "premium_increase": "Mitgeteilte Beitragsanpassung mit höherem Beitrag",
     "accepted_application": "Angenommener Antrag mit geklärter Identität, Annahmeregeln und Vertragsgrenze erneut geprüft",
     "withdrawal_period": "Innerhalb der Widerrufsfrist der Produktversion",
+    "cure_payment": "Der im Kündigungsschreiben genannte Betrag ist innerhalb eines Monats nach dessen Zugang gezahlt",
     "own_cancellation": "Erfasste Kündigung. Die des Versicherers nimmt nur dieser zurück",
 }
 
@@ -57,6 +61,7 @@ CONSEQUENCES = {item.code: item for item in (
     Consequence("end_contract", "Vertrag endet zum Wirksamkeitsdatum. Spätere Änderungen werden zurückgenommen."),
     Consequence("confirm_cancellation", "Kündigungsbestätigung erstellen."),
     Consequence("insurer_cancellation_letter", "Kündigungsschreiben des Versicherers erstellen."),
+    Consequence("offer_cure", "Betrag festhalten, dessen Zahlung innerhalb eines Monats die Kündigung unwirksam macht."),
     Consequence("settle_premium", "Beitrag taggenau ausgleichen und ausgeglichene Mahnverfahren beenden."),
     Consequence("reprice_birth_date", "Alter und Beitrag aus dem berichtigten Geburtsdatum neu berechnen."),
     Consequence("endorsement_letters", "Nachtrag je neu gespeichertem Vertragsstand erstellen."),
@@ -103,6 +108,7 @@ CONSEQUENCES = {item.code: item for item in (
     Consequence("revoke_application", "Antrag als widerrufen festhalten.", without_contract=True),
     Consequence("revoke_contract", "Vertrag ab Beginn aufheben. Alle Änderungen werden zurückgenommen."),
     Consequence("withdraw_cancellation", "Erfasstes Vertragsende aufheben. Dadurch entfallene Änderungen gelten wieder."),
+    Consequence("cure_letter", "Kunden über die unwirksame Kündigung und den Fortbestand informieren."),
     Consequence("reinstatement_letter", "Fortbestand des Vertrags bestätigen."),
     Consequence("change_address", "Anschrift im Vertrag ändern und den Beitrag nach Produktregel neu berechnen."),
     Consequence("change_household", "Familienstand oder Kinderzahl ändern und den Beitrag nach Produktregel neu berechnen."),
@@ -121,6 +127,9 @@ class BusinessEvent:
     state: str = "implemented"
     effective_rule: str = "any_day"
     notice_days: int | None = None  # None: Fristen stehen in den Produktfristen
+    notice_months: int = 0  # Gesetzliche Frist in Monaten. Es gilt die für den Kunden längere Frist
+    delivery_days: int = 0  # Zeit bis zum Zugang. Erst danach beginnt die Vorfrist
+    legal_basis: str = ""  # Vorschriften für die Rechtsprüfung, etwa „§§ 11, 18 VVG“
     preconditions: tuple[str, ...] = ()
     category: str = "termination"
     transitions: tuple[Transition, ...] = ()  # Von welchen Zuständen der Vorfall in welche führt
@@ -133,6 +142,10 @@ class BusinessEvent:
             raise ValueError("Unbekannte Wirksamkeitsregel oder Voraussetzung.")
         if self.notice_days is not None and (type(self.notice_days) is not int or not 0 <= self.notice_days <= 3650):
             raise ValueError("Ungültige Vorfrist.")
+        if any(type(n) is not int or not 0 <= n <= 12 for n in (self.notice_months, self.delivery_days)):
+            raise ValueError("Ungültige Monatsfrist oder Zeit bis zum Zugang.")
+        if self.notice_days is None and (self.notice_months or self.delivery_days):
+            raise ValueError("Monatsfrist und Zugang benötigen eine eigene Vorfrist.")
         if not self.consequences or len(set(self.consequences)) != len(self.consequences) \
                 or not set(self.consequences) <= set(CONSEQUENCES):
             raise ValueError("Jeder Vorfall benötigt eindeutige, bekannte Folgen.")
@@ -142,6 +155,11 @@ class BusinessEvent:
 
     def paths(self):
         return paths(self.code, self.transitions)
+
+    def earliest(self, today):
+        """Frühester Tag nach Zugang und Vorfrist."""
+        received = today + timedelta(days=self.delivery_days)
+        return max(received + timedelta(days=self.notice_days), months_later(received, self.notice_months))
 
 
 def _by_code(events):
@@ -197,6 +215,7 @@ class ProductEventCatalog:
         return {"version": self.version, "line_version": self.line.version, "events": [{
             "code": e.code, "label": e.label, "initiator": e.initiator, "category": e.category, "state": e.state,
             "effective_rule": EFFECTIVE_RULES[e.effective_rule], "notice_days": e.notice_days,
+            "notice_months": e.notice_months, "delivery_days": e.delivery_days, "legal_basis": e.legal_basis,
             "paths": e.paths(),
             "preconditions": [PRECONDITIONS[p] for p in e.preconditions],
             "consequences": [{"code": c, "description": CONSEQUENCES[c].description, "state": CONSEQUENCES[c].state,

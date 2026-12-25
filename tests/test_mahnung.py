@@ -11,9 +11,12 @@ from unittest.mock import patch
 from business_time import today
 from api_client import USERS, request
 from demo_customers import DEMO_CUSTOMER
+from dunning_case import dun
 from backend.database import applications as store
 from backend.jobs import daily
+from backend.modules.billing import dunning
 from backend.modules.documents import service as documents
+from backend.modules.policies.periods import next_working_day
 from backend.modules.products.demo_tariff import calculate_demo
 
 SINGLE = {"postal_code": "10115", "age": 35, "family": "Single", "children": 0}
@@ -55,24 +58,50 @@ class DunningTests(unittest.TestCase):
     def pay(self, amount):
         return store.record_payment(self.pid, str(amount), TODAY, "tester")["id"]
 
-    def test_two_stages_with_fourteen_days_each(self):
+    def final(self, offset):
+        """Letzter Zahlungstag einer letzten Mahnung von diesem Tag: 14 Tage und 4 bis zum Zugang, dann ein Werktag."""
+        return next_working_day(self.due + timedelta(days=offset + 18))
+
+    def test_two_stages_with_fourteen_days_after_receipt(self):
         self.assertEqual(self.dun(0), 0)
         self.assertEqual(self.dun(1), 1)
         self.assertEqual((self.dun(1), self.dun(15)), (0, 0))
-        self.assertEqual(self.dun(16), 1)
-        self.assertEqual((self.dun(30), self.cases(30)[0]["status"]), (0, "running"))
-        self.assertEqual((self.dun(31), self.dun(100), self.cases(31)[0]["status"]), (0, 0, "completed"))
+        self.assertEqual(dun(self.day(16)), [1])
+        last = (self.final(16) - self.due).days
+        self.assertEqual((self.dun(last), self.cases(last)[0]["status"]), (0, "running"))
+        self.assertEqual((self.dun(last + 1), self.dun(100), self.cases(last + 1)[0]["status"]), (0, 0, "completed"))
         [case] = self.cases()
-        self.assertEqual([(n["stage"], n["deadline"]) for n in case["notices"]], [(1, self.day(15)), (2, self.day(30))])
+        self.assertEqual([(n["stage"], n["deadline"]) for n in case["notices"]], [(1, self.day(15)), (2, self.day(last))])
         first, second = self.letters()
         self.assertIn(f"Gesamtbetrag: {self.premium} EUR", first["content"])
         self.assertNotIn("letzte Mahnung", first["content"])
-        self.assertIn("letzte Mahnung", second["content"])
+        for text in ("letzte Mahnung", f"nach dem {self.day(20)}, haben Sie ab Zugang zwei Wochen Zeit", "kein Versicherungsschutz",
+                     "ohne weitere Frist kündigen", "eines Monats nach einer Kündigung, wird diese unwirksam"):
+            self.assertIn(text, second["content"])
+            self.assertNotIn(text, first["content"])
+
+    def test_procedure_is_complete_only_two_weeks_after_the_delivery(self):
+        dun(self.day(1))
+        self.dun(16)
+        self.assertEqual(self.cases(100)[0]["status"], "running")  # Ohne Zustellung beginnt die Frist nicht.
+        daily.run_deliveries(self.day(100))
+        last = (next_working_day(self.due + timedelta(days=114)) - self.due).days
+        self.assertEqual([self.cases(day)[0]["status"] for day in (last, last + 1)], ["running", "completed"])
+
+    def test_procedures_under_the_former_rule_get_a_letter_with_the_consequences(self):
+        former = dunning.DunningRules("dunning-demo-v1", (14, 14))
+        with patch.object(dunning, "RULES", former), patch.dict(dunning._VERSIONS, {former.version: former}):
+            dun(self.day(1), self.day(16))
+        self.assertEqual(self.cases(60)[0]["status"], "running")
+        self.assertEqual(daily.run_proposals(self.day(60))["created"], 0)
+        self.assertEqual(dun(self.day(60), self.day(100)), [1, 0])
+        self.assertIn("wird diese unwirksam", self.letters()[2]["content"])
+        self.assertEqual((self.cases(100)[0]["status"], daily.run_proposals(self.day(100))["created"]), ("completed", 1))
 
     def test_missed_runs_never_skip_or_shorten_a_stage(self):
         self.assertEqual(self.dun(200), 1)
         self.assertEqual((self.dun(214), self.dun(215)), (0, 1))
-        self.assertEqual([n["deadline"] for n in self.cases()[0]["notices"]], [self.day(214), self.day(229)])
+        self.assertEqual([n["deadline"] for n in self.cases()[0]["notices"]], [self.day(214), str(self.final(215))])
 
     def test_payment_ends_the_procedure_at_once_and_partial_payment_does_not(self):
         self.dun(1)

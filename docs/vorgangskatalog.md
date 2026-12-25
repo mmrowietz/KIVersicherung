@@ -24,6 +24,7 @@ Geschäftsvorfälle wie Kündigung oder Todesfall werden zentral definiert, zusa
 | `backend/modules/products/line_events.py` | Vorfälle je Sparte mit ihren Zustandsübergängen (`TRANSITIONS`) |
 | `business_events` der Produktversion | Auswahl und Abweichungen des Produkts |
 | `backend/database/consequences.py` | Ausführung der Folgen in der laufenden Transaktion |
+| `backend/processes/termination_reviews.py` | Stand der Rechtsprüfung je Beendigung nach `legal_basis` |
 | `backend/processes/general_events.py` | Übergreifende Vorgänge mit Pfaden, Voraussetzungen und Folgen |
 | `backend/processes/event_catalog.py` | Gesamtkatalog, Zuordnung zu Routen, Tagesläufen und Prozessen |
 
@@ -34,10 +35,11 @@ Geschäftsvorfälle wie Kündigung oder Todesfall werden zentral definiert, zusa
 | `contract_issue` | Versicherer | Vertrag anlegen, Zahlweise vereinbaren, Versicherungsschein, erste Rechnung | umgesetzt |
 | `application_withdrawal` | Kunde, Erfassung intern | Antrag als widerrufen festhalten, Vertrag ab Beginn aufheben, Beitragsausgleich | umgesetzt |
 | `cancellation_withdrawal` | Kunde, Erfassung auch intern | Vertragsende aufheben, Fortbestand bestätigen, Nachträge, Beitragsausgleich | umgesetzt |
+| `payment_default_cure` | Kunde, automatisch mit der [Zahlung](versichererkuendigung.md#zahlung-nach-der-kündigung) | Kündigung aufheben, Schreiben über den Fortbestand, Nachträge, Beitragsausgleich | umgesetzt |
 | `address_change` | Kunde, Erfassung auch intern | Anschrift ändern und neu berechnen, Nachtrag, Beitragsausgleich | umgesetzt |
 | `household_change` | Kunde, Erfassung intern | Familienstand oder Kinderzahl ändern und neu berechnen, Nachtrag, Beitragsausgleich | umgesetzt |
 | `customer_cancellation` | Kunde | Vertragsende, Kündigungsbestätigung, Beitragsausgleich | umgesetzt |
-| `payment_default` | Versicherer | Vertragsende, Kündigungsschreiben, Beitragsausgleich | umgesetzt |
+| `payment_default` | Versicherer | Vertragsende, Kündigungsschreiben, Betrag für die Unwirksamkeit festhalten, Beitragsausgleich | umgesetzt |
 | `insurer_ordinary` | Versicherer | Vertragsende, Kündigungsschreiben, Beitragsausgleich | umgesetzt |
 | `insurer_after_claim` | Versicherer | Vertragsende, Kündigungsschreiben, Beitragsausgleich | umgesetzt |
 | `policyholder_death` | Dritte | Vertragsende, Beitragsausgleich, Mahnungen anhalten, Mandat ruhen lassen, Portalzugang sperren, Schreiben an den Ansprechpartner | umgesetzt |
