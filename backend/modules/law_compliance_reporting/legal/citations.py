@@ -8,7 +8,7 @@ from dataclasses import dataclass
 
 from .register import ACTS
 
-VERSION = "zitate-v2"  # Nach einer Änderung der Regeln werden gespeicherte Entscheidungen neu ausgewertet.
+VERSION = "zitate-v3"  # Nach einer Änderung der Regeln werden gespeicherte Entscheidungen neu ausgewertet.
 MAX_RANGE = 40
 MAX_PARAGRAPH = 12  # Eine höhere Zahl mit Buchstaben ist nach „§ 19 Abs. 2, 28a“ kein Absatz mehr.
 

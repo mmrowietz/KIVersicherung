@@ -5,7 +5,7 @@ Die Stufen ordnen eine Quelle nach ihrer Art ein. Sie sind ein Vorschlag und noc
 import re
 from dataclasses import dataclass
 
-VERSION = "rechtsquellen-v1"
+VERSION = "rechtsquellen-v2"
 
 BINDING = {
     "direct": ("Unmittelbar geltend", "Gesetz, Rechtsverordnung oder EU-Verordnung. Enthält Anforderungen."),
@@ -93,7 +93,12 @@ SOURCES = {item.id: item for item in (
 # Suchbegriff und Gericht, leer: alle Bundesgerichte. Die Suche begrenzt den Bestand, die Zuordnung zu Normen prüft jeden Text selbst.
 DECISION_SEARCHES = (
     ("VVG", "BGH"), ("VVG", "BVerfG"), ("VVG-InfoV", "BGH"), ("VersVermV", ""), ("VersStG", ""), ("Versicherungsaufsichtsgesetz", "BGH"),
-    ("Solvabilität II", "BGH"), ("Haftpflichtversicherung", "BGH"), ("DSGVO", "BGH"), ("DS-GVO", "BGH"), ("Datenschutz-Grundverordnung", "BGH"),
+    ("Solvabilität II", "BGH"), ("Haftpflichtversicherung", "BGH"),
+    # Datenschutz und KI betreffen jeden Betrieb, daher alle Bundesgerichte.
+    ("DSGVO", ""), ("DS-GVO", ""), ("Datenschutz-Grundverordnung", ""), ("BDSG", ""), ("Bundesdatenschutzgesetz", ""), ("TDDDG", ""), ("TTDSG", ""), ("2002/58", ""),
+    ("KI-Verordnung", ""), ("KI-VO", ""), ("2024/1689", ""), ("KI-MIG", ""),
+    # Ohne das Bundespatentgericht: Dort geht es um Patente und Marken. Die Suche findet auch gebeugte Formen.
+    *(("künstliche Intelligenz", court) for court in ("BGH", "BVerfG", "BAG", "BVerwG", "BFH", "BSG")),
 )
 
 ACTS = {item.id: item for item in (
@@ -109,6 +114,12 @@ ACTS = {item.id: item for item in (
         cited_as="VersStG|Versicherungsteuergesetz(?:es)?", catalogue="VersStG"),
     Act("bdsg", "gii", "bdsg_2018", "BDSG", "Bundesdatenschutzgesetz", "direct",
         cited_as="BDSG|Bundesdatenschutzgesetz(?:es)?", catalogue="BDSG", since="2018-05-25"),
+    Act("tdddg", "gii", "ttdsg", "TDDDG", "Telekommunikation-Digitale-Dienste-Datenschutz-Gesetz", "direct",
+        "Bis Mai 2024 TTDSG. Regelt unter anderem Cookies und Zugriffe auf Endgeräte (§ 25).",
+        cited_as="TDDDG|TTDSG|Telekommunikation-(?:Digitale-Dienste|Telemedien)-Datenschutz-Gesetz(?:es)?", catalogue="TDDDG", since="2021-12-01"),
+    Act("ki-mig", "gii", "ki-mig", "KI-MIG", "KI-Marktüberwachungs- und Innovationsförderungsgesetz", "direct",
+        "Deutsches Gesetz zur Durchführung der KI-Verordnung.",
+        cited_as="KI-MIG|KI-Marktüberwachungs- und Innovationsförderungsgesetz(?:es)?", catalogue="KI-MIG", since="2026-07-29"),
     Act("bgb", "gii", "bgb", "BGB", "Bürgerliches Gesetzbuch", "direct",
         "Auszug: Rechtsgeschäfte und Fristen (§§ 104 bis 218), Schuldrecht (§§ 241 bis 432), unerlaubte Handlungen (§§ 823 bis 853).",
         ((104, 218), (241, 432), (823, 853)), cited_as="BGB|Bürgerlichen Gesetzbuch(?:e?s)?", catalogue="BGB", since="2002-01-01"),
@@ -127,6 +138,10 @@ ACTS = {item.id: item for item in (
     Act("dsgvo", "eu", "02016R0679", "DSGVO", "Verordnung (EU) 2016/679", "direct",
         cited_as=r"DS-?GVO|Datenschutz-?[Gg]rundverordnung|Verordnung (?:\(EU\) )?(?:Nr\. )?2016/679", catalogue="EUV 2016/679",
         cited_abroad=r"GDPR|RGPD|[Rr](?:egulation|èglement) (?:\((?:EU|UE)\) )?2016/679"),
+    Act("eprivacy", "eu", "02002L0058", "ePrivacy-Richtlinie", "Richtlinie 2002/58/EG über den Datenschutz in der elektronischen Kommunikation", "transposition",
+        "In Deutschland vor allem durch das TDDDG umgesetzt.",
+        cited_as=r"(?:Datenschutz)?[Rr]ichtlinie 2002/58(?:/EG)?|e-?Privacy-?(?:Richtlinie|RL)|Datenschutzrichtlinie für elektronische Kommunikation", catalogue="EGRL 58/2002",
+        cited_abroad=r"[Dd]irective 2002/58(?:/(?:EC|CE))?|e-?Privacy Directive|Directive on privacy and electronic communications"),
     Act("dora", "eu", "02022R2554", "DORA", "Verordnung (EU) 2022/2554 über digitale operationale Resilienz", "direct",
         "Anzuwenden ab dem 17. Januar 2025, siehe Artikel 64.", cited_as=r"DORA|Verordnung (?:\(EU\) )?2022/2554", catalogue="EUV 2022/2554",
         cited_abroad=r"DORA|[Rr](?:egulation|èglement) (?:\((?:EU|UE)\) )?2022/2554"),
