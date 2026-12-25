@@ -15,6 +15,7 @@ from ..modules.catalog import module_catalog
 from ..modules.claims.repository import UnknownClaim
 from ..modules.customers import identity as customer_identity
 from ..modules.customers.conversations import UnknownConversation
+from ..modules.disputes.journal import UnknownDispute
 from ..modules.customers import repository as customer_repository
 from ..modules.documents import pdf
 from ..modules.documents.attachments import DamagedFile, UnknownFile
@@ -27,7 +28,7 @@ from ..modules.law_compliance_reporting.assessment import RULES, RULESET_ID, ass
 from ..modules.products.catalog import calculate_version, new_business_version, version_rules
 from ..modules.products.demo_tariff import calculate_demo
 from ..modules.products.presentation import product_catalog, product_details as details_of
-from ..processes import review_subjects, termination_reviews
+from ..processes import review_subjects, staff_reviews, termination_reviews
 from ..processes.catalog import process_catalog
 from ..processes.event_catalog import event_catalog
 from ..processes.policy_issuance import service as issuance
@@ -675,6 +676,57 @@ def close_conversation(request):
     return _conversation(applications.close_conversation, request.params[0], _fields(request, ("reason",))["reason"], request.user["username"])
 
 
+def _dispute(load, *args, **options):
+    """Fremde und unbekannte Einsprüche sind nicht unterscheidbar."""
+    try:
+        return {"dispute": load(*args, **options)}
+    except UnknownDispute as error:
+        raise NotFound(str(error)) from None
+
+
+# Wie und wann ein Schreiben einging, geben nur Mitarbeitende an. Im Portal zählt der Moment des Absendens.
+_INTAKE = ("channel", "received_on")
+
+
+def disputes(request):
+    return applications.own_disputes(request.viewer) if request.viewer else applications.list_disputes()
+
+
+def disputable_decisions(request):
+    return applications.disputable_decisions(customer_id=request.params[0])
+
+
+def disputable_application(request):
+    return applications.disputable_decisions(application_id=request.params[0])
+
+
+def file_dispute(request):
+    details = _fields(request, ("decision", "content", *(() if request.viewer else _INTAKE)), () if request.viewer else ("customer_id", "application_id"))
+    content, decision = details.pop("content"), details.pop("decision")
+    if request.viewer:
+        details = {"customer_id": request.viewer, "by_customer": True}
+    return {"dispute": applications.file_dispute(decision, content, request.user["username"], **details)}
+
+
+def dispute_details(request):
+    return _dispute(applications.dispute_details, request.params[0], customer_id=request.viewer)
+
+
+def supplement_dispute(request):
+    details = _fields(request, ("content", *(() if request.viewer else _INTAKE)))
+    return _dispute(applications.supplement_dispute, request.params[0], details.pop("content"), request.user["username"],
+                    customer_id=request.viewer, **details)
+
+
+def withdraw_dispute(request):
+    return _dispute(applications.withdraw_dispute, request.params[0], request.user["username"], customer_id=request.viewer,
+                    **_fields(request, () if request.viewer else _INTAKE))
+
+
+def assign_dispute(request):
+    return _dispute(applications.assign_dispute, request.params[0], _fields(request, ("assignee",))["assignee"], request.user["username"])
+
+
 def _attached(store, request):
     try:
         return {"attachment": store(request.params[0], request.body.name, request.body.content, request.user["username"], customer_id=request.viewer)}
@@ -1114,12 +1166,25 @@ def legal_reviews(request):
     return data | {"terminations": termination_reviews.overview(data["reviews"])}
 
 
+def staff_overview(_):
+    """Aufgaben mit Mitarbeiterbeteiligung, ihre Automatisierbarkeit und der Stand der Rechtsprüfung."""
+    return staff_reviews.overview(legal_store.review_overview(review_subjects.catalog(), clock.today())["reviews"])
+
+
 def create_termination_reviews(request):
-    """Legt fehlende und veraltete Prüfaufträge zu allen Beendigungen an, alle oder keinen."""
+    return _create_missing_reviews(request, termination_reviews.orders)
+
+
+def create_automation_reviews(request):
+    return _create_missing_reviews(request, staff_reviews.orders)
+
+
+def _create_missing_reviews(request, orders):
+    """Legt fehlende und veraltete Prüfaufträge gemeinsam an, alle oder keinen."""
     if request.body != {}:
         raise ValueError("Der Vorgang benötigt keine Angaben.")
     today, subjects = clock.today(), review_subjects.catalog()
-    items = [reviews.check_review(order | {"on_date": today}) for order in termination_reviews.orders(legal_store.review_overview(subjects, today)["reviews"])]
+    items = [reviews.check_review(order | {"on_date": today}) for order in orders(legal_store.review_overview(subjects, today)["reviews"])]
     return {"created": legal_store.create_reviews(items, today, subjects, actor=request.user["username"], now=clock.utc_now())}
 
 

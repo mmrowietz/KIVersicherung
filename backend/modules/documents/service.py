@@ -4,7 +4,7 @@ from datetime import datetime
 from decimal import Decimal
 from uuid import uuid4
 
-from . import deliveries, pre_contract
+from . import deliveries, pre_contract, remedies
 from ...database.clock import BUSINESS_ZONE, business_day
 
 INTERNAL_KINDS = ("death",)  # Schreiben an Dritte, im Kundenportal nicht sichtbar
@@ -92,6 +92,7 @@ def create_insurer_cancellation_document(db, policy_id, snapshot, customer, reco
         f"Grund: {snapshot['cancellation_reason']}",
         *([f"Die Kündigung wird unwirksam, wenn Sie innerhalb eines Monats nach Zugang dieses Schreibens {cure['amount']} "
            f"{cure['currency']} zahlen. Der Vertrag besteht dann fort."] if cure else []),
+        *remedies.notice(),
     ], recorded)
 
 
@@ -143,6 +144,7 @@ def create_adjustment_document(db, policy_id, adjustment, customer, recorded, *,
         f"Jahresbeitrag ab dem {day}: {adjustment['premium']} {currency}. Er berücksichtigt Ihr Alter an diesem Tag.",
         *([f"Sie können den Vertrag bis einschließlich {until} zum {day} kündigen. Die übliche Kündigungsfrist gilt dafür nicht."]
           if until else []),
+        *remedies.notice(),
     ], recorded)
 
 
@@ -165,6 +167,8 @@ def create_claim_document(db, claim, items, customer, recorded, occasion, revoke
     if any(item["outcome"] == "not_insured" for item in items):
         lines += ["", "Für Teilschäden ohne Versicherungsschutz können wir nach heutigem Stand keine Leistung erbringen. "
                   "Ist eine Angabe falsch, ergänzen Sie bitte Ihre Meldung."]
+    if revoked or any(item["outcome"] == "not_insured" for item in items):
+        lines += remedies.notice()
     _store(db, claim["policy_id"], "claim", f"{title} {claim['number']}", customer, lines, recorded, claim_id=claim["id"])
 
 
@@ -184,6 +188,8 @@ def create_claim_decision_document(db, claim, items, customer, recorded):
         lines += ["", "Vor einer Auszahlung folgt noch eine interne Freigabe."]
     if any(item["decision"] is None for item in claim["items"]):
         lines += ["", "Weitere Teilschäden prüfen wir noch."]
+    if any(item["decision"]["outcome"] != "full" or item["reclaim"] != "0.00" for item in items):
+        lines += remedies.notice()
     _store(db, claim["policy_id"], "claim", f"Entscheidung zum Schaden {claim['number']}", customer, lines, recorded, claim_id=claim["id"])
 
 
@@ -229,6 +235,7 @@ def create_withdrawal_rejection(db, policy_id, received_at, reason, earliest, cu
         f"Grund: {reason}",
         f"Läuft der Vertrag noch, können Sie ihn heute frühestens zum {earliest} kündigen. Wir kündigen nicht für Sie.",
         "Diese Entscheidung ist automatisch entstanden. Sie können verlangen, dass ein Mensch sie prüft.",
+        *remedies.notice(),
     ], recorded)
 
 
@@ -248,6 +255,7 @@ def create_expiry_document(db, policy_id, end, reason, customer, recorded):
         f"Wir können Ihren Vertrag nicht verlängern. Er endet zum {end}. Ab diesem Tag besteht kein Versicherungsschutz mehr.",
         f"Grund: {reason}",
         "Offene Beträge für die Zeit davor bleiben zu zahlen.",
+        *remedies.notice(),
     ], recorded)
 
 
@@ -315,6 +323,7 @@ def create_invoice_document(db, invoice, customer):
         *([f"Zahlbar in {len(parts)} Raten:",
            *(f"- {r['position']}. Rate, fällig am {r['due_date']}: {r['amount']} {invoice['currency']}" for r in parts)]
           if parts else [f"Fällig am: {invoice['due_date']}"]),
+        *(remedies.notice() if invoice["kind"] == "adjustment" else []),
     ], invoice["recorded_at"], invoice["id"])
 
 
@@ -353,7 +362,14 @@ def create_dunning_document(db, policy_id, stage, expected, charges, amount, cur
            "- Sind Sie nach Ablauf der Frist noch im Verzug, können wir den Vertrag ohne weitere Frist kündigen.",
            "- Zahlen Sie innerhalb eines Monats nach einer Kündigung, wird diese unwirksam. "
            "Für Schäden, die nach Fristablauf und vor der Zahlung eintreten, besteht weiter kein Versicherungsschutz."] if expected else []),
+        *remedies.notice(),
     ], recorded)
+
+
+def create_dispute_document(db, dispute, decision, recipient, recorded, write, *, internal=False):
+    """Bestätigt Eingang oder Rücknahme eines Einspruchs. ``internal``: an eine Kontaktperson nach einem Todesfall."""
+    _store(db, dispute["policy_id"], "death" if internal else "dispute", remedies.title(dispute, write), recipient,
+           remedies.lines(dispute, decision, write, business_day(recorded)), recorded, claim_id=dispute["claim_id"])
 
 
 def list_documents(db, policy_id):

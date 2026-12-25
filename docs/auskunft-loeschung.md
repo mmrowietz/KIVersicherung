@@ -12,7 +12,7 @@
 8. Bei einem übertragenen Vertrag werden nur die Daten des Kunden gelöscht, dessen Frist abgelaufen ist. Der Vertrag des anderen bleibt änderbar.
 9. Jede Tabelle ist im Personenbezugskatalog eingeordnet. Eine neue Tabelle ohne Einordnung lässt die Tests fehlschlagen.
 
-## Fristen `retention-demo-v3`
+## Fristen `retention-demo-v4`
 
 | Eintrag | Auslöser | Frist | Maßnahme |
 | --- | --- | --- | --- |
@@ -20,14 +20,14 @@
 | `calculations`: [Unterlagen](vorvertragliche-unterlagen.md) ohne Antrag | Erstellung | 90 Tage | Löschen |
 | `calculations`: nie angenommene [Angebote](angebote.md) | Ablauf | 90 Tage | Postleitzahl und Geburtsdatum entfernen |
 | `calculations`: [Widerrufserklärungen](widerruf-fristen.md) ohne zugehörigen Antrag | Eingang | 3 Jahre zum Jahresende, dazu 90 Tage | Name, Nummer, E-Mail und Bestätigungstext überschreiben |
-| `application`: Antrag ohne Vertrag, mit [Anfragen und Schreiben](automatischer-abschluss.md) | letzte Entscheidung | 3 Jahre zum Jahresende | Überschreiben |
-| `contract`: Vertrag je Kunde | Vertragsende oder Übertragung, spätestens letzte Rechnung, Zahlung, letztes Dokument oder letzter Eintrag zu einem Schaden oder [Anliegen](postfach.md) | 10 Jahre zum Jahresende | Überschreiben |
+| `application`: Antrag ohne Vertrag, mit [Anfragen und Schreiben](automatischer-abschluss.md) | letzte Entscheidung oder letzter Eintrag zu einem Einspruch | 3 Jahre zum Jahresende | Überschreiben |
+| `contract`: Vertrag je Kunde | Vertragsende oder Übertragung, spätestens letzte Rechnung, Zahlung, letztes Dokument oder letzter Eintrag zu einem Schaden, [Anliegen](postfach.md) oder [Einspruch](einsprueche.md) | 10 Jahre zum Jahresende | Überschreiben |
 | `billing`: Rechnungen, Mahnungen, Zahlungstexte, beendete Mandate und Mahnsperren im laufenden Vertrag | jeweiliger Eintrag oder sein Ende | 10 Jahre zum Jahresende | Überschreiben |
 | `customer`: Kundenmerkmale, Meldungen, Kundenkonto, allgemeine [Anliegen](postfach.md), Schreiben und Codes zum [Portalzugang](portalzugang.md) | letzter Vertrag oder Antrag abgelaufen und gelöscht, bei allgemeinen Anliegen auch deren letzter Eintrag | keine eigene, nach einem Anliegen 3 Jahre zum Jahresende | Überschreiben, Konto löschen |
 | `security`: Sitzungen, Anmeldeversuche und Codes | Ablauf | 30 Tage | Löschen |
 | `backup`: Dateien unter `data/backups/` | Änderungsdatum | 90 Tage | Datei löschen |
 
-„Zum Jahresende“ heißt: löschbar ab dem 1. Januar nach Ablauf der vollen Jahre. Offene Beträge und Guthaben, offene [Schäden](schadenentscheidung.md), unbeantwortete Anliegen, laufende Verträge und Löschsperren verhindern die Löschung.
+„Zum Jahresende“ heißt: löschbar ab dem 1. Januar nach Ablauf der vollen Jahre. Offene Beträge und Guthaben, offene [Schäden](schadenentscheidung.md), unbeantwortete Anliegen, offene Einsprüche, laufende Verträge und Löschsperren verhindern die Löschung.
 
 Der Versicherungsschein und andere Vertragsunterlagen folgen abweichend vom ersten Entwurf dem Vertragsende. Ein laufender Vertrag braucht sie auch nach zehn Jahren.
 

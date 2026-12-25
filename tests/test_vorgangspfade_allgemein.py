@@ -622,6 +622,28 @@ class PortalAccessProcessTests(ProcessCase):
         self.assert_complete()
 
 
+class DisputeProcessTests(ProcessCase):
+    codes = ("dispute_filing", "dispute_supplement", "dispute_withdrawal", "dispute_assignment", "dispute_supervision")
+
+    def test_every_path(self):
+        for name in ("anton", "bea"):
+            auth.create_user(name, PASSWORD, ["internal"])
+        file = lambda text: store.file_dispute(f"complaint:{self.pid}", text, "ada", customer_id=self.ada, by_customer=True)["id"]
+        with self.step("dispute_filing"):
+            item = file("Das stimmt nicht")
+        with self.step("dispute_supplement"):
+            store.supplement_dispute(item, "Beleg folgt", "ada", customer_id=self.ada)
+        with self.step("dispute_assignment"):
+            store.assign_dispute(item, "bea", "anton")
+        with self.step("dispute_supervision"), self.at(ahead(20)):
+            daily.run_disputes(ahead(20))
+        with self.step("dispute_withdrawal"):
+            store.withdraw_dispute(item, "ada", customer_id=self.ada)
+        with self.step("dispute_filing"):
+            file("Neue Tatsachen")
+        self.assert_complete()
+
+
 class MailboxProcessTests(ProcessCase):
     codes = ("customer_message", "insurer_message", "conversation_reading", "conversation_note", "conversation_assignment", "conversation_closure",
              "conversation_supervision", "file_upload", "file_check")

@@ -102,6 +102,13 @@ def _internal_entry(row):
     return ("assignee", *(("content",) if row["kind"] in ("note", "closure") else ()))
 
 
+def _disputes(scope, suffix, link, title):
+    """Einsprüche mit Vorbringen. Wer zuständig ist, bleibt intern."""
+    return (Table("disputes", scope, f"Einsprüche, {title}", link, section="disputes" + suffix),
+            Table("dispute_entries", scope, f"Angaben zu Einsprüchen, {title}", f"dispute_id IN (SELECT id FROM disputes WHERE {link})", {"content": ERASED},
+                  withheld=lambda row: ("assignee",), section="dispute_entries" + suffix))
+
+
 def _internal_file(row):
     return ("file_name", "sha256") if row["claim_id"] and row["sender"] == "insurer" else ()
 
@@ -171,6 +178,7 @@ TABLES = (
     # Ein Code kann an einen Kunden gegangen sein, der den Antrag nicht gestellt hat.
     Table("application_letters", "application", "Schreiben zum Antrag", _in("application_id", "applications"), {"title": ERASED, "content": ERASED},
           withheld=lambda row: ("content",) if row["kind"] == "identity_code" else ()),
+    *_disputes("application", "_application", _in("application_id", "applications"), "zu Anträgen"),
     Table("application_start_changes", "application", "Verschobener Vertragsbeginn", _in("application_id", "applications")),
     Table("offer_acceptances", "application", "Annahme von Angeboten", _in("application_id", "applications")),
     Table("identity_requests", "application", "Angaben zur Person im Antrag", _in("application_id", "applications"),
@@ -266,6 +274,7 @@ TABLES = (
     Table("claim_repayments", "contract", "Rückzahlungen zu Schäden", _CLAIM_ITEMS),
     *_mailbox("contract", "", _CONTRACT_CONVERSATIONS, f"(claim_id IN {_CLAIMS} OR conversation_id IN {_CONTRACT_CONVERSATIONS})",
               "zu Verträgen und Schäden"),
+    *_disputes("contract", "", _OWN, "zu Verträgen und Schäden"),
     Table("documents", "contract", "Dokumente", _OWN,
           {"content": ERASED, "sha256": ERASED_HASH}, only="kind <> 'death'",
           early="recorded_at < :cutoff_at AND (invoice_id IS NOT NULL OR kind = 'dunning')"),

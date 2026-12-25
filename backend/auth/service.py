@@ -280,10 +280,10 @@ def has_customer_access(customer_ids):
                    for user in db.execute("SELECT roles, customer_id FROM users WHERE disabled_at IS NULL AND customer_id IS NOT NULL"))
 
 
-def staff_names():
-    """Aktive Konten der internen Steuerung, denen Arbeit zugewiesen werden kann."""
+def staff_names(*also):
+    """Aktive Konten der internen Steuerung, denen Arbeit zugewiesen werden kann. ``also`` sind weitere nötige Rollen."""
     return [] if not auth_path().is_file() else [
-        user["username"] for user in list_users() if "internal" in user["roles"].split(",") and not user["disabled_at"]]
+        user["username"] for user in list_users() if {"internal", *also} <= set(user["roles"].split(",")) and not user["disabled_at"]]
 
 
 def customer_accounts(customer_ids):

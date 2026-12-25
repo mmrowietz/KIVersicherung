@@ -1,6 +1,6 @@
 # Umsetzungsplan
 
-Stand 24. Dezember 2026, Grundlage ist `main` nach Pull Request 5. **Status: freigegeben.** Die Vorschläge E1 bis E9 gelten. E10 bis E14 und E16 bis E18 sind ganz oder teilweise offen. Schritt 20 ist seit dem 25. Dezember 2026 freigegeben, samt E15 und E20, ebenso Schritt 21 samt E19. Die Schritte 22 bis 26 sind ein Entwurf vom selben Tag und noch nicht freigegeben.
+Stand 24. Dezember 2026, Grundlage ist `main` nach Pull Request 5. **Status: freigegeben.** Die Vorschläge E1 bis E9 gelten. E10 bis E14, E16 und E18 sind ganz oder teilweise offen. Schritt 20 ist seit dem 25. Dezember 2026 freigegeben, samt E15 und E20, ebenso Schritt 21 samt E19 und Schritt 22 samt E17. Die Schritte 23 bis 26 sind ein Entwurf vom selben Tag und noch nicht freigegeben.
 
 ## Arbeitsweise
 
@@ -36,7 +36,7 @@ Stand 24. Dezember 2026, Grundlage ist `main` nach Pull Request 5. **Status: fre
 | 19 | Zielarchitektur und öffentlicher Betrieb | L | – | E12 |
 | 20 | Kündigungs- und Widerrufsrechte prüfen und berichtigen, Widerruf automatisch (Teile „Regeln“ und „Widerruf“ umgesetzt) | L | 17 | E15, E20 |
 | 21 | Automatischer Abschluss und Portalzugang, Postfach, Dateien (umgesetzt) | L | 20 | E19 |
-| 22 | Einsprüche aufnehmen (Entwurf) | L | 21 | E17 |
+| 22 | Einsprüche aufnehmen (umgesetzt) | L | 21 | E17 |
 | 23 | Einsprüche bewerten und entscheiden (Entwurf) | L | 20, 22 | E17 |
 | 24 | E-Mail-Hinweise mit Opt-out (Entwurf) | M | 21 | E16 |
 | 25 | Schlichtung, Aufsicht und Gericht (Entwurf) | L | 23 | E18 |
@@ -202,7 +202,7 @@ Drei Pull Requests, damit die volle Testreihe seltener läuft. Erstens [Abschlus
 
 ### 22. Einsprüche aufnehmen
 
-Akte, Eingang über Portal und intern, Sperren, Fristen, Arbeitsliste und Hinweise in belastenden Schreiben (A11, A12).
+Umgesetzt, siehe [Einsprüche aufnehmen](einsprueche.md). Akte, Eingang über Portal und intern, Sperren, Fristen, Arbeitsliste und Hinweise in belastenden Schreiben (A11, A12). Davor entstand die [Übersicht der Mitarbeiterbeteiligung](mitarbeit-automatisierung.md).
 
 ### 23. Einsprüche bewerten und entscheiden
 
@@ -242,7 +242,7 @@ Die Vorschläge zu E1 bis E9 sind freigegeben.
 | E14 | Statistische Modelle für Schadenreserven: Datenmenge, Methodik, Verantwortung | Offen, braucht deine Angaben. Bis dahin gelten Pauschalen. |
 | E15 | Kündigungsfristen: tägliche Kündigung des Kunden behalten? | Entschieden am 25. Dezember 2026: für Kunden weiter täglich mit 14 Tagen als günstigere Regel, sofern die Rechtsprüfung das trägt. Fristen des Versicherers nach §§ 11, 38 und 111 VVG berichtigen. |
 | E16 | E-Mail: Voreinstellung und Inhalt | Offen. Vorschlag: Hinweis ohne Vertragsdaten, voreingestellt an, abschaltbar. Werbung nie auf diesem Weg. Vor dem echten Versand rechtlich zu prüfen. |
-| E17 | Einsprüche: Fristen und wer entscheidet | Offen. Vorschlag: Eingangsbestätigung am selben Tag, Antwort in 14 Tagen, Entscheidung durch eine unbeteiligte Person mit der Rolle `internal`, bei Kündigungen mit `legal`. |
+| E17 | Einsprüche: Fristen und wer entscheidet | Freigegeben am 25. Dezember 2026: Eingangsbestätigung am selben Tag, Antwort in 14 Tagen, Entscheidung durch eine unbeteiligte Person mit der Rolle `internal`, bei Kündigungen mit `legal`. |
 | E18 | Umfang der Gerichtsverfahren | Offen. Vorschlag: zuerst Schlichtung, Aufsicht und Klagen des Kunden, danach Abwehr für Kunden, zuletzt eigene Klagen und Mahnbescheide. |
 | E19 | Unklare Identität beim Abschluss ohne Mitarbeitende | Entschieden am 25. Dezember 2026: Der Antragsteller weist sich über Portal oder Code an die gespeicherte Anschrift nach. Ohne Nachweis nach 14 Tagen eigener neuer Kunde, bei veralteten Angaben endet der Antrag. Doppelte Kunden sind dadurch möglich |
 | E20 | Erstattung nach Widerruf ohne zweite Person | Entschieden am 25. Dezember 2026: automatisch, nur auf das Mandatskonto oder ein im Portal genanntes Konto. Schadenzahlungen brauchen weiter zwei Personen (E8). |

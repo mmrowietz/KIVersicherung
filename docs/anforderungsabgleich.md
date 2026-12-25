@@ -22,8 +22,8 @@ Stand 25. Dezember 2026. Die Zielbeschreibung stammt vom Nutzer, geprüft wurde 
 | Ausgehende Schreiben per E-Mail, Opt-out | **nein** | Die Adresse ist gespeichert, es gibt keinen Versand und keine Einstellung | A7, A8 |
 | Kunden reichen Schäden ein | ja | Mit Teilschäden, Ergänzungen und [Dateien](dateianhaenge.md) | A9 (bis auf Einsprüche erfüllt) |
 | KI prüft die Deckung und erstellt einen Bericht | **nein** | Eine Regel prüft nur, ob Schutz bestand. Schnittstellen der [Auswertung](schadenauswertung.md) sind geplant | A10 |
-| Kunden erhalten die Entscheidung | ja | Schreiben je Entscheidung mit Begründung, Ergebnis im Portal. Ein Hinweis auf Einspruch, Schlichtung und Aufsicht fehlt | A11 |
-| Einsprüche werden aufgenommen und bewertet | **nein** | Kein Vorgang, keine Tabelle | A12, A13 |
+| Kunden erhalten die Entscheidung | ja | Schreiben je Entscheidung mit Begründung und Hinweis auf Einspruch, Schlichtung, Aufsicht und Gericht, Ergebnis im Portal | A11 (erfüllt) |
+| Einsprüche werden aufgenommen und bewertet | **teilweise** | [Aufnahme](einsprueche.md) über Portal und intern mit Frist, Zuständigkeit und Sperren. Bewertung und Entscheidung fehlen | A12 (erfüllt), A13 |
 
 ## Abweichungen der Beendigungsregeln vom Gesetz
 

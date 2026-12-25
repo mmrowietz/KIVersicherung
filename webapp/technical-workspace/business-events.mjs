@@ -78,6 +78,7 @@ export function eventPage({ subjects, catalogs, general }, code) {
     found.map(({ entry, event }) => `<section class="detail-panel"><div class="eyebrow">${escapeHtml(entry.line ? versionsText(entry) : GENERAL)}</div><h2>Ablauf</h2>
       <dl class="profile-properties"><dt>Auslöser</dt><dd>${escapeHtml(INITIATORS[event.initiator] || event.initiator)}</dd>
       <dt>Ausgelöst über</dt><dd>${event.triggers.length ? event.triggers.map(escapeHtml).join(', ') : 'Noch nicht auslösbar'}</dd>
+      <dt>Mitarbeitende</dt><dd>${event.staff ? `${escapeHtml(event.staff.role)}: ${escapeHtml(event.staff.description)} <a href="/intern#/staff-tasks/${encodeURIComponent(event.staff.task)}">${escapeHtml(event.staff.title)}</a>` : 'Nicht beteiligt'}</dd>
       <dt>Wirksam</dt><dd>${escapeHtml(event.effective_rule)}</dd>
       <dt>Vorfrist</dt><dd>${event.notice_days === null ? 'Keine eigene Vorfrist im Katalog' : `${event.notice_days} Tage${
         event.notice_months ? `, mindestens ${event.notice_months} ${event.notice_months === 1 ? 'Monat' : 'Monate'}` : ''}${event.delivery_days ? `, ab dem angenommenen Zugang nach ${event.delivery_days} Tagen` : ''}`}</dd>

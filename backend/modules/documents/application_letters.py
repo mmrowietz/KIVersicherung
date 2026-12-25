@@ -1,7 +1,7 @@
 """Schreiben zu Anträgen, zu denen noch kein Vertrag besteht."""
 from uuid import uuid4
 
-from . import outbox
+from . import outbox, remedies
 from .service import NOTICE, _name_and_address
 from ...database.clock import business_day
 
@@ -44,8 +44,14 @@ def refusal(db, application_id, reason, recipient, recorded):
     _store(db, application_id, "refusal", "Ihr Antrag " + application_id, recipient, [
         "Wir können zu Ihrem Antrag keinen Vertrag schließen. Es besteht kein Versicherungsschutz.",
         f"Grund: {reason}",
-        "Eine Regel hat automatisch entschieden. Möchten Sie, dass ein Mensch die Entscheidung prüft, antworten Sie bitte auf dieses Schreiben."],
+        "Eine Regel hat automatisch entschieden. Möchten Sie, dass ein Mensch die Entscheidung prüft, antworten Sie bitte auf dieses Schreiben.",
+        *remedies.notice("mit einem Schreiben an uns" if recipient.get("id") is None else "im Kundenportal unter „Einsprüche“ oder mit einem Schreiben an uns")],
         recorded)
+
+
+def dispute(db, item, decision, recipient, recorded, write):
+    _store(db, item["application_id"], "dispute", remedies.title(item, write), recipient,
+           remedies.lines(item, decision, write, business_day(recorded)), recorded)
 
 
 def has_refusal(db, application_id):

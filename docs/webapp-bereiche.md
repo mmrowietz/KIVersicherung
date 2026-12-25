@@ -4,7 +4,7 @@
 
 - `/` öffnet den öffentlichen Auftritt mit Produktübersicht, Tarifrechner, [Angebot](angebote.md), Neuantrag und [Widerruf](widerruf-fristen.md).
 - `/kundenportal` öffnet die lokale Kundenperspektive mit Policen, Schäden und Kundendaten.
-- `/intern` bündelt die operative Bearbeitung von Anträgen, Policen, Schäden, Kunden, Produkten und Compliance sowie die [Rechtsdatenbank](rechtsdatenbank.md).
+- `/intern` bündelt die operative Bearbeitung von Anträgen, Policen, Schäden, Kunden, Produkten und Compliance sowie die [Rechtsdatenbank](rechtsdatenbank.md) und die [Mitarbeiterbeteiligung](mitarbeit-automatisierung.md).
 - `/technik` bündelt Modulkatalog, Architektur, Datenbank-Explorer und Automatisierung. Datenbankspezifikationen bleiben in den Prozessdetails erreichbar.
 - Direkte Aufrufe und Neuladen der Einstiege funktionieren. Bisherige interne Hash-Links bleiben erreichbar.
 - Die Fachlogik bleibt gemeinsam. Bereichsspezifische API-Pfade verwenden dieselben Fachservices.

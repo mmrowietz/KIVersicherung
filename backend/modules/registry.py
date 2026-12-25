@@ -58,6 +58,17 @@ MODULES = [
         "connectsTo": ["Kundenverwaltung", "Verträge & Bestand", "Dokumente & Kommunikation"],
     },
     {
+        "id": "disputes",
+        "name": "Einsprüche & Streitfälle",
+        "short": "Einsprüche",
+        "icon": "scale",
+        "category": "core",
+        "categoryLabel": "Kernprozess",
+        "description": "Einsprüche gegen Entscheidungen und Beschwerden aufnehmen, fristgerecht bearbeiten und Nachteile bis zur Antwort verhindern.",
+        "responsibilities": ["Eingang, Frist und Zuständigkeit", "Schutz vor Mahnung, Kündigung und Löschung"],
+        "connectsTo": ["Kundenverwaltung", "Verträge & Bestand", "Schadenmanagement", "Rechnungen & Zahlungen", "Dokumente & Kommunikation"],
+    },
+    {
         "id": "billing",
         "name": "Rechnungen & Zahlungen",
         "short": "Zahlungen",

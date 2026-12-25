@@ -19,6 +19,11 @@ _MAILBOX = (("GET", "conversations", "conversations"),
             ("POST", "conversations/{}/attachments", "attach_to_conversation"),
             ("POST", "claims/{}/attachments", "attach_to_claim"),
             ("GET", "attachments/{}", "attachment_file"))
+_DISPUTES = (("GET", "disputes", "disputes"),
+             ("POST", "disputes", "file_dispute"),
+             ("GET", "disputes/{}", "dispute_details"),
+             ("POST", "disputes/{}/statements", "supplement_dispute"),
+             ("POST", "disputes/{}/withdrawal", "withdraw_dispute"))
 UPLOADS = {"attach_to_conversation", "attach_to_claim"}
 
 _PAYMENT_TERMS = (("POST", "policies/{}/payment-frequency", "change_payment_frequency"),
@@ -67,6 +72,7 @@ ROUTES = {
         ("POST", "claims/{}/items", "add_claim_item"),
         *_MAILBOX,
         ("POST", "conversations/{}/read", "read_conversation"),
+        *_DISPUTES,
         ("GET", "products/versions", "product_versions"),
     ),
     "internal": (
@@ -115,6 +121,10 @@ ROUTES = {
         ("POST", "conversations/{}/assignment", "assign_conversation"),
         ("POST", "conversations/{}/close", "close_conversation"),
         ("GET", "customers/{}/conversation-topics", "conversation_topics"),
+        *_DISPUTES,
+        ("POST", "disputes/{}/assignment", "assign_dispute"),
+        ("GET", "customers/{}/disputable-decisions", "disputable_decisions"),
+        ("GET", "applications/{}/disputable-decisions", "disputable_application"),
         ("GET", "event-reviews", "event_reviews"),
         ("POST", "event-reviews/{}/close", "close_event_review"),
         ("GET", "deliveries", "deliveries"),
@@ -163,6 +173,8 @@ ROUTES = {
         ("POST", "legal/findings/{}/release", "release_finding"),
         ("POST", "legal/findings/{}/reject", "reject_finding"),
         ("POST", "legal/drafts", "save_process_draft"),
+        ("GET", "staff-tasks", "staff_overview"),
+        ("POST", "staff-tasks/reviews", "create_automation_reviews"),
         ("GET", "legal/agent", "legal_agent_overview"),
         ("GET", "legal/predictions/{}", "legal_prediction"),
         ("POST", "legal/reviews/{}/agent", "order_agent_review"),

@@ -5,7 +5,7 @@
 1. Gründe und Fristen sind von der Kundenkündigung getrennt. Kundenkonten können diesen Weg nicht aufrufen.
 2. Eine Kündigung wegen Zahlungsverzugs setzt eine abgeschlossene [Mahnung](mahnung.md) mit offener Rechnung voraus. Die Prüfung erfolgt bei der Entscheidung erneut.
 3. Der Tageslauf schlägt nur vor. Es kündigt immer ein Mensch, sein Konto wird gespeichert.
-4. Je Mahnverfahren entsteht höchstens ein Vorschlag. Zahlung, Mahnsperre oder eine andere Kündigung blenden ihn aus.
+4. Je Mahnverfahren entsteht höchstens ein Vorschlag. Zahlung, Mahnsperre, offener [Einspruch](einsprueche.md) oder eine andere Kündigung blenden ihn aus.
 5. Vertragsende, Schreiben, Gutschrift und Entscheidung entstehen gemeinsam oder gar nicht.
 6. Kunden können eine Kündigung des Versicherers weder ersetzen noch zurücknehmen.
 7. Keine Kündigung wirkt, bevor das Schreiben nach der angenommenen Zeit von vier Tagen zugegangen und die gesetzliche Frist abgelaufen ist.
@@ -16,7 +16,7 @@
 
 | Grund | Voraussetzung | Zulässiges Datum |
 | --- | --- | --- |
-| `payment_default` Zahlungsverzug | letzte Mahnung zugestellt, ihre Frist und zwei Wochen seit der Zustellung abgelaufen, Rechnung offen, keine Mahnsperre | ab dem angenommenen Zugang, also vier Tage nach heute |
+| `payment_default` Zahlungsverzug | letzte Mahnung zugestellt, ihre Frist und zwei Wochen seit der Zustellung abgelaufen, Rechnung offen, keine Mahnsperre, kein offener Einspruch gegen die Beträge. Nach dem Ende eines Einspruchs beginnen die zwei Wochen neu | ab dem angenommenen Zugang, also vier Tage nach heute |
 | `insurer_ordinary` ordentliche Kündigung | keine | Ende eines Versicherungsjahres, drei Monate und mindestens 90 Tage ab Zugang. Bei befristeten Verträgen auch das vereinbarte Ende, das verhindert die [Verlängerung](vertragsverlaengerung.md). |
 | `insurer_after_claim` Kündigung nach Schaden | [Leistung](schadenentscheidung.md) an den heutigen Versicherungsnehmer, noch gültig. Die Kündigung geht innerhalb eines Monats, höchstens 30 Tagen, nach der Entscheidung zu | ein Monat und mindestens 30 Tage ab Zugang |
 

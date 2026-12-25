@@ -36,7 +36,7 @@ EFFECTIVE_RULES = {
     "customer_move": "Ab dem Tag des Umzugs, solange der Kunde Versicherungsnehmer ist",
 }
 PRECONDITIONS = {
-    "completed_dunning": "Abgeschlossenes Mahnverfahren mit offener Rechnung und ohne Mahnsperre",
+    "completed_dunning": "Abgeschlossenes Mahnverfahren mit offener Rechnung, ohne Mahnsperre und ohne offenen Einspruch",
     "second_person_approval": "Freigabe durch eine zweite Person",
     "current_claim_cover": "In Prüfung, mit unveränderter Deckung. Leistung nur mit Versicherungsschutz und innerhalb der Grenze",
     "recent_claim_benefit": f"Entschiedene Leistung an den heutigen Versicherungsnehmer in den letzten {RECENT_CLAIM_DAYS} Tagen, höchstens einem Monat, vor Zugang der Kündigung",

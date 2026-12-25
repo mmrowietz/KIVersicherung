@@ -211,6 +211,11 @@ SUBJECTS = {item.code: item for item in (
         State("replied", "Beantwortet", "Die letzte Nachricht kam vom Versicherer."),
         State("closed", "Abgeschlossen", "Mit Begründung ohne Nachricht im Portal abgeschlossen."),
     ), "Zuständige Person, Frist und Lesestand gehören zum Anliegen und ändern seinen Zustand nicht."),
+    Subject("dispute", "Einspruch oder Beschwerde", (
+        State("none", "Kein Einspruch", "Gegen diese Entscheidung ist nichts offen."),
+        State("open", "In Bearbeitung", "Der Eingang ist bestätigt, die Antwortfrist läuft. Bestrittene Beträge werden nicht gemahnt, die Daten nicht gelöscht."),
+        State("withdrawn", "Zurückgenommen", "Der Kunde hat den Einspruch beendet. Ein neuer ist möglich."),
+    ), "Zu einer Entscheidung ist höchstens ein Einspruch offen. Die Entscheidung darüber folgt mit Schritt 23."),
     Subject("attachment", "Datei", (
         State("none", "Keine Datei", "Es wurde nichts hochgeladen."),
         State("pending", "Wird geprüft", "Die Datei ist gespeichert und lässt sich noch nicht öffnen."),

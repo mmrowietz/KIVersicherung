@@ -67,7 +67,7 @@ def _review(db, policy_id, event, start, today, effective=None):
     target = date.fromisoformat(effective) if effective else earliest
     problem = None
     if "completed_dunning" in event.preconditions and not dunning.completed_cases(db, policy_id, today):
-        problem = "Eine Kündigung wegen Zahlungsverzugs setzt eine abgeschlossene Mahnung ohne Mahnsperre voraus."
+        problem = "Eine Kündigung wegen Zahlungsverzugs setzt eine abgeschlossene Mahnung ohne Mahnsperre und ohne offenen Einspruch voraus."
     elif "recent_claim_benefit" in event.preconditions and not _recent_claim_benefit(db, policy_id, today, event.delivery_days):
         problem = "Eine Kündigung nach einem Schaden muss dem Kunden innerhalb eines Monats nach der Entscheidung über eine Leistung zugehen."
     elif target < earliest:

@@ -13,6 +13,7 @@ from backend.database.policy_store import _cancelled_by
 from backend.modules.billing import dunning, installments, mandates, payments, refunds
 from backend.modules.claims import repository as claims
 from backend.modules.customers import conversations, deaths, identity
+from backend.modules.disputes import journal as disputes
 from backend.modules.customers.privacy import erasure_journal, measures
 from backend.modules.documents import deliveries
 from backend.modules.policies import holders, renewals
@@ -113,6 +114,9 @@ def _general(db, today):
         yield "application_information", row["id"], "used" if row["application_id"] else "provided"
     for (key,) in rows("SELECT id FROM conversations"):
         yield "conversation", key, conversations.find(db, key)["state"]
+    # Der Zustand gehört zur Entscheidung: Nach einer Rücknahme eröffnet ein neuer Einspruch sie wieder.
+    for kind, key in rows("SELECT DISTINCT decision_kind, decision_id FROM disputes"):
+        yield "dispute", (kind, key), "open" if disputes.open_about(db, kind, key) else "withdrawn"
     for row in rows("SELECT a.id, c.outcome FROM attachments a LEFT JOIN attachment_checks c ON c.attachment_id = a.id"):
         yield "attachment", row["id"], row["outcome"] or "pending"
     for row in rows("SELECT r.id, d.outcome FROM erasure_runs r LEFT JOIN erasure_run_decisions d ON d.run_id = r.id"):

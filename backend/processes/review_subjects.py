@@ -8,6 +8,7 @@ from ..database.specifications.catalog import WORKFLOWS
 from ..modules.law_compliance_reporting.legal.reviews import Subject
 from ..modules.products import presentation
 from ..modules.products.states import SUBJECTS
+from . import staff_reviews
 from .catalog import process_catalog
 from .event_catalog import event_catalog
 
@@ -88,6 +89,7 @@ def catalog():
     for entry in events["catalogs"]:
         subjects += [_event(f"{entry['product_id']}:{entry['versions'][0]}", f"{entry['product']} {', '.join(entry['versions'])}", event) for event in entry["catalog"]["events"]]
     subjects += [_workflow(workflow, titles) for workflow in WORKFLOWS]
+    subjects += staff_reviews.subjects()
     subjects += [_product(line, product, version) for line in presentation.product_catalog() for product in line["products"] for version in product["versions"]]
     result = {(subject.kind, subject.code): subject for subject in subjects}
     if len(result) != len(subjects):

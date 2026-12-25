@@ -25,6 +25,7 @@ Geschäftsvorfälle wie Kündigung oder Todesfall werden zentral definiert, zusa
 | `business_events` der Produktversion | Auswahl und Abweichungen des Produkts |
 | `backend/database/consequences.py` | Ausführung der Folgen in der laufenden Transaktion |
 | `backend/processes/termination_reviews.py` | Stand der Rechtsprüfung je Beendigung nach `legal_basis` |
+| `backend/processes/staff_tasks.py` | Rolle der Mitarbeitenden je Vorgang, siehe [Mitarbeiterbeteiligung](mitarbeit-automatisierung.md) |
 | `backend/processes/general_events.py` | Übergreifende Vorgänge mit Pfaden, Voraussetzungen und Folgen |
 | `backend/processes/event_catalog.py` | Gesamtkatalog, Zuordnung zu Routen, Tagesläufen und Prozessen |
 
@@ -145,6 +146,11 @@ Diese Vorgänge gelten für alle Sparten. Ihr Ablauf führt die Folgen selbst au
 | Postfach und Dateien | `conversation_supervision` Überwachung des Postfachs | Versicherer | umgesetzt |
 | Postfach und Dateien | `file_upload` Eingang einer Datei | Kunde | umgesetzt |
 | Postfach und Dateien | `file_check` Erneute Prüfung einer Datei | Versicherer | umgesetzt |
+| Einsprüche und Streitfälle | `dispute_filing` Einspruch oder Beschwerde einlegen | Kunde | umgesetzt |
+| Einsprüche und Streitfälle | `dispute_supplement` Ergänzung eines Einspruchs | Kunde | umgesetzt |
+| Einsprüche und Streitfälle | `dispute_withdrawal` Rücknahme eines Einspruchs | Kunde | umgesetzt |
+| Einsprüche und Streitfälle | `dispute_assignment` Zuständigkeit für einen Einspruch | Versicherer | umgesetzt |
+| Einsprüche und Streitfälle | `dispute_supervision` Überwachung der Einsprüche | Versicherer | umgesetzt |
 | Konten und Anmeldung | `login` Anmeldung | Kontoinhaber | umgesetzt |
 | Konten und Anmeldung | `logout` Abmeldung | Kontoinhaber | umgesetzt |
 | Konten und Anmeldung | `password_change` Änderung des eigenen Passworts | Kontoinhaber | umgesetzt |
@@ -193,6 +199,7 @@ Voraussetzungen, Folgen und Pfade stehen in `general_events.py` und in der Webap
 | `portal_access` Portalzugang | `open`, `locked` |
 | `conversation` Anliegen im Postfach | `none`, `waiting`, `replied`, `closed` |
 | `attachment` Datei | `none`, `pending`, `released`, `blocked` |
+| `dispute` Einspruch | `none`, `open`, `withdrawn` |
 | `withdrawal` Widerrufserklärung | `none`, `pending`, `unmatched`, `accepted`, `rejected`, `repeated` |
 | `refund` Erstattung nach Widerruf | `none`, `account_missing`, `ordered`, `paid`, `settled` |
 | `claim_item` Teilschaden | `none`, `reported`, `in_review`, `payable`, `reclaim`, `closed` |
