@@ -2,6 +2,8 @@
 from dataclasses import dataclass
 from datetime import date, timedelta
 
+from ...database.clock import business_day
+
 
 @dataclass(frozen=True)
 class TerminationTerms:
@@ -17,10 +19,10 @@ class TerminationTerms:
             raise ValueError("Ungültige Produktfristen.")
 
     def withdrawal_deadline(self, submitted_at):
-        return date.fromisoformat(submitted_at[:10]) + timedelta(days=self.application_withdrawal_days)
+        return date.fromisoformat(business_day(submitted_at)) + timedelta(days=self.application_withdrawal_days)
 
     def cancellation_allowed(self, received_at, effective):
-        received, target = date.fromisoformat(received_at[:10]), date.fromisoformat(effective)
+        received, target = date.fromisoformat(business_day(received_at)), date.fromisoformat(effective)
         if target < received:
             allowed = (received - target).days <= self.cancellation_backdating_days
         else:

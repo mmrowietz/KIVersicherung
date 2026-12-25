@@ -10,7 +10,7 @@
 
 ## Produktregeln
 
-Der fiktive Privathaftpflichttarif verwendet `phv-termination-demo-v1`. Der Widerruf ist bis einschließlich des UTC-Kalendertags 14 Tage nach Antragseingang möglich. Maßgeblich ist der serverseitige Eingang des Widerrufs. Die Stornovorfrist beträgt 14 Kalendertage zwischen Eingang und gewünschtem Wirksamkeitsdatum. Rückdatierungen um höchstens 30 Kalendertage sind in dieser Demo möglich. Eine Stornierung am Eingangstag erfüllt die Vorfrist nicht.
+Der fiktive Privathaftpflichttarif verwendet `phv-termination-demo-v1`. Der Widerruf ist bis einschließlich des 14. Kalendertags nach Antragseingang möglich. Maßgeblich ist der serverseitige Eingang des Widerrufs. Es zählen Kalendertage in Deutschland, siehe [fachlicher-tag.md](fachlicher-tag.md). Die Stornovorfrist beträgt 14 Kalendertage zwischen Eingang und gewünschtem Wirksamkeitsdatum. Rückdatierungen um höchstens 30 Kalendertage sind in dieser Demo möglich. Eine Stornierung am Eingangstag erfüllt die Vorfrist nicht.
 
 Die Fristen sind fiktive Produktregeln. Gesetzliche Widerrufsrechte, Fristbeginn bei Dokumentenzugang und abweichende Vertragsbedingungen benötigen vor einem produktiven Einsatz eine eigene fachliche und rechtliche Prüfung. Die Demo erstellt keine Erstattungen oder Schreiben.
 

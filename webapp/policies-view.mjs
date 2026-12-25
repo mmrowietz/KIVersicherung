@@ -5,17 +5,12 @@ import { submitTerms, termsForms } from './payment-terms.mjs';
 import { holderForms, submitHolder } from './holder-change.mjs';
 import { documentButtons, downloadPdf } from './documents-view.mjs';
 import { compareForm, loadComparison, submitTariff } from './tariff-change.mjs';
+import { today } from './shared/dates.mjs';
 
 const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (c) =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
 const statusLabels = { active: 'Aktiv', scheduled: 'Geplant', cancelled: 'Storniert', revoked: 'Widerrufen', ended: 'Beendet', transferred: 'Übertragen' };
-
-function dayAfter(days = 0) {
-  const d = new Date();
-  d.setDate(d.getDate() + days);
-  return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-');
-}
 
 async function requestLocal(path, body) {
   const response = await fetch(path, body === undefined ? {} : {
@@ -62,7 +57,7 @@ export function mountPolicies(root, { customerOnly = false } = {}) {
       <label ${customerOnly ? 'hidden' : ''}>Perspektive <select id="policy-perspective">${customerOnly ? '' : '<option value="insurer">Versicherer</option>'}
         <option value="customer">Kunde</option></select></label>
       <label id="policy-customer-label" hidden>Kunde <select id="policy-customer"></select></label>
-      <label>Stand zum <input id="policy-date" type="date" value="${dayAfter()}" required></label>
+      <label>Stand zum <input id="policy-date" type="date" value="${today()}" required></label>
       <p class="scope-note">Lokale Demo. Produktive Freigabeprozesse sind noch offen.</p>
     </section>
     <p id="policy-message" role="status" aria-live="polite"></p>
@@ -117,16 +112,16 @@ export function mountPolicies(root, { customerOnly = false } = {}) {
             <label>Familienstand <select name="family"><option value="">Unverändert</option>
               <option value="Single">Single</option><option value="Couple">Paar</option></select></label>
             <label>Kinderzahl <input name="children" type="number" min="0" max="10"></label>
-            <label>Wirksam ab <input name="effective_at" type="date" value="${escapeHtml(p.effective_at > dayAfter() ? p.effective_at : dayAfter())}" required></label>
+            <label>Wirksam ab <input name="effective_at" type="date" value="${escapeHtml(p.effective_at > today() ? p.effective_at : today())}" required></label>
             <label>Begründung <input name="reason" required maxlength="500"></label>
             <button class="primary-button">Änderung erfassen</button>
           </form></details>
         <details><summary>Tarif wechseln</summary>
-          ${compareForm(p.effective_at > dayAfter() ? p.effective_at : dayAfter())}</details>
+          ${compareForm(p.effective_at > today() ? p.effective_at : today())}</details>
         <details><summary>Storno erfassen</summary>
           <form class="application-form" data-action="cancel">
             <label>Wirksam ab <input name="effective_at" type="date"
-              value="${escapeHtml(p.effective_at > dayAfter(notice) ? p.effective_at : dayAfter(notice))}" required></label>
+              value="${escapeHtml(p.effective_at > today(notice) ? p.effective_at : today(notice))}" required></label>
             ${reasonSelect(product, 'cancellation')}
             <button class="primary-button">Storno prüfen und erfassen</button>
           </form></details>` : ''}
@@ -135,7 +130,7 @@ export function mountPolicies(root, { customerOnly = false } = {}) {
             <p>Die Anschrift wird für alle betroffenen Verträge dieses Kunden berücksichtigt.</p>
             ${Object.entries(addressFields).map(([field, label]) => `<label>${label}
               <input name="${field}" value="${escapeHtml(c[field])}" required maxlength="160"></label>`).join('')}
-            <label>Wirksam ab <input name="effective_at" type="date" value="${dayAfter()}" required></label>
+            <label>Wirksam ab <input name="effective_at" type="date" value="${today()}" required></label>
             <label>Begründung <input name="reason" required maxlength="500"></label>
             <button class="primary-button">Anschrift ändern</button>
           </form></details>` : ''}
@@ -172,7 +167,7 @@ export function mountPolicies(root, { customerOnly = false } = {}) {
   async function loadPaymentForms(card, party = card.querySelector('[data-party]')?.value) {
     const query = party ? '?customer_id=' + encodeURIComponent(party) : '';
     const { account } = await request('/api/policies/' + card.dataset.id + '/account' + query);
-    card.querySelector('[data-payment-forms]').innerHTML = paymentForms(account, dayAfter());
+    card.querySelector('[data-payment-forms]').innerHTML = paymentForms(account, today());
   }
 
   async function loadTermsForms(card) {

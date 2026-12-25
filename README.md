@@ -4,7 +4,7 @@ Erste lokale Webapp für die Übersicht der Versicherungs-Module.
 
 ## Starten
 
-Voraussetzung ist Python 3.10 oder neuer. Die App läuft ohne zusätzliche Python-Pakete. Nur für [Dokumente als PDF](docs/dokumente-pdf.md) wird `fpdf2` benötigt, unter Ubuntu mit `sudo apt install python3-fpdf`.
+Voraussetzung ist Python 3.10 oder neuer. Die App läuft unter Linux und macOS ohne zusätzliche Python-Pakete, unter Windows wird `tzdata` benötigt. Nur für [Dokumente als PDF](docs/dokumente-pdf.md) wird `fpdf2` benötigt, unter Ubuntu mit `sudo apt install python3-fpdf`.
 
 ```bash
 python3 -m backend
@@ -51,7 +51,7 @@ Das Modul Law, Compliance & Reporting bietet eine vorläufige Prüfung der Proze
 
 Unter **Neuanträge** lässt sich der lokale Demo-Vertragsabschluss mit bitemporaler Historie ausprobieren. Bedienung und API stehen in [docs/neuantragsstrecke.md](docs/neuantragsstrecke.md).
 
-Die technischen und fachlichen Gültigkeitsintervalle sind in [docs/gueltigkeitsintervalle.md](docs/gueltigkeitsintervalle.md) beschrieben.
+Die technischen und fachlichen Gültigkeitsintervalle sind in [docs/gueltigkeitsintervalle.md](docs/gueltigkeitsintervalle.md) beschrieben. Fachliche Tage folgen der deutschen Zeit, siehe [docs/fachlicher-tag.md](docs/fachlicher-tag.md).
 
 Unter **Datenbank-Explorer** lassen sich die lokalen Datenbanken als Karte, ihre Tabellen und Datensätze lesend ansehen. Siehe [docs/datenbank-explorer.md](docs/datenbank-explorer.md).
 

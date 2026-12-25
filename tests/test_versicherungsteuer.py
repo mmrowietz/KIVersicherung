@@ -10,6 +10,7 @@ from datetime import date, timedelta
 from decimal import Decimal as D
 from unittest.mock import patch
 
+from business_time import today
 from api_client import USERS, request
 from demo_customers import DEMO_CUSTOMER
 from backend.database import applications as store
@@ -52,7 +53,7 @@ class RuleTests(unittest.TestCase):
 
     def test_every_product_version_has_a_tax_rule(self):
         for key, version in catalog.VERSIONS.items():
-            self.assertEqual(version.tax_rules.percent_at(date.today()), 19, key)
+            self.assertEqual(version.tax_rules.percent_at(today()), 19, key)
 
 
 class InvoiceTaxTests(unittest.TestCase):
@@ -62,7 +63,7 @@ class InvoiceTaxTests(unittest.TestCase):
         env = patch.dict(os.environ, {"KIV_DATA_DIR": temp.name})
         env.start()
         self.addCleanup(env.stop)
-        self.start = date.today() + timedelta(days=30)
+        self.start = today() + timedelta(days=30)
         self.second = _one_year_later(self.start)
 
     def policy(self, frequency="yearly"):

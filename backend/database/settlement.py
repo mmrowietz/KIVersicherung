@@ -18,14 +18,14 @@ def recipient(db, customer_id):
 
 def holder(db, policy_id, day=None):
     """Versicherungsnehmer zum Datum, ohne Angabe der heutige."""
-    return recipient(db, holders.holder_at(db, policy_id, day or clock.utc_now()[:10]))
+    return recipient(db, holders.holder_at(db, policy_id, day or clock.today()))
 
 
 def settle(db, policy_id, recorded):
     """Nachbelastung oder Gutschrift samt Dokument, sofern sich der geschuldete Beitrag geändert hat."""
     for invoice in billing.settle(db, policy_id, recorded):
         documents.create_invoice_document(db, invoice, recipient(db, invoice["customer_id"]))
-    dunning.close_settled(db, policy_id, recorded[:10], recorded)
+    dunning.close_settled(db, policy_id, clock.business_day(recorded), recorded)
 
 
 def dunning_notices(db, policy_id, today, recorded):

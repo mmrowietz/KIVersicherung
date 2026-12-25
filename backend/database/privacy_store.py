@@ -29,7 +29,7 @@ def _running(units):
 
 def privacy_overview(customer_id, path=None):
     with closing(open_store(path)) as db:
-        root, today = _customer(db, customer_id), clock.utc_now()[:10]
+        root, today = _customer(db, customer_id), clock.today()
         units = retention.customer_units(db, root, today)
         return dict(measures.overview(db, root), ruleset=retention.RULES.version, running=_running(units), deadlines=[
             {key: getattr(unit, key) for key in ("kind", "policy_id", "application_id", "trigger_at", "erasable_from",
@@ -55,7 +55,7 @@ def disclose(customer_id, reason, actor, usernames=(), path=None):
 def request_erasure(customer_id, reason, actor, path=None):
     """Bei laufendem Vertrag abgelehnt. Sonst eingeschränkt, bis ein freigegebener Löschlauf nach der Frist löscht."""
     def action(db, root, reason, recorded):
-        units = retention.customer_units(db, root, recorded[:10])
+        units = retention.customer_units(db, root, clock.business_day(recorded))
         running = _running(units)
         outcome = "rejected" if running else "restricted"
         details = {"running": running} if running else {"erasable_from": units[-1].erasable_from}
@@ -68,7 +68,7 @@ def request_erasure(customer_id, reason, actor, path=None):
 
 def place_measure(customer_id, kind, reason, actor, path=None):
     def action(db, root, reason, recorded):
-        if kind == "restriction" and _running(retention.customer_units(db, root, recorded[:10])):
+        if kind == "restriction" and _running(retention.customer_units(db, root, clock.business_day(recorded))):
             raise ValueError("Bei einem laufenden Vertrag kann die Verarbeitung nicht eingeschränkt werden.")
         measures.place(db, root, kind, reason, actor, recorded)
         return {"kind": kind}

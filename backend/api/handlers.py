@@ -1,6 +1,5 @@
 """Behandlungen der freigegebenen Routen. Jede erhält die Anfrage und liefert ein JSON-Objekt oder eine Datei."""
 from dataclasses import dataclass
-from datetime import date
 from urllib.parse import unquote
 
 from ..auth import service as auth
@@ -89,14 +88,14 @@ def quote(request):
     if not isinstance(payload, dict) or set(payload) != {"product", "version", "inputs"}:
         raise ValueError("Produkt, Version und Tarifeingaben werden benötigt.")
     new_business_version(payload["product"], payload["version"])
-    inputs = with_age(payload["inputs"], date.today().isoformat())
+    inputs = with_age(payload["inputs"], clock.today())
     _, report = calculate_version(payload["product"], payload["version"], inputs)
     report["calculation_id"] = record_calculation(inputs, report)
     return report
 
 
 def demo_premium(request):
-    inputs = with_age(request.body, date.today().isoformat())
+    inputs = with_age(request.body, clock.today())
     report = calculate_demo(inputs)
     report["calculation_id"] = record_calculation(inputs, report)
     return report
@@ -736,13 +735,13 @@ def assess(request):
 
 
 def legal_acts(request):
-    return legal_store.overview(clock.utc_now()[:10]) | {"decisions": legal_store.decision_overview()}
+    return legal_store.overview(clock.today()) | {"decisions": legal_store.decision_overview()}
 
 
 def legal_act(request):
     on, known = request.first("on"), request.first("known")
     try:
-        return {"act": legal_store.act_details(request.params[0], clock.utc_now()[:10], clock.effective_date(on) if on else None,
+        return {"act": legal_store.act_details(request.params[0], clock.today(), clock.effective_date(on) if on else None,
                                                clock.recorded_cutoff(known) if known else None)}
     except legal_store.UnknownAct as error:
         raise NotFound(str(error)) from None
@@ -750,7 +749,7 @@ def legal_act(request):
 
 def legal_provision(request):
     try:
-        found = legal_store.provision_details(*request.params, clock.utc_now()[:10])
+        found = legal_store.provision_details(*request.params, clock.today())
     except legal_store.UnknownAct as error:
         raise NotFound(str(error)) from None
     if found is None:

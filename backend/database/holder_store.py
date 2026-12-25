@@ -80,8 +80,8 @@ def prepare(db, policy_id, effective, family, children, reason, actor, recorded,
             create_new=False, birth_date=None):
     """Prüft einen Wechsel. Eine fachliche Ablehnung wird mit Regelversion und Grund gespeichert und beendet den Vorgang."""
     contract, product = _contract(db, policy_id, effective)
-    end = _check_date(db, policy_id, contract, product, effective, recorded[:10])
-    new = _customer(db, customer_id, customer, create_new, recorded[:10])
+    end = _check_date(db, policy_id, contract, product, effective, clock.business_day(recorded))
+    new = _customer(db, customer_id, customer, create_new, clock.business_day(recorded))
     measures.require_open(db, new)
     previous = holders.holder_at(db, policy_id, effective)
     if holders.same(db, previous, new):

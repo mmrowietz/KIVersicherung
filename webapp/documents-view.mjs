@@ -1,4 +1,5 @@
 /** Abruf der Dokumente einer Police als PDF. */
+import { dayOf } from './shared/dates.mjs';
 const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (c) =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
@@ -10,7 +11,7 @@ export function deliveryText(delivery) {
 
 export function documentButtons(documents) {
   return documents.length ? `<h4>Dokumente als PDF</h4>${documents.map((d) => `<button type="button" class="filter"
-    data-pdf="${escapeHtml(d.id)}">${escapeHtml([d.recorded_at.slice(0, 10), d.title, deliveryText(d.delivery)].filter(Boolean).join(' · '))}</button>`).join(' ')}` : '';
+    data-pdf="${escapeHtml(d.id)}">${escapeHtml([dayOf(d.recorded_at), d.title, deliveryText(d.delivery)].filter(Boolean).join(' · '))}</button>`).join(' ')}` : '';
 }
 
 export function fileName(disposition) {

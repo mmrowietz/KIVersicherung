@@ -8,6 +8,7 @@ from datetime import date, timedelta
 from decimal import Decimal as D
 from unittest.mock import patch
 
+from business_time import today
 from api_client import USERS, request
 from holder_case import BERTA, RISK, HolderCase
 from backend.database import applications as store
@@ -73,7 +74,7 @@ class ComparisonTests(TariffCase):
         self.assertEqual(self.rows("SELECT COUNT(*) AS n FROM policy_changes") + self.requests(), before)
 
     def test_tariff_outside_its_validity_is_unavailable(self):
-        with patch.dict(catalog.VERSIONS, {("phv-demo", "demo-3"): replace(EXTENDED_DEMO_VERSION, valid_until=date.today())}):
+        with patch.dict(catalog.VERSIONS, {("phv-demo", "demo-3"): replace(EXTENDED_DEMO_VERSION, valid_until=today())}):
             self.assertEqual(store.tariff_options(self.pid)["options"][0]["outcome"], "accepted")
             self.assertEqual(store.tariff_options(self.pid, self.day(101))["options"][0]["outcome"], "unavailable")
             with self.assertRaisesRegex(ValueError, "nicht verfügbar"):
@@ -115,7 +116,7 @@ class ChangeTests(TariffCase):
         self.assertEqual(len(self.requests()), 2)
 
     def test_age_on_the_day_of_the_switch_counts(self):
-        born = date.today() + timedelta(days=20)
+        born = today() + timedelta(days=20)
         store.correct_birth_date(self.ada, str(date(born.year - 30, born.month, min(born.day, 28))), "Ausweis geprüft")
         young, old = store.tariff_options(self.pid, self.day(100)), store.tariff_options(self.pid, self.day(130))
         self.assertEqual([o["options"][0]["premium"] for o in (young, old)],

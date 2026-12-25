@@ -6,6 +6,7 @@ import json
 from decimal import Decimal
 
 from . import models
+from ...database.clock import business_day
 
 RECIPIENTS = {"customer": "Kunde", "claimant": "Geschädigte Person"}
 STATES = {"pending": "Wartet auf Freigabe", "approved": "Gezahlt", "rejected": "Abgelehnt", "outdated": "Überholt"}
@@ -17,7 +18,7 @@ _CURRENT_DECISION = """(SELECT MAX(id) FROM claim_decisions WHERE assessment_id 
 
 
 def _insert(db, table, values, actor, recorded):
-    values = {**values, "recorded_by": actor, "recorded_at": recorded, "effective_at": recorded[:10]}
+    values = {**values, "recorded_by": actor, "recorded_at": recorded, "effective_at": business_day(recorded)}
     return db.execute(f"INSERT INTO {table} ({', '.join(values)}) VALUES ({', '.join('?' for _ in values)})",
                       tuple(values.values())).lastrowid
 

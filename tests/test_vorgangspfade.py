@@ -7,6 +7,7 @@ from datetime import date, timedelta
 from pathlib import Path
 from unittest.mock import patch
 
+from business_time import today
 from api_client import USERS, request
 from demo_customers import DEMO_CUSTOMER
 from holder_case import BERTA, RISK
@@ -29,7 +30,7 @@ EVENTS = {event.code: event for event in LINE.events}
 PATHS = [path | {"event": event.code} for event in LINE.events for path in event.paths()]
 GENERAL = {event.code: event for event in general_events.EVENTS}
 GENERAL_PATHS = [path | {"event": event.code} for event in general_events.EVENTS for path in event.paths()]
-TODAY = date.today()
+TODAY = today()
 
 
 def ahead(days):

@@ -2,7 +2,7 @@
 import json
 from dataclasses import dataclass
 
-from . import cancellation_journal, events, holder_requests, projections, settlement, tariff_requests
+from . import cancellation_journal, clock, events, holder_requests, projections, settlement, tariff_requests
 from .rules_store import _decision, _reference_calculation
 from .store import encode
 from ..modules.billing import installments, mandates, payments
@@ -222,7 +222,7 @@ def _death_letter(db, context):
     documents.create_death_letter(
         db, context.policy_id, {field: report["contact_" + field] for field in ADDRESS_FIELDS}, deceased,
         context.snapshot["effective_at"], context.snapshot["status"] == "active",
-        payments.account(db, context.policy_id, context.recorded[:10], deceased["id"]), context.recorded)
+        payments.account(db, context.policy_id, clock.business_day(context.recorded), deceased["id"]), context.recorded)
 
 
 def _restore_contract(db, context):

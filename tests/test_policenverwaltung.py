@@ -1,8 +1,9 @@
 import tempfile
 import unittest
-from datetime import date, timedelta
+from datetime import timedelta
 from pathlib import Path
 
+from business_time import today
 from demo_customers import DEMO_CUSTOMER
 from backend.database import applications as store
 from backend.modules.products.demo_tariff import calculate_demo
@@ -13,7 +14,7 @@ class PolicyOverviewTests(unittest.TestCase):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.path = Path(temp.name) / "policies.db"
-        self.day = lambda n: (date.today() + timedelta(days=n)).isoformat()
+        self.day = lambda n: (today() + timedelta(days=n)).isoformat()
         self.inputs = dict(postal_code="10115", age=35, family="Single", children=0)
 
     def issue(self, customer, start=0, end=None):

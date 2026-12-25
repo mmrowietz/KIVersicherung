@@ -1,5 +1,6 @@
 // Löschläufe für die Rolle admin. Fristen und Zulässigkeit prüft das Backend bei der Ausführung erneut.
 import { request, escapeHtml } from './accounts-view.mjs';
+import { dayOf } from '../shared/dates.mjs';
 
 const kinds = { calculations: 'Berechnungen und abgelaufene Angebote', security: 'Sitzungen und Anmeldeversuche', backup: 'Sicherung',
   contract: 'Vertrag', billing: 'Alte Rechnungs- und Zahlungstexte', application: 'Antrag ohne Vertrag', customer: 'Kundendaten und Konto' };
@@ -20,7 +21,7 @@ export function runCard(run, latest) {
     approved ? (open ? 'freigegeben, ' + open + ' Einträge offen' : 'abgeschlossen') : 'verworfen: ' + run.decision.reason;
   const canRun = run.items.length && (approved ? open : !run.decision && latest);
   return '<article class="application-card" data-run="' + run.id + '"><h3>Löschlauf ' + run.id + '</h3><p>' +
-    escapeHtml([run.recorded_at.slice(0, 10), 'erstellt von ' + run.recorded_by,
+    escapeHtml([dayOf(run.recorded_at), 'erstellt von ' + run.recorded_by,
       run.decision && 'entschieden von ' + run.decision.recorded_by, state].filter(Boolean).join(' · ')) + '</p>' +
     (run.items.length ? '<ul>' + run.items.map(itemText).join('') + '</ul>' : '<p>Nichts ist fällig.</p>') +
     (canRun ? '<form class="application-form" data-erasure="approve"><label><input type="checkbox" name="confirm" required> ' +

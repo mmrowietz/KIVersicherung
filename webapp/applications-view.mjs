@@ -1,20 +1,10 @@
 import { reasonSelect } from './termination-reasons.mjs';
 import { mountOffers } from './internal-workspace/offers.mjs';
 import { frequencyLabels, frequencySelect } from './payment-terms.mjs';
+import { today } from './shared/dates.mjs';
 
 const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (c) =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-
-function today() {
-  const d = new Date();
-  return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-');
-}
-
-function dateAfter(days) {
-  const d = new Date();
-  d.setDate(d.getDate() + days);
-  return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-');
-}
 
 function customerFields(withPostal = false) {
   return `
@@ -106,7 +96,7 @@ export function mountApplications(root) {
           </form>
         ` : a.policy_id ? `
           <form data-policy="${escapeHtml(a.policy_id)}" class="application-form">
-            <label>Storno wirksam ab <input name="effective_at" type="date" value="${dateAfter(
+            <label>Storno wirksam ab <input name="effective_at" type="date" value="${today(
               versions.find((v) => v.product === a.quote.product && v.version === a.quote.version)?.termination_terms.cancellation_notice_days ?? 0
             )}" required></label>
             ${reasonSelect(versions.find((v) => v.product === a.quote.product && v.version === a.quote.version), 'cancellation')}

@@ -1,12 +1,13 @@
 /** Rechtsdatenbank: Übersicht, Rechtsakt und Vorschrift mit allen gespeicherten Fassungen. */
 import { escapeHtml, request } from '../shared/claims.mjs';
 import { citingSection, decisionOverview, mountCiting, mountDecisions } from './legal-decisions.mjs';
+import { dayOf } from '../shared/dates.mjs';
 
 const BASE = '/api/internal/legal/acts';
 const STATES = { current: 'Geltend', future: 'Künftig', past: 'Früher', replaced: 'Berichtigt' };
 const HINT = 'Konsolidierte Texte der Anbieter. Maßgeblich sind Bundesgesetzblatt und Amtsblatt der EU. Die Einordnung ist nicht juristisch geprüft.';
 
-const day = (value) => escapeHtml(value.slice(0, 10));
+const day = (value) => escapeHtml(dayOf(value));
 const plural = (count, one, many) => `${count} ${count === 1 ? one : many}`;
 const table = (label, head, rows) => `<div class="db-scroll legal-table" tabindex="0" role="region" aria-label="${escapeHtml(label)}"><table><thead><tr>${
   head.map((title) => `<th>${title}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table></div>`;

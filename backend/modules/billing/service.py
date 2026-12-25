@@ -7,6 +7,7 @@ from . import installments
 from ..policies import holders, renewals, tariffs
 from ..policies.periods import one_year_later as _one_year_later
 from ..products import insurance_tax
+from ...database.clock import business_day
 
 PAYMENT_DAYS = 14
 FOLLOW_UP_RULESET = "follow-up-demo-v1"
@@ -44,8 +45,8 @@ def _tax_statement(gross, tax, terms):
 
 def _insert(db, **values):
     values["id"] = str(uuid4())
-    values["number"] = _next_number(db, values["recorded_at"][:4])
-    values["effective_at"] = values["recorded_at"][:10]
+    values["effective_at"] = business_day(values["recorded_at"])
+    values["number"] = _next_number(db, values["effective_at"][:4])
     columns = ", ".join(values)
     db.execute(f"INSERT INTO invoices ({columns}) VALUES ({', '.join('?' for _ in values)})", tuple(values.values()))
     return values
@@ -67,7 +68,7 @@ def create_premium_invoice(db, policy, quote, recorded):
     end = date.fromisoformat(policy["effective_until"]) if policy.get("effective_until") else None
     terms = installments.terms_at(db, policy["policy_id"], start)
     amount, period_end = premium_for_period(quote["premium"], start, end, terms["surcharge_percent"])
-    due = max(start, date.fromisoformat(recorded[:10]) + timedelta(days=PAYMENT_DAYS))
+    due = max(start, date.fromisoformat(business_day(recorded)) + timedelta(days=PAYMENT_DAYS))
     return _insert_premium(db, terms, due, policy_id=policy["policy_id"], customer_id=policy["customer_id"], recorded_at=recorded,
                            period_from=str(start), period_to=str(period_end), amount=amount,
                            currency=quote["currency"], calculation_id=policy.get("calculation_id"))
@@ -171,7 +172,7 @@ def _bill_holders(db, policy_id, start, end, terms, currency, recorded):
         if not segments:
             continue
         amount = sum((Decimal(segment["amount"]) for segment in segments), Decimal("0.00"))
-        due = max(first, date.fromisoformat(recorded[:10]) + timedelta(days=PAYMENT_DAYS))
+        due = max(first, date.fromisoformat(business_day(recorded)) + timedelta(days=PAYMENT_DAYS))
         # Der Zeitraum reicht bis zum Jahresende: Entfällt ein geplanter Wechsel, schuldet derselbe Kunde den Rest.
         invoice = _insert_premium(db, terms, due, end=last, policy_id=policy_id, customer_id=tenure["customer_id"],
                                   recorded_at=recorded, period_from=str(first), period_to=str(end), amount=str(amount),
@@ -232,7 +233,7 @@ def settle(db, policy_id, recorded):
         difference = owed - billed
         if not difference:
             continue
-        today = date.fromisoformat(recorded[:10])
+        today = date.fromisoformat(business_day(recorded))
         due = (today if difference < 0 else
                max(date.fromisoformat(premium["period_from"]), today + timedelta(days=PAYMENT_DAYS)))
         terms = ((premium["tax_rate"], premium["tax_ruleset"]) if premium["tax_rate"] is not None else

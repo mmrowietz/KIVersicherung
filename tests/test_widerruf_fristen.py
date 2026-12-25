@@ -1,10 +1,11 @@
 import tempfile
 import unittest
 from dataclasses import replace
-from datetime import date, timedelta
+from datetime import timedelta
 from pathlib import Path
 from unittest.mock import patch
 
+from business_time import today
 from demo_customers import DEMO_CUSTOMER
 from backend.database import applications as store, application_store
 from backend.modules.products.demo_tariff import calculate_demo, DEMO_VERSION
@@ -16,7 +17,7 @@ class TerminationTests(unittest.TestCase):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.path = Path(temp.name) / "terms.db"
-        self.today = date.today()
+        self.today = today()
         self.day = lambda n: (self.today + timedelta(days=n)).isoformat()
         self.stamp = lambda n: self.day(n) + "T12:00:00.000000+00:00"
         self.inputs = dict(postal_code="10115", age=35, family="Single", children=0)

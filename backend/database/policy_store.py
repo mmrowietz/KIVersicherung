@@ -18,7 +18,7 @@ def _check_own_period(db, policy_id, customer_id, effective, *, ending=False):
     """Ein Kunde ändert den Vertrag nur für die Zeit, in der er Versicherungsnehmer ist."""
     if customer_id is None:
         return
-    span = holders.tenure_at(holders.tenures(db, policy_id), clock.utc_now()[:10])
+    span = holders.tenure_at(holders.tenures(db, policy_id), clock.today())
     if not holders.same(db, span["customer_id"], customer_id) or effective < span["from"] or (
             span["to"] and (effective > span["to"] if ending else effective >= span["to"])):
         raise ValueError("Zu diesem Datum sind Sie nicht Versicherungsnehmer dieses Vertrags.")
@@ -68,11 +68,11 @@ def _cancelled_by(row):
 
 def require_living_holder(db, policy_id):
     """Während einer Todesfallmeldung ändern nur Fortführung oder Rücknahme den Vertrag. Gelöschte Zeiträume bleiben."""
-    if endorsements.erased_at(db, policy_id, clock.utc_now()[:10]):
+    if endorsements.erased_at(db, policy_id, clock.today()):
         raise ValueError(endorsements.ERASED)
     if _cancelled_by(current_cancellation(db, policy_id)) == "death":
         raise ValueError("Der Vertrag endet durch eine Todesfallmeldung. Nur deren Rücknahme hebt das auf.")
-    measures.require_open(db, holders.holder_at(db, policy_id, clock.utc_now()[:10]))
+    measures.require_open(db, holders.holder_at(db, policy_id, clock.today()))
 
 
 def open_cancellation(db, policy_id, effective):
@@ -94,7 +94,7 @@ def open_cancellation(db, policy_id, effective):
     # Zum vereinbarten Ende selbst ist eine Kündigung nur nötig, wenn sich der Vertrag sonst verlängert.
     if end and (effective > end or (effective == end and not renewals.renews(db, policy_id))):
         raise ValueError("Das Stornodatum muss vor dem vereinbarten Vertragsende liegen.")
-    current = holders.tenure_at(holders.tenures(db, policy_id), clock.utc_now()[:10])
+    current = holders.tenure_at(holders.tenures(db, policy_id), clock.today())
     if current["from"] > issue_row["effective_at"] and effective < current["from"]:
         raise ValueError("Der Vertrag kann nicht vor dem bereits wirksamen Wechsel des Versicherungsnehmers enden.")
     customer_id = _check_policy_span(db, policy_id, issue_row["effective_at"], effective)
@@ -113,12 +113,12 @@ def cancel(policy_id, effective, path=None, reason=None, *, customer_id=None):
         issue_row, customer_id, previous = open_cancellation(db, policy_id, effective)
         recorded = clock.utc_now()
         issue_snapshot = json.loads(issue_row["snapshot"])
-        product = tariffs.at(db, policy_id, recorded[:10])  # Es gelten die Fristen am Tag der Kündigung.
+        product = tariffs.at(db, policy_id, clock.business_day(recorded))  # Es gelten die Fristen am Tag der Kündigung.
         event = product.business_events.resolve("customer_cancellation", "customer")
         terms, catalog = product.termination_terms, product.termination_reasons
         selected = catalog.resolve("cancellation", reason)
         deadline = (date.fromisoformat(effective) + timedelta(days=terms.cancellation_backdating_days)
-                    if effective < recorded[:10] else
+                    if effective < clock.business_day(recorded) else
                     date.fromisoformat(effective) - timedelta(days=terms.cancellation_notice_days))
         allowed = terms.cancellation_allowed(recorded, effective)
         message = ("Die produktbezogene Stornofrist ist eingehalten." if allowed else
@@ -156,13 +156,13 @@ def cancel_after_increase(policy_id, path=None, *, customer_id=None):
     with open_store(path) as db:
         db.execute("BEGIN IMMEDIATE")
         recorded = clock.utc_now()
-        right, problem = _special_termination(db, policy_id, recorded[:10])
+        right, problem = _special_termination(db, policy_id, clock.business_day(recorded))
         if right is None:
             raise ValueError(problem)
         day = right["effective_at"]
         _check_own_period(db, policy_id, customer_id, day, ending=True)
         issue_row, holder_id, previous = open_cancellation(db, policy_id, day)
-        catalog = tariffs.at(db, policy_id, recorded[:10]).business_events
+        catalog = tariffs.at(db, policy_id, clock.business_day(recorded)).business_events
         event = catalog.resolve("special_cancellation", "customer")
         application_id = db.execute("SELECT application_id FROM issued_policies WHERE id = ?", (policy_id,)).fetchone()[0]
         _termination_request(db, application_id, policy_id, "cancellation", recorded, day, right["terminable_until"],
@@ -192,7 +192,7 @@ def withdraw_cancellation(policy_id, path=None, *, by_customer=False):
         """, (policy_id,)).fetchone()
         _check_policy_span(db, policy_id, issue_row["effective_at"], renewals.agreed_end(db, policy_id))
         recorded = clock.utc_now()
-        event = tariffs.at(db, policy_id, recorded[:10]).business_events.resolve("cancellation_withdrawal", "customer", "change")
+        event = tariffs.at(db, policy_id, clock.business_day(recorded)).business_events.resolve("cancellation_withdrawal", "customer", "change")
         return consequences.apply(db, event, consequences.Context(
             policy_id, recorded, {"effective_at": previous["effective_at"]}, change={"cancellation": previous}))
 
@@ -269,7 +269,7 @@ def policy_at(policy_id, effective, known_at=None, path=None, *, customer_id=Non
 
 def list_policies(customer_id=None, effective=None, path=None):
     """Verträge mit Stand zum Datum. Für einen Kunden nur seine Zeit, nach einer Übertragung deren letzter Tag."""
-    today = clock.utc_now()[:10]
+    today = clock.today()
     effective = effective_date(effective) if effective is not None else today
     with open_store(path) as db:
         params = ()
@@ -365,11 +365,11 @@ def owns_policy(customer_id, policy_id, path=None):
     """Ist oder war der Kunde, auch über einen zusammengeführten Datensatz, Versicherungsnehmer dieser Police?"""
     with open_store(path) as db:
         return bool(customer_id and _first_holder(db, policy_id)
-                    and holders.visible_tenures(db, policy_id, customer_id, clock.utc_now()[:10]))
+                    and holders.visible_tenures(db, policy_id, customer_id, clock.today()))
 
 
 def manages_policy(customer_id, policy_id, path=None):
     """Ist der Kunde heute Versicherungsnehmer?"""
     with open_store(path) as db:
         return bool(customer_id and _first_holder(db, policy_id)
-                    and holders.same(db, holders.holder_at(db, policy_id, clock.utc_now()[:10]), customer_id))
+                    and holders.same(db, holders.holder_at(db, policy_id, clock.today()), customer_id))

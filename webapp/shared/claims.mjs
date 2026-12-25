@@ -1,8 +1,7 @@
 /** Gemeinsame Bausteine für Schäden im Kundenportal und in der internen Steuerung. */
+import { dayOf, today } from './dates.mjs';
 export const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (c) =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-
-export const today = () => new Date().toLocaleDateString('sv-SE');
 
 export async function request(path, body) {
   const response = await fetch(path, body === undefined ? {} : {
@@ -83,11 +82,11 @@ export function itemList(items, extra = () => '') {
     [['Geschädigt', item.claimant], ['Geschätzte Höhe', item.estimated_amount && item.estimated_amount + ' EUR']]
       .filter(([, value]) => value).map(([label, value]) => `<br>${label}: ${escapeHtml(value)}`).join('')}
     <br>${escapeHtml(coverageText(item))}${
-    item.decision ? `<br><strong>Entscheidung vom ${escapeHtml(item.decision.recorded_at.slice(0, 10))}</strong>: <span class="claim-text">${escapeHtml(decisionText(item.decision))}</span>` : ''}${moneyText(item)}${extra(item)}</li>`).join('')}</ol>`;
+    item.decision ? `<br><strong>Entscheidung vom ${escapeHtml(dayOf(item.decision.recorded_at))}</strong>: <span class="claim-text">${escapeHtml(decisionText(item.decision))}</span>` : ''}${moneyText(item)}${extra(item)}</li>`).join('')}</ol>`;
 }
 
 export function statementList(statements) {
-  return `<ul>${statements.map((item) => `<li><strong>${item.kind === 'report' ? 'Meldung' : 'Ergänzung'} vom ${escapeHtml(item.recorded_at.slice(0, 10))}${
+  return `<ul>${statements.map((item) => `<li><strong>${item.kind === 'report' ? 'Meldung' : 'Ergänzung'} vom ${escapeHtml(dayOf(item.recorded_at))}${
     item.channel === 'internal' ? ', vom Versicherer erfasst' : ''}</strong><br><span class="claim-text">${escapeHtml(item.description)}</span>${
     item.location ? `<br>Ort: ${escapeHtml(item.location)}` : ''}</li>`).join('')}</ul>`;
 }

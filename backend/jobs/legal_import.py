@@ -55,7 +55,7 @@ def _failed(item, source_version, started, error):
 
 def import_act(item, today=None):
     """Liefert je Fassung ``new``, ``unchanged`` oder ``failed``."""
-    today = today or clock.utc_now()[:10]
+    today = today or clock.today()
     if item.source == "gii":
         url = f"https://www.gesetze-im-internet.de/{item.reference}/xml.zip"
         return [_import_version(item, CURRENT, today, "observed", url, lambda content: formats.german_law(content, item.sections))]
