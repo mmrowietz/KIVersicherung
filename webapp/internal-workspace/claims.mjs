@@ -1,6 +1,7 @@
 /** Schäden in der internen Steuerung: erfassen, Vertragszuordnung prüfen und Notizen führen. */
 import { claimHeading, coverageText, decisionText, escapeHtml, handleForms, handleItems, isPositive, itemBodies, itemForm, itemList, kindOptions, outcomeText, reportBody, reportForm, request, statementList, supplementForm } from '../shared/claims.mjs';
 import { dayOf, today } from '../shared/dates.mjs';
+import { fileSection, upload, uploadMessage } from '../shared/mailbox.mjs';
 
 const BASE = '/api/internal/claims';
 const policyField = '<label>Policen-ID <input name="policy_id" required autocomplete="off"></label>';
@@ -62,6 +63,7 @@ export function claimView(claim, kinds) {
     <p>${escapeHtml(outcomeText(claim))}</p>
     <h3>Teilschäden</h3>${itemList(claim.items, internalItem)}${itemForm(kinds)}
     <h3>Angaben des Kunden</h3>${statementList(claim.statements)}${supplementForm}
+    ${fileSection(claim.attachments, 'internal')}
     ${reviewSection(claim)}
     ${paymentSection(claim)}
     <h3>Verlauf der Reserven</h3><p>Für Kunden nicht sichtbar.</p>${list(claim.reserves.map((entry) => `<li>${escapeHtml(
@@ -193,6 +195,12 @@ export async function mountClaims(root) {
   handleItems(root, () => kinds);
   handleForms(root, status, async (action, form, element) => {
     if (action === 'search') { search = form.get('search').trim(); status.textContent = ''; await load(); return; }
+    if (action === 'attachments') {
+      const file = await upload(`${BASE}/${current.id}/attachments`, form.get('file'));
+      show((await request(`${BASE}/${current.id}`)).claim);
+      status.textContent = uploadMessage(file);
+      return;
+    }
     const { claim } = await request(action === 'report' ? BASE : `${BASE}/${current.id}/${action}`,
       claimBody(action, form));
     if (action === 'report') { element.reset(); element.querySelectorAll('[data-item]:not(:first-child)').forEach((item) => item.remove()); }

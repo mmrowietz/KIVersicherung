@@ -205,6 +205,18 @@ SUBJECTS = {item.code: item for item in (
         State("locked", "Gesperrt", "Fünf Fehlversuche haben den Code beendet."),
         State("expired", "Abgelaufen", "Der Code wurde nicht rechtzeitig genutzt."),
     ), "Lässt sich ein Vertrag trotz richtigem Code nicht zuordnen, bleibt der Code gültig."),
+    Subject("conversation", "Anliegen im Postfach", (
+        State("none", "Kein Anliegen", "Es gibt noch keine Nachricht."),
+        State("waiting", "Wartet auf Antwort", "Der Kunde hat geschrieben oder eine Datei gesendet. Es läuft eine Frist."),
+        State("replied", "Beantwortet", "Die letzte Nachricht kam vom Versicherer."),
+        State("closed", "Abgeschlossen", "Mit Begründung ohne Nachricht im Portal abgeschlossen."),
+    ), "Zuständige Person, Frist und Lesestand gehören zum Anliegen und ändern seinen Zustand nicht."),
+    Subject("attachment", "Datei", (
+        State("none", "Keine Datei", "Es wurde nichts hochgeladen."),
+        State("pending", "Wird geprüft", "Die Datei ist gespeichert und lässt sich noch nicht öffnen."),
+        State("released", "Geprüft", "Die Datei lässt sich herunterladen."),
+        State("blocked", "Nicht angenommen", "Die Prüfung hat die Datei beanstandet, ihr Inhalt ist entfernt."),
+    ), "Ein Löschlauf entfernt später Namen und Inhalt."),
     Subject("claim_analysis", "Auswertung eines Schadens", (
         State("none", "Keine Auswertung", "Die Angaben sind nicht automatisch ausgewertet."),
         State("proposed", "Vorgeschlagen", "Vorschläge liegen der Sachbearbeitung vor."),

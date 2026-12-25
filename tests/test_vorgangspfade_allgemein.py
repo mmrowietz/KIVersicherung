@@ -12,6 +12,7 @@ from business_time import today
 import legal_samples as samples
 import test_urteilsvorhersage
 from demo_customers import DEMO_CUSTOMER
+from file_samples import pdf, png
 from holder_case import RISK, HolderCase
 from state_observer import compare, snapshot
 from test_todesfall import IBAN
@@ -22,7 +23,7 @@ from backend.database import applications as store
 from backend.database import access_store, conclusion_store, withdrawal_store
 from backend.database.paths import contracts_path, data_dir
 from backend.jobs import daily, erasure, legal_agent, legal_decisions, legal_import, legal_positions, legal_prediction
-from backend.modules.documents import channels
+from backend.modules.documents import channels, file_checks
 from backend.modules.law_compliance_reporting.legal.register import act
 from backend.modules.products.demo_tariff import calculate_demo
 from backend.modules.products.line_events import PRIVATE_LIABILITY_EVENTS
@@ -618,6 +619,63 @@ class PortalAccessProcessTests(ProcessCase):
         _, policy, order = self.contract("Frida")
         access_store.send(order)
         self.lock("portal_contract_link", store.link_contract, carla, policy)
+        self.assert_complete()
+
+
+class MailboxProcessTests(ProcessCase):
+    codes = ("customer_message", "insurer_message", "conversation_reading", "conversation_note", "conversation_assignment", "conversation_closure",
+             "conversation_supervision", "file_upload", "file_check")
+
+    def test_every_path(self):
+        auth.create_user("ada", PASSWORD, ["customer"], self.ada)
+        for name in ("anton", "bea"):
+            auth.create_user(name, PASSWORD, ["internal"])
+        write = lambda text: store.send_message(item, text, "ada", customer_id=self.ada)
+        answer = lambda text: store.send_message(item, text, "bea")
+        close = lambda: store.close_conversation(item, "Telefonisch geklärt", "bea")
+        upload = lambda number, data=png: store.attach_to_conversation(item, "datei", data(str(number).encode()), "ada", customer_id=self.ada)
+        with self.step("customer_message"):
+            item = store.start_conversation(self.ada, "general", "Frage", "Text", "ada", by_customer=True)["id"]
+        with self.step("insurer_message"):
+            store.start_conversation(self.ada, "general", "Hinweis", "Text", "bea")
+        # Jeder Zustand mit den Vorgängen, die ihn nicht ändern.
+        for state, enter in (("waiting", None), ("replied", lambda: answer("Antwort")), ("closed", close)):
+            if enter:
+                with self.step("insurer_message" if state == "replied" else "conversation_closure"):
+                    enter()
+            with self.step("conversation_reading"):
+                store.read_conversation(item, "ada", self.ada)
+            with self.step("conversation_note"):
+                store.note_conversation(item, "Notiz", "bea")
+            with self.step("conversation_assignment"):
+                store.assign_conversation(item, "anton" if state == "replied" else "bea", "bea")
+        with self.step("customer_message"):
+            write("Wieder offen")
+        with self.step("customer_message"):
+            write("Noch etwas")
+        with self.step("conversation_closure"):
+            close()
+        with self.step("insurer_message"):
+            answer("Nachtrag")
+        with self.step("insurer_message"):
+            answer("Zweiter Nachtrag")
+        with self.step("customer_message"):
+            write("Danke")
+        with self.step("conversation_supervision"), self.at(ahead(9)):
+            daily.run_mailbox(ahead(9))
+        # Dateien: sofort geprüft, beanstandet oder erst im Tageslauf geprüft.
+        with self.step("file_upload"):
+            upload(1)
+        answer("Danke für die Datei")
+        with self.step("file_upload"):
+            upload(2, lambda text: pdf(b"/Launch" + b" " + text))
+        close()
+        with patch.object(file_checks, "check", side_effect=OSError), redirect_stdout(io.StringIO()):
+            with self.step("file_upload"):
+                upload(3)
+            upload(4, lambda text: pdf(b"/Launch" + b" " + text))
+        with self.step("file_check"):
+            daily.run_mailbox()
         self.assert_complete()
 
 

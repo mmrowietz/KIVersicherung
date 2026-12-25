@@ -106,7 +106,7 @@ class InventoryTests(PrivacyCase):
                       ("claim_item_assessments", "decision_reason"),
                       ("customer_privacy_requests", "details"), ("action_decisions", "reason"), ("erasure_results", "reason"),
                       ("erasure_run_decisions", "reason"), ("sepa_mandates", "reference"), ("documents", "title"),
-                      ("application_information", "content"), ("portal_letters", "title")}
+                      ("application_information", "content"), ("portal_letters", "title"), ("attachment_checks", "reason")}
         pattern = re.compile(r"name|street|house|postal|city|email|birth|holder$|iban|evidence|reason$|reference|content$|snapshot$|details?$|title")
         with closing(store.open_store()) as db:
             for (name,) in db.execute("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'").fetchall():

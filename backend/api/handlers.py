@@ -14,8 +14,10 @@ from ..modules.billing import service as billing
 from ..modules.catalog import module_catalog
 from ..modules.claims.repository import UnknownClaim
 from ..modules.customers import identity as customer_identity
+from ..modules.customers.conversations import UnknownConversation
 from ..modules.customers import repository as customer_repository
 from ..modules.documents import pdf
+from ..modules.documents.attachments import DamagedFile, UnknownFile
 from ..modules.documents import service as documents
 from ..modules.policies import holders
 from ..modules.products.age import with_age
@@ -53,6 +55,12 @@ class Download:
     content: bytes
     media_type: str
     name: str  # Nur Buchstaben, Ziffern, Punkt und Bindestrich
+
+
+@dataclass(frozen=True)
+class Upload:
+    name: str
+    content: bytes
 
 
 class NotFound(Exception):
@@ -616,6 +624,79 @@ def reject_claim_payment(request):
 def record_claim_repayment(request):
     return _claim(applications.record_claim_repayment, request.params[0], actor=request.user["username"],
                   **_fields(request, ("position", "amount")))
+
+
+def _conversation(load, *args, **options):
+    """Fremde und unbekannte Anliegen sind nicht unterscheidbar."""
+    try:
+        return {"conversation": load(*args, **options)}
+    except UnknownConversation as error:
+        raise NotFound(str(error)) from None
+
+
+def conversations(request):
+    return applications.own_conversations(request.viewer) if request.viewer else applications.list_conversations()
+
+
+def conversation_topics(request):
+    return {"topics": applications.conversation_topics(request.params[0])}
+
+
+def start_conversation(request):
+    fields = ("topic", "subject", "content")
+    details = _fields(request, fields if request.viewer else ("customer_id", *fields))
+    return {"conversation": applications.start_conversation(request.viewer or details["customer_id"], *(details[name] for name in fields),
+                                                            request.user["username"], by_customer=request.viewer is not None)}
+
+
+def conversation_details(request):
+    return _conversation(applications.conversation_details, request.params[0], customer_id=request.viewer)
+
+
+def send_message(request):
+    return _conversation(applications.send_message, request.params[0], _fields(request, ("content",))["content"],
+                         request.user["username"], customer_id=request.viewer)
+
+
+def read_conversation(request):
+    _fields(request, ())
+    return _conversation(applications.read_conversation, request.params[0], request.user["username"], request.viewer)
+
+
+def note_conversation(request):
+    return _conversation(applications.note_conversation, request.params[0], _fields(request, ("content",))["content"], request.user["username"])
+
+
+def assign_conversation(request):
+    return _conversation(applications.assign_conversation, request.params[0], _fields(request, ("assignee",))["assignee"], request.user["username"])
+
+
+def close_conversation(request):
+    return _conversation(applications.close_conversation, request.params[0], _fields(request, ("reason",))["reason"], request.user["username"])
+
+
+def _attached(store, request):
+    try:
+        return {"attachment": store(request.params[0], request.body.name, request.body.content, request.user["username"], customer_id=request.viewer)}
+    except (UnknownClaim, UnknownConversation) as error:
+        raise NotFound(str(error)) from None
+
+
+def attach_to_claim(request):
+    return _attached(applications.attach_to_claim, request)
+
+
+def attach_to_conversation(request):
+    return _attached(applications.attach_to_conversation, request)
+
+
+def attachment_file(request):
+    try:
+        return Download(*applications.open_file(request.params[0], customer_id=request.viewer))
+    except UnknownFile as error:
+        raise NotFound(str(error)) from None
+    except DamagedFile as error:
+        raise Unavailable(str(error)) from None
 
 
 def withdraw_cancellation(request):

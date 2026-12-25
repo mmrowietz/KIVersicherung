@@ -15,6 +15,7 @@ import { mountEventReviews } from './internal-workspace/event-reviews.mjs';
 import { mountDeliveries } from './internal-workspace/deliveries.mjs';
 import { mountPremiumAdjustments } from './internal-workspace/premium-adjustments.mjs';
 import { mountLegal } from './internal-workspace/legal.mjs';
+import { mountMailbox } from './internal-workspace/mailbox.mjs';
 import { mountClaims } from './internal-workspace/claims.mjs';
 import { technicalLinks } from './technical-workspace/index.mjs';
 import { moduleProfileView } from './technical-workspace/module-profile.mjs';
@@ -22,6 +23,7 @@ import { mountBusinessEvents } from './technical-workspace/business-events.mjs';
 import { mountProductCatalog } from './technical-workspace/product-catalog.mjs';
 import { renderPublic } from './public-site/index.mjs';
 import { renderCustomerPortal } from './customer-portal/index.mjs';
+import { showUnread } from './customer-portal/mailbox.mjs';
 import { currentUser, hasRole, logout, renderLogin, renderPasswordChange } from './shared/auth.mjs';
 import { mountAccounts } from './admin/accounts-view.mjs';
 import { mountErasure } from './admin/erasure-view.mjs';
@@ -33,6 +35,7 @@ const paths = {
   layers: '<path d="m12 3 9 5-9 5-9-5zM3 12l9 5 9-5M3 16l9 5 9-5"/>',
   sparkles: '<path d="m12 3 2 6 6 2-6 2-2 6-2-6-6-2 6-2zM19 16l1 2 2 1-2 1-1 2-1-2-2-1 2-1z"/>',
   file: '<path d="M6 3h8l5 5v13H6zM14 3v6h5M9 13h7M9 17h7"/>',
+  mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/>',
   shield: '<path d="m12 3 8 3v5c0 5-3 8-8 10-5-2-8-5-8-10V6zM9 12l2 2 4-5"/>',
   coins: '<ellipse cx="9" cy="6" rx="6" ry="3"/><path d="M3 6v5c0 2 3 3 6 3M15 6v4M3 11v5c0 2 3 3 6 3"/><circle cx="17" cy="16" r="4"/>',
   folder: '<path d="M3 6h7l2 2h9v12H3zM3 11h18"/>',
@@ -84,7 +87,7 @@ function renderNavigation(route) {
   document.body.dataset.area = area;
   const links = area === 'internal' ? internalLinks : area === 'technical' ? technicalLinks :
     area === 'admin' ? [['accounts', 'Konten', 'lock'], ['erasure', 'Löschläufe', 'shield']] :
-    area === 'customer' ? [['policies', 'Meine Policen', 'file'], ['claims', 'Meine Schäden', 'shield'], ['profile', 'Meine Daten', 'people']] :
+    area === 'customer' ? [['policies', 'Meine Policen', 'file'], ['claims', 'Meine Schäden', 'shield'], ['mailbox', 'Postfach', 'mail'], ['profile', 'Meine Daten', 'people']] :
       [['start', 'Start', 'grid'], ['produkte', 'Produkte', 'layers'], ['antrag', 'Antrag stellen', 'file'], ['nachweis', 'Antrag bestätigen', 'file'], ['widerruf', 'Vertrag widerrufen', 'file'], ['zugang', 'Zugang einrichten', 'lock']];
   document.querySelector('#area-heading').textContent = AREAS[area]?.title || 'Bereich';
   document.querySelector('#area-navigation').innerHTML = links.map(([id, title, symbol]) =>
@@ -189,6 +192,7 @@ function internalOverview() {
     ['#/applications', 'Neuanträge', 'Anträge erfassen und prüfen.', 'flow'],
     ['#/policies', 'Policenverwaltung', 'Verträge verwalten und ändern.', 'file'],
     ['#/claims', 'Schäden', 'Schäden erfassen und Verträgen zuordnen.', 'shield'],
+    ['#/mailbox', 'Postfach', 'Nachrichten der Kunden nach Frist beantworten.', 'mail'],
     ['#/premium-adjustments', 'Beitragsanpassung', 'Beiträge im Bestand ändern und freigeben.', 'chart'],
     ['#/deliveries', 'Versand', 'Zustellung der Dokumente verfolgen und klären.', 'file'],
     ['#/event-reviews', 'Prüfliste', 'Unklare Vertragsereignisse prüfen und abschließen.', 'flow'],
@@ -254,11 +258,11 @@ function renderRoute() {
     document.querySelector('#current-page').textContent = title;
     document.title = title + ' | KI Versicherung';
     if (route.area === 'public') renderPublic(content, route.page, route.selection);
-    else renderCustomerPortal(content, route.page);
+    else { renderCustomerPortal(content, route.page); showUnread(); }
     window.scrollTo(0, 0);
     return;
   }
-  const title = route.page === 'overview' ? 'Übersicht' : route.page === 'modules' ? 'Modulkatalog' : route.page === 'product-catalog' ? 'Sparten und Produkte' : ['processes', 'process'].includes(route.page) ? 'Prozesswege' : ['events', 'event', 'event-state'].includes(route.page) ? 'Vorgangskatalog' : route.page === 'architecture' ? 'Datenarchitektur' : route.page === 'automation' ? 'Automatisierung' : route.page === 'applications' ? 'Neuanträge' : route.page === 'policies' ? 'Policenverwaltung' : route.page === 'premium-adjustments' ? 'Beitragsanpassung' : route.page === 'claims' ? 'Schäden' : route.page === 'legal' ? 'Rechtsdatenbank' : route.page === 'deliveries' ? 'Versand' : route.page === 'event-reviews' ? 'Prüfliste' : route.page === 'database' ? 'Datenbank-Explorer' : module?.name || 'Seite nicht gefunden';
+  const title = route.page === 'overview' ? 'Übersicht' : route.page === 'mailbox' ? 'Postfach' : route.page === 'modules' ? 'Modulkatalog' : route.page === 'product-catalog' ? 'Sparten und Produkte' : ['processes', 'process'].includes(route.page) ? 'Prozesswege' : ['events', 'event', 'event-state'].includes(route.page) ? 'Vorgangskatalog' : route.page === 'architecture' ? 'Datenarchitektur' : route.page === 'automation' ? 'Automatisierung' : route.page === 'applications' ? 'Neuanträge' : route.page === 'policies' ? 'Policenverwaltung' : route.page === 'premium-adjustments' ? 'Beitragsanpassung' : route.page === 'claims' ? 'Schäden' : route.page === 'legal' ? 'Rechtsdatenbank' : route.page === 'deliveries' ? 'Versand' : route.page === 'event-reviews' ? 'Prüfliste' : route.page === 'database' ? 'Datenbank-Explorer' : module?.name || 'Seite nicht gefunden';
   document.querySelector('#current-page').textContent = title;
   document.title = title + ' | KIVersicherung';
   if (route.page === 'overview') internalOverview();
@@ -310,6 +314,10 @@ function renderRoute() {
       document.querySelector('#current-page').textContent = name;
       document.title = name + ' | KIVersicherung';
     });
+  }
+  else if (route.page === 'mailbox') {
+    content.innerHTML = '<div id="mailbox-view"></div>';
+    mountMailbox(content.querySelector('#mailbox-view'));
   }
   else if (route.page === 'claims') {
     content.innerHTML = '<div id="claims-view"></div>';

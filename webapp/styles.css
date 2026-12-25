@@ -362,6 +362,10 @@ body[data-area="public"] .content { max-width: 1150px; }
 }
 .application-form label:has(textarea) { flex-basis: 100%; }
 [data-items] { flex-basis: 100%; display: grid; gap: .8rem; }
+.mailbox-entries { display: grid; gap: .6rem; list-style: none; margin: 1rem 0; padding: 0; }
+.mailbox-entries li { border: 1px solid var(--line); border-radius: 12px; padding: .7rem 1rem; max-width: 46rem; }
+.mailbox-entries .insurer { background: #edf4ed; margin-left: clamp(0rem, 6vw, 4rem); }
+.mailbox-entries .internal { border-style: dashed; color: var(--muted); }
 .claim-text { white-space: pre-wrap; overflow-wrap: anywhere; }
 .application-form fieldset { display: flex; flex-wrap: wrap; gap: .8rem; border: 1px solid var(--line); border-radius: .45rem; padding: .4rem .7rem; }
 .application-form fieldset label { display: flex; align-items: center; gap: .3rem; }

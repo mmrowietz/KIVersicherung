@@ -17,10 +17,10 @@ Stand 25. Dezember 2026. Die Zielbeschreibung stammt vom Nutzer, geprüft wurde 
 | Bedingungen stammen aus dem Produkt | ja | Versioniert je Produktversion im [Vorgangskatalog](vorgangskatalog.md) | |
 | Bedingungen sind rechtlich geprüft | **nein** | Fristen des Versicherers sind an das Gesetz angepasst. Eine Übersicht legt die [Prüfaufträge](rechtsdatenbank.md#prüfaufträge) an, freigegebene Befunde fehlen | A4 |
 | Antrag und Storno können widerrufen werden | ja | [Widerruf](widerruf-fristen.md) öffentlich und im Portal, [Rücknahme der eigenen Kündigung](kundenkuendigung.md#rücknahme-der-eigenen-kündigung) im Portal, beides ohne Mitarbeitende | A5 (erfüllt) |
-| Korrespondenz über das Portal | **nein** | Dokumente sind sichtbar. Nachrichten gibt es nur als Ergänzung zu einem Schaden | A6 |
+| Korrespondenz über das Portal | ja | [Postfach](postfach.md) in beide Richtungen mit Frist und zuständiger Person | A6 (erfüllt) |
 | Ausgehende Schreiben im Portal | ja | Jedes Kundendokument mit Weg und Tag der Zustellung | |
 | Ausgehende Schreiben per E-Mail, Opt-out | **nein** | Die Adresse ist gespeichert, es gibt keinen Versand und keine Einstellung | A7, A8 |
-| Kunden reichen Schäden ein | ja | Mit Teilschäden und Ergänzungen, ohne Dateianhänge | A9 |
+| Kunden reichen Schäden ein | ja | Mit Teilschäden, Ergänzungen und [Dateien](dateianhaenge.md) | A9 (bis auf Einsprüche erfüllt) |
 | KI prüft die Deckung und erstellt einen Bericht | **nein** | Eine Regel prüft nur, ob Schutz bestand. Schnittstellen der [Auswertung](schadenauswertung.md) sind geplant | A10 |
 | Kunden erhalten die Entscheidung | ja | Schreiben je Entscheidung mit Begründung, Ergebnis im Portal. Ein Hinweis auf Einspruch, Schlichtung und Aufsicht fehlt | A11 |
 | Einsprüche werden aufgenommen und bewertet | **nein** | Kein Vorgang, keine Tabelle | A12, A13 |
@@ -51,10 +51,10 @@ Beim Abgleich mit den Vorschriften im Bestand aufgefallen. Das ist ein Hinweis v
 | A3 | Kunden können nach einem Schaden außerordentlich kündigen, im Portal | Gründe, Fristen und Zeitpunkte stammen aus der Produktversion. Das Portal zeigt nur zulässige Rechte und deren letzten Tag | 20 |
 | A4 | Jede Beendigungsregel ist gegen die Rechtsdatenbank geprüft | Je Vorfall ein freigegebener Befund. Ändern sich Regel oder Vorschrift, gilt er als erneut zu prüfen. Eine Übersicht zeigt ungeprüfte Regeln | 20 |
 | A5 | Kunden widerrufen Antrag und Vertrag im Internet, auch ohne Konto, und nehmen ihre eigene Kündigung im Portal zurück. Prüfung, Folgen und Erstattung laufen ohne Mitarbeitende | „Vertrag widerrufen“ ist während der Frist sichtbar. Eingang wird sofort bestätigt. Die Antwort verrät keine Kundendaten. Eine Kündigung des Versicherers können Kunden nicht zurücknehmen. Regeln unter [Widerruf](automatische-kundenvorgaenge.md#widerruf-von-antrag-und-vertrag) | 20 |
-| A6 | Postfach im Portal für Nachrichten in beide Richtungen, bezogen auf Vertrag, Schaden, Rechnung oder ohne Bezug | Nachrichten sind unveränderlich und haben eine zuständige Person und Frist. Interne Notizen bleiben intern. Keine Nachricht bleibt unbemerkt liegen | 21 |
+| A6 | Postfach im Portal für Nachrichten in beide Richtungen, bezogen auf Vertrag, Schaden, Rechnung oder ohne Bezug | Nachrichten sind unveränderlich und haben eine zuständige Person und Frist. Interne Notizen bleiben intern. Keine Nachricht bleibt unbemerkt liegen, umgesetzt, siehe [Postfach](postfach.md) | 21 |
 | A7 | Hinweis per E-Mail, dass ein neues Schreiben im Portal liegt | Die E-Mail enthält keine Vertrags- oder Schadendaten. Fehlversuche fallen auf Portal und Post zurück. Lokal geht nichts hinaus | 24 |
 | A8 | Kunden schalten E-Mail im Portal ab | Wirkt ab dem nächsten Versuch und ist historisiert. Schreiben, deren Zugang nötig ist, gehen dann per Post | 24 |
-| A9 | Dateien zu Schäden, Nachrichten und Einsprüchen | Erlaubte Typen und Größe, Prüfung vor dem Öffnen, Prüfsumme, Teil von Auskunft und Löschung | 21 |
+| A9 | Dateien zu Schäden, Nachrichten und Einsprüchen | Erlaubte Typen und Größe, Prüfung vor dem Öffnen, Prüfsumme, Teil von Auskunft und Löschung, für Schäden und Nachrichten umgesetzt, siehe [Dateianhänge](dateianhaenge.md) | 21 |
 | A10 | KI schätzt je Teilschaden die Deckung ein und erstellt einen internen Bericht | Abnahmetests der [Schadenauswertung](schadenauswertung.md#abnahmetests-für-die-umsetzung). Eine Person entscheidet | 26 |
 | A11 | Belastende Schreiben nennen Einspruch, Schlichtung, Aufsicht und Rechtsweg | Text je Entscheidungsart versioniert. Ein Test verhindert ein belastendes Schreiben ohne Hinweis | 22 |
 | A12 | Einsprüche gegen Schaden- und Vertragsentscheidungen aufnehmen | Siehe [Plan für Einsprüche und Rechtsstreitigkeiten](einsprueche-rechtsstreitigkeiten.md) | 22 |

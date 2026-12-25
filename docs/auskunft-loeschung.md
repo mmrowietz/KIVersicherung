@@ -12,7 +12,7 @@
 8. Bei einem übertragenen Vertrag werden nur die Daten des Kunden gelöscht, dessen Frist abgelaufen ist. Der Vertrag des anderen bleibt änderbar.
 9. Jede Tabelle ist im Personenbezugskatalog eingeordnet. Eine neue Tabelle ohne Einordnung lässt die Tests fehlschlagen.
 
-## Fristen `retention-demo-v2`
+## Fristen `retention-demo-v3`
 
 | Eintrag | Auslöser | Frist | Maßnahme |
 | --- | --- | --- | --- |
@@ -21,26 +21,26 @@
 | `calculations`: nie angenommene [Angebote](angebote.md) | Ablauf | 90 Tage | Postleitzahl und Geburtsdatum entfernen |
 | `calculations`: [Widerrufserklärungen](widerruf-fristen.md) ohne zugehörigen Antrag | Eingang | 3 Jahre zum Jahresende, dazu 90 Tage | Name, Nummer, E-Mail und Bestätigungstext überschreiben |
 | `application`: Antrag ohne Vertrag, mit [Anfragen und Schreiben](automatischer-abschluss.md) | letzte Entscheidung | 3 Jahre zum Jahresende | Überschreiben |
-| `contract`: Vertrag je Kunde | Vertragsende oder Übertragung, spätestens letzte Rechnung, Zahlung, letztes Dokument oder letzter Eintrag zu einem Schaden | 10 Jahre zum Jahresende | Überschreiben |
+| `contract`: Vertrag je Kunde | Vertragsende oder Übertragung, spätestens letzte Rechnung, Zahlung, letztes Dokument oder letzter Eintrag zu einem Schaden oder [Anliegen](postfach.md) | 10 Jahre zum Jahresende | Überschreiben |
 | `billing`: Rechnungen, Mahnungen, Zahlungstexte, beendete Mandate und Mahnsperren im laufenden Vertrag | jeweiliger Eintrag oder sein Ende | 10 Jahre zum Jahresende | Überschreiben |
-| `customer`: Kundenmerkmale, Meldungen, Kundenkonto, Schreiben und Codes zum [Portalzugang](portalzugang.md) | letzter Vertrag oder Antrag abgelaufen und gelöscht | keine eigene | Überschreiben, Konto löschen |
+| `customer`: Kundenmerkmale, Meldungen, Kundenkonto, allgemeine [Anliegen](postfach.md), Schreiben und Codes zum [Portalzugang](portalzugang.md) | letzter Vertrag oder Antrag abgelaufen und gelöscht, bei allgemeinen Anliegen auch deren letzter Eintrag | keine eigene, nach einem Anliegen 3 Jahre zum Jahresende | Überschreiben, Konto löschen |
 | `security`: Sitzungen, Anmeldeversuche und Codes | Ablauf | 30 Tage | Löschen |
 | `backup`: Dateien unter `data/backups/` | Änderungsdatum | 90 Tage | Datei löschen |
 
-„Zum Jahresende“ heißt: löschbar ab dem 1. Januar nach Ablauf der vollen Jahre. Offene Beträge und Guthaben, offene [Schäden](schadenentscheidung.md), laufende Verträge und Löschsperren verhindern die Löschung.
+„Zum Jahresende“ heißt: löschbar ab dem 1. Januar nach Ablauf der vollen Jahre. Offene Beträge und Guthaben, offene [Schäden](schadenentscheidung.md), unbeantwortete Anliegen, laufende Verträge und Löschsperren verhindern die Löschung.
 
 Der Versicherungsschein und andere Vertragsunterlagen folgen abweichend vom ersten Entwurf dem Vertragsende. Ein laufender Vertrag braucht sie auch nach zehn Jahren.
 
 ## Was überschrieben wird
 
-Name, Anschrift, E-Mail, Geburtsdatum, Kontoinhaber, IBAN, Dokumentinhalte und Freitexte. Kennungen, Zeiträume, Beträge, Alter, Familienstand, Kinderzahl und Entscheidungen bleiben, damit Beiträge nachvollziehbar sind. Benutzernamen reiner Kundenkonten werden überall ersetzt.
+Name, Anschrift, E-Mail, Geburtsdatum, Kontoinhaber, IBAN, Dokumentinhalte, Dateinamen und Freitexte. Die Inhalte von [Dateien](dateianhaenge.md) werden entfernt. Kennungen, Zeiträume, Beträge, Alter, Familienstand, Kinderzahl und Entscheidungen bleiben, damit Beiträge nachvollziehbar sind. Benutzernamen reiner Kundenkonten werden überall ersetzt.
 
 SQLite läuft dabei mit `secure_delete`. Alte Inhalte werden in der Datei mit Nullen überschrieben.
 
 ## Auskunft
 
 - Sie entsteht aus dem Personenbezugskatalog, der auch die Löschung steuert. Beide erfassen damit dieselben Tabellen.
-- Weggelassen werden Ansprechpartner und Angaben aus Todesfallmeldungen, andere Versicherungsnehmer, Begründungen von Übertragungen, interne Notizen und Geschädigte bei Schäden sowie Namen von Beschäftigten. Die IBAN ist maskiert.
+- Weggelassen werden Ansprechpartner und Angaben aus Todesfallmeldungen, andere Versicherungsnehmer, Begründungen von Übertragungen, interne Notizen, interne Dateien, Gründe abgeschlossener Anliegen und Geschädigte bei Schäden sowie Namen von Beschäftigten. Die IBAN ist maskiert.
 - Prüfungen von Vertragsänderungen liegen in einer Tabelle, erscheinen aber je Art als eigener Abschnitt, siehe [Prüfungen](aenderungspruefungen.md).
 - Freitexte können Dritte nennen. Vor der Herausgabe prüft ein Mensch die Datei.
 

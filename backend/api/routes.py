@@ -3,11 +3,12 @@ import json
 import os
 import sqlite3
 from http.cookies import CookieError, SimpleCookie
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import parse_qs, unquote, urlsplit
 
 from ..auth import service as auth
-from .channels import match
-from .handlers import HANDLERS, Download, Forbidden, NotFound, Request, Unavailable
+from ..modules.documents.attachments import MAX_BYTES
+from .channels import UPLOADS, match
+from .handlers import HANDLERS, Download, Forbidden, NotFound, Request, Unavailable, Upload
 
 COOKIE = "kiv_session"
 LOCAL_HOSTS = {"127.0.0.1", "localhost", "::1"}
@@ -44,8 +45,8 @@ def _token(handler):
     return cookie[COOKIE].value if COOKIE in cookie else None
 
 
-def _origin_allowed(handler, method):
-    """Schützt vor fremden Webseiten: bekannter Hostname, passende Herkunft und JSON-Inhalt."""
+def _origin_allowed(handler, method, upload):
+    """Schützt vor fremden Webseiten: bekannter Hostname, passende Herkunft und ein Inhaltstyp, den kein Formular senden kann."""
     host = handler.headers.get("Host", "")
     extra = {h.strip() for h in os.environ.get("KIV_ALLOWED_HOSTS", "").split(",") if h.strip()}
     if urlsplit("//" + host).hostname not in LOCAL_HOSTS | extra:
@@ -55,7 +56,7 @@ def _origin_allowed(handler, method):
     origin = handler.headers.get("Origin")
     if origin and urlsplit(origin).netloc != host:
         return False
-    return handler.headers.get("Content-Type", "").split(";")[0].strip() == "application/json"
+    return handler.headers.get("Content-Type", "").split(";")[0].strip() == ("application/octet-stream" if upload else "application/json")
 
 
 def _body(handler):
@@ -63,6 +64,18 @@ def _body(handler):
     if not 0 < length <= MAX_BODY:
         raise ValueError(f"Die Anfrage muss zwischen 1 und {MAX_BODY} Bytes groß sein.")
     return json.loads(handler.rfile.read(length).decode("utf-8"))
+
+
+def _file(handler):
+    """Inhalt einer Datei und ihr Name aus der Kopfzeile. Größe und Typ prüft die Fachlogik."""
+    length = int(handler.headers.get("Content-Length", "0"))
+    if not 0 < length <= MAX_BYTES:
+        raise ValueError(f"Eine Datei darf höchstens {MAX_BYTES // 1_000_000} MB groß und nicht leer sein.")
+    name = unquote(handler.headers.get("X-File-Name", ""), errors="strict")
+    data = handler.rfile.read(length)
+    if len(data) != length:
+        raise ValueError("Die Datei wurde nicht vollständig übertragen.")
+    return Upload(name, data)
 
 
 def _user(token):
@@ -123,7 +136,9 @@ def _handle_owned_policy(route_name, params, user):
 
 def _dispatch(handler, method):
     url = urlsplit(handler.path)
-    if not _origin_allowed(handler, method):
+    route = match(method, url.path)
+    upload = route is not None and route[1] in UPLOADS
+    if not _origin_allowed(handler, method, upload):
         _send_json(handler, 403, {"error": "Die Anfrage wurde abgewiesen."})
         return
     parts = url.path.strip("/").split("/")
@@ -131,7 +146,6 @@ def _dispatch(handler, method):
         if len(parts) == 3 and parts[:2] == ["api", "auth"]:
             _session(handler, method, parts[2])
             return
-        route = match(method, url.path)
         if route is None:
             _send_json(handler, 404, {"error": "API-Route nicht gefunden"})
             return
@@ -150,7 +164,7 @@ def _dispatch(handler, method):
                 return
         if area == "customer":
             _handle_owned_policy(name, params, user)
-        request = Request(params, parse_qs(url.query), _body(handler) if method == "POST" else None, user,
+        request = Request(params, parse_qs(url.query), _file(handler) if upload else _body(handler) if method == "POST" else None, user,
                           user["customer_id"] if area == "customer" else None)
         result = HANDLERS[name](request)
         if isinstance(result, Download):

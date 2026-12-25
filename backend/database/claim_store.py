@@ -6,13 +6,14 @@ from .store import open_store
 from ..modules.claims import decisions, models, payments, repository, reserves, service
 from ..modules.customers import identity
 from ..modules.customers.privacy import erasure_journal, measures
+from ..modules.documents import attachments
 from ..modules.policies import holders, tariffs
 from ..modules.products.catalog import VERSIONS
 
 SHOWN_CLAIMS = 100
 _LABELS = {kind.code: kind.label for version in VERSIONS.values() if version.claim_rules for kind in version.claim_rules.kinds}
 # Was der Kunde zu seinem Schaden sieht. Neue Angaben bleiben intern, bis sie hier stehen.
-_CUSTOMER_FIELDS = ("id", "number", "policy_id", "recorded_at", "occurred_on", "status", "status_label", "outcome", "statements")
+_CUSTOMER_FIELDS = ("id", "number", "policy_id", "recorded_at", "occurred_on", "status", "status_label", "outcome", "statements", "attachments")
 _CUSTOMER_ITEM_FIELDS = ("position", "damage_kind", "damage_label", "description", "claimant", "estimated_amount", "channel",
                          "recorded_at", "outcome", "decision_reason", "decision", "paid", "reclaim")
 
@@ -49,6 +50,9 @@ def _own(db, claim_id, customer_id):
 def _details(db, claim_id, customer_id=None):
     claim = _labelled(_own(db, claim_id, customer_id))
     claim["statements"] = repository.statements(db, claim_id)
+    # Dateien des Versicherers zum Schaden sind Arbeitsunterlagen und bleiben intern.
+    claim["attachments"] = [attachments.view(item, customer_id is None) for item in attachments.listed(db, "claim_id", claim_id)
+                            if customer_id is None or item["sender"] == "customer"]
     if customer_id is not None:
         return _customer_view(claim)
     root = identity.canonical(db, claim["customer_id"])
