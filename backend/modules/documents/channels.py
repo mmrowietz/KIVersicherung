@@ -6,7 +6,7 @@ LABELS = {"portal": "Kundenportal", "post": "Post"}
 
 
 def _portal(key, document):
-    """Keine weitere Handlung nötig. Eine Benachrichtigung per E-Mail fehlt."""
+    """Keine weitere Handlung nötig. Den Hinweis per E-Mail sendet ``mail_store`` vorher."""
 
 
 def _post(key, document):

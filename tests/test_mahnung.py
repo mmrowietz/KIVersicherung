@@ -200,7 +200,7 @@ class DunningTests(unittest.TestCase):
     def test_daily_run_covers_all_jobs(self):
         self.assertEqual([r["job"] for r in daily.run_if_due()], ["application-conclusion", "portal-invitations", "contract-renewals", "premium-adjustments", "follow-up-invoices", "dunning",
                                                                     "termination-proposals", "withdrawal-refunds",
-                                                           "event-decisions", "document-delivery", "mailbox", "disputes"])
+                                                           "event-decisions", "document-delivery", "mail-hints", "mailbox", "disputes"])
         self.assertIsNone(daily.run_if_due())
         for result in daily.run_all():
             self.assertIn("0 Fehler", daily.summary(result))

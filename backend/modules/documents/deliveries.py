@@ -4,7 +4,7 @@ import hashlib
 from . import channels
 from ...database.clock import business_day
 
-RULESET = "delivery-demo-v1"
+RULESET = "delivery-demo-v2"  # v2: ohne wirksamen E-Mail-Hinweis per Post, siehe ``delivery_store``
 MAX_ATTEMPTS = 3
 STATES = {"pending": "Versand steht aus", "held": "Ruht, Empfänger gesperrt", "failed": "Fehlgeschlagen",
           "delivered": "Zugestellt", "closed": "Ohne Zustellung geschlossen"}
@@ -42,8 +42,8 @@ def policies_due(db, today):
     return [row[0] for row in db.execute(f"SELECT x.policy_id {_due()} GROUP BY x.policy_id ORDER BY MIN(x.id)", (today,))]
 
 
-def attempt(db, delivery, channel, today, recorded):
-    """Ein Zustellversuch. Liefert den Grund des Fehlschlags oder ``None``."""
+def attempt(db, delivery, channel, today, recorded, notice_id=None):
+    """Ein Zustellversuch. ``notice_id`` ist der Hinweis per E-Mail dazu. Liefert den Grund des Fehlschlags oder ``None``."""
     failure = None
     if hashlib.sha256(delivery["content"].encode()).hexdigest() != delivery["sha256"]:
         failure = "checksum"
@@ -53,9 +53,9 @@ def attempt(db, delivery, channel, today, recorded):
         except Exception:  # Jeder Fehler eines Weges ist ein Fehlversuch und hält andere Dokumente nicht auf.
             failure = "channel"
     db.execute("""
-        INSERT INTO document_delivery_attempts (delivery_id, number, channel, outcome, failure, ruleset, recorded_at, effective_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-    """, (delivery["id"], delivery["tried"] + 1, channel, "failed" if failure else "delivered", failure, RULESET, recorded, today))
+        INSERT INTO document_delivery_attempts (delivery_id, number, channel, outcome, failure, ruleset, recorded_at, effective_at, notice_id)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    """, (delivery["id"], delivery["tried"] + 1, channel, "failed" if failure else "delivered", failure, RULESET, recorded, today, notice_id))
     return failure
 
 

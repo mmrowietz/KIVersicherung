@@ -63,7 +63,7 @@ Migration v034. Trigger verhindern Änderungen, nur der Löschlauf ersetzt Texte
 
 ## Grenzen
 
-- Kunden erfahren von einer Nachricht erst bei der nächsten Anmeldung. Hinweise per E-Mail sind Schritt 24.
+- Auf ungelesene Nachrichten weist einmal täglich eine [E-Mail](email-hinweise.md) hin, nicht sofort.
 - Die Frist ist ein interner Zielwert ohne rechtliche Prüfung. Feiertage einzelner Länder fehlen.
 - Eine Erklärung im Postfach, etwa eine Kündigung oder ein Widerruf, löst keinen Vorgang aus. Ein Mensch muss sie erkennen und erfassen. Ob für Fristen schon der Eingang der Nachricht zählt, ist rechtlich zu klären.
 - Die Liste der Bezüge und die Kundenauswahl sind nicht seitenweise geladen. Für große Bestände brauchen beide eine Suche, und Stand und Frist gespeicherte Werte mit Index.

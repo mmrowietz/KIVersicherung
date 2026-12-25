@@ -167,6 +167,8 @@ TABLES = (
     Table("portal_invitation_results", "customer", "Ergebnis der Aufträge zum Portalzugang",
           f"order_id IN (SELECT id FROM portal_invitation_orders WHERE {_in('customer_id', 'customers')})"),
     Table("portal_letters", "customer", "Schreiben zum Portalzugang", _in("customer_id", "customers"), {"content": ERASED}),
+    Table("mail_preferences", "customer", "Einstellungen zu Hinweisen per E-Mail", _in("customer_id", "customers"), {"reason": ERASED}),
+    Table("mail_notices", "customer", "Hinweise per E-Mail", _in("customer_id", "customers")),
     *_mailbox("customer", "_general", _GENERAL_CONVERSATIONS, f"conversation_id IN {_GENERAL_CONVERSATIONS}", "allgemein"),
     # Abgelehnte Übertragungen führen zu keinem Vertrag, die Begründung bleibt sonst am Kunden hängen.
     _reviews("policy_holder_requests", "customer", "Übertragungen", HOLDER, _EITHER, {"reason": ERASED}, disclosed=False),

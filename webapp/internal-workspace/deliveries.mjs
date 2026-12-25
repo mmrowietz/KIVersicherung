@@ -28,7 +28,7 @@ const messages = { retry: 'Freigegeben. Der nächste Tageslauf versucht den Vers
 
 export async function mountDeliveries(root) {
   root.innerHTML = `<div class="page-heading"><h1>Versand</h1>
-    <p>Der Tageslauf stellt neue Dokumente im Kundenportal oder per Post zu. Der Postversand ist simuliert.</p></div>
+    <p>Der Tageslauf stellt neue Dokumente im Kundenportal oder per Post zu. Ins Portal gehen wichtige Schreiben nur mit einem Hinweis per E-Mail. Post und E-Mail sind simuliert.</p></div>
     <p role="status" aria-live="polite"></p><section class="detail-panel"><h2>Übersicht</h2><p data-counts></p></section>
     <section class="detail-panel"><h2>Zur Klärung</h2><div data-list></div></section>`;
   const status = root.querySelector('[role="status"]');

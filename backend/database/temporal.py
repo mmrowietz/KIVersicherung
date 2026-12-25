@@ -47,6 +47,8 @@ BASES = {
     "dispute_assessments": ("{r}.recorded_at", "{r}.effective_at"),
     "dispute_assessment_points": ("{r}.recorded_at", "{r}.effective_at"),
     "dispute_decisions": ("{r}.recorded_at", "{r}.effective_at"),
+    "mail_preferences": ("{r}.recorded_at", "{r}.effective_at"),
+    "mail_notices": ("{r}.recorded_at", "{r}.effective_at"),
     "attachments": ("{r}.recorded_at", "{r}.effective_at"),
     "attachment_checks": ("{r}.recorded_at", "{r}.effective_at"),
     "application_intakes": ("{r}.recorded_at", "{r}.effective_at"),

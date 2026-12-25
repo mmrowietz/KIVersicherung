@@ -1,6 +1,6 @@
 # Umsetzungsplan
 
-Stand 24. Dezember 2026, Grundlage ist `main` nach Pull Request 5. **Status: freigegeben.** Die Vorschläge E1 bis E9 gelten. E10 bis E14, E16 und E18 sind ganz oder teilweise offen. Schritt 20 ist seit dem 25. Dezember 2026 freigegeben, samt E15 und E20, ebenso Schritt 21 samt E19 und die Schritte 22 und 23 samt E17. Die Schritte 24 bis 26 sind ein Entwurf vom selben Tag und noch nicht freigegeben.
+Stand 24. Dezember 2026, Grundlage ist `main` nach Pull Request 5. **Status: freigegeben.** Die Vorschläge E1 bis E9 gelten. E10 bis E14 und E18 sind ganz oder teilweise offen. Schritt 20 ist seit dem 25. Dezember 2026 freigegeben, samt E15 und E20, ebenso Schritt 21 samt E19 und die Schritte 22 und 23 samt E17 und Schritt 24 samt E16. Die Schritte 25 und 26 sind ein Entwurf vom selben Tag und noch nicht freigegeben.
 
 ## Arbeitsweise
 
@@ -38,7 +38,7 @@ Stand 24. Dezember 2026, Grundlage ist `main` nach Pull Request 5. **Status: fre
 | 21 | Automatischer Abschluss und Portalzugang, Postfach, Dateien (umgesetzt) | L | 20 | E19 |
 | 22 | Einsprüche aufnehmen (umgesetzt) | L | 21 | E17 |
 | 23 | Einsprüche bewerten und entscheiden (umgesetzt) | L | 20, 22 | E17 |
-| 24 | E-Mail-Hinweise mit Opt-out (Entwurf) | M | 21 | E16 |
+| 24 | E-Mail-Hinweise mit Opt-out (umgesetzt) | M | 21 | E16 |
 | 25 | Schlichtung, Aufsicht und Gericht (Entwurf) | L | 23 | E18 |
 | 26 | Schadenauswertung mit KI (Entwurf) | L | 17 | E13 |
 
@@ -210,7 +210,7 @@ Umgesetzt, siehe [Einsprüche bewerten und entscheiden](einspruch-entscheidung.m
 
 ### 24. E-Mail-Hinweise mit Opt-out
 
-Neuer Versandweg nach der Schnittstelle in [Dokumentenversand](dokumentenversand.md) (A7, A8). Lokal schreibt er in eine Ablage, ein echter Mailserver kommt erst mit dem öffentlichen Betrieb. Die E-Mail ist ein Hinweis und kein Ersatz für den Zugang des Schreibens.
+Umgesetzt, siehe [E-Mail-Hinweise](email-hinweise.md) (A7, A8). Lokal schreibt der Versandweg in eine Ablage, ein echter Mailserver kommt erst mit dem öffentlichen Betrieb. Die E-Mail ist ein Hinweis und kein Ersatz für den Zugang des Schreibens.
 
 ### 25. Schlichtung, Aufsicht und Gericht
 
@@ -241,7 +241,7 @@ Die Vorschläge zu E1 bis E9 sind freigegeben.
 | E13 | Automatische Auswertung von Schadenangaben: Ziele, KI-Dienst und Datenweitergabe, Budget, Verantwortung | Offen, braucht deine Angaben. Bis dahin sind nur die Schnittstellen geplant. |
 | E14 | Statistische Modelle für Schadenreserven: Datenmenge, Methodik, Verantwortung | Offen, braucht deine Angaben. Bis dahin gelten Pauschalen. |
 | E15 | Kündigungsfristen: tägliche Kündigung des Kunden behalten? | Entschieden am 25. Dezember 2026: für Kunden weiter täglich mit 14 Tagen als günstigere Regel, sofern die Rechtsprüfung das trägt. Fristen des Versicherers nach §§ 11, 38 und 111 VVG berichtigen. |
-| E16 | E-Mail: Voreinstellung und Inhalt | Offen. Vorschlag: Hinweis ohne Vertragsdaten, voreingestellt an, abschaltbar. Werbung nie auf diesem Weg. Vor dem echten Versand rechtlich zu prüfen. |
+| E16 | E-Mail: Voreinstellung und Inhalt | Freigegeben am 25. Dezember 2026: Hinweis ohne Vertragsdaten, voreingestellt an, abschaltbar. Werbung nie auf diesem Weg. Die Voreinstellung ist vor dem echten Versand rechtlich zu prüfen. |
 | E17 | Einsprüche: Fristen und wer entscheidet | Freigegeben am 25. Dezember 2026: Eingangsbestätigung am selben Tag, Antwort in 14 Tagen, Entscheidung durch eine unbeteiligte Person mit der Rolle `internal`, bei Kündigungen mit `legal`. |
 | E18 | Umfang der Gerichtsverfahren | Offen. Vorschlag: zuerst Schlichtung, Aufsicht und Klagen des Kunden, danach Abwehr für Kunden, zuletzt eigene Klagen und Mahnbescheide. |
 | E19 | Unklare Identität beim Abschluss ohne Mitarbeitende | Entschieden am 25. Dezember 2026: Der Antragsteller weist sich über Portal oder Code an die gespeicherte Anschrift nach. Ohne Nachweis nach 14 Tagen eigener neuer Kunde, bei veralteten Angaben endet der Antrag. Doppelte Kunden sind dadurch möglich |

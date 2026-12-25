@@ -61,7 +61,7 @@ Umgesetzt, siehe [Portalzugang](portalzugang.md).
 6. Nach einer kürzlichen Anschriftenänderung geht zusätzlich ein Hinweis an die bisherige Anschrift.
 7. Bei Todesfall, Einschränkung der Verarbeitung oder Löschung entsteht kein Zugang.
 
-Die E-Mail-Adresse aus dem Antrag ist ungeprüft und eignet sich deshalb zunächst nicht für den Code. Nach Schritt 24 kann eine bestätigte Adresse die Post ersetzen.
+Die E-Mail-Adresse aus dem Antrag ist ungeprüft und eignet sich deshalb zunächst nicht für den Code. Eine bestätigte Adresse könnte die Post ersetzen. Eine Bestätigung gibt es noch nicht.
 
 ## Widerruf von Antrag und Vertrag
 

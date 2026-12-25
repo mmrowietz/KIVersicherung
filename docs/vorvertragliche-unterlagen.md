@@ -42,4 +42,4 @@ Die Antwort enthält `reference`, `content`, `early_start` und `withdrawal_until
 
 - Texte und Fristlogik sind Demoannahmen in der Lesart von Claude und **nicht juristisch geprüft**. Versicherer, Aufsicht und Schlichtungsstelle sind erfunden oder offen.
 - Beratung und Bedarf (§ 6 VVG) werden nicht dokumentiert.
-- Der Kunde speichert die Unterlagen selbst als Datei. Eine Zusendung per E-Mail folgt frühestens mit Schritt 24.
+- Der Kunde speichert die Unterlagen selbst als Datei. Eine Zusendung per E-Mail setzt eine bestätigte Adresse voraus und fehlt noch.

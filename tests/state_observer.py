@@ -12,7 +12,7 @@ from backend.database.paths import auth_path, calculations_path
 from backend.database.policy_store import _cancelled_by
 from backend.modules.billing import dunning, installments, mandates, payments, refunds
 from backend.modules.claims import repository as claims
-from backend.modules.customers import conversations, deaths, identity
+from backend.modules.customers import conversations, deaths, identity, mail_hints
 from backend.modules.disputes import journal as disputes
 from backend.modules.customers.privacy import erasure_journal, measures
 from backend.modules.documents import deliveries
@@ -112,6 +112,8 @@ def _general(db, today):
         yield "offer", row["id"], "accepted" if row["application_id"] else "open"
     for row in rows("SELECT i.id, c.application_id FROM application_information i LEFT JOIN application_consents c ON c.information_id = i.id"):
         yield "application_information", row["id"], "used" if row["application_id"] else "provided"
+    for row in rows("SELECT id, outcome FROM mail_notices"):
+        yield "mail_notice", row["id"], row["outcome"]
     for (key,) in rows("SELECT id FROM conversations"):
         yield "conversation", key, conversations.find(db, key)["state"]
     # Der Zustand gehört zur Entscheidung: Nach seinem Ende eröffnet ein neuer Einspruch sie wieder.
@@ -130,6 +132,7 @@ def _general(db, today):
         if root == customer:
             yield "processing", customer, "restricted" if measures.active(db, customer, "restriction") else "open"
             yield "erasure_hold", customer, "active" if measures.active(db, customer, "hold") else "none"
+            yield "mail_hints", customer, "on" if mail_hints.enabled(db, identity.members(db, customer)) else "off"
             yield "portal_access", customer, "locked" if measures.portal_locked(db, customer) else "open"
     for number, state in _refunds(db, today):
         yield "refund", number, state

@@ -23,7 +23,7 @@ from backend.database import applications as store
 from backend.database import access_store, conclusion_store, withdrawal_store
 from backend.database.paths import contracts_path, data_dir
 from backend.jobs import daily, erasure, legal_agent, legal_decisions, legal_import, legal_positions, legal_prediction
-from backend.modules.documents import channels, file_checks
+from backend.modules.documents import channels, file_checks, mail
 from backend.modules.law_compliance_reporting.legal.register import act
 from backend.modules.products.demo_tariff import calculate_demo
 from backend.modules.products.line_events import PRIVATE_LIABILITY_EVENTS
@@ -747,6 +747,25 @@ class MailboxProcessTests(ProcessCase):
             upload(4, lambda text: pdf(b"/Launch" + b" " + text))
         with self.step("file_check"):
             daily.run_mailbox()
+        self.assert_complete()
+
+
+class MailHintProcessTests(ProcessCase):
+    codes = ("mail_preference_change", "mail_notice")
+
+    def test_every_path(self):
+        auth.create_user("ada", PASSWORD, ["customer"], self.ada)
+        for value in (False, True):
+            with self.step("mail_preference_change"):
+                store.change_mail_settings(self.ada, value, "ada")
+        store.start_conversation(self.ada, "general", "Hinweis", "Text", "bea")
+
+        def broken(*_):
+            raise OSError("Verbindung getrennt")
+        with self.step("mail_notice"), patch.dict(mail.SENDERS, {"mail": broken}):
+            daily.run_mail_hints()
+        with self.step("mail_notice"):
+            daily.run_mail_hints(ahead(1))
         self.assert_complete()
 
 

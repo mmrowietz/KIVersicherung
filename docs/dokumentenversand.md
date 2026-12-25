@@ -16,7 +16,7 @@ Schritt 14 im [Umsetzungsplan](umsetzungsplan.md), Teil 3. Jedes neue Dokument e
 
 | Regel | Festlegung |
 | --- | --- |
-| Versandweg | Kundenportal, wenn der Kunde ein aktives Konto hat, sonst Post. Entschieden wird bei jedem Versuch neu. |
+| Versandweg (`delivery-demo-v2`) | Kundenportal, wenn der Kunde ein aktives Konto hat und ein [Hinweis per E-Mail](email-hinweise.md) übergeben ist, sonst Post. Schreiben zu Erstattung, Zahlweise und Mandat gehen auch ohne Hinweis ins Portal. Entschieden wird bei jedem Versuch neu. |
 | Interne Schreiben | Immer Post, etwa an den Ansprechpartner im [Todesfall](todesfall.md) |
 | Zeitpunkt | Einmal täglich. Im Portal ist ein Dokument schon vorher sichtbar. |
 | Prüfsumme | Passt der Text nicht zu ihr, gilt der Versuch als fehlgeschlagen. |
@@ -29,7 +29,7 @@ Schritt 14 im [Umsetzungsplan](umsetzungsplan.md), Teil 3. Jedes neue Dokument e
 - `backend/modules/documents/deliveries.py`: Aufträge, Versuche, Entscheidungen und abgeleiteter Stand.
 - `backend/modules/documents/channels.py`: Versandwege als austauschbare Funktionen.
 - `backend/database/delivery_store.py`: Wahl des Weges, Abarbeitung und Klärung.
-- Lauf `document-delivery` als letzter im Tageslauf, damit auch die Dokumente desselben Tages enthalten sind.
+- Lauf `document-delivery` nach allen Läufen, die Dokumente erstellen, damit auch die Dokumente desselben Tages enthalten sind.
 - Migration v023: `document_deliveries`, `document_delivery_attempts`, `document_delivery_decisions`. `finished_at` setzt die Datenbank selbst. Offene Aufträge findet ein eigener Index, unabhängig von der Zahl erledigter.
 - Oberfläche: **Interne Steuerung → Versand** mit Übersicht und Klärung. **Rechnungen und Dokumente** nennt je Dokument Weg und Tag der Zustellung.
 
@@ -45,7 +45,7 @@ Schritt 14 im [Umsetzungsplan](umsetzungsplan.md), Teil 3. Jedes neue Dokument e
 
 ## Übergangslösung
 
-Zielbild sind ein Druckdienstleister und eine Benachrichtigung per E-Mail. Auslöser ist der Betrieb mit echten Kunden.
+Zielbild ist ein Druckdienstleister. Für E-Mails gilt die [eigene Übergangslösung](email-hinweise.md#übergangslösung). Auslöser ist der Betrieb mit echten Kunden.
 
 - **Schnittstelle:** Ein Versandweg erhält Auftragsnummer und Dokument. Die Auftragsnummer muss der Dienst als Schlüssel gegen doppelte Annahme verwenden, weil eine Antwort nach erfolgter Annahme verloren gehen kann.
 - **Änderung am Ablauf:** Heute laufen alle Versuche eines Vertrags in einer Transaktion. Mit einem echten Dienst sind Versuch und Rückmeldung zu trennen, damit kein Netzaufruf die Datenbank sperrt.
