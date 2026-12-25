@@ -19,6 +19,8 @@ export function parseRoute(hash) {
   if (path === 'claims') return { page: 'claims' };
   if (path === 'legal/aktualisierung') return { page: 'legal', updates: true };
   if (path === 'legal/ki-agent') return { page: 'legal', agent: true };
+  const prediction = /^legal\/ki-agent\/vorhersage\/(\d+)$/.exec(path);
+  if (prediction) return { page: 'legal', agent: true, id: prediction[1] };
   const review = /^legal\/pruefungen(?:\/(\d+))?$/.exec(path);
   if (review) return { page: 'legal', reviews: true, id: review[1] };
   if (path === 'legal/interpretationen') return { page: 'legal', interpretations: true };

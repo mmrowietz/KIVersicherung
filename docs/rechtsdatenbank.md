@@ -285,6 +285,7 @@ Erwägungsgründe, Fußnoten der EU-Texte und Bilder fehlen. Formeln stehen als 
 | `legal_review_subjects` | Festgehaltene Prüfgegenstände und alle Fassungen der Entwürfe |
 | `legal_reviews`, `legal_review_provisions` | Prüfauftrag und Wortlaut seiner Vorschriften |
 | `legal_agent_orders`, `legal_agent_runs`, `legal_agent_answers`, `legal_agent_results`, `legal_model_checks` | Aufträge, Protokoll und Messungen des [KI-Agenten](ki-agent.md#aufbau) |
+| `legal_prediction_*` | Fallsammlungen und Läufe der [Urteilsvorhersage](ki-agent.md#urteilsvorhersage) |
 | `legal_findings`, `legal_finding_versions` | Befund und seine Fassungen mit Urheber, bei einem Agenten mit Modell und Regelversion |
 | `legal_finding_provisions`, `legal_finding_interpretations`, `legal_finding_decisions` | Zitatstellen, genutzte Interpretationen mit damaligem Zustand, Freigaben und Zurückweisungen |
 

@@ -1,6 +1,6 @@
 """Rechtsdatenbank: Fassungen im amtlichen Wortlaut. Gespeicherte Fassungen werden nie geändert.
 
-Nur ein Rückruf durch die Quelle löscht Texte einer Entscheidung, siehe ``withdraw_decision``.
+Nur ein Rückruf durch die Quelle löscht Texte einer Entscheidung und die Begründungen eines Modells dazu, siehe ``withdraw_decision``.
 
 Eine Fassung eines Rechtsakts verweist auf die Fassungen ihrer Vorschriften. Unveränderte Vorschriften werden geteilt.
 ``valid_from`` ist die fachliche Gültigkeit, ``recorded_at`` der Kenntnisstand.
@@ -8,7 +8,7 @@ Eine Fassung eines Rechtsakts verweist auf die Fassungen ihrer Vorschriften. Unv
 import sqlite3
 from contextlib import closing, contextmanager
 
-from ..modules.law_compliance_reporting.legal import agent_repository, classifications, decision_repository, interpretations, position_repository, repository, reviews, updates
+from ..modules.law_compliance_reporting.legal import agent_repository, classifications, decision_repository, interpretations, position_repository, prediction_repository, repository, reviews, updates
 from ..modules.law_compliance_reporting.legal.register import UnknownAct  # noqa: F401 - Teil der Schnittstelle
 from .paths import legal_path
 
@@ -266,7 +266,46 @@ CREATE INDEX legal_model_checks_model ON legal_model_checks(model, id);
 """ + "".join(f"""
 CREATE TRIGGER {table}_no_{action} BEFORE {action.upper()} ON {table}
 BEGIN SELECT RAISE(ABORT, 'Gespeicherte Aufträge, Läufe und Messungen des KI-Agenten werden nicht geändert.'); END;""" for table in _IMMUTABLE_V7 for action in ("update", "delete"))
-MIGRATIONS = (_V1, _V2, _V3, _V4, _V5, _V6, _V7)
+_IMMUTABLE_V8 = ("legal_prediction_sets", "legal_prediction_cases", "legal_prediction_provisions", "legal_prediction_runs", "legal_prediction_answers", "legal_prediction_results")
+
+_V8 = """
+CREATE TABLE legal_prediction_sets (
+    id INTEGER PRIMARY KEY, ruleset TEXT NOT NULL, criteria TEXT NOT NULL CHECK (json_valid(criteria)), recorded_at TEXT NOT NULL
+);
+CREATE TABLE legal_prediction_cases (
+    set_id INTEGER NOT NULL REFERENCES legal_prediction_sets(id), position INTEGER NOT NULL, version_id INTEGER NOT NULL REFERENCES legal_decision_versions(id),
+    expected TEXT NOT NULL CHECK (expected IN ('dismissed', 'partly', 'granted')), simple TEXT NOT NULL CHECK (simple IN ('dismissed', 'partly', 'granted')),
+    PRIMARY KEY (set_id, position)
+) WITHOUT ROWID;
+CREATE TABLE legal_prediction_provisions (
+    set_id INTEGER NOT NULL, position INTEGER NOT NULL, number INTEGER NOT NULL, provision_id INTEGER NOT NULL REFERENCES legal_provision_versions(id),
+    cited INTEGER NOT NULL CHECK (cited IN (0, 1)), PRIMARY KEY (set_id, position, number), FOREIGN KEY (set_id, position) REFERENCES legal_prediction_cases(set_id, position)
+) WITHOUT ROWID;
+CREATE TABLE legal_prediction_runs (
+    id INTEGER PRIMARY KEY, set_id INTEGER NOT NULL REFERENCES legal_prediction_sets(id), model TEXT NOT NULL, ruleset TEXT NOT NULL, knowledge TEXT NOT NULL,
+    with_law INTEGER NOT NULL CHECK (with_law IN (0, 1)), started_at TEXT NOT NULL
+);
+CREATE TABLE legal_prediction_answers (
+    run_id INTEGER NOT NULL REFERENCES legal_prediction_runs(id), position INTEGER NOT NULL, result TEXT CHECK (result IN ('dismissed', 'partly', 'granted', 'undecidable')),
+    chosen TEXT NOT NULL CHECK (json_valid(chosen)), detail TEXT NOT NULL, attempts INTEGER NOT NULL,
+    prompt_tokens INTEGER NOT NULL, completion_tokens INTEGER NOT NULL, milliseconds INTEGER NOT NULL, recorded_at TEXT NOT NULL, PRIMARY KEY (run_id, position)
+) WITHOUT ROWID;
+CREATE TABLE legal_prediction_reasonings (
+    run_id INTEGER NOT NULL, position INTEGER NOT NULL, text TEXT NOT NULL, PRIMARY KEY (run_id, position), FOREIGN KEY (run_id, position) REFERENCES legal_prediction_answers(run_id, position)
+) WITHOUT ROWID;
+CREATE TRIGGER legal_prediction_reasonings_no_update BEFORE UPDATE ON legal_prediction_reasonings
+BEGIN SELECT RAISE(ABORT, 'Gespeicherte Fallsammlungen und Vorhersagen werden nicht geändert.'); END;
+CREATE TRIGGER legal_prediction_reasonings_no_delete BEFORE DELETE ON legal_prediction_reasonings
+WHEN NOT EXISTS (SELECT 1 FROM legal_prediction_runs r JOIN legal_prediction_cases c ON c.set_id = r.set_id AND c.position = OLD.position
+                 JOIN legal_decision_withdrawals w ON w.version_id = c.version_id WHERE r.id = OLD.run_id)
+BEGIN SELECT RAISE(ABORT, 'Begründungen werden nur mit einer zurückgezogenen Entscheidung gelöscht.'); END;
+CREATE TABLE legal_prediction_results (
+    run_id INTEGER PRIMARY KEY REFERENCES legal_prediction_runs(id), better INTEGER NOT NULL CHECK (better IN (0, 1)), figures TEXT NOT NULL CHECK (json_valid(figures)), recorded_at TEXT NOT NULL
+);
+""" + "".join(f"""
+CREATE TRIGGER {table}_no_{action} BEFORE {action.upper()} ON {table}
+BEGIN SELECT RAISE(ABORT, 'Gespeicherte Fallsammlungen und Vorhersagen werden nicht geändert.'); END;""" for table in _IMMUTABLE_V8 for action in ("update", "delete"))
+MIGRATIONS = (_V1, _V2, _V3, _V4, _V5, _V6, _V7, _V8)
 
 
 def _migrate(db):
@@ -641,3 +680,43 @@ def model_released(model):
 def model_checks():
     with reading() as db:
         return agent_repository.checks(db)
+
+
+def create_prediction_set(size, *, now, today):
+    with writing() as db:
+        return prediction_repository.create(db, size, now=now, today=today)
+
+
+def prediction_sets():
+    with reading() as db:
+        return prediction_repository.sets(db)
+
+
+def begin_prediction(model, knowledge, with_law, now):
+    with writing() as db:
+        return prediction_repository.begin(db, model, knowledge, with_law, now)
+
+
+def open_prediction_cases(run_id):
+    with reading() as db:
+        return prediction_repository.open_cases(db, run_id)
+
+
+def record_prediction(run_id, position, **answer):
+    with writing() as db:
+        prediction_repository.answer(db, run_id, position, **answer)
+
+
+def finish_prediction(run_id, now):
+    with writing() as db:
+        return prediction_repository.finish(db, run_id, now)
+
+
+def prediction_runs():
+    with reading() as db:
+        return prediction_repository.runs(db)
+
+
+def prediction_details(run_id):
+    with reading() as db:
+        return prediction_repository.details(db, run_id)

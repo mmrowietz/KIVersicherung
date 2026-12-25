@@ -1,4 +1,4 @@
-/** KI-Agent: Zustand des Modells, Aufträge, Protokoll der Antworten und Messungen. */
+/** KI-Agent: Zustand des Modells, Aufträge, Protokoll der Antworten, Messungen und Urteilsvorhersagen. */
 import { escapeHtml, request } from '../shared/claims.mjs';
 import { dayOf } from '../shared/dates.mjs';
 
@@ -63,18 +63,69 @@ function checkCard({ model, ruleset, cases, passed, figures, recorded_at: record
       wrong ? `<details><summary>Abweichungen (${figures.wrong.length})</summary><ul class="legal-cited">${wrong}</ul></details>` : ''}</article>`;
 }
 
-export function agentPage({ ready, model, hint, orders, checks }) {
+const RUN_STATES = { open: ['waiting', 'Unvollständig'], better: ['done', 'Besser als die Vergleichswerte'], not_better: ['partial', 'Kein belegter Vorsprung'] };
+const OUTCOMES = { dismissed: 'Klage abgewiesen', partly: 'Teilweise stattgegeben', granted: 'Stattgegeben' };
+const RESULTS = { ...OUTCOMES, undecidable: 'Nicht entscheidbar', unusable: 'Nichts Verwertbares' };
+const table = (label, head, rows) => `<div class="db-scroll legal-table" tabindex="0" role="region" aria-label="${label}"><table><thead><tr>${
+  head.map((title) => `<th>${title}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table></div>`;
+const runName = (run) => `${escapeHtml(run.model)}${run.with_law ? '' : ', ohne Vorschriften'}`;
+const runBadge = (run) => `<span class="badge legal-agent-${RUN_STATES[run.state][0]}">${RUN_STATES[run.state][1]}</span>`;
+
+/** Trefferquoten neben den Vergleichswerten, je Gruppe von Urteilen eine Zeile. */
+function rates(figures, knowledge) {
+  const groups = [['Alle Fälle', figures], ...(knowledge ? [[`Urteile nach dem Trainingsstand ${day(knowledge)}`, figures.after], ['Frühere Urteile', figures.before]] : [])];
+  return table('Trefferquote und Vergleichswerte', ['Gruppe', 'Fälle', 'Modell richtig', 'Unsicherheitsbereich', 'Häufigster Ausgang', 'Wortzähler'], groups.map(([name, group]) =>
+    `<tr><td>${name}</td><td>${Number(group.cases)}</td>${group.cases ? `<td>${percent(group.correct)}</td><td>${percent(group.low)} bis ${percent(group.high)}</td><td>${percent(group.baseline)}</td><td>${percent(group.simple)}</td>`
+      : '<td colspan="4">Keine Fälle</td>'}</tr>`));
+}
+
+function predictionCard(run) {
+  return `<article class="legal-decision"><h3><a href="${PAGE}/vorhersage/${Number(run.id)}">${runName(run)}</a></h3><p>${runBadge(run)} <span class="panel-copy">Sammlung ${Number(run.set_id)}, begonnen am ${day(run.started_at)}</span></p>${
+    run.figures ? rates(run.figures, run.knowledge) : `<p>${Number(run.answered)} von ${Number(run.size)} Fällen beantwortet. Derselbe Befehl setzt den Lauf fort.</p>`}</article>`;
+}
+
+function setCard(item) {
+  return `<article class="legal-decision"><p>Sammlung ${Number(item.id)}: ${Number(item.cases)} von ${Number(item.suitable)} geeigneten Urteilen, ${day(item.oldest)} bis ${day(item.newest)}</p>
+    <p class="panel-copy">Regeln ${escapeHtml(item.ruleset)}, angelegt am ${day(item.recorded_at)}</p>${item.skipped.length ? `<details><summary>Ausgeschlossene Entscheidungen</summary><ul class="legal-cited">${
+    item.skipped.map((entry) => `<li>${Number(entry.count).toLocaleString('de-DE')}: ${escapeHtml(entry.label)}</li>`).join('')}</ul></details>` : ''}</article>`;
+}
+
+function predictionSection(sets, runs) {
+  return `<section class="detail-panel"><h2>Urteilsvorhersage</h2><p class="panel-copy">Das Modell erhält Sachverhalt und Vorschriften echter Urteile und sagt den Ausgang voraus. Tenor und Gründe sieht es nicht. Ein gutes Ergebnis belegt keine richtige Begründung und gibt kein Modell frei.</p>${
+    runs.map(predictionCard).join('') || '<p>Noch keine Vorhersage. Sie startet auf dem Server mit <code>python3 -m backend.jobs.legal_prediction</code>.</p>'}
+    <h3>Fallsammlungen</h3>${sets.map(setCard).join('') || '<p>Noch keine Sammlung. Sie entsteht mit <code>python3 -m backend.jobs.legal_prediction --cases 90</code>.</p>'}</section>`;
+}
+
+export function predictionPage(run) {
+  const { figures } = run, names = (values) => escapeHtml(values.join(', ')) || 'keine';
+  const facts = figures && [['Regeln', escapeHtml(run.ruleset)], ['Trainingsstand', run.knowledge ? day(run.knowledge) : 'Nicht angegeben. Das Modell kann Urteile auswendig kennen.'],
+    ['Nicht entscheidbar', percent(figures.undecidable)], ['Verwertbar', percent(figures.usable)],
+    ...(figures.provisions === null ? [] : [['Gewählte Vorschriften', `${percent(figures.provisions)} nennt auch das Gericht, bei blindem Griff wären es ${percent(figures.provisions_chance)}`]]),
+    ...(figures.missing ? [['Entfallen', `${Number(figures.missing)} Fälle, weil die Quelle das Urteil zurückgezogen hat`]] : []), ['Dauer je Fall', seconds(figures.milliseconds / figures.cases)]];
+  return `<a class="back-link" href="${PAGE}">← KI-Agent</a><div class="page-heading"><h1>Urteilsvorhersage</h1><p>${runName(run)}</p></div>
+    <section class="detail-panel"><h2>Ergebnis</h2><p>${runBadge(run)}</p>${figures ? `${rates(figures, run.knowledge)}<dl class="legal-facts">${facts.map(([name, value]) => `<dt>${name}</dt><dd>${value}</dd>`).join('')}</dl>
+      <h3>Vorhersage je Ausgang</h3>${table('Vorhersage je Ausgang', ['Ausgang des Urteils', ...Object.values(RESULTS)], Object.entries(OUTCOMES).map(([code, name]) =>
+        `<tr><td>${name}</td>${Object.keys(RESULTS).map((result) => `<td>${result === code ? `<strong>${Number(figures.matrix[code][result])}</strong>` : Number(figures.matrix[code][result])}</td>`).join('')}</tr>`))}`
+      : `<p>${Number(run.answered)} von ${Number(run.size)} Fällen beantwortet.</p>`}</section>
+    <section class="detail-panel"><h2>Fälle</h2><p class="panel-copy">Die Begründungen stammen vom Modell und sind nicht geprüft.</p>${run.cases.map((item) => `<article class="legal-decision">
+      <h3><a href="#/legal/entscheidungen/${encodeURIComponent(item.decision)}">${escapeHtml(item.name)}</a></h3><p><span class="badge legal-agent-${item.correct ? 'done' : 'failed'}">${item.correct ? 'Richtig' : 'Falsch'}</span> ${day(item.decided_on)}</p>
+      <p>Urteil: ${escapeHtml(item.expected)} · Vorhersage: ${escapeHtml(item.result || 'nichts Verwertbares')}</p>${item.detail ? `<p>${escapeHtml(item.detail)}</p>` : ''}<details><summary>Begründung und Vorschriften</summary>
+      <p>${escapeHtml(item.reasoning || 'Keine Begründung gespeichert.')}</p>${run.with_law ? `<p class="panel-copy">Vom Modell gewählt: ${names(item.chosen)}<br>Vorgelegt und vom Gericht genannt: ${names(item.cited)}</p>` : ''}</details></article>`).join('')
+      || '<p>Noch keine Antwort.</p>'}</section>`;
+}
+
+export function agentPage({ ready, model, hint, orders, checks, prediction_sets: sets, predictions }) {
   return `<a class="back-link" href="#/legal">← Rechtsdatenbank</a><div class="page-heading"><h1>KI-Agent</h1><p>Schlägt Interpretationen und Befunde als Entwurf vor. Freigeben können nur Menschen.</p></div>
     <section class="detail-panel"><h2>Modell</h2><p>${ready ? `Bereit mit ${escapeHtml(model)}.` : `${escapeHtml(hint)}${model ? ` (${escapeHtml(model)})` : ''}`}</p>${
       ready ? '' : '<p class="panel-copy">Die Einrichtung beschreibt <code>docs/ki-agent.md</code>. Die Messung startet auf dem Server mit <code>python3 -m backend.jobs.legal_agent --measure</code>.</p>'}</section>
     <section class="detail-panel"><h2>Aufträge</h2>${orders.map((order) => orderCard(order, true)).join('') || '<p>Noch kein Auftrag. Aufträge entstehen am Prüfauftrag oder an einer Vorschrift.</p>'}</section>
     <section class="detail-panel"><h2>Messungen</h2><p class="panel-copy">Die Prüffälle sind erfunden. Sie messen Texttreue und den Umgang mit Lücken, kein juristisches Fachwissen.</p>${
-      checks.map(checkCard).join('') || '<p>Noch keine Messung.</p>'}</section>`;
+      checks.map(checkCard).join('') || '<p>Noch keine Messung.</p>'}</section>${predictionSection(sets, predictions)}`;
 }
 
-export async function mountAgent(root, setTitle) {
-  const data = await request(`${API}/agent`);
+export async function mountAgent(root, run, setTitle) {
+  const data = await request(run ? `${API}/predictions/${run}` : `${API}/agent`);
   if (!root.isConnected) return;
-  root.innerHTML = agentPage(data);
-  setTitle('KI-Agent');
+  root.innerHTML = run ? predictionPage(data) : agentPage(data);
+  setTitle(run ? 'Urteilsvorhersage' : 'KI-Agent');
 }

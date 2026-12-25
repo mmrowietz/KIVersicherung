@@ -201,6 +201,16 @@ SUBJECTS = {item.code: item for item in (
         State("passed", "Bestanden", "Der KI-Agent darf diese Fassung nutzen, bis sich Regeln oder Prüffälle ändern."),
         State("failed", "Nicht bestanden", "Der KI-Agent nutzt diese Fassung nicht."),
     ), "Die Prüffälle messen Texttreue und den Umgang mit Lücken, kein juristisches Fachwissen."),
+    Subject("prediction_set", "Fallsammlung echter Urteile", (
+        State("none", "Keine Sammlung", "Für die Urteilsvorhersage sind keine Fälle ausgewählt."),
+        State("stored", "Gespeichert", "Fälle, erwartete Ausgänge und Vorschriften sind unveränderlich festgehalten."),
+    ), "Eine neue Sammlung ersetzt keine alte. Ergebnisse sind nur innerhalb einer Sammlung vergleichbar."),
+    Subject("model_prediction", "Lauf der Urteilsvorhersage", (
+        State("none", "Nicht begonnen", "Das Modell hat zu dieser Sammlung keine Vorhersage getroffen."),
+        State("open", "Unvollständig", "Antworten fehlen noch. Derselbe Befehl setzt den Lauf fort."),
+        State("better", "Besser als die Vergleichswerte", "Auch der untere Rand der Trefferquote liegt über dem häufigsten Ausgang und dem Wortzähler."),
+        State("not_better", "Kein belegter Vorsprung", "Der Vorsprung vor den Vergleichswerten fehlt oder kann Zufall sein."),
+    ), "Das Ergebnis dient dem Vergleich von Modellen. Eine Freigabe folgt daraus nicht."),
     Subject("legal_source", "Rechtsquelle", (
         State("none", "Nicht erfasst", "Die Quelle ist noch nicht abgerufen."),
         State("current", "Erfasst", "Die abgerufene Fassung ist gespeichert."),

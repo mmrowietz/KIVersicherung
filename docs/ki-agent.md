@@ -74,6 +74,63 @@ Im Protokoll stehen anstelle der Zitate nur deren Längen. So bleibt nach dem R�
 
 Die Grenzen sind ein Vorschlag und fachlich nicht freigegeben. Die Fälle messen Texttreue und den Umgang mit Lücken, **kein juristisches Fachwissen**. 16 Fälle erkennen grobe Schwächen, für einen feinen Vergleich zweier Modelle sind es zu wenige.
 
+## Urteilsvorhersage
+
+Der zweite Test nutzt echte Urteile aus dem Bestand. Das Modell erhält Sachverhalt und Vorschriften und sagt voraus, ob die Klage abgewiesen wurde, teilweise oder ganz Erfolg hatte. Der Test gibt kein Modell frei, er liefert Zahlen für die Auswahl.
+
+Zuerst eine Fallsammlung anlegen. Das braucht kein Modell, aber abgerufene Urteile aus Nordrhein-Westfalen:
+
+```bash
+python3 -m backend.jobs.legal_prediction --cases 90
+```
+
+Dann mit den Variablen von oben vorhersagen lassen. `--knowledge` nennt den Trainingsstand des Modells:
+
+```bash
+python3 -m backend.jobs.legal_prediction --knowledge 2025-06-30
+```
+
+Mit `--without-law` fehlen die Vorschriften. Der Vergleich zeigt, ob das Modell sie überhaupt nutzt. Ein abgebrochener Lauf geht mit demselben Befehl weiter. Ergebnisse stehen unter **Rechtsdatenbank → KI-Agent**.
+
+### Abnahme
+
+- Tenor, Leitsätze, Gründe, Titelzeile, Gericht, Datum und Aktenzeichen gelangen nicht in die Anfrage. Ein Test prüft jede Anfrage, auch die Rückfrage.
+- Trefferquote, Unsicherheitsbereich und Vergleichswerte stehen nebeneinander.
+- Urteile nach dem Trainingsstand zählen getrennt. Ist er angegeben, entscheiden nur sie.
+- Gleicher Bestand ergibt gleiche Fälle. Jede Antwort ist gespeichert, eine Unterbrechung verliert nichts.
+
+### Auswahl der Fälle
+
+Regeln `urteilsvorhersage-v1`. Auf einer Kopie des Bestands vom 25. Dezember 2026 waren 605 Urteile geeignet: 363 abgewiesen, 178 teilweise, 64 ganz erfolgreich.
+
+- Nur Endurteile von Landgerichten mit Tenor, Tatbestand und Gründen. Rechtsmittelurteile fehlen, weil ihr Sachverhalt das Ergebnis der Vorinstanz nennt.
+- Der Ausgang folgt festen Regeln aus dem Tenor. Versäumnisurteile, Widerklagen, Anerkenntnisse und Ähnliches scheiden aus. Ebenso Erfolge, bei denen die Klägerseite trotzdem Kosten trägt. 39 zufällige Tenöre hat Claude gegengelesen, alle Zuordnungen stimmten. Eine fachliche Prüfung durch Menschen steht aus.
+- Sachverhalte mit einem Hinweis oder einer Würdigung des Gerichts scheiden aus, ebenso sehr kurze und sehr lange.
+- Je Ausgang gleich viele Fälle, die neuesten zuerst. Serienverfahren werden möglichst auf ein Zehntel je Hauptvorschrift begrenzt.
+- Meist zehn Vorschriften je Fall, bis zu sieben davon nennt das Gericht. Die übrigen sind häufige andere Vorschriften, damit das Modell auswählen muss.
+
+**Vorschriften können den Ausgang verraten.** Über Verzugszinsen schreibt ein Gericht fast nur bei Erfolg der Klage. Allein aus den genannten Vorschriften ließ sich der Ausgang in 49 % der Fälle erraten, der Zufall trifft 33 %. Ohne Vorschriften zu Zinsen und Schadensumfang und mit gleicher Anzahl je Fall sind es noch 39 %.
+
+### Vergleichswerte
+
+| Wert | Bedeutung | Sammlung mit 90 Fällen |
+| --- | --- | --- |
+| Häufigster Ausgang | Immer dieselbe Antwort | 33 % |
+| Wortzähler | Einfache Wortstatistik über Sachverhalt und Vorschriften, ohne Rechtsverständnis | 51 % |
+
+„Besser als die Vergleichswerte“ heißt: mindestens 30 Fälle, und auch der untere Rand des Unsicherheitsbereichs (Wilson, 95 %) liegt über beiden Werten. Bei 90 Fällen braucht ein Modell dafür etwa 62 % Treffer. Diese Schwelle ist ein Vorschlag und fachlich nicht freigegeben.
+
+### Grenzen
+
+- Ein richtiger Ausgang belegt keine richtige Begründung. Die Begründungen des Modells sind in der Ansicht lesbar, aber ungeprüft.
+- „Teilweise stattgegeben“ reicht vom fast vollen Erfolg bis zur fast vollen Niederlage. Die Kostenquote könnte das später feiner trennen.
+- Der Sachverhalt ist vom Gericht geschrieben, das den Ausgang kannte. Er kann ihn durch Auswahl und Gewichtung andeuten.
+- Neue Urteile, denen die Klage ganz stattgibt, sind selten: seit Anfang 2025 nur vier. Für ein aktuelles Modell ist die Gruppe nach dem Trainingsstand deshalb klein und besteht überwiegend aus Abweisungen.
+- Vorschriften haben den heutigen Wortlaut. Zitate mit erkanntem Zweifel am damaligen Wortlaut werden nicht als genannt gewertet.
+- Vertragsbedingungen, auf die es oft ankommt, kennt das Modell nur, soweit der Sachverhalt sie wiedergibt.
+- Veröffentlichte Urteile sind eine Auswahl.
+- Zieht ein Gericht ein Urteil zurück, verschwinden mit dem Text auch die Begründungen des Modells dazu. Der Fall entfällt in neuen Läufen.
+
 ## Aufbau
 
 | Baustein | Aufgabe |
@@ -81,12 +138,15 @@ Die Grenzen sind ein Vorschlag und fachlich nicht freigegeben. Die Fälle messen
 | `modules/law_compliance_reporting/legal/agent.py` | Anweisungen, Schemas, Auswertung der Antworten, Regelversion `RULESET` |
 | `modules/law_compliance_reporting/legal/agent_repository.py` | SQL für Aufträge, Läufe, Antworten und Messungen |
 | `modules/law_compliance_reporting/legal/model_cases.py` | Prüffälle und Grenzen |
+| `modules/law_compliance_reporting/legal/prediction.py` | Urteilsvorhersage: Regeln, Anfrage, Vergleichswerte, Kennzahlen |
+| `modules/law_compliance_reporting/legal/prediction_repository.py` | SQL für Fallsammlungen und Läufe |
 | `jobs/legal_model.py` | Zugang zum Modellserver |
 | `jobs/legal_agent.py` | Abarbeitung, Messung, Befehl |
+| `jobs/legal_prediction.py` | Befehl der Urteilsvorhersage |
 | `webapp/internal-workspace/legal-agent.mjs` | Ansicht |
-| `tests/test_ki_agent.py`, `tests/model_server.py` | Tests mit nachgestelltem Modellserver |
+| `tests/test_ki_agent.py`, `tests/test_urteilsvorhersage.py`, `tests/model_server.py` | Tests mit nachgestelltem Modellserver |
 
-Wer Anweisungen oder Schemas ändert, erhöht `agent.RULESET`. Wer Prüffälle ändert, erhöht `model_cases.VERSION`, bei anderen Grenzen `model_cases.RULES`.
+Wer Anweisungen oder Schemas ändert, erhöht `agent.RULESET`. Wer Prüffälle ändert, erhöht `model_cases.VERSION`, bei anderen Grenzen `model_cases.RULES`. Wer Auswahl, Anfrage oder Auswertung der Urteilsvorhersage ändert, erhöht `prediction.RULESET` und legt eine neue Fallsammlung an.
 
 | Tabelle | Inhalt |
 | --- | --- |
@@ -94,12 +154,16 @@ Wer Anweisungen oder Schemas ändert, erhöht `agent.RULESET`. Wer Prüffälle �
 | `legal_agent_runs`, `legal_agent_results` | Lauf mit Modell und Regelversion, sein Ergebnis |
 | `legal_agent_answers` | Jede Antwort mit Versuch, Ergebnis, Grund, Tokens und Dauer |
 | `legal_model_checks` | Messung mit Kennzahlen |
+| `legal_prediction_sets`, `legal_prediction_cases`, `legal_prediction_provisions` | Fallsammlung mit Verweisen auf Urteile und Vorschriften, erwartetem Ausgang und Antwort des Wortzählers |
+| `legal_prediction_runs`, `legal_prediction_answers`, `legal_prediction_results` | Lauf mit Modell und Trainingsstand, Vorhersagen und Kennzahlen |
+| `legal_prediction_reasonings` | Begründungen des Modells |
 
-Alle Einträge sind unveränderlich. Der Zustand eines Auftrags wird daraus abgeleitet. Die Vorgänge `agent_order`, `agent_run` und `model_check` stehen im [Vorgangskatalog](vorgangskatalog.md).
+Alle Einträge sind unveränderlich. Nur Begründungen zu einem zurückgezogenen Urteil werden gelöscht. Der Zustand eines Auftrags wird daraus abgeleitet. Die Vorgänge `agent_order`, `agent_run`, `model_check`, `prediction_set_creation` und `model_prediction` stehen im [Vorgangskatalog](vorgangskatalog.md).
 
 | Methode | Pfad | Inhalt |
 | --- | --- | --- |
-| GET | `/api/internal/legal/agent` | Zustand des Modells, letzte Aufträge und Messungen |
+| GET | `/api/internal/legal/agent` | Zustand des Modells, letzte Aufträge, Messungen, Fallsammlungen und Vorhersagen |
+| GET | `/api/internal/legal/predictions/{nr}` | Lauf der Urteilsvorhersage mit allen Fällen |
 | POST | `/api/internal/legal/reviews/{nr}/agent` | Agent mit den Prüfpunkten eines Prüfauftrags beauftragen |
 | POST | `/api/internal/legal/acts/{id}/provisions/{key}/agent` | Agent mit Interpretationen zu einer Vorschrift beauftragen |
 
@@ -109,7 +173,7 @@ Der Agent hängt nur an der HTTP-Schnittstelle des Modellservers. Lokal, gemiete
 
 ## Offen
 
-- Der [Modelltest durch Urteilsvorhersage](compliance-entwicklungsplan.md#modelltest-durch-urteilsvorhersage) ist geplant (Teil 9) und kommt vor dem Einsatz eines echten Modells.
+- Erste [Urteilsvorhersage](#urteilsvorhersage) mit einem echten Modell. Danach die Schwelle fachlich freigeben und entscheiden, ob sie Voraussetzung für Aufträge wird.
 - Modell nach Messung, Rechner und Budget (E10d), vor einer Miete auch Standort und Vertrag.
 - **Vor dem Einsatz mit echtem Modell:** den Vorgang „Lauf des KI-Agenten“ selbst per Prüfauftrag an KI-Verordnung und DSGVO prüfen, durch Menschen.
 - Vorschläge für Einordnungen von Aufsichtspositionen fehlen noch. Der Entwicklungsplan nennt sie für Teil 7.

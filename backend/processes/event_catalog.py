@@ -66,9 +66,9 @@ CLI_EVENTS = ("account_creation", "account_role_change", "account_disabling", "a
 # Tägliche Aktualisierung im Server und python3 -m backend.jobs.legal_daily, legal_import, legal_decisions und legal_positions
 LEGAL_CLI_EVENTS = ("legal_source_update", "legal_decision_withdrawal")
 
-# Hintergrundlauf im Server und python3 -m backend.jobs.legal_agent, die Messung nur dort
+# Hintergrundlauf im Server und python3 -m backend.jobs.legal_agent. Messung und Urteilsvorhersage (legal_prediction) nur als Befehl
 AGENT_EVENTS = ("agent_run",)
-AGENT_CLI_EVENTS = ("agent_run", "model_check")
+AGENT_CLI_EVENTS = ("agent_run", "model_check", "prediction_set_creation", "model_prediction")
 
 # Grafische Prozesse und ihre Vorgänge.
 PROCESS_EVENTS = {

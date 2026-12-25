@@ -72,6 +72,9 @@ def withdraw(db, decision_id, now):
     for version_id in versions:
         db.execute("INSERT INTO legal_decision_withdrawals (version_id, recorded_at) VALUES (?, ?)", (version_id, now))
         db.execute("DELETE FROM legal_decision_passages WHERE version_id = ?", (version_id,))
+        # Die Begründung eines Modells kann den Sachverhalt wiedergeben.
+        db.execute("DELETE FROM legal_prediction_reasonings WHERE (run_id, position) IN (SELECT r.id, c.position FROM legal_prediction_runs r "
+                   "JOIN legal_prediction_cases c ON c.set_id = r.set_id WHERE c.version_id = ?)", (version_id,))
     return bool(versions)
 
 

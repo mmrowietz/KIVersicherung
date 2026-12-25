@@ -4,7 +4,7 @@
 
 Das Modul soll relevante Rechtsnormen, Gerichtsentscheidungen und aufsichtsrechtliche Veröffentlichungen in einer historisierten Rechtsquellendatenbank bereitstellen. Ein zu entwickelnder KI-Agent soll Unternehmensprozesse anhand dieser Quellen prüfen und nachvollziehbare Befunde sowie Berichtsentwürfe erstellen. Fachlich Verantwortliche prüfen und genehmigen die Ergebnisse. Umgesetzt sind der Abruf von Gesetzen und EU-Rechtsakten und eine beispielhafte Prüfung der Prozessdokumentation.
 
-**Stand 24. Dezember 2026: freigegeben. Teil 1 bis 8 sind umgesetzt (Stand 25. Dezember 2026), Teil 9 ist geplant.** Der Stand der Umsetzung steht unter [Rechtsdatenbank](rechtsdatenbank.md). Umfang sind deutsches und europäisches Recht sowie Positionen der Aufsicht, etwa von BaFin und EIOPA (Vorgabe vom 24. Dezember 2026). Dazu gehören ausdrücklich KI-Recht wie die KI-Verordnung und Datenschutzrecht wie die DSGVO mit den zugehörigen Urteilen (Vorgabe vom 25. Dezember 2026). Den Anfang macht, was für die Privathaftpflicht und den Betrieb eines Versicherers wichtig ist. Die Quellenliste erhebt keinen Anspruch auf Vollständigkeit. Ergebnisse sind keine Rechtsberatung.
+**Stand 24. Dezember 2026: freigegeben. Teil 1 bis 9 sind umgesetzt (Stand 25. Dezember 2026).** Der Stand der Umsetzung steht unter [Rechtsdatenbank](rechtsdatenbank.md). Umfang sind deutsches und europäisches Recht sowie Positionen der Aufsicht, etwa von BaFin und EIOPA (Vorgabe vom 24. Dezember 2026). Dazu gehören ausdrücklich KI-Recht wie die KI-Verordnung und Datenschutzrecht wie die DSGVO mit den zugehörigen Urteilen (Vorgabe vom 25. Dezember 2026). Den Anfang macht, was für die Privathaftpflicht und den Betrieb eines Versicherers wichtig ist. Die Quellenliste erhebt keinen Anspruch auf Vollständigkeit. Ergebnisse sind keine Rechtsberatung.
 
 ## Getrennte Ebenen
 
@@ -157,7 +157,7 @@ Jeder Teil wird ein eigener Pull Request.
 | 6. Prüfaufträge (umgesetzt) | Versionierter Prüfgegenstand aus Katalog, Regeln und Entwürfen für bestehende und angedachte Prozesse, Befunde, Freigabe, feste Schnittstelle für den Agenten | Früherer Befund lässt sich mit seinen Quellenständen reproduzieren. Geänderte Quelle oder Interpretation öffnet betroffene Befunde. Bestehende und angedachte Prozesse sind unterscheidbar |
 | 7. KI-Agent (umgesetzt ohne Einordnungen, noch kein echtes Modell gemessen) | Urteile interpretieren und damit bestehende und angedachte Prozesse prüfen. Vorschläge für Interpretationen, Einordnungen und Befunde über die Schnittstelle aus Teil 6 | Kuratierte Prüffälle, jedes Zitat belegt, unklare Fälle gehen an Menschen. Befunde auf nicht freigegebenen Interpretationen tragen einen Vorbehalt |
 | 8. Ausbau (umgesetzt für Nordrhein-Westfalen, EDSA und Datenschutzkonferenz) | Oberlandesgerichte, weitere Behörden wie EDSA oder Datenschutzkonferenz | Je Quelle geprüfte Bedingungen und bekannte Lücken |
-| 9. Modelltest durch Urteilsvorhersage | Modelle sagen aus Gesetzeslage und Sachverhalt den Ausgang echter Urteile voraus, siehe [unten](#modelltest-durch-urteilsvorhersage) | Tenor, Leitsätze und Gründe gelangen nachweislich nicht in die Anfrage. Der Vergleichswert ohne Modell und die Trefferquote stehen nebeneinander |
+| 9. Modelltest durch Urteilsvorhersage (umgesetzt, noch ohne echtes Modell) | Modelle sagen aus Gesetzeslage und Sachverhalt den Ausgang echter Urteile voraus, siehe [unten](#modelltest-durch-urteilsvorhersage) | Tenor, Leitsätze und Gründe gelangen nachweislich nicht in die Anfrage. Der Vergleichswert ohne Modell und die Trefferquote stehen nebeneinander |
 
 Die Teile 1 bis 6 brauchen weder KI-Dienst noch kostenpflichtige Daten. Teil 7 braucht für den Einsatz einen eigenen Modellserver. Tests laufen mit kleinen gespeicherten Beispielen und ohne Internetzugriff.
 
@@ -166,6 +166,8 @@ Die lokale Entwicklung kann mit SQLite, einem geplanten Abrufprozess und einer a
 ## Modelltest durch Urteilsvorhersage
 
 **Vorgabe vom 25. Dezember 2026:** Modelle für die Interpretation werden daran gemessen, wie gut sie Urteile anhand der Gesetze vorhersagen. Der Test ergänzt die 16 [Prüffälle](ki-agent.md#messung) zu erfundenem Recht, die nur Texttreue messen. Er kommt vor dem Probelauf mit einem echten Modell.
+
+**Umgesetzt**, siehe [KI-Agent](ki-agent.md#urteilsvorhersage). Abweichungen vom Plan: Rechtsmittelurteile fehlen ganz, statt getrennt ausgewiesen zu werden. Ein Wortzähler ist zweiter Vergleichswert, weil er ohne Rechtsverständnis schon 51 % erreicht. Vorschriften zu Zinsen und Schadensumfang fehlen in der Anfrage, weil sie den Ausgang verraten.
 
 - **Aufgabe:** Das Modell erhält die genannten Vorschriften und den Sachverhalt. Es nennt den Ausgang, die tragenden Vorschriften und eine kurze Begründung oder „nicht entscheidbar“.
 - **Verdeckt** bleiben Tenor, Leitsätze, Gründe, Aktenzeichen und Titelzeile. Der Sachverhalt eines Rechtsmittelurteils nennt oft die Entscheidung der Vorinstanz. Solche Fälle werden getrennt ausgewiesen.

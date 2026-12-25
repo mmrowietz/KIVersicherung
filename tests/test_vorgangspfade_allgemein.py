@@ -2,13 +2,14 @@
 import io
 import sqlite3
 import unittest
-from contextlib import closing, contextmanager
+from contextlib import closing, contextmanager, nullcontext
 from datetime import date, timedelta
 from types import SimpleNamespace
 from unittest.mock import patch
 
 from business_time import today
 import legal_samples as samples
+import test_urteilsvorhersage
 from demo_customers import DEMO_CUSTOMER
 from holder_case import RISK, HolderCase
 from state_observer import compare, snapshot
@@ -17,7 +18,7 @@ from backend.auth import __main__ as cli
 from backend.auth import service as auth
 from backend.database import applications as store
 from backend.database.paths import contracts_path
-from backend.jobs import daily, erasure, legal_agent, legal_decisions, legal_import, legal_positions
+from backend.jobs import daily, erasure, legal_agent, legal_decisions, legal_import, legal_positions, legal_prediction
 from backend.modules.documents import channels
 from backend.modules.law_compliance_reporting.legal.register import act
 from backend.modules.products.demo_tariff import calculate_demo
@@ -573,7 +574,7 @@ class ReviewTests(ProcessCase):
 
 
 class AgentTests(ProcessCase):
-    codes = ("agent_order", "agent_run", "model_check")
+    codes = ("agent_order", "agent_run", "model_check", "prediction_set_creation", "model_prediction")
     USER = {"username": "bernd", "roles": ["internal", "legal"]}
 
     def test_all_paths(self):
@@ -623,6 +624,23 @@ class AgentTests(ProcessCase):
             order("order_agent_interpretation", "vvg", "p28")
             for _ in range(5):
                 work("interrupted")
+            model.status = 200
+            test_urteilsvorhersage.stock()
+
+            def predict(reply, better=None, **settings):
+                model.reply = reply
+                rated = patch.object(legal_prediction.prediction, "verdict", lambda figures: better) if better is not None else nullcontext()
+                with self.step("model_prediction"), rated, patch("builtins.print"), patch.dict("os.environ", settings):
+                    legal_prediction.main([])
+            with self.step("prediction_set_creation"), patch("builtins.print"):
+                legal_prediction.main(["--cases", "3"])
+            answer = test_urteilsvorhersage.guess()
+            for better in (True, False):
+                predict(answer, better)
+                model.status = 503
+                predict(answer)
+                model.status = 200
+                predict(answer, better)
         self.assert_complete()
 
 

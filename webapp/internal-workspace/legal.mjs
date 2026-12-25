@@ -99,7 +99,7 @@ export async function mountLegal(root, { act, key, on, decisions, positions, upd
   root.innerHTML = '<div class="notice">Rechtsquellen werden geladen …</div>';
   try {
     if (updates) { await mountUpdates(root, setTitle); return; }
-    if (agent) { await mountAgent(root, setTitle); return; }
+    if (agent) { await mountAgent(root, id, setTitle); return; }
     if (reviews) { await mountReviews(root, id, setTitle); return; }
     if (interpretations) { await mountInterpretations(root, setTitle); return; }
     if (positions) { await mountPositions(root, id, setTitle); return; }
