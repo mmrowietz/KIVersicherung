@@ -976,7 +976,15 @@ def propose_finding(request):
 
 
 def legal_agent_overview(request):
-    return legal_agent.status() | {"orders": legal_store.agent_orders(), "checks": legal_store.model_checks()}
+    return legal_agent.status() | {"orders": legal_store.agent_orders(), "checks": legal_store.model_checks(),
+                                    "prediction_sets": legal_store.prediction_sets(), "predictions": legal_store.prediction_runs()}
+
+
+def legal_prediction(request):
+    try:
+        return legal_store.prediction_details(int(request.params[0]))
+    except (ValueError, LookupError):
+        raise NotFound("Lauf nicht gefunden.") from None
 
 
 def _order_agent(order, *target):

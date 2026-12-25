@@ -41,9 +41,9 @@ def wake():
 
 
 @contextmanager
-def _alone():
-    """Nur ein Prozess bearbeitet Aufträge. Die Sperre endet auch mit einem Absturz. Liefert, ob sie frei war."""
-    path = legal_path().with_name("legal-agent.lock")
+def alone(name="legal-agent.lock"):
+    """Nur ein Prozess arbeitet unter diesem Namen. Die Sperre endet auch mit einem Absturz. Liefert, ob sie frei war."""
+    path = legal_path().with_name(name)
     path.parent.mkdir(parents=True, exist_ok=True)
     with closing(sqlite3.connect(path, timeout=0, isolation_level=None)) as db:
         try:
@@ -154,7 +154,7 @@ def run_pending(report=lambda text: None):
     if not status()["ready"] or legal_store.next_agent_order() is None:
         return results
     model = legal_model.configured()
-    with _alone() as free:
+    with alone() as free:
         while free and not _HALT.is_set() and (order := legal_store.next_agent_order()):
             legal_model.check(model)  # Ohne Modellserver bleibt der Auftrag ohne vermerkten Lauf liegen.
             result, detail = _Work(order, model).run()

@@ -6,7 +6,7 @@ from unittest.mock import patch
 from backend.auth import service as auth
 from backend.database import applications as store
 from backend.database import consequences, delivery_store, legal_store
-from backend.modules.law_compliance_reporting.legal import agent_repository, classifications, interpretations, reviews
+from backend.modules.law_compliance_reporting.legal import agent_repository, classifications, interpretations, prediction_repository, reviews
 from backend.database.cancellation_journal import current_cancellation
 from backend.database.paths import auth_path, calculations_path
 from backend.database.policy_store import _cancelled_by
@@ -173,6 +173,7 @@ def snapshot(today):
                 result["compliance_finding", number] = state
             result |= {("agent_order", number): state for number, state in agent_repository.order_states(db).items()}
             result |= {("model_check", row["id"]): "passed" if row["passed"] else "failed" for row in db.execute("SELECT id, passed FROM legal_model_checks")}
+            result |= prediction_repository.states(db)
             result |= {("compliance_review", row[0]): "stored" for row in db.execute("SELECT id FROM legal_reviews")}
             result |= {("process_draft", row[0]): "stored" for row in db.execute("SELECT code FROM legal_review_subjects WHERE kind = 'draft'")}
     return result
