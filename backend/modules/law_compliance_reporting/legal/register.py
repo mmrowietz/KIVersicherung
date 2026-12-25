@@ -5,7 +5,7 @@ Die Stufen ordnen eine Quelle nach ihrer Art ein. Sie sind ein Vorschlag und noc
 import re
 from dataclasses import dataclass
 
-VERSION = "rechtsquellen-v3"
+VERSION = "rechtsquellen-v4"
 
 BINDING = {
     "direct": ("Unmittelbar geltend", "Gesetz, Rechtsverordnung oder EU-Verordnung. Enthält Anforderungen."),
@@ -143,6 +143,12 @@ ACTS = {item.id: item for item in (
     Act("bgb", "gii", "bgb", "BGB", "Bürgerliches Gesetzbuch", "direct",
         "Auszug: Rechtsgeschäfte und Fristen (§§ 104 bis 218), Schuldrecht (§§ 241 bis 432), unerlaubte Handlungen (§§ 823 bis 853).",
         ((104, 218), (241, 432), (823, 853)), cited_as="BGB|Bürgerlichen Gesetzbuch(?:e?s)?", catalogue="BGB", since="2002-01-01"),
+    Act("zpo", "gii", "zpo", "ZPO", "Zivilprozessordnung", "direct",
+        "Auszug: Gerichtsstand (§§ 12 bis 40), Kosten (§§ 91 bis 107), Zustellung, Termine und Fristen (§§ 166 bis 238), Klage bis Säumnis (§§ 253 bis 347), "
+        "Rechtsmittel (§§ 511 bis 577), Mahnverfahren (§§ 688 bis 703), Vollstreckbarkeit (§§ 704 bis 720).",
+        ((12, 40), (91, 107), (166, 238), (253, 347), (511, 577), (688, 703), (704, 720)), cited_as="ZPO|Zivilprozessordnung", catalogue="ZPO", since="2002-01-01"),
+    Act("vsbg", "gii", "vsbg", "VSBG", "Verbraucherstreitbeilegungsgesetz", "direct",
+        cited_as="VSBG|Verbraucherstreitbeilegungsgesetz(?:es)?", catalogue="VSBG", since="2016-04-01"),
     Act("solvency-2", "eu", "02009L0138", "Solvency II", "Richtlinie 2009/138/EG", "transposition",
         cited_as=r"Richtlinie 2009/138(?:/EG)?|Solvabilität[- ]II(?:-Richtlinie)?|Solvency[- ]II-Richtlinie", catalogue="EGRL 138/2009",
         cited_abroad=r"(?:Framework )?[Dd]irective 2009/138(?:/E[CG])?|Solvency II(?: Framework)? Directive|directive Solvabilité II"),

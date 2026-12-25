@@ -5,5 +5,6 @@ Zuständigkeit: Einsprüche und Beschwerden mit Frist, zuständiger Person, Schu
 - `journal.py`: Regeln, unveränderliches Protokoll, abgeleiteter Stand und Schutzwirkung
 - `checkpoints.py`: versionierte Prüfpunkte je Art der Entscheidung mit Rechtsgrundlage
 - `assessments.py`: Bewertungen, Entscheidungen und ihre Voraussetzungen
+- `proceedings.py`: Verfahren vor Schlichtung, Aufsicht und Gericht mit Fristen, Kosten und Reserve
 
-`backend/database/dispute_decisions.py` ermittelt die anfechtbaren Entscheidungen, `backend/database/dispute_store.py` führt Eingang und Zuständigkeit aus. `dispute_review.py` bewertet und entscheidet, `dispute_evidence.py` stellt Tatsachen und Fundstellen zusammen, `dispute_remedies.py` führt Abhilfen über vorhandene Vorgänge aus. Regeln und Grenzen: `docs/einsprueche.md` und `docs/einspruch-entscheidung.md`.
+`backend/database/dispute_decisions.py` ermittelt die anfechtbaren Entscheidungen, `backend/database/dispute_store.py` führt Eingang und Zuständigkeit aus. `dispute_review.py` bewertet und entscheidet, `dispute_evidence.py` stellt Tatsachen und Fundstellen zusammen, `dispute_remedies.py` führt Abhilfen über vorhandene Vorgänge aus. `proceeding_store.py` führt Verfahren. Regeln und Grenzen: `docs/einsprueche.md`, `docs/einspruch-entscheidung.md` und `docs/verfahren.md`.

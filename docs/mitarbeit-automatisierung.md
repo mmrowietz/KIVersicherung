@@ -14,12 +14,12 @@ Die Seite `/intern#/staff-tasks` zeigt, an welchen Abläufen Mitarbeitende noch 
 
 ## Ergebnis
 
-32 Aufgaben, davon 22 nur mit Mitarbeitenden möglich. 47 von 140 umgesetzten Vorgängen laufen ohne sie, 31 weitere lösen Mitarbeitende nur ersatzweise oder ausnahmsweise aus.
+33 Aufgaben, davon 23 nur mit Mitarbeitenden möglich. 48 von 153 umgesetzten Vorgängen laufen ohne sie, 31 weitere lösen Mitarbeitende nur ersatzweise oder ausnahmsweise aus.
 
 | Einstufung | Aufgaben |
 | --- | --- |
 | Automatisierbar | Vertrag auf eine andere Person übertragen, Zahlungen und Rücklastschriften buchen, Guthaben auszahlen, Rückzahlungen zu Schäden buchen |
-| Teilweise automatisierbar | 16 Aufgaben, darunter Datenauskunft, Schadenentscheidung, Schadenzahlung, Todesfall und Kündigung wegen Zahlungsverzugs |
+| Teilweise automatisierbar | 17 Aufgaben, darunter [Verfahren](verfahren.md), Datenauskunft, Schadenentscheidung, Schadenzahlung, Todesfall und Kündigung wegen Zahlungsverzugs |
 | Bleibt beim Menschen | Unklare Identität klären, [Einsprüche](einsprueche.md) bearbeiten, Beiträge im Bestand anpassen, ordentliche Kündigung und Kündigung nach einem Schaden, Rollen vergeben, Berichte an die Aufsicht |
 | Läuft schon ohne | Antrag, Kundendaten, Vertragsänderungen, Kündigung, Schadenmeldung und Eingang von Einsprüchen |
 

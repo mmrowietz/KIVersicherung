@@ -8,7 +8,7 @@ from ..modules.claims import models
 from ..modules.customers import deaths, identity
 from ..modules.customers.privacy import erasure_journal, measures
 from ..modules.customers.service import ADDRESS_FIELDS
-from ..modules.disputes import assessments, checkpoints, journal
+from ..modules.disputes import assessments, checkpoints, journal, proceedings
 from ..modules.documents import application_letters as letters
 from ..modules.documents import service as documents
 from ..modules.policies import holders, renewals
@@ -46,13 +46,16 @@ def _choice(decision):
     return {"id": decision.key, "kind_label": journal.KINDS[decision.kind], "label": decision.label, "day": decision.day}
 
 
-def _summary(db, item, internal):
+def _summary(db, item, internal, alerts=None):
     decision = dispute_decisions.describe(db, item["decision_kind"], item["decision_id"])
-    result = dict({key: item[key] for key in _SUMMARY}, decision={"label": decision.label, "day": decision.day})
+    result = dict({key: item[key] for key in _SUMMARY}, decision={"label": decision.label, "day": decision.day}, in_proceeding=bool(item["in_proceeding"]))
     if internal:
         today = clock.today()
+        if alerts is None:
+            alerts = proceedings.alerts(db, proceedings.of_dispute(db, item["id"]), today) if item["in_proceeding"] else {}
         result |= {key: item[key] for key in _INTERNAL}
-        result |= {"customer_name": _name(db, item), "urgent": _urgent(db, item, today), "overdue": bool(item["due_on"] and item["due_on"] < today)}
+        result |= {"customer_name": _name(db, item), "urgent": _urgent(db, item, today), "overdue": bool(item["due_on"] and item["due_on"] < today),
+                   "deadline_alerts": alerts.get(item["id"], [])}
     return result
 
 
@@ -78,13 +81,25 @@ def _review(db, item):
     return result
 
 
+def _proceedings(db, item, internal):
+    """Verfahren außerhalb des Hauses. Der Kunde sieht nur, was er ohnehin weiß."""
+    found, today = proceedings.of_dispute(db, item["id"]), clock.today()
+    if not internal:
+        return {"proceedings": [proceedings.for_customer(entry) for entry in found]}
+    shown = [proceedings.for_staff(db, entry, today) for entry in found]
+    remedies = dispute_remedies.options(db, item, today) if any(entry["can_implement"] for entry in shown) else []
+    return {"proceedings": shown, "proceeding_staff": auth.staff_names("legal"), "proceeding_remedies": remedies, "proceeding_labels": {
+        "kinds": proceedings.KINDS, "notes": proceedings.NOTES, "costs": proceedings.COSTS, "parties": proceedings.PARTIES,
+        "outcomes": proceedings.OUTCOMES, "bases": proceedings.BASES}}
+
+
 def details(db, dispute_id, customer_id):
     internal = customer_id is None
     item = _own(db, dispute_id, customer_id)
     shown = ("id", "kind", "content", "received_on", "due_on", "recorded_at") + (("sender", "channel", "assignee", "recorded_by") if internal else ())
     entries = journal.entries(db, dispute_id, None if internal else ["statement", "withdrawal", "question", "interim", "decision"])
     return dict(_summary(db, item, internal), entries=[{key: entry[key] for key in shown} for entry in entries],
-                **(_review(db, item) if internal else {}))
+                **_proceedings(db, item, internal), **(_review(db, item) if internal else {}))
 
 
 def eligible(db, item):
@@ -235,12 +250,18 @@ def own_disputes(customer_id, path=None):
 
 
 def list_disputes(path=None):
-    """Offene Fälle: überfällige zuerst, dann solche mit nahem Vertragsende, danach nach Frist. Beendete nach ihrem Ende."""
+    """Offene Fälle: gerichtliche Fristen und überfällige zuerst, dann solche mit nahem Vertragsende, danach nach Frist.
+
+    Beendete Einsprüche mit laufendem Verfahren stehen getrennt, die übrigen folgen nach ihrem Ende.
+    """
     with closing(open_store(path)) as db:
         rest, total = journal.finished(db, SHOWN_DISPUTES)
-        waiting = [_summary(db, item, True) for item in journal.open_ones(db)]
-        return {"open": sorted(waiting, key=lambda item: (not item["overdue"], not item["urgent"], item["due_on"], item["number"])),
-                "finished": [_summary(db, item, True) for item in rest], "total": total}
+        alerts = proceedings.alerts(db, proceedings.running(db), clock.today())
+        waiting = [_summary(db, item, True, alerts) for item in journal.open_ones(db)]
+        outside = [_summary(db, item, True, alerts) for item in journal.in_proceeding(db)]
+        return {"open": sorted(waiting, key=lambda item: (not item["deadline_alerts"], not item["overdue"], not item["urgent"], item["due_on"], item["number"])),
+                "in_proceeding": sorted(outside, key=lambda item: (item["deadline_alerts"][0]["due_on"] if item["deadline_alerts"] else "9999", item["number"])),
+                "finished": [_summary(db, item, True, alerts) for item in rest], "total": total}
 
 
 def disputable_decisions(customer_id=None, application_id=None, path=None):

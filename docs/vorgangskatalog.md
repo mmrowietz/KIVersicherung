@@ -159,6 +159,19 @@ Diese Vorgänge gelten für alle Sparten. Ihr Ablauf führt die Folgen selbst au
 | Einsprüche und Streitfälle | `dispute_interim_notice` Zwischenbescheid zu einem Einspruch | Versicherer | umgesetzt |
 | Einsprüche und Streitfälle | `dispute_assessment` Bewertung eines Einspruchs | Versicherer | umgesetzt |
 | Einsprüche und Streitfälle | `dispute_decision` Entscheidung über einen Einspruch | Versicherer | umgesetzt |
+| Einsprüche und Streitfälle | `proceeding_opening` Verfahren vor Schlichtung, Aufsicht oder Gericht | Dritte | umgesetzt |
+| Einsprüche und Streitfälle | `proceeding_note` Eintrag in einem Verfahren | Versicherer | umgesetzt |
+| Einsprüche und Streitfälle | `proceeding_assignment` Zuständigkeit für ein Verfahren | Versicherer | umgesetzt |
+| Einsprüche und Streitfälle | `proceeding_result` Ergebnis eines Verfahrens | Versicherer | umgesetzt |
+| Einsprüche und Streitfälle | `proceeding_effect` Wirksamkeit eines Ergebnisses | Versicherer | umgesetzt |
+| Einsprüche und Streitfälle | `proceeding_implementation` Umsetzung eines Ergebnisses | Versicherer | umgesetzt |
+| Einsprüche und Streitfälle | `proceeding_appeal` Rechtsmittel gegen ein Urteil | Dritte | umgesetzt |
+| Einsprüche und Streitfälle | `proceeding_cost` Kosten eines Verfahrens | Versicherer | umgesetzt |
+| Einsprüche und Streitfälle | `deadline_entry` Frist in einem Verfahren eintragen | Versicherer | umgesetzt |
+| Einsprüche und Streitfälle | `deadline_confirmation` Bestätigung einer Frist | Versicherer | umgesetzt |
+| Einsprüche und Streitfälle | `deadline_completion` Erledigung einer Frist | Versicherer | umgesetzt |
+| Einsprüche und Streitfälle | `deadline_cancellation` Aufhebung einer Frist | Versicherer | umgesetzt |
+| Einsprüche und Streitfälle | `proceeding_supervision` Überwachung der Verfahren und Fristen | Versicherer | umgesetzt |
 | Konten und Anmeldung | `login` Anmeldung | Kontoinhaber | umgesetzt |
 | Konten und Anmeldung | `logout` Abmeldung | Kontoinhaber | umgesetzt |
 | Konten und Anmeldung | `password_change` Änderung des eigenen Passworts | Kontoinhaber | umgesetzt |
@@ -210,6 +223,8 @@ Voraussetzungen, Folgen und Pfade stehen in `general_events.py` und in der Webap
 | `conversation` Anliegen im Postfach | `none`, `waiting`, `replied`, `closed` |
 | `attachment` Datei | `none`, `pending`, `released`, `blocked` |
 | `dispute` Einspruch | `none`, `open`, `waiting`, `withdrawn`, `granted`, `partly_granted`, `rejected`, `settled` |
+| `proceeding` Verfahren außerhalb des Hauses | `none`, `running`, `decided`, `effective`, `provisional`, `ended` |
+| `proceeding_deadline` Frist in einem Verfahren | `none`, `unconfirmed`, `confirmed`, `missed`, `completed`, `cancelled` |
 | `withdrawal` Widerrufserklärung | `none`, `pending`, `unmatched`, `accepted`, `rejected`, `repeated` |
 | `refund` Erstattung nach Widerruf | `none`, `account_missing`, `ordered`, `paid`, `settled` |
 | `claim_item` Teilschaden | `none`, `reported`, `in_review`, `payable`, `reclaim`, `closed` |

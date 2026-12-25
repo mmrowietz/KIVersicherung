@@ -12,9 +12,18 @@ const entryLabel = (entry) => entry.kind === 'interim' ? `Neuer Termin: ${entry.
 export const stateText = (item) => !isActive(item) ? OUTCOMES[item.state] ?? item.state_label
   : `${item.state === 'waiting' ? 'Wir haben eine Frage an Sie. ' : ''}Wir antworten bis ${item.due_on}.`;
 
+const PROCEEDING = { running: 'läuft', decided: 'Entscheidung liegt vor', effective: 'wir setzen das Ergebnis um', provisional: 'vorläufig umgesetzt', ended: 'beendet' };
+
+export function proceedingList(item) {
+  if (!item.proceedings.length) return '';
+  return `<h3>Verfahren außerhalb unseres Hauses</h3><ul>${item.proceedings.map((entry) => `<li>${escapeHtml([`${entry.kind_label}, ${entry.body}`,
+    entry.reference && `Aktenzeichen ${entry.reference}`, PROCEEDING[entry.state], entry.outcome_label && `Ergebnis vom ${entry.decided_on}: ${entry.outcome_label}`].filter(Boolean).join(' · '))}</li>`).join('')}</ul>
+    ${item.in_proceeding ? '<p class="scope-note">Solange ein Verfahren läuft, mahnen wir bestrittene Beträge nicht und löschen Ihre Daten nicht.</p>' : ''}`;
+}
+
 export function disputeRows(disputes) {
   return disputes.map((item) => `<article class="application-card"><h3>${escapeHtml(item.number)}</h3><p>${escapeHtml(decisionText(item.decision))}</p>
-    <p>${escapeHtml(`Eingegangen am ${item.received_on} · ${stateText(item)}`)}</p>
+    <p>${escapeHtml(`Eingegangen am ${item.received_on} · ${stateText(item)}${item.in_proceeding ? ' · Ein Verfahren außerhalb unseres Hauses läuft.' : ''}`)}</p>
     <button type="button" class="filter" data-open="${escapeHtml(item.id)}">Öffnen</button></article>`).join('') || '<p>Kein Einspruch vorhanden.</p>';
 }
 
@@ -24,6 +33,7 @@ export function disputeView(item) {
     <p>${escapeHtml(`Eingegangen am ${item.received_on} · ${stateText(item)}`)}</p>
     <ol class="mailbox-entries">${item.entries.map((entry) => `<li class="${['statement', 'withdrawal'].includes(entry.kind) ? 'customer' : 'insurer'}"><strong>${escapeHtml(entryLabel(entry))}</strong>, ${
     escapeHtml(momentOf(entry.recorded_at))}${entry.content ? `<br><span class="claim-text">${escapeHtml(entry.content)}</span>` : ''}</li>`).join('')}</ol>
+    ${proceedingList(item)}
     ${isActive(item) ? `<form class="application-form" data-claim="statements">${contentField(item.state === 'waiting' ? 'Ihre Antwort' : 'Weitere Angaben', 4)}<button class="primary-button">Angaben senden</button></form>
       <p class="scope-note">Dateien senden Sie über das <a href="#/mailbox">Postfach</a>. Nennen Sie dabei die Nummer ${escapeHtml(item.number)}.</p>
       <details><summary>Einspruch zurücknehmen</summary><form class="application-form" data-claim="withdrawal">

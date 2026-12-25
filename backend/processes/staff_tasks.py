@@ -5,7 +5,7 @@ Welche Vorgänge Mitarbeitende auslösen, folgt aus den freigegebenen Routen. Je
 """
 from dataclasses import dataclass
 
-VERSION, AS_OF = "mitarbeit-v4", "2026-12-25"
+VERSION, AS_OF = "mitarbeit-v5", "2026-12-25"
 NOTICE = ("Vorläufige Einschätzung anhand der gespeicherten Rechtstexte, nicht juristisch geprüft. "
           "Verbindlich wird sie erst mit einem Befund, den die Rolle „legal“ freigibt.")
 AREAS = {"application": "Angebot, Antrag und Abschluss", "customer": "Kunde und Datenschutz", "change": "Änderung am Vertrag", "term": "Laufzeit",
@@ -144,8 +144,8 @@ TASKS = (
          "Klärung des Streits und Aufhebung.", "conditions",
          "Vor der Aufhebung ist der Kunde zu unterrichten. Heute erinnert die App nur mit dem Pflichtfeld für die Begründung daran.", "Art. 18 DSGVO"),
     Task("erasure-hold", "customer", "Löschsperre setzen und aufheben", ("erasure_hold_placement", "erasure_hold_release"), "required", "partly",
-         "Ein offener Einspruch sperrt die Löschung schon von selbst. Mitarbeitende setzen die Sperre in allen anderen Fällen, etwa wegen eines Gerichtsverfahrens.", "Auch ein Gerichtsverfahren sperrt die Löschung von selbst und gibt sie nach dem Abschluss frei.",
-         "Sperren aus anderen Gründen.", "clear", "Daten dürfen bleiben, solange sie für Rechtsansprüche nötig sind. Die Sperre muss mit dem Grund enden.", "Art. 17 DSGVO", ("Verfahren außerhalb des Hauses (Schritt 25)",)),
+         "Ein offener Einspruch und ein laufendes Verfahren dazu sperren die Löschung schon von selbst. Mitarbeitende setzen die Sperre in allen anderen Fällen, etwa bei einem Verfahren gegen Dritte.", "Auch andere Verfahren sperren die Löschung von selbst und geben sie nach dem Abschluss frei.",
+         "Sperren aus anderen Gründen.", "clear", "Daten dürfen bleiben, solange sie für Rechtsansprüche nötig sind. Die Sperre muss mit dem Grund enden.", "Art. 17 DSGVO", ("Weitere Verfahrensarten (Schritt 25, Teile 2 und 3)",)),
     Task("dispute-entry", "customer", "Einsprüche und Beschwerden für Kunden erfassen", ("dispute_filing", "dispute_supplement", "dispute_withdrawal"), "channel", "done",
          "Kunden legen Einspruch im Portal ein. Mitarbeitende erfassen, was per Brief, E-Mail oder Telefon eingeht, auch zu Anträgen ohne Kundenkonto.",
          "Keine weitere Automatisierung. Bestätigung, Frist, Zuständigkeit und Schutz vor Mahnung und Löschung entstehen nach Regel.", "Hilfe für Kunden ohne Portal.", "conditions",
@@ -154,6 +154,13 @@ TASKS = (
          "Eine Regel weist jeden Fall einer unbeteiligten Person zu, bei Kündigungen mit der Rolle „legal“. Diese Person beurteilt jeden Prüfpunkt, entscheidet und löst die Abhilfe aus. Tatsachen und Fundstellen stellt die App zusammen, Abhilfe und Antwort führt sie aus. Mitarbeitende können die Zuständigkeit ändern.",
          "Keine für die Entscheidung. Ein KI-Modell kann später Belege vorschlagen.", "Die ganze Entscheidung.", "conditions",
          "Wer eine automatische Entscheidung anficht, hat Anspruch auf das Eingreifen einer Person. Diese muss das Ergebnis ändern können und dürfen.", "Art. 22 DSGVO"),
+    Task("proceedings", "customer", "Verfahren vor Schlichtung, Aufsicht und Gericht führen",
+         ("proceeding_opening", "proceeding_note", "proceeding_assignment", "proceeding_result", "proceeding_effect", "proceeding_implementation", "proceeding_appeal",
+          "proceeding_cost", "deadline_entry", "deadline_confirmation", "deadline_completion", "deadline_cancellation"), "required", "partly",
+         "Mitarbeitende erfassen Verfahren, Schriftsätze, Fristen, Ergebnisse und Kosten. Eine zweite Person bestätigt jede Frist. Zuständigkeit, Schutz des Kunden, Reserve und Erinnerungen folgen Regeln.",
+         "Posteingang aus Gericht und Schlichtung einlesen und Fristen vorschlagen. Zwei Personen bestätigen sie weiter.",
+         "Prozessführung, Bewertung, Fristbestätigung und jede Umsetzung eines Ergebnisses.", "conditions",
+         "Eine versäumte Frist lässt sich nur unter engen Voraussetzungen heilen. Eine Erkennung darf die Kontrolle durch Menschen deshalb nicht ersetzen.", "§§ 214, 215 VVG"),
     Task("mailbox", "customer", "Nachrichten der Kunden beantworten", ("insurer_message", "conversation_note", "conversation_assignment", "conversation_closure"), "required", "partly",
          "Mitarbeitende beantworten jedes Anliegen. Zuständigkeit und Frist vergibt schon eine Regel.",
          "Das Portal bietet beim Schreiben passende Funktionen an, etwa Kündigung, Widerruf oder Umzug, und Antworten auf häufige Fragen. Später kann ein KI-Modell Antworten entwerfen.",

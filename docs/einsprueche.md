@@ -89,6 +89,6 @@ Migrationen v035 und v036. Trigger verhindern Änderungen, einen zweiten offenen
 
 ## Offen
 
-- Verfahren und gerichtliche Fristen (Schritt 25).
+- [Verfahren](verfahren.md) gegen uns sind umgesetzt. Abwehr für Kunden und eigene Klagen folgen (Schritt 25).
 - Dateien gehen über das Postfach ein. Vertretungen mit Vollmacht werden noch nicht erfasst.
 - Alle Fristen und Texte sind Demoannahmen. Ob die Neuberechnung der Zahlungsfrist nach einem Einspruch rechtlich nötig ist, ist zu prüfen.

@@ -1,9 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { disputeRows, disputeView as ownView } from '../webapp/customer-portal/disputes.mjs';
+import { disputeRows, disputeView as ownView, proceedingList } from '../webapp/customer-portal/disputes.mjs';
 import { disputeView, intakeFields, workList } from '../webapp/internal-workspace/disputes.mjs';
+import { deadlineBadges, deadlineItem, proceedingBody, proceedingMessages, proceedingSection } from '../webapp/internal-workspace/proceedings.mjs';
 import { ownClaim } from '../webapp/customer-portal/claims.mjs';
-import { assessmentBody, decisionBody, toggleFields } from '../webapp/internal-workspace/dispute-review.mjs';
+import { assessmentBody, remedyBody, toggleFields } from '../webapp/internal-workspace/dispute-review.mjs';
 import { decisionOptions } from '../webapp/shared/disputes.mjs';
 import { areaLocation } from '../webapp/shared/areas.mjs';
 import { accountText } from '../webapp/payments-view.mjs';
@@ -12,7 +13,9 @@ const at = '2026-12-24T23:30:00+00:00';
 const entry = (kind, more = {}) => ({ id: 1, kind, sender: 'customer', content: '<i>Text', channel: 'letter', received_on: '2026-12-20', recorded_by: 'anna', recorded_at: at, assignee: null, ...more });
 const item = { id: 'e1', number: 'EIN-2026-000001', decision_kind: 'invoice', kind_label: 'Rechnung', decision: { label: 'Rechnung <b>1', day: '2026-12-01' }, state: 'open', state_label: 'In Bearbeitung',
   received_on: '2026-12-20', due_on: '2027-01-03', overdue: true, urgent: true, customer_name: 'Ada <Beispiel>', policy_id: 'p1', application_id: null, assignee: null, staff: ['bea', '<u>carl'],
-  assessments: [], decision_taken: null, results: { met: 'Erfüllt', not_met: 'Nicht erfüllt', open: 'Offen' }, outcomes: { granted: 'Abgeholfen', rejected: 'Zurückgewiesen' }, prospects: { good: 'Gut' },
+  assessments: [], decision_taken: null, results: { met: 'Erfüllt', not_met: 'Nicht erfüllt', open: 'Offen' }, proceedings: [], proceeding_staff: ['bea'], proceeding_remedies: [],
+  proceeding_labels: { kinds: { lawsuit: 'Klage' }, notes: { hearing: 'Termin' }, costs: { court: 'Gericht' }, parties: { insurer: 'Versicherer' }, outcomes: { granted: 'Zugunsten <b>' }, bases: { final: 'Rechtskräftig' } },
+  outcomes: { granted: 'Abgeholfen', rejected: 'Zurückgewiesen' }, prospects: { good: 'Gut' },
   checklist: [{ code: 'premium', label: 'Beitrag <i>stimmt', evidence: ['Betrag <b>5'], sources: [{ act: 'vvg', key: 'p1', label: '§ 1 VVG' }] }], remedies: [],
   entries: [entry('statement'), entry('assignment', { sender: 'rule', content: null, assignee: 'bea' }), entry('escalation', { sender: 'rule', content: null }), entry('withdrawal', { content: null })] };
 
@@ -34,8 +37,9 @@ test('Akte zeigt Verlauf, Dringlichkeit und nur mögliche Zuständige', () => {
   assert.doesNotMatch(html, /<i>|<b>|<u>|<Beispiel>/);
   assert.match(html, /Überfällig<[^]*Vertrag endet bald<[^]*niemand zuständig[^]*Vorbringen, Brief[^]*Zuständig<[^]*Frist überschritten[^]*Rücknahme, Brief/);
   assert.match(disputeView({ ...item, decision_kind: 'insurer_cancellation', staff: [] }), /Niemand kommt infrage[^]*„legal“/);
-  assert.doesNotMatch(disputeView({ ...item, state: 'withdrawn', checklist: undefined }), /data-claim/);
-  assert.match(workList({ open: [item], finished: [], total: 3 }), /Offen \(1\)[^]*2 ältere/);
+  assert.deepEqual(disputeView({ ...item, state: 'withdrawn', checklist: undefined }).match(/data-claim="[a-z-]+"/g), ['data-claim="proceeding"']);
+  assert.match(workList({ open: [item], in_proceeding: [{ ...item, in_proceeding: true, deadline_alerts: [{ label: '<i>Klage', due_on: '2027-01-02', state: 'missed', overdue: true }] }], finished: [], total: 4 }),
+    /Offen \(1\)[^]*Verfahren läuft \(1\)[^]*Im Verfahren<[^]*&lt;i&gt;Klage 2027-01-02: versäumt[^]*2 ältere/);
 });
 
 test('Auswahl ist nach Art gruppiert, der Eingang verlangt Weg und Tag', () => {
@@ -89,9 +93,9 @@ test('Jede Abhilfe hat ihre Felder, nur die gewählte ist aktiv', () => {
 
 test('Anfragen entstehen aus den Feldern', () => {
   assert.deepEqual(assessmentBody({ 'result:a': 'met', 'evidence:a': 'x', summary: 's', amount: ' ' }), { assessment: { points: { a: { result: 'met', evidence: 'x' } }, summary: 's', amount: null } });
-  assert.deepEqual(decisionBody({ outcome: 'granted', content: 'c', 'remedy.kind': 'claim_decision', 'remedy.outcome': 'full', 'remedy.amount': '5' }),
+  assert.deepEqual(remedyBody({ outcome: 'granted', content: 'c', 'remedy.kind': 'claim_decision', 'remedy.outcome': 'full', 'remedy.amount': '5' }),
     { outcome: 'granted', content: 'c', remedy: { kind: 'claim_decision', outcome: 'full', amount: '5' } });
-  assert.deepEqual(decisionBody({ outcome: 'rejected', content: 'c', 'remedy.kind': '' }), { outcome: 'rejected', content: 'c' });
+  assert.deepEqual(remedyBody({ outcome: 'rejected', content: 'c', 'remedy.kind': '' }), { outcome: 'rejected', content: 'c' });
 });
 
 test('Kunden sehen Frage, neuen Termin und Antwort, aber keine Bewertung', () => {
@@ -100,4 +104,50 @@ test('Kunden sehen Frage, neuen Termin und Antwort, aber keine Bewertung', () =>
   const decided = own('rejected', [entry('decision', { sender: 'insurer', content: 'Grund' })]);
   assert.match(decided, /bleiben bei unserer Entscheidung[^]*Unsere Antwort[^]*Grund[^]*andere Person/);
   assert.doesNotMatch(decided, /data-claim|Kurz|Aussichten/);
+});
+
+const deadline = (state, more = {}) => ({ id: 7, label: '<b>Erwiderung', due_on: '2027-01-10', source: '<i>Seite 2', recorded_by: 'anna', state, state_label: 'Stand', overdue: false, late: false, entries: [], ...more });
+const proceeding = (more = {}) => ({ id: 'v1', number: 'VER-1', kind_label: 'Klage', body: '<u>Gericht', reference: '1 C <b>2', subject: '<i>Zahlung', received_on: '2026-12-01', state: 'running', state_label: 'Läuft', outcome: null, outcome_label: null,
+  basis_label: null, assignee: null, reversal: false, results: { granted: 'Zugunsten' }, bases: {}, can_implement: false, can_appeal: false, deadlines: [deadline('unconfirmed')], entries: [], costs: [], cost_total: '0.00',
+  reserves: [{ amount: '3000.00', basis_label: 'pauschal' }], ...more });
+const step = (kind, more = {}) => ({ kind, content: '<i>x', recorded_at: at, recorded_by: 'anna', occurred_on: '2026-12-02', ...more });
+
+test('Verfahren zeigen Fristen, Verlauf und nur mögliche Schritte', () => {
+  const show = (more, dispute = {}) => proceedingSection({ ...item, ...dispute, proceedings: [proceeding(more)] });
+  const html = show({ reversal: true, entries: [step('note', { topic: 'hearing' }), step('assignment', { assignee: '<b>bea' }), step('result', { outcome: 'granted' }), step('effect', { basis: 'final' }), step('implementation'), step('appeal')],
+    costs: [{ incurred_on: '2026-12-03', kind: 'reimbursement', kind_label: 'Erstattung', amount: '5.00', description: '<b>Beleg' }] });
+  assert.doesNotMatch(html, /<b>|<i>|<u>/);
+  assert.match(html, /niemand zuständig[^]*Ausgleich prüfen[^]*proceeding-deadlines\/7\/confirmation[^]*data-path="proceedings\/v1\/result"[^]*−5.00 EUR/);
+  assert.doesNotMatch(html, /data-claim="(implementation|effect|appeal|completion)"/);
+  assert.match(show({ results: {}, bases: { final: 'Rechtskräftig' }, can_appeal: true }), /data-claim="effect"[^]*data-claim="appeal"/);
+  assert.match(show({ can_implement: true, outcome: 'granted' }), /data-claim="implementation"[^>]*data-remedies[^]*keine Abhilfe ausführbar/);
+  assert.match(show({ can_implement: true, outcome: 'granted' }, { proceeding_remedies: [{ kind: 'dunning_hold', label: 'Pause', values: {} }] }), /name="remedy.kind" required[^]*value="none"/);
+  const ended = show({ state: 'ended', results: {}, deadlines: [deadline('completed', { late: true })] });
+  assert.deepEqual(ended.match(/data-claim="[a-z-]+"/g), ['data-claim="cost"', 'data-claim="proceeding"']);
+  assert.match(ended, /war versäumt/);
+});
+
+test('Fristen bieten je Zustand die passenden Schritte', () => {
+  const actions = (state, more) => [...deadlineItem(deadline(state, more)).matchAll(/data-claim="([a-z]+)"/g)].map((match) => match[1]);
+  assert.deepEqual([actions('unconfirmed'), actions('confirmed'), actions('missed'), actions('cancelled')], [['confirmation', 'cancellation'], ['completion', 'cancellation'], ['completion'], []]);
+  const html = deadlineItem(deadline('confirmed', { overdue: true, entries: [step('confirmation'), step('reminder', { days: 3 }), step('reminder', { days: 0 }), step('missed'), step('completion'), step('cancellation')] }));
+  assert.match(html, /Tag verstrichen, ohne Nachweis[^]*bestätigt[^]*höchstens 3 Tage[^]*letzten Tag[^]*als versäumt[^]*erledigt am 2026-12-02: &lt;i&gt;x[^]*aufgehoben/);
+  assert.match(deadlineBadges({ deadline_alerts: [deadline('unconfirmed'), deadline('confirmed')] }), /nicht bestätigt[^]*läuft ab/);
+  assert.equal(deadlineBadges({}), '');
+});
+
+test('Anfragen zu Verfahren lassen leere Angaben weg, jeder Schritt hat eine Meldung', () => {
+  assert.deepEqual(proceedingBody('proceeding', { kind: 'lawsuit', reference: ' ' }), { kind: 'lawsuit' });
+  assert.deepEqual(proceedingBody('note', { content: 'c' }), { content: 'c' });
+  assert.deepEqual(proceedingBody('implementation', { content: 'c', 'remedy.kind': 'dunning_hold', 'remedy.last_day': 'd' }), { content: 'c', remedy: { kind: 'dunning_hold', last_day: 'd' } });
+  const all = proceedingSection({ ...item, proceedings: [proceeding({ can_implement: true, bases: { final: 'x' }, can_appeal: true, deadlines: [deadline('unconfirmed'), deadline('confirmed')] })] });
+  for (const [, action] of all.matchAll(/data-claim="([a-z-]+)"/g)) assert.ok(proceedingMessages[action], action);
+});
+
+test('Kunden sehen Stand und Ergebnis des Verfahrens und den Schutz', () => {
+  const own = { number: 'VER-1', kind_label: 'Klage', body: '<b>Gericht', reference: null, received_on: '2026-12-01', state: 'decided', decided_on: '2026-12-20', outcome_label: 'Sie haben recht' };
+  const html = ownView({ ...item, state: 'rejected', state_label: 'x', in_proceeding: true, proceedings: [own], entries: [] });
+  assert.match(html, /&lt;b&gt;Gericht · Entscheidung liegt vor · Ergebnis vom 2026-12-20: Sie haben recht[^]*mahnen wir bestrittene Beträge nicht/);
+  assert.doesNotMatch(proceedingList({ proceedings: [{ ...own, state: 'ended' }], in_proceeding: false }), /mahnen/);
+  assert.match(disputeRows([{ ...item, in_proceeding: true }]), /Ein Verfahren außerhalb unseres Hauses läuft/);
 });

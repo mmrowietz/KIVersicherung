@@ -16,6 +16,7 @@ from ..modules.claims.repository import UnknownClaim
 from ..modules.customers import identity as customer_identity
 from ..modules.customers.conversations import UnknownConversation
 from ..modules.disputes.journal import UnknownDispute
+from ..modules.disputes.proceedings import UnknownProceeding
 from ..modules.customers import repository as customer_repository
 from ..modules.documents import pdf
 from ..modules.documents.attachments import DamagedFile, UnknownFile
@@ -700,7 +701,7 @@ def _dispute(load, *args, **options):
     """Fremde und unbekannte Einsprüche sind nicht unterscheidbar."""
     try:
         return {"dispute": load(*args, **options)}
-    except UnknownDispute as error:
+    except (UnknownDispute, UnknownProceeding) as error:
         raise NotFound(str(error)) from None
 
 
@@ -763,6 +764,64 @@ def assess_dispute(request):
 def decide_dispute(request):
     details = _fields(request, ("outcome", "content"), ("remedy", "agreed_on", "agreed_channel"))
     return _dispute(applications.decide_dispute, request.params[0], details.pop("outcome"), details.pop("content"), request.user["username"], **details)
+
+
+def _proceeding(run, request, required, optional=()):
+    """Vorgang zu einem Verfahren. Die Antwort ist immer die ganze Akte."""
+    return _dispute(run, request.params[0], **_fields(request, required, optional), actor=request.user["username"])
+
+
+def open_proceeding(request):
+    return _proceeding(applications.open_proceeding, request, ("kind", "body", "subject", "received_on"), ("reference",))
+
+
+def note_proceeding(request):
+    return _proceeding(applications.note_proceeding, request, ("topic", "content", "occurred_on"))
+
+
+def assign_proceeding(request):
+    return _proceeding(applications.assign_proceeding, request, ("assignee",))
+
+
+def record_proceeding_result(request):
+    return _proceeding(applications.record_proceeding_result, request, ("outcome", "content", "decided_on"))
+
+
+def record_proceeding_effect(request):
+    return _proceeding(applications.record_proceeding_effect, request, ("basis", "content", "occurred_on"))
+
+
+def implement_proceeding(request):
+    return _proceeding(applications.implement_proceeding, request, ("content",), ("remedy",))
+
+
+def appeal_proceeding(request):
+    return _proceeding(applications.appeal_proceeding, request, ("party", "body", "subject", "received_on"), ("reference",))
+
+
+def record_proceeding_cost(request):
+    return _proceeding(applications.record_proceeding_cost, request, ("kind", "amount", "incurred_on", "description"))
+
+
+def enter_deadline(request):
+    return _proceeding(applications.enter_deadline, request, ("label", "due_on", "source"))
+
+
+def _deadline(run, request, required):
+    key = request.params[0]
+    return _dispute(run, int(key) if key.isdecimal() and len(key) < 16 else None, **_fields(request, required), actor=request.user["username"])
+
+
+def confirm_deadline(request):
+    return _deadline(applications.confirm_deadline, request, ("due_on",))
+
+
+def complete_deadline(request):
+    return _deadline(applications.complete_deadline, request, ("content", "completed_on"))
+
+
+def cancel_deadline(request):
+    return _deadline(applications.cancel_deadline, request, ("content",))
 
 
 def _attached(store, request):

@@ -78,8 +78,12 @@ def add(db, dispute_id, kind, sender, actor, recorded, **values):
                                            "recorded_by": actor, "recorded_at": recorded, "effective_at": business_day(recorded)})
 
 
-_STATE = """
-    SELECT * FROM (SELECT d.*, e.kind AS ended_by, e.recorded_at AS ended_at, r.outcome,
+# Ein Verfahren außerhalb des Hauses schützt wie ein offener Einspruch, auch wenn der Einspruch schon beendet ist.
+_RUNNING = """EXISTS (SELECT 1 FROM proceedings p WHERE p.dispute_id = d.id AND NOT EXISTS (
+    SELECT 1 FROM proceeding_entries x WHERE x.proceeding_id = p.id AND x.ends = 1))"""
+_STATE = f"""
+    SELECT * FROM (SELECT d.*, {_RUNNING} AS in_proceeding,
+        (SELECT MAX(x.recorded_at) FROM proceeding_entries x JOIN proceedings p ON p.id = x.proceeding_id WHERE p.dispute_id = d.id AND x.ends = 1) AS left_at, e.kind AS ended_by, e.recorded_at AS ended_at, r.outcome,
         (SELECT assignee FROM dispute_entries e WHERE e.dispute_id = d.id AND e.kind = 'assignment' ORDER BY id DESC LIMIT 1) AS assignee,
         (SELECT due_on FROM dispute_entries e WHERE e.dispute_id = d.id AND e.kind = 'interim' ORDER BY id DESC LIMIT 1) AS extended_to,
         (SELECT kind FROM dispute_entries e WHERE e.dispute_id = d.id AND e.kind IN ('statement', 'question') ORDER BY id DESC LIMIT 1) AS last_word,
@@ -90,6 +94,7 @@ _STATE = """
     FROM disputes d LEFT JOIN dispute_entries e ON e.dispute_id = d.id AND e.kind IN ('withdrawal', 'decision')
     LEFT JOIN dispute_decisions r ON r.dispute_id = d.id) d
 """
+_PROTECTED = "(d.ended_at IS NULL OR d.in_proceeding)"
 
 
 def _described(row):
@@ -117,8 +122,13 @@ def open_ones(db):
     return [_described(row) for row in db.execute(f"{_STATE} WHERE d.ended_at IS NULL ORDER BY d.received_on, d.recorded_at, d.id")]
 
 
+def in_proceeding(db):
+    """Beendete Einsprüche mit laufendem Verfahren."""
+    return [_described(row) for row in db.execute(f"{_STATE} WHERE d.ended_at IS NOT NULL AND d.in_proceeding ORDER BY d.number")]
+
+
 def finished(db, limit):
-    rows = db.execute(f"{_STATE} WHERE d.ended_at IS NOT NULL ORDER BY d.ended_at DESC, d.id LIMIT ?", (limit,)).fetchall()
+    rows = db.execute(f"{_STATE} WHERE d.ended_at IS NOT NULL AND NOT d.in_proceeding ORDER BY d.ended_at DESC, d.id LIMIT ?", (limit,)).fetchall()
     return [_described(row) for row in rows], db.execute("SELECT COUNT(*) FROM disputes").fetchone()[0]
 
 
@@ -149,28 +159,38 @@ def least_busy(db, staff, but=None):
     return min((name for name in staff if name != but), key=lambda name: (load.count(name), name), default=None)
 
 
-# Schutzwirkung eines offenen Einspruchs
+# Schutzwirkung eines offenen Einspruchs oder laufenden Verfahrens
 
 def contested(db, policy_id, kinds):
-    """Kennungen der Entscheidungen dieser Arten zu einem Vertrag mit Einspruch: offen ``None``, sonst der Tag des letzten Endes."""
+    """Kennungen der Entscheidungen dieser Arten zu einem Vertrag mit Einspruch: geschützt ``None``, sonst der Tag des letzten Endes."""
     result = {}
     for row in db.execute(f"{_STATE} WHERE d.policy_id = ? AND d.decision_kind IN (SELECT value FROM json_each(?))", (policy_id, json.dumps(kinds))):
-        key, ended = (row["decision_kind"], row["decision_id"]), row["ended_at"] and business_day(row["ended_at"])
+        key = (row["decision_kind"], row["decision_id"])
+        ended = None if row["ended_at"] is None or row["in_proceeding"] else business_day(max(row["ended_at"], row["left_at"] or ""))
         result[key] = None if ended is None or key in result and result[key] is None else max(ended, result.get(key) or "")
     return result
 
 
 def last_record(db, *, policy_id=None, application_id=None, members=()):
     """Tag des letzten Eintrags zu einem Vertrag dieses Kunden oder zu einem Antrag. Leer ohne Eintrag."""
-    last = db.execute("""
-        SELECT MAX(e.recorded_at) FROM dispute_entries e JOIN disputes d ON d.id = e.dispute_id
-        WHERE d.application_id = ? OR d.policy_id = ? AND d.customer_id IN (SELECT value FROM json_each(?))
-    """, (application_id, policy_id, json.dumps(list(members)))).fetchone()[0]
+    own = """SELECT id FROM disputes WHERE application_id = :application OR policy_id = :policy
+        AND customer_id IN (SELECT value FROM json_each(:members))"""
+    outside = f"SELECT id FROM proceedings WHERE dispute_id IN ({own})"
+    last = db.execute(f"""
+        SELECT MAX(recorded_at) FROM (
+            SELECT recorded_at FROM dispute_entries WHERE dispute_id IN ({own}) UNION ALL SELECT recorded_at FROM proceedings WHERE dispute_id IN ({own})
+            UNION ALL SELECT recorded_at FROM proceeding_entries WHERE proceeding_id IN ({outside})
+            UNION ALL SELECT recorded_at FROM proceeding_costs WHERE proceeding_id IN ({outside}))
+    """, {"application": application_id, "policy": policy_id, "members": json.dumps(list(members))}).fetchone()[0]
     return business_day(last) if last else ""
 
 
 def is_open(db, *, policy_id=None, application_id=None, members=()):
     return db.execute(f"""
-        SELECT 1 FROM ({_STATE} WHERE d.ended_at IS NULL AND (d.application_id = ? OR d.policy_id = ?
+        SELECT 1 FROM ({_STATE} WHERE {_PROTECTED} AND (d.application_id = ? OR d.policy_id = ?
                        AND d.customer_id IN (SELECT value FROM json_each(?))))
     """, (application_id, policy_id, json.dumps(list(members)))).fetchone() is not None
+
+
+def is_protected(db, dispute_id):
+    return db.execute(f"SELECT 1 FROM ({_STATE} WHERE d.id = ? AND {_PROTECTED})", (dispute_id,)).fetchone() is not None
