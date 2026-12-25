@@ -8,7 +8,7 @@ Eine Fassung eines Rechtsakts verweist auf die Fassungen ihrer Vorschriften. Unv
 import sqlite3
 from contextlib import closing, contextmanager
 
-from ..modules.law_compliance_reporting.legal import classifications, decision_repository, position_repository, repository, updates
+from ..modules.law_compliance_reporting.legal import classifications, decision_repository, interpretations, position_repository, repository, updates
 from ..modules.law_compliance_reporting.legal.register import UnknownAct  # noqa: F401 - Teil der Schnittstelle
 from .paths import legal_path
 
@@ -156,7 +156,35 @@ CREATE INDEX legal_act_versions_recorded ON legal_act_versions(recorded_at);
 CREATE INDEX legal_decision_versions_recorded ON legal_decision_versions(recorded_at);
 CREATE INDEX legal_position_versions_recorded ON legal_position_versions(recorded_at);
 """
-MIGRATIONS = (_V1, _V2, _V3, _V4)
+_IMMUTABLE_V5 = ("legal_interpretations", "legal_interpretation_versions", "legal_interpretation_evidence", "legal_interpretation_decisions")
+
+# Belege nennen den Zeichenbereich statt des Wortlauts, damit ein Rückruf auch das Zitat löscht.
+_V5 = """
+CREATE TABLE legal_interpretations (
+    id INTEGER PRIMARY KEY, act_id TEXT NOT NULL REFERENCES legal_acts(id), key TEXT NOT NULL, recorded_at TEXT NOT NULL
+);
+CREATE INDEX legal_interpretations_provision ON legal_interpretations(act_id, key);
+CREATE TABLE legal_interpretation_versions (
+    id INTEGER PRIMARY KEY, interpretation_id INTEGER NOT NULL REFERENCES legal_interpretations(id), statement TEXT NOT NULL, reasoning TEXT NOT NULL,
+    actor TEXT NOT NULL, recorded_at TEXT NOT NULL
+);
+CREATE INDEX legal_interpretation_versions_interpretation ON legal_interpretation_versions(interpretation_id, id);
+CREATE TABLE legal_interpretation_evidence (
+    version_id INTEGER NOT NULL REFERENCES legal_interpretation_versions(id), number INTEGER NOT NULL,
+    direction TEXT NOT NULL CHECK (direction IN ('supports', 'limits', 'contradicts')),
+    decision_version_id INTEGER REFERENCES legal_decision_versions(id), position_version_id INTEGER REFERENCES legal_position_versions(id),
+    passage INTEGER NOT NULL, start INTEGER NOT NULL CHECK (start >= 0), length INTEGER NOT NULL CHECK (length > 0), quote_hash TEXT NOT NULL,
+    PRIMARY KEY (version_id, number), CHECK ((decision_version_id IS NULL) <> (position_version_id IS NULL))
+) WITHOUT ROWID;
+CREATE TABLE legal_interpretation_decisions (
+    id INTEGER PRIMARY KEY, version_id INTEGER NOT NULL REFERENCES legal_interpretation_versions(id),
+    outcome TEXT NOT NULL CHECK (outcome IN ('released', 'rejected')), reason TEXT NOT NULL, actor TEXT NOT NULL, recorded_at TEXT NOT NULL
+);
+CREATE INDEX legal_interpretation_decisions_version ON legal_interpretation_decisions(version_id, id);
+""" + "".join(f"""
+CREATE TRIGGER {table}_no_{action} BEFORE {action.upper()} ON {table}
+BEGIN SELECT RAISE(ABORT, 'Gespeicherte Interpretationen werden nicht geändert.'); END;""" for table in _IMMUTABLE_V5 for action in ("update", "delete"))
+MIGRATIONS = (_V1, _V2, _V3, _V4, _V5)
 
 
 def _migrate(db):
@@ -405,3 +433,23 @@ def classify_position(position_id, classification, *, actor, now):
 def release_classification(position_id, classification_id, *, actor, now):
     with writing() as db:
         classifications.release(db, position_id, classification_id, actor=actor, now=now)
+
+
+def provision_interpretations(act_id, key, page, today):
+    with reading() as db:
+        return {"interpretations": interpretations.of_provision(db, act_id, key, today), "headnotes": interpretations.headnotes(db, act_id, key, page)}
+
+
+def interpretation_overview(today, state=""):
+    with reading() as db:
+        return interpretations.overview(db, today, state)
+
+
+def propose_interpretation(act_id, key, interpretation, *, actor, now, today):
+    with writing() as db:
+        return interpretations.propose(db, act_id, key, interpretation, actor=actor, now=now, today=today)
+
+
+def decide_interpretation(version_id, outcome, **decision):
+    with writing() as db:
+        interpretations.decide(db, version_id, outcome, **decision)

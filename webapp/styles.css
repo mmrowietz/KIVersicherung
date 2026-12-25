@@ -249,6 +249,8 @@ h2 { font-size: clamp(23px, 2.2vw, 30px); letter-spacing: -.035em; line-height: 
 .assessment-form fieldset p { margin: 0 0 10px; color: var(--muted); font-size: 14px; }
 .primary-button { border: 0; border-radius: 9px; background: var(--accent); color: white; font-weight: 650; padding: 11px 16px; }
 .primary-button:hover { background: #204e3f; }
+.secondary-button { border: 1px solid var(--line); border-radius: 9px; background: white; color: var(--accent); font-weight: 600; padding: 9px 14px; }
+.secondary-button:hover { background: #edf4ed; }
 .form-message { margin-top: 9px; color: var(--muted); font-size: 14px; }
 .assessment-result:not(:empty) { border-top: 1px solid var(--line); margin-top: 20px; padding-top: 4px; }
 .assessment-result p, .assessment-result li { color: var(--muted); line-height: 1.6; }
@@ -406,6 +408,17 @@ body[data-area="public"] .content { max-width: 1150px; }
 .legal-feed-late, .legal-feed-partial, .legal-feed-never { background: #fbf0c4; color: #6b5510; }
 .legal-change-changed { background: #e6eefb; color: #274a86; }
 .legal-change-withdrawn { background: #eee; color: #555; }
+.legal-interpretation-released { background: #dff0e2; color: #1f5c33; }
+.legal-interpretation-recheck { background: #fbf0c4; color: #6b5510; }
+.legal-interpretation-superseded, .legal-interpretation-rejected { background: #eee; color: #555; }
+.legal-quote { margin: 4px 0 6px; padding: 2px 0 2px 12px; border-left: 3px solid var(--line); }
+.legal-evidence label { display: grid; gap: .35rem; font-size: .9rem; }
+.legal-evidence :is(input, select, textarea) { padding: .6rem; border: 1px solid #aebdb7; border-radius: .45rem; font: inherit; width: 100%; }
+.legal-evidence { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr)); gap: 12px; margin: 0 0 12px; padding: 12px; border: 1px solid var(--line); border-radius: 8px; }
+.legal-evidence label:has(textarea) { grid-column: 1 / -1; }
+.legal-evidence button { justify-self: start; }
+.legal-thread { padding-bottom: 14px; }
+.legal-thread details, .legal-thread .primary-button { margin: 8px 0; }
 .legal-classify { margin-top: 14px; }
 .legal-classify fieldset { flex-basis: 100%; min-width: 0; }
 .legal-classify textarea { width: 100%; }

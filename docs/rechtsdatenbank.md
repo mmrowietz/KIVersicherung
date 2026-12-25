@@ -1,6 +1,6 @@
 # Rechtsdatenbank
 
-Sie speichert Gesetze und EU-Rechtsakte im Wortlaut der Anbieter, je Paragraph, Artikel oder Anhang und mit allen abgerufenen Fassungen. Dazu kommen Entscheidungen der Bundesgerichte und des Gerichtshofs der EU, verknüpft mit den Vorschriften, die sie nennen. Positionen von BaFin und EIOPA erhalten eine eigene Einordnung. Ein täglicher Lauf hält alle Quellen aktuell. Umgesetzt sind Teil 1 bis 4 aus dem [Entwicklungsplan](compliance-entwicklungsplan.md). Interpretationen folgen. Die Inhalte sind keine Rechtsberatung, die Einordnung ist **nicht juristisch geprüft**.
+Sie speichert Gesetze und EU-Rechtsakte im Wortlaut der Anbieter, je Paragraph, Artikel oder Anhang und mit allen abgerufenen Fassungen. Dazu kommen Entscheidungen der Bundesgerichte und des Gerichtshofs der EU, verknüpft mit den Vorschriften, die sie nennen. Positionen von BaFin und EIOPA erhalten eine eigene Einordnung. Ein täglicher Lauf hält alle Quellen aktuell. Eigene [Interpretationen](#interpretationen) stützen sich auf geprüfte Zitate. Umgesetzt sind Teil 1 bis 5 aus dem [Entwicklungsplan](compliance-entwicklungsplan.md). Die Inhalte sind keine Rechtsberatung, die Einordnung ist **nicht juristisch geprüft**.
 
 ## Abnahme
 
@@ -14,6 +14,9 @@ Sie speichert Gesetze und EU-Rechtsakte im Wortlaut der Anbieter, je Paragraph, 
 - Wortlaut und eigene Einordnung einer Aufsichtsposition sind getrennt gespeichert und angezeigt.
 - Entwurf, künftig anzuwendende, geltende und aufgehobene Positionen sind unterscheidbar. Jede nennt Herausgeber, Adresse und Datum.
 - Eine neue Fassung, eine geänderte Erklärung der BaFin oder ein passendes Urteil verlangt eine erneute Prüfung der Einordnung.
+- Eine Interpretation wird nur gespeichert, wenn jedes Zitat wörtlich in der gespeicherten Quelle steht. Ein falsches Zitat oder eine falsche Randnummer wird abgelehnt.
+- Ändert sich die Vorschrift oder ein Beleg oder kommt eine Entscheidung oder Aufsichtsposition dazu, steht eine freigegebene Interpretation auf „Erneut zu prüfen“. Sie wird nie still überschrieben.
+- Ruft ein Gericht eine Entscheidung zurück, verschwindet auch das Zitat.
 - Nach einem Ausfall holt der nächste Lauf den ganzen Zeitraum nach. Was eine Quelle rückwirkend nicht anbietet, ist benannt.
 - Eine gestörte, hängende oder langsame Quelle hält die anderen nicht auf, auch nicht den Tageslauf der Verträge.
 - Neue, geänderte und zurückgezogene Dokumente stehen in einer Liste. Ausfälle, offene Dokumente und überfällige Läufe sind sichtbar.
@@ -122,6 +125,31 @@ Ein weiterer Rechtsakt dieser Anbieter braucht nur einen Eintrag im Register. Di
 - Auch eine freigegebene Einordnung trägt „Nicht juristisch geprüft“, solange keine juristisch qualifizierte Person benannt ist (Entscheidung E10b).
 - **Erneut prüfen** ermittelt die Anwendung beim Lesen: neue Fassung, geänderte Erklärung der BaFin oder eine seitdem gespeicherte Entscheidung, die jünger als die Position ist und dieselbe Vorschrift nennt.
 
+Auch ein neuer Wortlaut einer genannten Vorschrift verlangt eine erneute Prüfung der Einordnung.
+
+## Interpretationen
+
+Eine Interpretation ist eine eigene Aussage zu einer Vorschrift mit Begründung und 1 bis 20 Belegen. Sie entsteht auf der Seite der Vorschrift. Die Übersicht liegt unter `/intern#/legal/interpretationen`.
+
+- **Leitsätze:** Die Vorschrift zeigt die amtlichen Leitsätze der Bundesgerichte und den Tenor des Gerichtshofs der EU, deren Absatz sie eindeutig nennt. Sie werden beim Lesen zusammengestellt. „Als Beleg übernehmen“ füllt das Formular.
+- **Beleg:** Quelle (Aktenzeichen, ECLI, Nummer oder Kennung), Randnummer oder Abschnitt, wörtliches Zitat und Richtung: stützt, schränkt ein oder widerspricht. Mindestens ein Beleg muss stützen.
+- **Prüfung:** Das Zitat muss in der neuesten Fassung der Quelle innerhalb eines Absatzes stehen, an der genannten Stelle, mit vollständigen Wörtern. Nur Leerraum darf abweichen. Auslassungen gelten nicht als wörtlich. Eine gescheiterte Prüfung speichert nichts.
+- **Speicherung:** Ein Beleg nennt Fassung, Absatz, Zeichenbereich und Prüfsumme, nicht den Wortlaut. So löscht ein Rückruf auch das Zitat. Aussage und Begründung sind eigene Worte und bleiben.
+- **Freigabe:** Freigeben und Ablehnen verlangt die Rolle `legal`, Ablehnen eine Begründung. Eine freigegebene Fassung gilt weiter, bis eine neuere freigegeben ist. Dieselbe Person darf vorschlagen und freigeben.
+- **Kennzeichnung:** Auch Freigegebenes trägt „Nicht juristisch geprüft“ (Entscheidung E10b).
+
+| Zustand | Bedeutung |
+| --- | --- |
+| Vorschlag | Belege geprüft, Freigabe offen |
+| Freigegeben | Gilt als eigene Auffassung |
+| Erneut zu prüfen | Seit der letzten Freigabe gibt es einen Anlass |
+| Abgelöst | Eine neuere Fassung wurde freigegeben oder ersetzt den Vorschlag |
+| Abgelehnt | Mit Begründung verworfen |
+
+Anlässe sind ein neuer oder angekündigter Wortlaut, eine neue Entscheidung oder Aufsichtsposition zur Vorschrift, eine neue Fassung oder ein Rückruf eines Belegs und eine geänderte Erklärung der BaFin. Sie werden beim Lesen aus den gespeicherten Quellen ermittelt. „Unverändert bestätigen“ speichert eine neue Freigabe. Das ist gesperrt, wenn ein Zitat nicht mehr in der neuesten Fassung steht oder seit der Anzeige ein Anlass dazukam.
+
+**Grenzen:** Das System prüft nur, ob das Zitat wörtlich dort steht. Ob es die Aussage trägt, beurteilt ein Mensch. Leitsätze ohne genannte Vorschrift erscheinen nicht. Auch eine Entscheidung, die eine Vorschrift nur am Rande nennt, ist ein Anlass. Die Übersicht leitet alle Zustände beim Aufruf ab. Ab einigen Tausend Interpretationen braucht sie einen gespeicherten Zustand, den der tägliche Lauf fortschreibt.
+
 ## Fassungen und Zeit
 
 Welche Fassung heute gilt, richtet sich nach dem deutschen Kalendertag (`clock.today()`, in der Webapp `dayOf()`). Zeitstempel bleiben UTC.
@@ -150,11 +178,12 @@ Erwägungsgründe, Fußnoten der EU-Texte und Bilder fehlen. Formeln stehen als 
 | `jobs/legal_web.py` | Netzabruf, erlaubte Anbieter, Abrufgrenze |
 | `jobs/legal_import.py` | Abruf der Rechtsakte |
 | `jobs/legal_decisions.py` | Abruf der Entscheidungen, Änderungen und Rückrufe |
+| `modules/law_compliance_reporting/legal/interpretations.py` | Interpretationen: Belegprüfung, Zustände, Anlässe, Freigabe, Leitsätze |
 | `modules/law_compliance_reporting/legal/updates.py` | Abrufe, Fälligkeit, Stand, Ausfälle und Änderungsliste |
 | `jobs/legal_daily.py` | Tägliche Aktualisierung aller Quellen |
 | `jobs/legal_run.py` | Gemeinsamer Lauf mit Abrufgrenze, Ablehnungen und Protokoll |
 | `jobs/legal_positions.py`, `jobs/legal_pdf.py` | Abruf der Aufsichtspositionen, Text aus PDF |
-| `webapp/internal-workspace/legal.mjs`, `legal-decisions.mjs`, `legal-positions.mjs`, `legal-updates.mjs` | Ansicht **Rechtsdatenbank** unter `/intern` |
+| `webapp/internal-workspace/legal.mjs`, `legal-decisions.mjs`, `legal-positions.mjs`, `legal-interpretations.mjs`, `legal-updates.mjs` | Ansicht **Rechtsdatenbank** unter `/intern` |
 
 Ändert sich die Zerlegung, ist `formats.VERSION`, `decisions.VERSION` oder `positions.VERSION` zu erhöhen. Dann wird auch eine unveränderte Quelle neu gelesen. Ergibt sich dabei ein anderer Text, entsteht eine neue Fassung.
 
@@ -177,6 +206,8 @@ Erwägungsgründe, Fußnoten der EU-Texte und Bilder fehlen. Formeln stehen als 
 | `legal_position_citation_runs`, `legal_position_citations` | Genannte Vorschriften je Regelversion |
 | `legal_adoptions` | Erklärungen der BaFin zu Leitlinien, je Änderung eine Zeile |
 | `legal_classifications`, `legal_classification_scopes`, `legal_classification_releases` | Eigene Einordnung, Betroffenheit und Freigabe |
+| `legal_interpretations`, `legal_interpretation_versions` | Interpretation je Vorschrift und ihre Fassungen |
+| `legal_interpretation_evidence`, `legal_interpretation_decisions` | Belegstellen mit Richtung, Freigaben, Bestätigungen und Ablehnungen |
 
 ## Schnittstelle
 
@@ -188,6 +219,11 @@ Für die Rolle `internal`:
 | GET | `/api/internal/legal/acts/{id}` | Fassungen und Vorschriften. `on` wählt den Tag, `known` den Kenntnisstand mit Zeitzone |
 | GET | `/api/internal/legal/acts/{id}/provisions/{key}` | Alle Wortlaute einer Vorschrift, etwa `vvg` und `p28` oder `dsgvo` und `art22` |
 | GET | `/api/internal/legal/acts/{id}/provisions/{key}/decisions` | Entscheidungen zu einer Vorschrift, angegebene vor zitierten, unklare zuletzt. `page` blättert |
+| GET | `/api/internal/legal/acts/{id}/provisions/{key}/interpretations` | Interpretationen mit Zustand, Belegen und Anlässen, dazu Leitsätze mit `page` |
+| POST | `/api/internal/legal/acts/{id}/provisions/{key}/interpretations` | Vorschlag speichern: `statement`, `reasoning`, `evidence`, `replaces` (neueste Fassung oder `null`) |
+| GET | `/api/internal/legal/interpretations` | Übersicht mit Zahl je Zustand, Filter `state` |
+| POST | `/api/internal/legal/interpretations/{nr}/release` | Freigeben oder bestätigen, mit den angezeigten Anlässen in `reasons` und der Rolle `legal` |
+| POST | `/api/internal/legal/interpretations/{nr}/reject` | Ablehnen mit `reason` und der Rolle `legal` |
 | GET | `/api/internal/legal/updates` | Stand je Abruf mit Ausfällen, dazu Änderungen je Tag |
 | GET | `/api/internal/legal/changes` | Neue, geänderte und zurückgezogene Dokumente, mit `source`, `change`, `day` und `page` |
 | GET | `/api/internal/legal/decisions` | Suche mit `q` in Aktenzeichen, ECLI, Titel und Leitsatz, dazu `court` und `page` |
@@ -205,6 +241,6 @@ Die Rechtsdaten liegen getrennt vom Vertragsbestand, weil sie keine Kundendaten 
 
 - **Ziel:** eigenes Schema in PostgreSQL.
 - **Auslöser:** Umzug des Vertragsbestands nach PostgreSQL, mehrere Server oder eine Volltextsuche, die SQLite messbar nicht mehr schafft.
-- **Betroffen:** `legal_store.py`, `legal/repository.py`, `legal/decision_repository.py`, `legal/position_repository.py`, `legal/classifications.py`, `legal/updates.py` und der Datenbank-Explorer. Abruf, Zerlegung und API bleiben.
+- **Betroffen:** `legal_store.py`, `legal/repository.py`, `legal/decision_repository.py`, `legal/position_repository.py`, `legal/classifications.py`, `legal/interpretations.py`, `legal/updates.py` und der Datenbank-Explorer. Abruf, Zerlegung und API bleiben.
 - **Migration:** Tabellen mit Kennungen und Zeitstempeln unverändert übernehmen, Prüfsummen neu berechnen und vergleichen.
-- **Abnahme:** `tests/test_rechtsdatenbank.py`, `tests/test_entscheidungen.py`, `tests/test_aufsicht.py` und `tests/test_rechtsaktualisierung.py` laufen gegen das Zielsystem, Zahl und Prüfsummen der Fassungen stimmen überein.
+- **Abnahme:** `tests/test_rechtsdatenbank.py`, `tests/test_entscheidungen.py`, `tests/test_aufsicht.py`, `tests/test_interpretationen.py` und `tests/test_rechtsaktualisierung.py` laufen gegen das Zielsystem, Zahl und Prüfsummen der Fassungen stimmen überein.

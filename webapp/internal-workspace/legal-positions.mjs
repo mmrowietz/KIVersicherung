@@ -5,7 +5,7 @@ import { dayOf } from '../shared/dates.mjs';
 
 const API = '/api/internal/legal';
 export const HINT = 'Positionen der Aufsicht sind kein Gesetz. Genannte Vorschriften sind automatisch erkannt. „Geltend“ heißt, dass keine Aufhebung bekannt ist.';
-const NOT_REVIEWED = '<span class="badge legal-unclear">Nicht juristisch geprüft</span>';
+export const NOT_REVIEWED = '<span class="badge legal-unclear">Nicht juristisch geprüft</span>';
 
 export const positionHref = (id) => '#/legal/aufsicht' + (id ? '/' + encodeURIComponent(id) : '');
 const day = (value) => escapeHtml(dayOf(value || ''));

@@ -1,7 +1,7 @@
 """SQL für Aufsichtspositionen, ihre Fassungen, Zitate und Erklärungen zur Übernahme. Transaktionen öffnet ``database/legal_store.py``."""
 import re
 
-from . import citations, classifications, positions
+from . import citations, classifications, decision_repository, positions, repository
 from .decision_repository import last_run
 from .register import ACTS, BINDING, SOURCES, act
 
@@ -15,7 +15,7 @@ _REPEALED = "(v.status = 'repealed' OR a.note LIKE '%aufgehoben%' OR a.note LIKE
 _STATUS = (f"CASE WHEN v.status = 'draft' THEN 'draft' WHEN {_REPEALED} THEN 'repealed' "
            "WHEN COALESCE(NULLIF(v.applicable_from, ''), a.applicable_from, '') > :today THEN 'future' ELSE 'current' END")
 _HEAD = (f"SELECT v.*, p.source, p.listed_at, a.id AS adoption_id, a.statement, a.note, a.table_date, a.applicable_from AS adoption_from, a.source_url AS adoption_url, "
-         f"{_STATUS} AS state {_FROM}")
+         f"{_STATUS} AS state, :today AS today {_FROM}")
 
 
 def stored(db, source):
@@ -101,17 +101,11 @@ def _recheck(db, row):
         reasons.append("Seit der Einordnung gibt es eine neue Fassung.")
     if made["adoption_id"] != row["adoption_id"]:
         reasons.append("Die BaFin hat ihre Erklärung zur Übernahme geändert.")
-    decisions = db.execute(
-        "SELECT DISTINCT d.court, d.decided_on, d.file_numbers FROM legal_position_citations c JOIN legal_citations j ON j.act_id = c.act_id AND j.key = c.key "
-        "AND j.rule_version = c.rule_version AND j.unclear = '' JOIN legal_decision_versions d ON d.id = j.version_id "
-        "WHERE c.version_id = ? AND c.rule_version = ? AND d.recorded_at > ? AND d.decided_on > ? "
-        "AND NOT EXISTS (SELECT 1 FROM legal_decision_versions e WHERE e.decision_id = d.decision_id AND e.recorded_at <= ?) "
-        "AND NOT EXISTS (SELECT 1 FROM legal_decision_withdrawals w WHERE w.version_id = d.id) ORDER BY d.decided_on DESC LIMIT 4",
-        (row["id"], citations.VERSION, made["recorded_at"], row["published_on"], made["recorded_at"])).fetchall()
-    if decisions:
-        named = ", ".join(f"{item['court']} {item['file_numbers']} vom {item['decided_on']}" for item in decisions[:3])
-        reasons.append(f"Neue Entscheidung zu einer genannten Vorschrift: {named}{' und weitere' if len(decisions) > 3 else ''}.")
-    return reasons
+    provisions = [tuple(item) for item in db.execute("SELECT DISTINCT act_id, key FROM legal_position_citations WHERE version_id = ? AND rule_version = ? AND unclear = '' "
+                                                     "ORDER BY act_id, key", (row["id"], citations.VERSION))]
+    reasons += [repository.wording_change(db, act_id, key, made["recorded_at"], row["today"]) for act_id, key in provisions]
+    reasons.append(decision_repository.news(db, provisions, made["recorded_at"], row["published_on"]))
+    return [reason for reason in reasons if reason]
 
 
 def _summary(db, row):

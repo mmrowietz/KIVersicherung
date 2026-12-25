@@ -6,7 +6,7 @@ from unittest.mock import patch
 from backend.auth import service as auth
 from backend.database import applications as store
 from backend.database import consequences, delivery_store, legal_store
-from backend.modules.law_compliance_reporting.legal import classifications
+from backend.modules.law_compliance_reporting.legal import classifications, interpretations
 from backend.database.cancellation_journal import current_cancellation
 from backend.database.paths import auth_path, calculations_path
 from backend.database.policy_store import _cancelled_by
@@ -164,6 +164,9 @@ def snapshot(today):
             result["legal_source", key] = "current"
             made = classifications.latest(db, key)
             result["position_classification", key] = "none" if not made else "released" if made["released_at"] else "draft"
+        for thread in interpretations.everything(db, today):
+            for version in thread["versions"]:
+                result["legal_interpretation", version["id"]] = version["state"]["id"]
     return result
 
 

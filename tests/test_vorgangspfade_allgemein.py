@@ -402,7 +402,7 @@ class LegalSourceTests(ProcessCase):
                     self.assertEqual(legal_decisions.import_decisions("ris").result, "complete")
         with patch.object(legal_positions, "fetch", samples.Supervisors()), self.step("legal_source_update"):
             self.assertEqual(legal_positions.import_positions("bafin").result, "complete")
-        self.assert_complete()
+        self.assert_complete(("legal_interpretation", "released", "recheck"))  # siehe InterpretationTests
 
 
 class PositionClassificationTests(ProcessCase):
@@ -419,6 +419,64 @@ class PositionClassificationTests(ProcessCase):
                 else:
                     handlers.release_classification(handlers.Request(["bafin-rs-09-25-va", str(number)], {}, {}, {"username": "bernd", "roles": ["internal", "legal"]}))
         self.assert_complete()
+
+
+class InterpretationTests(ProcessCase):
+    codes = ("legal_interpretation_proposal", "legal_interpretation_release", "legal_interpretation_rejection")
+
+    def propose(self, replaces=None):
+        evidence = {"source": "decision", "id": "KORE1", "place": "2", "quote": "Nach § 28 Abs. 2 VVG ist er frei.", "direction": "supports"}
+        body = {"statement": "Der Versicherer ist frei.", "reasoning": "Folgt aus dem Urteil.", "evidence": [evidence], "replaces": replaces}
+        with self.step("legal_interpretation_proposal"):
+            return handlers.propose_interpretation(handlers.Request(["vvg", "p28"], {}, body, {"username": "anna"}))["id"]
+
+    def decide(self, action, number):
+        user = {"username": "bernd", "roles": ["internal", "legal"]}
+        shown = handlers.legal_provision_interpretations(handlers.Request(["vvg", "p28"], {}, None, user))["interpretations"]
+        reasons = next(item["reasons"] for thread in shown for item in thread["versions"] if item["id"] == number)
+        body = {"reasons": reasons} if action == "release" else {"reason": "Die Aussage ist zu weit."}
+        with self.step("legal_interpretation_release" if action == "release" else "legal_interpretation_rejection"):
+            getattr(handlers, f"{action}_interpretation")(handlers.Request([str(number)], {}, body, user))
+
+    def test_all_paths(self):
+        web, courts = samples.Web(), samples.Courts()
+        courts.federal["KORE1"] = samples.judgment()
+
+        def update(event="legal_source_update"):
+            with self.step(event):
+                self.assertEqual(legal_decisions.import_decisions("ris").result, "complete")
+
+        def arrive(number):
+            courts.federal[number], courts.changed = samples.judgment(number, file=number), [number]
+            update()
+
+        web.german(act("vvg"), samples.german(("§ 28", "Obliegenheit", "<P>Text.</P>")))
+        with patch.object(legal_import, "fetch", web), patch.object(legal_decisions, "fetch", courts), patch.object(legal_decisions, "PACES", {"ris": 10 ** 6}):
+            legal_import.import_act(act("vvg"))
+            update()
+            self.decide("reject", self.propose())
+            self.propose(first := self.propose())
+            first += 1
+            self.decide("release", first)
+            second = self.propose(first)
+            self.decide("release", second)
+            arrive("KORE2")
+            self.decide("release", second)
+            arrive("KORE3")
+            third = self.propose(second)
+            self.decide("release", third)
+            self.decide("reject", third)
+            fourth, fifth = self.propose(), self.propose()
+            self.decide("release", fourth)
+            self.decide("release", fifth)
+            arrive("KORE4")
+            self.decide("reject", fourth)
+            self.decide("release", fifth)
+            courts.deleted = ["KORE1"]
+            update("legal_decision_withdrawal")
+        self.assert_complete()
+        for event in ("legal_source_update", "legal_decision_withdrawal"):
+            self.saw(event, ("legal_interpretation", "released", "recheck"))
 
 
 class CoverageTests(unittest.TestCase):

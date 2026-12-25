@@ -4,7 +4,7 @@
 
 Das Modul soll relevante Rechtsnormen, Gerichtsentscheidungen und aufsichtsrechtliche Veröffentlichungen in einer historisierten Rechtsquellendatenbank bereitstellen. Ein zu entwickelnder KI-Agent soll Unternehmensprozesse anhand dieser Quellen prüfen und nachvollziehbare Befunde sowie Berichtsentwürfe erstellen. Fachlich Verantwortliche prüfen und genehmigen die Ergebnisse. Umgesetzt sind der Abruf von Gesetzen und EU-Rechtsakten und eine beispielhafte Prüfung der Prozessdokumentation.
 
-**Stand 24. Dezember 2026: freigegeben, Teil 1 bis 4 umgesetzt.** Der Stand der Umsetzung steht unter [Rechtsdatenbank](rechtsdatenbank.md). Umfang sind deutsches und europäisches Recht sowie Positionen der Aufsicht, etwa von BaFin und EIOPA (Vorgabe vom 24. Dezember 2026). Den Anfang macht, was für die Privathaftpflicht und den Betrieb eines Versicherers wichtig ist. Die Quellenliste erhebt keinen Anspruch auf Vollständigkeit. Ergebnisse sind keine Rechtsberatung.
+**Stand 24. Dezember 2026: freigegeben, Teil 1 bis 5 umgesetzt.** Der Stand der Umsetzung steht unter [Rechtsdatenbank](rechtsdatenbank.md). Umfang sind deutsches und europäisches Recht sowie Positionen der Aufsicht, etwa von BaFin und EIOPA (Vorgabe vom 24. Dezember 2026). Den Anfang macht, was für die Privathaftpflicht und den Betrieb eines Versicherers wichtig ist. Die Quellenliste erhebt keinen Anspruch auf Vollständigkeit. Ergebnisse sind keine Rechtsberatung.
 
 ## Getrennte Ebenen
 
@@ -95,7 +95,24 @@ Weicht ein Prozess nur von einer Aufsichtsposition ab, lautet der Befund „Abwe
 
 Bewertet werden der Vorgangskatalog mit Zuständen, Fristen, Voraussetzungen und Folgen, die Prozessschritte, die Produktregeln und die Datenbankspezifikation. Alles liegt bereits maschinenlesbar und überwiegend versioniert vor. Kundendaten sind dafür nicht nötig und werden dem Agenten nicht übergeben.
 
+Geprüft werden bestehende und angedachte Prozesse (Vorgabe vom 25. Dezember 2026):
+
+- **Bestehend:** Vorgänge und Schritte mit dem Zustand „umgesetzt“ in ihrer aktuellen Version.
+- **Angedacht:** Vorgänge und Schritte mit dem Zustand „geplant“ sowie Entwürfe, die noch nicht im Katalog stehen. Ein Entwurf wird mit Zweck, Ablauf, Entscheidungen und verwendeten Daten als eigene Version gespeichert.
+
+Der Befund nennt, ob er einen bestehenden oder einen angedachten Prozess betrifft. Bei einem angedachten Prozess nennt er auch Vorgaben, die vor der Umsetzung zu klären sind. Wird der Prozess umgesetzt oder geändert, ist er erneut zu prüfen.
+
 ## KI-Agent und Prüfung
+
+Die KI soll später Urteile interpretieren und damit Prozesse prüfen (Vorgabe vom 25. Dezember 2026). Das sind zwei getrennte Schritte:
+
+- **Urteile interpretieren:** Die KI schlägt zu einer Vorschrift Aussagen mit wörtlichen Belegen vor. Sie durchlaufen dieselbe Belegprüfung und Freigabe wie Vorschläge von Menschen. Der Vorschlag nennt Modell- und Regelversion.
+- **Prozesse prüfen:** Die Prüfung stützt sich auf Vorschriften und Interpretationen. Beruht ein Befund auf einer nicht freigegebenen Interpretation, trägt er einen Vorbehalt. So wird eine falsche Deutung nicht ungeprüft zum Befund.
+
+Neue Urteile öffnen zuerst die betroffenen Interpretationen und darüber die darauf gestützten Befunde.
+
+Ablauf einer Prüfung:
+
 
 1. Einen versionierten Prozess mit Zweck, Rollen, Eingaben, Entscheidungen, Nachweisen, Rechtsraum und Prüfzeitpunkt übernehmen. Fehlende Angaben abfragen.
 2. Passende Normfassungen, Entscheidungen und Aufsichtshinweise anhand von Rechtsraum, Zeitraum und Prozessbezug suchen. Fundstellen und Textstellen gemeinsam mit dem Prozesskontext bereitstellen.
@@ -120,9 +137,9 @@ Jeder Teil wird ein eigener Pull Request.
 | 2. Urteile (umgesetzt) | Bundesgerichte und EuGH, erkannte Vorschriften, Verknüpfung mit Normen | Entscheidung nur einmal gespeichert, Zitate wie „§ 28 Abs. 2 VVG“ oder „Art. 22 DSGVO“ richtig zugeordnet, unklare Treffer gekennzeichnet |
 | 3. Aufsicht (umgesetzt) | Positionen von BaFin und EIOPA, eigene Einordnung mit Historie | Wortlaut und Einordnung sind getrennt. Entwurf, geltende und aufgehobene Position sind unterscheidbar. Jede Quellenangabe ist vollständig |
 | 4. Laufende Aktualisierung (umgesetzt) | Täglicher Lauf über alle Quellen, Liste neuer und geänderter Dokumente, Anzeige von Ausfällen und Lücken | Nach einem Ausfall holt der nächste Lauf den ganzen Zeitraum nach. Eine gestörte Quelle hält die anderen nicht auf |
-| 5. Interpretationen | Leitsätze, eigene Interpretationen, Belegprüfung, Freigabe, Wirkung neuer Quellen | Falsches Zitat wird abgelehnt. Neue Quelle setzt betroffene Interpretationen und Einordnungen auf erneute Prüfung |
-| 6. Prüfaufträge | Versionierter Prüfgegenstand aus Katalog und Regeln, Befunde, Freigabe, feste Schnittstelle für den Agenten | Früherer Befund lässt sich mit seinen Quellenständen reproduzieren. Geänderte Quelle öffnet betroffene Befunde |
-| 7. KI-Agent | Vorschläge für Interpretationen, Einordnungen und Befunde über die Schnittstelle aus Teil 6 | Kuratierte Prüffälle, jedes Zitat belegt, unklare Fälle gehen an Menschen |
+| 5. Interpretationen (umgesetzt) | Leitsätze, eigene Interpretationen, Belegprüfung, Freigabe, Wirkung neuer Quellen | Falsches Zitat wird abgelehnt. Neue Quelle setzt betroffene Interpretationen und Einordnungen auf erneute Prüfung |
+| 6. Prüfaufträge | Versionierter Prüfgegenstand aus Katalog, Regeln und Entwürfen für bestehende und angedachte Prozesse, Befunde, Freigabe, feste Schnittstelle für den Agenten | Früherer Befund lässt sich mit seinen Quellenständen reproduzieren. Geänderte Quelle oder Interpretation öffnet betroffene Befunde. Bestehende und angedachte Prozesse sind unterscheidbar |
+| 7. KI-Agent | Urteile interpretieren und damit bestehende und angedachte Prozesse prüfen. Vorschläge für Interpretationen, Einordnungen und Befunde über die Schnittstelle aus Teil 6 | Kuratierte Prüffälle, jedes Zitat belegt, unklare Fälle gehen an Menschen. Befunde auf nicht freigegebenen Interpretationen tragen einen Vorbehalt |
 | 8. Ausbau | Oberlandesgerichte, weitere Behörden wie EDSA oder Datenschutzkonferenz | Je Quelle geprüfte Bedingungen und bekannte Lücken |
 
 Die Teile 1 bis 6 brauchen weder KI-Dienst noch kostenpflichtige Daten. Tests laufen mit kleinen gespeicherten Beispielen und ohne Internetzugriff.
