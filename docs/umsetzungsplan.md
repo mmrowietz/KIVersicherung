@@ -1,6 +1,6 @@
 # Umsetzungsplan
 
-Stand 24. Dezember 2026, Grundlage ist `main` nach Pull Request 5. **Status: freigegeben.** Die Vorschläge E1 bis E9 gelten. E10 bis E13 sind offen.
+Stand 24. Dezember 2026, Grundlage ist `main` nach Pull Request 5. **Status: freigegeben.** Die Vorschläge E1 bis E9 gelten. E10 bis E20 sind ganz oder teilweise offen. Die Schritte 20 bis 26 sind ein Entwurf vom 25. Dezember 2026 und noch nicht freigegeben.
 
 ## Arbeitsweise
 
@@ -34,6 +34,13 @@ Stand 24. Dezember 2026, Grundlage ist `main` nach Pull Request 5. **Status: fre
 | 17 | Rechtsquellen und Prüfagent | L | – | E10 |
 | 18 | Weitere Produkte und Angebote | L | 11 | E11 |
 | 19 | Zielarchitektur und öffentlicher Betrieb | L | – | E12 |
+| 20 | Kündigungs- und Widerrufsrechte prüfen und berichtigen, Widerruf automatisch (Entwurf) | L | 17 | E15, E20 |
+| 21 | Automatischer Abschluss und Portalzugang, Postfach, Dateien (Entwurf) | L | 20 | E19 |
+| 22 | Einsprüche aufnehmen (Entwurf) | L | 21 | E17 |
+| 23 | Einsprüche bewerten und entscheiden (Entwurf) | L | 20, 22 | E17 |
+| 24 | E-Mail-Hinweise mit Opt-out (Entwurf) | M | 21 | E16 |
+| 25 | Schlichtung, Aufsicht und Gericht (Entwurf) | L | 23 | E18 |
+| 26 | Schadenauswertung mit KI (Entwurf) | L | 17 | E13 |
 
 ## Block A: Beitrag und Zahlung
 
@@ -176,6 +183,42 @@ Vorgabe vom 24. Dezember 2026: Eine Rechtsdatenbank sammelt deutsches und europ�
 
 Reihenfolge nach der [Skalierbarkeitsbewertung](skalierbarkeit-bewertung.md): Datenzugriff trennen, PostgreSQL erproben, API und Bereitstellung, Messung. Vor dem ersten Zugriff von außen kommen TLS, Anmeldedienst mit zweitem Faktor, Anfragebegrenzung und Zugriffsprotokolle hinzu. Die Umstellung startet erst, wenn einer der dokumentierten Auslöser eintritt.
 
+## Block H: Kundenkontakt und Streitfälle
+
+Vorgabe vom 25. Dezember 2026. Der [Abgleich](anforderungsabgleich.md) zeigt, was von der Zielbeschreibung schon gilt, und nennt die Anforderungen A1 bis A14. Die Abnahme steht dort und im [Plan für Einsprüche und Rechtsstreitigkeiten](einsprueche-rechtsstreitigkeiten.md).
+
+### 20. Kündigungs- und Widerrufsrechte
+
+Zuerst, weil Einsprüche gegen Kündigungen sonst an ungeprüften Regeln gemessen würden (A3, A4, A5). Drei Pull Requests:
+
+- **Regeln:** Je Beendigung ein Prüfauftrag gegen die Rechtsdatenbank, danach eine neue Produktversion mit berichtigten Fristen. Bestehende Verträge behalten ihre Regeln, soweit sie für Kunden günstiger sind (E15). Dazu die Unwirksamkeit einer Kündigung nach rechtzeitiger Zahlung und Rechtsfolgen in der letzten Mahnung.
+- **Widerruf:** Öffentliche Widerrufsfunktion mit sofortiger Bestätigung, Entscheidung und Erstattung nach Regeln ohne Mitarbeitende, siehe [automatische Kundenvorgänge](automatische-kundenvorgaenge.md).
+- **Kündigung im Portal:** Kündigung nach Schaden und automatische Rücknahme der eigenen Kündigung.
+
+### 21. Automatischer Abschluss und Portalzugang, Postfach, Dateien
+
+Vier Pull Requests: Abschluss samt Identitätsregel ohne Mitarbeitende (A1), Einladung ins Portal (A2), Postfach (A6), Dateianhänge (A9). Regeln und Abnahme der ersten beiden stehen unter [automatische Kundenvorgänge](automatische-kundenvorgaenge.md). Dateien liegen lokal in einem Ordner neben den Datenbanken, das Zielsystem ist ein Objektspeicher mit Schadsoftwareprüfung.
+
+### 22. Einsprüche aufnehmen
+
+Akte, Eingang über Portal und intern, Sperren, Fristen, Arbeitsliste und Hinweise in belastenden Schreiben (A11, A12).
+
+### 23. Einsprüche bewerten und entscheiden
+
+Prüfpunkte, Bewertung durch eine unbeteiligte Person, Abhilfe über vorhandene Vorgänge und Antwort (A13).
+
+### 24. E-Mail-Hinweise mit Opt-out
+
+Neuer Versandweg nach der Schnittstelle in [Dokumentenversand](dokumentenversand.md) (A7, A8). Lokal schreibt er in eine Ablage, ein echter Mailserver kommt erst mit dem öffentlichen Betrieb. Die E-Mail ist ein Hinweis und kein Ersatz für den Zugang des Schreibens.
+
+### 25. Schlichtung, Aufsicht und Gericht
+
+Verfahren, bestätigte Fristen, Kosten, Umsetzung von Ergebnissen und Abwehr von Ansprüchen gegen Kunden (A14).
+
+### 26. Schadenauswertung mit KI
+
+Umsetzung der geplanten [Schadenauswertung](schadenauswertung.md) (A10). Der Zugang zum Modell aus dem [KI-Agenten](ki-agent.md) lässt sich nutzen. Vorher braucht es Leistungstexte im Tarif, eine eigene Messung und E13, weil hier Kundendaten verarbeitet werden.
+
 ## Entscheidungen
 
 Die Vorschläge zu E1 bis E9 sind freigegeben.
@@ -196,6 +239,12 @@ Die Vorschläge zu E1 bis E9 sind freigegeben.
 | E12 | Nutzerzahl, Verfügbarkeit, Budget | Offen, braucht deine Angaben. Bis dahin bleibt der Betrieb lokal. |
 | E13 | Automatische Auswertung von Schadenangaben: Ziele, KI-Dienst und Datenweitergabe, Budget, Verantwortung | Offen, braucht deine Angaben. Bis dahin sind nur die Schnittstellen geplant. |
 | E14 | Statistische Modelle für Schadenreserven: Datenmenge, Methodik, Verantwortung | Offen, braucht deine Angaben. Bis dahin gelten Pauschalen. |
+| E15 | Kündigungsfristen: tägliche Kündigung des Kunden behalten? | Offen. Vorschlag: für Kunden weiter täglich mit 14 Tagen als günstigere Regel, sofern die Rechtsprüfung das trägt. Fristen des Versicherers nach §§ 11, 38 und 111 VVG berichtigen. |
+| E16 | E-Mail: Voreinstellung und Inhalt | Offen. Vorschlag: Hinweis ohne Vertragsdaten, voreingestellt an, abschaltbar. Werbung nie auf diesem Weg. Vor dem echten Versand rechtlich zu prüfen. |
+| E17 | Einsprüche: Fristen und wer entscheidet | Offen. Vorschlag: Eingangsbestätigung am selben Tag, Antwort in 14 Tagen, Entscheidung durch eine unbeteiligte Person mit der Rolle `internal`, bei Kündigungen mit `legal`. |
+| E18 | Umfang der Gerichtsverfahren | Offen. Vorschlag: zuerst Schlichtung, Aufsicht und Klagen des Kunden, danach Abwehr für Kunden, zuletzt eigene Klagen und Mahnbescheide. |
+| E19 | Unklare Identität beim Abschluss ohne Mitarbeitende | Offen. Vorschlag: Der Antragsteller weist sich über Portal oder Code an die gespeicherte Anschrift nach. Ohne Nachweis nach 14 Tagen eigener neuer Kunde, bei veralteten Angaben endet der Antrag. Doppelte Kunden sind dadurch möglich. |
+| E20 | Erstattung nach Widerruf ohne zweite Person | Offen. Vorschlag: automatisch, nur auf das Mandatskonto oder ein im Portal genanntes Konto. Schadenzahlungen brauchen weiter zwei Personen (E8). |
 
 ## Meilensteine
 
@@ -205,5 +254,6 @@ Die Vorschläge zu E1 bis E9 sind freigegeben.
 4. **Leistungsfall:** Schritt 13
 5. **Unterlagen und Bearbeitung:** Schritte 14 und 15
 6. **Nach Klärung:** Schritte 16 bis 19
+7. **Kundenkontakt und Streitfälle:** Schritte 20 bis 25, Schritt 26 nach E13
 
 Schritt 15 kann jederzeit vorgezogen werden.
