@@ -226,6 +226,26 @@ def link_contract(request):
     return applications.link_contract(request.viewer, payload["contract_number"], payload["code"])
 
 
+def _wanted(request, *more):
+    return _fields(request, ("enabled", *more))
+
+
+def own_mail_settings(request):
+    return {"mail": applications.mail_settings(request.viewer)}
+
+
+def change_own_mail_settings(request):
+    return {"mail": applications.change_mail_settings(request.viewer, **_wanted(request), actor=request.user["username"])}
+
+
+def customer_mail_settings(request):
+    return {"mail": applications.mail_settings(request.params[0], internal=True)}
+
+
+def change_customer_mail_settings(request):
+    return {"mail": applications.change_mail_settings(request.params[0], **_wanted(request, "reason"), actor=request.user["username"], internal=True)}
+
+
 def customer_portal_access(request):
     return applications.access_overview(request.params[0])
 

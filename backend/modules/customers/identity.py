@@ -136,7 +136,8 @@ def planned_changes(db, customer_id, fields, start, end):
     return [change for change in changes if change[1]]
 
 
-def version_at(db, customer_id, effective=None, known_at=None):
+def version_row(db, customer_id, effective=None, known_at=None):
+    """Geltende Fassung samt ihrer Kennung."""
     effective = effective or today()
     try:
         stamp = datetime.fromisoformat(known_at or utc_now())
@@ -145,12 +146,16 @@ def version_at(db, customer_id, effective=None, known_at=None):
     except (ValueError, TypeError):
         raise ValueError("Gültigkeitsdatum oder Kenntniszeitpunkt ist ungültig.") from None
     cutoff = stamp.astimezone(timezone.utc).isoformat(timespec="microseconds")
-    row = db.execute("""
+    return db.execute("""
         SELECT v.* FROM customer_time_intervals i JOIN customer_versions v ON v.id = i.version_id
         WHERE i.customer_id = ? AND i.technical_valid_from <= ?
           AND (i.technical_valid_to IS NULL OR ? < i.technical_valid_to)
           AND i.business_valid_from <= ? AND (i.business_valid_to IS NULL OR ? < i.business_valid_to)
     """, (customer_id, cutoff, cutoff, effective, effective)).fetchone()
+
+
+def version_at(db, customer_id, effective=None, known_at=None):
+    row = version_row(db, customer_id, effective, known_at)
     return {f: row[f] for f in VERSION_FIELDS} if row else None
 
 

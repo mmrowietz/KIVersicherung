@@ -180,6 +180,15 @@ SUBJECTS = {item.code: item for item in (
         State("delivered", "Zugestellt", "Dokument steht im Portal oder ging per Post heraus."),
         State("closed", "Geschlossen", "Der Auftrag endete ohne Zustellung."),
     ), "Jedes neue Dokument erhält einen Versandauftrag. Er ruht, solange der Empfänger gesperrt ist."),
+    Subject("mail_hints", "Hinweise per E-Mail", (
+        State("on", "Angeschaltet", "Der Kunde erhält eine E-Mail, wenn neue Post im Portal liegt."),
+        State("off", "Abgeschaltet", "Es geht keine E-Mail hinaus. Wichtige Schreiben gehen per Post."),
+    ), "Voreingestellt sind Hinweise an. Ohne Portalzugang entsteht keine E-Mail."),
+    Subject("mail_notice", "E-Mail-Hinweis", (
+        State("none", "Kein Hinweis", "Es liegt nichts Neues im Portal, oder ein früherer Hinweis deckt es ab."),
+        State("sent", "Übergeben", "Der Versandweg hat die E-Mail angenommen."),
+        State("failed", "Fehlgeschlagen", "Der Versandweg hat einen Fehler gemeldet."),
+    ), "Eine E-Mail ist ein Hinweis und kein Nachweis, dass ein Schreiben zugegangen ist."),
     Subject("contract_event", "Vertragsereignis", (
         State("pending", "Nicht ausgewertet", "Das Ereignis wartet auf den Tageslauf."),
         State("completed", "Erledigt", "Alle erwarteten Dokumente sind entstanden."),

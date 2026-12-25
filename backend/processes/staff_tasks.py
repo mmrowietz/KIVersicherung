@@ -5,7 +5,7 @@ Welche Vorgänge Mitarbeitende auslösen, folgt aus den freigegebenen Routen. Je
 """
 from dataclasses import dataclass
 
-VERSION, AS_OF = "mitarbeit-v3", "2026-12-25"
+VERSION, AS_OF = "mitarbeit-v4", "2026-12-25"
 NOTICE = ("Vorläufige Einschätzung anhand der gespeicherten Rechtstexte, nicht juristisch geprüft. "
           "Verbindlich wird sie erst mit einem Befund, den die Rolle „legal“ freigibt.")
 AREAS = {"application": "Angebot, Antrag und Abschluss", "customer": "Kunde und Datenschutz", "change": "Änderung am Vertrag", "term": "Laufzeit",
@@ -110,10 +110,10 @@ TASKS = (
          "Keine. Der Normalfall ist automatisiert.",
          "Der Eingriff selbst. Er ist der Weg zu einer Person, wenn eine Regel den Antrag ablehnt.", "conditions",
          "Die automatische Ablehnung eines Antrags fällt unter Art. 22 DSGVO. Der Kunde kann Einspruch einlegen, und eine unbeteiligte Person ist dafür zuständig. "
-         "Die Entscheidung über den Einspruch bildet die App erst mit Schritt 23 ab.", "Art. 13, 22 DSGVO", ("Entscheidung über Einsprüche (Schritt 23)",)),
+         "Diese Person prüft den Antrag erneut und entscheidet.", "Art. 13, 22 DSGVO"),
     # Kunde und Datenschutz
-    Task("customer-data-entry", "customer", "Kundendaten für Kunden ändern", ("customer_change", "address_change"), "channel", "done",
-         "Mitarbeitende erfassen Änderungen, die Kunden nicht selbst im Portal eintragen.", "Keine weitere Automatisierung.", "Hilfe für Kunden ohne Portal.", "clear",
+    Task("customer-data-entry", "customer", "Kundendaten für Kunden ändern", ("customer_change", "address_change", "mail_preference_change"), "channel", "done",
+         "Mitarbeitende erfassen Änderungen, die Kunden nicht selbst im Portal eintragen. Dazu gehört der Wunsch, keine Hinweise per E-Mail zu erhalten.", "Keine weitere Automatisierung.", "Hilfe für Kunden ohne Portal.", "clear",
          "Berichtigungen sind unverzüglich auszuführen. Das Portal erfüllt das sofort.", "Art. 16 DSGVO"),
     Task("birth-date-correction", "customer", "Geburtsdatum berichtigen", ("birth_date_correction",), "required", "partly",
          "Nur Mitarbeitende können ein falsches Geburtsdatum berichtigen, weil es Beitrag und Identität betrifft.",

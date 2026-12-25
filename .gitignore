@@ -8,4 +8,5 @@ data/*-shm
 data/*.lock
 data/backups/
 data/postausgang/
+data/mailausgang/
 data/anhaenge/

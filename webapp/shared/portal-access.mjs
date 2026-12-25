@@ -49,7 +49,7 @@ export function mountAccess(root) {
       if (answer.status === 'choose') { place.innerHTML = accountForm(answer); return; }
       values = {};
       place.innerHTML = '<p><a class="primary-button" href="/kundenportal">Zur Anmeldung</a></p>';
-      status.textContent = answer.account === 'new' ? 'Ihr Zugang ist eingerichtet.' : 'Ihr neues Passwort ist gespeichert.';
+      status.textContent = answer.account === 'new' ? 'Ihr Zugang ist eingerichtet. Auf neue Post weisen wir Sie per E-Mail hin. Das können Sie unter „Meine Daten“ abschalten.' : 'Ihr neues Passwort ist gespeichert.';
     } catch (error) { status.textContent = error.message; button.disabled = false; }
   });
   root.querySelector('[data-step="request"]').addEventListener('submit', async (event) => {

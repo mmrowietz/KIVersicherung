@@ -105,6 +105,7 @@ Diese Vorgänge gelten für alle Sparten. Ihr Ablauf führt die Folgen selbst au
 | Angebot, Antrag und Abschluss | `withdrawal_supplement` Berichtigung einer Widerrufserklärung | Kunde | umgesetzt |
 | Angebot, Antrag und Abschluss | `withdrawal_check` Wiederholte Prüfung eines Widerrufs | Versicherer | umgesetzt |
 | Kunde und Datenschutz | `customer_change` Änderung von Kundendaten | Kunde | umgesetzt |
+| Kunde und Datenschutz | `mail_preference_change` Hinweise per E-Mail an- oder abschalten | Kunde | umgesetzt |
 | Kunde und Datenschutz | `customer_merge` Zusammenführung von Kunden | Versicherer | umgesetzt |
 | Kunde und Datenschutz | `customer_merge_reversal` Rücknahme einer Zusammenführung | Versicherer | umgesetzt |
 | Kunde und Datenschutz | `customer_disclosure` Auskunft über gespeicherte Daten | Kunde | umgesetzt |
@@ -135,6 +136,7 @@ Diese Vorgänge gelten für alle Sparten. Ihr Ablauf führt die Folgen selbst au
 | Schaden | `claim_analysis` Automatische Auswertung der Schadenangaben | Versicherer | geplant |
 | Schaden | `claim_analysis_review` Prüfung der automatischen Auswertung | Versicherer | geplant |
 | Dokumente und Prüflisten | `document_delivery` Zustellversuch | Versicherer | umgesetzt |
+| Dokumente und Prüflisten | `mail_notice` [Hinweis per E-Mail](email-hinweise.md) auf neue Post | Versicherer | umgesetzt |
 | Dokumente und Prüflisten | `delivery_retry` Erneute Freigabe des Versands | Versicherer | umgesetzt |
 | Dokumente und Prüflisten | `delivery_closure` Versand ohne Zustellung schließen | Versicherer | umgesetzt |
 | Dokumente und Prüflisten | `event_evaluation` Auswertung eines Vertragsereignisses | Versicherer | umgesetzt |
@@ -203,6 +205,8 @@ Voraussetzungen, Folgen und Pfade stehen in `general_events.py` und in der Webap
 | `mandate` Lastschriftmandat | `none`, `active`, `suspended`, `ended` |
 | `dunning` Mahnungen | `enabled`, `paused` |
 | `portal_access` Portalzugang | `open`, `locked` |
+| `mail_hints` Hinweise per E-Mail | `on`, `off` |
+| `mail_notice` Hinweis auf neue Post | `none`, `sent`, `failed` |
 | `conversation` Anliegen im Postfach | `none`, `waiting`, `replied`, `closed` |
 | `attachment` Datei | `none`, `pending`, `released`, `blocked` |
 | `dispute` Einspruch | `none`, `open`, `waiting`, `withdrawn`, `granted`, `partly_granted`, `rejected`, `settled` |

@@ -97,7 +97,7 @@ Die Fristen legt das Produkt innerhalb der [gesetzlichen Grenzen](gesetzliche-mi
 
 | Heute | Zielsystem | Auslöser | Schnittstelle | Datenmigration | Abnahme |
 | --- | --- | --- | --- | --- | --- |
-| Bestätigung auf der Seite zum Speichern, keine E-Mail | E-Mail-Dienst (Schritt 24) | Öffentlicher Betrieb | `confirmation` und `email` der Erklärung | Keine, frühere Bestätigungen bleiben gespeichert | Die E-Mail enthält denselben Text, ein Versandfehler ändert den Eingang nicht |
+| Bestätigung auf der Seite zum Speichern, keine E-Mail | E-Mail-Dienst, siehe [E-Mail-Hinweise](email-hinweise.md#übergangslösung) | Öffentlicher Betrieb | `confirmation` und `email` der Erklärung | Keine, frühere Bestätigungen bleiben gespeichert | Die E-Mail enthält denselben Text, ein Versandfehler ändert den Eingang nicht |
 | Auszahlung nur gebucht | Zahlungsdienst der Bank | Betrieb mit echten Zahlungen | `refund_store.process()` | Offene Aufträge übergeben, erledigte bleiben | Je Auftrag eine Überweisung, auch nach einem Abbruch |
 
 ## Grenzen

@@ -80,6 +80,6 @@ Schreiben mit Code liegen als Datei in `data/postausgang/` und sind nur für das
 
 - Es können doppelte Kunden entstehen. Der Kunde führt sie im Portal selbst zusammen, siehe [weiteren Vertrag zuordnen](portalzugang.md#regeln-portal-access-demo-v1).
 - Höchstens drei offene Codes gehen an denselben Kunden, damit Anträge Dritter keine Postflut auslösen. Danach bleibt der Nachweis im Portal.
-- Wer alle aktuellen Angaben einer Person kennt, kann in ihrem Namen einen Antrag stellen. Dagegen hilft der Widerruf. Eine Prüfung der E-Mail-Adresse folgt frühestens mit Schritt 24.
+- Wer alle aktuellen Angaben einer Person kennt, kann in ihrem Namen einen Antrag stellen. Dagegen hilft der Widerruf. Eine Prüfung der E-Mail-Adresse fehlt noch.
 - Die Dauer der Antwort ist nicht angeglichen. Für den öffentlichen Betrieb gehört der Abschluss in eine Warteschlange hinter der Eingangsbestätigung, zusammen mit einer Begrenzung der Anfragen.
 - Schreiben zum Antrag haben noch keinen Versandnachweis wie [Vertragsdokumente](dokumentenversand.md).

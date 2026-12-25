@@ -36,6 +36,8 @@ DATASETS = (
             "Konten, Kontoänderungen, Sitzungen, Anmeldeversuche und Hashwerte der Codes zum Portalzugang in auth.db"),
     DataSet("portal_access", ("portal_invitation_orders", "portal_invitation_results", "portal_letters"), "append",
             "Einladungen und angeforderte Codes zum Kundenportal mit Ergebnis und Schreiben, ohne den Code"),
+    DataSet("mail_hints", ("mail_preferences", "mail_notices"), "append",
+            "Einstellung zu Hinweisen per E-Mail und Versuche ohne Adresse und Text, E-Mails lokal im Ordner data/mailausgang"),
     DataSet("claims", ("claims", "claim_statements", "claim_items", "claim_assignments", "claim_item_assessments", "claim_notes"), "append", "Schäden mit Angaben des Kunden, Teilschäden, Vertragszuordnung, Deckungsprüfung und internen Notizen"),
     DataSet("conversations", ("conversations", "conversation_entries", "conversation_reads"), "append",
             "Anliegen im Postfach mit Nachrichten, Notizen, Zuständigkeit, Fristmeldungen, Abschluss und Lesestand"),

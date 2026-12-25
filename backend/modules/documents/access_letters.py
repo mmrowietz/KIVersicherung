@@ -28,6 +28,7 @@ def code_letter(db, order, code, expires_on, has_account, recipient, recorded):
         "Geben Sie beides auf unserer öffentlichen Seite unter „Zugang einrichten“ ein.",
         *([] if has_account else ["Nutzen Sie das Portal schon für einen anderen Vertrag? Dann melden Sie sich dort an und ordnen Sie "
                                   "diesen Vertrag unter „Meine Daten“ mit Nummer und Code zu."]),
+        *([] if has_account else ["Liegt neue Post im Portal, weisen wir Sie per E-Mail darauf hin. Das können Sie dort jederzeit unter „Meine Daten“ abschalten."]),
         "Geben Sie den Code nicht weiter. Wir fragen Sie nie danach."], recorded, code)
 
 

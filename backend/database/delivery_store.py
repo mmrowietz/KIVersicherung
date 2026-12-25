@@ -1,14 +1,14 @@
 """Dokumentenversand: Weg wählen, fällige Aufträge abarbeiten und gescheiterte klären."""
 from contextlib import closing
 
-from . import clock
+from . import clock, mail_store
 from .store import open_store
 from ..auth import service as auth
 from ..modules.billing.payments import text_input
 from ..modules.customers import identity
 from ..modules.customers.privacy import measures
 from ..modules.documents import channels, deliveries
-from ..modules.documents.service import INTERNAL_KINDS
+from ..modules.documents.service import INFORMATIVE_KINDS, INTERNAL_KINDS
 
 LIMIT = 100
 
@@ -22,10 +22,14 @@ def _held(db, delivery):
     return delivery["kind"] not in INTERNAL_KINDS and measures.portal_locked(db, delivery["customer_id"])
 
 
-def _channel(db, delivery):
-    if delivery["kind"] in INTERNAL_KINDS:
-        return "post"
-    return "portal" if auth.has_customer_access(identity.members(db, delivery["customer_id"])) else "post"
+def _route(db, delivery, today):
+    """Weg und Hinweis per E-Mail. Ohne Hinweis geht ein Schreiben, dessen Zugang nötig ist, per Post."""
+    if delivery["kind"] in INTERNAL_KINDS or not auth.has_customer_access(identity.members(db, delivery["customer_id"])):
+        return "post", None, ""
+    notice_id = mail_store.notify(db, delivery["customer_id"], delivery["recorded_at"], "document", today)
+    if notice_id or delivery["kind"] in INFORMATIVE_KINDS:
+        return "portal", notice_id, "" if notice_id else " ohne Hinweis per E-Mail"
+    return "post", None, ", weil kein Hinweis per E-Mail möglich ist"
 
 
 def deliver_due(db, policy_id, today, recorded):
@@ -34,9 +38,9 @@ def deliver_due(db, policy_id, today, recorded):
     for delivery in deliveries.due(db, today, policy_id):
         if _held(db, delivery):
             continue
-        channel = _channel(db, delivery)
-        failure = deliveries.attempt(db, delivery, channel, today, recorded)
-        results.append((f"Dokument {delivery['document_id']}, {channels.LABELS[channel]}: "
+        channel, notice_id, note = _route(db, delivery, today)
+        failure = deliveries.attempt(db, delivery, channel, today, recorded, notice_id)
+        results.append((f"Dokument {delivery['document_id']}, {channels.LABELS[channel]}{note}: "
                         + (deliveries.FAILURES[failure] if failure else "zugestellt"), None))
     return results
 

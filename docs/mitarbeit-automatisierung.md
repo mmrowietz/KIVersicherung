@@ -14,7 +14,7 @@ Die Seite `/intern#/staff-tasks` zeigt, an welchen Abläufen Mitarbeitende noch 
 
 ## Ergebnis
 
-32 Aufgaben, davon 22 nur mit Mitarbeitenden möglich. 46 von 138 umgesetzten Vorgängen laufen ohne sie, 30 weitere lösen Mitarbeitende nur ersatzweise oder ausnahmsweise aus.
+32 Aufgaben, davon 22 nur mit Mitarbeitenden möglich. 47 von 140 umgesetzten Vorgängen laufen ohne sie, 31 weitere lösen Mitarbeitende nur ersatzweise oder ausnahmsweise aus.
 
 | Einstufung | Aufgaben |
 | --- | --- |

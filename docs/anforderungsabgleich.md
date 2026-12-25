@@ -9,7 +9,7 @@ Stand 25. Dezember 2026. Die Zielbeschreibung stammt vom Nutzer, geprüft wurde 
 | Kunden können einen Vertrag abschließen | teilweise | Der Vertrag entsteht nach Regeln ohne Mitarbeitende, siehe [automatischer Abschluss](automatischer-abschluss.md). Unterlagen und Zustimmungen vor dem Antrag fehlen noch | A1 |
 | Kunde und Vertrag stehen danach in der Datenbank | ja | Kein Vertrag ohne Kunden, vollständige Historie | |
 | Eine Police wird erstellt | ja | Versicherungsschein als Text und PDF | |
-| Rechnungen gehen rechtzeitig zur Hauptfälligkeit hinaus | teilweise | Sie entstehen 30 Tage vor dem neuen Versicherungsjahr. Das Portal zeigt sie, der Postversand ist simuliert | A7 |
+| Rechnungen gehen rechtzeitig zur Hauptfälligkeit hinaus | teilweise | Sie entstehen 30 Tage vor dem neuen Versicherungsjahr. Das Portal zeigt sie, eine E-Mail weist darauf hin. Post und E-Mail sind simuliert | A7 (erfüllt) |
 | Kunden sehen Police und Rechnungen im Portal | teilweise | Ja, sobald ein Admin ein Kundenkonto angelegt hat | A2 |
 | Kunden können Änderungen beantragen | ja | Umzug, Familienstand und Kinder, Tarif, Zahlweise, Mandat. Zulässige Änderungen gelten sofort, ohne Antrag | |
 | Ordentliche Kündigung | ja, mit Abweichung | Im Portal zu jedem Tag mit 14 Tagen Vorfrist | A4 |
@@ -19,7 +19,7 @@ Stand 25. Dezember 2026. Die Zielbeschreibung stammt vom Nutzer, geprüft wurde 
 | Antrag und Storno können widerrufen werden | ja | [Widerruf](widerruf-fristen.md) öffentlich und im Portal, [Rücknahme der eigenen Kündigung](kundenkuendigung.md#rücknahme-der-eigenen-kündigung) im Portal, beides ohne Mitarbeitende | A5 (erfüllt) |
 | Korrespondenz über das Portal | ja | [Postfach](postfach.md) in beide Richtungen mit Frist und zuständiger Person | A6 (erfüllt) |
 | Ausgehende Schreiben im Portal | ja | Jedes Kundendokument mit Weg und Tag der Zustellung | |
-| Ausgehende Schreiben per E-Mail, Opt-out | **nein** | Die Adresse ist gespeichert, es gibt keinen Versand und keine Einstellung | A7, A8 |
+| Ausgehende Schreiben per E-Mail, Opt-out | ja | [Hinweis per E-Mail](email-hinweise.md) auf neue Post im Portal, abschaltbar. Die Schreiben selbst gehen nicht per E-Mail, der Versand ist simuliert | A7, A8 (erfüllt) |
 | Kunden reichen Schäden ein | ja | Mit Teilschäden, Ergänzungen und [Dateien](dateianhaenge.md) | A9 (bis auf Einsprüche erfüllt) |
 | KI prüft die Deckung und erstellt einen Bericht | **nein** | Eine Regel prüft nur, ob Schutz bestand. Schnittstellen der [Auswertung](schadenauswertung.md) sind geplant | A10 |
 | Kunden erhalten die Entscheidung | ja | Schreiben je Entscheidung mit Begründung und Hinweis auf Einspruch, Schlichtung, Aufsicht und Gericht, Ergebnis im Portal | A11 (erfüllt) |
@@ -52,8 +52,8 @@ Beim Abgleich mit den Vorschriften im Bestand aufgefallen. Das ist ein Hinweis v
 | A4 | Jede Beendigungsregel ist gegen die Rechtsdatenbank geprüft | Je Vorfall ein freigegebener Befund. Ändern sich Regel oder Vorschrift, gilt er als erneut zu prüfen. Eine Übersicht zeigt ungeprüfte Regeln | 20 |
 | A5 | Kunden widerrufen Antrag und Vertrag im Internet, auch ohne Konto, und nehmen ihre eigene Kündigung im Portal zurück. Prüfung, Folgen und Erstattung laufen ohne Mitarbeitende | „Vertrag widerrufen“ ist während der Frist sichtbar. Eingang wird sofort bestätigt. Die Antwort verrät keine Kundendaten. Eine Kündigung des Versicherers können Kunden nicht zurücknehmen. Regeln unter [Widerruf](automatische-kundenvorgaenge.md#widerruf-von-antrag-und-vertrag) | 20 |
 | A6 | Postfach im Portal für Nachrichten in beide Richtungen, bezogen auf Vertrag, Schaden, Rechnung oder ohne Bezug | Nachrichten sind unveränderlich und haben eine zuständige Person und Frist. Interne Notizen bleiben intern. Keine Nachricht bleibt unbemerkt liegen, umgesetzt, siehe [Postfach](postfach.md) | 21 |
-| A7 | Hinweis per E-Mail, dass ein neues Schreiben im Portal liegt | Die E-Mail enthält keine Vertrags- oder Schadendaten. Fehlversuche fallen auf Portal und Post zurück. Lokal geht nichts hinaus | 24 |
-| A8 | Kunden schalten E-Mail im Portal ab | Wirkt ab dem nächsten Versuch und ist historisiert. Schreiben, deren Zugang nötig ist, gehen dann per Post | 24 |
+| A7 | Hinweis per E-Mail, dass ein neues Schreiben im Portal liegt | Die E-Mail enthält keine Vertrags- oder Schadendaten. Fehlversuche fallen auf Portal und Post zurück. Lokal geht nichts hinaus, umgesetzt, siehe [E-Mail-Hinweise](email-hinweise.md) | 24 |
+| A8 | Kunden schalten E-Mail im Portal ab | Wirkt ab dem nächsten Versuch und ist historisiert. Schreiben, deren Zugang nötig ist, gehen dann per Post, umgesetzt | 24 |
 | A9 | Dateien zu Schäden, Nachrichten und Einsprüchen | Erlaubte Typen und Größe, Prüfung vor dem Öffnen, Prüfsumme, Teil von Auskunft und Löschung, für Schäden und Nachrichten umgesetzt, siehe [Dateianhänge](dateianhaenge.md) | 21 |
 | A10 | KI schätzt je Teilschaden die Deckung ein und erstellt einen internen Bericht | Abnahmetests der [Schadenauswertung](schadenauswertung.md#abnahmetests-für-die-umsetzung). Eine Person entscheidet | 26 |
 | A11 | Belastende Schreiben nennen Einspruch, Schlichtung, Aufsicht und Rechtsweg | Text je Entscheidungsart versioniert. Ein Test verhindert ein belastendes Schreiben ohne Hinweis | 22 |

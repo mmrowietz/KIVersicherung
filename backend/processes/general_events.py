@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from ..modules.products.states import Transition as T
 from ..modules.products.states import paths
 
-VERSION = "uebergreifend-vorfaelle-v8"
+VERSION = "uebergreifend-vorfaelle-v9"
 CATEGORIES = ("application", "customer", "billing", "termination", "change", "claim", "operation", "account", "compliance")
 INITIATORS = ("customer", "insurer", "third_party", "user")  # user: Inhaber eines Kontos
 NOW = "Sofort mit der Erfassung"
@@ -256,9 +256,13 @@ EVENTS = (
                  (T("claim_analysis", ("proposed",), "reviewed"),), state="planned"),
     # Dokumente und Prüflisten
     GeneralEvent("document_delivery", "Zustellversuch", "operation", "insurer",
-                 ("Portal oder Post wählen.", "Dokument zustellen und das Ergebnis festhalten."),
+                 ("Portal oder Post wählen. Ohne wirksamen Hinweis per E-Mail geht ein Schreiben, dessen Zugang nötig ist, per Post.", "Dokument zustellen und das Ergebnis festhalten."),
                  (T("delivery", ("pending",), "delivered", "Zustellung erfolgreich"), T("delivery", ("pending",), "pending", "Versuch gescheitert, weitere sind möglich"),
                   T("delivery", ("pending",), "failed", "Dritter Versuch gescheitert")), DAILY, ("Empfänger ist nicht gesperrt",)),
+    GeneralEvent("mail_notice", "Hinweis per E-Mail auf neue Post", "operation", "insurer",
+                 ("E-Mail ohne Einzelheiten an die gespeicherte Adresse übergeben und das Ergebnis festhalten.", "Der Hinweis deckt alles ab, was vor ihm im Portal lag."),
+                 (T("mail_notice", ("none",), "sent", "Versandweg nimmt die E-Mail an"), T("mail_notice", ("none",), "failed", "Versandweg meldet einen Fehler")),
+                 DAILY, ("Neues Schreiben oder ungelesene Nachricht des Versicherers", "Kunde nutzt das Portal und hat Hinweise nicht abgeschaltet", "Empfänger ist nicht gesperrt")),
     GeneralEvent("delivery_retry", "Erneute Freigabe des Versands", "operation", "insurer", ("Drei weitere Versuche freigeben.",),
                  (T("delivery", ("failed",), "pending"),), preconditions=(_REASON,)),
     GeneralEvent("delivery_closure", "Versand ohne Zustellung schließen", "operation", "insurer", ("Auftrag mit Begründung schließen.",),
@@ -341,6 +345,9 @@ EVENTS = (
                  ("Nachricht unveränderlich speichern und im Portal als ungelesen anzeigen.",),
                  (T("conversation", ("none", "waiting", "replied", "closed"), "replied"),),
                  preconditions=("Kunde hat einen nutzbaren Zugang zum Portal", _WRITABLE)),
+    GeneralEvent("mail_preference_change", "Hinweise per E-Mail an- oder abschalten", "customer", "customer",
+                 ("Einstellung mit Zeitpunkt speichern. Sie gilt ab dem nächsten Versuch.",),
+                 (T("mail_hints", ("on",), "off"), T("mail_hints", ("off",), "on")), preconditions=("Verarbeitung nicht eingeschränkt, kein Todesfall gemeldet",)),
     GeneralEvent("conversation_reading", "Lesen einer Nachricht", "customer", "customer",
                  ("Festhalten, wann der Kunde bis zu welcher Nachricht gelesen hat.",), (_ANY_CONVERSATION,)),
     GeneralEvent("conversation_note", "Notiz zu einem Anliegen", "customer", "insurer", ("Interne Notiz speichern. Der Kunde sieht sie nicht.",),
