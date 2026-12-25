@@ -44,6 +44,10 @@ ROUTE_EVENTS = {
     "decide_claim": ("claim_decision",), "propose_claim_payment": ("claim_payment_proposal",),
     "approve_claim_payment": ("claim_payment_approval",), "reject_claim_payment": ("claim_payment_rejection",),
     "record_claim_repayment": ("claim_repayment",),
+    "start_conversation": ("customer_message", "insurer_message"), "send_message": ("customer_message", "insurer_message"),
+    "read_conversation": ("conversation_reading",), "note_conversation": ("conversation_note",),
+    "assign_conversation": ("conversation_assignment",), "close_conversation": ("conversation_closure",),
+    "attach_to_conversation": ("file_upload",), "attach_to_claim": ("file_upload",),
     "close_event_review": ("event_review_closure",), "retry_delivery": ("delivery_retry",), "close_delivery": ("delivery_closure",),
     "change_own_customer": ("customer_change", "address_change"), "change_customer": ("customer_change", "address_change"),
     "merge": ("customer_merge",), "reverse_merge": ("customer_merge_reversal",), "correct_birth_date": ("birth_date_correction",),
@@ -69,6 +73,7 @@ JOB_EVENTS = {
     daily.JOB: ("invoice_creation",), daily.DUNNING_JOB: ("dunning_notice",), daily.PROPOSAL_JOB: ("termination_proposal",),
     daily.REFUND_JOB: ("withdrawal_check", "application_withdrawal", "refund_order", "refund_payout"),
     daily.EVENT_JOB: ("event_evaluation",), daily.DELIVERY_JOB: ("document_delivery",),
+    daily.MAILBOX_JOB: ("conversation_supervision", "file_check"),
 }
 AUTH_EVENTS = {"login": ("login",), "logout": ("logout",), "password": ("password_change",)}  # /api/auth/…
 

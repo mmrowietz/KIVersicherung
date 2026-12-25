@@ -11,6 +11,16 @@ _POLICY_WRITE = (("POST", "policies/{}/cancel", "cancel"),
                  ("GET", "policies/{}/tariff", "policy_tariff"),
                  ("POST", "policies/{}/tariff", "change_tariff"))
 
+# Dateien kommen als roher Inhalt, siehe ``UPLOADS``.
+_MAILBOX = (("GET", "conversations", "conversations"),
+            ("POST", "conversations", "start_conversation"),
+            ("GET", "conversations/{}", "conversation_details"),
+            ("POST", "conversations/{}/messages", "send_message"),
+            ("POST", "conversations/{}/attachments", "attach_to_conversation"),
+            ("POST", "claims/{}/attachments", "attach_to_claim"),
+            ("GET", "attachments/{}", "attachment_file"))
+UPLOADS = {"attach_to_conversation", "attach_to_claim"}
+
 _PAYMENT_TERMS = (("POST", "policies/{}/payment-frequency", "change_payment_frequency"),
                   ("POST", "policies/{}/mandate", "grant_mandate"),
                   ("POST", "policies/{}/mandate/revoke", "revoke_mandate"))
@@ -55,6 +65,8 @@ ROUTES = {
         ("GET", "claims/{}", "claim_details"),
         ("POST", "claims/{}/statements", "supplement_claim"),
         ("POST", "claims/{}/items", "add_claim_item"),
+        *_MAILBOX,
+        ("POST", "conversations/{}/read", "read_conversation"),
         ("GET", "products/versions", "product_versions"),
     ),
     "internal": (
@@ -98,6 +110,11 @@ ROUTES = {
         ("POST", "claims/{}/payments/{}/approve", "approve_claim_payment"),
         ("POST", "claims/{}/payments/{}/reject", "reject_claim_payment"),
         ("POST", "claims/{}/repayments", "record_claim_repayment"),
+        *_MAILBOX,
+        ("POST", "conversations/{}/notes", "note_conversation"),
+        ("POST", "conversations/{}/assignment", "assign_conversation"),
+        ("POST", "conversations/{}/close", "close_conversation"),
+        ("GET", "customers/{}/conversation-topics", "conversation_topics"),
         ("GET", "event-reviews", "event_reviews"),
         ("POST", "event-reviews/{}/close", "close_event_review"),
         ("GET", "deliveries", "deliveries"),

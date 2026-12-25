@@ -28,6 +28,7 @@ AREAS = (
     Area("claims", "Schäden", "Von der Meldung über Prüfung und Reserve bis zur Zahlung.",
          ("claims", "claim_analyses", "claim_decisions", "claim_reserves", "claim_payments")),
     Area("documents", "Dokumente und Versand", "Erstellte Dokumente und ihre Zustellung.", ("documents", "deliveries")),
+    Area("mailbox", "Postfach und Dateien", "Nachrichten zwischen Kunde und Versicherer und hochgeladene Dateien.", ("conversations", "attachments")),
     Area("privacy", "Datenschutz", "Auskunft, Sperre und Löschläufe.", ("privacy_requests", "erasure_runs")),
     Area("operations", "Ereignisse und Tageslauf", "Vertragsereignisse, ihre automatische Auswertung und die täglichen Läufe.",
          ("events", "automation", "job_runs")),

@@ -280,6 +280,12 @@ def has_customer_access(customer_ids):
                    for user in db.execute("SELECT roles, customer_id FROM users WHERE disabled_at IS NULL AND customer_id IS NOT NULL"))
 
 
+def staff_names():
+    """Aktive Konten der internen Steuerung, denen Arbeit zugewiesen werden kann."""
+    return [] if not auth_path().is_file() else [
+        user["username"] for user in list_users() if "internal" in user["roles"].split(",") and not user["disabled_at"]]
+
+
 def customer_accounts(customer_ids):
     """Gespeicherte Angaben zu den Konten eines Kunden, ohne Passwort- und Sitzungsdaten."""
     if not auth_path().is_file():

@@ -13,7 +13,7 @@ const item = { id: 7, position: 1, damage_kind: 'property_damage', damage_label:
   currency: 'EUR', payments: [], paid: '0.00', payable: '0.00', reclaim: '0.00' };
 const refusedItem = { ...item, position: 2, outcome: 'not_insured', decision_reason: 'Nicht im Tarif.' };
 const claim = { id: 'c1', number: 'SCH-2026-000001', policy_id: 'p1', occurred_on: '2026-12-01', items: [item], status: 'reported', status_label: 'Gemeldet',
-  outcome: 'insured', recorded_at: statement.recorded_at };
+  outcome: 'insured', recorded_at: statement.recorded_at, attachments: [] };
 const internal = { ...claim, customer_name: 'Ada <i>', channel: 'customer', reviewer: null, reviews: [], decisions: [], reserves: [], statements: [statement],
   policies: ['p1', 'p2'], items: [{ ...item, coverage_limit: '10000000', currency: 'EUR', changed: null }], notes: [{ content: '<script>', recorded_by: 'anna', recorded_at: statement.recorded_at }],
   assignments: [{ ...claim, recorded_by: 'anna', reason: 'Tag <u>' }] };

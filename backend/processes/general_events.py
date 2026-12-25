@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from ..modules.products.states import Transition as T
 from ..modules.products.states import paths
 
-VERSION = "uebergreifend-vorfaelle-v5"
+VERSION = "uebergreifend-vorfaelle-v6"
 CATEGORIES = ("application", "customer", "billing", "termination", "change", "claim", "operation", "account", "compliance")
 INITIATORS = ("customer", "insurer", "third_party", "user")  # user: Inhaber eines Kontos
 NOW = "Sofort mit der Erfassung"
@@ -55,6 +55,8 @@ _SESSIONS_END = T("session", ("active",), "ended")
 _CODE_SENT = T("portal_code", ("none",), "open")
 _CODE_REPLACED = T("portal_code", ("open",), "replaced", "Früherer Code des Kunden")
 _CODE_LOCKED = T("portal_code", ("open",), "locked", "Fünfter Fehlversuch")
+_ANY_CONVERSATION = T("conversation", ("waiting", "replied", "closed"), None)
+_WRITABLE = "Verarbeitung nicht eingeschränkt, Kunde und Vertrag nicht gelöscht"
 _ACCESS_OPEN = "Keine Todesfallmeldung, Einschränkung oder Löschung"
 _SECOND_PERSON = "Freigabe durch eine zweite Person"
 _REASON = "Begründung"
@@ -282,6 +284,41 @@ EVENTS = (
     GeneralEvent("account_enabling", "Freigabe eines Kontos", "account", "insurer", ("Sperre aufheben.",),
                  (T("account", ("disabled",), "active", "Eigenes Passwort war gesetzt"), T("account", ("disabled",), "start_password", "Startpasswort wurde noch nicht geändert")),
                  preconditions=(_ADMIN,)),
+    # Postfach und Dateien
+    GeneralEvent("customer_message", "Nachricht des Kunden", "customer", "customer",
+                 ("Nachricht unveränderlich speichern.", "Zuständige Person nach Regel bestimmen, wenn es keine mit nutzbarem Konto gibt.",
+                  "Antwort bis zum Ende des dritten Werktags vorsehen."),
+                 (T("conversation", ("none", "waiting", "replied", "closed"), "waiting"),),
+                 preconditions=("Bezug ist ein eigener Vertrag, Schaden oder eine eigene Rechnung, oder es gibt keinen",
+                                "Höchstens 30 Nachrichten und Dateien am Tag", _WRITABLE)),
+    GeneralEvent("insurer_message", "Nachricht des Versicherers", "customer", "insurer",
+                 ("Nachricht unveränderlich speichern und im Portal als ungelesen anzeigen.",),
+                 (T("conversation", ("none", "waiting", "replied", "closed"), "replied"),),
+                 preconditions=("Kunde hat einen nutzbaren Zugang zum Portal", _WRITABLE)),
+    GeneralEvent("conversation_reading", "Lesen einer Nachricht", "customer", "customer",
+                 ("Festhalten, wann der Kunde bis zu welcher Nachricht gelesen hat.",), (_ANY_CONVERSATION,)),
+    GeneralEvent("conversation_note", "Notiz zu einem Anliegen", "customer", "insurer", ("Interne Notiz speichern. Der Kunde sieht sie nicht.",),
+                 (_ANY_CONVERSATION,), preconditions=(_WRITABLE,)),
+    GeneralEvent("conversation_assignment", "Zuständigkeit für ein Anliegen", "customer", "insurer", ("Neue zuständige Person speichern.",),
+                 (_ANY_CONVERSATION,), preconditions=("Aktives Konto der internen Steuerung", _WRITABLE)),
+    GeneralEvent("conversation_closure", "Abschluss eines Anliegens", "customer", "insurer",
+                 ("Abschluss mit Begründung speichern.", "Eine neue Nachricht des Kunden öffnet das Anliegen wieder."),
+                 (T("conversation", ("waiting", "replied"), "closed"),), preconditions=(_REASON, _WRITABLE)),
+    GeneralEvent("conversation_supervision", "Überwachung des Postfachs", "operation", "insurer",
+                 ("Fehlt eine zuständige Person mit nutzbarem Konto, nach Regel eine bestimmen.",
+                  "Nach Ablauf der Frist einmal eine Meldung speichern und das Anliegen an eine andere Person geben, falls es eine gibt."),
+                 (T("conversation", ("waiting",), None),), DAILY),
+    GeneralEvent("file_upload", "Eingang einer Datei", "customer", "customer",
+                 ("Typ am Inhalt erkennen, Größe prüfen und Datei mit Prüfsumme speichern.", "Auf aktive Inhalte und, falls eingerichtet, auf Schadsoftware prüfen.",
+                  "Eine Datei des Kunden wartet im Postfach auf Antwort. Am Schaden gilt sie als neue Angabe."),
+                 (T("attachment", ("none",), "released", "Keine Beanstandung"), T("attachment", ("none",), "blocked", "Aktive Inhalte, Schadsoftware oder nicht prüfbar"),
+                  T("attachment", ("none",), "pending", "Prüfung ist gescheitert"),
+                  T("conversation", ("waiting", "replied", "closed"), "waiting", "Datei des Kunden zu einem Anliegen")),
+                 preconditions=("PDF, JPEG oder PNG bis 5 MB", "Höchstens 20 Dateien je Seite und Schaden oder Anliegen", _WRITABLE)),
+    GeneralEvent("file_check", "Erneute Prüfung einer Datei", "operation", "insurer",
+                 ("Gescheiterte Prüfungen wiederholen.", "Beanstandete Inhalte und Dateien ohne Eintrag entfernen."),
+                 (T("attachment", ("pending",), "released", "Keine Beanstandung"), T("attachment", ("pending",), "blocked", "Aktive Inhalte, Schadsoftware oder nicht prüfbar")),
+                 DAILY),
     GeneralEvent("portal_invitation", "Einladung ins Kundenportal", "account", "insurer",
                  ("Code erzeugen und nur seinen Hashwert speichern.", "Schreiben mit Code an die gespeicherte Anschrift senden.",
                   "Nach einer Anschriftenänderung in den letzten 30 Tagen zusätzlich die bisherige Anschrift benachrichtigen."),

@@ -16,6 +16,7 @@ from ...policies.change_reviews import ADJUSTMENT, HOLDER, RENEWAL, TARIFF, TERM
 from ....database.clock import day_start
 
 ERASED = "gelöscht"
+ERASED_HASH = hashlib.sha256(ERASED.encode()).hexdigest()
 ERASED_ACCOUNT = "gelöschtes Konto"
 OTHER_PERSON = "andere Person"
 WITHHELD = "nicht enthalten, kann Angaben zu Dritten enthalten"
@@ -63,6 +64,10 @@ _CASES = f"case_id IN (SELECT id FROM dunning_cases WHERE {_OWN})"
 _CLAIMS = f"""(SELECT c.id FROM claims c WHERE {_in('c.customer_id', 'customers')} AND {_in(
     '(SELECT policy_id FROM claim_assignments WHERE claim_id = c.id ORDER BY id DESC LIMIT 1)', 'policies')})"""
 _CLAIM_ITEMS = f"item_id IN (SELECT id FROM claim_items WHERE claim_id IN {_CLAIMS})"
+# Ein allgemeines Anliegen gehört nur zum Kunden, jedes andere zum Vertrag oder zum Schaden.
+_GENERAL_CONVERSATIONS = f"(SELECT id FROM conversations WHERE topic = 'general' AND {_in('customer_id', 'customers')})"
+_CONTRACT_CONVERSATIONS = f"""(SELECT id FROM conversations WHERE topic IN ('contract', 'invoice') AND {_OWN}
+    UNION ALL SELECT id FROM conversations WHERE topic = 'claim' AND claim_id IN {_CLAIMS})"""
 _DECLARATIONS = f"(SELECT declaration_id FROM withdrawal_results WHERE {_in('application_id', 'applications')})"
 _INQUIRIES = f"inquiry_id IN (SELECT id FROM application_inquiries WHERE {_in('application_id', 'applications')})"
 _REFUNDS = f"order_id IN (SELECT id FROM refund_orders WHERE {_OWN})"
@@ -90,6 +95,28 @@ def _reviews(section, scope, label, kind, link, *args, **options):
     """Eine Art von Prüfungen. Ihr Schlüssel fehlt in der Auskunft, er kann einen Todesfall verraten."""
     return Table("change_reviews", scope, label, f"{kind.condition} AND {link}", *args, columns=kind.columns, section=section,
                  **options)
+
+
+def _internal_entry(row):
+    """Notizen, Gründe eines Abschlusses und Namen der Mitarbeitenden bleiben intern."""
+    return ("assignee", *(("content",) if row["kind"] in ("note", "closure") else ()))
+
+
+def _internal_file(row):
+    return ("file_name", "sha256") if row["claim_id"] and row["sender"] == "insurer" else ()
+
+
+def _mailbox(scope, suffix, found, files, title):
+    """Anliegen mit Einträgen, Lesestand und Dateien, je für allgemeine und für vertragsbezogene Anliegen."""
+    own_files = f"attachment_id IN (SELECT id FROM attachments WHERE {files})"
+    return (
+        Table("conversations", scope, f"Anliegen im Postfach, {title}", f"id IN {found}", {"subject": ERASED}, section="conversations" + suffix),
+        Table("conversation_entries", scope, f"Nachrichten im Postfach, {title}", f"conversation_id IN {found}", {"content": ERASED},
+              withheld=_internal_entry, section="conversation_entries" + suffix),
+        Table("conversation_reads", scope, f"Lesestand im Postfach, {title}", f"conversation_id IN {found}", section="conversation_reads" + suffix),
+        Table("attachments", scope, f"Dateien, {title}", files, {"file_name": ERASED, "sha256": ERASED_HASH}, withheld=_internal_file,
+              section="attachments" + suffix),
+        Table("attachment_checks", scope, f"Prüfung der Dateien, {title}", own_files, section="attachment_checks" + suffix))
 
 
 def _cause(row):
@@ -126,6 +153,7 @@ TABLES = (
     Table("portal_invitation_results", "customer", "Ergebnis der Aufträge zum Portalzugang",
           f"order_id IN (SELECT id FROM portal_invitation_orders WHERE {_in('customer_id', 'customers')})"),
     Table("portal_letters", "customer", "Schreiben zum Portalzugang", _in("customer_id", "customers"), {"content": ERASED}),
+    *_mailbox("customer", "_general", _GENERAL_CONVERSATIONS, f"conversation_id IN {_GENERAL_CONVERSATIONS}", "allgemein"),
     # Abgelehnte Übertragungen führen zu keinem Vertrag, die Begründung bleibt sonst am Kunden hängen.
     _reviews("policy_holder_requests", "customer", "Übertragungen", HOLDER, _EITHER, {"reason": ERASED}, disclosed=False),
 
@@ -236,8 +264,10 @@ TABLES = (
     Table("claim_payment_decisions", "contract", "Freigaben von Schadenzahlungen",
           f"payment_id IN (SELECT id FROM claim_payments WHERE {_CLAIM_ITEMS})", {"reason": ERASED}, withheld=lambda row: ("reason",)),
     Table("claim_repayments", "contract", "Rückzahlungen zu Schäden", _CLAIM_ITEMS),
+    *_mailbox("contract", "", _CONTRACT_CONVERSATIONS, f"(claim_id IN {_CLAIMS} OR conversation_id IN {_CONTRACT_CONVERSATIONS})",
+              "zu Verträgen und Schäden"),
     Table("documents", "contract", "Dokumente", _OWN,
-          {"content": ERASED, "sha256": hashlib.sha256(ERASED.encode()).hexdigest()}, only="kind <> 'death'",
+          {"content": ERASED, "sha256": ERASED_HASH}, only="kind <> 'death'",
           early="recorded_at < :cutoff_at AND (invoice_id IS NOT NULL OR kind = 'dunning')"),
     Table("document_deliveries", "contract", "Versandaufträge", _DOCUMENTS),
     Table("document_delivery_attempts", "contract", "Zustellversuche", _DELIVERIES),

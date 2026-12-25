@@ -156,7 +156,8 @@ def _rows(db, condition, params, limit=-1):
                (SELECT MAX(recorded_at) FROM claim_reviews WHERE claim_id = c.id) AS reviewed_at,
                (SELECT MAX(d.recorded_at) FROM claim_decisions d JOIN claim_item_assessments s ON s.id = d.assessment_id
                 JOIN claim_items i ON i.id = s.item_id WHERE i.claim_id = c.id) AS decided_at,
-               (SELECT MAX(recorded_at) FROM claim_statements WHERE claim_id = c.id AND kind = 'supplement') AS supplemented_at
+               (SELECT MAX(recorded_at) FROM (SELECT recorded_at FROM claim_statements WHERE claim_id = c.id AND kind = 'supplement'
+                UNION ALL SELECT recorded_at FROM attachments WHERE claim_id = c.id AND sender = 'customer')) AS supplemented_at
         {_CURRENT} WHERE {condition} ORDER BY c.recorded_at DESC, c.number DESC LIMIT ?
     """, (*params, limit)).fetchall()
     items = _items(db, [row["id"] for row in rows])
@@ -164,7 +165,7 @@ def _rows(db, condition, params, limit=-1):
 
 
 def _claim(row, items):
-    """``new_information``: Seit der letzten Prüfung oder Entscheidung kam eine Ergänzung hinzu."""
+    """``new_information``: Seit der letzten Prüfung oder Entscheidung kam eine Ergänzung oder Datei des Kunden hinzu."""
     checked = max(row["reviewed_at"] or "", row.pop("decided_at") or "")
     supplemented = row.pop("supplemented_at") or ""
     return dict(row, status=_status(row["reviewer"], items), items=items, outcome=outcome(items),
@@ -280,7 +281,7 @@ def last_decision(db, policy_id, members):
 def last_record(db, policy_id, members):
     """Tag des letzten Eintrags zu Schäden dieser Kunden am Vertrag."""
     parts = " UNION ALL ".join(f"SELECT MAX(recorded_at) AS recorded_at FROM {table} WHERE claim_id = c.id" for table in (
-        "claim_statements", "claim_items", "claim_assignments", "claim_notes", "claim_reviews"))
+        "claim_statements", "claim_items", "claim_assignments", "claim_notes", "claim_reviews", "attachments"))
     parts += """ UNION ALL SELECT MAX(d.recorded_at) FROM claim_decisions d JOIN claim_item_assessments s ON s.id = d.assessment_id
         JOIN claim_items i ON i.id = s.item_id WHERE i.claim_id = c.id
         UNION ALL SELECT MAX(p.recorded_at) FROM claim_payments p JOIN claim_items i ON i.id = p.item_id WHERE i.claim_id = c.id

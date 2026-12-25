@@ -1,6 +1,8 @@
 """Operative Abläufe außerhalb des grafischen Prozesskatalogs."""
 from .types import WorkflowSpec, step
 
+_MAILBOX = ("conversations", "attachments", "accounts", "customers", "customer_versions", "customer_merges", "privacy_requests", "change_cases", "erasure_runs")
+
 OPERATIONS = (
     WorkflowSpec("authentication", "1", (
         step("login", "implemented", "atomic", "Passwort prüfen, Versuch festhalten und Sitzung anlegen.",
@@ -41,6 +43,33 @@ OPERATIONS = (
                     "Bei überschneidenden Verträgen bleiben die Datensätze getrennt und der Code gültig.")),
         step("expire", "implemented", "atomic", "Abgelaufene Codes beenden und ihre Schreiben aus der Postablage entfernen.",
              reads=("accounts",), revises=("accounts",)),
+    ), False),
+    WorkflowSpec("mailbox", "1", (
+        step("write", "implemented", "atomic", "Anliegen beginnen oder Nachricht senden, im Portal oder in der internen Steuerung.",
+             reads=(*_MAILBOX, "policies", "policy_changes", "policy_intervals", "billing", "claims", "claim_decisions", "claim_reserves", "claim_payments"),
+             appends=("conversations",),
+             rules=("Regel mailbox-demo-v1: Antwort bis zum Ende des dritten Werktags, höchstens 30 Nachrichten und Dateien eines Kunden am Tag.",
+                    "Zuständig ist, wer den Schaden prüft, sonst wer die wenigsten offenen Anliegen hat.",
+                    "Der Versicherer schreibt nur Kunden mit nutzbarem Portalzugang. Eine gleiche Nachricht wird abgelehnt.")),
+        step("work", "implemented", "atomic", "Interne Notiz, Zuständigkeit oder Abschluss mit Begründung speichern.",
+             reads=(*_MAILBOX, "policies", "claims", "claim_decisions", "claim_reserves", "claim_payments"), appends=("conversations",),
+             rules=("Notizen, Zuständigkeit und Gründe bleiben intern.", "Einträge sind unveränderlich, eine neue Nachricht des Kunden öffnet das Anliegen wieder.")),
+        step("read", "implemented", "atomic", "Lesestand des Kunden speichern.", reads=(*_MAILBOX, "policies", "claims", "claim_decisions", "claim_reserves", "claim_payments"),
+             appends=("conversations",), rules=("Je Nachricht zählt das erste Lesen.",)),
+        step("supervise", "implemented", "separate", "Tageslauf: Zuständigkeit sichern und Fristüberschreitung einmal melden.",
+             reads=(*_MAILBOX, "claims", "claim_decisions", "claim_reserves", "claim_payments"), appends=("conversations", "job_runs"), revises=("job_runs",),
+             rules=("Nach Fristablauf übernimmt eine andere Person, falls es eine gibt.",)),
+    ), False),
+    WorkflowSpec("attachments", "1", (
+        step("upload", "implemented", "atomic", "Datei zu Schaden oder Anliegen annehmen und Inhalt ablegen.",
+             reads=(*_MAILBOX, "policies", "claims", "claim_decisions", "claim_reserves", "claim_payments"), appends=("attachments", "conversations"),
+             rules=("PDF, JPEG oder PNG bis 5 MB, der Typ folgt aus dem Inhalt. Höchstens 20 Dateien je Seite und Schaden oder Anliegen.",
+                    "Scheitert die Transaktion, wird der Inhalt wieder entfernt.")),
+        step("check", "implemented", "atomic", "Datei nach dem Hochladen prüfen, bei Fehlern erneut im Tageslauf.",
+             reads=("attachments",), appends=("attachments",),
+             rules=("Regel attachment-check-demo-v1. Der Inhalt bleibt bis zum Ergebnis gesperrt, beanstandete Inhalte werden entfernt.",)),
+        step("open", "implemented", "atomic", "Geprüfte Datei nach Abgleich der Prüfsumme als Download ausgeben.",
+             reads=("attachments", "customer_merges"), rules=("Kunden erhalten keine internen Dateien zum Schaden.",)),
     ), False),
     WorkflowSpec("identity-review", "2", (
         step("resolve", "implemented", "atomic", "Einzelfall: interne Zuordnung und Antragsprüfung gemeinsam speichern. Danach läuft der automatische Abschluss weiter.",
@@ -184,7 +213,7 @@ OPERATIONS = (
              reads=("customers", "customer_versions", "customer_merges", "change_cases", "identity_review", "offers", "applications", "application_inquiries", "application_prices",
                     "application_decisions", "change_reviews", "policies", "policy_versions", "policy_changes", "policy_prices",
                     "policy_intervals", "termination_proposals", "billing", "payments", "payment_terms", "mandates",
-                    "dunning", "claims", "claim_decisions", "claim_reserves", "claim_payments", "documents", "deliveries", "withdrawals", "refunds", "accounts"),
+                    "dunning", "claims", "claim_decisions", "claim_reserves", "claim_payments", "documents", "deliveries", "withdrawals", "refunds", "accounts", "conversations", "attachments"),
              appends=("privacy_requests",),
              rules=("Personenbezugskatalog in modules/customers/privacy/inventory.py.", "Angaben zu Dritten und Beschäftigten entfallen, IBAN maskiert.",
                     "Das Protokoll enthält keine Inhalte.")),
@@ -192,7 +221,7 @@ OPERATIONS = (
              reads=("customers", "customer_merges", "applications", "application_decisions", "policies", "policy_versions", "policy_changes",
                     "policy_intervals", "billing", "payments", "claims", "claim_decisions", "claim_reserves", "claim_payments", "documents", "deliveries", "erasure_runs"),
              appends=("privacy_requests",),
-             rules=("Bei laufendem Vertrag gespeichert und abgelehnt.", "Aufbewahrungsregel retention-demo-v2.")),
+             rules=("Bei laufendem Vertrag gespeichert und abgelehnt.", "Aufbewahrungsregel retention-demo-v3.")),
         step("measure", "implemented", "atomic", "Einschränkung oder Löschsperre setzen oder aufheben.",
              reads=("customers", "customer_merges", "policies", "policy_intervals", "erasure_runs"), appends=("privacy_requests",),
              rules=("Eine Einschränkung sperrt Portalzugang und Änderungen.", "Eine Löschsperre verhindert jede Löschung zum Kunden.")),
@@ -201,14 +230,14 @@ OPERATIONS = (
         step("preview", "implemented", "atomic", "Fällige Einträge ermitteln und speichern, ohne etwas zu löschen.",
              reads=("customers", "customer_merges", "privacy_requests", "offers", "applications", "application_decisions", "application_information", "policies", "policy_versions",
                     "policy_changes", "policy_intervals", "billing", "payments", "mandates", "dunning", "claims", "claim_decisions", "claim_reserves", "claim_payments", "documents", "deliveries", "withdrawals", "refunds", "standalone_prices",
-                    "accounts"),
-             appends=("erasure_runs",), rules=("Nur die Rolle admin.", "Aufbewahrungsregel retention-demo-v2.")),
+                    "accounts", "conversations", "attachments"),
+             appends=("erasure_runs",), rules=("Nur die Rolle admin.", "Aufbewahrungsregel retention-demo-v3.")),
         step("execute", "implemented", "separate", "Nach Freigabe jeden Eintrag erneut prüfen und in eigener Transaktion löschen.",
              reads=("customer_merges", "applications", "policies", "policy_intervals"), appends=("erasure_runs", "accounts"),
              revises=("customers", "customer_versions", "customer_merges", "change_cases", "privacy_requests", "offers", "identity_review",
                       "application_information", "application_inquiries", "portal_access", "application_prices", "change_reviews", "policy_versions", "events", "policy_changes", "policy_prices",
                       "termination_proposals", "payments", "payment_terms", "mandates", "dunning", "claims", "claim_decisions", "claim_reserves", "claim_payments", "documents", "deliveries",
-                      "withdrawals", "refunds", "job_runs", "standalone_prices", "accounts"),
+                      "withdrawals", "refunds", "job_runs", "standalone_prices", "accounts", "conversations", "attachments"),
              rules=("Nur die neueste Vorschau ist freigebbar.", "Kennungen, Zeiträume und Beträge bleiben.",
                     "Gesperrte und nicht mehr fällige Einträge sowie Verträge mit offenem Schaden werden übersprungen.",
                     "Sitzungen, Anmeldeversuche, Codes, Kundenkonten, Unterlagen ohne Antrag, anonyme Berechnungen und Sicherungsdateien werden entfernt.")),

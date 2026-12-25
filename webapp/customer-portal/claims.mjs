@@ -1,6 +1,7 @@
 /** Eigene Schäden im Kundenportal: melden, ergänzen und den Stand einsehen. */
 import { claimHeading, escapeHtml, handleForms, handleItems, itemBodies, itemForm, itemList, outcomeText, reportBody, reportForm, request, statementList, supplementForm } from '../shared/claims.mjs';
 import { dayOf } from '../shared/dates.mjs';
+import { fileSection, upload, uploadMessage } from '../shared/mailbox.mjs';
 
 const BASE = '/api/customer/claims';
 
@@ -20,7 +21,7 @@ export function ownClaim(claim, kinds = []) {
     <p>${escapeHtml(outcomeText(claim))}</p>
     ${promiseNote(claim)}
     ${claim.items.some((item) => Number(item.decision?.amount || 0) > Number(item.paid || 0)) ? '<p>Vor einer Auszahlung folgt noch eine interne Freigabe.</p>' : ''}
-    ${claim.statements ? itemList(claim.items) + itemForm(kinds) + statementList(claim.statements) + supplementForm : '<button type="button" class="filter" data-open>Angaben anzeigen</button>'}</article>`;
+    ${claim.statements ? itemList(claim.items) + itemForm(kinds) + statementList(claim.statements) + supplementForm + fileSection(claim.attachments, 'customer') : '<button type="button" class="filter" data-open>Angaben anzeigen</button>'}</article>`;
 }
 
 export async function mountOwnClaims(root) {
@@ -52,6 +53,10 @@ export async function mountOwnClaims(root) {
       await load();
       show(claim);
       status.textContent = `Ihre Meldung ist unter ${claim.number} gespeichert. ${outcomeText(claim)}.`;
+    } else if (action === 'attachments') {
+      const path = `${BASE}/${element.closest('[data-id]').dataset.id}`, file = await upload(`${path}/attachments`, form.get('file'));
+      show((await request(path)).claim);
+      status.textContent = uploadMessage(file);
     } else {
       show((await request(`${BASE}/${element.closest('[data-id]').dataset.id}/${action}`,
         action === 'items' ? itemBodies(form)[0] : { description: form.get('description') })).claim);

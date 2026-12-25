@@ -136,6 +136,15 @@ Diese Vorgänge gelten für alle Sparten. Ihr Ablauf führt die Folgen selbst au
 | Dokumente und Prüflisten | `delivery_closure` Versand ohne Zustellung schließen | Versicherer | umgesetzt |
 | Dokumente und Prüflisten | `event_evaluation` Auswertung eines Vertragsereignisses | Versicherer | umgesetzt |
 | Dokumente und Prüflisten | `event_review_closure` Abschluss eines Eintrags der Prüfliste | Versicherer | umgesetzt |
+| Postfach und Dateien | `customer_message` Nachricht des Kunden | Kunde | umgesetzt |
+| Postfach und Dateien | `insurer_message` Nachricht des Versicherers | Versicherer | umgesetzt |
+| Postfach und Dateien | `conversation_reading` Lesen einer Nachricht | Kunde | umgesetzt |
+| Postfach und Dateien | `conversation_note` Notiz zu einem Anliegen | Versicherer | umgesetzt |
+| Postfach und Dateien | `conversation_assignment` Zuständigkeit für ein Anliegen | Versicherer | umgesetzt |
+| Postfach und Dateien | `conversation_closure` Abschluss eines Anliegens | Versicherer | umgesetzt |
+| Postfach und Dateien | `conversation_supervision` Überwachung des Postfachs | Versicherer | umgesetzt |
+| Postfach und Dateien | `file_upload` Eingang einer Datei | Kunde | umgesetzt |
+| Postfach und Dateien | `file_check` Erneute Prüfung einer Datei | Versicherer | umgesetzt |
 | Konten und Anmeldung | `login` Anmeldung | Kontoinhaber | umgesetzt |
 | Konten und Anmeldung | `logout` Abmeldung | Kontoinhaber | umgesetzt |
 | Konten und Anmeldung | `password_change` Änderung des eigenen Passworts | Kontoinhaber | umgesetzt |
@@ -182,6 +191,8 @@ Voraussetzungen, Folgen und Pfade stehen in `general_events.py` und in der Webap
 | `mandate` Lastschriftmandat | `none`, `active`, `suspended`, `ended` |
 | `dunning` Mahnungen | `enabled`, `paused` |
 | `portal_access` Portalzugang | `open`, `locked` |
+| `conversation` Anliegen im Postfach | `none`, `waiting`, `replied`, `closed` |
+| `attachment` Datei | `none`, `pending`, `released`, `blocked` |
 | `withdrawal` Widerrufserklärung | `none`, `pending`, `unmatched`, `accepted`, `rejected`, `repeated` |
 | `refund` Erstattung nach Widerruf | `none`, `account_missing`, `ordered`, `paid`, `settled` |
 | `claim_item` Teilschaden | `none`, `reported`, `in_review`, `payable`, `reclaim`, `closed` |
