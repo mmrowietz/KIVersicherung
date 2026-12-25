@@ -102,7 +102,7 @@ class RenewalTests(RenewalCase):
     def test_missed_runs_are_caught_up_without_gaps(self):
         with self.at(self.near(400)):
             results = daily.run_all(self.near(400))
-        self.assertEqual([(r["created"], r["failed"]) for r in results[:3]], [(2, 0), (0, 0), (0, 0)])
+        self.assertEqual([(r["created"], r["failed"]) for r in results[1:4]], [(2, 0), (0, 0), (0, 0)])
         spans = [(p["period_from"], p["period_to"]) for p in self.premiums()]
         self.assertEqual([a[1] for a in spans[:-1]], [b[0] for b in spans[1:]])
         self.assertEqual((len(spans), len(self.letters("renewal"))), (3, 2))

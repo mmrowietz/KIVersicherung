@@ -31,6 +31,8 @@ class UnknownDeclaration(ValueError):
 def _reject_reason(db, policy_id, customer_id, last, received_on, deadline, today):
     if last in ("revoked", "rejected"):
         return "Der Antrag ist bereits widerrufen oder abgelehnt."
+    if last == "expired":
+        return "Der Antrag ist bereits beendet."
     if policy_id and not withdrawals.is_first_holder(db, policy_id, customer_id, today):
         return "Der Vertrag ist auf eine andere Person übergegangen."
     if deadline and received_on > deadline:

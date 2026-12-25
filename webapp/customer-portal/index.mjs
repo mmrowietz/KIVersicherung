@@ -1,4 +1,5 @@
 import { mountPolicies } from '../policies-view.mjs';
+import { mountConfirmation } from '../shared/application-confirmation.mjs';
 import { mountOwnClaims } from './claims.mjs';
 
 const escapeHtml = (v) => String(v ?? '').replace(/[&<>"']/g, c =>
@@ -10,7 +11,10 @@ export function renderCustomerPortal(root, page) {
   if (page !== 'profile') { root.innerHTML = '<p>Seite nicht gefunden.</p>'; return; }
   root.innerHTML = '<div class="page-heading"><h1>Meine Kundendaten</h1><p>Angaben zu Ihrem Konto</p></div>' +
     '<section class="detail-panel"><select id="profile-customer" hidden></select>' +
-    '<div id="profile-form"></div><p id="profile-message" role="status"></p></section>';
+    '<div id="profile-form"></div><p id="profile-message" role="status"></p></section>' +
+    '<section class="detail-panel"><h2>Antrag zuordnen</h2><p>Haben Sie als Kunde einen Antrag gestellt? Ordnen Sie ihn hier Ihrem Konto zu.</p>' +
+    '<div id="confirmation"></div></section>';
+  mountConfirmation(root.querySelector('#confirmation'), { base: '/api/customer/applications', withCode: false });
   const select = root.querySelector('select'), panel = root.querySelector('#profile-form');
   const message = root.querySelector('#profile-message');
   const fields = { first_name: 'Vorname', last_name: 'Nachname', street: 'Straße', house_number: 'Hausnummer',

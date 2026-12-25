@@ -15,8 +15,8 @@ OPERATIONS = (
              reads=("accounts",), appends=("accounts",), revises=("accounts",),
              rules=("Startpasswörter müssen bei der ersten Anmeldung geändert werden. Nur Hashwerte speichern.",)),
     ), False),
-    WorkflowSpec("identity-review", "1", (
-        step("resolve", "implemented", "atomic", "Interne Zuordnung und Antragsprüfung gemeinsam speichern.",
+    WorkflowSpec("identity-review", "2", (
+        step("resolve", "implemented", "atomic", "Einzelfall: interne Zuordnung und Antragsprüfung gemeinsam speichern. Danach läuft der automatische Abschluss weiter.",
              reads=("identity_review", "customers", "customer_versions", "policy_intervals", "application_prices"),
              appends=("identity_review", "assignments", "application_decisions", "customer_versions"),
              revises=("applications",), projects=("customer_intervals",),
@@ -154,7 +154,7 @@ OPERATIONS = (
     ), False),
     WorkflowSpec("customer-privacy", "1", (
         step("disclosure", "implemented", "atomic", "Alle Daten eines Kunden nach Personenbezugskatalog zusammenstellen und die Auskunft protokollieren.",
-             reads=("customers", "customer_versions", "customer_merges", "change_cases", "identity_review", "offers", "applications", "application_prices",
+             reads=("customers", "customer_versions", "customer_merges", "change_cases", "identity_review", "offers", "applications", "application_inquiries", "application_prices",
                     "application_decisions", "change_reviews", "policies", "policy_versions", "policy_changes", "policy_prices",
                     "policy_intervals", "termination_proposals", "billing", "payments", "payment_terms", "mandates",
                     "dunning", "claims", "claim_decisions", "claim_reserves", "claim_payments", "documents", "deliveries", "withdrawals", "refunds", "accounts"),
@@ -179,7 +179,7 @@ OPERATIONS = (
         step("execute", "implemented", "separate", "Nach Freigabe jeden Eintrag erneut prüfen und in eigener Transaktion löschen.",
              reads=("customer_merges", "applications", "policies", "policy_intervals"), appends=("erasure_runs", "accounts"),
              revises=("customers", "customer_versions", "customer_merges", "change_cases", "privacy_requests", "offers", "identity_review",
-                      "application_prices", "change_reviews", "policy_versions", "events", "policy_changes", "policy_prices",
+                      "application_inquiries", "application_prices", "change_reviews", "policy_versions", "events", "policy_changes", "policy_prices",
                       "termination_proposals", "payments", "payment_terms", "mandates", "dunning", "claims", "claim_decisions", "claim_reserves", "claim_payments", "documents", "deliveries",
                       "withdrawals", "refunds", "job_runs", "standalone_prices", "accounts"),
              rules=("Nur die neueste Vorschau ist freigebbar.", "Kennungen, Zeiträume und Beträge bleiben.",
@@ -424,14 +424,14 @@ OPERATIONS = (
              reads=("documents", "deliveries", "customers", "customer_merges", "privacy_requests", "change_cases"),
              appends=("deliveries",), revises=("documents",)),
     ), False),
-    WorkflowSpec("offer", "1", (
+    WorkflowSpec("offer", "2", (
         step("create", "implemented", "atomic", "Beitrag berechnen und mit Angaben, Beginn und Gültigkeit speichern.",
              reads=("products",), appends=("offers",),
              rules=("Regel offer-demo-v1: 30 Tage gültig, längstens bis zum Versicherungsbeginn.",
                     "Lehnt die Produktversion die Angaben ab, entsteht kein Angebot.")),
         step("accept", "implemented", "atomic", "Offenes Angebot verbrauchen und Antrag mit denselben Angaben einreichen.",
              reads=("offers", "customers", "customer_versions", "customer_intervals", "products"),
-             appends=("offers", "applications", "application_prices", "identity_review", "assignments", "application_decisions",
+             appends=("offers", "applications", "application_prices", "application_inquiries", "identity_review", "assignments", "application_decisions",
                       "customers", "customer_versions"),
              projects=("customer_intervals",),
              rules=("Je Angebot höchstens ein Antrag.", "Danach gilt der Ablauf policy-issuance ab der Antragsprüfung.")),

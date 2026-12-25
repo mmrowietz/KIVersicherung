@@ -114,13 +114,36 @@ def application(request):
 
 def public_application(request):
     """Die Antwort verrät weder Kundendatensätze noch das Ergebnis der Identitätsprüfung."""
-    return _received(issuance.submit(request.body))
+    return _received(issuance.submit(request.body, "public"))
+
+
+RECEIVED = ("Ihr Antrag ist eingegangen. Das Ergebnis senden wir per Post. Für Bestandskunden kann ein Nachweis nötig sein: Sie erhalten dann "
+            "einen Code an die Anschrift, die wir gespeichert haben, und geben ihn unter „Antrag bestätigen“ ein. Mit Kundenkonto "
+            "ordnen Sie den Antrag stattdessen im Kundenportal unter „Meine Daten“ zu.")
+
+
+def confirm_application(request):
+    """Auch nach einem gültigen Code nennt die öffentliche Antwort kein Ergebnis."""
+    payload = _fields(request, ("code",), ("effective_at",))
+    result = applications.confirm_by_code(request.params[0], payload["code"], payload.get("effective_at"))
+    if result["status"] == "confirm_start":
+        return result
+    return {"status": "received", "message": "Vielen Dank, Ihre Bestätigung ist gespeichert. Das Ergebnis senden wir per Post."}
+
+
+def confirm_own_application(request):
+    result = applications.confirm_by_account(request.params[0], request.viewer, _fields(request, (), ("effective_at",)).get("effective_at"))
+    return {key: value for key, value in result.items() if key not in ("customer_id", "application_id")}
+
+
+def application_letters(request):
+    return {"letters": applications.application_letters(request.params[0])}
 
 
 def _received(created):
     return {"reference": created["id"], "status": "received",
             **{key: created["quote"][key] for key in ("premium", "currency", "period")},
-            "message": "Ihr Antrag ist eingegangen und wird geprüft."}
+            "message": RECEIVED}
 
 
 def _offer_terms(offer):
@@ -140,8 +163,9 @@ def _known_offer(action, *args):
         raise NotFound(str(error)) from None
 
 
-def _accept_offer(request):
-    return _known_offer(issuance.accept_offer, request.params[0], _fields(request, ("customer",))["customer"])
+def _accept_offer(request, channel):
+    payload = _fields(request, ("customer",), ("existing_customer",))
+    return _known_offer(issuance.accept_offer, request.params[0], payload["customer"], payload.get("existing_customer", False), channel)
 
 
 def public_offer(request):
@@ -153,7 +177,7 @@ def public_offer_details(request):
 
 
 def accept_public_offer(request):
-    return _received(_accept_offer(request))
+    return _received(_accept_offer(request, "public"))
 
 
 def offers(request):
@@ -165,7 +189,7 @@ def offer(request):
 
 
 def accept_offer(request):
-    return _accept_offer(request)
+    return _accept_offer(request, "internal")
 
 
 def applications_(request):
@@ -173,7 +197,7 @@ def applications_(request):
 
 
 def issue(request):
-    return applications.issue(request.params[0])
+    return applications.issue_by_staff(request.params[0])
 
 
 def revoke(request):
@@ -229,8 +253,7 @@ def resolve_identity(request):
     payload = request.data("Eine Identitätsentscheidung wird benötigt.")
     if set(payload) - {"candidate_index", "create_new"}:
         raise ValueError("Bitte nur einen vorgeschlagenen Kandidaten oder die Neuanlage auswählen.")
-    return applications.resolve_identity_choice(request.params[0], payload.get("candidate_index"),
-                                                payload.get("create_new", False))
+    return issuance.resolve_identity(request.params[0], payload.get("candidate_index"), payload.get("create_new", False))
 
 
 def decisions(request):

@@ -12,7 +12,7 @@ Die Regeln des Demotarifs sind fiktive Beispiele und benötigen fachliche Freiga
 
 ## Ablauf
 
-Ein Antrag wird sofort eingereicht und geprüft. Die Statusfolge lautet `submitted`, gegebenenfalls `identity_review` und anschließend `accepted` oder `rejected`. Bei der Policierung folgt `issued`. Die Vertragsgrenze wird vor der Policierung erneut geprüft. Bei einem zwischenzeitlichen Konflikt wird der Antrag abgelehnt.
+Ein Antrag wird sofort eingereicht und geprüft. Die Statusfolge lautet `submitted`, gegebenenfalls `identity_review` und anschließend `accepted` oder `rejected`. Bei der Policierung folgt `issued`. Der [automatische Abschluss](automatischer-abschluss.md) führt diese Schritte ohne Mitarbeitende aus und kennt zusätzlich `start_confirmation` und `expired`. Die Vertragsgrenze wird vor der Policierung erneut geprüft. Bei einem zwischenzeitlichen Konflikt wird der Antrag abgelehnt.
 
 Die Statushistorie steht in `application_decisions`. Frühere technische Statusintervalle werden geschlossen. Prüfdetails enthalten Produktversion, geprüfte Regel-IDs und Treffer. Die Regelversion und die Vertragsgrenze werden mit jeder Entscheidung gespeichert.
 

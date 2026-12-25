@@ -1,6 +1,8 @@
 import { frequencySelect } from '../payment-terms.mjs';
 import { mountDemoTariff } from '../demo-tariff.mjs';
 import { mountSaveOffer, renderOffer } from './offers.mjs';
+import { customerQuestion, isCustomer, mountConfirmation } from '../shared/application-confirmation.mjs';
+import { today } from '../shared/dates.mjs';
 import { renderWithdrawal } from './withdrawal.mjs';
 import { loadProductCatalog, escapeText } from '../shared/product-catalog-view.mjs';
 import { findProductLevel } from '../shared/product-navigation.mjs';
@@ -16,6 +18,13 @@ export async function renderPublic(root, page, selection = []) {
         onResult: (inputs) => mountSaveOffer(saving, { product, version, inputs }) });
       tariff.append(saving);
     }
+    return;
+  }
+  if (page === 'nachweis') {
+    root.innerHTML = `<div class="page-heading"><h1>Antrag bestätigen</h1>
+      <p>Haben Sie einen Code per Post erhalten? Bestätigen Sie hier Ihren Antrag. Mit Kundenkonto geht das auch im <a href="/kundenportal#/profile">Kundenportal</a>.</p></div>
+      <section class="detail-panel" id="confirmation"></section>`;
+    mountConfirmation(root.querySelector('#confirmation'), { base: '/api/public/applications', withCode: true });
     return;
   }
   if (page === 'widerruf') { renderWithdrawal(root); return; }
@@ -40,7 +49,7 @@ export async function renderPublic(root, page, selection = []) {
         throw new Error('Für diese Produktversion ist kein Antragsformular verfügbar.');
     } catch (error) { if (loading.isConnected) root.textContent = error.message; return; }
     root.innerHTML = `<div class="page-heading"><div class="eyebrow">${escapeText(chosen.product.name)} · ${escapeText(chosen.version.version)}</div><h1>Neuen Antrag stellen</h1>
-      <p>Die lokale Demo speichert einen Antrag zur fachlichen Prüfung.</p></div>
+      <p>Regeln prüfen Ihren Antrag sofort. Es entsteht nur ein fiktiver Demovertrag.</p></div>
       <section class="detail-panel"><form class="application-form" id="public-application">
         ${[['first_name','Vorname'],['last_name','Nachname'],['street','Straße'],['house_number','Hausnummer'],
           ['postal_code','Postleitzahl'],['city','Ort'],['email','E-Mail']].map(([key,label]) =>
@@ -48,24 +57,27 @@ export async function renderPublic(root, page, selection = []) {
         <label>Geburtsdatum<input name="birth_date" type="date" required></label>
         <label>Familienstand<select name="family"><option value="Single">Single</option><option value="Couple">Paar</option></select></label>
         <label>Kinder<input name="children" type="number" min="0" max="10" value="0" required></label>
-        <label>Versicherungsbeginn<input name="effective_at" type="date" required></label>
+        <label>Versicherungsbeginn<input name="effective_at" type="date" min="${today()}" required></label>
         ${frequencySelect()}
+        ${customerQuestion()}
         <button class="primary-button">Antrag einreichen</button>
       </form><p role="status" id="public-result"></p></section>`;
     const form = root.querySelector('form'), result = root.querySelector('#public-result');
     form.addEventListener('submit', async (event) => {
       event.preventDefault();
-      const f = new FormData(form);
+      const f = new FormData(form), button = form.querySelector('button');
+      button.disabled = true;
       const customer = Object.fromEntries(['first_name','last_name','street','house_number','postal_code','city','email'].map(k => [k, f.get(k)]));
       try {
         const response = await fetch('/api/public/applications', { method: 'POST', headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ product: selection[1], version: selection[2], customer, effective_at: f.get('effective_at'),
-            payment_frequency: f.get('payment_frequency'), inputs: { postal_code: customer.postal_code,
+            payment_frequency: f.get('payment_frequency'), existing_customer: isCustomer(f), inputs: { postal_code: customer.postal_code,
             birth_date: f.get('birth_date'), family: f.get('family'), children: Number(f.get('children')) } }) });
         const data = await response.json();
         if (!response.ok) throw new Error(data.error);
-        result.textContent = data.message + ' Referenz: ' + data.reference;
-      } catch (error) { result.textContent = error.message; }
+        result.textContent = `Antragsnummer: ${data.reference}. ${data.message}`;
+        form.remove(); // Ein zweiter Klick soll keinen zweiten Antrag stellen.
+      } catch (error) { result.textContent = error.message; button.disabled = false; }
     });
     return;
   }

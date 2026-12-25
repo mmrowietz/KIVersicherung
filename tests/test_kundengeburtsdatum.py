@@ -12,6 +12,7 @@ from unittest.mock import patch
 from business_time import today
 from api_client import USERS, request
 from demo_customers import DEMO_CUSTOMER
+from holder_case import use_empty_store
 from backend.database import applications as store
 from backend.database.migrations import runner
 from backend.modules.billing import service as billing
@@ -31,19 +32,20 @@ class CustomerBirthDateTests(unittest.TestCase):
         env = patch.dict(os.environ, {"KIV_DATA_DIR": temp.name})
         env.start()
         self.addCleanup(env.stop)
+        use_empty_store()
         self.path = Path(temp.name) / "automation.db"
         self.start = today() + timedelta(days=30)
 
     def day(self, offset):
         return str(self.start + timedelta(days=offset))
 
-    def submit(self, born=YOUNG, offset=0, end=None, **customer):
+    def submit(self, born=YOUNG, offset=0, end=None, existing=True, **customer):
         return service.submit({"inputs": dict(SINGLE, birth_date=born), "effective_at": self.day(offset),
-                               "customer": dict(DEMO_CUSTOMER, **customer), **({"effective_until": end} if end else {})})
+                               "customer": dict(DEMO_CUSTOMER, **customer), "existing_customer": existing, **({"effective_until": end} if end else {})})
 
     def policy(self, **kwargs):
         app = self.submit(**kwargs)
-        return app["customer_id"], store.issue(app["id"])["policy_id"]
+        return app["customer_id"], app["policy_id"]
 
     def born(self, customer, **kwargs):
         return store.customer_versions(customer, **kwargs)["current"]["birth_date"]
@@ -156,10 +158,12 @@ class CustomerBirthDateTests(unittest.TestCase):
         self.assertEqual(store.correct_birth_date(customer, OLDER, "Nachweis geprüft")["policies"], [])
 
     def test_open_application_with_the_old_date_is_not_issued(self):
-        app = self.submit()
+        with patch.object(store, "conclude", store.application_status):
+            app = self.submit()
         store.correct_birth_date(app["customer_id"], OLDER, "Nachweis geprüft")
         with self.assertRaisesRegex(ValueError, "neuen Antrag"):
             store.issue(app["id"])
+        self.assertEqual(store.conclude(app["id"])["status"], "rejected")
 
     def test_correction_needs_reason_and_valid_changed_date(self):
         customer = self.submit()["customer_id"]

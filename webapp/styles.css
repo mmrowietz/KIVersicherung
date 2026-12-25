@@ -293,6 +293,7 @@ h2 { font-size: clamp(23px, 2.2vw, 30px); letter-spacing: -.035em; line-height: 
 .application-form input, .application-form select, .application-form textarea { padding: .6rem; border: 1px solid #aebdb7; border-radius: .45rem; font: inherit; max-width: 100%; }
 .application-card { border-top: 1px solid #d5dfda; padding: 1rem 0; overflow-wrap: anywhere; }
 .application-result { white-space: pre-wrap; overflow-wrap: anywhere; }
+.application-letters pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 .application-decisions { white-space: pre-wrap; overflow-wrap: anywhere; }
 .application-intervals { overflow-x: auto; margin: 1rem 0; }
 .application-intervals table { border-collapse: collapse; width: 100%; font-size: .85rem; overflow-wrap: normal; }

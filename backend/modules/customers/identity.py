@@ -206,11 +206,11 @@ def record_request(db, application_id, customer, effective, recorded, matches):
     """, [(application_id, cid, kind, recorded, effective) for cid, kind in matches.items()])
 
 
-def record_decision(db, application_id, customer_id, outcome, reason, effective):
+def record_decision(db, application_id, customer_id, outcome, reason, effective, ruleset="identity-v2"):
     db.execute("""
         INSERT INTO identity_decisions (application_id, customer_id, outcome, reason, ruleset, recorded_at, effective_at)
-        VALUES (?, ?, ?, ?, 'identity-v2', ?, ?)
-    """, (application_id, customer_id, outcome, reason, utc_now(), effective))
+        VALUES (?, ?, ?, ?, ?, ?, ?)
+    """, (application_id, customer_id, outcome, reason, ruleset, utc_now(), effective))
 
 
 def request_details(db, application_id):

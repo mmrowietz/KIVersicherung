@@ -3,7 +3,7 @@
 ## Ziel und Abnahme
 
 - Ein Demo-Antrag enthält Tarifversion, Eingaben, berechneten Beitrag und gewünschten Versicherungsbeginn.
-- Eine ausdrückliche Annahme erzeugt genau eine lokale Police je Antrag.
+- Ein zulässiger Antrag erzeugt nach Regeln genau eine lokale Police, siehe [automatischer Abschluss](automatischer-abschluss.md).
 - Erfassungszeitpunkt wird serverseitig in UTC gespeichert. Das fachliche Wirksamkeitsdatum ist ein separates Kalenderdatum.
 - Vertragsstände bleiben erhalten. Die Sicht auf einen Vertrag lässt sich für ein Wirksamkeitsdatum und einen damaligen Kenntnisstand abrufen.
 - Eine spätere Stornierung darf rückwirkend oder zukünftig erfasst werden. Ereignis und Folgeaktionsauftrag werden gemeinsam mit dem Vertragsstand gespeichert.
@@ -13,7 +13,7 @@ Die Strecke dient ausschließlich der fiktiven lokalen Entwicklung. Sie erzeugt 
 
 ## Bedienung
 
-Backend mit `python3 -m backend` starten und **Neuanträge** in der Seitenleiste öffnen. Eingaben und gewünschten Beginn erfassen. Der Antrag speichert den fiktiven Beitrag und die Leistungsinhalte der Tarifversion. Über **Antrag annehmen und Police erstellen** wird eine lokale Police erzeugt. Die produktbasierte Prüfung erfolgt bei Einreichung und erneut vor Policierung. Eine erneute Annahme wird abgewiesen. Details stehen in [antragspruefung.md](antragspruefung.md). Ein Antrag kann auch aus einem [Angebot](angebote.md) entstehen.
+Backend mit `python3 -m backend` starten und **Neuanträge** in der Seitenleiste öffnen. Eingaben und gewünschten Beginn erfassen. Der Antrag speichert den fiktiven Beitrag und die Leistungsinhalte der Tarifversion. Regeln prüfen ihn sofort und erstellen die lokale Police. Die produktbasierte Prüfung erfolgt bei Einreichung und erneut vor Policierung. Eine erneute Annahme wird abgewiesen. Details stehen in [antragspruefung.md](antragspruefung.md). Ein Antrag kann auch aus einem [Angebot](angebote.md) entstehen.
 
 Bei einer Police kann ein Storno mit Wirksamkeitsdatum erfasst und zurückgenommen werden. Die expliziten Zeitintervalle sind in [gueltigkeitsintervalle.md](gueltigkeitsintervalle.md) beschrieben. Eine weitere Erfassung korrigiert den Stornotermin. Die Historie zeigt alle gespeicherten Stände. Unter **Vertragsstand anzeigen** lässt sich zusätzlich ein Kenntniszeitpunkt mit Zeitzone angeben. Ohne Angabe gilt der aktuelle Kenntnisstand.
 
@@ -37,7 +37,7 @@ Die separate Beitragsrechner-Ansicht nutzt weiterhin `data/calculations.db`. Die
 | GET | `/api/internal/applications/{id}/decisions` | Status- und Prüfhistorie |
 | GET | `/api/internal/applications` | Anträge mit optionaler Policen-ID |
 | POST | `/api/internal/applications` | `inputs` mit `postal_code`, `birth_date`, `family`, `children` sowie `effective_at`, optional `payment_frequency` |
-| POST | `/api/internal/applications/{id}/issue` | Leeres JSON-Objekt zur Annahme |
+| POST | `/api/internal/applications/{id}/issue` | Leeres JSON-Objekt. Holt einen technisch gescheiterten Abschluss nach oder schließt einen geprüften Altantrag ab |
 | POST | `/api/internal/policies/{id}/cancel` | `effective_at` als Kalenderdatum |
 | GET | `/api/internal/policies/{id}/intervals` | Technische und fachliche Intervalle |
 | POST | `/api/internal/policies/{id}/withdraw-cancellation` | Stornoänderung zurücknehmen |
