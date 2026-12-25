@@ -1,0 +1,61 @@
+# Abgleich der Zielbeschreibung mit dem Projekt
+
+Stand 25. Dezember 2026. Die Zielbeschreibung stammt vom Nutzer, geprüft wurde gegen den Code. **Sie trifft teilweise zu.** Fehlendes steht hier als Anforderung mit Nummer. Die Umsetzung planen die Schritte 20 bis 26 im [Umsetzungsplan](umsetzungsplan.md#block-h-kundenkontakt-und-streitfälle).
+
+## Ergebnis je Aussage
+
+| Aussage | Stand | Was gilt heute | Anforderung |
+| --- | --- | --- | --- |
+| Kunden können einen Vertrag abschließen | teilweise | Der Antrag geht öffentlich ein und wird automatisch geprüft. Den Vertrag legen Mitarbeitende daraus mit einem Klick an | A1 |
+| Kunde und Vertrag stehen danach in der Datenbank | ja | Kein Vertrag ohne Kunden, vollständige Historie | |
+| Eine Police wird erstellt | ja | Versicherungsschein als Text und PDF | |
+| Rechnungen gehen rechtzeitig zur Hauptfälligkeit hinaus | teilweise | Sie entstehen 30 Tage vor dem neuen Versicherungsjahr. Das Portal zeigt sie, der Postversand ist simuliert | A7 |
+| Kunden sehen Police und Rechnungen im Portal | teilweise | Ja, sobald ein Admin ein Kundenkonto angelegt hat | A2 |
+| Kunden können Änderungen beantragen | ja | Umzug, Familienstand und Kinder, Tarif, Zahlweise, Mandat. Zulässige Änderungen gelten sofort, ohne Antrag | |
+| Ordentliche Kündigung | ja, mit Abweichung | Im Portal zu jedem Tag mit 14 Tagen Vorfrist | A4 |
+| Außerordentliche Kündigung | teilweise | Nur nach einer Beitragserhöhung. Nach einem Schaden kann nur der Versicherer kündigen | A3 |
+| Bedingungen stammen aus dem Produkt | ja | Versioniert je Produktversion im [Vorgangskatalog](vorgangskatalog.md) | |
+| Bedingungen sind rechtlich geprüft | **nein** | Alle Fristen und Gründe sind Demoregeln. Das Werkzeug dafür, [Prüfaufträge](rechtsdatenbank.md#prüfaufträge), ist vorhanden | A4 |
+| Antrag und Storno können widerrufen werden | teilweise | Die eigene Kündigung nimmt der Kunde im Portal zurück. Den Antrag widerrufen nur Mitarbeitende für ihn | A5 |
+| Korrespondenz über das Portal | **nein** | Dokumente sind sichtbar. Nachrichten gibt es nur als Ergänzung zu einem Schaden | A6 |
+| Ausgehende Schreiben im Portal | ja | Jedes Kundendokument mit Weg und Tag der Zustellung | |
+| Ausgehende Schreiben per E-Mail, Opt-out | **nein** | Die Adresse ist gespeichert, es gibt keinen Versand und keine Einstellung | A7, A8 |
+| Kunden reichen Schäden ein | ja | Mit Teilschäden und Ergänzungen, ohne Dateianhänge | A9 |
+| KI prüft die Deckung und erstellt einen Bericht | **nein** | Eine Regel prüft nur, ob Schutz bestand. Schnittstellen der [Auswertung](schadenauswertung.md) sind geplant | A10 |
+| Kunden erhalten die Entscheidung | ja | Schreiben je Entscheidung mit Begründung, Ergebnis im Portal. Ein Hinweis auf Einspruch, Schlichtung und Aufsicht fehlt | A11 |
+| Einsprüche werden aufgenommen und bewertet | **nein** | Kein Vorgang, keine Tabelle | A12, A13 |
+
+## Abweichungen der Beendigungsregeln vom Gesetz
+
+Beim Abgleich mit den Vorschriften im Bestand aufgefallen. Das ist ein Hinweis von Claude und **keine juristische Prüfung**. Sie gehört zu Schritt 20.
+
+| Regel heute | Vorschrift | Auffällig |
+| --- | --- | --- |
+| Kunde kündigt mit 14 Tagen zu jedem Tag, Versicherer mit 90 Tagen zum Jahresende | § 11 Abs. 2 bis 4 VVG | Kündigung zum Schluss der Versicherungsperiode, Frist für beide gleich und zwischen einem und drei Monaten. Eine günstigere Regel für Kunden kann zulässig sein (§ 18 VVG) |
+| Nach einem Schaden kann nur der Versicherer kündigen, und nur nach einer Leistung | § 111 VVG | Das Recht steht beiden zu, auch nach einer Ablehnung zu Unrecht |
+| Frist nach einem Schaden: 30 Tage | § 111 Abs. 2 VVG | Das Gesetz nennt einen Monat |
+| Kündigung wegen Zahlungsverzugs bleibt nach späterer Zahlung bestehen, bis eine Person sie zurücknimmt | § 38 Abs. 3 VVG | Zahlung innerhalb eines Monats macht die Kündigung unwirksam |
+| Letzte Mahnung kündigt nur eine Prüfung an | § 38 Abs. 1 VVG | Die Fristsetzung muss die Rechtsfolgen angeben, auch den Verlust des Schutzes |
+| Widerruf bis 14 Tage nach Antragseingang | § 8 Abs. 1 und 2 VVG | Die Frist beginnt mit Vertragsschluss, nicht vor Zugang von Police, Bedingungen und Belehrung. Es genügt die rechtzeitige Absendung |
+| Kein Widerruf im Internet | § 8 Abs. 1 VVG, § 356a BGB | Bei Abschluss im Internet ist eine gut sichtbare Widerrufsfunktion verlangt |
+| Fristen zählen ab Dokumentdatum | § 130 BGB | Empfangsbedürftige Erklärungen wirken erst mit Zugang |
+| Rücktritt bei Nichtzahlung der Erstprämie, falschen Angaben oder verletzten Pflichten fehlt | §§ 19, 28, 37 VVG | Fachlich zu entscheiden, ob das Produkt diese Rechte nutzt |
+
+## Anforderungen
+
+| Nr. | Anforderung | Abnahme | Schritt |
+| --- | --- | --- | --- |
+| A1 | Angenommene Anträge werden ohne Handarbeit zum Vertrag, wenn eine versionierte Regel es erlaubt | Zweifel an Identität oder Vertragsgrenze gehen weiter an Menschen. Jede Entscheidung nennt Regel und Version. Kein Antrag ergibt zwei Verträge | 21 |
+| A2 | Neukunden erhalten einen Portalzugang durch Einladung | Ein Schreiben mit einmaligem, befristetem Code. Der Code allein zeigt keine Daten. Kein Konto für eine falsche Person | 21 |
+| A3 | Kunden können nach einem Schaden außerordentlich kündigen, im Portal | Gründe, Fristen und Zeitpunkte stammen aus der Produktversion. Das Portal zeigt nur zulässige Rechte und deren letzten Tag | 20 |
+| A4 | Jede Beendigungsregel ist gegen die Rechtsdatenbank geprüft | Je Vorfall ein freigegebener Befund. Ändern sich Regel oder Vorschrift, gilt er als erneut zu prüfen. Eine Übersicht zeigt ungeprüfte Regeln | 20 |
+| A5 | Kunden widerrufen Antrag und Vertrag im Internet, auch ohne Konto | „Vertrag widerrufen“ ist während der Frist sichtbar. Eingang wird sofort bestätigt. Die Antwort verrät keine Kundendaten | 20 |
+| A6 | Postfach im Portal für Nachrichten in beide Richtungen, bezogen auf Vertrag, Schaden, Rechnung oder ohne Bezug | Nachrichten sind unveränderlich und haben eine zuständige Person und Frist. Interne Notizen bleiben intern. Keine Nachricht bleibt unbemerkt liegen | 21 |
+| A7 | Hinweis per E-Mail, dass ein neues Schreiben im Portal liegt | Die E-Mail enthält keine Vertrags- oder Schadendaten. Fehlversuche fallen auf Portal und Post zurück. Lokal geht nichts hinaus | 24 |
+| A8 | Kunden schalten E-Mail im Portal ab | Wirkt ab dem nächsten Versuch und ist historisiert. Schreiben, deren Zugang nötig ist, gehen dann per Post | 24 |
+| A9 | Dateien zu Schäden, Nachrichten und Einsprüchen | Erlaubte Typen und Größe, Prüfung vor dem Öffnen, Prüfsumme, Teil von Auskunft und Löschung | 21 |
+| A10 | KI schätzt je Teilschaden die Deckung ein und erstellt einen internen Bericht | Abnahmetests der [Schadenauswertung](schadenauswertung.md#abnahmetests-für-die-umsetzung). Eine Person entscheidet | 26 |
+| A11 | Belastende Schreiben nennen Einspruch, Schlichtung, Aufsicht und Rechtsweg | Text je Entscheidungsart versioniert. Ein Test verhindert ein belastendes Schreiben ohne Hinweis | 22 |
+| A12 | Einsprüche gegen Schaden- und Vertragsentscheidungen aufnehmen | Siehe [Plan für Einsprüche und Rechtsstreitigkeiten](einsprueche-rechtsstreitigkeiten.md) | 22 |
+| A13 | Einsprüche bewerten, entscheiden und die Folgen ausführen | Siehe dort | 23 |
+| A14 | Schlichtung, Aufsichtsbeschwerde und Gerichtsverfahren führen | Siehe dort | 25 |
