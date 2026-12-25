@@ -46,7 +46,8 @@ export function portalSection(view) {
   const refund = view.refund, open = refund && ['account_missing', 'ordered'].includes(refund.state);
   if (!view.withdrawn_at) {
     return view.possible ? `<p>${view.deadline ? `Ein Widerruf ist bis zum ${escapeHtml(view.deadline)} möglich.` : 'Ein Widerruf ist derzeit ohne Enddatum möglich.'}
-      Der Vertrag entfällt dann. Ist ein Schaden gemeldet, besteht der Schutz bis zum Ende des heutigen Tages.</p>
+      ${view.early_start_agreed ? 'Hat der Schutz schon begonnen, besteht er bis zum Ende des heutigen Tages. Den Beitrag bis dahin behalten wir, weil Sie dem frühen Beginn zugestimmt haben.'
+    : 'Der Vertrag entfällt dann. Ist ein Schaden gemeldet, besteht der Schutz bis zum Ende des heutigen Tages.'}</p>
       <form class="application-form" data-withdrawal="declare"><button class="primary-button">Widerruf bestätigen</button></form>`
       : `<p>${view.deadline ? `Die Widerrufsfrist endete am ${escapeHtml(view.deadline)}.` : 'Ein Widerruf ist für diesen Vertrag nicht möglich.'}</p>`;
   }

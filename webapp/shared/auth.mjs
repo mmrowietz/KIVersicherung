@@ -42,7 +42,8 @@ export function renderLogin(root, user, onSuccess) {
     '<section class="detail-panel"><form class="application-form">' +
     '<label>Benutzername<input name="username" autocomplete="username" required></label>' +
     '<label>Passwort<input name="password" type="password" autocomplete="current-password" required></label>' +
-    '<button class="primary-button">Anmelden</button></form><p role="status"></p></section>';
+    '<button class="primary-button">Anmelden</button></form><p role="status"></p>' +
+    '<p>Als Kunde noch kein Konto oder Passwort vergessen? <a href="/#/zugang">Zugang einrichten</a></p></section>';
   root.querySelector('.page-heading p').textContent = user
     ? 'Dem angemeldeten Konto fehlt die Berechtigung für diesen Bereich.'
     : 'Dieser Bereich benötigt ein Konto.';

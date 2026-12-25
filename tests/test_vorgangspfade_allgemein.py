@@ -7,6 +7,7 @@ from datetime import date, timedelta
 from types import SimpleNamespace
 from unittest.mock import patch
 
+from api_client import agree
 from business_time import today
 import legal_samples as samples
 import test_urteilsvorhersage
@@ -18,8 +19,8 @@ from backend.api import handlers
 from backend.auth import __main__ as cli
 from backend.auth import service as auth
 from backend.database import applications as store
-from backend.database import conclusion_store, withdrawal_store
-from backend.database.paths import contracts_path
+from backend.database import access_store, conclusion_store, withdrawal_store
+from backend.database.paths import contracts_path, data_dir
 from backend.jobs import daily, erasure, legal_agent, legal_decisions, legal_import, legal_positions, legal_prediction
 from backend.modules.documents import channels
 from backend.modules.law_compliance_reporting.legal.register import act
@@ -86,7 +87,7 @@ class ProcessCase(HolderCase):
 
 
 class ApplicationProcessTests(ProcessCase):
-    codes = ("premium_calculation", "offer_creation", "offer_acceptance", "application_submission", "identity_resolution",
+    codes = ("premium_calculation", "offer_creation", "offer_acceptance", "application_information", "application_submission", "identity_resolution",
              "application_assignment", "application_rejection")
 
     def legacy(self, *names):
@@ -117,6 +118,12 @@ class ApplicationProcessTests(ProcessCase):
         with self.step("offer_acceptance", "application_submission"):
             with patch.object(store, "conclude", store.application_status):  # Der Abschluss folgt in ConclusionProcessTests.
                 issuance.accept_offer(offer["id"], berta)
+
+        wanted = {"inputs": INPUTS, "effective_at": ahead(5)}
+        with self.step("application_information", "premium_calculation"):
+            given = issuance.information(wanted)
+        with self.step("application_submission"), patch.object(store, "conclude", store.application_status):
+            issuance.submit(dict(wanted, customer=self.person("Zoe"), consents=agree(given)), "public")
 
         with self.step("application_submission"):
             first = self.apply_for("Carla")
@@ -536,6 +543,81 @@ class AccountProcessTests(ProcessCase):
         auth.disable_user("neu")
         with self.step("password_reset"):
             auth.reset_password("neu", PASSWORD)
+        self.assert_complete()
+
+
+class PortalAccessProcessTests(ProcessCase):
+    codes = ("portal_invitation", "portal_code_request", "portal_activation", "portal_code_expiry", "portal_contract_link")
+    BORN = "1990-05-01"
+
+    def contract(self, name, start=1, **more):
+        """Vertrag mit offener Einladung. Liefert Kunde, Vertrag und Auftrag."""
+        risk = dict(RISK, birth_date=self.BORN)
+        app = store.submit(risk, calculate_demo(risk), ahead(start), customer=self.person(name, birth_date=self.BORN, **more))
+        if app["status"] == "identity_review":
+            store.resolve_identity(app["id"], None, True)
+        policy = store.issue(app["id"])["policy_id"]
+        with closing(store.open_store()) as db:
+            order, = db.execute("SELECT id FROM portal_invitation_orders WHERE policy_id = ?", (policy,)).fetchone()
+        return store.application_status(app["id"])["customer_id"], policy, order
+
+    def code(self, order):
+        lines = (data_dir() / "postausgang" / f"{order}.txt").read_text().splitlines()
+        return next(line for line in lines if line.startswith("Code: "))[6:]
+
+    def newest(self):
+        with closing(auth._open()) as db:
+            return db.execute("SELECT order_id FROM portal_codes ORDER BY created_at DESC LIMIT 1").fetchone()[0]
+
+    def lock(self, code, action, *before, day=0):
+        """Fünf Fehlversuche. Nur der letzte ändert einen Zustand."""
+        for _ in range(4):
+            with self.assertRaises(ValueError):
+                action(*before, "AAAA-BBBB-CCCC")
+        with self.step(code, today=ahead(day)), self.assertRaises(ValueError):
+            action(*before, "AAAA-BBBB-CCCC")
+
+    def test_every_path(self):
+        # Einladung, zweiter Vertrag ersetzt den Code.
+        carla, first, order = self.contract("Carla")
+        with self.step("portal_invitation"):
+            access_store.send(order)
+        store.cancel(first, ahead(300), reason="customer_request")
+        _, policy, order = self.contract("Carla", 300)
+        store.cancel(policy, ahead(600), reason="customer_request")
+        with self.step("portal_invitation"):
+            access_store.send(order)
+        # Konto einrichten, Passwort vergessen, auch mit Startpasswort.
+        with self.step("portal_activation"):
+            store.activate(policy, self.code(order), "carla", PASSWORD)
+        auth.login("carla", PASSWORD)
+        for day, must_change in ((1, False), (2, True)):
+            with self.at(ahead(day)):
+                with self.step("portal_code_request", today=ahead(day)):
+                    store.request_code(policy, "Carla")
+                if must_change:
+                    auth.reset_password("carla", PASSWORD)
+                with self.step("portal_activation", today=ahead(day)):
+                    store.activate(policy, self.code(self.newest()), "carla", PASSWORD)
+        # Neuer Code ersetzt den alten, fünf Fehlversuche sperren ihn, ein anderer läuft ab.
+        _, policy, order = self.contract("Dora")
+        access_store.send(order)
+        with self.at(ahead(1)):
+            with self.step("portal_code_request", today=ahead(1)):
+                store.request_code(policy, "Dora")
+            self.lock("portal_activation", store.activate, policy, day=1)
+        _, policy, order = self.contract("Emma")
+        access_store.send(order)
+        with self.at(ahead(31)), self.step("portal_code_expiry", today=ahead(31)):
+            access_store.expire()
+        # Weiteren Vertrag zuordnen.
+        _, policy, order = self.contract("Carla", 700, city="Neustadt")
+        access_store.send(order)
+        with self.step("portal_contract_link"):
+            store.link_contract(carla, policy, self.code(order))
+        _, policy, order = self.contract("Frida")
+        access_store.send(order)
+        self.lock("portal_contract_link", store.link_contract, carla, policy)
         self.assert_complete()
 
 

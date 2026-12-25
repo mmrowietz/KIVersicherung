@@ -35,7 +35,7 @@ Stand 24. Dezember 2026, Grundlage ist `main` nach Pull Request 5. **Status: fre
 | 18 | Weitere Produkte und Angebote | L | 11 | E11 |
 | 19 | Zielarchitektur und öffentlicher Betrieb | L | – | E12 |
 | 20 | Kündigungs- und Widerrufsrechte prüfen und berichtigen, Widerruf automatisch (Teile „Regeln“ und „Widerruf“ umgesetzt) | L | 17 | E15, E20 |
-| 21 | Automatischer Abschluss und Portalzugang, Postfach, Dateien (Abschluss umgesetzt) | L | 20 | E19 |
+| 21 | Automatischer Abschluss und Portalzugang, Postfach, Dateien (Abschluss, Unterlagen und Portalzugang umgesetzt) | L | 20 | E19 |
 | 22 | Einsprüche aufnehmen (Entwurf) | L | 21 | E17 |
 | 23 | Einsprüche bewerten und entscheiden (Entwurf) | L | 20, 22 | E17 |
 | 24 | E-Mail-Hinweise mit Opt-out (Entwurf) | M | 21 | E16 |
@@ -198,7 +198,7 @@ Zuerst, weil Einsprüche gegen Kündigungen sonst an ungeprüften Regeln gemesse
 
 ### 21. Automatischer Abschluss und Portalzugang, Postfach, Dateien
 
-Drei Pull Requests, damit die volle Testreihe seltener läuft. Erstens [Abschluss samt Identitätsregel](automatischer-abschluss.md) ohne Mitarbeitende (A1, umgesetzt). Zweitens Unterlagen und Zustimmungen vor dem Antrag (Rest von A1) mit der Einladung ins Portal (A2). Drittens Postfach (A6) und Dateianhänge (A9). Regeln und Abnahme der ersten beiden stehen unter [automatische Kundenvorgänge](automatische-kundenvorgaenge.md). Dateien liegen lokal in einem Ordner neben den Datenbanken, das Zielsystem ist ein Objektspeicher mit Schadsoftwareprüfung.
+Drei Pull Requests, damit die volle Testreihe seltener läuft. Erstens [Abschluss samt Identitätsregel](automatischer-abschluss.md) ohne Mitarbeitende (A1, umgesetzt). Zweitens [Unterlagen und Zustimmungen vor dem Antrag](vorvertragliche-unterlagen.md) (Rest von A1) mit der [Einladung ins Portal](portalzugang.md) (A2, umgesetzt). Drittens Postfach (A6) und Dateianhänge (A9). Regeln und Abnahme der ersten beiden stehen unter [automatische Kundenvorgänge](automatische-kundenvorgaenge.md). Dateien liegen lokal in einem Ordner neben den Datenbanken, das Zielsystem ist ein Objektspeicher mit Schadsoftwareprüfung.
 
 ### 22. Einsprüche aufnehmen
 

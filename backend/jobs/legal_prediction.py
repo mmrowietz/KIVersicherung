@@ -15,18 +15,19 @@ from .legal_model import ModelSettings, ModelUnavailable
 LOCK = "legal-prediction.lock"
 
 
-def predict(model, *, knowledge="", with_law=True, report=lambda text: None):
+def predict(model, *, knowledge="", with_law=True, report=lambda text: None, access=legal_model):
     """Liefert Nummer des Laufs, ob beide Vergleichswerte belegbar übertroffen sind, und die Kennzahlen."""
-    legal_model.check(model)
-    run = legal_store.begin_prediction(model.label, knowledge, with_law, clock.utc_now())
+    access.check(model)
+    run = legal_store.begin_prediction(model.label, knowledge, with_law, clock.utc_now(), kind=model.kind)
     for position, expected, case in legal_store.open_prediction_cases(run):
         request, found, detail, attempt, spent = prediction.request(case, with_law), None, "", 0, [0, 0, 0]
         while found is None and attempt < ATTEMPTS:
             attempt += 1
             try:
-                answer = legal_model.ask(model, request)
+                answer = access.ask(model, request)
             except ValueError as error:
                 detail = str(error)
+                spent = [total + value for total, value in zip(spent, getattr(error, "usage", (0, 0, 0)))]
                 continue
             spent = [total + value for total, value in zip(spent, answer.usage)]
             try:
@@ -37,7 +38,7 @@ def predict(model, *, knowledge="", with_law=True, report=lambda text: None):
         result, chosen, reasoning = found or (None, [], "")
         legal_store.record_prediction(run, position, result=result, chosen=chosen, reasoning=reasoning, detail="" if found else detail, attempts=attempt, usage=spent, now=clock.utc_now())
         report(f"  Fall {position + 1}: {'richtig' if result == expected else 'falsch' if result else 'nichts Verwertbares'}, {spent[2] / 1000:.0f} s")
-    return run, *legal_store.finish_prediction(run, clock.utc_now())
+    return run, *legal_store.finish_prediction(run, clock.utc_now(), prices=model.prices)
 
 
 def _day(value):

@@ -1,6 +1,6 @@
 # Automatischer Abschluss
 
-Schritt 21, erster Teil (Anforderung A1, Entscheidung E19 vom 25. Dezember 2026). Aus einem Antrag wird nach Regeln ein Vertrag oder ein begründetes Ende, ohne dass Mitarbeitende eingreifen.
+Schritt 21, erster Teil (Anforderung A1, Entscheidung E19 vom 25. Dezember 2026). Aus einem Antrag wird nach Regeln ein Vertrag oder ein begründetes Ende, ohne dass Mitarbeitende eingreifen. Vorher zeigt das Formular die [Unterlagen](vorvertragliche-unterlagen.md) und holt die Zustimmungen ein, mit dem Vertrag entsteht die [Einladung ins Portal](portalzugang.md).
 
 ## Abnahmekriterien
 
@@ -48,7 +48,7 @@ Antrag -> Person eindeutig? -> Annahmeregeln, Vertragsgrenze -> Beginn ab heute?
 
 | Methode | Pfad | Inhalt |
 | --- | --- | --- |
-| POST | `/api/public/applications`, `/api/internal/applications`, `…/offers/{id}/application` | zusätzlich `existing_customer`, ohne Angabe `false` |
+| POST | `/api/public/applications`, `/api/internal/applications`, `…/offers/{id}/application` | zusätzlich `existing_customer`, ohne Angabe `false`, und `consents` (öffentlich Pflicht) |
 | POST | `/api/public/applications/{id}/confirmation` | `code`, bei neuem Beginn `effective_at` |
 | POST | `/api/customer/applications/{id}/confirmation` | bei neuem Beginn `effective_at` |
 | GET | `/api/internal/applications/{id}/letters` | Schreiben ohne Code |
@@ -78,8 +78,7 @@ Schreiben mit Code liegen als Datei in `data/postausgang/` und sind nur für das
 
 ## Grenzen
 
-- Vorvertragliche Unterlagen und die Zustimmung zum Beginn vor Ende der Widerrufsfrist (§ 9 Abs. 2 VVG) folgen in Schritt 21 zusammen mit dem Portalzugang.
-- Es können doppelte Kunden entstehen. Das automatische Zusammenführen nach einem späteren Nachweis folgt mit dem Portalzugang.
+- Es können doppelte Kunden entstehen. Der Kunde führt sie im Portal selbst zusammen, siehe [weiteren Vertrag zuordnen](portalzugang.md#regeln-portal-access-demo-v1).
 - Höchstens drei offene Codes gehen an denselben Kunden, damit Anträge Dritter keine Postflut auslösen. Danach bleibt der Nachweis im Portal.
 - Wer alle aktuellen Angaben einer Person kennt, kann in ihrem Namen einen Antrag stellen. Dagegen hilft der Widerruf. Eine Prüfung der E-Mail-Adresse folgt frühestens mit Schritt 24.
 - Die Dauer der Antwort ist nicht angeglichen. Für den öffentlichen Betrieb gehört der Abschluss in eine Warteschlange hinter der Eingangsbestätigung, zusammen mit einer Begrenzung der Anfragen.

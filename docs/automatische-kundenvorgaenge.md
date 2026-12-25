@@ -1,6 +1,6 @@
-# Abschluss, Portalzugang und Widerruf ohne Mitarbeitende (Plan, bis auf den Portalzugang umgesetzt)
+# Abschluss, Portalzugang und Widerruf ohne Mitarbeitende (Plan, umgesetzt)
 
-**Stand 25. Dezember 2026: Der [Widerruf](widerruf-fristen.md) die [Rücknahme der eigenen Kündigung](kundenkuendigung.md) und der [Abschluss](automatischer-abschluss.md) sind umgesetzt. Es fehlen die Unterlagen vor dem Antrag und der Portalzugang, beide freigegeben mit E19.** Vorgabe vom selben Tag: Abschluss, Portalzugang und Widerrufe laufen automatisch nach Regeln, ohne dass Mitarbeitende eingreifen. Anforderungen A1, A2 und A5 im [Abgleich](anforderungsabgleich.md), Schritte 20 und 21 im [Umsetzungsplan](umsetzungsplan.md#block-h-kundenkontakt-und-streitfälle), Entscheidungen E19 und E20.
+**Stand 25. Dezember 2026: [Widerruf](widerruf-fristen.md), [Rücknahme der eigenen Kündigung](kundenkuendigung.md), [Abschluss](automatischer-abschluss.md), [Unterlagen vor dem Antrag](vorvertragliche-unterlagen.md) und [Portalzugang](portalzugang.md) sind umgesetzt.** Dieser Plan bleibt als Herleitung erhalten, es gelten die verlinkten Beschreibungen. Vorgabe vom selben Tag: Abschluss, Portalzugang und Widerrufe laufen automatisch nach Regeln, ohne dass Mitarbeitende eingreifen. Anforderungen A1, A2 und A5 im [Abgleich](anforderungsabgleich.md), Schritte 20 und 21 im [Umsetzungsplan](umsetzungsplan.md#block-h-kundenkontakt-und-streitfälle), Entscheidungen E19 und E20.
 
 ## Grundsätze
 
@@ -17,15 +17,15 @@
 | --- | --- | --- |
 | Policierung (`contract_issue`) | Niemand (umgesetzt) | Direkt nach der Annahme |
 | Unklare Identität (`identity_review`) | Niemand (umgesetzt) | Nachweis durch den Kunden, sonst feste Folge |
-| Kundenkonto | Admin legt es an und vergibt ein Passwort | Einladung mit der Police, Kunde wählt sein Passwort |
-| Vergessenes Passwort | Admin setzt es zurück | Neuer Code an den hinterlegten Weg |
+| Kundenkonto | Niemand (umgesetzt) | Einladung mit der Police, Kunde wählt sein Passwort |
+| Vergessenes Passwort | Niemand (umgesetzt) | Neuer Code an die gespeicherte Anschrift |
 | Antrags- und Vertragswiderruf | Niemand (umgesetzt) | Öffentliche Widerrufsfunktion |
 | Rücknahme der eigenen Kündigung | Niemand (umgesetzt) | Schaltfläche im Portal |
 | Erstattung nach Widerruf | Niemand (umgesetzt) | Automatischer Auszahlungsauftrag |
 
 ## Abschluss
 
-Umgesetzt bis auf Pflichtinformationen, Zustimmungen und das spätere Zusammenführen. Die geltenden Regeln stehen unter [automatischer Abschluss](automatischer-abschluss.md), dieser Abschnitt ist der Entwurf dazu.
+Umgesetzt. Die geltenden Regeln stehen unter [automatischer Abschluss](automatischer-abschluss.md) und [Unterlagen vor dem Antrag](vorvertragliche-unterlagen.md), dieser Abschnitt ist der Entwurf dazu.
 
 ```text
 Antrag -> Pflichtangaben und Zustimmungen -> Identität -> Annahmeregeln und Vertragsgrenze
@@ -50,6 +50,8 @@ Antrag -> Pflichtangaben und Zustimmungen -> Identität -> Annahmeregeln und Ver
 - Offene Altanträge werden beim Wechsel nicht still zu Verträgen. Antragsteller erhalten eine Nachricht und bestätigen den Beginn, sonst endet der Antrag nach 14 Tagen.
 
 ## Portalzugang
+
+Umgesetzt, siehe [Portalzugang](portalzugang.md).
 
 1. Mit der Police entsteht eine Einladung. Hat der Kunde bereits ein Konto, entfällt sie.
 2. Ein Schreiben enthält einen einmaligen Code, gültig 30 Tage. Gespeichert wird nur sein Hashwert. Lokal landet das Schreiben in der simulierten Postablage und ist weder im Portal noch in der internen Steuerung lesbar.
@@ -95,9 +97,10 @@ Umgesetzt, siehe [Kündigung nach einem Schaden und Rücknahme](kundenkuendigung
 
 | Tabelle | Inhalt |
 | --- | --- |
-| `identity_proofs` (geplant) | Angeforderter Nachweis, Art, Frist, Ergebnis |
-| `application_consents` (geplant) | Übergebene Unterlagen mit Version, Zustimmungen, Zeitpunkt |
-| `account_invitations` (geplant, in `auth.db`) | Hashwert, Gültigkeit, Fehlversuche, Einlösung oder Ersatz |
+| `application_inquiries` und weitere (umgesetzt) | Angeforderter Nachweis, Art, Frist, Ergebnis |
+| `application_information`, `application_consents` (umgesetzt) | Übergebene Unterlagen mit Version, Zustimmungen, Zeitpunkt |
+| `portal_invitation_orders`, `portal_invitation_results`, `portal_letters` (umgesetzt) | Auftrag, Ergebnis, Schreiben ohne Code |
+| `portal_codes`, `portal_code_attempts` (umgesetzt, in `auth.db`) | Hashwert, Gültigkeit, Fehlversuche, Einlösung oder Ersatz |
 | `withdrawal_declarations` und weitere (umgesetzt) | Wortlaut, Angaben, Eingang mit Uhrzeit, Ergebnis der Regel |
 | entfällt | Den Zugang belegt der vorhandene Versand, die Belehrung `withdrawal_instructions` |
 | `refund_orders`, `refund_accounts`, `refund_results` (umgesetzt) | Betrag, Grund, Fälligkeit, Zielkonto, Ergebnis |
@@ -106,7 +109,7 @@ Umgesetzt, siehe [Kündigung nach einem Schaden und Rücknahme](kundenkuendigung
 | --- | --- |
 | `contract_issue`, `application_withdrawal`, `cancellation_withdrawal` | Auslöser wird die Regel oder der Kunde |
 | `identity_proof_request`, `identity_proof_result`, `identity_proof_expiry` | neu |
-| `portal_invitation`, `portal_activation` | neu |
+| `application_information`, `portal_invitation`, `portal_code_request`, `portal_activation`, `portal_code_expiry`, `portal_contract_link` | neu, umgesetzt |
 | `withdrawal_declaration`, `withdrawal_supplement`, `withdrawal_check`, `refund_order`, `refund_account`, `refund_payout` | neu, umgesetzt |
 
 `auth.db` und Vertragsbestand sind getrennte Datenbanken. Die Police schreibt nur den Auftrag zur Einladung. Ein wiederholbarer Schritt legt sie an, damit ein Ausfall weder Police noch Zugang verliert.

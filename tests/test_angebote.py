@@ -10,7 +10,7 @@ from datetime import timedelta
 from unittest.mock import patch
 
 from business_time import today
-from api_client import USERS, request
+from api_client import USERS, agree, request
 from demo_customers import DEMO_CUSTOMER
 from holder_case import use_empty_store
 from backend.database import applications as store
@@ -174,7 +174,8 @@ class AcceptanceTests(OfferCase):
 class OfferPrivacyTests(OfferCase):
     def test_old_offers_lose_their_personal_data(self):
         accepted, old = self.offer(), self.offer()
-        issuance.accept_offer(accepted["id"], PERSON)
+        with patch.object(store, "conclude", store.application_status):  # Ohne Vertrag entstehen keine Codes, die ebenfalls fällig würden.
+            issuance.accept_offer(accepted["id"], PERSON)
         with self.at(120):
             self.assertEqual(erasure.preview("chefin")["items"], 0)
         with self.at(121):
@@ -209,7 +210,9 @@ class OfferRouteTests(OfferCase):
         self.assertEqual(shown, offer)
         self.assertNotIn(INPUTS["birth_date"], json.dumps(shown))
         self.assertFalse({"damage_cost", "fixed_cost", "id", "recorded_by"} & set(shown))
-        result = request(path + "/application", {"customer": PERSON})
+        given = agree(request(path + "/information", {}).json())
+        self.assertEqual(request(path + "/application", {"customer": PERSON}).status, 400)
+        result = request(path + "/application", {"customer": PERSON, "consents": given})
         self.assertEqual((result.status, result.json()["status"], result.json()["premium"]), (200, "received", offer["premium"]))
         self.assertNotIn("customer_id", result.json())
         self.assertEqual(request(path).json(), {"reference": offer["reference"], "status": "accepted", "status_label": "Angenommen"})

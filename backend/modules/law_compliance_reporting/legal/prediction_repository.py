@@ -6,7 +6,7 @@ import hashlib
 import json
 from collections import Counter
 
-from . import citations, prediction, repository
+from . import benchmark, citations, prediction, repository
 from .decision_repository import CURRENT
 
 REASONS = {"kind": "Kein erstinstanzliches Endurteil eines Landgerichts mit Tatbestand und Entscheidungsgründen", "outcome": "Ausgang nach dem Tenor nicht eindeutig",
@@ -128,22 +128,34 @@ def _provisions(db, set_id, position):
                                             "WHERE n.set_id = ? AND n.position = ? ORDER BY n.number", (set_id, position))]
 
 
-def begin(db, model, knowledge, with_law, now):
-    """Setzt einen offenen Lauf mit denselben Angaben fort oder beginnt einen neuen mit der neuesten Fallsammlung."""
-    newest = db.execute("SELECT id FROM legal_prediction_sets WHERE ruleset = ? ORDER BY id DESC LIMIT 1", (prediction.RULESET,)).fetchone()
-    if newest is None:
+def newest_set(db):
+    row = db.execute("SELECT id FROM legal_prediction_sets WHERE ruleset = ? ORDER BY id DESC LIMIT 1", (prediction.RULESET,)).fetchone() if db else None
+    if row is None:
         raise ValueError("Zu diesen Regeln gibt es noch keine Fallsammlung.")
-    values = (newest["id"], model, prediction.RULESET, knowledge, int(with_law))
-    row = db.execute("SELECT r.id FROM legal_prediction_runs r WHERE r.set_id = ? AND r.model = ? AND r.ruleset = ? AND r.knowledge = ? AND r.with_law = ? "
+    return row["id"]
+
+
+def begin(db, model, knowledge, with_law, now, kind):
+    """Setzt einen offenen Lauf mit denselben Angaben fort oder beginnt einen neuen mit der neuesten Fallsammlung."""
+    values = (newest_set(db), model, prediction.RULESET, knowledge, int(with_law), kind)
+    row = db.execute("SELECT r.id FROM legal_prediction_runs r WHERE r.set_id = ? AND r.model = ? AND r.ruleset = ? AND r.knowledge = ? AND r.with_law = ? AND r.kind = ? "
                      "AND NOT EXISTS (SELECT 1 FROM legal_prediction_results e WHERE e.run_id = r.id) ORDER BY r.id DESC LIMIT 1", values).fetchone()
-    return row["id"] if row else db.execute("INSERT INTO legal_prediction_runs (set_id, model, ruleset, knowledge, with_law, started_at) VALUES (?, ?, ?, ?, ?, ?)", (*values, now)).lastrowid
+    return row["id"] if row else db.execute("INSERT INTO legal_prediction_runs (set_id, model, ruleset, knowledge, with_law, kind, started_at) VALUES (?, ?, ?, ?, ?, ?, ?)", (*values, now)).lastrowid
 
 
 def open_cases(db, run_id):
-    """Noch nicht beantwortete Fälle eines Laufs. Fälle aus inzwischen zurückgezogenen Urteilen entfallen."""
+    """Noch nicht beantwortete Fälle eines Laufs."""
+    set_id = db.execute("SELECT set_id FROM legal_prediction_runs WHERE id = ?", (run_id,)).fetchone()["set_id"]
+    answered = {row["position"] for row in db.execute("SELECT position FROM legal_prediction_answers WHERE run_id = ?", (run_id,))}
+    return cases(db, set_id, answered)
+
+
+def cases(db, set_id, without=()):
+    """Fälle einer Sammlung. Fälle aus inzwischen zurückgezogenen Urteilen entfallen."""
     result = []
-    for row in db.execute("SELECT c.*, v.file_numbers FROM legal_prediction_runs r JOIN legal_prediction_cases c ON c.set_id = r.set_id JOIN legal_decision_versions v ON v.id = c.version_id "
-                          "WHERE r.id = ? AND NOT EXISTS (SELECT 1 FROM legal_prediction_answers a WHERE a.run_id = r.id AND a.position = c.position) ORDER BY c.position", (run_id,)).fetchall():
+    for row in db.execute("SELECT c.*, v.file_numbers FROM legal_prediction_cases c JOIN legal_decision_versions v ON v.id = c.version_id WHERE c.set_id = ? ORDER BY c.position", (set_id,)).fetchall():
+        if row["position"] in without:
+            continue
         if text := prediction.facts(_text(db, row["version_id"], "Tatbestand"), row["file_numbers"])[0]:
             laws = tuple({"name": repository.provision_name(db, item["act_id"], item["key"]), "title": item["title"], "text": item["text"]} for item in _provisions(db, row["set_id"], row["position"]))
             result.append((row["position"], row["expected"], prediction.Case(text, laws)))
@@ -163,7 +175,7 @@ def _answers(db, run_id):
     return [dict(row) | {"chosen": json.loads(row["chosen"]), "provisions": _provisions(db, row["set_id"], row["position"])} for row in rows.fetchall()]
 
 
-def finish(db, run_id, now):
+def finish(db, run_id, now, prices=None):
     """Wertet die Antworten aus und schließt den Lauf ab. Liefert, ob beide Vergleichswerte belegbar übertroffen sind, und die Kennzahlen."""
     run = db.execute("SELECT r.*, (SELECT COUNT(*) FROM legal_prediction_cases c WHERE c.set_id = r.set_id) AS size FROM legal_prediction_runs r WHERE r.id = ?", (run_id,)).fetchone()
     answers = _answers(db, run_id)
@@ -173,6 +185,8 @@ def finish(db, run_id, now):
     found = prediction.figures([{"expected": item["expected"], "simple": item["simple"], "result": item["result"], "decided_on": item["decided_on"], "chosen": item["chosen"],
                                  "cited": [entry["number"] for entry in shown(item) if entry["cited"]], "shown": len(shown(item))} for item in answers], run["knowledge"])
     found |= {"missing": run["size"] - len(answers)} | {name: sum(item[name] for item in answers) for name in ("prompt_tokens", "completion_tokens", "milliseconds")}
+    if prices:
+        found["cost_usd"] = benchmark.cost(prices, found["prompt_tokens"], found["completion_tokens"])
     better = prediction.verdict(found)
     db.execute("INSERT INTO legal_prediction_results (run_id, better, figures, recorded_at) VALUES (?, ?, ?, ?)", (run_id, int(better), json.dumps(found), now))
     return better, found
@@ -183,12 +197,28 @@ _RUN = ("SELECT r.*, e.better, e.figures, e.recorded_at, (SELECT COUNT(*) FROM l
 
 
 def _run(row):
-    return {name: row[name] for name in ("id", "set_id", "model", "ruleset", "knowledge", "started_at", "recorded_at", "answered", "size")} | {
+    return {name: row[name] for name in ("id", "set_id", "model", "kind", "ruleset", "knowledge", "started_at", "recorded_at", "answered", "size")} | {
         "with_law": bool(row["with_law"]), "state": "open" if row["better"] is None else "better" if row["better"] else "not_better", "figures": json.loads(row["figures"]) if row["figures"] else None}
 
 
 def runs(db, limit=20):
     return [_run(row) for row in db.execute(f"{_RUN} ORDER BY r.id DESC LIMIT ?", (limit,))] if db else []
+
+
+def compared(db):
+    """Rangliste der abgeschlossenen Läufe mit Vorschriften zur neuesten Fallsammlung."""
+    entries = []
+    try:
+        chosen = newest_set(db)
+    except ValueError:
+        return entries
+    for row in db.execute(f"{_RUN} WHERE r.set_id = ? AND r.with_law = 1 AND e.run_id IS NOT NULL ORDER BY r.id DESC", (chosen,)).fetchall():
+        found = json.loads(row["figures"])
+        answers = {item["position"]: item["result"] == item["expected"] for item in db.execute(
+            "SELECT a.position, a.result, c.expected FROM legal_prediction_answers a JOIN legal_prediction_cases c ON c.set_id = ? AND c.position = a.position WHERE a.run_id = ?", (chosen, row["id"]))}
+        entries.append({name: row[name] for name in ("id", "model", "kind", "knowledge", "recorded_at")} | {
+            name: found.get(name) for name in ("cases", "correct", "low", "high", "after", "milliseconds", "cost_usd")} | {"answers": answers})
+    return benchmark.ranking(entries)
 
 
 def details(db, run_id):

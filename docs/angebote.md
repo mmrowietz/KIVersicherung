@@ -6,7 +6,7 @@ Teil von Schritt 18 im [Umsetzungsplan](umsetzungsplan.md). Eine Beitragsberechn
 
 1. Ein Angebot hält Produktversion, Tarifangaben, Beginn, Zahlweise, Beitrag und Leistungen unveränderlich fest.
 2. Es gilt 30 Tage, längstens bis zum gewünschten Versicherungsbeginn.
-3. Bei der Annahme fehlen nur noch Name, Anschrift und E-Mail. Der Antrag übernimmt Angaben und Beitrag unverändert, auch wenn der Tarif inzwischen nicht mehr angeboten wird.
+3. Bei der Annahme fehlen nur noch Name, Anschrift, E-Mail und die [Zustimmungen zu den Unterlagen](vorvertragliche-unterlagen.md). Der Antrag übernimmt Angaben und Beitrag unverändert, auch wenn der Tarif inzwischen nicht mehr angeboten wird.
 4. Aus einem Angebot entsteht höchstens ein Antrag, auch bei gleichzeitiger Annahme. Antrag und Annahme entstehen gemeinsam oder gar nicht.
 5. Ein abgelaufenes Angebot bleibt gespeichert und lässt sich nicht annehmen.
 6. Die Antragsprüfung läuft unverändert. Ein Angebot sagt keine Annahme zu.
@@ -38,7 +38,8 @@ Teil von Schritt 18 im [Umsetzungsplan](umsetzungsplan.md). Eine Beitragsberechn
 | --- | --- | --- |
 | POST | `/api/public/offers` | `product`, `version`, `inputs`, `effective_at`, optional `payment_frequency` |
 | GET | `/api/public/offers/{id}` | Offenes Angebot mit Alter statt Geburtsdatum, sonst nur Stand und Referenz |
-| POST | `/api/public/offers/{id}/application` | `customer` ohne `postal_code` |
+| POST | `/api/public/offers/{id}/information` | Unterlagen zum Angebot |
+| POST | `/api/public/offers/{id}/application` | `customer` ohne `postal_code`, `consents` |
 | GET | `/api/internal/offers` | Die neuesten 100 mit Stand und Antrag |
 | POST | `/api/internal/offers` | Wie öffentlich, zusätzlich `effective_until` |
 | POST | `/api/internal/offers/{id}/application` | `customer` ohne `postal_code` |

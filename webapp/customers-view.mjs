@@ -1,6 +1,7 @@
 import { deathBody, deathForms } from './death-report.mjs';
 import { downloadDisclosure, privacyBody, privacyForms } from './privacy.mjs';
 import { today } from './shared/dates.mjs';
+import { accessOverview } from './shared/portal-access.mjs';
 
 const fields = { first_name: 'Vorname', last_name: 'Nachname', street: 'Straße', house_number: 'Hausnummer',
   postal_code: 'Postleitzahl', city: 'Ort', email: 'E-Mail' };
@@ -53,6 +54,7 @@ export async function mountCustomers(root) {
         </form></details>
       ${birthDateSection(c)}`}
       <details data-death-section="${escapeHtml(c.id)}"><summary>Todesfall</summary><div></div></details>
+      <details data-access-section="${escapeHtml(c.id)}"><summary>Portalzugang</summary><div></div></details>
       <details data-privacy-section="${escapeHtml(c.id)}"><summary>Datenschutz</summary><div></div></details>
       ${c.restricted_since ? '' : `<button type="button" class="primary-button" data-versions="${escapeHtml(c.id)}">Zeitverlauf anzeigen</button>`}
       <pre class="application-result"></pre></article>`).join('') || '<p>Noch keine Kunden erfasst.</p>';
@@ -108,8 +110,13 @@ export async function mountCustomers(root) {
   // „toggle“ steigt nicht auf, deshalb in der Erfassungsphase.
   root.addEventListener('toggle', async (event) => {
     const section = event.target;
-    if (!section.matches('[data-death-section], [data-privacy-section]') || !section.open) return;
+    if (!section.matches('[data-death-section], [data-access-section], [data-privacy-section]') || !section.open) return;
     try {
+      if (section.dataset.accessSection) {
+        section.querySelector('div').innerHTML = accessOverview(
+          await request('/api/internal/customers/' + section.dataset.accessSection + '/portal-access'));
+        return;
+      }
       if (section.dataset.privacySection) {
         section.querySelector('div').innerHTML = privacyForms(
           await request('/api/internal/customers/' + section.dataset.privacySection + '/privacy'));

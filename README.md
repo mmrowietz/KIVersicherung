@@ -12,7 +12,7 @@ python3 -m backend
 
 Danach die angezeigte lokale Adresse im Browser öffnen (standardmäßig <http://127.0.0.1:8000>). Mit `PORT=8080 python3 -m backend` lässt sich ein anderer Port verwenden. Der Server entscheidet einmal täglich über [Verlängerungen](docs/vertragsverlaengerung.md), erstellt fällige Folgerechnungen und [Mahnungen](docs/mahnung.md) und schlägt [Kündigungen](docs/versichererkuendigung.md) vor, siehe [docs/tageslauf.md](docs/tageslauf.md). Zahlungen und offene Posten beschreibt [docs/zahlungen.md](docs/zahlungen.md), Raten und Lastschriftmandate [docs/zahlweise-mandat.md](docs/zahlweise-mandat.md), den Wechsel des Versicherungsnehmers [docs/versicherungsnehmerwechsel.md](docs/versicherungsnehmerwechsel.md), den Todesfall [docs/todesfall.md](docs/todesfall.md), Auskunft und Löschung [docs/auskunft-loeschung.md](docs/auskunft-loeschung.md).
 
-Für Kundenportal, interne Steuerung, technischen Arbeitsplatz und Kontenverwaltung ist ein Konto nötig. Das erste Konto entsteht auf dem Server, alle weiteren unter `/verwaltung`:
+Für Kundenportal, interne Steuerung, technischen Arbeitsplatz und Kontenverwaltung ist ein Konto nötig. Das erste Konto entsteht auf dem Server, die für Mitarbeitende unter `/verwaltung`. Kunden richten ihres mit einem Code selbst ein:
 
 ```bash
 python3 -m backend.auth create mein-name --role admin --role internal --role technical
@@ -49,7 +49,7 @@ Die lokale Ereignishistorie und der Worker sind in [docs/automatisierung.md](doc
 
 Das Modul Law, Compliance & Reporting bietet eine vorläufige Prüfung der Prozessdokumentation und einen JSON-Berichtsentwurf. Gesetze, EU-Rechtsakte und Entscheidungen führt die [Rechtsdatenbank](docs/rechtsdatenbank.md), gefüllt mit `python3 -m backend.jobs.legal_import` und `python3 -m backend.jobs.legal_decisions`. Ein optionaler [KI-Agent](docs/ki-agent.md) mit selbst betriebenem Sprachmodell schlägt Interpretationen und Befunde vor. Die Grenzen des Beispielkatalogs und die benötigten fachlichen Entscheidungen stehen in [docs/law-compliance-reporting.md](docs/law-compliance-reporting.md). Die Backend-Tests laufen mit `python3 -m unittest discover -s tests`.
 
-Unter **Neuanträge** lässt sich der lokale Demo-Vertragsabschluss mit bitemporaler Historie ausprobieren. Bedienung und API stehen in [docs/neuantragsstrecke.md](docs/neuantragsstrecke.md). Regeln und Identitätsnachweis beschreibt [docs/automatischer-abschluss.md](docs/automatischer-abschluss.md).
+Unter **Neuanträge** lässt sich der lokale Demo-Vertragsabschluss mit bitemporaler Historie ausprobieren. Bedienung und API stehen in [docs/neuantragsstrecke.md](docs/neuantragsstrecke.md). Regeln und Identitätsnachweis beschreibt [docs/automatischer-abschluss.md](docs/automatischer-abschluss.md), Bedingungen und Zustimmungen [docs/vorvertragliche-unterlagen.md](docs/vorvertragliche-unterlagen.md), den Zugang zum Kundenportal [docs/portalzugang.md](docs/portalzugang.md).
 
 Die technischen und fachlichen Gültigkeitsintervalle sind in [docs/gueltigkeitsintervalle.md](docs/gueltigkeitsintervalle.md) beschrieben. Fachliche Tage folgen der deutschen Zeit, siehe [docs/fachlicher-tag.md](docs/fachlicher-tag.md).
 

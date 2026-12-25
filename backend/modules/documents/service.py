@@ -4,7 +4,7 @@ from datetime import datetime
 from decimal import Decimal
 from uuid import uuid4
 
-from . import deliveries
+from . import deliveries, pre_contract
 from ...database.clock import BUSINESS_ZONE, business_day
 
 INTERNAL_KINDS = ("death",)  # Schreiben an Dritte, im Kundenportal nicht sichtbar
@@ -32,10 +32,7 @@ def _name_and_address(customer):
 
 
 def _benefits(quote):
-    lines = [f"- {item['title']}: {item['description']}"
-             + (f" (bis {item['limit']} {quote['currency']})" if item.get("limit") else "")
-             for item in quote.get("contents", [])]
-    return ["", "Leistungen:", *(lines or ["- siehe Produktbeschreibung"])]
+    return ["", "Leistungen:", *pre_contract.benefits(quote)]
 
 
 def _term(end, renews):
@@ -46,30 +43,20 @@ def _term(end, renews):
     return lines
 
 
-def _instruction(days):
-    """Widerrufsbelehrung. Die Fristregel steht in ``products/termination_terms.py``."""
-    return ["", "Widerrufsbelehrung:",
-            f"Sie können Ihre Vertragserklärung innerhalb von {days} Tagen ohne Begründung widerrufen. Die Frist beginnt, wenn Ihnen "
-            "dieser Versicherungsschein mit Leistungen und Belehrung zugegangen ist. Rechtzeitiges Absenden genügt.",
-            "So widerrufen Sie: auf unserer öffentlichen Seite unter „Vertrag widerrufen“, im Kundenportal oder in Textform an "
-            "KI Versicherung (Demo), Beispielstraße 1, 12345 Demostadt.",
-            "Folgen: Der Vertrag entfällt. Gezahlte Beiträge erstatten wir innerhalb von 30 Tagen. Haben Sie Leistungen für einen Schaden "
-            "erhalten, behalten Sie diese. Wir behalten dann den Beitrag für die Zeit bis zu Ihrem Widerruf, höchstens den Wert der Leistungen.",
-            "Widerrufen Sie nicht, bleibt der Vertrag bestehen."]
-
-
-def create_policy_document(db, policy, quote, customer, recorded, withdrawal_days):
+def create_policy_document(db, policy, quote, customer, recorded, product, frequency, early_agreed):
+    """Versicherungsschein mit Bedingungen, Vertragsinformationen und Belehrung. Ihr Zugang setzt die Widerrufsfrist in Gang."""
     return _store(db, policy["policy_id"], "policy", "Versicherungsschein " + policy["policy_id"], customer, [
         f"Produkt: {quote['product']} · Tarif {quote['version']}",
         f"Beginn: {policy['effective_at']}",
         *_term(policy.get("effective_until"), policy.get("renewal_ruleset")),
         f"Jahresbeitrag: {quote['premium']} {quote['currency']} einschließlich Versicherungsteuer",
         *_benefits(quote),
-        *_instruction(withdrawal_days),
+        "", "Widerrufsbelehrung:", *pre_contract.instruction(product.termination_terms.application_withdrawal_days, early_agreed),
+        "", "Unterlagen zum Vertrag:", *pre_contract.terms(product, quote, policy["effective_at"], policy.get("effective_until"), frequency),
     ], recorded)
 
 
-FREQUENCY_LABELS = {"yearly": "jährlich", "quarterly": "vierteljährlich", "monthly": "monatlich"}
+FREQUENCY_LABELS = pre_contract.LABELS
 
 CHANGE_LABELS = (("family", "Familienstand"), ("children", "Kinder"), ("street", "Straße"),
                  ("house_number", "Hausnummer"), ("postal_code", "Postleitzahl"), ("city", "Ort"),
@@ -221,13 +208,16 @@ def _refund_lines(refund):
     return [f"Wir erstatten Ihnen {amount}. Bitte nennen Sie uns dafür im Kundenportal beim Vertrag unter „Vertrag widerrufen“ ein Konto."]
 
 
-def create_withdrawal_document(db, policy_id, received_at, covered_until, refund, customer, recorded):
-    """``covered_until`` ist gesetzt, wenn zum Vertrag Leistungen gehören. Der Schutz bestand dann bis dahin."""
+def create_withdrawal_document(db, policy_id, received_at, covered_until, early_agreed, refund, customer, recorded):
+    """``covered_until`` ist gesetzt, wenn der Kunde dem frühen Beginn zugestimmt hat oder zum Vertrag Leistungen gehören."""
     _store(db, policy_id, "withdrawal", "Bestätigung des Widerrufs zu Police " + policy_id, customer, [
         f"Ihr Widerruf ist am {_received(received_at)} eingegangen und wirksam.",
-        *([f"Zum Vertrag ist ein Schaden gemeldet. Ihr Versicherungsschutz bestand deshalb bis zum {covered_until} (ausschließlich). "
-           "Den Beitrag bis dahin behalten wir, höchstens aber den Wert der Leistungen. Offene Schäden prüfen wir weiter."]
-          if covered_until else ["Der Vertrag entfällt von Anfang an. Es besteht kein Versicherungsschutz."]),
+        *(["Der Vertrag entfällt von Anfang an. Es besteht kein Versicherungsschutz."] if not covered_until else [
+            "Sie haben zugestimmt, dass der Versicherungsschutz vor dem Ende der Widerrufsfrist beginnt. Er bestand deshalb bis zum "
+            f"{covered_until} (ausschließlich). Den Beitrag bis dahin behalten wir. Offene Schäden aus dieser Zeit prüfen wir weiter."
+            if early_agreed else
+            f"Zum Vertrag ist ein Schaden gemeldet. Ihr Versicherungsschutz bestand deshalb bis zum {covered_until} (ausschließlich). "
+            "Den Beitrag bis dahin behalten wir, höchstens aber den Wert der Leistungen. Offene Schäden prüfen wir weiter."]),
         *(_refund_lines(refund) if refund else ["Zu erstatten ist derzeit nichts."]),
         "Haben Sie den Widerruf nicht selbst erklärt, wenden Sie sich bitte sofort an uns.",
     ], recorded)

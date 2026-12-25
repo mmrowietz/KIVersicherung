@@ -113,9 +113,9 @@ def _event(code, *values, **options):
 
 
 PRIVATE_LIABILITY_EVENTS = LineEventCatalog(
-    "privathaftpflicht", "phv-vorfaelle-v17", (
+    "privathaftpflicht", "phv-vorfaelle-v18", (
         _event("contract_issue", "Vertragsbeginn", "insurer",
-               ("issue_contract", "agree_payment_frequency", "policy_letter", "first_invoice"), effective_rule="agreed_start",
+               ("issue_contract", "agree_payment_frequency", "policy_letter", "first_invoice", "invite_to_portal"), effective_rule="agreed_start",
                preconditions=("accepted_application",), category="application"),
         _event("application_withdrawal", "Widerruf des Antrags", "customer",
                ("revoke_application", "revoke_contract", "settle_premium", "order_refund", "withdrawal_letters"), effective_rule="withdrawal",

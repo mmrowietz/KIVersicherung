@@ -14,9 +14,9 @@ class Area:
 
 AREAS = (
     Area("customers", "Kunden", "Wer ist der Kunde, und was hat sich bei ihm geändert?",
-         ("customers", "customer_versions", "customer_intervals", "customer_merges")),
+         ("customers", "customer_versions", "customer_intervals", "customer_merges", "portal_access")),
     Area("applications", "Angebote und Anträge", "Vom Angebot über die Prüfung bis zum angenommenen Antrag.",
-         ("offers", "applications", "application_prices", "application_decisions", "application_inquiries", "identity_review", "assignments",
+         ("offers", "applications", "application_prices", "application_decisions", "application_information", "application_inquiries", "identity_review", "assignments",
           "withdrawals", "standalone_prices")),
     Area("policies", "Verträge", "Vertragsstand mit fachlicher und technischer Zeit und seine Beiträge.",
          ("policies", "policy_versions", "policy_intervals", "policy_prices", "payment_terms")),

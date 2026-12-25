@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from ..modules.products.states import Transition as T
 from ..modules.products.states import paths
 
-VERSION = "uebergreifend-vorfaelle-v3"
+VERSION = "uebergreifend-vorfaelle-v5"
 CATEGORIES = ("application", "customer", "billing", "termination", "change", "claim", "operation", "account", "compliance")
 INITIATORS = ("customer", "insurer", "third_party", "user")  # user: Inhaber eines Kontos
 NOW = "Sofort mit der Erfassung"
@@ -52,6 +52,10 @@ _NEW_CUSTOMER = T("customer_record", ("none",), "active", "Kein passender Kunde 
 _CHECKED = (T("application", ("identity_review",), "accepted", "Annahmeregeln und Vertragsgrenze erfüllt"), T("application", ("identity_review",), "rejected", "Annahmeregeln oder Vertragsgrenze nicht erfüllt"))
 _LOCKS = T("portal_access", ("open",), "locked")
 _SESSIONS_END = T("session", ("active",), "ended")
+_CODE_SENT = T("portal_code", ("none",), "open")
+_CODE_REPLACED = T("portal_code", ("open",), "replaced", "Früherer Code des Kunden")
+_CODE_LOCKED = T("portal_code", ("open",), "locked", "Fünfter Fehlversuch")
+_ACCESS_OPEN = "Keine Todesfallmeldung, Einschränkung oder Löschung"
 _SECOND_PERSON = "Freigabe durch eine zweite Person"
 _REASON = "Begründung"
 _ADMIN = "Nur mit der Rolle admin"
@@ -70,11 +74,16 @@ EVENTS = (
     GeneralEvent("offer_acceptance", "Annahme eines Angebots", "application", "customer",
                  ("Angebot verbrauchen.", "Antrag mit denselben Angaben und demselben Beitrag einreichen."),
                  (T("offer", ("open",), "accepted"),), preconditions=("Angebot ist noch gültig",)),
+    GeneralEvent("application_information", "Unterlagen vor dem Antrag", "application", "customer",
+                 ("Beitrag berechnen.", "Produktinformationsblatt, Bedingungen, Vertragsinformationen und Widerrufsbelehrung mit Zeitpunkt festhalten und anzeigen."),
+                 (T("application_information", ("none",), "provided"),), preconditions=("Produktversion im Neugeschäft",)),
     GeneralEvent("application_submission", "Antrag", "application", "customer",
-                 ("Antrag und Beitragsberechnung speichern.", "Person mit bestehenden Kunden abgleichen, sonst Kunden anlegen.",
+                 ("Erhalt der Unterlagen und Zustimmung zu einem Beginn vor Ende der Widerrufsfrist speichern.",
+                  "Antrag und Beitragsberechnung speichern.", "Person mit bestehenden Kunden abgleichen, sonst Kunden anlegen.",
                   "Annahmeregeln und Vertragsgrenze prüfen und die Entscheidung speichern."),
                  (T("application", ("none",), "accepted", "Annahmeregeln und Vertragsgrenze erfüllt"), T("application", ("none",), "rejected", "Annahmeregeln oder Vertragsgrenze nicht erfüllt"),
-                  T("application", ("none",), "identity_review", "Ähnlicher Kunde vorhanden"), _NEW_CUSTOMER),
+                  T("application", ("none",), "identity_review", "Ähnlicher Kunde vorhanden"), _NEW_CUSTOMER,
+                  T("application_information", ("provided",), "used", "Antrag aus dem öffentlichen Auftritt")),
                  "Zum beantragten Versicherungsbeginn"),
     GeneralEvent("identity_resolution", "Klärung der Kundenidentität", "application", "insurer",
                  ("Bestehenden Kunden zuordnen oder Neuanlage bestätigen.", "Annahmeregeln und Vertragsgrenze prüfen und die Entscheidung speichern."),
@@ -273,6 +282,25 @@ EVENTS = (
     GeneralEvent("account_enabling", "Freigabe eines Kontos", "account", "insurer", ("Sperre aufheben.",),
                  (T("account", ("disabled",), "active", "Eigenes Passwort war gesetzt"), T("account", ("disabled",), "start_password", "Startpasswort wurde noch nicht geändert")),
                  preconditions=(_ADMIN,)),
+    GeneralEvent("portal_invitation", "Einladung ins Kundenportal", "account", "insurer",
+                 ("Code erzeugen und nur seinen Hashwert speichern.", "Schreiben mit Code an die gespeicherte Anschrift senden.",
+                  "Nach einer Anschriftenänderung in den letzten 30 Tagen zusätzlich die bisherige Anschrift benachrichtigen."),
+                 (_CODE_SENT, _CODE_REPLACED), "Mit dem Abschluss des Vertrags, sonst im nächsten Tageslauf", ("Neuer Vertrag", "Kein Konto vorhanden", _ACCESS_OPEN)),
+    GeneralEvent("portal_code_request", "Neuer Code für das Kundenportal", "account", "customer",
+                 ("Vertragsnummer und Nachname prüfen. Die Antwort ist immer dieselbe.", "Neuen Code an die gespeicherte Anschrift senden, der bisherige gilt nicht mehr."),
+                 (_CODE_SENT, _CODE_REPLACED), preconditions=("Höchstens dreimal in 30 Tagen", "Kein vom Admin gesperrtes Konto und keines mit weiteren Rollen", _ACCESS_OPEN)),
+    GeneralEvent("portal_activation", "Zugang einrichten oder Passwort neu setzen", "account", "customer",
+                 ("Vertragsnummer und Code prüfen, Fehlversuche festhalten.", "Konto mit eigenem Benutzernamen und Passwort anlegen.",
+                  "Besteht schon ein Konto, sein Passwort neu setzen, alle Sitzungen beenden und eine Anmeldesperre aufheben."),
+                 (T("portal_code", ("open",), "redeemed", "Richtiger Code"), _CODE_LOCKED, T("account", ("none",), "active", "Noch kein Konto"),
+                  T("account", ("start_password", "active"), "active", "Passwort vergessen"), _SESSIONS_END),
+                 preconditions=("Gültiger Code zu diesem Vertrag", _ACCESS_OPEN)),
+    GeneralEvent("portal_code_expiry", "Ablauf eines Codes", "account", "insurer", ("Code beenden und das Schreiben aus der Postablage entfernen.",),
+                 (T("portal_code", ("open",), "expired"),), DAILY, ("30 Tage sind vorbei",)),
+    GeneralEvent("portal_contract_link", "Zuordnung eines weiteren Vertrags", "account", "customer",
+                 ("Vertragsnummer und Code prüfen, Fehlversuche festhalten.", "Beide Datensätze der Person verbinden. Es gilt der angemeldete Kunde."),
+                 (T("portal_code", ("open",), "redeemed", "Richtiger Code"), _CODE_LOCKED, T("customer_record", ("active",), "merged")),
+                 preconditions=("Anmeldung im Portal", "Gleicher Vorname und gleiches bekanntes Geburtsdatum", "Vertragsgrenze bleibt eingehalten")),
     GeneralEvent("password_reset", "Zurücksetzen eines Passworts", "account", "insurer",
                  ("Startpasswort setzen.", "Alle Sitzungen beenden und eine Anmeldesperre aufheben."),
                  (T("account", ("start_password", "active"), "start_password", "Über die Kontenverwaltung"),
@@ -344,7 +372,8 @@ EVENTS = (
                   T("compliance_finding", ("proposed",), "superseded", "Entwurf einer anderen Modellfassung ersetzt"), T("legal_interpretation", ("none",), "proposed")),
                  preconditions=("Modellserver ist erreichbar", "Freigabe bleibt Menschen vorbehalten")),
     GeneralEvent("model_check", "Messung eines Sprachmodells", "compliance", "insurer",
-                 ("Alle Prüffälle stellen und mit den erwarteten Ergebnissen vergleichen.", "Kennzahlen, Fassungen und Entscheidung nach versionierter Regel speichern."),
+                 ("Alle Prüffälle stellen und mit den erwarteten Ergebnissen vergleichen.", "Kennzahlen, Fassungen und Entscheidung nach versionierter Regel speichern.",
+                  "Frontier-Modelle eines Anbieters nur als Maßstab messen, mit Kostengrenze und ohne Freigabe."),
                  (T("model_check", ("none",), "passed", "Grenzwerte erreicht"), T("model_check", ("none",), "failed", "Grenzwerte verfehlt"))),
     GeneralEvent("prediction_set_creation", "Fallsammlung für die Urteilsvorhersage", "compliance", "insurer",
                  ("Ausgang der Urteile nach festen Regeln aus dem Tenor bestimmen, unklare Fälle ausschließen und zählen.",
@@ -352,7 +381,7 @@ EVENTS = (
                  (T("prediction_set", ("none",), "stored"),), preconditions=("Geeignete Urteile zu jedem Ausgang sind gespeichert",)),
     GeneralEvent("model_prediction", "Urteilsvorhersage durch ein Sprachmodell", "compliance", "insurer",
                  ("Sachverhalt und Vorschriften vorlegen, nie Tenor, Leitsätze, Gründe oder Aktenzeichen.", "Jede Vorhersage sofort speichern. Ein abgebrochener Lauf geht weiter.",
-                  "Trefferquote mit Unsicherheitsbereich neben die Vergleichswerte stellen.", "Über die Nutzung des Modells entscheidet der Lauf nicht."),
+                  "Trefferquote mit Unsicherheitsbereich neben die Vergleichswerte stellen.", "Über die Nutzung des Modells entscheidet der Lauf nicht.", "Frontier-Modelle als Maßstab gesondert kennzeichnen."),
                  (T("model_prediction", ("none",), "open", "Modellserver nicht erreichbar oder Lauf abgebrochen"),
                   T("model_prediction", ("none", "open"), "better", "Beide Vergleichswerte belegbar übertroffen"), T("model_prediction", ("none", "open"), "not_better", "Vergleichswerte nicht belegbar übertroffen")),
                  preconditions=("Eine Fallsammlung zu den geltenden Regeln liegt vor",)),

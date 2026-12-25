@@ -45,6 +45,15 @@ def _open():
             id INTEGER PRIMARY KEY, username TEXT NOT NULL, action TEXT NOT NULL, roles TEXT NOT NULL,
             customer_id TEXT, actor TEXT NOT NULL, recorded_at TEXT NOT NULL
         );
+        CREATE TABLE IF NOT EXISTS portal_codes (
+            order_id TEXT PRIMARY KEY, customer_id TEXT NOT NULL, policy_id TEXT NOT NULL, salt TEXT NOT NULL, code_hash TEXT NOT NULL,
+            created_at TEXT NOT NULL, expires_on TEXT NOT NULL, ended_at TEXT,
+            outcome TEXT CHECK (outcome IN ('redeemed', 'replaced', 'locked', 'expired')), CHECK ((ended_at IS NULL) = (outcome IS NULL))
+        );
+        CREATE INDEX IF NOT EXISTS portal_codes_policy ON portal_codes(policy_id);
+        CREATE INDEX IF NOT EXISTS portal_codes_customer ON portal_codes(customer_id);
+        CREATE TABLE IF NOT EXISTS portal_code_attempts (order_id TEXT NOT NULL, attempted_at TEXT NOT NULL);
+        CREATE INDEX IF NOT EXISTS portal_code_attempts_order ON portal_code_attempts(order_id);
     """)
     if "must_change_password" not in {row["name"] for row in db.execute("PRAGMA table_info(users)")}:
         db.execute("ALTER TABLE users ADD COLUMN must_change_password INTEGER NOT NULL DEFAULT 0")
@@ -118,21 +127,26 @@ def _store_password(db, username, password, must_change):
     _revoke_sessions(db, username)
 
 
-def create_user(username, password, roles, customer_id=None, *, actor="cli", must_change=False):
+def _insert_user(db, username, password, roles, customer_id, actor, must_change=False):
+    """Prüft und speichert ein Konto in der Transaktion des Aufrufers."""
     if not isinstance(username, str) or not 3 <= len(username) <= 80 or username != username.strip():
         raise ValueError("Der Benutzername benötigt 3 bis 80 Zeichen ohne Randleerzeichen.")
     _check_password(password)
     roles = _check_roles(roles, customer_id)
     salt = secrets.token_bytes(16)
+    try:
+        db.execute("INSERT INTO users (username, salt, password_hash, roles, customer_id, created_at, "
+                   "must_change_password) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                   (username, salt, _hash(password, salt), ",".join(roles), customer_id, _stamp(_now()),
+                    int(must_change)))
+    except sqlite3.IntegrityError:
+        raise ValueError("Der Benutzername ist bereits vergeben.") from None
+    _log(db, username, "created", actor)
+
+
+def create_user(username, password, roles, customer_id=None, *, actor="cli", must_change=False):
     with _write() as db:
-        try:
-            db.execute("INSERT INTO users (username, salt, password_hash, roles, customer_id, created_at, "
-                       "must_change_password) VALUES (?, ?, ?, ?, ?, ?, ?)",
-                       (username, salt, _hash(password, salt), ",".join(roles), customer_id, _stamp(_now()),
-                        int(must_change)))
-        except sqlite3.IntegrityError:
-            raise ValueError("Der Benutzername ist bereits vergeben.") from None
-        _log(db, username, "created", actor)
+        _insert_user(db, username, password, roles, customer_id, actor, must_change)
 
 
 def set_roles(username, roles, customer_id=None, *, actor="cli"):
@@ -287,7 +301,8 @@ def customer_accounts(customer_ids):
         return result
 
 
-_SECURITY_DATA = (("sessions", "expires_at"), ("login_attempts", "attempted_at"))
+_SECURITY_DATA = (("sessions", "expires_at"), ("login_attempts", "attempted_at"), ("portal_code_attempts", "attempted_at"),
+                  ("portal_codes", "expires_on"))
 
 
 def expired_security_data(cutoff):
@@ -307,10 +322,13 @@ def delete_security_data(cutoff):
 
 
 def erase_customers(customer_ids):
-    """Entfernt reine Kundenkonten. Bei weiteren Rollen entfällt nur der Kundenbereich. Wiederholbar."""
+    """Entfernt reine Kundenkonten und Codes. Bei weiteren Rollen entfällt nur der Kundenbereich. Wiederholbar."""
     if not customer_ids or not auth_path().is_file():
         return
     with _write() as db:
+        for customer_id in customer_ids:
+            db.execute("DELETE FROM portal_code_attempts WHERE order_id IN (SELECT order_id FROM portal_codes WHERE customer_id = ?)", (customer_id,))
+            db.execute("DELETE FROM portal_codes WHERE customer_id = ?", (customer_id,))
         for user in db.execute("SELECT * FROM users").fetchall():
             if user["customer_id"] not in set(customer_ids):
                 continue

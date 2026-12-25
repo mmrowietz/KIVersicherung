@@ -109,6 +109,8 @@ def _general(db, today):
     rows = lambda sql: db.execute(sql).fetchall()
     for row in rows("SELECT o.id, a.application_id FROM offers o LEFT JOIN offer_acceptances a ON a.offer_id = o.id"):
         yield "offer", row["id"], "accepted" if row["application_id"] else "open"
+    for row in rows("SELECT i.id, c.application_id FROM application_information i LEFT JOIN application_consents c ON c.information_id = i.id"):
+        yield "application_information", row["id"], "used" if row["application_id"] else "provided"
     for row in rows("SELECT r.id, d.outcome FROM erasure_runs r LEFT JOIN erasure_run_decisions d ON d.run_id = r.id"):
         newer = db.execute("SELECT 1 FROM erasure_runs WHERE id > ?", (row["id"],)).fetchone()
         yield "erasure_run", row["id"], row["outcome"] or ("outdated" if newer else "pending")
@@ -167,6 +169,9 @@ def snapshot(today):
         with closing(sqlite3.connect(auth_path())) as db:
             for token, revoked in db.execute("SELECT token_hash, revoked_at FROM sessions"):
                 result["session", token] = "ended" if revoked else "active"
+            if db.execute("SELECT 1 FROM sqlite_master WHERE name = 'portal_codes'").fetchone():
+                for order, outcome in db.execute("SELECT order_id, outcome FROM portal_codes"):
+                    result["portal_code", order] = outcome or "open"
     if calculations_path().is_file():
         with closing(sqlite3.connect(calculations_path())) as db:
             for (key,) in db.execute("SELECT id FROM premium_calculations"):

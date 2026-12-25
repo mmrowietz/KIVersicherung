@@ -6,12 +6,14 @@ import sqlite3
 from contextlib import closing
 from datetime import datetime
 
+from ..auth import access_codes
 from ..auth import service as auth
-from ..database import clock
+from ..database import clock, information_store
 from ..database.paths import calculations_path, data_dir
 from ..database.store import open_store
 from ..modules.customers import identity
 from ..modules.customers.privacy import erasure_journal, inventory, retention
+from ..modules.documents import outbox
 from ..modules.offers import repository as offers
 from ..modules.policies import withdrawals
 
@@ -56,7 +58,7 @@ def _general_items(db, today):
     calculations, security, backups = (retention.days_before(today, days) for days in (
         RULES.calculation_days, RULES.security_days, RULES.backup_days))
     items = [{"kind": "calculations", "expected": _calculations(calculations) + offers.count_old(db, calculations)
-              + withdrawals.count_unmatched(db, _declarations_before(calculations)),
+              + information_store.count_unused(db, calculations) + withdrawals.count_unmatched(db, _declarations_before(calculations)),
               "trigger_at": calculations},
              {"kind": "security", "expected": auth.expired_security_data(clock.day_start(security)), "trigger_at": security}]
     return [item for item in items if item["expected"]] + [
@@ -98,6 +100,7 @@ def _erase_unit(db, item, today):
 def _erase_general(db, item):
     if item["kind"] == "calculations":
         return "erased", None, (offers.erase_old(db, item["trigger_at"]) + _calculations(item["trigger_at"], delete=True)
+                                + information_store.delete_unused(db, item["trigger_at"])
                                 + withdrawals.erase_unmatched(db, _declarations_before(item["trigger_at"])))
     if item["kind"] == "security":
         return "erased", None, auth.delete_security_data(clock.day_start(item["trigger_at"]))
@@ -139,6 +142,8 @@ def approve(run_id, actor, path=None):
             if outcome:
                 counts[outcome] += 1
         erased = [member for root in erasure_journal.erased_customers(db) for member in identity.members(db, root)]
+    for order_id in access_codes.orders_of(erased):
+        outbox.discard(order_id)
     auth.erase_customers(erased)
     return dict(counts, run_id=run_id)
 

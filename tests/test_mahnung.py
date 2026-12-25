@@ -198,7 +198,7 @@ class DunningTests(unittest.TestCase):
         self.assertEqual(len(self.letters(healthy)), 1)
 
     def test_daily_run_covers_all_jobs(self):
-        self.assertEqual([r["job"] for r in daily.run_if_due()], ["application-conclusion", "contract-renewals", "premium-adjustments", "follow-up-invoices", "dunning",
+        self.assertEqual([r["job"] for r in daily.run_if_due()], ["application-conclusion", "portal-invitations", "contract-renewals", "premium-adjustments", "follow-up-invoices", "dunning",
                                                                     "termination-proposals", "withdrawal-refunds",
                                                            "event-decisions", "document-delivery"])
         self.assertIsNone(daily.run_if_due())

@@ -1,5 +1,7 @@
 """Fiktive lokale Antragsannahme und Angebote mit festgehaltenem Beitrag."""
+from ..portal_access import service as portal_access
 from ...database import applications
+from ...database.calculation_history import record_calculation
 from ...modules.products.demo_tariff import DEMO_VERSION
 from ...modules.products.catalog import new_business_version
 from ...modules.products.pricing import price
@@ -25,7 +27,7 @@ def _terms(payload):
 
 def _concluded(application, path=None):
     """Der Antrag ist gespeichert. Vertrag, Nachweis oder Ablehnung folgen nach Regeln."""
-    status = applications.conclude(application["id"])
+    status = portal_access.after(applications.conclude(application["id"]))
     return dict(application, **{key: status[key] for key in ("status", "reason", "customer_id", "policy_id")})
 
 
@@ -35,11 +37,35 @@ def _declared(existing_customer):
     return existing_customer
 
 
+def _consents(consents, channel):
+    """Im öffentlichen Auftritt gehören Unterlagen und Zustimmungen zu jedem Antrag. Erfassen Mitarbeitende ihn, liegen sie dem Versicherungsschein bei."""
+    if consents is None and channel == "public":
+        raise ValueError("Bitte lassen Sie sich zuerst die Unterlagen zum Vertrag anzeigen.")
+    return consents
+
+
+def information(payload):
+    """Unterlagen zum gewünschten Tarif, Beginn und Beitrag, bevor der Kunde den Antrag stellt."""
+    fields = {"product", "version", "inputs", "effective_at", "payment_frequency"}
+    if not isinstance(payload, dict) or not {"inputs", "effective_at"} <= set(payload) <= fields:
+        raise ValueError("Die Angaben für die Unterlagen sind unvollständig oder nicht vorgesehen.")
+    selected, start, end = _terms(payload)
+    inputs, quote = price(selected.product.id, selected.version, payload["inputs"], start)
+    record_calculation(inputs, quote)
+    return applications.provide_information(quote, start, end, payload.get("payment_frequency", "yearly"))
+
+
+def offer_information(offer_id):
+    found = applications.get_offer(offer_id)
+    applications.require_open(found)
+    return applications.provide_information(found["quote"], found["effective_at"], found["effective_until"], found["payment_frequency"])
+
+
 def submit(payload, channel="internal"):
     if not isinstance(payload, dict):
         raise ValueError("Ein Antragsobjekt wird benötigt.")
     if set(payload) - {"product", "version", "inputs", "effective_at", "effective_until", "customer",
-                     "payment_frequency", "existing_customer"}:
+                     "payment_frequency", "existing_customer", "consents"}:
         raise ValueError("Der Neuantrag enthält nicht vorgesehene Angaben.")
     if not isinstance(payload.get("customer"), dict) or set(payload["customer"]) - set(FIELDS):
         raise ValueError("Der Neuantrag enthält nicht vorgesehene Kundenangaben.")
@@ -51,7 +77,7 @@ def submit(payload, channel="internal"):
     inputs, quote = price(selected.product.id, selected.version, inputs, start)
     return _concluded(applications.submit(
         inputs, quote, start, customer=customer, end=end, payment_frequency=payload.get("payment_frequency", "yearly"), channel=channel,
-        existing_customer=_declared(payload.get("existing_customer", False))))
+        existing_customer=_declared(payload.get("existing_customer", False)), consents=_consents(payload.get("consents"), channel)))
 
 
 def offer(payload, channel, actor=None):
@@ -68,7 +94,7 @@ def offer(payload, channel, actor=None):
                                      channel=channel, actor=actor)
 
 
-def accept_offer(offer_id, customer, existing_customer=False, channel="internal"):
+def accept_offer(offer_id, customer, existing_customer=False, channel="internal", consents=None):
     """Überführt ein Angebot mit unveränderten Angaben und Beitrag in einen Antrag."""
     if not isinstance(customer, dict) or set(customer) != set(FIELDS) - {"postal_code"}:
         raise ValueError("Zum Antrag fehlen Angaben zur Person oder es sind nicht vorgesehene enthalten.")
@@ -77,10 +103,22 @@ def accept_offer(offer_id, customer, existing_customer=False, channel="internal"
     return _concluded(applications.submit(found["inputs"], found["quote"], found["effective_at"], end=found["effective_until"],
                                customer=normalize(dict(customer, postal_code=found["inputs"]["postal_code"])),
                                payment_frequency=found["payment_frequency"], offer_id=offer_id, channel=channel,
-                               existing_customer=_declared(existing_customer)))
+                               existing_customer=_declared(existing_customer), consents=_consents(consents, channel)))
 
 
 def resolve_identity(application_id, candidate_index, create_new):
     """Einzelfall: Mitarbeitende ordnen zu, danach läuft der Abschluss weiter."""
     result = applications.resolve_identity_choice(application_id, candidate_index, create_new)
-    return dict(result, **applications.conclude(application_id))
+    return dict(result, **portal_access.after(applications.conclude(application_id)))
+
+
+def issue(application_id):
+    return portal_access.after(applications.issue_by_staff(application_id))
+
+
+def confirm_by_code(application_id, code, effective_at):
+    return portal_access.after(applications.confirm_by_code(application_id, code, effective_at))
+
+
+def confirm_by_account(application_id, customer_id, effective_at):
+    return portal_access.after(applications.confirm_by_account(application_id, customer_id, effective_at))

@@ -2,7 +2,10 @@ import { frequencySelect } from '../payment-terms.mjs';
 import { mountDemoTariff } from '../demo-tariff.mjs';
 import { mountSaveOffer, renderOffer } from './offers.mjs';
 import { customerQuestion, isCustomer, mountConfirmation } from '../shared/application-confirmation.mjs';
+import { showDocuments } from '../shared/application-documents.mjs';
+import { request } from '../shared/claims.mjs';
 import { today } from '../shared/dates.mjs';
+import { mountAccess } from '../shared/portal-access.mjs';
 import { renderWithdrawal } from './withdrawal.mjs';
 import { loadProductCatalog, escapeText } from '../shared/product-catalog-view.mjs';
 import { findProductLevel } from '../shared/product-navigation.mjs';
@@ -28,6 +31,7 @@ export async function renderPublic(root, page, selection = []) {
     return;
   }
   if (page === 'widerruf') { renderWithdrawal(root); return; }
+  if (page === 'zugang') { mountAccess(root); return; }
   if (page === 'angebot') return renderOffer(root, selection[0]);
   if (page === 'antrag') {
     if (selection.length !== 3) {
@@ -60,24 +64,29 @@ export async function renderPublic(root, page, selection = []) {
         <label>Versicherungsbeginn<input name="effective_at" type="date" min="${today()}" required></label>
         ${frequencySelect()}
         ${customerQuestion()}
-        <button class="primary-button">Antrag einreichen</button>
-      </form><p role="status" id="public-result"></p></section>`;
-    const form = root.querySelector('form'), result = root.querySelector('#public-result');
+        <button class="primary-button">Weiter zu den Unterlagen</button>
+      </form><div id="public-documents"></div><p role="status" id="public-result"></p></section>`;
+    const form = root.querySelector('form'), result = root.querySelector('#public-result'), place = root.querySelector('#public-documents');
     form.addEventListener('submit', async (event) => {
       event.preventDefault();
       const f = new FormData(form), button = form.querySelector('button');
-      button.disabled = true;
       const customer = Object.fromEntries(['first_name','last_name','street','house_number','postal_code','city','email'].map(k => [k, f.get(k)]));
+      const terms = { product: selection[1], version: selection[2], effective_at: f.get('effective_at'), payment_frequency: f.get('payment_frequency'),
+        inputs: { postal_code: customer.postal_code, birth_date: f.get('birth_date'), family: f.get('family'), children: Number(f.get('children')) } };
+      button.disabled = true;
+      result.textContent = '';
       try {
-        const response = await fetch('/api/public/applications', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ product: selection[1], version: selection[2], customer, effective_at: f.get('effective_at'),
-            payment_frequency: f.get('payment_frequency'), existing_customer: isCustomer(f), inputs: { postal_code: customer.postal_code,
-            birth_date: f.get('birth_date'), family: f.get('family'), children: Number(f.get('children')) } }) });
-        const data = await response.json();
-        if (!response.ok) throw new Error(data.error);
-        result.textContent = `Antragsnummer: ${data.reference}. ${data.message}`;
-        form.remove(); // Ein zweiter Klick soll keinen zweiten Antrag stellen.
-      } catch (error) { result.textContent = error.message; button.disabled = false; }
+        await showDocuments(place, '/api/public/applications/information', terms, {
+          submit: async (consents) => {
+            const data = await request('/api/public/applications', { ...terms, customer, existing_customer: isCustomer(f), consents });
+            result.textContent = `Antragsnummer: ${data.reference}. ${data.message}`;
+            form.remove();
+          },
+          onBack: () => { form.hidden = false; result.textContent = ''; },
+          onError: (error) => { result.textContent = error.message; } });
+        form.hidden = true;
+      } catch (error) { result.textContent = error.message; }
+      button.disabled = false;
     });
     return;
   }

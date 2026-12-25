@@ -3,6 +3,7 @@ import hashlib
 import importlib.util
 import io
 import os
+import re
 import sys
 import tempfile
 import unittest
@@ -19,6 +20,7 @@ from backend.modules.documents import pdf
 from backend.modules.products.demo_tariff import calculate_demo
 
 SINGLE = {"postal_code": "10115", "age": 35, "family": "Single", "children": 0}
+FOOTER = re.compile(r"PrüfsummedesTextes\(SHA-256\):[0-9a-f]{64}Seite\d+von\d+")
 # In GitHub Actions müssen die Pakete vorhanden sein, dort wird nichts übersprungen.
 AVAILABLE = os.environ.get("CI") or all(importlib.util.find_spec(name) for name in ("fpdf", "pypdf"))
 
@@ -102,7 +104,8 @@ class PdfRouteTests(unittest.TestCase):
                 self.assertEqual((sent["Content-Type"], sent["Cache-Control"], sent["Content-Length"]),
                                  ("application/pdf", "no-store", str(len(body))))
                 self.assertRegex(sent["Content-Disposition"], r'^attachment; filename="[a-z]+-\d{4}-\d\d-\d\d-[0-9a-f]{8}\.pdf"$')
-                text = words("".join(page.extract_text() for page in read(body).pages))
+                # Eine Zeile kann über den Seitenumbruch laufen, dann steht die Fußzeile dazwischen.
+                text = "".join(FOOTER.sub("", words(page.extract_text())) for page in read(body).pages)
                 for line in item["content"].splitlines():
                     self.assertIn(words(line), text)
 

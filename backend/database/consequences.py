@@ -8,7 +8,7 @@ from .store import encode
 from ..modules.billing import cures, installments, mandates, payments
 from ..modules.billing import service as billing
 from ..modules.claims import decisions as claim_decisions, payments as claim_payments, repository as claims, reserves, service as claim_service
-from ..modules.customers import deaths, identity
+from ..modules.customers import deaths, identity, portal_access
 from ..modules.customers.service import ADDRESS_FIELDS
 from ..modules.documents import service as documents
 from ..modules.policies import adjustments, endorsements, holders, renewals, tariffs, withdrawals
@@ -49,9 +49,15 @@ def _issue_contract(db, context):
 
 def _policy_letter(db, context):
     quote = context.change["application"]["quote"]
-    days = product_version(quote["product"], quote["version"]).termination_terms.application_withdrawal_days
-    document_id = documents.create_policy_document(db, context.snapshot, quote, context.change["holder"], context.recorded, days)
+    document_id = documents.create_policy_document(
+        db, context.snapshot, quote, context.change["holder"], context.recorded, product_version(quote["product"], quote["version"]),
+        context.change["frequency"], withdrawals.early_start_agreed(db, context.change["application"]["id"]))
     withdrawals.instruct(db, context.policy_id, document_id, context.recorded)
+
+
+def _invite_to_portal(db, context):
+    """Nur der Auftrag gehört zum Vertragsschluss. Code und Schreiben folgen danach, siehe ``access_store.send``."""
+    portal_access.order(db, context.policy_id, context.change["application"]["customer_id"], "contract", context.recorded)
 
 
 def _first_invoice(db, context):
@@ -98,7 +104,8 @@ def _order_refund(db, context):
 
 def _withdrawal_letters(db, context):
     change = context.change
-    documents.create_withdrawal_document(db, context.policy_id, change["received_at"], change["covered_until"], change["refund"],
+    documents.create_withdrawal_document(db, context.policy_id, change["received_at"], change["covered_until"],
+                                         withdrawals.early_start_agreed(db, change["application"]["id"]), change["refund"],
                                          settlement.recipient(db, change["application"]["customer_id"]), context.recorded)
     for customer_id in change["released"]:
         documents.create_transfer_reversal_document(db, context.policy_id, settlement.recipient(db, customer_id), context.recorded)
@@ -462,6 +469,7 @@ HANDLERS = {
     "issue_contract": _issue_contract,
     "policy_letter": _policy_letter,
     "first_invoice": _first_invoice,
+    "invite_to_portal": _invite_to_portal,
     "revoke_application": _revoke_application,
     "revoke_contract": _revoke_contract,
     "order_refund": _order_refund,

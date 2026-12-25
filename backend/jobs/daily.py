@@ -4,13 +4,15 @@ from contextlib import closing
 
 from ..automation import rules as event_rules
 from ..automation import worker
-from ..database import adjustment_store, clock, conclusion_store, delivery_store, refund_store, renewal_store, settlement, termination_store, withdrawal_store
+from ..database import access_store, adjustment_store, clock, conclusion_store, delivery_store, refund_store, renewal_store, settlement, termination_store, withdrawal_store
 from ..database.store import open_store
 from ..modules.billing import dunning, refunds
 from ..modules.billing import service as billing
 from ..modules.documents import deliveries
+from ..processes.portal_access import service as portal_access
 
 CONCLUSION_JOB = "application-conclusion"
+ACCESS_JOB = "portal-invitations"
 RENEWAL_JOB = "contract-renewals"
 ADJUSTMENT_JOB = "premium-adjustments"
 JOB = "follow-up-invoices"
@@ -115,6 +117,22 @@ def run_conclusions(today=None, path=None):
     return {"job": CONCLUSION_JOB, "run_id": run_id, "checked": len(waiting), "created": steps, "failed": failed}
 
 
+def run_invitations(today=None, path=None):
+    """Sendet offene Einladungen erneut und beendet abgelaufene Codes."""
+    started = clock.utc_now()
+    today = clock.effective_date(today or clock.business_day(started))
+    with closing(open_store(path)) as db, db:
+        run_id = db.execute("INSERT INTO job_runs (job, ruleset, recorded_at, effective_at) VALUES (?, ?, ?, ?)",
+                            (ACCESS_JOB, access_store.RULES.version, started, today)).lastrowid
+    done, failed = portal_access.send_due(path)
+    sent = sum(outcome == "sent" for outcome in done.values())
+    access_store.expire(path)
+    with closing(open_store(path)) as db, db:
+        db.execute("UPDATE job_runs SET finished_at = ?, checked = ?, created = ?, failed = ? WHERE id = ?",
+                   (clock.utc_now(), len(done) + failed, sent, failed, run_id))
+    return {"job": ACCESS_JOB, "run_id": run_id, "checked": len(done) + failed, "created": sent, "failed": failed}
+
+
 def run_renewals(today=None, path=None):
     """Verlängert befristete Verträge vor ihrem Ende oder lässt sie nach abgelehnter Prüfung auslaufen."""
     return _run(RENEWAL_JOB, renewal_store.RULESET, renewal_store.policies_due, _renewals, today, path)
@@ -162,7 +180,7 @@ def run_deliveries(today=None, path=None):
 # Anpassungen vor der Folgerechnung, damit diese den neuen Beitrag verwendet.
 # Versand zuletzt, damit er die Dokumente der übrigen Läufe enthält.
 # Abschlüsse vor allen anderen, damit neue Verträge am selben Tag berücksichtigt werden.
-JOBS = ((CONCLUSION_JOB, run_conclusions), (RENEWAL_JOB, run_renewals), (ADJUSTMENT_JOB, run_adjustments), (JOB, run), (DUNNING_JOB, run_dunning), (PROPOSAL_JOB, run_proposals),
+JOBS = ((CONCLUSION_JOB, run_conclusions), (ACCESS_JOB, run_invitations), (RENEWAL_JOB, run_renewals), (ADJUSTMENT_JOB, run_adjustments), (JOB, run), (DUNNING_JOB, run_dunning), (PROPOSAL_JOB, run_proposals),
         (REFUND_JOB, run_refunds), (EVENT_JOB, run_events), (DELIVERY_JOB, run_deliveries))
 
 
@@ -198,6 +216,9 @@ def start_background():
 def summary(result):
     if result["job"] == CONCLUSION_JOB:
         return (f"Tageslauf: {result['checked']} offene Anträge geprüft, {result['created']} Schritte ausgeführt, "
+                f"{result['failed']} Fehler.")
+    if result["job"] == ACCESS_JOB:
+        return (f"Tageslauf: {result['checked']} offene Einladungen geprüft, {result['created']} Schreiben mit Code versendet, "
                 f"{result['failed']} Fehler.")
     kind = {RENEWAL_JOB: "Entscheidungen zur Verlängerung", ADJUSTMENT_JOB: "Entscheidungen zur Beitragsanpassung", JOB: "Rechnungen", DUNNING_JOB: "Mahnungen", PROPOSAL_JOB: "Kündigungsvorschläge",
             REFUND_JOB: "Erstattungen",

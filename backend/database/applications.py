@@ -13,10 +13,12 @@ from .tariff_store import (change_tariff, tariff_options)
 from .adjustment_store import (preview as preview_adjustment, approve_adjustment, reject_adjustment, list_adjustments, adjustment_details)
 from .delivery_store import (list_deliveries, retry_delivery, close_delivery, document_deliveries, UnknownDelivery)
 from .review_store import list_reviews, close_review, UnknownReview
+from .information_store import provide as provide_information
 from .offer_store import create_offer, get_offer, list_offers, require_open, UnknownOffer
 from .claim_payment_store import (propose_claim_payment, approve_claim_payment, reject_claim_payment, record_claim_repayment)
 from .claim_store import (report_claim, supplement_claim, add_claim_item, add_claim_note, assign_claim, start_claim_review, decide_claim, claim_details, own_claims, list_claims, damage_kinds)
 from .holder_store import (change_holder, policy_holders)
+from .access_store import request_code, activate, link_contract, access_overview, CodeRejected
 from .customer_store import (change_customer, correct_birth_date, customer_versions, merge_customers, reverse_merge, merge_history, own_customer)
 from .death_store import (report_death, retract_death, death_reports, death_dates)
 from .privacy_store import (privacy_overview, disclose, request_erasure, place_measure, lift_measure, restricted_dates, portal_locked)

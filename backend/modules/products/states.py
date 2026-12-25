@@ -43,6 +43,11 @@ SUBJECTS = {item.code: item for item in (
         State("issued", "Policiert", "Zum Antrag besteht ein Vertrag."),
         State("revoked", "Widerrufen", "Der Kunde hat den Antrag fristgerecht widerrufen."),
     )),
+    Subject("application_information", "Unterlagen zum Antrag", (
+        State("none", "Nicht erstellt", "Der Kunde hat noch keine Unterlagen erhalten."),
+        State("provided", "Bereitgestellt", "Bedingungen, Informationen und Widerrufsbelehrung sind festgehalten."),
+        State("used", "Bestätigt", "Der Kunde hat mit ihnen einen Antrag gestellt."),
+    ), "Unterlagen ohne Antrag entfernt ein Löschlauf nach 90 Tagen."),
     Subject("application_inquiry", "Anfrage zum Antrag", (
         State("none", "Keine Anfrage", "Der Antrag wartet nicht auf den Kunden."),
         State("open", "Offen", "Der Kunde hat 14 Tage Zeit für Nachweis oder Bestätigung."),
@@ -192,6 +197,14 @@ SUBJECTS = {item.code: item for item in (
         State("active", "Angemeldet", "Die Sitzung gilt höchstens acht Stunden."),
         State("ended", "Beendet", "Das Sitzungstoken gilt nicht mehr."),
     ), "Eine Sitzung endet auch ohne Vorgang nach acht Stunden. Fünf Fehlversuche sperren die Anmeldung für 15 Minuten."),
+    Subject("portal_code", "Code zum Kundenportal", (
+        State("none", "Kein Code", "Es wurde noch kein Code versendet."),
+        State("open", "Gültig", "Der Code gilt 30 Tage und nur für seinen Vertrag."),
+        State("redeemed", "Eingelöst", "Mit dem Code wurde ein Zugang eingerichtet oder ein Vertrag zugeordnet."),
+        State("replaced", "Ersetzt", "Ein neuerer Code gilt."),
+        State("locked", "Gesperrt", "Fünf Fehlversuche haben den Code beendet."),
+        State("expired", "Abgelaufen", "Der Code wurde nicht rechtzeitig genutzt."),
+    ), "Lässt sich ein Vertrag trotz richtigem Code nicht zuordnen, bleibt der Code gültig."),
     Subject("claim_analysis", "Auswertung eines Schadens", (
         State("none", "Keine Auswertung", "Die Angaben sind nicht automatisch ausgewertet."),
         State("proposed", "Vorgeschlagen", "Vorschläge liegen der Sachbearbeitung vor."),
@@ -222,7 +235,7 @@ SUBJECTS = {item.code: item for item in (
     ), "Jede Antwort des Modells wird festgehalten, auch eine abgelehnte."),
     Subject("model_check", "Messung eines Sprachmodells", (
         State("none", "Nicht gemessen", "Die Fassung des Modells hat die Prüffälle noch nicht durchlaufen."),
-        State("passed", "Bestanden", "Der KI-Agent darf diese Fassung nutzen, bis sich Regeln oder Prüffälle ändern."),
+        State("passed", "Bestanden", "Der KI-Agent darf diese Fassung nutzen, bis sich Regeln oder Prüffälle ändern. Ein Frontier-Modell bleibt reiner Maßstab."),
         State("failed", "Nicht bestanden", "Der KI-Agent nutzt diese Fassung nicht."),
     ), "Die Prüffälle messen Texttreue und den Umgang mit Lücken, kein juristisches Fachwissen."),
     Subject("prediction_set", "Fallsammlung echter Urteile", (
