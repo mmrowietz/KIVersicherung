@@ -23,7 +23,7 @@ Stand 25. Dezember 2026. Die Zielbeschreibung stammt vom Nutzer, geprüft wurde 
 | Kunden reichen Schäden ein | ja | Mit Teilschäden, Ergänzungen und [Dateien](dateianhaenge.md) | A9 (bis auf Einsprüche erfüllt) |
 | KI prüft die Deckung und erstellt einen Bericht | **nein** | Eine Regel prüft nur, ob Schutz bestand. Schnittstellen der [Auswertung](schadenauswertung.md) sind geplant | A10 |
 | Kunden erhalten die Entscheidung | ja | Schreiben je Entscheidung mit Begründung und Hinweis auf Einspruch, Schlichtung, Aufsicht und Gericht, Ergebnis im Portal | A11 (erfüllt) |
-| Einsprüche werden aufgenommen und bewertet | **teilweise** | [Aufnahme](einsprueche.md) über Portal und intern mit Frist, Zuständigkeit und Sperren. Bewertung und Entscheidung fehlen | A12 (erfüllt), A13 |
+| Einsprüche werden aufgenommen und bewertet | ja | [Aufnahme](einsprueche.md) über Portal und intern mit Frist, Zuständigkeit und Sperren. [Bewertung und Entscheidung](einspruch-entscheidung.md) durch eine unbeteiligte Person mit Abhilfe und Antwort | A12, A13 (erfüllt) |
 
 ## Abweichungen der Beendigungsregeln vom Gesetz
 
@@ -58,5 +58,5 @@ Beim Abgleich mit den Vorschriften im Bestand aufgefallen. Das ist ein Hinweis v
 | A10 | KI schätzt je Teilschaden die Deckung ein und erstellt einen internen Bericht | Abnahmetests der [Schadenauswertung](schadenauswertung.md#abnahmetests-für-die-umsetzung). Eine Person entscheidet | 26 |
 | A11 | Belastende Schreiben nennen Einspruch, Schlichtung, Aufsicht und Rechtsweg | Text je Entscheidungsart versioniert. Ein Test verhindert ein belastendes Schreiben ohne Hinweis | 22 |
 | A12 | Einsprüche gegen Schaden- und Vertragsentscheidungen aufnehmen | Siehe [Plan für Einsprüche und Rechtsstreitigkeiten](einsprueche-rechtsstreitigkeiten.md) | 22 |
-| A13 | Einsprüche bewerten, entscheiden und die Folgen ausführen | Siehe dort | 23 |
+| A13 | Einsprüche bewerten, entscheiden und die Folgen ausführen | Umgesetzt, siehe [Einsprüche entscheiden](einspruch-entscheidung.md) | 23 |
 | A14 | Schlichtung, Aufsichtsbeschwerde und Gerichtsverfahren führen | Siehe dort | 25 |

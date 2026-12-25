@@ -104,6 +104,6 @@ Die Fristen legt das Produkt innerhalb der [gesetzlichen Grenzen](gesetzliche-mi
 
 - Die Regeln stammen aus den gespeicherten Gesetzestexten (§§ 8, 9 VVG, §§ 355, 356a BGB) in der Lesart von Claude. **Sie sind nicht juristisch geprüft.**
 - Nach dem Gesetz genügt das rechtzeitige Absenden. Ein Brief zählt hier aber ab dem Tag, an dem er erfasst wird.
-- Wer Name und Vertragsnummer eines anderen kennt, kann dessen Vertrag widerrufen. Das Schreiben an die gespeicherte Anschrift weist darauf hin. Rückgängig machen lässt sich das erst mit dem Einspruch (Schritt 22 und folgende).
+- Wer Name und Vertragsnummer eines anderen kennt, kann dessen Vertrag widerrufen. Das Schreiben an die gespeicherte Anschrift weist darauf hin. Dagegen ist ein [Einspruch](einsprueche.md) als Beschwerde möglich. Eine eigene Abhilfe, die den Vertrag wieder in Kraft setzt, gibt es noch nicht.
 - Das öffentliche Formular begrenzt die Zahl der Anfragen noch nicht (Schritt 19). Es darf vorher nicht öffentlich erreichbar sein.
 - Ohne Mandat bleibt eine Erstattung beim Stand „Konto fehlt“, bis der Kunde seinen [Zugang einrichtet](portalzugang.md) und ein Konto nennt.

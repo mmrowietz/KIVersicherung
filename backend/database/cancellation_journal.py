@@ -16,6 +16,22 @@ def current_cancellation(db, policy_id):
     return row if row and row["operation"] == "upsert" else None
 
 
+def cancelled_by(row):
+    return json.loads(row["snapshot"]).get("cancelled_by") if row is not None else None
+
+
+def replaced_cancellation(db, policy_id):
+    """Kündigung des Kunden, die der Versicherer mit seiner ersetzt hat."""
+    for row in db.execute("""
+        SELECT * FROM policy_versions WHERE policy_id = ? AND change_key = 'cancellation' ORDER BY recorded_at DESC, id DESC
+    """, (policy_id,)):
+        if row["operation"] != "upsert":
+            return None
+        if cancelled_by(row) != "insurer":
+            return row if cancelled_by(row) == "customer" else None
+    return None
+
+
 def refresh(db, policy_id, recorded, change_code):
     """Leitet spätere Änderungen und Zeiträume nach einem geänderten Vertragsende neu ab."""
     if db.execute("SELECT 1 FROM policy_changes WHERE policy_id = ?", (policy_id,)).fetchone():

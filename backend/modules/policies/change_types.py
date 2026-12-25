@@ -9,7 +9,7 @@ CATEGORIES = {"start": "Beginn", "change": "Änderung", "term": "Laufzeit", "ter
 # Folgen im Vorgangskatalog, die neue Zeitscheiben eines Vertrags erzeugen.
 MOVING_CONSEQUENCES = {"end_contract", "transfer_contract", "reprice_birth_date", "change_tariff", "adjust_premium",
                        "renew_contract", "restore_contract", "issue_contract", "revoke_contract", "withdraw_cancellation",
-                       "change_address", "change_household"}
+                       "change_address", "change_household", "reverse_adjustment"}
 
 
 @dataclass(frozen=True)
@@ -41,6 +41,7 @@ CHANGE_TYPES = tuple(ChangeType(*values) for values in (
     ("legacy_change", "Änderung ohne überlieferten Anlass", "unknown"),
     ("payment_default_cure", "Unwirksame Kündigung nach Zahlung", "reversal"),
     ("customer_after_claim", "Kündigung durch den Kunden nach einem Schaden", "termination"),
+    ("premium_adjustment_reversal", "Rücknahme einer Beitragsanpassung", "reversal"),
 ))
 LABELS = {item.code: item.label for item in CHANGE_TYPES}
 # Anlass einer Vertragsänderung, wenn der Vorgang keinen anderen nennt.

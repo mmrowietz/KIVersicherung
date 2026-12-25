@@ -4,7 +4,7 @@ from datetime import date, timedelta
 
 from . import application_calculations as calculations
 from . import clock, consequences
-from .cancellation_journal import current_cancellation
+from .cancellation_journal import cancelled_by as _cancelled_by, current_cancellation, replaced_cancellation
 from .clock import effective_date, recorded_cutoff
 from .store import open_store
 from ..modules.claims import repository as claims
@@ -61,10 +61,6 @@ def policy_changes(policy_id, path=None, *, customer_id=None):
                             for row in result["changes"] if row["id"] in own],
                 "evaluations": [row for row in result["evaluations"] if row["change_id"] in own],
                 "calculations": [calculations.unpack(row) for row in result["calculations"] if row["change_id"] in own]}
-
-
-def _cancelled_by(row):
-    return json.loads(row["snapshot"]).get("cancelled_by") if row is not None else None
 
 
 def require_living_holder(db, policy_id):
@@ -241,7 +237,7 @@ def _first_issue(db, policy_id):
     return row["effective_at"]
 
 
-def _withdrawal_problem(db, policy_id, cancellation, today, by_customer):
+def _withdrawal_problem(db, policy_id, cancellation, today, by_customer, restored=None):
     """Grund, aus dem die Kündigung bestehen bleibt, sonst ``None``."""
     if by_customer and _cancelled_by(cancellation) == "insurer":
         return "Eine Kündigung durch den Versicherer kann nur dieser zurücknehmen."
@@ -249,7 +245,7 @@ def _withdrawal_problem(db, policy_id, cancellation, today, by_customer):
     if by_customer and today > until:
         return f"Der Vertrag ist beendet. Eine Rücknahme war bis zum {until} möglich."
     try:
-        _check_policy_span(db, policy_id, _first_issue(db, policy_id), renewals.agreed_end(db, policy_id))
+        _check_policy_span(db, policy_id, _first_issue(db, policy_id), restored["effective_at"] if restored else renewals.agreed_end(db, policy_id))
     except ValueError as error:
         return str(error)
     return None
@@ -262,29 +258,54 @@ def _withdrawable_until(db, policy_id, cancellation, today):
     return cancellations.withdrawable_until(cancellation)
 
 
+def withdraw_in(db, policy_id, recorded, *, by_customer=False, actor=None, reason=None):
+    """Rücknahme in der Transaktion des Aufrufers. Liefert den Vertragsstand und den Grund einer gespeicherten Ablehnung.
+
+    Hatte die Kündigung des Versicherers eine des Kunden ersetzt, gilt diese wieder.
+    """
+    previous = current_cancellation(db, policy_id)
+    if previous is None:
+        raise ValueError("Keine zurücknehmbare Stornoänderung vorhanden.")
+    require_living_holder(db, policy_id)
+    today = clock.business_day(recorded)
+    restored = replaced_cancellation(db, policy_id) if _cancelled_by(previous) == "insurer" else None
+    problem = _withdrawal_problem(db, policy_id, previous, today, by_customer, restored)
+    catalog = tariffs.at(db, policy_id, today).business_events
+    event = catalog.resolve("cancellation_withdrawal", "customer", "change")
+    _termination_request(db, _application_of(db, policy_id), policy_id, event.code, recorded, previous["effective_at"],
+                         cancellations.withdrawable_until(previous) if by_customer else None, catalog.version,
+                         "rejected" if problem else "accepted",
+                         problem or reason or ("Der Vertrag läuft noch, der Versicherer stimmt der Rücknahme vorab zu." if by_customer
+                                               else "Der Versicherer hat die Rücknahme erfasst."), event, catalog, actor)
+    if problem:
+        return None, problem
+    return consequences.apply(db, event, consequences.Context(
+        policy_id, recorded, {"effective_at": previous["effective_at"]}, change={"cancellation": previous, "restored": restored})), None
+
+
 def withdraw_cancellation(policy_id, path=None, *, by_customer=False, actor=None):
     """Rücknahme einer Kündigung. Kunden nehmen nur ihre eigene zurück, solange der Vertrag läuft."""
     with open_store(path) as db:
         db.execute("BEGIN IMMEDIATE")
-        previous = current_cancellation(db, policy_id)
-        if previous is None:
-            raise ValueError("Keine zurücknehmbare Stornoänderung vorhanden.")
-        require_living_holder(db, policy_id)
-        recorded = clock.utc_now()
-        today = clock.business_day(recorded)
-        problem = _withdrawal_problem(db, policy_id, previous, today, by_customer)
-        catalog = tariffs.at(db, policy_id, today).business_events
-        event = catalog.resolve("cancellation_withdrawal", "customer", "change")
-        _termination_request(db, _application_of(db, policy_id), policy_id, event.code, recorded, previous["effective_at"],
-                             cancellations.withdrawable_until(previous) if by_customer else None, catalog.version,
-                             "rejected" if problem else "accepted",
-                             problem or ("Der Vertrag läuft noch, der Versicherer stimmt der Rücknahme vorab zu." if by_customer
-                                         else "Der Versicherer hat die Rücknahme erfasst."), event, catalog, actor)
+        result, problem = withdraw_in(db, policy_id, clock.utc_now(), by_customer=by_customer, actor=actor)
         if problem:
             db.commit()
             raise ValueError(problem)
-        return consequences.apply(db, event, consequences.Context(
-            policy_id, recorded, {"effective_at": previous["effective_at"]}, change={"cancellation": previous}))
+        return result
+
+
+def agree_to_end(db, policy_id, code, effective, deadline, recorded, actor, reason):
+    """Vertragsende auf Wunsch des Kunden, dem der Versicherer außerhalb der üblichen Frist zustimmt. ``code`` nennt die Art der Kündigung."""
+    issue_row, customer_id, previous = open_cancellation(db, policy_id, effective)
+    product = tariffs.at(db, policy_id, clock.business_day(recorded))
+    catalog, terms = product.business_events, product.termination_terms
+    event = catalog.resolve(code, "customer")
+    _termination_request(db, _application_of(db, policy_id), policy_id, event.code, recorded, effective, deadline, terms.version,
+                         "accepted", reason, event, catalog, actor)
+    snapshot = dict(_reference_calculation(db, json.loads(issue_row["snapshot"])), customer_id=customer_id, status="cancelled",
+                    effective_at=effective, recorded_at=recorded, cancellation_reason=event.label, cancellation_reason_code=event.code,
+                    reason_catalog_version=catalog.version, termination_ruleset=terms.version, cancelled_by="customer")
+    return consequences.apply(db, event, consequences.Context(policy_id, recorded, snapshot, previous))
 
 
 def _own_snapshot(db, first, customer_id):

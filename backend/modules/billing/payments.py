@@ -22,7 +22,7 @@ ZERO = Decimal("0.00")
 _AMOUNT = re.compile(r"[0-9]{1,9}(\.[0-9]{1,2})?")
 
 
-def _amount(value):
+def positive_amount(value):
     if not isinstance(value, str) or not _AMOUNT.fullmatch(value) or not Decimal(value):
         raise ValueError("Der Betrag muss größer als null sein und höchstens zwei Nachkommastellen haben.")
     return Decimal(value).quantize(ZERO)
@@ -183,7 +183,7 @@ def _insert(db, **values):
 
 def record_receipt(db, policy_id, amount, effective, recorded, actor, invoice_id=None, reference=None,
                    customer_id=None):
-    amount = _amount(amount)
+    amount = positive_amount(amount)
     if invoice_id is not None and customer_id is None:  # Die Rechnung bestimmt, wessen Konto gemeint ist.
         invoice = db.execute("SELECT customer_id FROM invoices WHERE id = ? AND policy_id = ?",
                              (invoice_id, policy_id)).fetchone()
@@ -202,7 +202,7 @@ def record_receipt(db, policy_id, amount, effective, recorded, actor, invoice_id
 
 
 def record_payout(db, policy_id, amount, effective, recorded, actor, reason, customer_id=None):
-    amount = _amount(amount)
+    amount = positive_amount(amount)
     current = account(db, policy_id, business_day(recorded), customer_id)
     if amount > Decimal(current["credit"]):
         raise ValueError(f"Es sind höchstens {current['credit']} {current['currency']} Guthaben auszahlbar.")

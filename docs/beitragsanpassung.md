@@ -60,7 +60,7 @@ Vorschau und Umsetzung rechnen mit derselben Funktion. Die Umsetzung prüft jede
 ## Grenzen
 
 - Die Vorschau bearbeitet den Bestand in einer Transaktion und sperrt solange andere Schreibvorgänge. Für die lokale Demo genügt das. Ab einem Bestand, bei dem das merklich dauert, gehört sie in einen eigenen Lauf mit Zwischenständen. Schnittstelle bleibt `adjustment_store.preview`, eine Datenmigration ist nicht nötig.
-- Eine freigegebene Anpassung lässt sich nicht zurücknehmen.
+- Eine freigegebene Anpassung lässt sich nicht insgesamt zurücknehmen, nur je Vertrag nach einem [Einspruch](einspruch-entscheidung.md).
 - Ist eine frühere Anpassung eines Vertrags freigegeben, aber noch nicht umgesetzt, fehlt sie in der Vorschau der nächsten. Die Umsetzung rechnet beide ein.
 - Hat der Versicherer bereits gekündigt, ist wie bei der üblichen Kündigung keine frühere Sonderkündigung möglich.
 - Wird ein Vertrag wegen einer Kündigung übersprungen und die Kündigung danach zurückgenommen, bleibt er unverändert.

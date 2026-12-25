@@ -27,6 +27,7 @@ Der Ausgleich gegen den Sollbetrag ersetzt eigene Rechenregeln je Vorgang. Rück
 
 - Ausgeglichen werden bereits berechnete Versicherungsjahre. Änderungen für spätere Jahre fließen in die [Folgerechnung](tageslauf.md) ein.
 - Policen ohne Erstrechnung erhalten nur Dokumente.
+- Ein Verzicht nach einem [Einspruch](einspruch-entscheidung.md) mindert den geschuldeten Beitrag des Zeitraums. Spätere Abrechnungen fordern ihn nicht erneut.
 - Eine Gutschrift ist keine Auszahlung. Sie wird verrechnet oder gesondert ausgezahlt, siehe [Zahlungen](zahlungen.md).
 - Reine Namens- und E-Mail-Änderungen ändern den Vertrag nicht und erhalten keinen Nachtrag.
 - Die Steuer einer Korrektur beschreibt [Versicherungsteuer](versicherungsteuer.md). Den [Versand](dokumentenversand.md) übernimmt der Tageslauf. Taggenaue Abrechnung und Fälligkeiten sind Demoannahmen und vor einem echten Betrieb fachlich zu prüfen.

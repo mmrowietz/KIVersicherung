@@ -463,3 +463,8 @@ body[data-area="public"] .content { max-width: 1150px; }
 .staff-legal-conditions { background: #fbf0c4; color: #6b5510; }
 .staff-legal-open { background: #fbe3dc; color: #8a3018; }
 @media (max-width: 600px) { .staff-row { grid-template-columns: 1fr 2.5ch; gap: 4px 12px; } .staff-name { grid-column: 1 / -1; } }
+.dispute-point { flex-basis: 100%; min-width: 0; }
+.application-form .dispute-point { display: grid; padding: .7rem 1rem; }
+.dispute-point :is(ul, p) { margin: 0; padding-left: 0; color: var(--muted); font-size: 14px; }
+.dispute-point ul { padding-left: 1.1rem; overflow-wrap: anywhere; }
+.application-form [hidden] { display: none; }

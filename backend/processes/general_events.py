@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from ..modules.products.states import Transition as T
 from ..modules.products.states import paths
 
-VERSION = "uebergreifend-vorfaelle-v7"
+VERSION = "uebergreifend-vorfaelle-v8"
 CATEGORIES = ("application", "customer", "billing", "termination", "change", "claim", "operation", "account", "compliance")
 INITIATORS = ("customer", "insurer", "third_party", "user")  # user: Inhaber eines Kontos
 NOW = "Sofort mit der Erfassung"
@@ -56,7 +56,11 @@ _CODE_SENT = T("portal_code", ("none",), "open")
 _CODE_REPLACED = T("portal_code", ("open",), "replaced", "Früherer Code des Kunden")
 _CODE_LOCKED = T("portal_code", ("open",), "locked", "Fünfter Fehlversuch")
 _ANY_CONVERSATION = T("conversation", ("waiting", "replied", "closed"), None)
-_OPEN_DISPUTE = T("dispute", ("open",), None)
+_ACTIVE_DISPUTE = ("open", "waiting")
+_OPEN_DISPUTE = T("dispute", _ACTIVE_DISPUTE, None)
+_DISPUTE_RESULTS = {"granted": "Kunde hat recht", "partly_granted": "Kunde hat teilweise recht", "rejected": "Alle Prüfpunkte sind erfüllt",
+                    "settled": "Kunde hat einer Lösung zugestimmt"}
+_RESPONSIBLE = "Nur die zuständige, unbeteiligte Person"
 _INTAKE = "Ab dem Tag der Entscheidung, sonst ohne Frist und ohne besondere Form"
 _WRITABLE = "Verarbeitung nicht eingeschränkt, Kunde und Vertrag nicht gelöscht"
 _ACCESS_OPEN = "Keine Todesfallmeldung, Einschränkung oder Löschung"
@@ -291,20 +295,41 @@ EVENTS = (
                  ("Akte mit der angefochtenen Entscheidung und dem unveränderten Vorbringen anlegen.",
                   "Antwortfrist von 14 Tagen ab Eingang festhalten.", "Unbeteiligte Person nach Regel zuweisen, bei Kündigungen mit der Rolle legal.",
                   "Mahnung der bestrittenen Beträge und Kündigung deswegen anhalten, Löschung sperren.", "Eingangsbestätigung am selben Tag erstellen."),
-                 (T("dispute", ("none", "withdrawn"), "open"),),
+                 (T("dispute", ("none", "withdrawn", *_DISPUTE_RESULTS), "open"),),
                  preconditions=("Eigene Entscheidung oder eigener Vertrag, bei einem Antrag ohne Kunden erfasst ihn der Versicherer",
                                 "Zu dieser Entscheidung ist kein Einspruch offen", _INTAKE)),
-    GeneralEvent("dispute_supplement", "Ergänzung eines Einspruchs", "customer", "customer", ("Weitere Angaben unveränderlich speichern.",),
-                 (_OPEN_DISPUTE,), preconditions=("Einspruch ist offen",)),
+    GeneralEvent("dispute_supplement", "Ergänzung eines Einspruchs", "customer", "customer", ("Weitere Angaben unveränderlich speichern.", "Eine frühere Bewertung gilt nicht mehr."),
+                 (T("dispute", _ACTIVE_DISPUTE, "open"),), preconditions=("Einspruch ist offen",)),
     GeneralEvent("dispute_withdrawal", "Rücknahme eines Einspruchs", "customer", "customer",
                  ("Einspruch beenden und das Ende der Schutzwirkung bestätigen.", "Vor einer Kündigung wegen Zahlungsverzugs beginnt die Mindestfrist erneut."),
-                 (T("dispute", ("open",), "withdrawn"),), preconditions=("Einspruch ist offen",)),
+                 (T("dispute", _ACTIVE_DISPUTE, "withdrawn"),), preconditions=("Einspruch ist offen",)),
     GeneralEvent("dispute_assignment", "Zuständigkeit für einen Einspruch", "customer", "insurer", ("Neue zuständige Person speichern.",),
                  (_OPEN_DISPUTE,), preconditions=("Aktives internes Konto, an der Entscheidung nicht beteiligt", "Bei Kündigungen zusätzlich die Rolle legal")),
     GeneralEvent("dispute_supervision", "Überwachung der Einsprüche", "operation", "insurer",
                  ("Fehlt eine geeignete zuständige Person, nach Regel eine bestimmen.",
                   "Nach Ablauf der Frist einmal eine Meldung speichern und den Fall an eine andere geeignete Person geben, falls es eine gibt."),
                  (_OPEN_DISPUTE,), DAILY),
+    GeneralEvent("dispute_question", "Rückfrage zu einem Einspruch", "customer", "insurer",
+                 ("Frage unveränderlich speichern.", "Rückfrage als Schreiben senden. Frist und Schutz laufen weiter."),
+                 (T("dispute", _ACTIVE_DISPUTE, "waiting"),), preconditions=(_RESPONSIBLE,)),
+    GeneralEvent("dispute_interim_notice", "Zwischenbescheid zu einem Einspruch", "customer", "insurer",
+                 ("Neuen Termin mit Grund speichern.", "Zwischenbescheid als Schreiben senden."),
+                 (_OPEN_DISPUTE,), preconditions=(_RESPONSIBLE, "Neuer Termin nach dem bisherigen, höchstens 60 Tage ab heute")),
+    GeneralEvent("dispute_assessment", "Bewertung eines Einspruchs", "customer", "insurer",
+                 ("Ergebnis, Beleg und Fundstellen je Prüfpunkt speichern, frühere Bewertungen bleiben erhalten.",),
+                 (_OPEN_DISPUTE,), preconditions=(_RESPONSIBLE, "Jeder Prüfpunkt der Entscheidungsart ist beurteilt")),
+    GeneralEvent("dispute_decision", "Entscheidung über einen Einspruch", "customer", "insurer",
+                 ("Abhilfe über den vorhandenen Vorgang ausführen, etwa Rücknahme der Kündigung oder neue Schadenentscheidung.",
+                  "Ergebnis, Abhilfe und Begründung speichern.", "Alle Sperren aus dem Einspruch enden.", "Begründete Antwort mit den weiteren Wegen senden."),
+                 tuple(T("dispute", _ACTIVE_DISPUTE, result, condition) for result, condition in _DISPUTE_RESULTS.items()),
+                 preconditions=(_RESPONSIBLE, "Eigene vollständige Bewertung auf dem Stand der letzten Angaben",
+                                "Keine Zurückweisung, wenn ein Prüfpunkt nicht erfüllt ist", "Abhilfe außer bei Zurückweisung und Beschwerde",
+                                "Zustimmung des Kunden bei einem Vergleich")),
+    GeneralEvent("invoice_waiver", "Verzicht auf Beitrag", "billing", "insurer",
+                 ("Verzicht mit Steueranteil als eigene Buchung speichern.", "Spätere Abrechnungen fordern den Betrag nicht erneut.",
+                  "Ausgeglichene Mahnverfahren schließen.", "Schreiben über den Verzicht erstellen."),
+                 (T("invoice", ("open",), "settled", "Verzicht deckt den offenen Betrag"), T("invoice", ("open",), "open", "Teilverzicht")),
+                 preconditions=("Entscheidung über einen Einspruch gegen diese Rechnung oder ihre Mahnung", "Höchstens der berechnete Beitrag des Zeitraums")),
     # Postfach und Dateien
     GeneralEvent("customer_message", "Nachricht des Kunden", "customer", "customer",
                  ("Nachricht unveränderlich speichern.", "Zuständige Person nach Regel bestimmen, wenn es keine mit nutzbarem Konto gibt.",

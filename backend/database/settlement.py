@@ -36,6 +36,14 @@ def settle(db, policy_id, recorded):
     dunning.close_settled(db, policy_id, clock.business_day(recorded), recorded)
 
 
+def waive(db, invoice_id, amount, recorded):
+    """Verzicht auf Beitrag samt Dokument."""
+    invoice = billing.waive(db, invoice_id, amount, recorded)
+    documents.create_invoice_document(db, invoice, recipient(db, invoice["customer_id"]))
+    dunning.close_settled(db, invoice["policy_id"], clock.business_day(recorded), recorded)
+    return invoice
+
+
 def dunning_notices(db, policy_id, today, recorded):
     return dunning.advance(db, policy_id, today, recorded)
 

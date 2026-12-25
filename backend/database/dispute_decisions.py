@@ -8,7 +8,7 @@ from .cancellation_journal import current_cancellation
 from ..modules.claims.decisions import OUTCOMES
 from ..modules.customers import identity
 from ..modules.customers.privacy import erasure_journal
-from ..modules.disputes import journal
+from ..modules.disputes import assessments, journal
 from ..modules.policies import holders
 from ..modules.policies.change_types import LABELS
 
@@ -113,12 +113,13 @@ def describe(db, kind, decision_id):
 
 
 def deciders(db, kind, decision_id):
-    """Benutzernamen aller, die diese Entscheidung getroffen oder freigegeben haben. Leer, wenn eine Regel entschieden hat."""
+    """Alle, die diese Entscheidung getroffen oder freigegeben oder schon über einen Einspruch dagegen entschieden haben."""
+    earlier = assessments.earlier_deciders(db, kind, decision_id)
     if kind in ("invoice", "dunning_notice", "application_refusal", "complaint"):
-        return set()
+        return earlier
     source, key, _ = _SOURCES[kind]
     row = db.execute(f"{source} WHERE {key} = ?", (decision_id,)).fetchone()
-    names = {row["recorded_by"]}
+    names = {row["recorded_by"], *earlier}
     if kind == "premium_adjustment":
         names |= {name for (name,) in db.execute("""
             SELECT recorded_by FROM premium_adjustments WHERE id = ? UNION SELECT recorded_by FROM premium_adjustment_decisions WHERE adjustment_id = ?
@@ -138,12 +139,14 @@ def _of_contract(db, policy_id, members):
         latest[row["change_code"], row["adjustment_id"]] = dict(row, customer_id=row["customer_id"] or next(
             span["customer_id"] for span in reversed(owners) if span["from"] <= row["recorded_at"]))
     outcomes = dict(db.execute("SELECT id, outcome FROM change_reviews WHERE policy_id = ?", (policy_id,)).fetchall())
+    reversed_ones = {row[0] for row in db.execute("SELECT r.id FROM change_reviews r JOIN policy_change_withdrawals w ON w.change_id = r.change_id "
+                                                  "WHERE r.policy_id = ?", (policy_id,))}
     cancelled = max((row["id"] for (code, _), row in latest.items() if code in _INSURER and outcomes[row["id"]] == "accepted"), default=None)
     for (code, _), row in latest.items():
         outcome = outcomes[row["id"]]
         build = (_cancellation if ended_by == "insurer" and row["id"] == cancelled else
                  _refusal if code in _REFUSED and outcome == "rejected" else
-                 _adjustment if code == "premium_adjustment" and outcome == "adjusted" else None)
+                 _adjustment if code == "premium_adjustment" and outcome == "adjusted" and row["id"] not in reversed_ones else None)
         if build and row["customer_id"] in members:
             result.append(build(row))
     result += _select(db, "invoice", f"policy_id = ? AND customer_id IN ({marks})", policy_id, *members)

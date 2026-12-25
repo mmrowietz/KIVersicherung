@@ -42,7 +42,8 @@ TRANSITIONS = {
                                Transition("refund", ("none",), "account_missing", "Guthaben ohne bekanntes Konto")),
     "cancellation_withdrawal": (
         Transition("contract", ("cancelled_customer", "cancelled_insurer"), "active", "Verlängerung war nicht abgelehnt"),
-        Transition("contract", ("cancelled_customer", "cancelled_insurer"), "expiring", "Verlängerung war zuvor abgelehnt")),
+        Transition("contract", ("cancelled_customer", "cancelled_insurer"), "expiring", "Verlängerung war zuvor abgelehnt"),
+        Transition("contract", ("cancelled_insurer",), "cancelled_customer", "Kunde hatte zuvor selbst gekündigt")),
     "payment_default_cure": (
         Transition("contract", ("cancelled_insurer",), "active", "Verlängerung war nicht abgelehnt"),
         Transition("contract", ("cancelled_insurer",), "expiring", "Verlängerung war zuvor abgelehnt"),
@@ -86,6 +87,7 @@ TRANSITIONS = {
     "contract_renewal": (Transition("contract", ("active",), "active", "Neue Laufzeit"),
                          Transition("invoice", ("none",), "open", "Erstes Jahr der neuen Laufzeit")),
     "contract_expiry": (Transition("contract", ("active",), "expiring", "Annahmeregeln oder Tarif lassen keine Verlängerung zu"),),
+    "premium_adjustment_reversal": (Transition("contract", _CONTRACT, None, "Ausgleich für die Zeit ab dem Anpassungstag"),),
     "claim_report": (Transition("claim_item", ("none",), "reported"),),
     "claim_item_report": (Transition("claim_item", ("none",), "reported", "Schaden ist noch nicht in Prüfung"),
                           Transition("claim_item", ("none",), "in_review", "Schaden ist bereits in Prüfung")),
@@ -113,7 +115,7 @@ def _event(code, *values, **options):
 
 
 PRIVATE_LIABILITY_EVENTS = LineEventCatalog(
-    "privathaftpflicht", "phv-vorfaelle-v18", (
+    "privathaftpflicht", "phv-vorfaelle-v19", (
         _event("contract_issue", "Vertragsbeginn", "insurer",
                ("issue_contract", "agree_payment_frequency", "policy_letter", "first_invoice", "invite_to_portal"), effective_rule="agreed_start",
                preconditions=("accepted_application",), category="application"),
@@ -170,6 +172,9 @@ PRIVATE_LIABILITY_EVENTS = LineEventCatalog(
         _event("premium_adjustment", "Beitragsanpassung im Bestand", "insurer",
                ("adjust_premium", "adjustment_letter", "settle_premium"), effective_rule="adjustment_day",
                preconditions=("second_person_approval",), category="change"),
+        _event("premium_adjustment_reversal", "Rücknahme einer Beitragsanpassung", "insurer",
+               ("reverse_adjustment", "endorsement_letters", "settle_premium"), effective_rule="reverted_event",
+               preconditions=("granted_dispute",), category="change"),
         _event("special_cancellation", "Sonderkündigung nach Beitragserhöhung", "customer",
                ("end_contract", "confirm_cancellation", "settle_premium"), effective_rule="announced_adjustment",
                preconditions=("premium_increase",), legal_basis="§ 40 VVG"),

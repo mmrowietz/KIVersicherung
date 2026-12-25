@@ -1,11 +1,16 @@
 /** Einsprüche im Kundenportal: einlegen, ergänzen, zurücknehmen und den Stand verfolgen. */
 import { escapeHtml, handleForms, request } from '../shared/claims.mjs';
-import { contentField, decisionOptions, decisionText } from '../shared/disputes.mjs';
+import { contentField, decisionOptions, decisionText, isActive } from '../shared/disputes.mjs';
 import { momentOf } from '../shared/mailbox.mjs';
 
 const BASE = '/api/customer/disputes';
 
-export const stateText = (item) => item.state === 'open' ? `Wir antworten bis ${item.due_on}.` : item.state_label;
+const OUTCOMES = { granted: 'Wir geben Ihnen recht.', partly_granted: 'Wir geben Ihnen teilweise recht.', rejected: 'Wir bleiben bei unserer Entscheidung.', settled: 'Wir haben uns geeinigt.' };
+const ENTRIES = { statement: 'Ihre Angaben', withdrawal: 'Zurückgenommen', question: 'Unsere Frage', decision: 'Unsere Antwort' };
+const entryLabel = (entry) => entry.kind === 'interim' ? `Neuer Termin: ${entry.due_on}` : ENTRIES[entry.kind];
+
+export const stateText = (item) => !isActive(item) ? OUTCOMES[item.state] ?? item.state_label
+  : `${item.state === 'waiting' ? 'Wir haben eine Frage an Sie. ' : ''}Wir antworten bis ${item.due_on}.`;
 
 export function disputeRows(disputes) {
   return disputes.map((item) => `<article class="application-card"><h3>${escapeHtml(item.number)}</h3><p>${escapeHtml(decisionText(item.decision))}</p>
@@ -17,14 +22,14 @@ export function disputeView(item) {
   return `<button type="button" class="filter" data-close>Zur Übersicht</button><h2>${escapeHtml(item.number)}</h2>
     <p>${escapeHtml(`Es geht um: ${decisionText(item.decision)}`)}</p>
     <p>${escapeHtml(`Eingegangen am ${item.received_on} · ${stateText(item)}`)}</p>
-    <ol class="mailbox-entries">${item.entries.map((entry) => `<li class="customer"><strong>${entry.kind === 'withdrawal' ? 'Zurückgenommen' : 'Ihre Angaben'}</strong>, ${
+    <ol class="mailbox-entries">${item.entries.map((entry) => `<li class="${['statement', 'withdrawal'].includes(entry.kind) ? 'customer' : 'insurer'}"><strong>${escapeHtml(entryLabel(entry))}</strong>, ${
     escapeHtml(momentOf(entry.recorded_at))}${entry.content ? `<br><span class="claim-text">${escapeHtml(entry.content)}</span>` : ''}</li>`).join('')}</ol>
-    ${item.state === 'open' ? `<form class="application-form" data-claim="statements">${contentField('Weitere Angaben', 4)}<button class="primary-button">Angaben senden</button></form>
+    ${isActive(item) ? `<form class="application-form" data-claim="statements">${contentField(item.state === 'waiting' ? 'Ihre Antwort' : 'Weitere Angaben', 4)}<button class="primary-button">Angaben senden</button></form>
       <p class="scope-note">Dateien senden Sie über das <a href="#/mailbox">Postfach</a>. Nennen Sie dabei die Nummer ${escapeHtml(item.number)}.</p>
       <details><summary>Einspruch zurücknehmen</summary><form class="application-form" data-claim="withdrawal">
         <label class="check"><input type="checkbox" required> Ich nehme ${escapeHtml(item.number)} zurück. Der Schutz vor Mahnungen endet damit.</label>
         <button class="filter">Zurücknehmen</button></form></details>`
-    : '<p>Mit neuen Angaben können Sie jederzeit erneut Einspruch einlegen.</p>'}`;
+    : `<p>${item.state === 'withdrawn' ? '' : 'Das vollständige Schreiben finden Sie bei Ihren Dokumenten. '}Mit neuen Angaben können Sie jederzeit erneut Einspruch einlegen, dann entscheidet eine andere Person.</p>`}`;
 }
 
 export async function mountDisputes(root) {

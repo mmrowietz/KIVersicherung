@@ -1,6 +1,6 @@
 # Einsprüche und Rechtsstreitigkeiten (Plan)
 
-**Stand: 25. Dezember 2026. Schritt 22 ist umgesetzt, siehe [Einsprüche aufnehmen](einsprueche.md). Die Schritte 23 und 25 sind ein Entwurf.** Grundlage sind die Anforderungen A11 bis A14 im [Abgleich](anforderungsabgleich.md). Schritte 22, 23 und 25 im [Umsetzungsplan](umsetzungsplan.md#block-h-kundenkontakt-und-streitfälle), Entscheidungen E15 bis E18.
+**Stand: 25. Dezember 2026. Die Schritte 22 und 23 sind umgesetzt, siehe [Einsprüche aufnehmen](einsprueche.md) und [entscheiden](einspruch-entscheidung.md). Schritt 25 ist ein Entwurf.** Grundlage sind die Anforderungen A11 bis A14 im [Abgleich](anforderungsabgleich.md). Schritte 22, 23 und 25 im [Umsetzungsplan](umsetzungsplan.md#block-h-kundenkontakt-und-streitfälle), Entscheidungen E15 bis E18.
 
 ## Ziel und Begriffe
 
@@ -160,7 +160,13 @@ Die Vorgänge kommen mit dem jeweiligen Schritt in den Katalog und in die Datenb
 - Der Tageslauf heißt im Katalog `dispute_supervision` statt `dispute_reminder`.
 - Vertretungen und Dateien direkt am Fall folgen später. Dateien gehen über das Postfach ein.
 - Ein Einspruch gegen eine Beitragsanpassung hält keine Mahnung an, nur einer gegen die Rechnung oder Mahnung.
-- Eine Entscheidung gibt es noch nicht. Ein Fall endet bis Schritt 23 nur durch Rücknahme.
+
+## Abweichungen in Schritt 23
+
+- Zwischenbescheide sind ein eigener Vorgang `dispute_interim_notice`.
+- Statt einer Gutschrift gibt es einen Verzicht (`invoice_waiver`), den spätere Abrechnungen berücksichtigen.
+- Eine schon ausgeführte Korrektur lässt sich als Abhilfe bestätigen. Das gilt für alles, wofür es keine eigene Abhilfe gibt.
+- Bewertung und Entscheidung kommen von derselben Person.
 
 ## Abnahme
 

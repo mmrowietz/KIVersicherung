@@ -80,7 +80,7 @@ def _open_charges(current):
     return {c["id"]: c for c in charges if Decimal(c["open"]) > 0}
 
 
-def _active_hold(db, policy_id, today):
+def active_hold(db, policy_id, today):
     return db.execute("""
         SELECT h.* FROM dunning_holds h WHERE h.policy_id = ? AND (h.last_day IS NULL OR h.last_day >= ?)
           AND NOT EXISTS (SELECT 1 FROM dunning_hold_releases r WHERE r.hold_id = h.id)
@@ -144,7 +144,7 @@ def _notice(db, policy_id, case_id, stage, charges, currency, customer, today, r
 def advance(db, policy_id, today, recorded):
     """Beendet ausgeglichene Verfahren und erstellt fällige Mahnungen, je Verfahren höchstens eine Stufe."""
     close_settled(db, policy_id, today, recorded)
-    if _active_hold(db, policy_id, today):
+    if active_hold(db, policy_id, today):
         return []
     return [notice for customer_id in holders.parties(db, policy_id, today) if not _paused(db, policy_id, customer_id)
             for notice in _advance_party(db, policy_id, customer_id, today, recorded)]
@@ -221,7 +221,7 @@ def completed_cases(db, policy_id, today):
     Schulden eines früheren Kunden berechtigen nicht zur Kündigung des Vertrags. Eine Mahnsperre schließt alle aus,
     ein Einspruch die Verfahren mit bestrittenen Beträgen.
     """
-    if _active_hold(db, policy_id, today):
+    if active_hold(db, policy_id, today):
         return []
     current = payments.account(db, policy_id, today)
     if _paused(db, policy_id, current["customer_id"]):
@@ -243,7 +243,7 @@ def overview(db, policy_id, today, customer_id):
         case["status"] = "ended" if case["ended_at"] else "completed" if _completed(case, delivered, contested, today) else "running"
         case["disputed"] = _pauses(case, contested)
         del case["sources"]
-    hold = _active_hold(db, policy_id, today)
+    hold = active_hold(db, policy_id, today)
     paused = _paused(db, policy_id, customer_id)
     if hold:
         shown = dict({key: hold[key] for key in ("id", "reason", "last_day", "recorded_by", "effective_at")}, kind="manual")
@@ -257,7 +257,7 @@ def place_hold(db, policy_id, reason, last_day, actor, today, recorded):
         raise ValueError("Police nicht gefunden.")
     if last_day is not None and last_day < today:
         raise ValueError("Das Ende der Mahnsperre darf nicht in der Vergangenheit liegen.")
-    if _active_hold(db, policy_id, today):
+    if active_hold(db, policy_id, today):
         raise ValueError("Für diesen Vertrag besteht bereits eine Mahnsperre.")
     reason = payments.text_input(reason, "Eine Begründung", required=True)
     return {"id": db.execute("""
@@ -267,7 +267,7 @@ def place_hold(db, policy_id, reason, last_day, actor, today, recorded):
 
 
 def release_hold(db, policy_id, reason, actor, today, recorded):
-    hold = _active_hold(db, policy_id, today)
+    hold = active_hold(db, policy_id, today)
     if not hold:
         raise ValueError("Für diesen Vertrag besteht keine Mahnsperre.")
     db.execute("""

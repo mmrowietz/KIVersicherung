@@ -161,23 +161,37 @@ def add_claim_note(claim_id, content, actor, path=None):
         db, "claim_note", claim, recorded, {"content": content, "actor": actor}), path=path)
 
 
+def reassign(db, claim, members, recorded, policy_id, occurred_on, reason, actor, damage_kinds=None):
+    """Neue Zuordnung in der Transaktion des Aufrufers. Entscheidungen auf der bisherigen Deckungsprüfung entfallen."""
+    day = models.loss_day(occurred_on, recorded)
+    _require_contract(db, policy_id, members)
+    corrected = {} if damage_kinds is None else damage_kinds
+    if not isinstance(corrected, dict) or not set(corrected) <= {str(item["position"]) for item in claim["items"]}:
+        raise ValueError("Berichtigte Schadenarten beziehen sich auf Nummern vorhandener Teilschäden.")
+    _apply(db, "claim_reassignment", "insurer", policy_id, day, recorded,
+           {"claim_id": claim["id"], "customer_id": claim["customer_id"], "previous": claim, "reason": reason, "actor": actor,
+            "kinds": {item["id"]: corrected.get(str(item["position"]), item["damage_kind"]) for item in claim["items"]}})
+
+
 def assign_claim(claim_id, policy_id, occurred_on, reason, actor, damage_kinds=None, path=None):
     """Neue Zuordnung mit Deckungsprüfung aller Teilschäden, auch nach einer Vertragsänderung.
 
     ``damage_kinds`` berichtigt Schadenarten je Nummer des Teilschadens. Nicht genannte bleiben.
     """
     reason = models.text(reason, "Eine Begründung", models.MAX_SHORT, required=True)
+    return write_claim(claim_id, lambda db, claim, members, recorded: reassign(
+        db, claim, members, recorded, policy_id, occurred_on, reason, actor, damage_kinds), path=path)
 
-    def action(db, claim, members, recorded):
-        day = models.loss_day(occurred_on, recorded)
-        _require_contract(db, policy_id, members)
-        corrected = {} if damage_kinds is None else damage_kinds
-        if not isinstance(corrected, dict) or not set(corrected) <= {str(item["position"]) for item in claim["items"]}:
-            raise ValueError("Berichtigte Schadenarten beziehen sich auf Nummern vorhandener Teilschäden.")
-        _apply(db, "claim_reassignment", "insurer", policy_id, day, recorded,
-               {"claim_id": claim_id, "customer_id": claim["customer_id"], "previous": claim, "reason": reason, "actor": actor,
-                "kinds": {item["id"]: corrected.get(str(item["position"]), item["damage_kind"]) for item in claim["items"]}})
-    return write_claim(claim_id, action, path=path)
+
+def refresh_cover(db, policy_id, since, reason, actor, recorded):
+    """Prüft Schäden ab diesem Tag neu, wenn ein geänderter Vertragsstand ihre Deckung ändert. Liefert ihre Nummern."""
+    result = []
+    for claim in repository.of_policy(db, policy_id, since):
+        if any(service.differs(item, service.assess(db, policy_id, claim["customer_id"], claim["occurred_on"], item["damage_kind"]))
+               for item in claim["items"]):
+            reassign(db, claim, identity.members(db, claim["customer_id"]), recorded, policy_id, claim["occurred_on"], reason, actor)
+            result.append(claim["number"])
+    return result
 
 
 def start_claim_review(claim_id, actor, path=None):
@@ -197,13 +211,18 @@ def decide_claim(claim_id, items, actor, path=None):
         if claim["reviewer"] != actor:
             raise ValueError("Bitte den Schaden zuerst in Prüfung nehmen." if claim["reviewer"] is None else
                              f"Diesen Schaden prüft {claim['reviewer']}. Bitte zuerst die Prüfung übernehmen.")
-        decisions.check(claim["items"], decided)
-        chosen = {decision.position for decision in decided}
-        for item in claim["items"]:
-            if item["position"] in chosen:
-                require_current_cover(db, claim, item)
-        apply_event(db, "claim_decision", claim, recorded, {"previous": claim, "decisions": decided, "actor": actor})
+        decide(db, claim, decided, actor, recorded)
     return write_claim(claim_id, action, path=path)
+
+
+def decide(db, claim, decided, actor, recorded):
+    """Prüft und speichert Entscheidungen in der Transaktion des Aufrufers."""
+    decisions.check(claim["items"], decided)
+    chosen = {decision.position for decision in decided}
+    for item in claim["items"]:
+        if item["position"] in chosen:
+            require_current_cover(db, claim, item)
+    apply_event(db, "claim_decision", claim, recorded, {"previous": claim, "decisions": decided, "actor": actor})
 
 
 def claim_details(claim_id, *, customer_id=None, path=None):

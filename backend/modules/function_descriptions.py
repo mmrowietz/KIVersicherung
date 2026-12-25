@@ -29,7 +29,7 @@ FUNCTION_DESCRIPTIONS = {
         "Einsprüche gegen Entscheidungen zu Schaden, Vertrag, Beitrag, Rechnung, Mahnung und Antrag sowie Beschwerden aufnehmen.",
         "Eingang bestätigen, Antwortfrist setzen und eine unbeteiligte Person zuweisen, überfällige Fälle melden.",
         "Mahnung und Kündigung wegen bestrittener Beträge und die Löschung der Daten bis zum Ende des Falls anhalten.",
-        "Bewertung und Entscheidung sind geplant.",
+        "Prüfpunkte mit Belegen und Fundstellen bewerten, entscheiden, die Abhilfe im selben Schritt ausführen und begründet antworten.",
     ],
     "billing": [
         "Fällige Beiträge und Rechnungen aus Vertragsdaten ableiten.",

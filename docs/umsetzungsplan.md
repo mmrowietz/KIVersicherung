@@ -1,6 +1,6 @@
 # Umsetzungsplan
 
-Stand 24. Dezember 2026, Grundlage ist `main` nach Pull Request 5. **Status: freigegeben.** Die Vorschläge E1 bis E9 gelten. E10 bis E14, E16 und E18 sind ganz oder teilweise offen. Schritt 20 ist seit dem 25. Dezember 2026 freigegeben, samt E15 und E20, ebenso Schritt 21 samt E19 und Schritt 22 samt E17. Die Schritte 23 bis 26 sind ein Entwurf vom selben Tag und noch nicht freigegeben.
+Stand 24. Dezember 2026, Grundlage ist `main` nach Pull Request 5. **Status: freigegeben.** Die Vorschläge E1 bis E9 gelten. E10 bis E14, E16 und E18 sind ganz oder teilweise offen. Schritt 20 ist seit dem 25. Dezember 2026 freigegeben, samt E15 und E20, ebenso Schritt 21 samt E19 und die Schritte 22 und 23 samt E17. Die Schritte 24 bis 26 sind ein Entwurf vom selben Tag und noch nicht freigegeben.
 
 ## Arbeitsweise
 
@@ -37,7 +37,7 @@ Stand 24. Dezember 2026, Grundlage ist `main` nach Pull Request 5. **Status: fre
 | 20 | Kündigungs- und Widerrufsrechte prüfen und berichtigen, Widerruf automatisch (Teile „Regeln“ und „Widerruf“ umgesetzt) | L | 17 | E15, E20 |
 | 21 | Automatischer Abschluss und Portalzugang, Postfach, Dateien (umgesetzt) | L | 20 | E19 |
 | 22 | Einsprüche aufnehmen (umgesetzt) | L | 21 | E17 |
-| 23 | Einsprüche bewerten und entscheiden (Entwurf) | L | 20, 22 | E17 |
+| 23 | Einsprüche bewerten und entscheiden (umgesetzt) | L | 20, 22 | E17 |
 | 24 | E-Mail-Hinweise mit Opt-out (Entwurf) | M | 21 | E16 |
 | 25 | Schlichtung, Aufsicht und Gericht (Entwurf) | L | 23 | E18 |
 | 26 | Schadenauswertung mit KI (Entwurf) | L | 17 | E13 |
@@ -206,7 +206,7 @@ Umgesetzt, siehe [Einsprüche aufnehmen](einsprueche.md). Akte, Eingang über Po
 
 ### 23. Einsprüche bewerten und entscheiden
 
-Prüfpunkte, Bewertung durch eine unbeteiligte Person, Abhilfe über vorhandene Vorgänge und Antwort (A13).
+Umgesetzt, siehe [Einsprüche bewerten und entscheiden](einspruch-entscheidung.md). Prüfpunkte, Bewertung durch eine unbeteiligte Person, Abhilfe über vorhandene Vorgänge und Antwort (A13).
 
 ### 24. E-Mail-Hinweise mit Opt-out
 

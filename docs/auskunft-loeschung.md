@@ -40,7 +40,7 @@ SQLite läuft dabei mit `secure_delete`. Alte Inhalte werden in der Datei mit Nu
 ## Auskunft
 
 - Sie entsteht aus dem Personenbezugskatalog, der auch die Löschung steuert. Beide erfassen damit dieselben Tabellen.
-- Weggelassen werden Ansprechpartner und Angaben aus Todesfallmeldungen, andere Versicherungsnehmer, Begründungen von Übertragungen, interne Notizen, interne Dateien, Gründe abgeschlossener Anliegen und Geschädigte bei Schäden sowie Namen von Beschäftigten. Die IBAN ist maskiert.
+- Weggelassen werden Ansprechpartner und Angaben aus Todesfallmeldungen, andere Versicherungsnehmer, Begründungen von Übertragungen, interne Notizen, interne Dateien, Gründe abgeschlossener Anliegen, Bewertungen von [Einsprüchen](einspruch-entscheidung.md) und Geschädigte bei Schäden sowie Namen von Beschäftigten. Die IBAN ist maskiert.
 - Prüfungen von Vertragsänderungen liegen in einer Tabelle, erscheinen aber je Art als eigener Abschnitt, siehe [Prüfungen](aenderungspruefungen.md).
 - Freitexte können Dritte nennen. Vor der Herausgabe prüft ein Mensch die Datei.
 

@@ -212,26 +212,57 @@ def _owed_segments(db, policy_id, premium, spans):
                      premium["surcharge_percent"], date.fromisoformat(year_start))
 
 
+def _chain(db, policy_id, customer_id, period_from):
+    """Rechnung, Nachbelastungen, Gutschriften und Verzicht zu einem Zeitraum und Kunden, die älteste zuerst."""
+    return db.execute("""
+        SELECT id, kind, amount FROM invoices WHERE policy_id = ? AND customer_id = ? AND period_from = ? ORDER BY recorded_at, rowid
+    """, (policy_id, customer_id, period_from)).fetchall()
+
+
+def _sum(rows):
+    return sum((Decimal(row["amount"]) for row in rows), Decimal(0))
+
+
+def waivable(db, invoice_id):
+    """Noch berechneter Betrag des Zeitraums, zu dem diese Rechnung gehört."""
+    row = db.execute("SELECT * FROM invoices WHERE id = ?", (invoice_id,)).fetchone()
+    return row and max(_sum(_chain(db, row["policy_id"], row["customer_id"], row["period_from"])), Decimal(0))
+
+
+def waive(db, invoice_id, amount, recorded):
+    """Verzichtet auf einen Teil des Beitrags. Ein späterer Ausgleich fordert ihn nicht erneut."""
+    source = db.execute("SELECT * FROM invoices WHERE id = ?", (invoice_id,)).fetchone()
+    chain = _chain(db, source["policy_id"], source["customer_id"], source["period_from"])
+    billed = _sum(chain)
+    if not 0 < amount <= billed:
+        raise ValueError(f"Der Verzicht muss über null und höchstens {max(billed, Decimal('0.00'))} {source['currency']} betragen.")
+    terms = ((source["tax_rate"], source["tax_ruleset"]) if source["tax_rate"] is not None else
+             _tax_terms(db, source["policy_id"], source["period_from"], source["due_date"]))
+    tax = insurance_tax.included(billed - amount, Decimal(terms[0])) - insurance_tax.included(billed, Decimal(terms[0]))
+    return _insert(db, kind="goodwill", recorded_at=recorded, due_date=business_day(recorded), amount=str(-amount), related_invoice_id=chain[-1]["id"],
+                   **{key: source[key] for key in ("policy_id", "customer_id", "period_from", "period_to", "currency", "calculation_id")},
+                   **_tax_statement(-amount, tax, terms))
+
+
 def settle(db, policy_id, recorded, limit=None):
     """Gleicht jeden berechneten Zeitraum an den aktuellen Vertragsstand an.
 
     Der Unterschied zwischen geschuldetem und bisher berechnetem Beitrag wird als Nachbelastung oder
     Gutschrift erfasst. Ohne Unterschied entsteht nichts, ein erneuter Aufruf ist daher folgenlos.
     Jeder Ausgleich verweist auf die vorherige Rechnung desselben Zeitraums und Kunden. Nach einem Wechsel des
-    Versicherungsnehmers schuldet jeder nur seine Zeit. ``limit`` begrenzt nach einem Widerruf die Summe aller Zeiträume.
+    Versicherungsnehmers schuldet jeder nur seine Zeit. Ein Verzicht mindert den geschuldeten Beitrag. ``limit`` begrenzt nach einem Widerruf die Summe aller Zeiträume.
     """
     result, spans = [], holders.tenures(db, policy_id)
     for premium in db.execute("SELECT * FROM invoices WHERE policy_id = ? AND kind = 'premium' ORDER BY number",
                               (policy_id,)).fetchall():
-        chain = db.execute("""
-            SELECT id, amount FROM invoices WHERE policy_id = ? AND customer_id = ? AND period_from = ?
-            ORDER BY recorded_at, rowid
-        """, (policy_id, premium["customer_id"], premium["period_from"])).fetchall()
-        billed = sum((Decimal(row["amount"]) for row in chain), Decimal(0))
+        chain = _chain(db, policy_id, premium["customer_id"], premium["period_from"])
+        billed = _sum(chain)
         segments = _owed_segments(db, policy_id, premium, spans)
         full = sum((Decimal(segment["amount"]) for segment in segments), Decimal("0.00"))
         owed = full if limit is None else min(full, limit)
         limit = None if limit is None else limit - owed
+        reduced, waived = owed < full, -_sum(row for row in chain if row["kind"] == "goodwill")
+        owed = max(owed - waived, Decimal("0.00"))
         difference = owed - billed
         if not difference:
             continue
@@ -248,7 +279,7 @@ def settle(db, policy_id, recorded, limit=None):
                           calculation_id=premium["calculation_id"], related_invoice_id=chain[-1]["id"],
                           **_tax_statement(difference, tax, terms))
         _store_segments(db, invoice["id"], segments, recorded)
-        result.append(dict(invoice, segments=segments, owed=str(owed), billed=str(billed), limited=owed < full))
+        result.append(dict(invoice, segments=segments, owed=str(owed), billed=str(billed), limited=reduced))
     return result + _bill_new_holders(db, policy_id, recorded)
 
 

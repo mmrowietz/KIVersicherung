@@ -106,7 +106,14 @@ def _disputes(scope, suffix, link, title):
     """Einsprüche mit Vorbringen. Wer zuständig ist, bleibt intern."""
     return (Table("disputes", scope, f"Einsprüche, {title}", link, section="disputes" + suffix),
             Table("dispute_entries", scope, f"Angaben zu Einsprüchen, {title}", f"dispute_id IN (SELECT id FROM disputes WHERE {link})", {"content": ERASED},
-                  withheld=lambda row: ("assignee",), section="dispute_entries" + suffix))
+                  withheld=lambda row: ("assignee",), section="dispute_entries" + suffix),
+            # Interne Einschätzung der Rechtslage. Ob und wie weit sie zur Auskunft gehört, ist rechtlich zu klären.
+            Table("dispute_assessments", scope, f"Bewertungen von Einsprüchen, {title}", f"dispute_id IN (SELECT id FROM disputes WHERE {link})",
+                  {"summary": ERASED}, disclosed=False),
+            Table("dispute_assessment_points", scope, f"Prüfpunkte zu Einsprüchen, {title}",
+                  f"assessment_id IN (SELECT id FROM dispute_assessments WHERE dispute_id IN (SELECT id FROM disputes WHERE {link}))", {"evidence": ERASED}, disclosed=False),
+            Table("dispute_decisions", scope, f"Entscheidungen über Einsprüche, {title}", f"dispute_id IN (SELECT id FROM disputes WHERE {link})",
+                  {"remedy_details": ERASED}, withheld=lambda row: ("assessment_id", "remedy_details"), section="dispute_decisions" + suffix))
 
 
 def _internal_file(row):

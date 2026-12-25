@@ -3,6 +3,7 @@ from . import change_reviews
 from ...database.clock import business_day
 
 _RESULTS = change_reviews.ADJUSTMENT.rows
+_VALID = "change_id NOT IN (SELECT change_id FROM policy_change_withdrawals)"  # Nach einem Einspruch zurückgenommene zählen nicht mehr.
 _PENDING = """
     FROM premium_adjustment_items i JOIN premium_adjustments a ON a.id = i.adjustment_id
     JOIN premium_adjustment_decisions d ON d.adjustment_id = a.id AND d.outcome = 'approved'
@@ -73,7 +74,8 @@ def pending(db, policy_id, horizon):
 
 def last_day(db, policy_id):
     """Letzter Anpassungstag des Vertrags, auch wenn eine Kündigung ihn vorläufig aufhebt."""
-    return db.execute("SELECT MAX(effective_at) FROM policy_changes WHERE policy_id = ? AND kind = 'adjustment'",
+    return db.execute("SELECT MAX(effective_at) FROM policy_changes WHERE policy_id = ? AND kind = 'adjustment' AND id NOT IN "
+                      "(SELECT change_id FROM policy_change_withdrawals)",
                       (policy_id,)).fetchone()[0]
 
 
@@ -97,7 +99,7 @@ def last_increase(db, policy_id):
     """Letzte Anpassung mit Sonderkündigungsrecht, auch nach Ablauf der Frist."""
     row = db.execute(f"""
         SELECT r.*, a.product_id, a.product_version FROM {_RESULTS} r JOIN premium_adjustments a ON a.id = r.adjustment_id
-        WHERE r.policy_id = ? AND r.terminable_until IS NOT NULL ORDER BY r.effective_at DESC LIMIT 1
+        WHERE r.policy_id = ? AND r.terminable_until IS NOT NULL AND r.{_VALID} ORDER BY r.effective_at DESC LIMIT 1
     """, (policy_id,)).fetchone()
     return dict(row) if row else None
 

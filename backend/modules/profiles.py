@@ -121,14 +121,18 @@ PROFILES = {
     "disputes": {
         "objects": [
             obj("Einspruch", "implemented", number="Fallnummer.", decision="Angefochtene Entscheidung mit ihrer Kennung.", received_on="Tag des Eingangs.",
-                due_on="Letzter Tag für die Antwort.", assignee="Zuständige, unbeteiligte Person.", state="In Bearbeitung oder zurückgenommen."),
-            obj("Eintrag", "implemented", kind="Vorbringen, Rücknahme, Zuständigkeit oder Fristmeldung.", channel="Portal, Brief, E-Mail, Telefon oder Postfach."),
-            obj("Entscheidung über den Einspruch", "proposed", outcome="Abhilfe, teilweise Abhilfe oder Zurückweisung.", reason="Begründung mit Belegen."),
+                due_on="Letzter Tag für die Antwort.", assignee="Zuständige, unbeteiligte Person.", state="In Bearbeitung, wartet auf Kunden, zurückgenommen oder entschieden."),
+            obj("Eintrag", "implemented", kind="Vorbringen, Rückfrage, Zwischenbescheid, Rücknahme, Zuständigkeit, Fristmeldung oder Antwort.", channel="Portal, Brief, E-Mail, Telefon oder Postfach."),
+            obj("Bewertung", "implemented", result="Je Prüfpunkt erfüllt, nicht erfüllt oder offen.", evidence="Beleg.", sources="Fundstellen mit Wortlaut am Tag der Entscheidung.",
+                prospects="Interne Einschätzung der Aussichten."),
+            obj("Entscheidung über den Einspruch", "implemented", outcome="Abhilfe, teilweise Abhilfe, Zurückweisung oder Vergleich.", remedy="Ausgeführte Abhilfe.",
+                content="Begründung für den Kunden."),
         ],
         "restrictions": [
             rule("Kunde", "implemented", "Einspruch gegen eigene Entscheidungen einlegen, ergänzen und zurücknehmen, ohne Frist und Form."),
             rule("Sachbearbeitung", "implemented", "Wer entschieden oder freigegeben hat, ist nicht für den Einspruch zuständig."),
             rule("Sachbearbeitung", "implemented", "Einsprüche gegen Kündigungen des Versicherers bearbeitet nur die Rolle legal."),
+            rule("Sachbearbeitung", "implemented", "Entscheiden kann nur die zuständige Person auf ihrer eigenen, vollständigen Bewertung."),
         ],
     },
     "billing": {

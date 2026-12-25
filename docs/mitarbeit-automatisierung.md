@@ -14,7 +14,7 @@ Die Seite `/intern#/staff-tasks` zeigt, an welchen Abläufen Mitarbeitende noch 
 
 ## Ergebnis
 
-32 Aufgaben, davon 22 nur mit Mitarbeitenden möglich. 46 von 132 umgesetzten Vorgängen laufen ohne sie, 30 weitere lösen Mitarbeitende nur ersatzweise oder ausnahmsweise aus.
+32 Aufgaben, davon 22 nur mit Mitarbeitenden möglich. 46 von 138 umgesetzten Vorgängen laufen ohne sie, 30 weitere lösen Mitarbeitende nur ersatzweise oder ausnahmsweise aus.
 
 | Einstufung | Aufgaben |
 | --- | --- |
@@ -27,7 +27,7 @@ Die Seite `/intern#/staff-tasks` zeigt, an welchen Abläufen Mitarbeitende noch 
 
 **Offene Rechtsfragen:** Kündigung wegen Zahlungsverzugs ohne menschliche Entscheidung (Art. 22 DSGVO) und Todesfall (Nachweis der Erben, Erbrecht fehlt in der Rechtsdatenbank). Vorschläge zur Schadenzahlung berühren außerdem die Entscheidung E8.
 
-**Lücke im heutigen Stand:** Eine Regel lehnt Anträge bereits automatisch ab. Das Schreiben bietet eine Prüfung durch einen Menschen an, dafür lässt sich jetzt ein [Einspruch](einsprueche.md) aufnehmen. Die erneute Prüfung selbst folgt mit Schritt 23.
+**Abgelehnte Anträge:** Eine Regel lehnt Anträge automatisch ab. Das Schreiben bietet eine Prüfung durch einen Menschen an. Dafür gibt es den [Einspruch](einsprueche.md). Eine Person [prüft und entscheidet](einspruch-entscheidung.md), annehmen kann sie den Antrag aber nur nach denselben Regeln.
 
 ## Einstufungen
 
