@@ -2,6 +2,7 @@
 import { claimHeading, coverageText, decisionText, escapeHtml, handleForms, handleItems, isPositive, itemBodies, itemForm, itemList, kindOptions, outcomeText, reportBody, reportForm, request, statementList, supplementForm } from '../shared/claims.mjs';
 import { dayOf, today } from '../shared/dates.mjs';
 import { fileSection, upload, uploadMessage } from '../shared/mailbox.mjs';
+import { deadlineBadges, defenceRows, defenceSection, proceedingBody, proceedingMessages } from './proceedings.mjs';
 
 const BASE = '/api/internal/claims';
 const policyField = '<label>Policen-ID <input name="policy_id" required autocomplete="off"></label>';
@@ -12,7 +13,7 @@ export function claimRows(claims, total) {
   if (!claims.length) return '<p>Kein Schaden gefunden.</p>';
   return claims.map((claim) => `<article class="application-card"><h3>${escapeHtml(claimHeading(claim))}</h3>
     <p>${escapeHtml([`Police ${claim.policy_id}`, outcomeText(claim), claim.reviewer && `Prüfung: ${claim.reviewer}`,
-    claim.new_information && 'Neue Angaben'].filter(Boolean).join(' · '))}</p>
+    claim.in_defence && 'Klage gegen den Kunden', claim.new_information && 'Neue Angaben'].filter(Boolean).join(' · '))}</p>
     <button type="button" class="filter" data-open="${escapeHtml(claim.id)}">Schaden öffnen</button></article>`).join('')
     + (total > claims.length ? `<p>${total - claims.length} weitere Schäden. Bitte die Suche eingrenzen.</p>` : '');
 }
@@ -60,12 +61,13 @@ export function claimView(claim, kinds) {
   return `<button type="button" class="filter" data-close>Zur Liste</button>
     <h2>${escapeHtml(claimHeading(claim))}</h2>
     <p>${escapeHtml(`Kunde: ${claim.customer_name} · Police ${claim.policy_id} · ${claim.channel === 'customer' ? 'im Portal gemeldet' : 'intern erfasst'}`)}</p>
-    <p>${escapeHtml(outcomeText(claim))}</p>
+    <p>${escapeHtml(outcomeText(claim))}${deadlineBadges(claim)}</p>
     <h3>Teilschäden</h3>${itemList(claim.items, internalItem)}${itemForm(kinds)}
     <h3>Angaben des Kunden</h3>${statementList(claim.statements)}${supplementForm}
     ${fileSection(claim.attachments, 'internal')}
     ${reviewSection(claim)}
     ${paymentSection(claim)}
+    ${defenceSection(claim)}
     <h3>Verlauf der Reserven</h3><p>Für Kunden nicht sichtbar.</p>${list(claim.reserves.map((entry) => `<li>${escapeHtml(
     `${dayOf(entry.recorded_at)}, Nr. ${entry.position}: ${entry.amount} ${entry.currency}, ${entry.basis_label}`)}</li>`), 'Noch keine Reserve.')}
     <h3>Vertragszuordnung</h3>${list(claim.assignments.map((item) => `<li>${escapeHtml(assignmentText(item))}<ul>${
@@ -162,7 +164,7 @@ export async function mountClaims(root) {
     <section class="detail-panel" data-claim-view hidden></section>
     <div data-overview><section class="detail-panel"><h2>Gemeldete Schäden</h2>
       <form class="application-form" data-claim="search"><label>Schadennummer oder Policen-ID <input name="search" maxlength="200"></label>
-        <button class="filter">Suchen</button></form><p data-reserves></p><div data-pending></div><div data-list></div></section>
+        <button class="filter">Suchen</button></form><p data-reserves></p><div data-defences></div><div data-pending></div><div data-list></div></section>
       <section class="detail-panel"><h2>Schaden erfassen</h2><p>Der Schaden gehört dem Versicherungsnehmer am Schadentag.</p><div data-report></div></section></div>`;
   const find = (selector) => root.querySelector(selector);
   const status = find('[role="status"]'), view = find('[data-claim-view]'), overview = find('[data-overview]');
@@ -172,6 +174,7 @@ export async function mountClaims(root) {
     const result = await request(BASE + (search ? '?search=' + encodeURIComponent(search) : ''));
     kinds = result.damage_kinds;
     find('[data-pending]').innerHTML = pendingRows(result.pending_payments);
+    find('[data-defences]').innerHTML = defenceRows(result.defences);
     find('[data-reserves]').textContent = reserveText(result.reserve_totals);
     find('[data-list]').innerHTML = claimRows(result.claims, result.total);
   }
@@ -201,11 +204,12 @@ export async function mountClaims(root) {
       status.textContent = uploadMessage(file);
       return;
     }
-    const { claim } = await request(action === 'report' ? BASE : `${BASE}/${current.id}/${action}`,
-      claimBody(action, form));
+    const { path } = element.dataset;
+    const { claim } = path ? await request(`/api/internal/${path}`, proceedingBody(action, Object.fromEntries(form)))
+      : await request(action === 'report' ? BASE : `${BASE}/${current.id}/${action}`, claimBody(action, form));
     if (action === 'report') { element.reset(); element.querySelectorAll('[data-item]:not(:first-child)').forEach((item) => item.remove()); }
     show(claim);
-    status.textContent = messages[action.split('/').pop()] || `Schaden ${claim.number} erfasst.`;
+    status.textContent = (path ? proceedingMessages[action] : messages[action.split('/').pop()]) || `Schaden ${claim.number} erfasst.`;
   });
   try {
     await load();

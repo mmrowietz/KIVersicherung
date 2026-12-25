@@ -102,12 +102,22 @@ def _internal_entry(row):
     return ("assignee", *(("content",) if row["kind"] in ("note", "closure") else ()))
 
 
-def _proceedings(scope, suffix, link, title):
-    """Verfahren zu Einsprüchen. Notizen, Fristen, Kosten und Reserve sind interne Verteidigung, ihre Auskunft ist rechtlich zu klären."""
+def _proceeding_result(row):
+    return ("remedy_details", *(("content",) if row["kind"] == "effect" else ()))
+
+
+def _defence_result(row):
+    """Der Inhalt eines Urteils gegen den Kunden kann die geschädigte Person nennen."""
+    return ("remedy_details", *(("content",) if row["kind"] != "implementation" else ()))
+
+
+def _proceedings(scope, suffix, link, title, hidden=(), result=_proceeding_result):
+    """Verfahren zu Einsprüchen und Abwehr zu Schäden, ``hidden`` nennt Angaben, die eine andere Person betreffen. Notizen, Fristen, Kosten und Reserve sind interne Verteidigung, ihre Auskunft ist rechtlich zu klären."""
     inside = f"proceeding_id IN (SELECT id FROM proceedings WHERE {link})"
-    return (Table("proceedings", scope, f"Verfahren, {title}", link, {"body": ERASED, "reference": ERASED, "subject": ERASED}, section="proceedings" + suffix),
+    return (Table("proceedings", scope, f"Verfahren, {title}", link, {"body": ERASED, "reference": ERASED, "subject": ERASED, "claimant": ERASED},
+                  withheld=lambda row: hidden, section="proceedings" + suffix),
             Table("proceeding_entries", scope, f"Ergebnisse von Verfahren, {title}", inside, {"content": ERASED, "remedy_details": ERASED},
-                  only="kind IN ('result', 'effect', 'implementation')", withheld=lambda row: ("remedy_details", *(("content",) if row["kind"] == "effect" else ())),
+                  only="kind IN ('result', 'effect', 'implementation')", withheld=result,
                   section="proceeding_entries" + suffix),
             Table("proceeding_deadlines", scope, f"Fristen in Verfahren, {title}", inside, {"label": ERASED, "source": ERASED}, disclosed=False),
             Table("proceeding_deadline_entries", scope, f"Bearbeitung der Fristen, {title}",
@@ -296,6 +306,9 @@ TABLES = (
     Table("claim_payment_decisions", "contract", "Freigaben von Schadenzahlungen",
           f"payment_id IN (SELECT id FROM claim_payments WHERE {_CLAIM_ITEMS})", {"reason": ERASED}, withheld=lambda row: ("reason",)),
     Table("claim_repayments", "contract", "Rückzahlungen zu Schäden", _CLAIM_ITEMS),
+    *_proceedings("contract", "_defence", f"claim_id IN {_CLAIMS}", "Klagen gegen den Kunden", ("claimant", "subject"), _defence_result),
+    Table("proceeding_claim_items", "contract", "Teilschäden einer Klage gegen den Kunden",
+          f"proceeding_id IN (SELECT id FROM proceedings WHERE claim_id IN {_CLAIMS})"),
     *_mailbox("contract", "", _CONTRACT_CONVERSATIONS, f"(claim_id IN {_CLAIMS} OR conversation_id IN {_CONTRACT_CONVERSATIONS})",
               "zu Verträgen und Schäden"),
     *_disputes("contract", "", _OWN, "zu Verträgen und Schäden"),

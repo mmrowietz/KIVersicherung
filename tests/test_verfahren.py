@@ -39,8 +39,8 @@ class RuleTests(unittest.TestCase):
         for kind, outcomes in proceedings.RESULTS.items():
             for outcome in outcomes:
                 with self.subTest(kind=kind, outcome=outcome):
-                    self.assertIn(outcome, proceedings.OUTCOMES)
-                    self.assertIn(outcome, proceedings.TOLD)
+                    self.assertIn(outcome, proceedings.outcomes(kind))
+                    self.assertTrue(proceedings.told(kind, outcome))
                     self.assertEqual(bool(proceedings.bases(kind, outcome)), not proceedings.ends_at_once(kind, outcome) and outcome != "objection")
 
 

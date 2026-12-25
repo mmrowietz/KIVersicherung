@@ -1,9 +1,8 @@
 """Verfahren außerhalb des Hauses: aufnehmen, Fristen führen, Ergebnisse umsetzen. Jeder Vorgang läuft in einer Transaktion."""
 from contextlib import closing
 
-from . import clock, dispute_decisions, dispute_remedies, dispute_store
+from . import claim_store, clock, defence_store, dispute_decisions, dispute_remedies, dispute_store, proceeding_opening
 from .store import encode, open_store
-from ..auth import service as auth
 from ..modules.billing.payments import positive_amount
 from ..modules.claims import models
 from ..modules.customers import identity
@@ -12,7 +11,7 @@ from ..modules.disputes import journal, proceedings
 
 RULES = proceedings.RULES
 NO_REMEDY = {"kind": "none"}  # Ausdrückliche Wahl, wenn keine ausführbare Abhilfe zum Ergebnis passt
-ACTOR = "Regel"
+ACTOR = proceeding_opening.ACTOR
 MAX_NAME = 200
 
 
@@ -39,32 +38,20 @@ def _day(value, label, today=None, earliest=None):
     return value
 
 
-def _responsible_staff():
-    return auth.staff_names("legal")
-
-
-def _assign_by_rule(db, proceeding_id, recorded):
-    """Person mit der Rolle ``legal`` und den wenigsten laufenden Verfahren. Ohne eine bleibt der Fall sichtbar offen."""
-    staff = _responsible_staff()
-    if proceedings.find(db, proceeding_id)["assignee"] in staff:
-        return False
-    chosen = proceedings.least_busy(db, staff)
-    if chosen:
-        proceedings.add(db, proceeding_id, "assignment", ACTOR, recorded, assignee=chosen)
-    return bool(chosen)
-
-
-def _act(proceeding_id, action, path, *, responsible=None, ended=False):
-    """Führt ``action`` aus und liefert die Akte. ``responsible`` ist ein Benutzer, der zuständig sein muss."""
+def _act(proceeding_id, action, path, *, actor=ACTOR, responsible=None, ended=False):
+    """Führt ``action`` aus und liefert die Akte des Einspruchs oder Schadens. ``responsible`` ist ein Benutzer, der zuständig sein muss."""
     with closing(open_store(path)) as db, db:
         db.execute("BEGIN IMMEDIATE")
         item, recorded = proceedings.find(db, proceeding_id), clock.utc_now()
         if item["state"] == "ended" and not ended:
             raise ValueError("Dieses Verfahren ist beendet.")
-        if responsible is not None and (item["assignee"] != responsible or responsible not in _responsible_staff()):
-            raise ValueError("Das kann nur die zuständige Person mit der Rolle „legal“.")
+        if responsible is not None and (item["assignee"] != responsible or responsible not in proceeding_opening.eligible(db, item)):
+            raise ValueError("Das kann nur die zuständige Person mit der Rolle „legal“, die nicht für die Gegenseite tätig ist.")
         action(db, item, recorded, clock.business_day(recorded))
         proceedings.update_reserve(db, proceeding_id, recorded)
+        if item["claim_id"]:
+            defence_store.refresh_reserves(db, item, responsible or actor, recorded)
+            return claim_store.claim_file(db, item["claim_id"])
         return dispute_store.details(db, item["dispute_id"], None)
 
 
@@ -79,19 +66,9 @@ def _require_stored(db, dispute):
         raise ValueError("Die Angaben zu diesem Fall sind gelöscht.")
 
 
-def _start(db, dispute, kind, body, reference, subject, received_on, opened_by, actor, recorded, previous=None):
-    if any(item["state"] != "ended" and (item["kind"], item["body"], item["reference"]) == (kind, body, reference)
-           for item in proceedings.of_dispute(db, dispute["id"])):
-        raise ValueError("Dieses Verfahren ist bereits gespeichert.")
-    proceeding_id = proceedings.create(db, dispute["id"], kind, {"body": body, "reference": reference, "subject": subject, "received_on": received_on,
-                                                                 "opened_by": opened_by}, actor, recorded, previous)
-    _assign_by_rule(db, proceeding_id, recorded)
-    proceedings.update_reserve(db, proceeding_id, recorded)
-
-
 def open_proceeding(dispute_id, kind, body, subject, received_on, actor, reference=None, path=None):
     """Nimmt ein Verfahren zu einer Akte auf, auch nach dem Ende des Einspruchs. Das kann jedes interne Konto."""
-    _choice(kind, proceedings.KINDS, "Die Art des Verfahrens")
+    _choice(kind, proceedings.DISPUTED, "Die Art des Verfahrens")
     body, reference = _name(body, "Die Stelle"), _name(reference, "Das Aktenzeichen", False)
     subject = _content(subject, "Der Gegenstand des Verfahrens")
     with closing(open_store(path)) as db, db:
@@ -100,23 +77,27 @@ def open_proceeding(dispute_id, kind, body, subject, received_on, actor, referen
         _require_stored(db, dispute)
         decided_on = dispute_decisions.describe(db, dispute["decision_kind"], dispute["decision_id"]).day
         received_on = _day(received_on, "Der Eingang", clock.business_day(recorded), decided_on)
-        _start(db, dispute, kind, body, reference, subject, received_on, "customer", actor, recorded)
+        proceeding_opening.start(db, {"dispute_id": dispute_id}, kind, {"body": body, "reference": reference, "subject": subject, "received_on": received_on,
+                                                                        "opened_by": "customer"}, actor, recorded)
         return dispute_store.details(db, dispute_id, None)
 
 
 def appeal_proceeding(proceeding_id, party, body, subject, received_on, actor, reference=None, path=None):
     """Rechtsmittel einer Seite: beendet diese Instanz und eröffnet die nächste."""
-    _choice(party, proceedings.PARTIES, "Wer das Rechtsmittel einlegt")
     body, reference = _name(body, "Das Gericht"), _name(reference, "Das Aktenzeichen", False)
     subject = _content(subject, "Der Gegenstand des Rechtsmittels")
 
     def action(db, item, recorded, today):
         if not proceedings.can_appeal(item):
             raise ValueError("Ein Rechtsmittel ist nur gegen ein Urteil möglich, das noch nicht rechtskräftig ist.")
+        sides = proceedings.parties(item["kind"])
+        _choice(party, sides, "Wer das Rechtsmittel einlegt")
         day = _day(received_on, "Der Tag des Rechtsmittels", today, item["decided_on"])
         _end_allowed(db, item, today)
-        proceedings.add(db, proceeding_id, "appeal", actor, recorded, ends=True, content=f"Rechtsmittel: {proceedings.PARTIES[party]}, {body}")
-        _start(db, journal.find(db, item["dispute_id"]), item["kind"], body, reference, subject, day, party, actor, recorded, item)
+        proceedings.add(db, proceeding_id, "appeal", actor, recorded, ends=True, content=f"Rechtsmittel: {sides[party]}, {body}")
+        owner = {key: item[key] for key in (("claim_id", "claimant", "claimed_amount") if item["claim_id"] else ("dispute_id",))}
+        proceeding_opening.start(db, owner, item["kind"], {"body": body, "reference": reference, "subject": subject, "received_on": day, "opened_by": party},
+                                 actor, recorded, item, proceedings.item_ids(db, proceeding_id))
     return _act(proceeding_id, action, path, responsible=actor)
 
 
@@ -133,8 +114,8 @@ def note_proceeding(proceeding_id, topic, content, occurred_on, actor, path=None
 
 def assign_proceeding(proceeding_id, assignee, actor, path=None):
     def action(db, item, recorded, today):
-        if assignee not in _responsible_staff():
-            raise ValueError("Zuständig sein kann nur ein aktives internes Konto mit der Rolle „legal“.")
+        if assignee not in proceeding_opening.eligible(db, item):
+            raise ValueError("Zuständig sein kann nur ein aktives internes Konto mit der Rolle „legal“, das nicht für die Gegenseite desselben Schadens tätig ist.")
         if item["assignee"] == assignee:
             raise ValueError(f"{assignee} ist bereits zuständig.")
         proceedings.add(db, proceeding_id, "assignment", actor, recorded, assignee=assignee)
@@ -149,13 +130,28 @@ def _end_allowed(db, item, today):
 
 def _letter(db, item, outcome, recorded, content=None, remedy=(), provisional=False):
     """Schreiben an den Kunden zur Umsetzung oder zum Ende. Es nennt, ob der Schutz endet."""
+    if item["claim_id"]:
+        defence_store.letter(db, item, outcome, recorded, content, remedy, provisional)
+        return
     dispute = journal.find(db, item["dispute_id"])
     dispute_store.letter(db, dispute, "proceeding", recorded, content=content, remedy=remedy, proceeding=dict(
-        item, kind_label=proceedings.told_kind(item), outcome_label=proceedings.TOLD[outcome], provisional=provisional, protected=journal.is_protected(db, dispute["id"])))
+        item, kind_label=proceedings.told_kind(item), outcome_label=proceedings.told(item["kind"], outcome), provisional=provisional, protected=journal.is_protected(db, dispute["id"])))
 
 
-def record_proceeding_result(proceeding_id, outcome, content, decided_on, actor, path=None):
-    """Ergebnis der Stelle. Es ändert am Vertrag noch nichts. Bis zur Wirksamkeit lässt es sich durch ein neues ersetzen."""
+def _awarded(item, outcome, amount):
+    """Bei einer Abwehr der Betrag, den die Teilschäden nach dem Ergebnis insgesamt kosten, mit Zinsen und schon Gezahltem, ohne Verfahrenskosten."""
+    paying = item["kind"] == "defence" and outcome in proceedings.PAYING
+    if amount in (None, ""):
+        if paying and outcome != "settled":
+            raise ValueError("Zu diesem Ergebnis gehört der festgestellte Betrag.")
+        return None
+    if not paying:
+        raise ValueError("Zu diesem Ergebnis gehört kein Betrag.")
+    return str(positive_amount(amount))
+
+
+def record_proceeding_result(proceeding_id, outcome, content, decided_on, actor, amount=None, path=None):
+    """Ergebnis der Stelle. Es ändert noch nichts. Bis zur Wirksamkeit lässt es sich durch ein neues ersetzen."""
     content = _content(content, "Der Inhalt des Ergebnisses")
 
     def action(db, item, recorded, today):
@@ -165,7 +161,8 @@ def record_proceeding_result(proceeding_id, outcome, content, decided_on, actor,
         day, ends = _day(decided_on, "Der Tag des Ergebnisses", today, item["received_on"]), proceedings.ends_at_once(item["kind"], outcome)
         if ends:
             _end_allowed(db, item, today)
-        proceedings.add(db, proceeding_id, "result", actor, recorded, ends=ends, outcome=outcome, content=content, occurred_on=day)
+        proceedings.add(db, proceeding_id, "result", actor, recorded, ends=ends, outcome=outcome, content=content, occurred_on=day,
+                        amount=_awarded(item, outcome, amount))
         if ends:
             _letter(db, item, outcome, recorded)
     return _act(proceeding_id, action, path, responsible=actor)
@@ -180,7 +177,7 @@ def record_proceeding_effect(proceeding_id, basis, content, occurred_on, actor, 
         if not proceedings.may_take_effect(item, basis):
             raise ValueError("Dieser Eintrag passt nicht zum Stand des Verfahrens.")
         day = _day(occurred_on, "Der Tag der Wirksamkeit", today, item["decided_on"])
-        ends = basis == "declined" or basis == "final" and (item["outcome"] == "rejected" or item["state"] == "provisional")
+        ends = proceedings.ends_with(item, basis)
         if ends:
             _end_allowed(db, item, today)
         proceedings.add(db, proceeding_id, "effect", actor, recorded, ends=ends, basis=basis, content=content, occurred_on=day)
@@ -189,13 +186,29 @@ def record_proceeding_effect(proceeding_id, basis, content, occurred_on, actor, 
     return _act(proceeding_id, action, path, responsible=actor)
 
 
-def implement_proceeding(proceeding_id, content, actor, remedy=None, path=None):
+def _implement_defence(db, item, amounts, content, actor, recorded):
+    """Das Ergebnis wird zur Schadenentscheidung. Erst danach folgt die Zahlung mit zweiter Person."""
+    decided, provisional = defence_store.plan(db, item, amounts), item["basis"] == "provisional"
+    proceedings.add(db, item["id"], "implementation", actor, recorded, ends=not provisional, content=content, remedy="claim_decision" if decided else None,
+                    remedy_details=encode({str(entry.position): entry.amount for entry in decided}) if decided else None)
+    changes = defence_store.carry_out(db, item, decided, actor, recorded)
+    _letter(db, item, item["outcome"], recorded, content, changes, provisional)
+
+
+def implement_proceeding(proceeding_id, content, actor, remedy=None, amounts=None, path=None):
     """Führt aus, was das Ergebnis verlangt, über dieselben Vorgänge wie eine Abhilfe. Scheitert das, wird nichts gespeichert."""
     content = _content(content, "Eine Erläuterung für den Kunden")
 
     def action(db, item, recorded, today):
         if item["state"] != "effective":
             raise ValueError("Umsetzen lässt sich nur ein wirksames Ergebnis.")
+        if (amounts if item["dispute_id"] else remedy) is not None:
+            raise ValueError("Leistungen je Teilschaden gehören zu einer Klage gegen den Kunden, Abhilfen zu einem Einspruch.")
+        if item["claim_id"]:
+            if item["basis"] != "provisional":
+                _end_allowed(db, item, today)
+            _implement_defence(db, item, amounts, content, actor, recorded)
+            return
         dispute, provisional = journal.find(db, item["dispute_id"]), item["basis"] == "provisional"
         # Ohne Abhilfe nur, wenn keine möglich ist, die Stelle keine verlangt oder die Person das ausdrücklich wählt. Die Erläuterung nennt, was geschehen ist.
         needed = remedy is not None or item["outcome"] != "objection" and dispute_remedies.options(db, dispute, today)
@@ -297,7 +310,7 @@ def _supervise_one(db, proceeding_id, today):
     if proceedings.find(db, proceeding_id)["state"] == "ended":
         return False
     recorded = clock.utc_now()
-    changed = _assign_by_rule(db, proceeding_id, recorded)
+    changed = proceeding_opening.assign_by_rule(db, proceeding_id, recorded)
     for deadline in proceedings.deadlines(db, proceeding_id, today):
         if deadline["state"] not in ("unconfirmed", "confirmed"):
             continue

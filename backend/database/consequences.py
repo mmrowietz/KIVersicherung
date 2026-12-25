@@ -1,8 +1,9 @@
 """Führt die im Produkt definierten Folgen eines Geschäftsvorfalls in der laufenden Transaktion aus."""
 import json
 from dataclasses import dataclass
+from decimal import Decimal
 
-from . import cancellation_journal, clock, events, holder_requests, projections, refund_store, settlement, tariff_requests
+from . import cancellation_journal, clock, events, holder_requests, proceeding_opening, projections, refund_store, settlement, tariff_requests
 from .rules_store import _decision, _reference_calculation
 from .store import encode
 from ..modules.billing import cures, installments, mandates, payments
@@ -10,6 +11,7 @@ from ..modules.billing import service as billing
 from ..modules.claims import decisions as claim_decisions, payments as claim_payments, repository as claims, reserves, service as claim_service
 from ..modules.customers import deaths, identity, portal_access
 from ..modules.customers.service import ADDRESS_FIELDS
+from ..modules.disputes import proceedings
 from ..modules.documents import service as documents
 from ..modules.policies import adjustments, endorsements, holders, renewals, tariffs, withdrawals
 from ..modules.products.business_events import CONSEQUENCES
@@ -380,12 +382,17 @@ def _assess_claim_items(db, context):
 
 
 def _update_claim_reserves(db, context):
-    claim = claims.get(db, context.change["claim_id"])
+    update_claim_reserves(db, context.change["claim_id"], context.change["actor"], context.recorded)
+
+
+def update_claim_reserves(db, claim_id, actor, recorded):
+    """Speichert nur Reserven, die sich geändert haben."""
+    claim = claims.get(db, claim_id)
     rules = tariffs.at(db, claim["policy_id"], claim["occurred_on"]).reserve_rules
     for item in claim["items"]:
         reserve, known = reserves.required(rules, item), item["reserve"]
         if known is None or any(known[key] != value for key, value in reserve.items()):
-            claims.reserve(db, item, reserve, context.change["actor"], context.recorded)
+            claims.reserve(db, item, reserve, actor, recorded)
 
 
 def _claim_letter(db, context, occasion):
@@ -396,6 +403,23 @@ def _claim_letter(db, context, occasion):
     revoked = occasion == "assignment" and any(item["decision"] for item in context.change["previous"]["items"])
     documents.create_claim_document(db, claim, items, settlement.recipient(db, claim["customer_id"]), context.recorded, occasion,
                                     revoked=revoked)
+
+
+def _open_claim_defence(db, context):
+    change = context.change
+    change["proceeding_id"] = proceeding_opening.start(db, change["owner"], "defence", change["details"], change["actor"], context.recorded, item_ids=change["item_ids"])
+
+
+def _claim_defence_letter(db, context):
+    change = context.change
+    claim, item = claims.get(db, change["claim_id"]), proceedings.find(db, change["proceeding_id"])
+    concerned = [part for part in claim["items"] if part["id"] in change["item_ids"]]
+    limits = {part["coverage_id"]: part["coverage_limit"] for part in concerned}
+    limit = None if None in limits.values() else str(sum(map(Decimal, limits.values())))
+    exceeded = item["claimed_amount"] and limit and Decimal(item["claimed_amount"]) > Decimal(limit)
+    recipient, contact = settlement.reachable(db, claim["customer_id"])
+    documents.create_defence_opening(db, claim, dict(item, kind_label=proceedings.told_kind(item)), [part["position"] for part in concerned],
+                                     (item["claimed_amount"], limit, concerned[0]["currency"]) if exceeded else None, recipient, context.recorded, internal=contact)
 
 
 def _claim_receipt(db, context):
@@ -524,6 +548,8 @@ HANDLERS = {
     "assign_claim_contract": _assign_claim_contract,
     "assess_claim_items": _assess_claim_items,
     "update_claim_reserves": _update_claim_reserves,
+    "open_claim_defence": _open_claim_defence,
+    "claim_defence_letter": _claim_defence_letter,
     "claim_receipt": _claim_receipt,
     "claim_item_receipt": _claim_item_receipt,
     "claim_assignment_letter": _claim_assignment_letter,

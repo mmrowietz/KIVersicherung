@@ -192,7 +192,7 @@ class ConversationFileTests(AttachmentCase):
         self.add(item, png(), "antwort.png", customer=False)
         full = store.conversation_details(item["id"], customer_id=self.ada)
         self.assertEqual((full["state"], full["unread"], [entry["kind"] for entry in full["entries"]]), ("waiting", 2, ["message", "message", "file", "file"]))
-        self.assertNotIn("bea", json.dumps(full))
+        self.assertNotRegex(json.dumps(full), r"\bbea\b")
 
     def test_insurer_file_needs_a_reachable_customer(self):
         item = self.ask()

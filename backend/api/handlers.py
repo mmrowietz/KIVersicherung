@@ -766,9 +766,20 @@ def decide_dispute(request):
     return _dispute(applications.decide_dispute, request.params[0], details.pop("outcome"), details.pop("content"), request.user["username"], **details)
 
 
+def _file(run, *args, **options):
+    """Eine Schadenakte enthält Teilschäden, eine Einspruchsakte die bestrittene Entscheidung."""
+    found = _dispute(run, *args, **options)["dispute"]
+    return {"claim" if "items" in found else "dispute": found}
+
+
 def _proceeding(run, request, required, optional=()):
-    """Vorgang zu einem Verfahren. Die Antwort ist immer die ganze Akte."""
-    return _dispute(run, request.params[0], **_fields(request, required, optional), actor=request.user["username"])
+    """Vorgang zu einem Verfahren. Die Antwort ist immer die ganze Akte des Einspruchs oder Schadens."""
+    return _file(run, request.params[0], **_fields(request, required, optional), actor=request.user["username"])
+
+
+def open_defence(request):
+    return _claim(applications.open_defence, request.params[0], actor=request.user["username"], **_fields(
+        request, ("body", "subject", "received_on", "claimant", "positions"), ("reference", "claimed_amount")))
 
 
 def open_proceeding(request):
@@ -784,7 +795,7 @@ def assign_proceeding(request):
 
 
 def record_proceeding_result(request):
-    return _proceeding(applications.record_proceeding_result, request, ("outcome", "content", "decided_on"))
+    return _proceeding(applications.record_proceeding_result, request, ("outcome", "content", "decided_on"), ("amount",))
 
 
 def record_proceeding_effect(request):
@@ -792,7 +803,7 @@ def record_proceeding_effect(request):
 
 
 def implement_proceeding(request):
-    return _proceeding(applications.implement_proceeding, request, ("content",), ("remedy",))
+    return _proceeding(applications.implement_proceeding, request, ("content",), ("remedy", "amounts"))
 
 
 def appeal_proceeding(request):
@@ -809,7 +820,7 @@ def enter_deadline(request):
 
 def _deadline(run, request, required):
     key = request.params[0]
-    return _dispute(run, int(key) if key.isdecimal() and len(key) < 16 else None, **_fields(request, required), actor=request.user["username"])
+    return _file(run, int(key) if key.isdecimal() and len(key) < 16 else None, **_fields(request, required), actor=request.user["username"])
 
 
 def confirm_deadline(request):

@@ -5,7 +5,7 @@ Welche Vorgänge Mitarbeitende auslösen, folgt aus den freigegebenen Routen. Je
 """
 from dataclasses import dataclass
 
-VERSION, AS_OF = "mitarbeit-v5", "2026-12-25"
+VERSION, AS_OF = "mitarbeit-v6", "2026-12-25"
 NOTICE = ("Vorläufige Einschätzung anhand der gespeicherten Rechtstexte, nicht juristisch geprüft. "
           "Verbindlich wird sie erst mit einem Befund, den die Rolle „legal“ freigibt.")
 AREAS = {"application": "Angebot, Antrag und Abschluss", "customer": "Kunde und Datenschutz", "change": "Änderung am Vertrag", "term": "Laufzeit",
@@ -144,8 +144,8 @@ TASKS = (
          "Klärung des Streits und Aufhebung.", "conditions",
          "Vor der Aufhebung ist der Kunde zu unterrichten. Heute erinnert die App nur mit dem Pflichtfeld für die Begründung daran.", "Art. 18 DSGVO"),
     Task("erasure-hold", "customer", "Löschsperre setzen und aufheben", ("erasure_hold_placement", "erasure_hold_release"), "required", "partly",
-         "Ein offener Einspruch und ein laufendes Verfahren dazu sperren die Löschung schon von selbst. Mitarbeitende setzen die Sperre in allen anderen Fällen, etwa bei einem Verfahren gegen Dritte.", "Auch andere Verfahren sperren die Löschung von selbst und geben sie nach dem Abschluss frei.",
-         "Sperren aus anderen Gründen.", "clear", "Daten dürfen bleiben, solange sie für Rechtsansprüche nötig sind. Die Sperre muss mit dem Grund enden.", "Art. 17 DSGVO", ("Weitere Verfahrensarten (Schritt 25, Teile 2 und 3)",)),
+         "Ein offener Einspruch, ein laufendes Verfahren dazu und eine Klage gegen den Kunden sperren die Löschung schon von selbst. Mitarbeitende setzen die Sperre in allen anderen Fällen, etwa bei einem Verfahren gegen Dritte.", "Auch andere Verfahren sperren die Löschung von selbst und geben sie nach dem Abschluss frei.",
+         "Sperren aus anderen Gründen.", "clear", "Daten dürfen bleiben, solange sie für Rechtsansprüche nötig sind. Die Sperre muss mit dem Grund enden.", "Art. 17 DSGVO", ("Weitere Verfahrensarten (Schritt 25, Teil 3)",)),
     Task("dispute-entry", "customer", "Einsprüche und Beschwerden für Kunden erfassen", ("dispute_filing", "dispute_supplement", "dispute_withdrawal"), "channel", "done",
          "Kunden legen Einspruch im Portal ein. Mitarbeitende erfassen, was per Brief, E-Mail oder Telefon eingeht, auch zu Anträgen ohne Kundenkonto.",
          "Keine weitere Automatisierung. Bestätigung, Frist, Zuständigkeit und Schutz vor Mahnung und Löschung entstehen nach Regel.", "Hilfe für Kunden ohne Portal.", "conditions",
@@ -238,6 +238,11 @@ TASKS = (
          "Volle Leistungen darf eine Regel zusprechen. Ablehnungen und Kürzungen nicht ohne Weiteres, Kürzungen hängen zudem vom Verschulden ab. "
          "In der Haftpflicht ist auch der Geschädigte betroffen. Ob § 37 BDSG ihm gegenüber gilt, ist zu prüfen.",
          "§ 37 BDSG; Art. 9, 22 DSGVO; §§ 14, 28 VVG; §§ 23, 29 VAG", ("Betragsgrenze und Stichprobe festlegen", "Regeln gegen Betrug", "Prüfung der Belege")),
+    Task("claim-defence", "claim", "Klagen gegen Kunden aufnehmen und abwehren", ("claim_defence",), "required", "partly",
+         "Mitarbeitende erfassen eine Klage gegen den Kunden zu versicherten Teilschäden. Zuständigkeit ohne Interessenkonflikt, Reserve und Schreiben an den Kunden folgen Regeln. Fristen, Ergebnis und Umsetzung laufen wie bei anderen Verfahren.",
+         "Vom Kunden hochgeladene Klagen erkennen und zur Aufnahme vorschlagen.", "Prozessführung, Anerkenntnis, Vergleich und jede Leistung.", "conditions",
+         "Der Versicherer schuldet Prüfung, Abwehr und Freistellung. Nach bindender Feststellung bleiben zwei Wochen für die Freistellung. Interessen des Kunden und des Versicherers können sich widersprechen.",
+         "§§ 100, 101, 106, 111 VVG"),
     Task("claim-payment", "claim", "Schadenzahlungen vorschlagen und freigeben", ("claim_payment_proposal", "claim_payment_approval", "claim_payment_rejection"), "required", "partly",
          "Eine Person schlägt die Zahlung vor, eine zweite gibt sie frei. So ist es seit Entscheidung E8 für jeden Betrag festgelegt.",
          "Der Vorschlag entsteht mit der Entscheidung von selbst. Eine zweite Person gibt weiter frei. Bei automatisch anerkannten Kleinschäden ersetzt die Regel beide Schritte.",

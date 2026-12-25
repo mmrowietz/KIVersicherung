@@ -390,7 +390,7 @@ class RunTests(PrivacyCase):
             db.execute("INSERT INTO login_attempts VALUES ('jemand', ?, 0)", (old,))
         folder = data_dir() / "backups" / "alt"
         folder.mkdir(parents=True)
-        for name, age in (("alt.db", 91), ("neu.db", 10), ("notiz.txt", 200)):
+        for name, age in (("alt.db", 92), ("neu.db", 10), ("notiz.txt", 200)):
             (folder / name).write_bytes(b"x")
             os.utime(folder / name, (time.time() - age * 86400,) * 2)
         outside = data_dir() / "fremd.db"

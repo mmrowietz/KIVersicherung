@@ -67,6 +67,7 @@ Geschäftsvorfälle wie Kündigung oder Todesfall werden zentral definiert, zusa
 | `claim_payment_approval` | Versicherer, zweite Person | Zahlung buchen, Reserve anpassen, Kunden informieren | umgesetzt |
 | `claim_repayment` | Versicherer | Rückzahlung buchen, Reserve anpassen | umgesetzt |
 | `claim_payment_rejection` | Versicherer | Ablehnung des Zahlungsvorschlags festhalten | umgesetzt |
+| `claim_defence` | Dritte, Erfassung intern | [Klage gegen den Kunden](abwehr-fuer-kunden.md) aufnehmen, Zuständigkeit und Kostenreserve festlegen, Schadenreserve anpassen, Kunden informieren | umgesetzt |
 | `claim_supplement` | Kunde, Erfassung auch intern | Ergänzung zum Schaden speichern | umgesetzt |
 | `claim_note` | Versicherer | Interne Notiz speichern | umgesetzt |
 

@@ -4,7 +4,7 @@ from datetime import datetime
 from decimal import Decimal
 from uuid import uuid4
 
-from . import deliveries, pre_contract, remedies
+from . import defences, deliveries, pre_contract, remedies
 from ...database.clock import BUSINESS_ZONE, business_day
 
 # Alle übrigen Arten brauchen einen gesicherten Zugang, weil Rechte oder Fristen an ihnen hängen können. Neue Arten zählen dazu.
@@ -193,6 +193,17 @@ def create_claim_decision_document(db, claim, items, customer, recorded):
     if any(item["decision"]["outcome"] != "full" or item["reclaim"] != "0.00" for item in items):
         lines += remedies.notice()
     _store(db, claim["policy_id"], "claim", f"Entscheidung zum Schaden {claim['number']}", customer, lines, recorded, claim_id=claim["id"])
+
+
+def create_defence_opening(db, claim, item, positions, excess, customer, recorded, *, internal=False):
+    """``internal``: an eine Kontaktperson nach einem Todesfall, im Portal nicht sichtbar."""
+    _store(db, claim["policy_id"], "death" if internal else "claim", f"{defences.TITLES['opening']} {claim['number']}", customer,
+           defences.opening(claim, item, positions, excess), recorded, claim_id=claim["id"])
+
+
+def create_defence_result(db, claim, item, positions, customer, recorded, *, internal=False, **contents):
+    _store(db, claim["policy_id"], "death" if internal else "claim", f"{defences.TITLES['result']} {claim['number']}", customer,
+           defences.result(claim, item, positions, **contents), recorded, claim_id=claim["id"])
 
 
 def create_claim_payment_document(db, claim, item, payment, customer, recorded):

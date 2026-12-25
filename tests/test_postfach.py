@@ -100,9 +100,9 @@ class ConversationTests(MailboxCase):
         store.close_conversation(item["id"], "Interner Grund", "bea")
         shown = store.conversation_details(item["id"], customer_id=self.ada)
         self.assertEqual([entry["kind"] for entry in shown["entries"]], ["message"])
-        for secret in ("verärgert", "Interner", "bea", "anton"):
-            self.assertNotIn(secret, str(shown))
-            self.assertNotIn(secret, str(store.own_conversations(self.ada)))
+        for secret in ("verärgert", "Interner", "bea", "anton"):  # Ganze Wörter, denn eine zufällige Kennung kann „bea“ enthalten.
+            self.assertNotRegex(str(shown), rf"\b{secret}\b")
+            self.assertNotRegex(str(store.own_conversations(self.ada)), rf"\b{secret}\b")
         self.assertEqual(self.kinds(item), ["message", "assignment", "note", "assignment", "closure"])
 
     def test_reading_is_recorded_once_per_message(self):

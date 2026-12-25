@@ -60,6 +60,42 @@ def check(items, decisions):
     _check_limits(items, {decision.position: decision.amount for decision in decisions})
 
 
+def _exhausted(items, concerned, amounts):
+    """Ist eine Leistungsgrenze der betroffenen Teilschäden mit diesen Beträgen erreicht? Übrige Teilschäden zählen mit."""
+    for part in concerned:
+        used = sum(Decimal(amounts.get(item["position"]) or (item["decision"] or {}).get("amount") or 0)
+                   for item in items if item["coverage_id"] == part["coverage_id"])
+        if part["coverage_limit"] is not None and used >= Decimal(part["coverage_limit"]):
+            return True
+    return False
+
+
+def for_judgment(items, linked, amounts, due, reason, *, partial=False):
+    """Entscheidungen zu einem Urteil, Anerkenntnis oder Vergleich mit der geschädigten Person.
+
+    ``linked`` sind die betroffenen Teilschäden, ``amounts`` nennt je Nummer die Leistung insgesamt, ``due`` den festgestellten Betrag
+    einschließlich bereits gezahlter Beträge. Weniger ist nur zulässig, wenn die Leistungsgrenze erreicht ist.
+    """
+    concerned = [item for item in items if item["id"] in linked and item["outcome"] == "insured"]
+    if not concerned:
+        return []  # Der Versicherungsschutz ist nach neuer Zuordnung entfallen, eine Leistung ist nicht möglich.
+    if not isinstance(amounts, dict) or set(amounts) != {str(item["position"]) for item in concerned}:
+        raise ValueError("Bitte für jeden betroffenen Teilschaden mit Versicherungsschutz die Leistung angeben, ohne Leistung 0.")
+    chosen = {int(position): models.amount(value, "Die Leistung") or "0.00" for position, value in amounts.items()}
+    total, owed = sum(map(Decimal, chosen.values())), Decimal(due or 0)
+    if total > owed:
+        raise ValueError(f"Die Leistungen von zusammen {total} übersteigen den festgestellten Betrag von {owed}.")
+    if total < owed and not _exhausted(items, concerned, chosen):
+        raise ValueError(f"Die Leistungen von zusammen {total} erreichen den festgestellten Betrag von {owed} nicht. Weniger ist nur bei erreichter Leistungsgrenze zulässig.")
+    result = []
+    for item in concerned:
+        amount = chosen[item["position"]] if Decimal(chosen[item["position"]]) else None
+        if item["decision"] is None or item["decision"]["amount"] != amount:
+            outcome = "rejected" if amount is None else "partial" if partial or total < owed else "full"
+            result.append(Decision(item["position"], item["assessment_id"], outcome, reason, amount))
+    return result
+
+
 def _check_limits(items, new):
     """Die Leistungsgrenze gilt je Schaden und Leistungsart, über alle Teilschäden zusammen."""
     totals, limits = {}, {}

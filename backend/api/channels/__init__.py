@@ -118,6 +118,7 @@ ROUTES = {
         ("POST", "claims/{}/payments/{}/approve", "approve_claim_payment"),
         ("POST", "claims/{}/payments/{}/reject", "reject_claim_payment"),
         ("POST", "claims/{}/repayments", "record_claim_repayment"),
+        ("POST", "claims/{}/proceedings", "open_defence"),
         *_MAILBOX,
         ("POST", "conversations/{}/notes", "note_conversation"),
         ("POST", "conversations/{}/assignment", "assign_conversation"),

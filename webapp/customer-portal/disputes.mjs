@@ -14,9 +14,9 @@ export const stateText = (item) => !isActive(item) ? OUTCOMES[item.state] ?? ite
 
 const PROCEEDING = { running: 'läuft', decided: 'Entscheidung liegt vor', effective: 'wir setzen das Ergebnis um', provisional: 'vorläufig umgesetzt', ended: 'beendet' };
 
-export function proceedingList(item) {
+export function proceedingList(item, heading = 'Verfahren außerhalb unseres Hauses') {
   if (!item.proceedings.length) return '';
-  return `<h3>Verfahren außerhalb unseres Hauses</h3><ul>${item.proceedings.map((entry) => `<li>${escapeHtml([`${entry.kind_label}, ${entry.body}`,
+  return `<h3>${heading}</h3><ul>${item.proceedings.map((entry) => `<li>${escapeHtml([`${entry.kind_label}, ${entry.body}`,
     entry.reference && `Aktenzeichen ${entry.reference}`, PROCEEDING[entry.state], entry.outcome_label && `Ergebnis vom ${entry.decided_on}: ${entry.outcome_label}`].filter(Boolean).join(' · '))}</li>`).join('')}</ul>
     ${item.in_proceeding ? '<p class="scope-note">Solange ein Verfahren läuft, mahnen wir bestrittene Beträge nicht und löschen Ihre Daten nicht.</p>' : ''}`;
 }

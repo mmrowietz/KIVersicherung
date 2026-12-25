@@ -14,7 +14,7 @@ const entry = (kind, more = {}) => ({ id: 1, kind, sender: 'customer', content: 
 const item = { id: 'e1', number: 'EIN-2026-000001', decision_kind: 'invoice', kind_label: 'Rechnung', decision: { label: 'Rechnung <b>1', day: '2026-12-01' }, state: 'open', state_label: 'In Bearbeitung',
   received_on: '2026-12-20', due_on: '2027-01-03', overdue: true, urgent: true, customer_name: 'Ada <Beispiel>', policy_id: 'p1', application_id: null, assignee: null, staff: ['bea', '<u>carl'],
   assessments: [], decision_taken: null, results: { met: 'Erfüllt', not_met: 'Nicht erfüllt', open: 'Offen' }, proceedings: [], proceeding_staff: ['bea'], proceeding_remedies: [],
-  proceeding_labels: { kinds: { lawsuit: 'Klage' }, notes: { hearing: 'Termin' }, costs: { court: 'Gericht' }, parties: { insurer: 'Versicherer' }, outcomes: { granted: 'Zugunsten <b>' }, bases: { final: 'Rechtskräftig' } },
+  proceeding_labels: { kinds: { lawsuit: 'Klage' }, notes: { hearing: 'Termin' }, costs: { court: 'Gericht' }, bases: { final: 'Rechtskräftig' } },
   outcomes: { granted: 'Abgeholfen', rejected: 'Zurückgewiesen' }, prospects: { good: 'Gut' },
   checklist: [{ code: 'premium', label: 'Beitrag <i>stimmt', evidence: ['Betrag <b>5'], sources: [{ act: 'vvg', key: 'p1', label: '§ 1 VVG' }] }], remedies: [],
   entries: [entry('statement'), entry('assignment', { sender: 'rule', content: null, assignee: 'bea' }), entry('escalation', { sender: 'rule', content: null }), entry('withdrawal', { content: null })] };
@@ -108,13 +108,13 @@ test('Kunden sehen Frage, neuen Termin und Antwort, aber keine Bewertung', () =>
 
 const deadline = (state, more = {}) => ({ id: 7, label: '<b>Erwiderung', due_on: '2027-01-10', source: '<i>Seite 2', recorded_by: 'anna', state, state_label: 'Stand', overdue: false, late: false, entries: [], ...more });
 const proceeding = (more = {}) => ({ id: 'v1', number: 'VER-1', kind_label: 'Klage', body: '<u>Gericht', reference: '1 C <b>2', subject: '<i>Zahlung', received_on: '2026-12-01', state: 'running', state_label: 'Läuft', outcome: null, outcome_label: null,
-  basis_label: null, assignee: null, reversal: false, results: { granted: 'Zugunsten' }, bases: {}, can_implement: false, can_appeal: false, deadlines: [deadline('unconfirmed')], entries: [], costs: [], cost_total: '0.00',
+  basis_label: null, assignee: null, reversal: false, parties: { insurer: 'Versicherer' }, results: { granted: 'Zugunsten' }, bases: {}, can_implement: false, can_appeal: false, deadlines: [deadline('unconfirmed')], entries: [], costs: [], cost_total: '0.00',
   reserves: [{ amount: '3000.00', basis_label: 'pauschal' }], ...more });
 const step = (kind, more = {}) => ({ kind, content: '<i>x', recorded_at: at, recorded_by: 'anna', occurred_on: '2026-12-02', ...more });
 
 test('Verfahren zeigen Fristen, Verlauf und nur mögliche Schritte', () => {
   const show = (more, dispute = {}) => proceedingSection({ ...item, ...dispute, proceedings: [proceeding(more)] });
-  const html = show({ reversal: true, entries: [step('note', { topic: 'hearing' }), step('assignment', { assignee: '<b>bea' }), step('result', { outcome: 'granted' }), step('effect', { basis: 'final' }), step('implementation'), step('appeal')],
+  const html = show({ reversal: true, entries: [step('note', { topic: 'hearing' }), step('assignment', { assignee: '<b>bea' }), step('result', { outcome: 'granted', outcome_label: 'Zugunsten <b>' }), step('effect', { basis: 'final' }), step('implementation'), step('appeal')],
     costs: [{ incurred_on: '2026-12-03', kind: 'reimbursement', kind_label: 'Erstattung', amount: '5.00', description: '<b>Beleg' }] });
   assert.doesNotMatch(html, /<b>|<i>|<u>/);
   assert.match(html, /niemand zuständig[^]*Ausgleich prüfen[^]*proceeding-deadlines\/7\/confirmation[^]*data-path="proceedings\/v1\/result"[^]*−5.00 EUR/);

@@ -1,7 +1,7 @@
 """Schadenmeldung, Nachmeldung von Teilschäden, Ergänzung, Vertragszuordnung, Notiz, Prüfung und Entscheidung, je in einer Transaktion."""
 from contextlib import closing
 
-from . import clock, consequences
+from . import clock, consequences, defence_view
 from .store import open_store
 from ..modules.claims import decisions, models, payments, repository, reserves, service
 from ..modules.customers import identity
@@ -13,7 +13,7 @@ from ..modules.products.catalog import VERSIONS
 SHOWN_CLAIMS = 100
 _LABELS = {kind.code: kind.label for version in VERSIONS.values() if version.claim_rules for kind in version.claim_rules.kinds}
 # Was der Kunde zu seinem Schaden sieht. Neue Angaben bleiben intern, bis sie hier stehen.
-_CUSTOMER_FIELDS = ("id", "number", "policy_id", "recorded_at", "occurred_on", "status", "status_label", "outcome", "statements", "attachments")
+_CUSTOMER_FIELDS = ("id", "number", "policy_id", "recorded_at", "occurred_on", "status", "status_label", "outcome", "in_defence", "statements", "attachments", "proceedings")
 _CUSTOMER_ITEM_FIELDS = ("position", "damage_kind", "damage_label", "description", "claimant", "estimated_amount", "channel",
                          "recorded_at", "outcome", "decision_reason", "decision", "paid", "reclaim")
 
@@ -47,14 +47,14 @@ def _own(db, claim_id, customer_id):
     return claim
 
 
-def _details(db, claim_id, customer_id=None):
+def claim_file(db, claim_id, customer_id=None):
     claim = _labelled(_own(db, claim_id, customer_id))
     claim["statements"] = repository.statements(db, claim_id)
     # Dateien des Versicherers zum Schaden sind Arbeitsunterlagen und bleiben intern.
     claim["attachments"] = [attachments.view(item, customer_id is None) for item in attachments.listed(db, "claim_id", claim_id)
                             if customer_id is None or item["sender"] == "customer"]
     if customer_id is not None:
-        return _customer_view(claim)
+        return _customer_view(claim | defence_view.for_customer(db, claim_id))
     root = identity.canonical(db, claim["customer_id"])
     person = identity.version_at(db, root) or {}
     for item in claim["items"]:
@@ -69,7 +69,7 @@ def _details(db, claim_id, customer_id=None):
                 reviews=repository.reviews(db, claim_id),
                 decisions=[_with_result(entry) for entry in repository.decisions(db, claim_id)],
                 reserves=[dict(entry, basis_label=reserves.BASES[entry["basis"]]) for entry in repository.reserves(db, claim_id)],
-                notes=repository.notes(db, claim_id))
+                notes=repository.notes(db, claim_id), **defence_view.of_claim(db, claim, clock.today()))
 
 
 def _apply(db, code, initiator, policy_id, day, recorded, change):
@@ -80,7 +80,7 @@ def _apply(db, code, initiator, policy_id, day, recorded, change):
     consequences.apply(db, event, consequences.Context(policy_id, recorded, {"effective_at": day}, change=change))
 
 
-def _require_contract(db, policy_id, members):
+def require_contract(db, policy_id, members):
     if not isinstance(policy_id, str) or policy_id not in holders.ever_held(db, members):
         raise ValueError("Police nicht gefunden.")
     if erasure_journal.contract_erased(db, policy_id, members):
@@ -111,14 +111,14 @@ def report_claim(policy_id, details, actor, *, customer_id=None, path=None):
         owner = identity.canonical(db, customer_id or holders.holder_at(db, policy_id, report.occurred_on))
         members = identity.members(db, owner)
         measures.require_unrestricted(db, owner)
-        _require_contract(db, policy_id, members)
+        require_contract(db, policy_id, members)
         known = repository.duplicate(db, members, policy_id, report)
         if known:
             raise ValueError(f"Dieser Schaden ist bereits unter {known} gemeldet.")
         change = {"customer_id": owner, "report": report, "channel": "internal" if customer_id is None else "customer",
                   "actor": actor, "reason": None}
         _apply(db, "claim_report", "customer", policy_id, report.occurred_on, recorded, change)
-        return _details(db, change["claim_id"], customer_id)
+        return claim_file(db, change["claim_id"], customer_id)
 
 
 def write_claim(claim_id, action, customer_id=None, path=None):
@@ -127,9 +127,9 @@ def write_claim(claim_id, action, customer_id=None, path=None):
         claim = _own(db, claim_id, customer_id)
         measures.require_unrestricted(db, claim["customer_id"])
         members = identity.members(db, claim["customer_id"])
-        _require_contract(db, claim["policy_id"], members)
+        require_contract(db, claim["policy_id"], members)
         action(db, claim, members, clock.utc_now())
-        return _details(db, claim_id, customer_id)
+        return claim_file(db, claim_id, customer_id)
 
 
 def supplement_claim(claim_id, description, actor, *, customer_id=None, path=None):
@@ -164,7 +164,7 @@ def add_claim_note(claim_id, content, actor, path=None):
 def reassign(db, claim, members, recorded, policy_id, occurred_on, reason, actor, damage_kinds=None):
     """Neue Zuordnung in der Transaktion des Aufrufers. Entscheidungen auf der bisherigen Deckungsprüfung entfallen."""
     day = models.loss_day(occurred_on, recorded)
-    _require_contract(db, policy_id, members)
+    require_contract(db, policy_id, members)
     corrected = {} if damage_kinds is None else damage_kinds
     if not isinstance(corrected, dict) or not set(corrected) <= {str(item["position"]) for item in claim["items"]}:
         raise ValueError("Berichtigte Schadenarten beziehen sich auf Nummern vorhandener Teilschäden.")
@@ -227,7 +227,7 @@ def decide(db, claim, decided, actor, recorded):
 
 def claim_details(claim_id, *, customer_id=None, path=None):
     with closing(open_store(path)) as db:
-        return _details(db, claim_id, customer_id)
+        return claim_file(db, claim_id, customer_id)
 
 
 def own_claims(customer_id, path=None):
@@ -240,4 +240,5 @@ def list_claims(search=None, path=None):
     with closing(open_store(path)) as db:
         claims, total = repository.recent(db, search, SHOWN_CLAIMS)
         return {"claims": [_labelled(claim) for claim in claims], "total": total,
-                "reserve_totals": repository.reserve_totals(db), "pending_payments": payments.pending(db)}
+                "reserve_totals": repository.reserve_totals(db), "pending_payments": payments.pending(db),
+                "defences": defence_view.work_list(db, clock.today())}

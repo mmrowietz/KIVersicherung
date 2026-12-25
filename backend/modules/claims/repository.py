@@ -4,6 +4,7 @@ from decimal import Decimal
 from uuid import uuid4
 
 from . import payments
+from ..disputes import proceedings
 from ...database.clock import business_day
 
 STATUS = {"reported": "Gemeldet", "in_review": "In Prüfung", "decided": "Entschieden", "closed": "Abgeschlossen"}
@@ -102,12 +103,14 @@ _ITEM_COLUMNS = ("id", "position", "channel", "reported_kind", "description", "c
 
 
 def _items(db, claim_ids):
-    """Teilschäden je Schaden mit geltender Deckungsprüfung und Entscheidung. ``reported_kind`` ist die gemeldete Schadenart.
+    """Teilschäden je Schaden mit geltender Deckungsprüfung und Entscheidung. ``reported_kind`` ist die gemeldete Schadenart,
+    ``defended``: Zum Teilschaden läuft eine Klage gegen den Kunden.
 
     Eine Entscheidung gilt nur, solange ihre Deckungsprüfung die neueste ist.
     """
     result = {claim_id: [] for claim_id in claim_ids}
     paid, repaid = payments.by_item(db, claim_ids)
+    defended = proceedings.defended(db, claim_ids)
     for row in db.execute("""
         SELECT i.claim_id, i.id, i.position, i.channel, i.damage_kind AS reported_kind, i.description, i.claimant,
                i.estimated_amount, i.recorded_at, s.damage_kind, s.outcome, s.decision_reason, s.product_id, s.product_version,
@@ -129,6 +132,7 @@ def _items(db, claim_ids):
         item["reserve"] = {key: row["reserve_" + key] for key in ("amount", "currency", "basis", "method", "ruleset")
                            } if row["reserve_amount"] is not None else None
         item["payments"] = paid.get(item["id"], [])
+        item["defended"] = item["id"] in defended.get(row["claim_id"], ())
         item.update(payments.summary(item["decision"], item["payments"], repaid.get(item["id"], payments.ZERO)))
         result[row["claim_id"]].append(item)
     return result
@@ -139,7 +143,7 @@ def _status(reviewer, items):
         return "reported"
     if any(item["decision"] is None for item in items):
         return "in_review"
-    return "closed" if all(payments.settled(item) for item in items) else "decided"
+    return "closed" if all(payments.settled(item) and not item["defended"] for item in items) else "decided"
 
 
 def outcome(items):
@@ -168,7 +172,7 @@ def _claim(row, items):
     """``new_information``: Seit der letzten Prüfung oder Entscheidung kam eine Ergänzung oder Datei des Kunden hinzu."""
     checked = max(row["reviewed_at"] or "", row.pop("decided_at") or "")
     supplemented = row.pop("supplemented_at") or ""
-    return dict(row, status=_status(row["reviewer"], items), items=items, outcome=outcome(items),
+    return dict(row, status=_status(row["reviewer"], items), items=items, outcome=outcome(items), in_defence=any(item["defended"] for item in items),
                 new_information=bool(checked) and supplemented > checked)
 
 
@@ -177,6 +181,10 @@ def get(db, claim_id):
     if not rows:
         raise UnknownClaim("Schaden nicht gefunden.")
     return rows[0]
+
+
+def listed(db, claim_ids):
+    return _rows(db, "c.id IN (SELECT value FROM json_each(?))", (json.dumps(sorted(claim_ids)),))
 
 
 def of_policy(db, policy_id, since):
@@ -255,6 +263,20 @@ def notes(db, claim_id):
         "SELECT id, content, recorded_by, recorded_at FROM claim_notes WHERE claim_id = ? ORDER BY id", (claim_id,))]
 
 
+def _ids_on_policy(db, policy_id, members):
+    return [claim_id for (claim_id,) in db.execute(f"SELECT c.id {_CURRENT} WHERE a.policy_id = ? AND c.customer_id IN (SELECT value FROM json_each(?))",
+                                                   (policy_id, json.dumps(list(members))))]
+
+
+def defence_since(db, policy_id, members, today):
+    """Tag, ab dem die Kündigungsfrist nach einem Rechtsstreit zählt (§ 111 VVG): heute, solange er läuft, sonst sein Ende. ``None`` ohne Rechtsstreit."""
+    claim_ids = _ids_on_policy(db, policy_id, members)
+    if proceedings.defended(db, claim_ids):
+        return today
+    ended = proceedings.last_defence_end(db, claim_ids)
+    return business_day(ended) if ended else None
+
+
 def _on_policy(db, policy_id, members):
     return _rows(db, f"a.policy_id = ? AND c.customer_id IN ({', '.join('?' for _ in members)})", (policy_id, *members))
 
@@ -264,7 +286,7 @@ def on_policy(db, policy_id):
 
 
 def is_open(db, policy_id, members):
-    """Offener Schaden dieser Kunden zum Vertrag? Ausstehende Zahlungen, Rückforderungen und ungeprüfte Ergänzungen halten ihn offen."""
+    """Offener Schaden dieser Kunden zum Vertrag? Ausstehende Zahlungen, Rückforderungen, laufende Klagen und ungeprüfte Ergänzungen halten ihn offen."""
     return any(claim["status"] != "closed" or claim["new_information"] for claim in _on_policy(db, policy_id, members))
 
 
@@ -297,4 +319,5 @@ def last_record(db, policy_id, members):
         SELECT MAX((SELECT MAX(recorded_at) FROM ({parts}))) {_CURRENT}
         WHERE a.policy_id = ? AND c.customer_id IN ({', '.join('?' for _ in members)})
     """, (policy_id, *members)).fetchone()[0]
+    last = max(last or "", proceedings.last_claim_record(db, _ids_on_policy(db, policy_id, members)))
     return business_day(last) if last else ""

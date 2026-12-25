@@ -1,6 +1,6 @@
 # Einsprüche und Rechtsstreitigkeiten (Plan)
 
-**Stand: 25. Dezember 2026. Die Schritte 22 und 23 sind umgesetzt, siehe [Einsprüche aufnehmen](einsprueche.md) und [entscheiden](einspruch-entscheidung.md). Von Schritt 25 ist der erste Teil umgesetzt, siehe [Verfahren](verfahren.md).** Offen sind die Abwehr für Kunden sowie eigene Klagen und Mahnbescheide. Grundlage sind die Anforderungen A11 bis A14 im [Abgleich](anforderungsabgleich.md). Schritte 22, 23 und 25 im [Umsetzungsplan](umsetzungsplan.md#block-h-kundenkontakt-und-streitfälle), Entscheidungen E15 bis E18.
+**Stand: 25. Dezember 2026. Die Schritte 22 und 23 sind umgesetzt, siehe [Einsprüche aufnehmen](einsprueche.md) und [entscheiden](einspruch-entscheidung.md). Von Schritt 25 sind zwei Teile umgesetzt, siehe [Verfahren](verfahren.md) und [Abwehr für Kunden](abwehr-fuer-kunden.md).** Offen sind eigene Klagen und Mahnbescheide. Grundlage sind die Anforderungen A11 bis A14 im [Abgleich](anforderungsabgleich.md). Schritte 22, 23 und 25 im [Umsetzungsplan](umsetzungsplan.md#block-h-kundenkontakt-und-streitfälle), Entscheidungen E15 bis E18.
 
 ## Ziel und Begriffe
 

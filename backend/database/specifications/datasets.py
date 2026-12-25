@@ -45,7 +45,7 @@ DATASETS = (
             "Einsprüche und Beschwerden mit angefochtener Entscheidung, Vorbringen, Rückfragen, Zwischenbescheiden, Zuständigkeit, Fristmeldung, Rücknahme und Antwort"),
     DataSet("dispute_reviews", ("dispute_assessments", "dispute_assessment_points", "dispute_decisions"), "append",
             "Interne Bewertungen von Einsprüchen je Prüfpunkt mit Beleg und Fundstellen, Entscheidung und ausgeführte Abhilfe"),
-    DataSet("proceedings", ("proceedings", "proceeding_entries", "proceeding_deadlines", "proceeding_deadline_entries"), "append",
+    DataSet("proceedings", ("proceedings", "proceeding_entries", "proceeding_deadlines", "proceeding_deadline_entries", "proceeding_claim_items"), "append",
             "Verfahren vor Schlichtung, Aufsicht und Gericht mit Verlauf, Zuständigkeit, Ergebnis, Umsetzung und Fristen samt Bestätigung, Erinnerung und Erledigung"),
     DataSet("proceeding_costs", ("proceeding_costs", "proceeding_reserves"), "append",
             "Kosten und pauschale Reserve je Verfahren, getrennt von der Schadenreserve"),

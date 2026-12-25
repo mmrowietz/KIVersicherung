@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { decisionText, itemList, outcomeText, reportBody, reportForm, statementList } from '../webapp/shared/claims.mjs';
 import { ownClaim, policyChoice } from '../webapp/customer-portal/claims.mjs';
 import { claimBody, claimRows, claimView, paymentSection, pendingRows, reserveText, reviewSection } from '../webapp/internal-workspace/claims.mjs';
+import { defenceRows, defenceSection, proceedingBody } from '../webapp/internal-workspace/proceedings.mjs';
 import { areaLocation } from '../webapp/shared/areas.mjs';
 
 const kinds = [{ code: 'property_damage', label: 'Sachschaden' }, { code: 'key_loss', label: 'Schlüsselverlust' }];
@@ -14,7 +15,7 @@ const item = { id: 7, position: 1, damage_kind: 'property_damage', damage_label:
 const refusedItem = { ...item, position: 2, outcome: 'not_insured', decision_reason: 'Nicht im Tarif.' };
 const claim = { id: 'c1', number: 'SCH-2026-000001', policy_id: 'p1', occurred_on: '2026-12-01', items: [item], status: 'reported', status_label: 'Gemeldet',
   outcome: 'insured', recorded_at: statement.recorded_at, attachments: [] };
-const internal = { ...claim, customer_name: 'Ada <i>', channel: 'customer', reviewer: null, reviews: [], decisions: [], reserves: [], statements: [statement],
+const internal = { ...claim, customer_name: 'Ada <i>', channel: 'customer', reviewer: null, reviews: [], decisions: [], reserves: [], statements: [statement], proceedings: [], proceeding_staff: [], proceeding_labels: { notes: {}, costs: {}, bases: {} },
   policies: ['p1', 'p2'], items: [{ ...item, coverage_limit: '10000000', currency: 'EUR', changed: null }], notes: [{ content: '<script>', recorded_by: 'anna', recorded_at: statement.recorded_at }],
   assignments: [{ ...claim, recorded_by: 'anna', reason: 'Tag <u>' }] };
 
@@ -154,4 +155,51 @@ test('reserves are shown internally with their history', () => {
 test('list names claims that are not shown', () => {
   assert.match(claimRows([claim], 101), /100 weitere/);
   assert.match(claimRows([], 0), /Kein Schaden/);
+});
+
+const lawsuit = (more = {}) => ({ id: 'v1', number: 'VER-1', kind: 'defence', kind_label: 'Klage gegen den Kunden, 1. Instanz', body: '<b>Gericht', claimant: '<i>Vera', claimed_amount: '900.00', positions: [1], reference: null,
+  subject: 'Zahlung', received_on: '2026-12-01', state: 'running', state_label: 'Läuft', outcome: null, outcome_label: null, amount: null, basis_label: null, assignee: null, reversal: false, parties: { claimant: 'Geschädigte Person' },
+  results: { upheld: 'Anspruch zugesprochen' }, bases: {}, can_implement: false, can_appeal: false, deadlines: [], entries: [], costs: [], cost_total: '0.00', reserves: [{ amount: '3000.00', basis_label: 'pauschal' }], ...more });
+
+test('Klagen gegen den Kunden lassen sich nur für versicherte Teilschäden aufnehmen', () => {
+  const html = defenceSection({ ...internal, items: [{ ...item, claimant: '<i>Vera' }, refusedItem], proceedings: [lawsuit()] });
+  assert.match(html, /Kläger: &lt;i&gt;Vera · Forderung 900.00 EUR · Teilschäden Nr. 1[^]*name="amount"[^]*data-path="claims\/c1\/proceedings"[^]*value="&lt;i&gt;Vera"[^]*name="positions.1" checked/);
+  assert.doesNotMatch(html, /<i>|<b>|positions\.2/);
+  assert.match(defenceSection({ ...internal, items: [refusedItem] }), /nur für Teilschäden mit Versicherungsschutz/);
+  assert.match(claimView(internal, kinds), /Klagen gegen den Kunden/);
+});
+
+test('Umsetzung fragt die Leistung je betroffenem Teilschaden ab', () => {
+  const second = { ...item, position: 2 }, show = (more, items = [item, second]) => defenceSection({ ...internal, items, proceedings: [lawsuit({ can_implement: true, results: {}, ...more })] });
+  assert.match(show({ amount: '900.00' }), /insgesamt 900.00 EUR[^]*name="amounts.1"[^>]*value="900.00"/);
+  assert.match(show({ amount: '900.00', positions: [1, 2] }), /name="amounts.1"[^>]*value=""[^]*name="amounts.2"/);
+  assert.match(show({}), /keine Zahlung vor[^]*value="0"/);
+  const lost = show({ amount: '900.00' }, [refusedItem]);
+  assert.doesNotMatch(lost, /name="amounts/);
+  assert.match(lost, /keine Zahlung|nicht möglich/);
+});
+
+test('Anfragen zur Abwehr enthalten Nummern und Beträge', () => {
+  assert.deepEqual(proceedingBody('defence', { body: 'G', reference: '', claimed_amount: '9,50', 'positions.1': 'on', 'positions.3': 'on' }), { body: 'G', claimed_amount: '9.50', positions: [1, 3] });
+  assert.deepEqual(proceedingBody('result', { outcome: 'upheld', amount: '9,50' }), { outcome: 'upheld', amount: '9.50' });
+  assert.deepEqual(proceedingBody('result', { outcome: 'repelled', amount: ' ' }), { outcome: 'repelled' });
+  assert.deepEqual(proceedingBody('implementation', { content: 'c', 'amounts.1': '9,50', 'amounts.2': '0' }), { content: 'c', amounts: { 1: '9.50', 2: '0' } });
+  assert.deepEqual(proceedingBody('implementation', { content: 'c' }), { content: 'c' });
+});
+
+test('Klagen gegen Kunden stehen mit Fristen über der Liste', () => {
+  const html = defenceRows([{ claim_id: 'c1', claim_number: 'SCH-1', number: 'VER-1', kind_label: 'Klage', body: '<b>Gericht', state_label: 'Läuft', assignee: null, deadline_alerts: [{ label: 'Freistellung', due_on: '2027-01-10', state: 'confirmed', overdue: false }] }]);
+  assert.match(html, /niemand zuständig[^]*Freistellung 2027-01-10[^]*data-open="c1"/);
+  assert.doesNotMatch(html, /<b>/);
+  assert.equal(defenceRows([]), '');
+  assert.match(claimRows([{ ...claim, in_defence: true }], 1), /Klage gegen den Kunden/);
+});
+
+test('Kunden sehen ihre Verteidigung und den Hinweis zu Gerichtspost', () => {
+  const opened = { ...claim, statements: [statement], proceedings: [] };
+  assert.match(ownClaim(opened), /Mahnbescheid[^]*sofort hier hoch/);
+  assert.doesNotMatch(ownClaim(claim), /Mahnbescheid/);
+  const html = ownClaim({ ...opened, in_defence: true, proceedings: [{ number: 'VER-1', kind_label: 'Klage gegen Sie, 1. Instanz', body: '<b>Gericht', reference: null, state: 'running', outcome_label: null }] });
+  assert.match(html, /Wir verteidigen Sie[^]*<h3>Klage gegen Sie<\/h3>[^]*&lt;b&gt;Gericht · läuft/);
+  assert.doesNotMatch(html, /mahnen wir|Mahnbescheid/);
 });
