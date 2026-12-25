@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { actPage, legalHref, overviewPage, provisionList, provisionPage, validity, wordingText } from '../webapp/internal-workspace/legal.mjs';
 import { decisionCard, decisionHref, decisionList, decisionOverview, decisionPage } from '../webapp/internal-workspace/legal-decisions.mjs';
+import { adoptionsPage, classificationBody, classificationSection, positionCard, positionHref, positionList, positionOverview, positionPage } from '../webapp/internal-workspace/legal-positions.mjs';
 import { areaLocation } from '../webapp/shared/areas.mjs';
 
 const base = { id: 'muster', abbreviation: 'MusterG <b>', name: 'Mustergesetz', jurisdiction: 'DE', note: '', url: 'https://example.invalid/',
@@ -74,7 +75,7 @@ test('Entscheidung zeigt Randnummern, verlinkt sichere Vorschriften und kennzeic
   const html = decisionPage({ ...decision, passages, citations: [entry({ given: true }), entry({ name: '§ 5a VVG', known: false, unclear: 'Alt.' }), entry({ name: '§ 999 VVG', known: false })] });
   assert.match(html, /<a href="#\/legal\/vvg\/p28">§ 28 VVG \(Norm der Entscheidung\)<\/a>[^]*§ 5a VVG[^]*Unklar[^]*Alt\.[^]*§ 999 VVG[^]*nicht im Bestand/);
   assert.match(html, /<h2>Tenor<\/h2>[^]*<h2>Gründe<\/h2>[^]*id="rn-1"[^]*<p>a<\/p><p>&lt;b&gt;<\/p>/);
-  assert.match(decisionPage({ ...decision, passages: [], citations: [] }), /keinen deutschen Text/);
+  assert.match(decisionPage({ ...decision, passages: [], citations: [] }), /keinen Text auf Deutsch/);
   const gone = decisionPage({ ...decision, withdrawn_at: '2026-12-25T10:00:00+00:00', passages: [], citations: [entry()] });
   assert.match(gone, /zurückgezogen[^]*2026-12-25/);
   assert.doesNotMatch(gone, /Genannte Vorschriften/);
@@ -84,4 +85,54 @@ test('Übersicht der Rechtsprechung zeigt Bestand und gescheiterte Läufe', () =
   const last = { recorded_at: '2026-12-24T10:00:00+00:00', result: 'failed', detail: 'Zeit <x>' };
   assert.match(decisionOverview({ courts: [{ court: 'BGH', count: 3 }], runs: [{ source: 'Bund', last }, { source: 'EU', last: null }] }), /BGH: 3[^]*2026-12-24 gescheitert\. Zeit &lt;x&gt;/);
   assert.match(decisionOverview({ courts: [], runs: [] }), /Noch keine Entscheidungen/);
+});
+
+test('Entscheidung ohne deutschen Text nennt ihre Sprache', () => {
+  const html = decisionPage({ ...decision, language: 'fr', passages: [{ section: 'Tenor', number: '', text: 'Non.' }], citations: [] });
+  assert.match(html, /keinen deutschen Text[^]*Französisch[^]*lang="fr"/);
+});
+
+const position = { id: 'eiopa-muster', source: 'EIOPA', publisher: 'Behörde', kind: 'Leitlinie', title: 'Muster <b>', reference: 'EIOPA-BoS-14-253', published_on: '2026-01-02',
+  applicable_from: '2027-01-30', language: 'en', state: 'future', state_label: 'Künftig anzuwenden', binding: { label: 'Einhalten oder begründen', meaning: 'Bedeutung' },
+  source_url: 'https://example.invalid/a', document_url: 'javascript:alert(1)', recorded_at: '2026-12-24T10:00:00+00:00', adoption: null, classification: null, recheck: [], version_id: 7,
+  summary: '', passages: [], versions: [{ id: 7 }], citations: [], history: [], delisted: false };
+const choices = { adoption: { open: 'Offen' }, relation: { open: 'Offen' }, stance: { follow: 'Umsetzen', watch: 'Beobachten' } };
+const scopes = { line: { label: 'Sparten', items: { phv: 'Haftpflicht' } } };
+const made = { id: 3, version_id: 7, adoption: { id: 'open', label: 'Offen' }, relation: { id: 'open', label: 'Offen' }, stance: { id: 'watch', label: 'Beobachten' },
+  scopes: { line: ['phv'] }, reasoning: 'Weil <i>', actor: 'anna', recorded_at: '2026-12-24T10:00:00+00:00', released_by: null, released_at: null };
+
+test('Aufsicht ist intern erreichbar und trennt Status, Haltung und Prüfanlass', () => {
+  assert.deepEqual(areaLocation('/intern', positionHref('eiopa-muster')), { area: 'internal', page: 'legal', positions: true, id: 'eiopa-muster' });
+  assert.equal(areaLocation('/intern', positionHref()).positions, true);
+  assert.equal(areaLocation('/technik', positionHref()).page, 'not-found');
+  assert.match(positionCard(position), /Muster &lt;b&gt;[^]*Künftig anzuwenden[^]*ab 2027-01-30[^]*Einordnung: fehlt/);
+  assert.match(positionCard({ ...position, classification: made, recheck: ['Neue Fassung.'], places: ['Rn. 1'] }), /Rn\. 1[^]*Beobachten, Entwurf[^]*Erneut prüfen[^]*Neue Fassung/);
+  assert.match(positionList({ positions: [], total: 0, page: 1, size: 25 }, 'Nichts.'), /Nichts/);
+  assert.match(positionOverview({ counts: [{ source: 'BaFin', kind: 'Rundschreiben', count: 8 }], runs: [] }), /BaFin: Rundschreiben 8/);
+});
+
+test('Position zeigt vollständige Quellenangabe, Erklärung der BaFin und Wortlaut getrennt von der Einordnung', () => {
+  const data = { position: { ...position, adoption: { statement: 'compliant', note: 'Hinweis', table_date: '2026-11-18', url: 'https://example.invalid/t' }, delisted: true, listed_at: '2026-12-01T10:00:00+00:00',
+    passages: [{ section: 'Guideline 1', number: '5', text: 'Text' }] }, choices, scopes, can_release: false };
+  const html = positionPage(data);
+  assert.match(html, /© Behörde, <a href="https:\/\/example\.invalid\/a"[^]*nicht mehr[^]*compliant[^]*Hinweis[^]*2026-11-18[^]*Eigene Einordnung[^]*Wortlaut[^]*lang="en"[^]*id="rn-5"/);
+  assert.doesNotMatch(html, /javascript:/);
+  assert.match(positionPage({ ...data, position }), /Der Wortlaut ist nicht gespeichert/);
+  assert.match(adoptionsPage({ adoptions: [{ reference: 'E', title: 'T', published_on: '', applicable_from: '', statement: 'compliant', note: '', table_date: '2026-11-18', source_url: 'https://example.invalid/t' }] }), /Stand 2026-11-18/);
+});
+
+test('Einordnung bleibt gekennzeichnet, nur die Rolle legal sieht die Freigabe', () => {
+  const show = (more, canRelease) => classificationSection({ position: { ...position, history: [{ ...made, ...more }, made] }, choices, scopes, can_release: canRelease });
+  assert.match(show({}, true), /Haftpflicht[^]*Weil &lt;i&gt;[^]*Nicht juristisch geprüft[^]*data-release="3"[^]*Frühere Einordnungen \(1\)/);
+  assert.doesNotMatch(show({}, false), /data-release/);
+  assert.doesNotMatch(show({ version_id: 6 }, true), /data-release/);
+  assert.match(show({ released_by: 'bernd', released_at: '2026-12-25T10:00:00+00:00' }, true), /Freigegeben von bernd[^]*Nicht juristisch geprüft/);
+  const form = new FormData();
+  for (const [name, value] of [['adoption', 'open'], ['relation', 'open'], ['stance', 'watch'], ['reasoning', 'Grund'], ['line', 'phv']]) form.append(name, value);
+  assert.deepEqual(classificationBody(form, 7, ['line', 'product']), { version_id: 7, adoption: 'open', relation: 'open', stance: 'watch', reasoning: 'Grund', scopes: { line: ['phv'], product: [] } });
+});
+
+test('Zeitstempel kurz nach Mitternacht zeigen den deutschen Tag', () => {
+  const last = { recorded_at: '2026-12-24T23:30:00+00:00', result: 'failed', detail: 'x' };
+  assert.match(decisionOverview({ courts: [], runs: [{ source: 'Bund', last }] }), /2026-12-25 gescheitert/);
 });

@@ -75,7 +75,7 @@ class FormatTests(unittest.TestCase):
 
 class RegisterTests(unittest.TestCase):
     def test_register_is_consistent(self):
-        self.assertEqual({item.source for item in ACTS.values()} | {"ris"}, set(SOURCES))  # ris liefert nur Entscheidungen
+        self.assertEqual({item.source for item in ACTS.values()} | {"ris", "bafin", "eiopa"}, set(SOURCES))  # ohne eigene Rechtsakte
         self.assertEqual({item.binding for item in ACTS.values() if "Richtlinie" in item.name}, {"transposition"})
         for changes in ({"id": "A"}, {"source": "x"}, {"binding": "x"}, {"sections": ((5, 1),)}):
             with self.subTest(changes), self.assertRaises(ValueError):

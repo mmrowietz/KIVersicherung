@@ -1,5 +1,5 @@
 // Kontenverwaltung für die Rolle admin. Alle Regeln prüft das Backend.
-export const ROLE_LABELS = { admin: 'Admin', internal: 'Intern', technical: 'Technik', customer: 'Kunde' };
+export const ROLE_LABELS = { admin: 'Admin', internal: 'Intern', technical: 'Technik', legal: 'Recht (Freigabe, nur mit Intern)', customer: 'Kunde' };
 
 export const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g,
   (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);

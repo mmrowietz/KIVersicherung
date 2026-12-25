@@ -7,7 +7,7 @@ from urllib.parse import parse_qs, urlsplit
 
 from ..auth import service as auth
 from .channels import match
-from .handlers import HANDLERS, Download, NotFound, Request, Unavailable
+from .handlers import HANDLERS, Download, Forbidden, NotFound, Request, Unavailable
 
 COOKIE = "kiv_session"
 LOCAL_HOSTS = {"127.0.0.1", "localhost", "::1"}
@@ -159,6 +159,8 @@ def _dispatch(handler, method):
             _send_json(handler, 200, result)
     except NotFound as error:
         _send_json(handler, 404, {"error": str(error)})
+    except Forbidden as error:
+        _send_json(handler, 403, {"error": str(error)})
     except PermissionError as error:
         _send_json(handler, 401, {"error": str(error)})
     except (ValueError, UnicodeDecodeError) as error:

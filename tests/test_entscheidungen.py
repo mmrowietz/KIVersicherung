@@ -61,7 +61,7 @@ class CitationTests(unittest.TestCase):
     def test_sections_lists_and_ranges(self):
         for text, expected in (
                 ("§ 28 Abs. 2 VVG", ["p28"]), ("§§ 19 Abs. 2, 28 VVG", ["p19", "p28"]), ("§ 28 Abs. 2 und 3 VVG", ["p28"]),
-                ("§§ 74 bis 76 VVG", ["p74", "p75", "p76"]), ("§ 7a VVG", ["p7a"]), ("§ 28 Abs. 2 Satz 1 i.V.m. § 81 VVG", ["p28", "p81"]),
+                ("§§ 74 bis 76 VVG", ["p74", "p75", "p76"]), ("§ 7a VVG", ["p7a"]), ("§ 7 Abs. 1a bis 1c VVG", ["p7"]), ("§ 19 Abs. 2, 28a VVG", ["p19", "p28a"]), ("§ 28 Abs. 2 Satz 1 i.V.m. § 81 VVG", ["p28", "p81"]),
                 ("§\u00a028 Abs.\u00a02\u00a0VVG", ["p28"])):
             with self.subTest(text):
                 self.assertEqual(self.found(text), [("vvg", key, "") for key in expected])
@@ -69,6 +69,15 @@ class CitationTests(unittest.TestCase):
     def test_european_articles(self):
         self.assertEqual(self.found("Art. 22 Abs. 1 DSGVO"), [("dsgvo", "art22", "")])
         self.assertEqual(self.found("Art. 6 Abs. 1 der Richtlinie 93/13/EWG"), [("klauselrichtlinie", "art6", "")])
+
+    def test_english_and_french_articles(self):
+        for text, act_id, keys in (
+                ("Articles 40 to 42 and Article 93(1) of Directive 2009/138/EC", "solvency-2", ["art40", "art41", "art42", "art93"]),
+                ("Article 5(1)(a) and (b) of the GDPR", "dsgvo", ["art5"]), ("Article 22 GDPR", "dsgvo", ["art22"]),
+                ("l’article 4, paragraphe 2, et l’article 5 de la directive 93/13/CEE", "klauselrichtlinie", ["art4", "art5"]),
+                ("Article 16 of Regulation (EU) 1094/2010", "", []), ("Article 3 of Directive 2016/970", "", [])):
+            with self.subTest(text):
+                self.assertEqual([(item.act_id, item.key) for item in citations.in_foreign_text(text)], [(act_id, key) for key in keys])
 
     def test_text_without_a_clear_act_is_not_assigned(self):
         for text in ("§ 28 Abs. 2", "§ 28 AVB", "Prölss/Martin, VVG § 28 Rn. 5", "Art. 28 VVG", "§ 22 DSGVO", "§ 1 BGB", "das VVG"):
@@ -178,10 +187,22 @@ class DecisionImportTests(DecisionCase):
         self.web.union["62022CJ0001"] = ("1", samples.court_page("Nun auf Deutsch."))
         self.assertEqual(self.run_at("eu").counts["changed"], 1)
         self.assertEqual(self.web.calls, ["sparql", "62022CJ0001"])
+        self.assertEqual(legal_store.decision_details("62022CJ0001")["language"], "de")
         self.web.union["62021CJ0634"] = ("2", samples.court_page("Zu Art. 22 DSGVO."))
         self.assertEqual(self.run_at("eu").counts["unchanged"], 1)
         self.web.union = {}
         self.assertEqual(self.run_at("eu").result, "failed")  # Ein leeres Verzeichnis ist ein Fehler, kein leerer Bestand.
+
+    def test_other_language_is_marked_until_a_german_text_exists(self):
+        self.web.union = {"62022CO0001": ("1", {"fra": samples.french_court_page("Selon l’article 22 du RGPD.")})}
+        self.assertEqual(self.run_at("eu").counts["new"], 1)
+        found = legal_store.decision_details("62022CO0001")
+        self.assertEqual((found["language"], [item["section"] for item in found["passages"]][-1]), ("fr", "Tenor"))
+        self.assertEqual({item["name"] for item in found["citations"]}, {"Art. 22 DSGVO", "Art. 6 Klauselrichtlinie"})
+        self.assertEqual(self.run_at("eu").counts["unchanged"], 1)
+        self.web.union["62022CO0001"] = ("1", {"fra": b"", "deu": samples.court_page("Auf Deutsch.")})
+        self.assertEqual(self.run_at("eu").counts["changed"], 1)
+        self.assertEqual(legal_store.decision_details("62022CO0001")["language"], "de")
 
     def test_new_rules_analyse_stored_texts_again(self):
         self.web.federal["KORE1"] = samples.judgment()
@@ -199,7 +220,7 @@ class DecisionImportTests(DecisionCase):
         self.web.deleted = ["KORE2"]
         self.run_at("ris")
         with closing(sqlite3.connect(legal_path())) as db:
-            for table in (*legal_store._IMMUTABLE_V2, "legal_decision_passages"):
+            for table in ({*legal_store._IMMUTABLE_V2} - {"legal_decision_runs"} | {"legal_runs", "legal_decision_passages"}):
                 column = db.execute(f"SELECT name FROM pragma_table_info('{table}')").fetchone()[0]
                 for sql in (f"DELETE FROM {table}", f"UPDATE {table} SET {column} = {column}"):
                     with self.subTest(sql), self.assertRaises(sqlite3.IntegrityError):

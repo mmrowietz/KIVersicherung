@@ -5,7 +5,7 @@ from .register import ACTS, SOURCES, act
 
 PAGE = 25
 
-_HEAD = "v.id, v.decision_id, v.court, v.panel, v.kind, v.decided_on, v.file_numbers, v.ecli, v.source_url, v.recorded_at"
+_HEAD = "v.id, v.decision_id, v.court, v.panel, v.kind, v.decided_on, v.file_numbers, v.ecli, v.source_url, v.recorded_at, v.language"
 # Neueste Fassung je Entscheidung, die nicht zurückgezogen ist.
 _CURRENT = ("v.id = (SELECT MAX(n.id) FROM legal_decision_versions n WHERE n.decision_id = v.decision_id) "
             "AND NOT EXISTS (SELECT 1 FROM legal_decision_withdrawals w WHERE w.version_id = v.id)")
@@ -17,9 +17,9 @@ def _latest(db, decision_id):
 
 
 def stored(db, source):
-    """Kennung, Zustand der Quelle, Zerlegung und ob Text vorliegt, für alle nicht zurückgezogenen Entscheidungen einer Quelle."""
+    """Kennung, Zustand der Quelle, Zerlegung und ob deutscher Text vorliegt, für alle nicht zurückgezogenen Entscheidungen einer Quelle."""
     rows = db.execute(f"SELECT v.decision_id, d.source_state, d.format_version, EXISTS (SELECT 1 FROM legal_decision_passages p WHERE p.version_id = v.id) "
-                      f"AS readable FROM legal_decision_versions v JOIN legal_decisions d ON d.id = v.decision_id WHERE d.source = ? AND {_CURRENT}", (source,))
+                      f"AND v.language = 'de' AS readable FROM legal_decision_versions v JOIN legal_decisions d ON d.id = v.decision_id WHERE d.source = ? AND {_CURRENT}", (source,))
     return {row["decision_id"]: (row["source_state"], row["format_version"], bool(row["readable"])) for row in rows}
 
 
@@ -32,9 +32,9 @@ def record(db, source, decision_id, decision, *, url, now, state, format_version
     if latest and not latest["withdrawn"] and latest["content_hash"] == decision.hash:
         return "unchanged"
     version_id = db.execute(
-        "INSERT INTO legal_decision_versions (decision_id, court, panel, kind, decided_on, file_numbers, ecli, content_hash, source_url, recorded_at) "
-        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-        (decision_id, decision.court, decision.panel, decision.kind, decision.decided_on, decision.file_numbers, decision.ecli, decision.hash, url, now)).lastrowid
+        "INSERT INTO legal_decision_versions (decision_id, court, panel, kind, decided_on, file_numbers, ecli, content_hash, source_url, recorded_at, language) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        (decision_id, decision.court, decision.panel, decision.kind, decision.decided_on, decision.file_numbers, decision.ecli, decision.hash, url, now, decision.language)).lastrowid
     db.executemany("INSERT INTO legal_decision_norms (version_id, position, name, label, as_of) VALUES (?, ?, ?, ?, ?)",
                    [(version_id, position, item.name, item.label, item.as_of) for position, item in enumerate(decision.norms)])
     db.executemany("INSERT INTO legal_decision_passages (version_id, position, section, number, text) VALUES (?, ?, ?, ?, ?)",
@@ -44,13 +44,13 @@ def record(db, source, decision_id, decision, *, url, now, state, format_version
 
 
 def _analyse(db, version_id, now):
-    court, decided_on = db.execute("SELECT court, decided_on FROM legal_decision_versions WHERE id = ?", (version_id,)).fetchone()
+    court, decided_on, language = db.execute("SELECT court, decided_on, language FROM legal_decision_versions WHERE id = ?", (version_id,)).fetchone()
     norms = [tuple(row) for row in db.execute("SELECT name, label, as_of FROM legal_decision_norms WHERE version_id = ? ORDER BY position", (version_id,))]
     passages = [tuple(row) for row in db.execute("SELECT position, text FROM legal_decision_passages WHERE version_id = ? ORDER BY position", (version_id,))]
     db.execute("INSERT INTO legal_citation_runs (version_id, rule_version, recorded_at) VALUES (?, ?, ?)", (version_id, citations.VERSION, now))
     db.executemany("INSERT INTO legal_citations (version_id, rule_version, position, act_id, key, label, origin, unclear) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
                    [(version_id, citations.VERSION, item.position, item.act_id, item.key, item.label, item.origin, item.unclear)
-                    for item in citations.analyse(court, decided_on, norms, passages)])
+                    for item in citations.analyse(court, decided_on, norms, passages, language)])
 
 
 def pending_analyses(db, limit):
@@ -76,13 +76,19 @@ def withdraw(db, decision_id, now):
 
 
 def record_run(db, source, *, started, now, result, detail="", found=0, added=0, changed=0, withdrawn=0, failed=0):
-    db.execute("INSERT INTO legal_decision_runs (source, started_at, recorded_at, result, detail, found, added, changed, withdrawn, failed) "
+    db.execute("INSERT INTO legal_runs (source, started_at, recorded_at, result, detail, found, added, changed, withdrawn, failed) "
                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", (source, started, now, result, detail, found, added, changed, withdrawn, failed))
+
+
+def last_run(db, source):
+    row = db and db.execute("SELECT recorded_at, result, detail, added, changed, withdrawn, failed FROM legal_runs WHERE source = ? "
+                            "ORDER BY id DESC LIMIT 1", (source,)).fetchone()
+    return {"source": SOURCES[source].name, "last": dict(row) if row else None}
 
 
 def last_complete(db, source):
     """Beginn des letzten vollständigen Laufs. Ab hier sind Änderungen nachzuholen."""
-    return db.execute("SELECT MAX(started_at) FROM legal_decision_runs WHERE source = ? AND result = 'complete'", (source,)).fetchone()[0]
+    return db.execute("SELECT MAX(started_at) FROM legal_runs WHERE source = ? AND result = 'complete'", (source,)).fetchone()[0]
 
 
 def _text(db, version_id, section):
@@ -91,7 +97,7 @@ def _text(db, version_id, section):
 
 
 def _summary(db, row):
-    head = {name: row[name] for name in ("court", "panel", "kind", "decided_on", "file_numbers", "ecli", "recorded_at")}
+    head = {name: row[name] for name in ("court", "panel", "kind", "decided_on", "file_numbers", "ecli", "recorded_at", "language")}
     return {"id": row["decision_id"], "url": row["source_url"], "title": _text(db, row["id"], TITLE), "lead": _text(db, row["id"], LEAD)} | head
 
 
@@ -99,12 +105,7 @@ def overview(db):
     """Zahl der Entscheidungen je Gericht und letzter Lauf je Quelle."""
     courts = [] if db is None else [dict(row) for row in db.execute(
         f"SELECT v.court, COUNT(*) AS count, MAX(v.decided_on) AS newest FROM legal_decision_versions v WHERE {_CURRENT} GROUP BY v.court ORDER BY count DESC")]
-    runs = []
-    for source in ("ris", "eu"):
-        row = db and db.execute("SELECT recorded_at, result, detail, added, changed, withdrawn, failed FROM legal_decision_runs WHERE source = ? "
-                                "ORDER BY id DESC LIMIT 1", (source,)).fetchone()
-        runs.append({"source": SOURCES[source].name, "last": dict(row) if row else None})
-    return {"courts": courts, "runs": runs}
+    return {"courts": courts, "runs": [last_run(db, source) for source in ("ris", "eu")]}
 
 
 def search(db, query="", court="", page=1):

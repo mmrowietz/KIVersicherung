@@ -17,7 +17,7 @@ from backend.auth import __main__ as cli
 from backend.auth import service as auth
 from backend.database import applications as store
 from backend.database.paths import contracts_path
-from backend.jobs import daily, erasure, legal_decisions, legal_import
+from backend.jobs import daily, erasure, legal_decisions, legal_import, legal_positions
 from backend.modules.documents import channels
 from backend.modules.law_compliance_reporting.legal.register import act
 from backend.modules.products.demo_tariff import calculate_demo
@@ -400,6 +400,24 @@ class LegalSourceTests(ProcessCase):
                 courts.deleted = deleted
                 with self.step(event):
                     self.assertEqual(legal_decisions.import_decisions("ris").result, "complete")
+        with patch.object(legal_positions, "fetch", samples.Supervisors()), self.step("legal_source_update"):
+            self.assertEqual(legal_positions.import_positions("bafin").result, "complete")
+        self.assert_complete()
+
+
+class PositionClassificationTests(ProcessCase):
+    codes = ("position_classification", "position_classification_release")
+
+    def test_all_paths(self):
+        with patch.object(legal_positions, "fetch", samples.Supervisors()):
+            legal_positions.import_positions("bafin")
+        body = {"version_id": 1, "adoption": "open", "relation": "specifies", "stance": "watch", "reasoning": "Betrifft uns noch nicht.", "scopes": {}}
+        for event in ("position_classification", "position_classification", "position_classification_release", "position_classification"):
+            with self.step(event):
+                if event == "position_classification":
+                    number = handlers.classify_position(handlers.Request(["bafin-rs-09-25-va"], {}, body, {"username": "anna"}))["id"]
+                else:
+                    handlers.release_classification(handlers.Request(["bafin-rs-09-25-va", str(number)], {}, {}, {"username": "bernd", "roles": ["internal", "legal"]}))
         self.assert_complete()
 
 

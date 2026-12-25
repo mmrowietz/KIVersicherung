@@ -11,6 +11,10 @@ BINDING = {
     "direct": ("Unmittelbar geltend", "Gesetz, Rechtsverordnung oder EU-Verordnung. Enthält Anforderungen."),
     "transposition": ("Umzusetzen", "EU-Richtlinie. Sie richtet sich an den Staat. Maßgeblich ist das deutsche Umsetzungsgesetz, "
                                     "die Richtlinie hilft bei der Auslegung."),
+    "comply_or_explain": ("Einhalten oder begründen", "Leitlinie oder Empfehlung nach Art. 16 der Verordnung (EU) Nr. 1094/2010. Aufsicht und Unternehmen sollen "
+                                                      "alle Anstrengungen unternehmen, ihr nachzukommen."),
+    "practice": ("Verwaltungspraxis", "Zeigt, wie die Aufsicht das Recht anwendet. Gerichte können anders entscheiden."),
+    "guidance": ("Orientierung", "Hinweis der Aufsicht ohne eigene Anforderung."),
 }
 
 
@@ -37,6 +41,7 @@ class Act:
     sections: tuple[tuple[int, int], ...] = ()  # Nur diese Paragraphen, leer: alle
     cited_as: str = ""  # Regulärer Ausdruck für Namen im Text von Entscheidungen
     catalogue: str = ""  # Abkürzung in den Normangaben der deutschen Gerichte
+    cited_abroad: str = ""  # Wie ``cited_as`` für englische und französische Texte
     since: str = ""  # Beginn der heutigen Zählung. Ältere Entscheidungen meinen ein Vorgängergesetz
 
     def __post_init__(self):
@@ -75,6 +80,14 @@ SOURCES = {item.id: item for item in (
            "Entscheidungen der Bundesgerichte, ausgewählt nach Suchbegriffen",
            "Entscheidungen und amtliche Leitsätze sind nach § 5 UrhG nicht geschützt. Der Dienst ist im Testbetrieb, seine Lizenz wird bis 2028 festgelegt.",
            "Der Bestand ist unvollständig. Oberlandes- und Landgerichte fehlen."),
+    Source("bafin", "BaFin", "Bundesanstalt für Finanzdienstleistungsaufsicht", "https://www.bafin.de/",
+           "Rundschreiben, Auslegungsentscheidungen, Merkblätter, Aufsichtsmitteilungen und Konsultationen zur Versicherungsaufsicht und die Übernahmetabelle für Leitlinien",
+           "Speichern, Weitergabe und Wiedergabe mit Quellenangabe erlaubt. Amtliche Werke dürfen nicht verändert werden (§ 5 Abs. 2, § 62 UrhG). Inhalte Dritter sind ausgenommen.",
+           "Erfasst ist, was die Themenseiten verlinken. Ob ein Dokument noch gilt, ist nur erkennbar, wenn die Quelle es nennt. Der Text aus einer PDF kann in der Gliederung abweichen."),
+    Source("eiopa", "EIOPA", "European Insurance and Occupational Pensions Authority", "https://www.eiopa.europa.eu/",
+           "Leitlinien, Empfehlungen, Stellungnahmen und Konsultationen, amtlich auf Deutsch, soweit vorhanden, sonst auf Englisch",
+           "Wiedergabe mit Quellenangabe erlaubt. Inhalte Dritter sind ausgenommen.",
+           "Fragen und Antworten (Q&A) fehlen. Der Anbieter begrenzt automatische Abrufe stark, der Bestand wächst daher über mehrere Läufe."),
 )}
 
 # Suchbegriff und Gericht, leer: alle Bundesgerichte. Die Suche begrenzt den Bestand, die Zuordnung zu Normen prüft jeden Text selbst.
@@ -100,19 +113,26 @@ ACTS = {item.id: item for item in (
         "Auszug: Rechtsgeschäfte und Fristen (§§ 104 bis 218), Schuldrecht (§§ 241 bis 432), unerlaubte Handlungen (§§ 823 bis 853).",
         ((104, 218), (241, 432), (823, 853)), cited_as="BGB|Bürgerlichen Gesetzbuch(?:e?s)?", catalogue="BGB", since="2002-01-01"),
     Act("solvency-2", "eu", "02009L0138", "Solvency II", "Richtlinie 2009/138/EG", "transposition",
-        cited_as=r"Richtlinie 2009/138(?:/EG)?|Solvabilität[- ]II(?:-Richtlinie)?|Solvency[- ]II-Richtlinie", catalogue="EGRL 138/2009"),
+        cited_as=r"Richtlinie 2009/138(?:/EG)?|Solvabilität[- ]II(?:-Richtlinie)?|Solvency[- ]II-Richtlinie", catalogue="EGRL 138/2009",
+        cited_abroad=r"(?:Framework )?[Dd]irective 2009/138(?:/E[CG])?|Solvency II(?: Framework)? Directive|directive Solvabilité II"),
     Act("solvency-2-dvo", "eu", "02015R0035", "Solvency II DVO", "Delegierte Verordnung (EU) 2015/35", "direct",
-        cited_as=r"(?:Delegierten )?Verordnung (?:\(EU\) )?2015/35", catalogue="EUV 2015/35"),
+        cited_as=r"(?:Delegierten )?(?:Verordnung|DVO) (?:\(EU\) )?(?:Nr\. )?2015/35", catalogue="EUV 2015/35",
+        cited_abroad=r"(?:Commission )?(?:Delegated|Implementing) Regulation (?:\(EU\) )?(?:No )?2015/35|règlement délégué (?:\(UE\) )?2015/35"),
     Act("idd", "eu", "02016L0097", "IDD", "Richtlinie (EU) 2016/97 über Versicherungsvertrieb", "transposition",
-        cited_as=r"Richtlinie (?:\(EU\) )?2016/97|IDD", catalogue="EURL 2016/97"),
+        cited_as=r"Richtlinie (?:\(EU\) )?2016/97|IDD", catalogue="EURL 2016/97",
+        cited_abroad=r"[Dd]irective (?:\((?:EU|UE)\) )?2016/97|IDD|Insurance Distribution Directive"),
     Act("klauselrichtlinie", "eu", "01993L0013", "Klauselrichtlinie", "Richtlinie 93/13/EWG über missbräuchliche Klauseln", "transposition",
-        cited_as=r"(?:Klausel-?)?[Rr]ichtlinie 93/13(?:/EWG)?|Klausel-?[Rr]ichtlinie", catalogue="EWGRL 13/93"),
+        cited_as=r"(?:Klausel-?)?[Rr]ichtlinie 93/13(?:/EWG)?|Klausel-?[Rr]ichtlinie", catalogue="EWGRL 13/93",
+        cited_abroad=r"(?:Council )?[Dd]irective 93/13(?:/(?:EEC|CEE))?"),
     Act("dsgvo", "eu", "02016R0679", "DSGVO", "Verordnung (EU) 2016/679", "direct",
-        cited_as=r"DS-?GVO|Datenschutz-?[Gg]rundverordnung|Verordnung (?:\(EU\) )?(?:Nr\. )?2016/679", catalogue="EUV 2016/679"),
+        cited_as=r"DS-?GVO|Datenschutz-?[Gg]rundverordnung|Verordnung (?:\(EU\) )?(?:Nr\. )?2016/679", catalogue="EUV 2016/679",
+        cited_abroad=r"GDPR|RGPD|[Rr](?:egulation|èglement) (?:\((?:EU|UE)\) )?2016/679"),
     Act("dora", "eu", "02022R2554", "DORA", "Verordnung (EU) 2022/2554 über digitale operationale Resilienz", "direct",
-        "Anzuwenden ab dem 17. Januar 2025, siehe Artikel 64.", cited_as=r"DORA|Verordnung (?:\(EU\) )?2022/2554", catalogue="EUV 2022/2554"),
+        "Anzuwenden ab dem 17. Januar 2025, siehe Artikel 64.", cited_as=r"DORA|Verordnung (?:\(EU\) )?2022/2554", catalogue="EUV 2022/2554",
+        cited_abroad=r"DORA|[Rr](?:egulation|èglement) (?:\((?:EU|UE)\) )?2022/2554"),
     Act("ki-verordnung", "eu", "02024R1689", "KI-Verordnung", "Verordnung (EU) 2024/1689", "direct",
-        "Vorschriften gelten gestaffelt, siehe Artikel 113.", cited_as=r"KI-(?:VO|Verordnung)|Verordnung (?:\(EU\) )?2024/1689", catalogue="EUV 2024/1689"),
+        "Vorschriften gelten gestaffelt, siehe Artikel 113.", cited_as=r"KI-(?:VO|Verordnung)|Verordnung (?:\(EU\) )?2024/1689", catalogue="EUV 2024/1689",
+        cited_abroad=r"(?:the )?AI Act|[Rr](?:egulation|èglement) (?:\((?:EU|UE)\) )?2024/1689"),
 )}
 
 
