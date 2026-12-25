@@ -68,11 +68,11 @@ def _end(db, policy_id, customer_id, end, report, recorded):
 
 def _continue(db, policy_id, catalog, request, report, recorded):
     event = catalog.resolve("policyholder_death_continuation", "third_party", "change")
-    context = consequences.Context(policy_id, recorded, {"effective_at": recorded[:10]}, change=dict(request, report=report))
+    context = consequences.Context(policy_id, recorded, {"effective_at": clock.business_day(recorded)}, change=dict(request, report=report))
     consequences.apply(db, event, context)
-    deaths.record_contract(db, report["id"], policy_id, "transferred", catalog.version, recorded[:10], context.recorded,
+    deaths.record_contract(db, report["id"], policy_id, "transferred", catalog.version, clock.business_day(recorded), context.recorded,
                            change_id=context.change["change_id"])
-    return {"policy_id": policy_id, "outcome": "transferred", "effective_at": recorded[:10]}
+    return {"policy_id": policy_id, "outcome": "transferred", "effective_at": clock.business_day(recorded)}
 
 
 def _continuation(value):
@@ -95,13 +95,13 @@ def report_death(customer_id, date_of_death, evidence, contact, actor, continuat
         customer_id = _customer(db, customer_id)
         if deaths.active(db, customer_id):
             raise ValueError("Für diesen Kunden liegt bereits eine Todesfallmeldung vor.")
-        _check_day(db, customer_id, date_of_death, recorded[:10])
-        affected = _affected(db, customer_id, str(date.fromisoformat(date_of_death) + timedelta(days=1)), recorded[:10])
+        _check_day(db, customer_id, date_of_death, clock.business_day(recorded))
+        affected = _affected(db, customer_id, str(date.fromisoformat(date_of_death) + timedelta(days=1)), clock.business_day(recorded))
         if continued is not None:
             if not affected.get(continued):
                 raise ValueError("Dieser Vertrag läuft nicht mehr oder gehört nicht zum Kunden.")
             # Vor der Meldung prüfen: Bei einer Ablehnung bleibt nur diese gespeichert.
-            catalog, request = holder_store.prepare(db, continued, recorded[:10], reason="Fortführung nach Todesfall",
+            catalog, request = holder_store.prepare(db, continued, clock.business_day(recorded), reason="Fortführung nach Todesfall",
                                                     actor=actor, recorded=recorded, **person)
         report = deaths.record(db, customer_id, date_of_death, evidence, contact, actor, recorded)
         # Auch ohne Vertrag darf niemand mehr das Konto verwenden.
@@ -145,7 +145,7 @@ def retract_death(customer_id, reason, actor, path=None):
 def death_reports(customer_id, path=None):
     """Meldungen des Kunden und Verträge, die heute fortgeführt werden könnten."""
     with closing(open_store(path)) as db:
-        customer_id, today = _customer(db, customer_id), clock.utc_now()[:10]
+        customer_id, today = _customer(db, customer_id), clock.today()
         running = [] if deaths.active(db, customer_id) else [
             policy_id for policy_id in holders.ever_held(db, identity.members(db, customer_id))
             if holders.same(db, holders.holder_at(db, policy_id, today), customer_id) and active_on(db, policy_id, today)]

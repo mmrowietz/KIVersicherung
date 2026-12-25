@@ -1,4 +1,5 @@
 /** Beitragsanpassung im Bestand: Vorschau erstellen, durch eine zweite Person freigeben, Umsetzung verfolgen. */
+import { dayOf, today } from '../shared/dates.mjs';
 const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (c) =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
@@ -36,7 +37,7 @@ export function adjustmentCard(item, username) {
   const own = item.recorded_by === username;
   return `<article class="application-card" data-id="${escapeHtml(item.id)}">
     <h3>Anpassung ${escapeHtml(item.id)}: Tarif ${escapeHtml(item.product_version)}, ${escapeHtml(item.percent)} %</h3>
-    <p>${escapeHtml(`Stichtag ${item.effective_at} · erstellt von ${item.recorded_by} am ${item.recorded_at.slice(0, 10)} · ${stateText(item)}`)}</p>
+    <p>${escapeHtml(`Stichtag ${item.effective_at} · erstellt von ${item.recorded_by} am ${dayOf(item.recorded_at)} · ${stateText(item)}`)}</p>
     <p>${escapeHtml(`Grund: ${item.reason}`)}</p>
     <p>${escapeHtml(`Vorschau: ${item.policies} Verträge, ${item.increases} davon mit höherem Beitrag`)}</p>
     <p>${escapeHtml(`Jahresbeiträge: ${item.previous_total} auf ${item.total} ${item.currency}, Unterschied ${item.difference} ${item.currency}`)}</p>
@@ -76,7 +77,7 @@ export async function mountPremiumAdjustments(root, username, message = '') {
     root.innerHTML = `<div class="page-heading"><h1>Beitragsanpassung</h1>
       <p>Je Vertrag ab dem ersten Versicherungsjahr am oder nach dem Stichtag. Die Vorschau ändert keinen Vertrag.</p></div>
       <p role="status" aria-live="polite"></p>
-      <section class="detail-panel"><h2>Neue Vorschau</h2>${previewForm(versions, new Date().toLocaleDateString('sv-SE'))}</section>
+      <section class="detail-panel"><h2>Neue Vorschau</h2>${previewForm(versions, today())}</section>
       <section class="detail-panel"><h2>Anpassungen</h2>${adjustments.map((item) => adjustmentCard(item, username)).join('')
         || '<p>Noch keine Beitragsanpassung.</p>'}</section>`;
     const status = root.querySelector('[role="status"]');

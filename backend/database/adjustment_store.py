@@ -81,7 +81,7 @@ def preview(product, version, percent, effective_from, reason, actor, path=None)
     with closing(open_store(path)) as db, db:
         db.execute("BEGIN IMMEDIATE")
         recorded = clock.utc_now()
-        today = recorded[:10]
+        today = clock.business_day(recorded)
         if not today <= effective_from <= str(one_year_later(date.fromisoformat(today))):
             raise ValueError("Der Stichtag muss zwischen heute und einem Jahr im Voraus liegen.")
         if adjustments.undecided(db, product, version):

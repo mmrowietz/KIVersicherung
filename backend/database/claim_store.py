@@ -102,7 +102,7 @@ def report_claim(policy_id, details, actor, *, customer_id=None, path=None):
         report = models.Report.read(recorded, **details)
         if not isinstance(policy_id, str) or (
                 customer_id is not None and policy_id in holders.ever_held(db, identity.members(db, customer_id))
-                and not holders.visible_tenures(db, policy_id, customer_id, recorded[:10])):
+                and not holders.visible_tenures(db, policy_id, customer_id, clock.business_day(recorded))):
             raise ValueError("Police nicht gefunden.")
         owner = identity.canonical(db, customer_id or holders.holder_at(db, policy_id, report.occurred_on))
         members = identity.members(db, owner)

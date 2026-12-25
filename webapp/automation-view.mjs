@@ -1,3 +1,4 @@
+import { dayOf } from './shared/dates.mjs';
 function escapeHtml(value) {
   return String(value ?? '').replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
 }
@@ -15,7 +16,7 @@ export async function renderAutomation(container) {
     panel.innerHTML = '<h2>Entscheidungshistorie</h2><p class="panel-copy">Die letzten 100 Ereignisse. Offene Prüfungen bearbeitet die interne Steuerung in der Prüfliste.</p>' +
       (events.length ? '<div class="automation-list">' + events.map((event) =>
         '<article><strong>' + escapeHtml(event.kind) + '</strong><span>Vertrag ' + escapeHtml(event.policy_id) +
-        ' · ' + escapeHtml(event.origin) + '</span><span>' + escapeHtml(event.closed_at ? 'Fachprüfung abgeschlossen am ' + event.closed_at.slice(0, 10) : outcomes[event.outcome] || 'Auswertung ausstehend') +
+        ' · ' + escapeHtml(event.origin) + '</span><span>' + escapeHtml(event.closed_at ? 'Fachprüfung abgeschlossen am ' + dayOf(event.closed_at) : outcomes[event.outcome] || 'Auswertung ausstehend') +
         '</span><small>' + escapeHtml(event.reason || event.occurred_at) + ' · ' + escapeHtml(event.ruleset || '–') + '</small></article>'
       ).join('') + '</div>' : '<p class="panel-copy">Noch keine Vertragsereignisse gespeichert.</p>');
   } catch {

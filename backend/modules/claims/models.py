@@ -4,6 +4,8 @@ from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
 
+from ...database.clock import business_day
+
 CHANNELS = ("customer", "internal")
 MAX_DESCRIPTION = 4000
 MAX_ITEM = 1000
@@ -24,13 +26,13 @@ def text(value, label, limit, *, required=False):
 
 
 def loss_day(value, recorded):
-    """Der Kalendertag vor Ort kann dem UTC-Tag der Erfassung voraus sein."""
+    """Geprüfter Schadentag, höchstens der Tag der Erfassung."""
     try:
         if not isinstance(value, str) or date.fromisoformat(value).isoformat() != value:
             raise ValueError
     except ValueError:
         raise ValueError("Der Schadentag wird im Format JJJJ-MM-TT benötigt.") from None
-    if value > max(recorded[:10], date.today().isoformat()):
+    if value > business_day(recorded):
         raise ValueError("Der Schadentag darf nicht in der Zukunft liegen.")
     return value
 

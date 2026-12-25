@@ -1,5 +1,6 @@
 /** Schäden in der internen Steuerung: erfassen, Vertragszuordnung prüfen und Notizen führen. */
-import { claimHeading, coverageText, decisionText, escapeHtml, handleForms, handleItems, isPositive, itemBodies, itemForm, itemList, kindOptions, outcomeText, reportBody, reportForm, request, statementList, supplementForm, today } from '../shared/claims.mjs';
+import { claimHeading, coverageText, decisionText, escapeHtml, handleForms, handleItems, isPositive, itemBodies, itemForm, itemList, kindOptions, outcomeText, reportBody, reportForm, request, statementList, supplementForm } from '../shared/claims.mjs';
+import { dayOf, today } from '../shared/dates.mjs';
 
 const BASE = '/api/internal/claims';
 const policyField = '<label>Policen-ID <input name="policy_id" required autocomplete="off"></label>';
@@ -16,7 +17,7 @@ export function claimRows(claims, total) {
 }
 
 function assignmentText(item) {
-  return [`${item.recorded_at.slice(0, 10)} von ${item.recorded_by}`, `Police ${item.policy_id}`, `Schadentag ${item.occurred_on}`,
+  return [`${dayOf(item.recorded_at)} von ${item.recorded_by}`, `Police ${item.policy_id}`, `Schadentag ${item.occurred_on}`,
     item.reason && `Begründung: ${item.reason}`].filter(Boolean).join(' · ');
 }
 
@@ -42,10 +43,10 @@ function decisionFields(item) {
 }
 
 export function reviewSection(claim) {
-  const history = claim.decisions.map((entry) => `<li>${escapeHtml(`${entry.recorded_at.slice(0, 10)} von ${entry.recorded_by}, Nr. ${entry.position}: ${decisionText(entry)}`)}</li>`);
+  const history = claim.decisions.map((entry) => `<li>${escapeHtml(`${dayOf(entry.recorded_at)} von ${entry.recorded_by}, Nr. ${entry.position}: ${decisionText(entry)}`)}</li>`);
   return `<h3>Prüfung und Entscheidung</h3>
     ${claim.new_information ? '<div class="notice">Seit der letzten Prüfung gibt es neue Angaben.</div>' : ''}
-    <p>${escapeHtml(claim.reviewer ? `Prüfung: ${claim.reviewer} seit ${claim.reviewed_at.slice(0, 10)}` : 'Noch nicht in Prüfung.')}</p>
+    <p>${escapeHtml(claim.reviewer ? `Prüfung: ${claim.reviewer} seit ${dayOf(claim.reviewed_at)}` : 'Noch nicht in Prüfung.')}</p>
     <form class="application-form" data-claim="review"><button class="filter">${
     !claim.reviewer ? 'In Prüfung nehmen' : claim.new_information ? 'Neue Angaben geprüft' : 'Prüfung übernehmen'}</button></form>
     ${claim.reviewer ? `<form class="application-form" data-claim="decisions"><div data-items>${claim.items.map(decisionFields).join('')}</div>
@@ -64,7 +65,7 @@ export function claimView(claim, kinds) {
     ${reviewSection(claim)}
     ${paymentSection(claim)}
     <h3>Verlauf der Reserven</h3><p>Für Kunden nicht sichtbar.</p>${list(claim.reserves.map((entry) => `<li>${escapeHtml(
-    `${entry.recorded_at.slice(0, 10)}, Nr. ${entry.position}: ${entry.amount} ${entry.currency}, ${entry.basis_label}`)}</li>`), 'Noch keine Reserve.')}
+    `${dayOf(entry.recorded_at)}, Nr. ${entry.position}: ${entry.amount} ${entry.currency}, ${entry.basis_label}`)}</li>`), 'Noch keine Reserve.')}
     <h3>Vertragszuordnung</h3>${list(claim.assignments.map((item) => `<li>${escapeHtml(assignmentText(item))}<ul>${
     item.items.map((entry) => `<li>${escapeHtml(assessmentText(entry))}</li>`).join('')}</ul></li>`))}
     <form class="application-form" data-claim="assignment">
@@ -76,7 +77,7 @@ export function claimView(claim, kinds) {
       <label>Begründung <input name="reason" maxlength="200" required></label>
       <button class="primary-button">Zuordnung speichern</button></form>
     <h3>Interne Notizen</h3><p>Für Kunden nicht sichtbar.</p>${list(claim.notes.map((item) =>
-    `<li>${escapeHtml(`${item.recorded_at.slice(0, 10)} von ${item.recorded_by}: `)}<span class="claim-text">${escapeHtml(item.content)}</span></li>`), 'Noch keine Notiz.')}
+    `<li>${escapeHtml(`${dayOf(item.recorded_at)} von ${item.recorded_by}: `)}<span class="claim-text">${escapeHtml(item.content)}</span></li>`), 'Noch keine Notiz.')}
     <form class="application-form" data-claim="notes"><label>Notiz <textarea name="text" rows="3" maxlength="4000" required></textarea></label>
       <button class="primary-button">Notiz speichern</button></form>`;
 }

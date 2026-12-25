@@ -7,7 +7,7 @@ import { areaLocation } from '../webapp/shared/areas.mjs';
 const overview = { ruleset: 'r1', running: [], requests: [], measures: [],
   deadlines: [{ kind: 'contract', policy_id: 'P1', erasable_from: '2037-01-01', blocked: null, erased: false }] };
 const item = { kind: 'contract', policy_id: 'P1', customer_id: 'K1', erasable_from: '2026-01-01', outcome: null };
-const run = { id: 3, recorded_at: '2026-12-24T10:00:00', recorded_by: 'chefin', decision: null, items: [item] };
+const run = { id: 3, recorded_at: '2026-12-24T10:00:00+00:00', recorded_by: 'chefin', decision: null, items: [item] };
 
 test('Fristen und Aktionen richten sich nach laufenden Verträgen', () => {
   const free = privacyForms(overview);
@@ -20,7 +20,7 @@ test('Fristen und Aktionen richten sich nach laufenden Verträgen', () => {
 
 test('Geltende Maßnahmen lassen sich aufheben, Texte sind maskiert', () => {
   const html = privacyForms({ ...overview, measures: [
-    { kind: 'hold', reason: '<b>Streit</b>', recorded_by: 'x', recorded_at: '2026-12-24T10:00:00', lifted_at: null }] });
+    { kind: 'hold', reason: '<b>Streit</b>', recorded_by: 'x', recorded_at: '2026-12-24T10:00:00+00:00', lifted_at: null }] });
   assert.match(html, /Löschsperre aufheben/);
   assert.doesNotMatch(html, /Löschsperre setzen|<b>Streit/);
 });

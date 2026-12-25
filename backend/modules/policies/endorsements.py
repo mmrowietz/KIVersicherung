@@ -3,6 +3,7 @@ import json
 from uuid import uuid4
 
 from ...database import application_calculations, events, projections
+from ...database.clock import business_day
 from ...database.temporal import ensure_temporal, utc_now
 from ...modules.products.age import age_on, parse_birth_date
 from ...modules.products.change_pricing import CHANGE_FIELDS
@@ -140,7 +141,7 @@ def withdraw(db, change_ids, reason, actor, recorded):
     db.executemany("""
         INSERT INTO policy_change_withdrawals (change_id, reason, recorded_by, recorded_at, effective_at)
         VALUES (?, ?, ?, ?, ?)
-    """, [(change_id, reason, actor, recorded, recorded[:10]) for change_id in change_ids])
+    """, [(change_id, reason, actor, recorded, business_day(recorded)) for change_id in change_ids])
 
 
 def _price(db, policy_id, change, snapshot, quote, recorded):
@@ -353,5 +354,5 @@ def _store(db, policy_id, kind, effective, changes, reason, customer_version_id=
         return {"change_id": change_id, "version_id": None, "recorded_at": recorded}
     events.record(db, policy_id, version["id"], json.loads(version["snapshot"]),
                   "PolicyRenewed" if kind == "renewal" else "PolicyChanged",
-                  "correction" if effective < recorded[:10] else "regular", recorded)
+                  "correction" if effective < business_day(recorded) else "regular", recorded)
     return {"change_id": change_id, "version_id": version["id"], "recorded_at": recorded, "snapshot": json.loads(version["snapshot"])}

@@ -1,4 +1,6 @@
 """Protokoll der Beitragsanpassungen: Vorschau, Freigabe und Ergebnis je Vertrag."""
+from ...database.clock import business_day
+
 _PENDING = """
     FROM premium_adjustment_items i JOIN premium_adjustments a ON a.id = i.adjustment_id
     JOIN premium_adjustment_decisions d ON d.adjustment_id = a.id AND d.outcome = 'approved'
@@ -52,7 +54,7 @@ def decide(db, adjustment_id, outcome, reason, actor, recorded):
     db.execute("""
         INSERT INTO premium_adjustment_decisions (adjustment_id, outcome, reason, recorded_by, recorded_at, effective_at)
         VALUES (?, ?, ?, ?, ?, ?)
-    """, (adjustment_id, outcome, reason, actor, recorded, recorded[:10]))
+    """, (adjustment_id, outcome, reason, actor, recorded, business_day(recorded)))
 
 
 def policies_due(db, horizon):

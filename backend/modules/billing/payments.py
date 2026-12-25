@@ -12,6 +12,7 @@ from uuid import uuid4
 from . import installments
 from ..customers import identity
 from ..policies import holders
+from ...database.clock import business_day
 
 ALLOCATION_RULESET = "allocation-demo-v2"
 DEFAULT_CURRENCY = "EUR"
@@ -39,8 +40,7 @@ def text_input(value, label, *, required=False):
 
 
 def _booking_day(value, recorded):
-    # Der Kalendertag vor Ort kann dem UTC-Tag der Erfassung voraus sein.
-    if value > max(recorded[:10], date.today().isoformat()):
+    if value > business_day(recorded):
         raise ValueError("Das Buchungsdatum darf nicht in der Zukunft liegen.")
     return value
 
@@ -188,7 +188,7 @@ def record_receipt(db, policy_id, amount, effective, recorded, actor, invoice_id
         invoice = db.execute("SELECT customer_id FROM invoices WHERE id = ? AND policy_id = ?",
                              (invoice_id, policy_id)).fetchone()
         customer_id = invoice and invoice[0]
-    current = account(db, policy_id, recorded[:10], customer_id)
+    current = account(db, policy_id, business_day(recorded), customer_id)
     if invoice_id is not None:
         invoice = next((i for i in current["invoices"] if i["id"] == invoice_id), None)
         if invoice is None:
@@ -203,7 +203,7 @@ def record_receipt(db, policy_id, amount, effective, recorded, actor, invoice_id
 
 def record_payout(db, policy_id, amount, effective, recorded, actor, reason, customer_id=None):
     amount = _amount(amount)
-    current = account(db, policy_id, recorded[:10], customer_id)
+    current = account(db, policy_id, business_day(recorded), customer_id)
     if amount > Decimal(current["credit"]):
         raise ValueError(f"Es sind höchstens {current['credit']} {current['currency']} Guthaben auszahlbar.")
     return _insert(db, policy_id=policy_id, customer_id=current["customer_id"], kind="payout", amount=str(-amount), currency=current["currency"],

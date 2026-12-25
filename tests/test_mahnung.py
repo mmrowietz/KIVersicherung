@@ -8,6 +8,7 @@ from datetime import date, timedelta
 from decimal import Decimal
 from unittest.mock import patch
 
+from business_time import today
 from api_client import USERS, request
 from demo_customers import DEMO_CUSTOMER
 from backend.database import applications as store
@@ -16,7 +17,7 @@ from backend.modules.documents import service as documents
 from backend.modules.products.demo_tariff import calculate_demo
 
 SINGLE = {"postal_code": "10115", "age": 35, "family": "Single", "children": 0}
-TODAY = date.today().isoformat()
+TODAY = today().isoformat()
 
 
 class DunningTests(unittest.TestCase):
@@ -31,7 +32,7 @@ class DunningTests(unittest.TestCase):
         self.due = date.fromisoformat(store.policy_account(self.pid)["invoices"][0]["due_date"])
 
     def policy(self, name):
-        app = store.submit(SINGLE, calculate_demo(SINGLE), str(date.today() + timedelta(days=30)),
+        app = store.submit(SINGLE, calculate_demo(SINGLE), str(today() + timedelta(days=30)),
                            customer=dict(DEMO_CUSTOMER, first_name=name, last_name=name, street=name,
                                          email=name.lower() + "@example.test"))
         return store.issue(app["id"])["policy_id"], app["customer_id"]
@@ -99,7 +100,7 @@ class DunningTests(unittest.TestCase):
         self.assertEqual(self.cases()[0]["status"], "ended")
 
     def test_later_overdue_invoice_gets_its_own_full_procedure(self):
-        start = date.today() + timedelta(days=30)
+        start = today() + timedelta(days=30)
         self.dun(1)
         daily.run(str(start + timedelta(days=340)))
         self.dun(16)
@@ -120,7 +121,7 @@ class DunningTests(unittest.TestCase):
         store.place_dunning_hold(self.pid, "Stundung", "tester", self.day(20))
         self.assertEqual((self.dun(20), self.dun(21)), (0, 1))
         with self.assertRaisesRegex(ValueError, "Vergangenheit"):
-            store.place_dunning_hold(self.policy("Grace")[0], "x", "tester", str(date.today() - timedelta(days=2)))
+            store.place_dunning_hold(self.policy("Grace")[0], "x", "tester", str(today() - timedelta(days=2)))
 
     def test_payment_ends_the_procedure_during_a_hold(self):
         self.dun(1)

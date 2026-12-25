@@ -19,8 +19,8 @@ test('Rechtsdatenbank ist nur intern erreichbar, auch mit Rechtsakt, Stand und V
 });
 
 test('Übersicht trennt Rechtsräume und zeigt fehlende und gescheiterte Abrufe', () => {
-  const acts = [{ ...base, current: version(1, 'current', '2026-01-01', { valid_from_basis: 'observed' }), future: 1, succeeded_at: '2026-12-24T1',
-    failure: { recorded_at: '2026-12-25T1', detail: 'x' } }, { ...base, id: 'eu-akt', jurisdiction: 'EU', current: null, future: 0, succeeded_at: null }];
+  const acts = [{ ...base, current: version(1, 'current', '2026-01-01', { valid_from_basis: 'observed' }), future: 1, succeeded_at: '2026-12-24T10:00:00+00:00',
+    failure: { recorded_at: '2026-12-25T10:00:00+00:00', detail: 'x' } }, { ...base, id: 'eu-akt', jurisdiction: 'EU', current: null, future: 0, succeeded_at: null }];
   const html = overviewPage({ acts, sources: [{ name: 'Quelle', coverage: 'Alles', terms: 'Frei.', gaps: 'Keine' }] });
   assert.match(html, /Deutsches Recht[^]*MusterG &lt;b&gt;[^]*erfasst am 2026-01-01[^]*1 künftige Fassung[^]*gescheitert am 2026-12-25[^]*Europäischen Union[^]*Noch nicht abgerufen/);
   assert.match(html, /nicht juristisch geprüft/);
@@ -51,7 +51,7 @@ test('Vorschrift zeigt jeden Wortlaut und markiert geänderte Absätze', () => {
 });
 
 const decision = { id: 'KORE1', court: 'BGH', panel: '4. Zivilsenat', kind: 'Urteil', decided_on: '2026-11-11', file_numbers: 'IV ZR 1/26', ecli: 'ECLI:X', url: 'https://example.invalid/',
-  title: 'Titel <b>', lead: '', recorded_at: '2026-12-24T1', withdrawn_at: null };
+  title: 'Titel <b>', lead: '', recorded_at: '2026-12-24T10:00:00+00:00', withdrawn_at: null };
 
 test('Entscheidungen haben eigene Adressen', () => {
   assert.deepEqual(areaLocation('/intern', '#/legal/entscheidungen'), { area: 'internal', page: 'legal', decisions: true, id: undefined });
@@ -75,13 +75,13 @@ test('Entscheidung zeigt Randnummern, verlinkt sichere Vorschriften und kennzeic
   assert.match(html, /<a href="#\/legal\/vvg\/p28">§ 28 VVG \(Norm der Entscheidung\)<\/a>[^]*§ 5a VVG[^]*Unklar[^]*Alt\.[^]*§ 999 VVG[^]*nicht im Bestand/);
   assert.match(html, /<h2>Tenor<\/h2>[^]*<h2>Gründe<\/h2>[^]*id="rn-1"[^]*<p>a<\/p><p>&lt;b&gt;<\/p>/);
   assert.match(decisionPage({ ...decision, passages: [], citations: [] }), /keinen deutschen Text/);
-  const gone = decisionPage({ ...decision, withdrawn_at: '2026-12-25T1', passages: [], citations: [entry()] });
+  const gone = decisionPage({ ...decision, withdrawn_at: '2026-12-25T10:00:00+00:00', passages: [], citations: [entry()] });
   assert.match(gone, /zurückgezogen[^]*2026-12-25/);
   assert.doesNotMatch(gone, /Genannte Vorschriften/);
 });
 
 test('Übersicht der Rechtsprechung zeigt Bestand und gescheiterte Läufe', () => {
-  const last = { recorded_at: '2026-12-24T1', result: 'failed', detail: 'Zeit <x>' };
+  const last = { recorded_at: '2026-12-24T10:00:00+00:00', result: 'failed', detail: 'Zeit <x>' };
   assert.match(decisionOverview({ courts: [{ court: 'BGH', count: 3 }], runs: [{ source: 'Bund', last }, { source: 'EU', last: null }] }), /BGH: 3[^]*2026-12-24 gescheitert\. Zeit &lt;x&gt;/);
   assert.match(decisionOverview({ courts: [], runs: [] }), /Noch keine Entscheidungen/);
 });

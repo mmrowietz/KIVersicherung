@@ -8,6 +8,7 @@ from datetime import date, timedelta
 from decimal import Decimal as D
 from unittest.mock import patch
 
+from business_time import today
 from api_client import USERS, request
 from demo_customers import DEMO_CUSTOMER
 from holder_case import BERTA, RISK, HolderCase
@@ -97,14 +98,14 @@ class HolderTests(HolderCase):
         letters = self.rows("SELECT customer_id, content FROM documents WHERE kind = 'dunning'")
         self.assertTrue(all(("Ada Beispiel" in d["content"]) == (d["customer_id"] == self.ada) for d in letters))
         old_balance = self.account(self.ada)["balance"]
-        store.record_payment(self.pid, old_balance, date.today().isoformat(), "tester", customer_id=self.ada)
+        store.record_payment(self.pid, old_balance, today().isoformat(), "tester", customer_id=self.ada)
         self.assertEqual(self.account(self.ada)["balance"], "0.00")
         self.assertEqual(self.account(berta)["paid"], "0.00")
         self.assertTrue(self.account(self.ada)["dunning"]["cases"][0]["ended_at"])
         self.assertFalse(self.account(berta)["dunning"]["cases"][0]["ended_at"])
 
     def test_credit_of_one_customer_never_covers_the_other(self):
-        store.record_payment(self.pid, str(self.premium), date.today().isoformat(), "tester")
+        store.record_payment(self.pid, str(self.premium), today().isoformat(), "tester")
         berta = self.change()
         credit = self.account(self.ada)["credit"]
         self.assertGreater(D(credit), 0)
@@ -112,17 +113,17 @@ class HolderTests(HolderCase):
         self.assertGreater(D(self.account(berta)["balance"]), 0)
         self.assertEqual(daily.run_dunning(self.day(130))["created"], 1)  # Adas Guthaben verdeckt Bertas Rückstand nicht.
         with self.assertRaisesRegex(ValueError, "höchstens"):
-            store.record_payout(self.pid, "1", date.today().isoformat(), "tester", "x", customer_id=berta)
-        store.record_payout(self.pid, credit, date.today().isoformat(), "tester", "Erstattung", customer_id=self.ada)
+            store.record_payout(self.pid, "1", today().isoformat(), "tester", "x", customer_id=berta)
+        store.record_payout(self.pid, credit, today().isoformat(), "tester", "Erstattung", customer_id=self.ada)
         self.assertEqual(self.account(self.ada)["balance"], "0.00")
 
     def test_payment_follows_the_named_invoice_and_unknown_customers_are_refused(self):
         berta = self.change()
         invoice = self.account(berta)["invoices"][0]["id"]
-        store.record_payment(self.pid, "1.00", date.today().isoformat(), "tester", invoice)
+        store.record_payment(self.pid, "1.00", today().isoformat(), "tester", invoice)
         self.assertEqual(self.account(berta)["paid"], "1.00")
         with self.assertRaisesRegex(ValueError, "Vertrag und Kunden"):
-            store.record_payment(self.pid, "1.00", date.today().isoformat(), "tester", invoice, customer_id=self.ada)
+            store.record_payment(self.pid, "1.00", today().isoformat(), "tester", invoice, customer_id=self.ada)
         for customer in ("fremd", 5):
             with self.assertRaisesRegex(ValueError, "kein Konto"):
                 self.account(customer)
@@ -131,7 +132,7 @@ class HolderTests(HolderCase):
         berta = self.change()
         for offset in (110, 130, 150):
             daily.run_dunning(self.day(offset))
-        store.record_payment(self.pid, self.account(berta)["balance"], date.today().isoformat(), "tester", customer_id=berta)
+        store.record_payment(self.pid, self.account(berta)["balance"], today().isoformat(), "tester", customer_id=berta)
         self.assertEqual(self.account(self.ada, self.day(170))["dunning"]["cases"][0]["status"], "completed")
         self.assertEqual(daily.run_proposals(self.day(170))["created"], 0)
         self.assertEqual(store.list_proposals(self.day(170)), [])
@@ -148,7 +149,7 @@ class HolderTests(HolderCase):
     # Prüfungen
 
     def test_dates_are_checked(self):
-        for day in (str(date.today() - timedelta(days=1)), self.day(0), str(date.today() + timedelta(days=10))):
+        for day in (str(today() - timedelta(days=1)), self.day(0), str(today() + timedelta(days=10))):
             with self.assertRaises(ValueError):
                 self.change(day)
         self.change()
@@ -304,7 +305,7 @@ class HolderTests(HolderCase):
     # Sichtbarkeit
 
     def test_documents_go_to_both_and_name_nobody_else(self):
-        store.record_payment(self.pid, "1.00", date.today().isoformat(), "tester")
+        store.record_payment(self.pid, "1.00", today().isoformat(), "tester")
         berta = self.change()
         docs = self.rows("SELECT customer_id, kind, content FROM documents")
         mine = lambda c: [d for d in docs if d["customer_id"] == c]
@@ -378,7 +379,7 @@ class HolderTests(HolderCase):
             self.assertEqual({c["first_name"]: c["policy_ids"] for c in listed}, {"Ada": [], "Berta": [self.pid]})
 
     def test_existing_records_get_the_customer_of_their_contract(self):
-        store.record_payment(self.pid, "1.00", date.today().isoformat(), "tester")
+        store.record_payment(self.pid, "1.00", today().isoformat(), "tester")
         with closing(sqlite3.connect(os.path.join(os.environ["KIV_DATA_DIR"], "automation.db"))) as db, db:
             for name, in db.execute("SELECT name FROM sqlite_master WHERE type = 'trigger' AND (name LIKE '%_need_customer' "
                                     "OR name LIKE '%_keep_customer' OR name LIKE 'holder_%')").fetchall():

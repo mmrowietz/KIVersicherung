@@ -23,7 +23,7 @@ def _book(path, policy_id, action):
         # Nach der Löschung darf keine neue Angabe zu dieser Person entstehen.
         if erasure_journal.contract_erased(db, policy_id, identity.members(db, booking["customer_id"])):
             raise ValueError(endorsements.ERASED)
-        dunning.close_settled(db, policy_id, recorded[:10], recorded)
+        dunning.close_settled(db, policy_id, clock.business_day(recorded), recorded)
         return booking
     return _transaction(path, book)
 
@@ -58,7 +58,7 @@ def _parties(db, policy_id, today):
 def policy_account(policy_id, today=None, path=None, customer_id=None):
     """Konto des heutigen Versicherungsnehmers oder eines früheren. ``parties`` nennt alle Konten des Vertrags."""
     with closing(open_store(path)) as db:
-        today = today or clock.utc_now()[:10]
+        today = today or clock.today()
         current = payments.account(db, policy_id, today, customer_id)
         party = current["customer_id"]
         terms = installments.overview(db, policy_id, today)
@@ -71,7 +71,7 @@ def policy_account(policy_id, today=None, path=None, customer_id=None):
 
 
 def _product(db, policy_id):
-    today = clock.utc_now()[:10]
+    today = clock.today()
     return tariffs.at(db, policy_id, today), identity.canonical(db, holders.holder_at(db, policy_id, today))
 
 
@@ -83,7 +83,7 @@ def _change(path, policy_id, code, details):
         event = product.business_events.resolve(code, "customer", "change")
         values = details(db, product, customer_id)
         result = consequences.apply(db, event, consequences.Context(
-            policy_id, recorded, {"effective_at": values.pop("effective_at", recorded[:10])}, change=values))
+            policy_id, recorded, {"effective_at": values.pop("effective_at", clock.business_day(recorded))}, change=values))
         result.pop("version_id")
         return result
     return _transaction(path, change)
@@ -120,9 +120,9 @@ def revoke_mandate(policy_id, actor, reason=None, path=None):
 def place_dunning_hold(policy_id, reason, actor, last_day=None, path=None):
     last_day = effective_date(last_day) if last_day is not None else None
     return _transaction(path, lambda db, recorded: dunning.place_hold(
-        db, policy_id, reason, last_day, actor, recorded[:10], recorded))
+        db, policy_id, reason, last_day, actor, clock.business_day(recorded), recorded))
 
 
 def release_dunning_hold(policy_id, reason, actor, path=None):
     return _transaction(path, lambda db, recorded: dunning.release_hold(
-        db, policy_id, reason, actor, recorded[:10], recorded))
+        db, policy_id, reason, actor, clock.business_day(recorded), recorded))

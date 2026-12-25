@@ -1,4 +1,5 @@
 /** Auskunft, Löschersuchen und Sperren zu einem Kunden, nur im internen Bereich. */
+import { dayOf } from './shared/dates.mjs';
 const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (c) =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
@@ -21,11 +22,11 @@ export function privacyForms({ measures, requests, deadlines, running, ruleset }
   const active = new Set(measures.filter((m) => !m.lifted_at).map((m) => m.kind));
   const history = [
     ...measures.map((m) => [m.recorded_at, `${measureNames[m.kind]}: ${m.reason}` +
-      (m.lifted_at ? ` · aufgehoben am ${m.lifted_at.slice(0, 10)}: ${m.lift_reason}` : ''), m.recorded_by]),
+      (m.lifted_at ? ` · aufgehoben am ${dayOf(m.lifted_at)}: ${m.lift_reason}` : ''), m.recorded_by]),
     ...requests.map((r) => [r.recorded_at, `${requestNames[r.kind]} ${outcomes[r.outcome] || r.outcome}: ${r.reason}`, r.recorded_by]),
   ].sort((a, b) => a[0].localeCompare(b[0]));
   return `<p>Aufbewahrung nach ${escapeHtml(ruleset)}:</p><ul>${deadlines.map(deadlineText).join('')}</ul>
-    ${history.length ? `<ul>${history.map(([at, text, by]) => `<li>${escapeHtml(at.slice(0, 10))} · ${escapeHtml(text)} · ${escapeHtml(by)}</li>`).join('')}</ul>` : ''}
+    ${history.length ? `<ul>${history.map(([at, text, by]) => `<li>${escapeHtml(dayOf(at))} · ${escapeHtml(text)} · ${escapeHtml(by)}</li>`).join('')}</ul>` : ''}
     ${form('disclosure', '', 'Die Datei enthält alle gespeicherten Daten. Freitexte vor der Herausgabe auf Angaben zu Dritten prüfen.', 'Auskunft herunterladen')}
     ${form('erasure', '', running.length ? 'Es läuft noch ein Vertrag. Das Ersuchen wird gespeichert und abgelehnt.' :
     'Bis zum Ende der Fristen wird die Verarbeitung eingeschränkt. Danach löscht ein freigegebener Löschlauf.', 'Löschersuchen erfassen')}

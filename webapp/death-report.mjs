@@ -1,5 +1,6 @@
 /** Todesfallmeldung zu einem Kunden, nur im internen Bereich. */
 import { personBody, personFields, personInputs } from './holder-change.mjs';
+import { dayOf } from './shared/dates.mjs';
 
 const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (c) =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -9,10 +10,10 @@ const outcomes = { ended: 'endet zum', transferred: 'fortgeführt ab', closed: '
 
 function reportText(report) {
   const { contact } = report;
-  return `<li>Todestag ${escapeHtml(report.date_of_death)} · ${escapeHtml(report.evidence)} · erfasst von ${escapeHtml(report.recorded_by)} am ${escapeHtml(report.recorded_at.slice(0, 10))}
+  return `<li>Todestag ${escapeHtml(report.date_of_death)} · ${escapeHtml(report.evidence)} · erfasst von ${escapeHtml(report.recorded_by)} am ${escapeHtml(dayOf(report.recorded_at))}
     <br>Ansprechpartner: ${escapeHtml(contact.first_name)} ${escapeHtml(contact.last_name)}, ${escapeHtml(contact.street)} ${escapeHtml(contact.house_number)}, ${escapeHtml(contact.postal_code)} ${escapeHtml(contact.city)}
     ${report.contracts.map((c) => `<br>Police ${escapeHtml(c.policy_id)}: ${outcomes[c.outcome] || escapeHtml(c.outcome)}${c.outcome === 'closed' ? '' : ' ' + escapeHtml(c.effective_at)}`).join('')}
-    ${report.retraction ? `<br>Zurückgenommen am ${escapeHtml(report.retraction.recorded_at.slice(0, 10))}: ${escapeHtml(report.retraction.reason)}` : ''}</li>`;
+    ${report.retraction ? `<br>Zurückgenommen am ${escapeHtml(dayOf(report.retraction.recorded_at))}: ${escapeHtml(report.retraction.reason)}` : ''}</li>`;
 }
 
 export function deathForms({ reports, running }, customers, today) {

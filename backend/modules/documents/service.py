@@ -4,6 +4,7 @@ from decimal import Decimal
 from uuid import uuid4
 
 from . import deliveries
+from ...database.clock import business_day
 
 INTERNAL_KINDS = ("death",)  # Schreiben an Dritte, im Kundenportal nicht sichtbar
 
@@ -18,7 +19,7 @@ def _store(db, policy_id, kind, title, customer, lines, recorded, invoice_id=Non
         INSERT INTO documents (id, policy_id, customer_id, invoice_id, claim_id, kind, title, content, sha256, recorded_at, effective_at)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     """, (document_id, policy_id, customer["id"], invoice_id, claim_id, kind, title, content,
-          hashlib.sha256(content.encode()).hexdigest(), recorded, recorded[:10]))
+          hashlib.sha256(content.encode()).hexdigest(), recorded, business_day(recorded)))
     deliveries.order(db, document_id, recorded)
     return document_id
 
@@ -272,7 +273,7 @@ def create_mandate_document(db, policy_id, mandate, customer, recorded, *, revok
         f"Police: {policy_id}",
         f"Kontoinhaber: {mandate['account_holder']}",
         f"IBAN: {mandate['iban']}",
-        f"Das Mandat endet am {recorded[:10]}." if revoked else f"Erteilt am: {mandate['effective_at']}",
+        f"Das Mandat endet am {business_day(recorded)}." if revoked else f"Erteilt am: {mandate['effective_at']}",
         "In dieser Demo wird nichts eingezogen. Bitte überweisen Sie fällige Beträge.",
     ], recorded)
 

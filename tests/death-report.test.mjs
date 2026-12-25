@@ -5,7 +5,7 @@ import { accountText, paymentForms } from '../webapp/payments-view.mjs';
 import { accountCard } from '../webapp/admin/accounts-view.mjs';
 
 const contact = { first_name: '<b>Carla</b>', last_name: 'Kontakt', street: 'Briefweg', house_number: '9', postal_code: '50667', city: 'Ort' };
-const report = { date_of_death: '2026-12-01', evidence: 'Urkunde', recorded_by: 'x', recorded_at: '2026-12-05T10:00:00', contact,
+const report = { date_of_death: '2026-12-01', evidence: 'Urkunde', recorded_by: 'x', recorded_at: '2026-12-05T10:00:00+00:00', contact,
   contracts: [{ policy_id: 'p1', outcome: 'ended', effective_at: '2026-12-02' }], retraction: null };
 
 test('Geltende Meldung bietet nur die Rücknahme an', () => {
@@ -16,7 +16,7 @@ test('Geltende Meldung bietet nur die Rücknahme an', () => {
 });
 
 test('Nach der Rücknahme ist eine neue Meldung möglich, Fortführung nur bei laufendem Vertrag', () => {
-  const done = { ...report, retraction: { recorded_at: '2026-12-06T10:00:00', reason: 'Irrtum' } };
+  const done = { ...report, retraction: { recorded_at: '2026-12-06T10:00:00+00:00', reason: 'Irrtum' } };
   const html = deathForms({ reports: [done], running: ['p1'] }, [{ id: 'k', first_name: 'B', last_name: 'M', city: 'X' }], '2026-12-24');
   assert.match(html, /Zurückgenommen am 2026-12-06: Irrtum/);
   assert.match(html, /data-continuation hidden disabled/);

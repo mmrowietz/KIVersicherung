@@ -3,6 +3,7 @@ import json
 
 from . import erasure_journal
 from .. import deaths, identity
+from ....database.clock import business_day
 
 KINDS = ("restriction", "hold")
 
@@ -39,7 +40,7 @@ def place(db, customer_id, kind, reason, actor, recorded):
         raise ValueError("Diese Maßnahme gilt bereits.")
     return _insert(db, "customer_privacy_measures", {
         "customer_id": customer_id, "kind": kind, "reason": reason, "recorded_by": actor, "recorded_at": recorded,
-        "effective_at": recorded[:10]})
+        "effective_at": business_day(recorded)})
 
 
 def lift(db, customer_id, kind, reason, actor, recorded):
@@ -48,14 +49,14 @@ def lift(db, customer_id, kind, reason, actor, recorded):
         raise ValueError("Diese Maßnahme gilt nicht.")
     _insert(db, "customer_privacy_measure_endings", {
         "measure_id": measure["id"], "reason": reason, "recorded_by": actor, "recorded_at": recorded,
-        "effective_at": recorded[:10]})
+        "effective_at": business_day(recorded)})
 
 
 def record_request(db, customer_id, kind, outcome, ruleset, reason, details, actor, recorded):
     return _insert(db, "customer_privacy_requests", {
         "customer_id": customer_id, "kind": kind, "outcome": outcome, "ruleset": ruleset, "reason": reason,
         "details": json.dumps(details, ensure_ascii=False, sort_keys=True), "recorded_by": actor, "recorded_at": recorded,
-        "effective_at": recorded[:10]})
+        "effective_at": business_day(recorded)})
 
 
 def overview(db, customer_id):

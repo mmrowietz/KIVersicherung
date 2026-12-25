@@ -6,9 +6,10 @@ import tempfile
 import threading
 import unittest
 from contextlib import closing
-from datetime import date, timedelta
+from datetime import timedelta
 from unittest.mock import patch
 
+from business_time import today
 from api_client import USERS, request
 from demo_customers import DEMO_CUSTOMER
 from backend.automation import rules, worker
@@ -20,7 +21,7 @@ from backend.modules.products.demo_tariff import calculate_demo
 
 SINGLE = {"postal_code": "10115", "age": 35, "family": "Single", "children": 0}
 BERTA = dict(DEMO_CUSTOMER, first_name="Berta", last_name="Muster", street="Anderer Weg", email="berta@example.test")
-TODAY = date.today()
+TODAY = today()
 
 
 class RuleTests(unittest.TestCase):

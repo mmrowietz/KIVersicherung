@@ -7,9 +7,10 @@ import sys
 import tempfile
 import unittest
 from contextlib import closing
-from datetime import date, timedelta
+from datetime import timedelta
 from unittest.mock import patch
 
+from business_time import today
 from api_client import USERS, request
 from demo_customers import DEMO_CUSTOMER
 from backend.database import applications as store
@@ -75,7 +76,7 @@ class PdfRouteTests(unittest.TestCase):
         self.customer = dict(USERS["customer"], customer_id=self.ada)
 
     def policy(self, name):
-        app = store.submit(SINGLE, calculate_demo(SINGLE), str(date.today() + timedelta(days=30)), customer=dict(
+        app = store.submit(SINGLE, calculate_demo(SINGLE), str(today() + timedelta(days=30)), customer=dict(
             DEMO_CUSTOMER, first_name=name, last_name=name, street=name, email=name.lower() + "@example.test"))
         return store.issue(app["id"])["policy_id"], app["customer_id"]
 

@@ -2,6 +2,7 @@
 import hashlib
 
 from . import channels
+from ...database.clock import business_day
 
 RULESET = "delivery-demo-v1"
 MAX_ATTEMPTS = 3
@@ -24,7 +25,7 @@ _OPEN = f"""
 
 def order(db, document_id, recorded):
     db.execute("INSERT INTO document_deliveries (document_id, recorded_at, effective_at) VALUES (?, ?, ?)",
-               (document_id, recorded, recorded[:10]))
+               (document_id, recorded, business_day(recorded)))
 
 
 def _due(more=""):
@@ -71,7 +72,7 @@ def decide(db, delivery, action, reason, actor, recorded):
     db.execute("""
         INSERT INTO document_delivery_decisions (delivery_id, action, attempts, reason, recorded_by, recorded_at, effective_at)
         VALUES (?, ?, ?, ?, ?, ?, ?)
-    """, (delivery["id"], action, delivery["tried"], reason, actor, recorded, recorded[:10]))
+    """, (delivery["id"], action, delivery["tried"], reason, actor, recorded, business_day(recorded)))
 
 
 def finished_counts(db):

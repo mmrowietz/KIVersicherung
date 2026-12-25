@@ -4,9 +4,10 @@ import threading
 import unittest
 from contextlib import closing
 from dataclasses import replace
-from datetime import date, timedelta
+from datetime import timedelta
 from unittest.mock import patch
 
+from business_time import today
 from api_client import USERS, request
 from holder_case import BERTA, RISK, HolderCase
 from backend.database import applications as store
@@ -87,7 +88,7 @@ class ReportTests(ClaimCase):
         self.assertEqual((after["outcome"], *(after["items"][0][k] for k in ("product_version", "coverage_limit"))), ("insured", "demo-3", "50000"))
 
     def test_invalid_details_store_nothing(self):
-        cases = ({"day": str(date.today() + timedelta(days=3))}, {"day": "1.1.2026"}, {"day": None}, {"damage_kind": "fire"}, {"damage_kind": None},
+        cases = ({"day": str(today() + timedelta(days=3))}, {"day": "1.1.2026"}, {"day": None}, {"damage_kind": "fire"}, {"damage_kind": None},
                  {"text": "  "}, {"text": "x" * 4001}, {"text": 5}, {"estimated_amount": "12,5"}, {"estimated_amount": "-1"},
                  {"location": "x" * 201}, {"policy": "unbekannt"}, {"policy": 7}, {"items": []}, {"items": "x"}, {"items": [{}]},
                  {"items": [{"damage_kind": "property_damage", "description": "gleich"}] * 2}, {"extra": "x"},

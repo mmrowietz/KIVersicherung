@@ -4,10 +4,11 @@ import sqlite3
 import tempfile
 import unittest
 from contextlib import closing
-from datetime import date, timedelta
+from datetime import timedelta
 from pathlib import Path
 from unittest.mock import patch
 
+from business_time import today
 from demo_customers import DEMO_CUSTOMER
 from backend.database import applications as store
 from backend.modules.billing import service as billing
@@ -22,8 +23,8 @@ class ContractCustomerTests(unittest.TestCase):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.path = Path(temp.name) / "contracts.db"
-        self.start = (date.today() + timedelta(days=30)).isoformat()
-        self.later = (date.today() + timedelta(days=200)).isoformat()
+        self.start = (today() + timedelta(days=30)).isoformat()
+        self.later = (today() + timedelta(days=200)).isoformat()
         self.inputs = {"postal_code": "10115", "age": 35, "family": "Single", "children": 0}
 
     def submit(self, **customer):

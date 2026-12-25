@@ -3,11 +3,12 @@ import os
 import tempfile
 import unittest
 from contextlib import closing
-from datetime import date, timedelta
+from datetime import timedelta
 from decimal import Decimal as D
 from pathlib import Path
 from unittest.mock import patch
 
+from business_time import today
 from demo_customers import DEMO_CUSTOMER
 from backend.database import applications as store
 from backend.database.paths import contracts_path
@@ -42,8 +43,8 @@ class HolderCase(unittest.TestCase):
             item.start()
             self.addCleanup(item.stop)
         contracts_path().write_bytes(empty_store())
-        self.start = date.today() + timedelta(days=self.begins_in)
-        with self.at(str(min(self.start, date.today()))):
+        self.start = today() + timedelta(days=self.begins_in)
+        with self.at(str(min(self.start, today()))):
             self.term_end = str(self.start + timedelta(days=self.term_days)) if self.term_days else None
             app = store.submit(self.risk, calculate_demo(self.risk), str(self.start), customer=DEMO_CUSTOMER, end=self.term_end)
             self.app, self.ada = app["id"], app["customer_id"]
@@ -55,9 +56,9 @@ class HolderCase(unittest.TestCase):
         return str(self.start + timedelta(days=offset))
 
     def at(self, day):
-        """Stellt die Uhr aller Schreibwege auf einen späteren Tag, mit weiterlaufenden Mikrosekunden."""
-        ticks = iter(range(1, 999999))
-        now = lambda: f"{day}T00:00:00.{next(ticks):06d}+00:00"
+        """Stellt die Uhr aller Schreibwege auf den Beginn eines fachlichen Tages, mit weiterlaufenden Mikrosekunden."""
+        ticks, start = iter(range(1, 999999)), store.clock.day_start(str(day))
+        now = lambda: start.replace(".000000", f".{next(ticks):06d}")
         stack = [patch(name + ".utc_now", now) for name in (
             "backend.database.clock", "backend.modules.policies.endorsements", "backend.modules.customers.identity",
             "backend.modules.customers.repository")]

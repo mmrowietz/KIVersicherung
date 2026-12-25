@@ -1,5 +1,6 @@
 /** Eigene Schäden im Kundenportal: melden, ergänzen und den Stand einsehen. */
 import { claimHeading, escapeHtml, handleForms, handleItems, itemBodies, itemForm, itemList, outcomeText, reportBody, reportForm, request, statementList, supplementForm } from '../shared/claims.mjs';
+import { dayOf } from '../shared/dates.mjs';
 
 const BASE = '/api/customer/claims';
 
@@ -15,7 +16,7 @@ function promiseNote(claim) {
 
 export function ownClaim(claim, kinds = []) {
   return `<article class="application-card" data-id="${escapeHtml(claim.id)}"><h3>${escapeHtml(claimHeading(claim))}</h3>
-    <p>${escapeHtml(`Gemeldet am ${claim.recorded_at.slice(0, 10)} · Police ${claim.policy_id}`)}</p>
+    <p>${escapeHtml(`Gemeldet am ${dayOf(claim.recorded_at)} · Police ${claim.policy_id}`)}</p>
     <p>${escapeHtml(outcomeText(claim))}</p>
     ${promiseNote(claim)}
     ${claim.items.some((item) => Number(item.decision?.amount || 0) > Number(item.paid || 0)) ? '<p>Vor einer Auszahlung folgt noch eine interne Freigabe.</p>' : ''}

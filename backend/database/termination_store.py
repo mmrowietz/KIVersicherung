@@ -27,7 +27,7 @@ def contract_terms(db, policy_id, day=None):
     """, (policy_id,)).fetchone()
     if row is None:
         raise ValueError("Police nicht gefunden.")
-    catalog = tariffs.at(db, policy_id, day or clock.utc_now()[:10]).business_events
+    catalog = tariffs.at(db, policy_id, day or clock.today()).business_events
     if catalog is None:
         raise ValueError("Für diese Produktversion sind keine Vorgänge definiert.")
     return row["effective_at"], json.loads(row["snapshot"]), catalog
@@ -121,7 +121,7 @@ def propose(db, policy_id, today, recorded):
 
 def list_proposals(today=None, path=None):
     """Offene Vorschläge, deren Voraussetzungen weiterhin erfüllt sind, je Vertrag einer."""
-    today = today or clock.utc_now()[:10]
+    today = today or clock.today()
     result, seen = [], set()
     with closing(open_store(path)) as db:
         for row in db.execute("""
@@ -141,7 +141,7 @@ def list_proposals(today=None, path=None):
 
 
 def insurer_options(policy_id, today=None, path=None):
-    today = today or clock.utc_now()[:10]
+    today = today or clock.today()
     with closing(open_store(path)) as db:
         start, _, catalog = contract_terms(db, policy_id)
         options = []
@@ -157,7 +157,7 @@ def insurer_cancel(policy_id, reason, effective, actor, path=None):
     with closing(open_store(path)) as db, db:
         db.execute("BEGIN IMMEDIATE")
         recorded = clock.utc_now()
-        today = recorded[:10]
+        today = clock.business_day(recorded)
         start, _, catalog = contract_terms(db, policy_id)
         event = catalog.resolve(reason, "insurer")
         issue, customer_id, previous = open_cancellation(db, policy_id, effective)
@@ -186,7 +186,7 @@ def _decide(db, proposal_id, outcome, reason, request_id, actor, recorded):
     db.execute("""
         INSERT INTO termination_proposal_decisions
         (proposal_id, outcome, reason, request_id, recorded_by, recorded_at, effective_at) VALUES (?, ?, ?, ?, ?, ?, ?)
-    """, (proposal_id, outcome, reason, request_id, actor, recorded, recorded[:10]))
+    """, (proposal_id, outcome, reason, request_id, actor, recorded, clock.business_day(recorded)))
 
 
 def reject_proposal(policy_id, reason, actor, path=None):
