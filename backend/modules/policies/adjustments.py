@@ -1,8 +1,11 @@
 """Protokoll der Beitragsanpassungen: Vorschau, Freigabe und Ergebnis je Vertrag."""
+from . import change_reviews
+
+_RESULTS = change_reviews.ADJUSTMENT.rows
 _PENDING = """
     FROM premium_adjustment_items i JOIN premium_adjustments a ON a.id = i.adjustment_id
     JOIN premium_adjustment_decisions d ON d.adjustment_id = a.id AND d.outcome = 'approved'
-    WHERE NOT EXISTS (SELECT 1 FROM policy_premium_adjustments r WHERE r.adjustment_id = a.id AND r.policy_id = i.policy_id)
+    WHERE NOT EXISTS (SELECT 1 FROM change_reviews r WHERE r.adjustment_id = a.id AND r.policy_id = i.policy_id)
 """
 
 
@@ -74,28 +77,25 @@ def last_day(db, policy_id):
 
 
 def record(db, policy_id, adjustment, decision, outcome, recorded, change_id=None):
-    adjusted = outcome == "adjusted"
-    db.execute("""
-        INSERT INTO policy_premium_adjustments
-        (adjustment_id, policy_id, customer_id, change_id, outcome, decision_reason, previous_premium, premium, currency,
-         terminable_until, ruleset, recorded_at, effective_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    """, (adjustment["id"], policy_id, decision["customer_id"], change_id, outcome, decision["reason"],
-          *((decision[key] if adjusted else None) for key in ("previous_premium", "premium", "currency", "terminable_until")),
-          adjustment["ruleset"], recorded, decision["effective_at"]))
+    amounts = ("previous_premium", "premium", "currency", "terminable_until") if outcome == "adjusted" else ()
+    change_reviews.record(
+        db, "premium_adjustment", outcome, decision["reason"], adjustment["ruleset"], recorded, decision["effective_at"],
+        adjustment_id=adjustment["id"], policy_id=policy_id, customer_id=decision["customer_id"], change_id=change_id,
+        **{key: decision[key] for key in amounts})
 
 
 def announced(db, change_id):
     """Mitgeteilte Werte und Prozentsatz zu einer Vertragsänderung."""
-    return dict(db.execute("""
-        SELECT r.*, a.percent, a.product_version, a.reason FROM policy_premium_adjustments r
+    return dict(db.execute(f"""
+        SELECT r.*, a.percent, a.product_version, a.reason FROM {_RESULTS} r
         JOIN premium_adjustments a ON a.id = r.adjustment_id WHERE r.change_id = ?
     """, (change_id,)).fetchone())
 
 
 def last_increase(db, policy_id):
     """Letzte Anpassung mit Sonderkündigungsrecht, auch nach Ablauf der Frist."""
-    row = db.execute("""
-        SELECT r.*, a.product_id, a.product_version FROM policy_premium_adjustments r JOIN premium_adjustments a ON a.id = r.adjustment_id
+    row = db.execute(f"""
+        SELECT r.*, a.product_id, a.product_version FROM {_RESULTS} r JOIN premium_adjustments a ON a.id = r.adjustment_id
         WHERE r.policy_id = ? AND r.terminable_until IS NOT NULL ORDER BY r.effective_at DESC LIMIT 1
     """, (policy_id,)).fetchone()
     return dict(row) if row else None
@@ -118,7 +118,7 @@ def overview(db, adjustment_id=None):
             FROM premium_adjustment_items WHERE adjustment_id = ?
         """, (row["id"],)).fetchone()
         results = dict(db.execute(
-            "SELECT outcome, COUNT(*) FROM policy_premium_adjustments WHERE adjustment_id = ? GROUP BY outcome", (row["id"],)).fetchall())
+            "SELECT outcome, COUNT(*) FROM change_reviews WHERE adjustment_id = ? GROUP BY outcome", (row["id"],)).fetchall())
         cents = lambda value: f"{'-' if value < 0 else ''}{abs(value) // 100}.{abs(value) % 100:02d}"
         row.update(policies=totals["policies"], increases=totals["increases"], currency=totals["currency"],
                    previous_total=cents(totals["previous"]), total=cents(totals["adjusted"]),
@@ -133,6 +133,6 @@ def items(db, adjustment_id, limit):
                COALESCE(r.previous_premium, i.previous_premium) AS previous_premium, COALESCE(r.premium, i.premium) AS premium,
                i.currency, r.outcome, r.decision_reason, r.terminable_until
         FROM premium_adjustment_items i
-        LEFT JOIN policy_premium_adjustments r ON r.adjustment_id = i.adjustment_id AND r.policy_id = i.policy_id
+        LEFT JOIN change_reviews r ON r.adjustment_id = i.adjustment_id AND r.policy_id = i.policy_id
         WHERE i.adjustment_id = ? ORDER BY i.effective_at, i.policy_id LIMIT ?
     """, (adjustment_id, limit))]

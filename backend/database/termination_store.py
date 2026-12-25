@@ -164,7 +164,7 @@ def insurer_cancel(policy_id, reason, effective, actor, path=None):
         earliest, problem = _review(db, policy_id, event, start, today, effective)
         application_id = db.execute("SELECT application_id FROM issued_policies WHERE id = ?", (policy_id,)).fetchone()[0]
         request_id = _termination_request(
-            db, application_id, policy_id, "insurer_cancellation", recorded, effective, earliest, catalog.version,
+            db, application_id, policy_id, event.code, recorded, effective, earliest, catalog.version,
             "rejected" if problem else "accepted", problem or "Voraussetzungen und Frist sind erfüllt.",
             event, catalog, actor=actor)
         if problem:

@@ -21,6 +21,7 @@
 | `policy_versions` | Erfassung der Änderung | Wirksamkeitsdatum der Änderung |
 | `policy_time_intervals` | Erfassung der jeweiligen Sicht | Beginn des wirksamen Vertragsstands |
 | `change_cases` | Erfassung des Vorgangs | Todestag oder Tag der Rücknahme |
+| `change_reviews` | Erfassung der Prüfung | Wirksamkeitsdatum der geprüften Änderung |
 | `policy_snapshots` | Erfassung des Snapshots | Wirksamkeitsdatum im Snapshot |
 | `domain_events` | Ereigniserfassung | Ereignisdatum |
 | `event_outbox` und `event_outbox_history` | Erfassung bzw. Bearbeitungswechsel | Datum des zugehörigen Ereignisses |

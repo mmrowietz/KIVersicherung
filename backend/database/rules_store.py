@@ -6,7 +6,7 @@ from . import application_calculations as calculations
 from . import clock
 from .store import encode
 from ..modules.customers import identity
-from ..modules.policies import holders
+from ..modules.policies import change_reviews, holders
 from ..modules.policies.limits import peak_overlap, rule_for
 from ..modules.products.catalog import product_version
 
@@ -25,17 +25,13 @@ def _decision(db, application_id, start, end, rule, outcome, reason, details=Non
           encode(details) if details is not None else None))
 
 
-def _termination_request(db, application_id, policy_id, kind, recorded, effective, deadline,
+def _termination_request(db, application_id, policy_id, change_code, recorded, effective, deadline,
                          ruleset, outcome, reason, request_reason, catalog, actor=None):
     request_id = str(uuid4())
-    db.execute("""
-        INSERT INTO termination_requests
-        (id, application_id, policy_id, kind, recorded_at, effective_at, deadline, ruleset, outcome, reason,
-         request_reason, reason_code, reason_catalog_version, line_reason_catalog_version, recorded_by)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    """, (request_id, application_id, policy_id, kind, recorded, effective, str(deadline),
-          ruleset, outcome, reason, request_reason.label, request_reason.code, catalog.version,
-          catalog.line.version, actor))
+    change_reviews.record(
+        db, change_code, outcome, reason, ruleset, recorded, effective, request_id=request_id, application_id=application_id,
+        policy_id=policy_id, deadline=str(deadline), reason=request_reason.label, reason_code=request_reason.code,
+        reason_catalog_version=catalog.version, line_reason_catalog_version=catalog.line.version, recorded_by=actor)
     return request_id
 
 

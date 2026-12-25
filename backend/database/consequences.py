@@ -158,8 +158,8 @@ def _transfer_contract(db, context):
                               "Wechsel des Versicherungsnehmers", customer_id=change["customer_id"], change_code=context.code)
     context.recorded, context.version_id, context.snapshot = result["recorded_at"], result["version_id"], result["snapshot"]
     change["change_id"] = result["change_id"]
-    holder_requests.record(db, context.policy_id, change, "accepted", context.recorded, context.snapshot["effective_at"],
-                           result["change_id"])
+    holder_requests.record(db, context.policy_id, context.code, change, "accepted", context.recorded,
+                           context.snapshot["effective_at"], result["change_id"])
 
 
 def _change_tariff(db, context):

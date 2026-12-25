@@ -13,6 +13,7 @@ from api_client import USERS, request
 from demo_customers import DEMO_CUSTOMER
 from backend.database import applications as store
 from backend.jobs import daily
+from backend.modules.policies.change_reviews import TERMINATION
 from backend.modules.policies.periods import one_year_later
 from backend.modules.products import catalog
 from backend.modules.products.demo_tariff import DEMO_VERSION, calculate_demo
@@ -72,7 +73,7 @@ class InsurerCancellationTests(unittest.TestCase):
         self.assertGreater(Decimal(account["balance"]), 0)
         [letter] = self.rows("SELECT * FROM documents WHERE kind = 'cancellation'")
         self.assertIn("Wir kündigen den Vertrag", letter["content"])
-        [entry] = self.rows("SELECT * FROM termination_requests")
+        [entry] = self.rows(f"SELECT * FROM {TERMINATION.rows}")
         self.assertEqual((entry["kind"], entry["reason_code"], entry["outcome"], entry["recorded_by"]),
                          ("insurer_cancellation", "payment_default", "accepted", "tester"))
         [decision] = self.rows("SELECT * FROM termination_proposal_decisions")
@@ -81,7 +82,7 @@ class InsurerCancellationTests(unittest.TestCase):
     def test_default_needs_completed_dunning_and_keeps_rejected_reviews(self):
         with self.on(10), self.assertRaisesRegex(ValueError, "abgeschlossene Mahnung"):
             store.insurer_cancel(self.pid, "payment_default", self.day(10), "tester")
-        self.assertEqual([r["outcome"] for r in self.rows("SELECT * FROM termination_requests")], ["rejected"])
+        self.assertEqual([r["outcome"] for r in self.rows(f"SELECT * FROM {TERMINATION.rows}")], ["rejected"])
         self.assertEqual(self.rows("SELECT * FROM policy_versions WHERE change_key = 'cancellation'"), [])
         self.default()
         with self.on(31), self.assertRaisesRegex(ValueError, "frühestens"):

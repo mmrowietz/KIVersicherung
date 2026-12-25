@@ -23,7 +23,7 @@ Gründe, Fristen und Folgen stehen im [Vorgangskatalog](vorgangskatalog.md) der 
 
 - Der Lauf `termination-proposals` folgt im [Tageslauf](tageslauf.md) auf die Mahnung und speichert Vorschläge in `termination_proposals`.
 - Die Policenverwaltung zeigt offene Vorschläge oberhalb der Policen. Kündigen oder Ablehnen mit Begründung steht in `termination_proposal_decisions`.
-- Jede Prüfung steht mit Ergebnis und Konto in `termination_requests`, auch eine abgelehnte.
+- Jede Prüfung steht mit Ergebnis und Konto in [`change_reviews`](aenderungspruefungen.md), auch eine abgelehnte.
 - Offene Beträge bleiben nach der Kündigung geschuldet. Die Gutschrift für die Zeit nach dem Vertragsende verringert sie.
 - Interne Konten können die Kündigung zurücknehmen, etwa nach einer Zahlung.
 

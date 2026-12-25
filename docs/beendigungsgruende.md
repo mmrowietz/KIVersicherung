@@ -15,4 +15,4 @@ Gründe des Versicherers und die Sonderkündigung nach einer Beitragserhöhung s
 
 Die Webapp lädt die Auswahl über `GET /api/internal/products/versions`. Die vorhandenen Felder `reason` in `POST /api/internal/policies/{id}/cancel` und `POST /api/internal/applications/{id}/revoke` enthalten die Kennung, etwa `customer_request`. Das Backend prüft die Kennung erneut anhand der Produktversion und Vorgangsart.
 
-Fristprüfungen speichern Kennung, damalige Bezeichnung, Produktkatalogversion und Spartenkatalogversion in `termination_requests`. Ältere Einträge mit Freitext bleiben unverändert erhalten. Begründungen für Vertragsänderungen und Kundenänderungen bleiben weiterhin Freitext.
+Fristprüfungen speichern Kennung, damalige Bezeichnung, Produktkatalogversion und Spartenkatalogversion in [`change_reviews`](aenderungspruefungen.md). Ältere Einträge mit Freitext bleiben unverändert erhalten. Begründungen für Vertragsänderungen und Kundenänderungen bleiben weiterhin Freitext.

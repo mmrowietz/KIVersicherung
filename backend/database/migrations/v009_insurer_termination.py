@@ -3,7 +3,8 @@ from ..temporal import ensure_temporal
 
 
 def apply(db):
-    if "recorded_by" not in {row[1] for row in db.execute("PRAGMA table_info(termination_requests)")}:
+    columns = {row[1] for row in db.execute("PRAGMA table_info(termination_requests)")}
+    if columns and "recorded_by" not in columns:  # v027 entfernt die Tabelle.
         db.execute("ALTER TABLE termination_requests ADD COLUMN recorded_by TEXT")
     db.executescript("""
         CREATE TABLE IF NOT EXISTS termination_proposals (

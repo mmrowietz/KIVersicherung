@@ -14,6 +14,7 @@ from holder_case import BERTA, RISK, HolderCase
 from backend.database import applications as store
 from backend.database.intervals import project_intervals
 from backend.jobs import daily
+from backend.modules.policies.change_reviews import HOLDER
 from backend.modules.policies.periods import one_year_later
 from backend.modules.products.demo_tariff import calculate_demo
 
@@ -154,7 +155,7 @@ class HolderTests(HolderCase):
         self.change()
         with self.assertRaisesRegex(ValueError, "bereits ein Wechsel"):
             self.change(self.day(50), CLARA)
-        self.assertEqual(len(self.rows("SELECT * FROM policy_holder_requests")), 1)
+        self.assertEqual(len(self.rows(f"SELECT * FROM {HOLDER.rows}")), 1)
 
     def test_cancelled_revoked_and_unknown_contracts_are_refused(self):
         with self.assertRaisesRegex(ValueError, "Police nicht gefunden"):
@@ -206,7 +207,7 @@ class HolderTests(HolderCase):
         self.assertNotEqual(self.change(person=partner, create_new=True), self.ada)
 
     def test_failure_leaves_nothing_behind(self):
-        tables = ("customers", "policy_changes", "policy_versions", "invoices", "documents", "policy_holder_requests")
+        tables = ("customers", "policy_changes", "policy_versions", "invoices", "documents", "change_reviews")
         count = lambda: [self.rows(f"SELECT COUNT(*) AS n FROM {t}")[0]["n"] for t in tables]
         before = count()
         with patch("backend.modules.documents.service.create_invoice_document", side_effect=RuntimeError), \
@@ -383,7 +384,6 @@ class HolderTests(HolderCase):
             for name, in db.execute("SELECT name FROM sqlite_master WHERE type = 'trigger' AND (name LIKE '%_need_customer' "
                                     "OR name LIKE '%_keep_customer' OR name LIKE 'holder_%')").fetchall():
                 db.execute(f"DROP TRIGGER {name}")
-            db.execute("DROP TABLE policy_holder_requests")
             db.execute("DROP INDEX policy_changes_customer")
             db.execute("DROP INDEX invoices_one_premium_per_holder")
             for table in ("invoices", "payments", "documents", "dunning_cases", "policy_changes"):

@@ -1,7 +1,5 @@
 """Vereinbartes Vertragsende und Entscheidungen über Verlängerungen."""
-import json
-
-from . import holders
+from . import change_reviews, holders
 
 _END = "json_extract(v.snapshot, '$.effective_until')"
 _RENEWED = "SELECT MAX(renewed_until) FROM policy_changes WHERE kind = 'renewal' AND policy_id = v.policy_id"
@@ -24,7 +22,7 @@ def _agreed_rules(db, policy_id):
 def _rejected(db, policy_id, end):
     """Die Ablehnung gilt für den Kunden, für den geprüft wurde."""
     return any(holders.same(db, row[0], holders.holder_at(db, policy_id, end)) for row in db.execute(
-        "SELECT customer_id FROM policy_renewals WHERE policy_id = ? AND effective_at = ? AND outcome = 'rejected'",
+        f"SELECT customer_id FROM {change_reviews.RENEWAL.rows} WHERE policy_id = ? AND effective_at = ? AND outcome = 'rejected'",
         (policy_id, end)).fetchall())
 
 
@@ -59,11 +57,7 @@ def due(db, horizon, policy_id=None):
 
 
 def record(db, policy_id, customer_id, outcome, end, decision, recorded, change_id=None, renewed_until=None):
-    return db.execute("""
-        INSERT INTO policy_renewals
-        (policy_id, customer_id, change_id, outcome, decision_reason, ruleset, acceptance_ruleset, details, renewed_until,
-         recorded_at, effective_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    """, (policy_id, customer_id, change_id, outcome, decision["reason"], decision["ruleset"],
-          decision["acceptance_ruleset"], json.dumps(decision["details"], ensure_ascii=False, sort_keys=True),
-          renewed_until, recorded, end)).lastrowid
+    change_reviews.record(
+        db, "contract_renewal", outcome, decision["reason"], decision["ruleset"], recorded, end, policy_id=policy_id,
+        customer_id=customer_id, change_id=change_id, acceptance_ruleset=decision["acceptance_ruleset"],
+        details=decision["details"], renewed_until=renewed_until)

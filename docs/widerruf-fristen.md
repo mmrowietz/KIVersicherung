@@ -18,7 +18,7 @@ Die zulässigen Begründungen sind in [beendigungsgruende.md](beendigungsgruende
 
 ## Historisierung
 
-`termination_requests` speichert Eingangszeit, Wirksamkeitsdatum, Fristgrenze, Produktregelversion, Ergebnis und Begründungen. Ein verspäteter Widerruf ändert den Antragsstatus nicht. Ein erfolgreicher Widerruf erzeugt eine Antragsentscheidung. Bei einer bestehenden Police werden spätere Vertragsänderungen und Stornos in der neuen technischen Sicht zurückgenommen. Die Police ist ab Beginn widerrufen. Frühere Sichten bleiben abrufbar. Die Vertragsgrenze berücksichtigt nur aktive Zeiträume.
+[`change_reviews`](aenderungspruefungen.md) speichert Eingangszeit, Wirksamkeitsdatum, Fristgrenze, Produktregelversion, Ergebnis und Begründungen. Ein verspäteter Widerruf ändert den Antragsstatus nicht. Ein erfolgreicher Widerruf erzeugt eine Antragsentscheidung. Bei einer bestehenden Police werden spätere Vertragsänderungen und Stornos in der neuen technischen Sicht zurückgenommen. Die Police ist ab Beginn widerrufen. Frühere Sichten bleiben abrufbar. Die Vertragsgrenze berücksichtigt nur aktive Zeiträume.
 
 Nach einer Beitragserhöhung gilt statt der Stornofrist ein befristetes Sonderkündigungsrecht, siehe [Beitragsanpassung](beitragsanpassung.md).
 

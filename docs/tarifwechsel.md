@@ -35,7 +35,7 @@ Der Vorgang `tariff_change` mit seinen Folgen steht im [Vorgangskatalog](vorgang
 - `backend/database/tariff_store.py`: Vergleich, Prüfung und Ausführung. `tariff_requests.py` führt das Protokoll.
 - Ein Tarifwechsel ist eine Vertragsänderung (`policy_changes`, Art `tariff`, mit `tariff_version`). Der Vertragsstand enthält ab dann `tariff_version`.
 - Beiträge im Vergleich enthalten die [Anpassungen](beitragsanpassung.md), die der Vertrag im Zieltarif schon hatte.
-- `policy_tariff_requests` hält jede Anfrage mit beiden Versionen, Beiträgen und Ergebnis. Migration v016.
+- [`change_reviews`](aenderungspruefungen.md) hält jede Anfrage mit beiden Versionen, Beiträgen und Ergebnis. Migration v027 hat `policy_tariff_requests` dorthin übernommen.
 - `webapp/tariff-change.mjs`: Vergleich und Bestätigung in Policenverwaltung und Kundenportal. Bei einer Ablehnung lässt sich der Antrag trotzdem stellen, damit sie gespeichert wird. Der Vergleich allein speichert nichts.
 
 ## Schnittstellen
