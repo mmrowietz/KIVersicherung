@@ -37,7 +37,9 @@ TRANSITIONS = {
                          for state, label in _INTERVALS.items()),
                        Transition("invoice", ("none",), "open", "Erstes Versicherungsjahr")),
     "application_withdrawal": (Transition("application", ("unassigned", "identity_review", "accepted", "issued"), "revoked"),
-                               Transition("contract", _CONTRACT, "revoked", "Zum Antrag besteht bereits ein Vertrag")),
+                               Transition("contract", _CONTRACT, "revoked", "Zum Antrag besteht bereits ein Vertrag"),
+                               Transition("refund", ("none",), "ordered", "Guthaben und gültiges Mandat"),
+                               Transition("refund", ("none",), "account_missing", "Guthaben ohne bekanntes Konto")),
     "cancellation_withdrawal": (
         Transition("contract", ("cancelled_customer", "cancelled_insurer"), "active", "Verlängerung war nicht abgelehnt"),
         Transition("contract", ("cancelled_customer", "cancelled_insurer"), "expiring", "Verlängerung war zuvor abgelehnt")),
@@ -110,12 +112,12 @@ def _event(code, *values, **options):
 
 
 PRIVATE_LIABILITY_EVENTS = LineEventCatalog(
-    "privathaftpflicht", "phv-vorfaelle-v14", (
+    "privathaftpflicht", "phv-vorfaelle-v15", (
         _event("contract_issue", "Vertragsbeginn", "insurer",
                ("issue_contract", "agree_payment_frequency", "policy_letter", "first_invoice"), effective_rule="agreed_start",
                preconditions=("accepted_application",), category="application"),
         _event("application_withdrawal", "Widerruf des Antrags", "customer",
-               ("revoke_application", "revoke_contract", "settle_premium"), effective_rule="contract_start",
+               ("revoke_application", "revoke_contract", "settle_premium", "order_refund", "withdrawal_letters"), effective_rule="withdrawal",
                preconditions=("withdrawal_period",), category="application", legal_basis="§§ 8, 9 VVG; § 356a BGB"),
         _event("cancellation_withdrawal", "Rücknahme einer Kündigung", "customer",
                ("withdraw_cancellation", "reinstatement_letter", "endorsement_letters", "settle_premium"),

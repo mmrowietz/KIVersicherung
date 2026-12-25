@@ -10,7 +10,7 @@ from backend.modules.law_compliance_reporting.legal import agent_repository, cla
 from backend.database.cancellation_journal import current_cancellation
 from backend.database.paths import auth_path, calculations_path
 from backend.database.policy_store import _cancelled_by
-from backend.modules.billing import dunning, installments, mandates, payments
+from backend.modules.billing import dunning, installments, mandates, payments, refunds
 from backend.modules.claims import repository as claims
 from backend.modules.customers import deaths, identity
 from backend.modules.customers.privacy import erasure_journal, measures
@@ -47,6 +47,11 @@ def _item(claim, item):
     return "payable" if float(item["payable"]) else "reclaim" if float(item["reclaim"]) else "closed"
 
 
+def _refunds(db, day):
+    for row in db.execute("SELECT * FROM refund_orders").fetchall():
+        yield row["id"], refunds.describe(db, row, day)["state"]
+
+
 def _states(db, event, context, day, customer_id):
     if event.category == "claim":
         claim_id = context.change.get("claim_id")
@@ -54,6 +59,9 @@ def _states(db, event, context, day, customer_id):
         result = {("claim_item", item["id"]): _item(claim, item) for item in claim["items"]}
         return result | {("claim_payment", payment["id"]): payment["state"] for item in claim["items"] for payment in item["payments"]}
     start = installments.next_period(db, context.policy_id)
+    if event.code == "application_withdrawal":
+        return {("contract", context.policy_id): _contract(db, context.policy_id), **{
+            ("refund", number): state for number, state in _refunds(db, day)}}
     result = {("contract", context.policy_id): _contract(db, context.policy_id)}
     if start:
         result["payment_frequency", start] = installments.terms_at(db, context.policy_id, start)["frequency"]
@@ -78,7 +86,7 @@ def observe():
         result = original(db, event, context, **options)
         after = _states(db, event, context, day, customer)
         for key, state in after.items():
-            start = before.get(key, "none" if event.category == "claim" or issuing and key[0] != "mandate" else None)
+            start = before.get(key, "none" if event.category == "claim" or key[0] == "refund" or issuing and key[0] != "mandate" else None)
             if event.code == "contract_expiry" and key[0] == "contract":  # Der Tageslauf speichert die Ablehnung vor dem Vorgang.
                 start = "active"
             if start:
@@ -112,6 +120,10 @@ def _general(db, today):
             yield "processing", customer, "restricted" if measures.active(db, customer, "restriction") else "open"
             yield "erasure_hold", customer, "active" if measures.active(db, customer, "hold") else "none"
             yield "portal_access", customer, "locked" if measures.portal_locked(db, customer) else "open"
+    for number, state in _refunds(db, today):
+        yield "refund", number, state
+    for row in rows("SELECT d.id, (SELECT outcome FROM withdrawal_results WHERE declaration_id = d.id ORDER BY id DESC LIMIT 1) FROM withdrawal_declarations d"):
+        yield "withdrawal", row[0], row[1] or "pending"
     for (policy,) in rows("SELECT id FROM issued_policies"):
         yield "dunning_hold", policy, "active" if dunning._active_hold(db, policy, today) else "none"
         for party in holders.parties(db, policy, today):

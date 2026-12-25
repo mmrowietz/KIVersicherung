@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from ..modules.products.states import Transition as T
 from ..modules.products.states import paths
 
-VERSION = "uebergreifend-vorfaelle-v1"
+VERSION = "uebergreifend-vorfaelle-v2"
 CATEGORIES = ("application", "customer", "billing", "termination", "change", "claim", "operation", "account", "compliance")
 INITIATORS = ("customer", "insurer", "third_party", "user")  # user: Inhaber eines Kontos
 NOW = "Sofort mit der Erfassung"
@@ -46,6 +46,8 @@ class GeneralEvent:
                                  for text in self.consequences]}
 
 
+_DECIDED = (("accepted", "Erklärung ist rechtzeitig"), ("rejected", "Frist abgelaufen oder Vertrag übergegangen"), ("repeated", "Früherer Widerruf ist bereits wirksam"),
+            ("unmatched", "Name und Nummer passen nicht zusammen"))
 _NEW_CUSTOMER = T("customer_record", ("none",), "active", "Kein passender Kunde vorhanden")
 _CHECKED = (T("application", ("identity_review",), "accepted", "Annahmeregeln und Vertragsgrenze erfüllt"), T("application", ("identity_review",), "rejected", "Annahmeregeln oder Vertragsgrenze nicht erfüllt"))
 _LOCKS = T("portal_access", ("open",), "locked")
@@ -130,6 +132,30 @@ EVENTS = (
                  preconditions=(_ADMIN, "Neueste Vorschau")),
     GeneralEvent("erasure_rejection", "Verwerfen eines Löschlaufs", "customer", "insurer", ("Ablehnung mit Begründung festhalten.",),
                  (T("erasure_run", ("pending",), "rejected"),), preconditions=(_ADMIN, "Neueste Vorschau", _REASON)),
+    # Widerruf und Erstattung. Die Folgen am Vertrag stehen im Vorgang application_withdrawal der Produktversion.
+    GeneralEvent("withdrawal_declaration", "Eingang einer Widerrufserklärung", "application", "customer",
+                 ("Erklärung mit Eingangszeit speichern und sofort bestätigen.", "Antrag oder Vertrag über Name und Nummer zuordnen.",
+                  "Frist prüfen und den Widerruf ausführen oder mit Begründung ablehnen."),
+                 (*(T("withdrawal", ("none",), state, text) for state, text in _DECIDED),
+                  T("withdrawal", ("none",), "pending", "Prüfung gescheitert")), preconditions=("Name, Nummer und E-Mail oder Anmeldung im Kundenportal",)),
+    GeneralEvent("withdrawal_supplement", "Berichtigung einer Widerrufserklärung", "application", "customer",
+                 ("Berichtigten Namen oder berichtigte Nummer speichern.", "Zuordnung und Prüfung mit dem ersten Eingang wiederholen."),
+                 tuple(T("withdrawal", ("unmatched",), state, text) for state, text in _DECIDED),
+                 preconditions=("Höchstens 14 Tage nach dem Eingang", "Name oder Nummer bleibt gleich")),
+    GeneralEvent("withdrawal_check", "Wiederholte Prüfung eines Widerrufs", "application", "insurer",
+                 ("Offene Erklärung mit dem ersten Eingang prüfen.",),
+                 tuple(T("withdrawal", ("pending",), state, text) for state, text in _DECIDED), DAILY),
+    GeneralEvent("refund_order", "Erstattung eines späteren Guthabens", "billing", "insurer",
+                 ("Guthaben zu einem widerrufenen Vertrag feststellen.", "Erstattung beauftragen und den Kunden informieren."),
+                 (T("refund", ("none",), "ordered", "Gültiges Mandat"), T("refund", ("none",), "account_missing", "Kein bekanntes Konto")),
+                 preconditions=("Zahlungseingang nach dem Widerruf oder geringerer Beitrag nach einer Schadenentscheidung",)),
+    GeneralEvent("refund_account", "Konto für eine Erstattung", "billing", "customer", ("Kontoinhaber und IBAN zur Erstattung speichern.",),
+                 (T("refund", ("account_missing",), "ordered"),), preconditions=("Nur angemeldet im Kundenportal", "Offene Erstattung")),
+    GeneralEvent("refund_payout", "Auszahlung einer Erstattung", "billing", "insurer",
+                 ("Aktuelles Guthaben auf das festgehaltene Konto auszahlen und buchen.", "Kunden informieren."),
+                 (T("refund", ("ordered",), "paid", "Guthaben besteht"), T("refund", ("ordered",), "settled", "Kein Guthaben mehr"),
+                  T("payment", ("none",), "booked", "Guthaben besteht")), DAILY,
+                 ("Auftrag aus einem wirksamen Widerruf", "Konto aus dem Mandat oder vom angemeldeten Kunden")),
     # Rechnung, Zahlung und Mahnung
     GeneralEvent("invoice_creation", "Folgerechnung", "billing", "insurer",
                  ("Je fehlendem Versicherungsjahr eine Rechnung mit den Raten der Zahlweise erstellen.", "Rechnungsdokument erstellen."),

@@ -1,6 +1,6 @@
 from ...database.specifications.types import WorkflowSpec, step
 
-SPEC = WorkflowSpec("policy-issuance", "1", (
+SPEC = WorkflowSpec("policy-issuance", "2", (
     step("customer", "partial", "separate", "Kundenangaben werden mit dem Antrag verarbeitet.",
          reads=("customers", "customer_versions", "customer_intervals"),
          rules=("Aktuelle Volltreffer werden zugeordnet. Unklare Treffer benötigen interne Prüfung.",)),
@@ -23,6 +23,6 @@ SPEC = WorkflowSpec("policy-issuance", "1", (
          reads=("policies", "applications", "application_prices", "products"), appends=("payment_terms", "billing"),
          rules=("Jahresbeitrag, bei kürzerer Laufzeit taggenau anteilig. Die Raten ergeben genau den Rechnungsbetrag.",)),
     step("documents", "implemented", "atomic", "Versicherungsschein und Rechnungsdokument unveränderlich speichern.",
-         reads=("policies", "customer_intervals", "billing"), appends=("documents",),
-         rules=("Versand durch den Lauf document-delivery. Vertragsänderungen erzeugen eigene Nachträge.",)),
+         reads=("policies", "customer_intervals", "billing"), appends=("documents", "withdrawals"),
+         rules=("Der Versicherungsschein enthält die Widerrufsbelehrung.", "Versand durch den Lauf document-delivery. Vertragsänderungen erzeugen eigene Nachträge.",)),
 ))

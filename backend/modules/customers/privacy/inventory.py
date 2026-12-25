@@ -63,6 +63,8 @@ _CASES = f"case_id IN (SELECT id FROM dunning_cases WHERE {_OWN})"
 _CLAIMS = f"""(SELECT c.id FROM claims c WHERE {_in('c.customer_id', 'customers')} AND {_in(
     '(SELECT policy_id FROM claim_assignments WHERE claim_id = c.id ORDER BY id DESC LIMIT 1)', 'policies')})"""
 _CLAIM_ITEMS = f"item_id IN (SELECT id FROM claim_items WHERE claim_id IN {_CLAIMS})"
+_DECLARATIONS = f"(SELECT declaration_id FROM withdrawal_results WHERE {_in('application_id', 'applications')})"
+_REFUNDS = f"order_id IN (SELECT id FROM refund_orders WHERE {_OWN})"
 _MERGED = f"({_in('source_id', 'customers')} OR {_in('target_id', 'customers')})"
 _EITHER = f"({_in('previous_customer_id', 'customers')} OR {_in('customer_id', 'customers')})"
 
@@ -136,6 +138,15 @@ TABLES = (
     _reviews("termination_requests", "application", "Widerrufe ohne Vertrag", TERMINATION,
              f"policy_id IS NULL AND {_in('application_id', 'applications')}", {"reason": ERASED}),
 
+    # Öffentliche Erklärungen kann auch eine andere Person mit ihrer Adresse abgegeben haben. Nicht zugeordnete bereinigt der Löschlauf.
+    Table("withdrawal_declarations", "application", "Widerrufserklärungen", f"id IN {_DECLARATIONS}",
+          {**{name: _NAMES[name] for name in ("first_name", "last_name", "email")}, "contract_number": ERASED, "confirmation": ERASED},
+          withheld=lambda row: ("email", "confirmation") if row["channel"] == "public" else ()),
+    Table("withdrawal_supplements", "application", "Berichtigungen von Widerrufserklärungen", f"declaration_id IN {_DECLARATIONS}",
+          {**{name: _NAMES[name] for name in ("first_name", "last_name")}, "contract_number": ERASED}),
+    Table("withdrawal_results", "application", "Prüfungen von Widerrufserklärungen", f"declaration_id IN {_DECLARATIONS}"),
+    Table("withdrawal_decisions", "application", "Entscheidungen über Widerrufe", _in("application_id", "applications")),
+
     Table("issued_policies", "contract", "Verträge", _in("id", "policies")),
     Table("policy_versions", "contract", "Vertragsstände", _in("id", "versions"), {"snapshot": _SNAPSHOT}, withheld=_cause),
     Table("policy_snapshots", "contract", "Vertragsstände in Ereignissen", _in("id", "snapshots"), {"snapshot": _SNAPSHOT},
@@ -165,6 +176,11 @@ TABLES = (
     Table("cancellation_cures", "contract", "Beträge, deren Zahlung eine Kündigung unwirksam macht", _OWN),
     Table("cancellation_cure_results", "contract", "Ergebnis dieser Zahlungen",
           f"cure_id IN (SELECT id FROM cancellation_cures WHERE {_OWN})"),
+    Table("withdrawal_instructions", "contract", "Schreiben mit Widerrufsbelehrung", _DOCUMENTS),
+    Table("refund_orders", "contract", "Erstattungen nach Widerruf", _OWN),
+    Table("refund_accounts", "contract", "Konten für Erstattungen", _REFUNDS, {"account_holder": ERASED, "iban": ERASED},
+          early="order_id IN (SELECT order_id FROM refund_results WHERE recorded_at < :cutoff_at)"),
+    Table("refund_results", "contract", "Ergebnis der Erstattungen", _REFUNDS),
     Table("invoices", "contract", "Rechnungen", _OWN),
     Table("invoice_installments", "contract", "Raten", _INVOICES),
     Table("invoice_segments", "contract", "Zeitabschnitte der Rechnungen", _INVOICES),

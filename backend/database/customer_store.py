@@ -50,7 +50,8 @@ def _change_address(db, policy_id, start, address, reason, version_id):
           AND (i.business_valid_to IS NULL OR ? < i.business_valid_to)
     """, (policy_id, start, start)).fetchone()
     stand = json.loads(active["snapshot"]) if active else {}
-    if active and stand.get("status") != "revoked" and not stand.get("erased"):
+    revoked = db.execute("SELECT 1 FROM policy_versions WHERE policy_id = ? AND change_key = 'application_revocation'", (policy_id,)).fetchone()
+    if active and not revoked and not stand.get("erased"):
         event = tariffs.at(db, policy_id, start).business_events.resolve("address_change", "customer", "change")
         consequences.apply(db, event, consequences.Context(policy_id, clock.utc_now(), {"effective_at": start}, change={
             "values": address, "reason": reason, "customer_version_id": version_id}))

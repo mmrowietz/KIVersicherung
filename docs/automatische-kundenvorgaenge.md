@@ -1,6 +1,6 @@
-# Abschluss, Portalzugang und Widerruf ohne Mitarbeitende (Plan)
+# Abschluss, Portalzugang und Widerruf ohne Mitarbeitende (Plan, Widerruf umgesetzt)
 
-**Stand: Entwurf vom 25. Dezember 2026, nicht umgesetzt.** Vorgabe vom selben Tag: Abschluss, Portalzugang und Widerrufe laufen automatisch nach Regeln, ohne dass Mitarbeitende eingreifen. Anforderungen A1, A2 und A5 im [Abgleich](anforderungsabgleich.md), Schritte 20 und 21 im [Umsetzungsplan](umsetzungsplan.md#block-h-kundenkontakt-und-streitfälle), Entscheidungen E19 und E20.
+**Stand 25. Dezember 2026: Der Widerruf ist umgesetzt, siehe [Widerruf](widerruf-fristen.md). Abschluss, Portalzugang und Rücknahme der eigenen Kündigung sind ein Entwurf.** Vorgabe vom selben Tag: Abschluss, Portalzugang und Widerrufe laufen automatisch nach Regeln, ohne dass Mitarbeitende eingreifen. Anforderungen A1, A2 und A5 im [Abgleich](anforderungsabgleich.md), Schritte 20 und 21 im [Umsetzungsplan](umsetzungsplan.md#block-h-kundenkontakt-und-streitfälle), Entscheidungen E19 und E20.
 
 ## Grundsätze
 
@@ -19,9 +19,9 @@
 | Unklare Identität (`identity_review`) | Auswahl durch Mitarbeitende | Nachweis durch den Kunden, sonst feste Folge |
 | Kundenkonto | Admin legt es an und vergibt ein Passwort | Einladung mit der Police, Kunde wählt sein Passwort |
 | Vergessenes Passwort | Admin setzt es zurück | Neuer Code an den hinterlegten Weg |
-| Antrags- und Vertragswiderruf | Nur intern | Öffentliche Widerrufsfunktion |
+| Antrags- und Vertragswiderruf | Niemand (umgesetzt) | Öffentliche Widerrufsfunktion |
 | Rücknahme der eigenen Kündigung | Intern, im Kundenbereich nur die Schnittstelle | Schaltfläche im Portal |
-| Erstattung nach Widerruf | Guthaben entsteht, Auszahlung von Hand | Automatischer Auszahlungsauftrag |
+| Erstattung nach Widerruf | Niemand (umgesetzt) | Automatischer Auszahlungsauftrag |
 
 ## Abschluss
 
@@ -61,6 +61,8 @@ Die E-Mail-Adresse aus dem Antrag ist ungeprüft und eignet sich deshalb zunäch
 
 ## Widerruf von Antrag und Vertrag
 
+Umgesetzt. Die geltenden Regeln, Tabellen und Grenzen stehen unter [Widerruf](widerruf-fristen.md). Dieser Abschnitt ist der ursprüngliche Plan.
+
 1. **Vertrag widerrufen** steht auf der öffentlichen Seite und im Portal. Ohne Anmeldung genügen Name, Antrags- oder Vertragsnummer und ein Weg für die Bestätigung, wie es § 356a BGB vorsieht. Eine Begründung ist nicht nötig.
 2. Nach **Widerruf bestätigen** wird die Erklärung mit Datum und Uhrzeit gespeichert. Die Eingangsbestätigung entsteht sofort, auch wenn die Prüfung später scheitert.
 3. Die Regel entscheidet:
@@ -87,21 +89,21 @@ Die E-Mail-Adresse aus dem Antrag ist ungeprüft und eignet sich deshalb zunäch
 
 ## Daten und Vorgänge
 
-| Tabelle (geplant) | Inhalt |
+| Tabelle | Inhalt |
 | --- | --- |
-| `identity_proofs` | Angeforderter Nachweis, Art, Frist, Ergebnis |
-| `application_consents` | Übergebene Unterlagen mit Version, Zustimmungen, Zeitpunkt |
-| `account_invitations` (in `auth.db`) | Hashwert, Gültigkeit, Fehlversuche, Einlösung oder Ersatz |
-| `withdrawal_declarations` | Wortlaut, Angaben, Eingang mit Uhrzeit, Ergebnis der Regel |
-| `document_receipts` | Nachweis über den Zugang eines Dokuments |
-| `payout_orders` | Betrag, Grund, Fälligkeit, Zielkonto, Ergebnis |
+| `identity_proofs` (geplant) | Angeforderter Nachweis, Art, Frist, Ergebnis |
+| `application_consents` (geplant) | Übergebene Unterlagen mit Version, Zustimmungen, Zeitpunkt |
+| `account_invitations` (geplant, in `auth.db`) | Hashwert, Gültigkeit, Fehlversuche, Einlösung oder Ersatz |
+| `withdrawal_declarations` und weitere (umgesetzt) | Wortlaut, Angaben, Eingang mit Uhrzeit, Ergebnis der Regel |
+| entfällt | Den Zugang belegt der vorhandene Versand, die Belehrung `withdrawal_instructions` |
+| `refund_orders`, `refund_accounts`, `refund_results` (umgesetzt) | Betrag, Grund, Fälligkeit, Zielkonto, Ergebnis |
 
 | Vorgang | Änderung |
 | --- | --- |
 | `contract_issue`, `application_withdrawal`, `cancellation_withdrawal` | Auslöser wird die Regel oder der Kunde |
 | `identity_proof_request`, `identity_proof_result`, `identity_proof_expiry` | neu |
 | `portal_invitation`, `portal_activation` | neu |
-| `withdrawal_declaration`, `refund_payout` | neu |
+| `withdrawal_declaration`, `withdrawal_supplement`, `withdrawal_check`, `refund_order`, `refund_account`, `refund_payout` | neu, umgesetzt |
 
 `auth.db` und Vertragsbestand sind getrennte Datenbanken. Die Police schreibt nur den Auftrag zur Einladung. Ein wiederholbarer Schritt legt sie an, damit ein Ausfall weder Police noch Zugang verliert.
 

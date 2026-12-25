@@ -54,14 +54,14 @@ LEGACY_DEMO_VERSION = ProductVersion(
                                            ("family", "children", "postal_code", "birth_date", "holder", "renewal", "tariff",
                                             "adjustment"),
                                            ("street", "house_number", "city")),
-    termination_terms=TerminationTerms("phv-termination-demo-v1", 14, 14, 30),
+    termination_terms=TerminationTerms("phv-termination-demo-v2", 14, 14, 30),
     termination_reasons=ProductReasonCatalog(
         "phv-demo", "phv-demo-gruende-v1", PRIVATE_LIABILITY_REASONS,
         ("customer_request", "replacement_contract", "duplicate_contract"),
         ("customer_request", "duplicate_application"),
     ),
     business_events=ProductEventCatalog(
-        "phv-demo", "phv-demo-vorfaelle-v14", PRIVATE_LIABILITY_EVENTS,
+        "phv-demo", "phv-demo-vorfaelle-v15", PRIVATE_LIABILITY_EVENTS,
         ("contract_issue", "application_withdrawal", "cancellation_withdrawal", "payment_default_cure", "address_change", "household_change",
          "customer_cancellation", "payment_default", "insurer_ordinary", "insurer_after_claim", "policyholder_death",
          "policyholder_death_continuation", "policyholder_death_retraction",

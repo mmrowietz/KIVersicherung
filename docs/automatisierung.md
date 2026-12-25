@@ -10,12 +10,12 @@ Fachliche Daten und Ereignisse werden unabhängig von Folgeaktionen vollständig
 4. Mitarbeitende schließen einen Eintrag mit Begründung ab. Person und Zeitpunkt werden gespeichert, ein zweiter Abschluss ist nicht möglich.
 5. Frühere Entscheidungen bleiben mit ihrer Regelversion unverändert.
 
-## Regeln `policy-events-demo-v2`
+## Regeln `policy-events-demo-v3`
 
 | Ereignis | Erwartete Dokumente aus demselben Vorgang |
 | --- | --- |
 | `PolicyIssued` | Versicherungsschein und Rechnung |
-| `PolicyApplicationRevoked` | Rechnungskorrektur |
+| `PolicyApplicationRevoked` | Bestätigung des Widerrufs |
 | `PolicyCancelled` | Kündigungsschreiben, Schreiben zum Todesfall oder Korrektur nach zurückgenommener Todesfallmeldung |
 | `PolicyCancellationWithdrawn` | Bestätigung der Rücknahme |
 | `PolicyChanged` | Nachtrag, Versicherungsschein oder Mitteilung zur Beitragsanpassung |

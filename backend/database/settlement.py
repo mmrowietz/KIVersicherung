@@ -7,7 +7,7 @@ from ..modules.billing import dunning
 from ..modules.billing import service as billing
 from ..modules.customers import deaths, identity
 from ..modules.documents import service as documents
-from ..modules.policies import adjustments, endorsements, holders, renewals, tariffs
+from ..modules.policies import adjustments, endorsements, holders, renewals, tariffs, withdrawals
 
 
 def recipient(db, customer_id):
@@ -23,7 +23,7 @@ def holder(db, policy_id, day=None):
 
 def settle(db, policy_id, recorded):
     """Nachbelastung oder Gutschrift samt Dokument, sofern sich der geschuldete Beitrag geändert hat."""
-    for invoice in billing.settle(db, policy_id, recorded):
+    for invoice in billing.settle(db, policy_id, recorded, withdrawals.premium_limit(db, policy_id)):
         documents.create_invoice_document(db, invoice, recipient(db, invoice["customer_id"]))
     dunning.close_settled(db, policy_id, clock.business_day(recorded), recorded)
 

@@ -178,7 +178,40 @@ def issue(request):
 
 def revoke(request):
     return applications.revoke_application(request.params[0],
-                                           request.data("Ein Widerrufsobjekt wird benötigt.").get("reason"))
+                                           request.data("Ein Widerrufsobjekt wird benötigt.").get("reason"),
+                                           actor=request.user["username"])
+
+
+def public_withdrawal(request):
+    return applications.declare_withdrawal(request.body)
+
+
+def supplement_withdrawal(request):
+    try:
+        return applications.supplement_withdrawal(request.params[0], request.body)
+    except applications.UnknownDeclaration as error:
+        raise NotFound(str(error)) from None
+
+
+def withdrawals(request):
+    return applications.list_withdrawals()
+
+
+def policy_withdrawal(request):
+    _versions(request.params[0])
+    return {"withdrawal": applications.policy_withdrawal(request.params[0], request.viewer)}
+
+
+def withdraw_contract(request):
+    if request.body != {}:
+        raise ValueError("Der Widerruf benötigt keine weiteren Angaben.")
+    return {"withdrawal": applications.withdraw_own_contract(request.params[0], request.viewer, request.user["username"])}
+
+
+def name_refund_account(request):
+    payload = _payload(request, ("account_holder", "iban"))
+    return {"refund": applications.name_refund_account(request.params[0], request.viewer, payload["account_holder"], payload["iban"],
+                                                       request.user["username"])}
 
 
 def assign(request):

@@ -1,0 +1,76 @@
+/** Bausteine für den Widerruf auf der öffentlichen Seite, im Kundenportal und in der internen Übersicht. */
+const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (c) =>
+  ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+
+export const FIELDS = { first_name: 'Vorname', last_name: 'Nachname', contract_number: 'Vertrags- oder Antragsnummer', email: 'E-Mail für die Bestätigung' };
+const money = (refund) => `${refund.amount} ${refund.currency}`;
+
+const inputs = (values, names) => names.map((name) => `<label>${FIELDS[name]}<input name="${name}" value="${escapeHtml(values[name])}"
+  ${name === 'email' ? 'type="email" autocomplete="email"' : 'maxlength="160"'} required></label>`).join('');
+
+export function declarationForm(values = {}) {
+  return `<form class="application-form" data-step="enter">${inputs(values, Object.keys(FIELDS))}
+    <button class="primary-button">Weiter zur Bestätigung</button></form>
+    <p class="scope-note">Die Nummer steht auf Ihrem Versicherungsschein oder in der Eingangsbestätigung Ihres Antrags. Einen Grund müssen Sie nicht nennen.</p>`;
+}
+
+export function confirmForm(values) {
+  return `<p>Sie erklären den Widerruf mit diesen Angaben:</p>
+    <dl>${Object.entries(FIELDS).map(([name, label]) => `<dt>${label}</dt><dd>${escapeHtml(values[name])}</dd>`).join('')}</dl>
+    <form class="application-form" data-step="confirm"><button class="primary-button">Widerruf bestätigen</button>
+      <button type="button" class="primary-button" data-back>Angaben ändern</button></form>`;
+}
+
+/** Die Bestätigung ist sofort speicherbar, die Demo versendet keine E-Mail. */
+export function receipt(answer, { supplement = true, values = {} } = {}) {
+  return `<h2>Ihr Widerruf ist eingegangen</h2><p>${escapeHtml(answer.message)}</p>
+    <pre class="application-result">${escapeHtml(answer.confirmation)}</pre>
+    <p><a class="primary-button" download="widerruf-${escapeHtml(answer.reference)}.txt"
+      href="data:text/plain;charset=utf-8,${encodeURIComponent(answer.confirmation)}">Bestätigung speichern</a></p>
+    <p class="scope-note">In dieser Demo wird keine E-Mail versendet. Bitte speichern Sie die Bestätigung.</p>
+    ${supplement ? `<details><summary>Name oder Nummer berichtigen</summary><form class="application-form" data-step="supplement">
+      <p>Bitte berichtigen Sie nur den Namen oder nur die Nummer.</p>${inputs(values, ['first_name', 'last_name', 'contract_number'])}
+      <button class="primary-button">Angaben berichtigen</button></form></details>` : ''}`;
+}
+
+export function refundText(refund) {
+  if (!refund) return '';
+  if (refund.state === 'paid') return `Erstattung: Guthaben am ${refund.finished_on} ausgezahlt (Auftrag über ${money(refund)}).`;
+  if (refund.state === 'settled') return 'Erstattung: ohne Auszahlung erledigt, es bestand kein Guthaben mehr.';
+  if (refund.account) return `Erstattung: ${money(refund)} bis zum ${refund.due_date} auf das Konto ${refund.account.iban} von ${refund.account.account_holder}.`;
+  return `Erstattung: ${money(refund)}. Es fehlt ein Konto für die Auszahlung.`;
+}
+
+/** Widerruf und Erstattung eines eigenen Vertrags. */
+export function portalSection(view) {
+  const refund = view.refund, open = refund && ['account_missing', 'ordered'].includes(refund.state);
+  if (!view.withdrawn_at) {
+    return view.possible ? `<p>${view.deadline ? `Ein Widerruf ist bis zum ${escapeHtml(view.deadline)} möglich.` : 'Ein Widerruf ist derzeit ohne Enddatum möglich.'}
+      Der Vertrag entfällt dann. Ist ein Schaden gemeldet, besteht der Schutz bis zum Ende des heutigen Tages.</p>
+      <form class="application-form" data-withdrawal="declare"><button class="primary-button">Widerruf bestätigen</button></form>`
+      : `<p>${view.deadline ? `Die Widerrufsfrist endete am ${escapeHtml(view.deadline)}.` : 'Ein Widerruf ist für diesen Vertrag nicht möglich.'}</p>`;
+  }
+  return `<p>Der Vertrag ist widerrufen.${view.covered_until ? ` Versicherungsschutz bestand bis zum ${escapeHtml(view.covered_until)} (ausschließlich).` : ''}</p>
+    ${refund ? `<p>${escapeHtml(refundText(refund))}</p>` : '<p>Es ist nichts zu erstatten.</p>'}
+    ${open ? `<form class="application-form" data-withdrawal="account" autocomplete="off">
+      <p>Die Auszahlung ist in dieser Demo simuliert. Bitte nur Beispiel-IBANs verwenden.</p>
+      <label>Kontoinhaber <input name="account_holder" required maxlength="200"></label>
+      <label>IBAN <input name="iban" required maxlength="42" spellcheck="false"></label>
+      <button class="primary-button">${refund.account ? 'Anderes Konto nennen' : 'Konto nennen'}</button></form>` : ''}`;
+}
+
+export function submitWithdrawal(request, policyId, action, form) {
+  const base = '/api/policies/' + policyId;
+  if (action === 'declare') return request(base + '/withdrawal', {});
+  return request(base + '/refund-account', { account_holder: form.get('account_holder'), iban: form.get('iban') });
+}
+
+const channels = { public: 'Website', portal: 'Kundenportal' };
+
+export function withdrawalList({ total, withdrawals }) {
+  if (!total) return '<p>Noch keine Widerrufserklärungen eingegangen.</p>';
+  return `<p>${total} eingegangen${total > withdrawals.length ? `, die neuesten ${withdrawals.length} sind aufgeführt` : ''}. Die Entscheidung folgt den Regeln des Tarifs.</p>
+    <ul>${withdrawals.map((w) => `<li>${escapeHtml(w.recorded_at.slice(0, 16).replace('T', ' '))} UTC · ${channels[w.channel] || escapeHtml(w.channel)} ·
+      ${escapeHtml(w.first_name)} ${escapeHtml(w.last_name)} · ${escapeHtml(w.contract_number)} · <strong>${escapeHtml(w.outcome_label)}</strong>
+      ${w.reason ? '· ' + escapeHtml(w.reason) : ''}${w.supplements ? ' · Angaben berichtigt' : ''}</li>`).join('')}</ul>`;
+}

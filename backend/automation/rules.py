@@ -3,11 +3,11 @@
 Folgen entstehen bereits im auslösenden Vorgang. Die Regeln prüfen, ob sie vorliegen, und bereiten nichts erneut vor.
 """
 
-RULESET = "policy-events-demo-v2"
+RULESET = "policy-events-demo-v3"
 ORIGINS = {"regular": "Regulärer Vorgang", "correction": "Korrektur", "import": "Import"}
 LABELS = {
     "PolicyIssued": "Vertrag erstellt",
-    "PolicyApplicationRevoked": "Antrag widerrufen",
+    "PolicyApplicationRevoked": "Vertrag widerrufen",
     "PolicyCancelled": "Vertrag beendet",
     "PolicyCancellationWithdrawn": "Beendigung zurückgenommen",
     "PolicyChanged": "Vertrag geändert",
@@ -18,7 +18,7 @@ _LETTERS = ("endorsement", "policy", "holder_change", "premium_adjustment", "ren
 # Je Ereignis Gruppen von Dokumentarten. Aus jeder Gruppe muss mindestens eine Art vorliegen.
 EXPECTED = {
     "PolicyIssued": (("policy",), ("invoice",)),
-    "PolicyApplicationRevoked": (("invoice",),),
+    "PolicyApplicationRevoked": (("withdrawal",),),
     "PolicyCancelled": (("cancellation", "death", "reinstatement"),),
     "PolicyCancellationWithdrawn": (("reinstatement",),),
     "PolicyChanged": (("endorsement", "policy", "premium_adjustment"),),

@@ -1,4 +1,6 @@
 /** Zahlungsstand eines Vertrags und interne Erfassung von Buchungen. */
+import { refundText } from './shared/withdrawal.mjs';
+
 const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (c) =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
@@ -66,7 +68,8 @@ export function accountText(account) {
     'Zahlungen:', ...(account.payments.length ? account.payments.map((p) => paymentLine(p, account)) : ['keine']), '',
     `Berechnet: ${account.billed} ${currency} · Bezahlt: ${account.paid} ${currency} · ${balance}`,
     ...(isZero(account.overdue) ? [] : [`Davon überfällig: ${account.overdue} ${currency}`]),
-    ...dunningLines(account.dunning), ...cureLines(account.cure)
+    ...dunningLines(account.dunning), ...cureLines(account.cure),
+    ...(account.refund ? ['', refundText(account.refund)] : [])
   ].join('\n');
 }
 

@@ -30,7 +30,7 @@ def _termination_request(db, application_id, policy_id, change_code, recorded, e
     request_id = str(uuid4())
     change_reviews.record(
         db, change_code, outcome, reason, ruleset, recorded, effective, request_id=request_id, application_id=application_id,
-        policy_id=policy_id, deadline=str(deadline), reason=request_reason.label, reason_code=request_reason.code,
+        policy_id=policy_id, deadline=deadline and str(deadline), reason=request_reason.label, reason_code=request_reason.code,
         reason_catalog_version=catalog.version, line_reason_catalog_version=catalog.line.version, recorded_by=actor)
     return request_id
 

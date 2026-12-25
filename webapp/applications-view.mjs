@@ -2,6 +2,7 @@ import { reasonSelect } from './termination-reasons.mjs';
 import { mountOffers } from './internal-workspace/offers.mjs';
 import { frequencyLabels, frequencySelect } from './payment-terms.mjs';
 import { today } from './shared/dates.mjs';
+import { withdrawalList } from './shared/withdrawal.mjs';
 
 const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (c) =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -55,6 +56,7 @@ export function mountApplications(root) {
       </form>
     </section>
     <section class="detail-panel" id="offers-view"></section>
+    <section class="detail-panel"><h2>Widerrufserklärungen</h2><div id="withdrawal-list"></div></section>
     <p id="application-message" role="status" aria-live="polite"></p>
     <section class="detail-panel"><h2>Erfasste Anträge und Policen</h2><div id="application-list"></div></section>`;
   const message = root.querySelector('#application-message');
@@ -63,6 +65,7 @@ export function mountApplications(root) {
   async function refresh() {
     const { applications } = await request('/api/internal/applications');
     const { versions } = await request('/api/internal/products/versions');
+    root.querySelector('#withdrawal-list').innerHTML = withdrawalList(await request('/api/internal/withdrawals'));
     list.innerHTML = applications.length ? applications.map((a) => `
       <article class="application-card">
         <h3>${a.policy_id ? 'Police' : 'Antrag'} · ${escapeHtml(a.policy_id || a.id)}</h3>
@@ -70,7 +73,7 @@ export function mountApplications(root) {
         <p>${escapeHtml(a.inputs.postal_code)} · Alter ${escapeHtml(a.inputs.age)} · ${escapeHtml(a.inputs.family)} · Kinder ${escapeHtml(a.inputs.children)}</p>
         <p>Tarif ${escapeHtml(a.quote.version)} · ${escapeHtml(a.quote.premium)} EUR / Jahr · Zahlweise ${escapeHtml(frequencyLabels[a.payment_frequency] ?? a.payment_frequency)}</p>
         ${versions.filter((v) => v.product === a.quote.product && v.version === a.quote.version).map((v) => `
-          <p>Produktfristen · Widerruf ${escapeHtml(v.termination_terms.application_withdrawal_days)} Tage ab Antrag ·
+          <p>Produktfristen · Widerruf ${escapeHtml(v.termination_terms.application_withdrawal_days)} Tage ab Zugang von Versicherungsschein und Belehrung ·
           Stornovorfrist ${escapeHtml(v.termination_terms.cancellation_notice_days)} Tage ·
           Rückdatierung bis ${escapeHtml(v.termination_terms.cancellation_backdating_days)} Tage</p>`).join('')}
         <p>Kunde: ${a.customer ? escapeHtml(a.customer.first_name + ' ' + a.customer.last_name) : 'Noch nicht zugeordnet'}</p>
@@ -80,7 +83,7 @@ export function mountApplications(root) {
         <button type="button" class="primary-button" data-terminations="${escapeHtml(a.id)}">Fristprüfungen anzeigen</button>
         <pre class="application-decisions"></pre>
         ${['accepted', 'issued', 'identity_review'].includes(a.status) ? `
-          <details><summary>Neugeschäftsantrag widerrufen</summary>
+          <details><summary>Widerruf erfassen</summary>
             <form data-revoke="${escapeHtml(a.id)}" class="application-form">
               ${reasonSelect(versions.find((v) => v.product === a.quote.product && v.version === a.quote.version), 'withdrawal')}
               <button class="primary-button">Widerruf prüfen und erfassen</button>

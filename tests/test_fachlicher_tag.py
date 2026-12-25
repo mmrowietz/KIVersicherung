@@ -18,6 +18,7 @@ from backend.database.calculation_history import record_calculation
 from backend.database.paths import calculations_path, data_dir
 from backend.jobs import daily, erasure
 from backend.modules.policies import holders
+from backend.modules.policies.periods import next_working_day
 from backend.modules.products.demo_tariff import calculate_demo
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -141,9 +142,11 @@ class Rules:
         with clock_at(self.stamp):
             in_time, _ = self.contract(self.day)
             late, _ = self.contract(self.day, first_name="Berta", email="berta@example.invalid", street="Anderer Weg", last_name="Muster")
-        with clock_at(clock.day_start(after(self.day, 15))):  # Beginn des Tages nach der Frist von 14 Tagen.
+            daily.run_deliveries(self.day)
+        last = str(next_working_day(date.fromisoformat(after(self.day, 4 + 14))))  # Zugang nach vier Tagen, dann 14 Tage.
+        with clock_at(clock.day_start(after(last, 1))):
             self.assertEqual(store.revoke_application(late["id"], reason="customer_request")["outcome"], "rejected")
-        with clock_at(clock.day_start(after(self.day, 14))):
+        with clock_at(clock.day_start(last)):
             self.assertEqual(store.revoke_application(in_time["id"], reason="customer_request")["outcome"], "accepted")
 
     def test_offer_counts_from_the_german_day(self):

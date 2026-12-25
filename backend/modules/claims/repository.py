@@ -253,6 +253,10 @@ def _on_policy(db, policy_id, members):
     return _rows(db, f"a.policy_id = ? AND c.customer_id IN ({', '.join('?' for _ in members)})", (policy_id, *members))
 
 
+def on_policy(db, policy_id):
+    return _rows(db, "a.policy_id = ?", (policy_id,))
+
+
 def is_open(db, policy_id, members):
     """Offener Schaden dieser Kunden zum Vertrag? Ausstehende Zahlungen, Rückforderungen und ungeprüfte Ergänzungen halten ihn offen."""
     return any(claim["status"] != "closed" or claim["new_information"] for claim in _on_policy(db, policy_id, members))

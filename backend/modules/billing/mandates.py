@@ -1,6 +1,6 @@
 """Lastschriftmandate je Vertrag. Es findet kein Einzug statt.
 
-Die vollständige IBAN verlässt dieses Modul nicht. Rückgaben, Dokumente und Fehlermeldungen enthalten nur die Maske.
+Die vollständige IBAN verlässt die Abrechnung nicht. Rückgaben, Dokumente und Fehlermeldungen enthalten nur die Maske.
 """
 import re
 from uuid import uuid4
@@ -46,6 +46,12 @@ def _active(db, policy_id, today):
                 db, "mandate", row["customer_id"], policy_id):
             return row
     return None
+
+
+def refund_account(db, policy_id, customer_id, today):
+    """Mandat dieses Kunden mit vollständiger IBAN, nur für die Auszahlung einer Erstattung innerhalb der Abrechnung."""
+    row = _active(db, policy_id, today)
+    return row if row and holders.same(db, row["customer_id"], customer_id) else None
 
 
 def _end(db, mandate_id, kind, reason, actor, recorded):
