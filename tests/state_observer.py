@@ -6,7 +6,7 @@ from unittest.mock import patch
 from backend.auth import service as auth
 from backend.database import applications as store
 from backend.database import consequences, delivery_store, legal_store
-from backend.modules.law_compliance_reporting.legal import classifications, interpretations
+from backend.modules.law_compliance_reporting.legal import classifications, interpretations, reviews
 from backend.database.cancellation_journal import current_cancellation
 from backend.database.paths import auth_path, calculations_path
 from backend.database.policy_store import _cancelled_by
@@ -17,6 +17,7 @@ from backend.modules.customers.privacy import erasure_journal, measures
 from backend.modules.documents import deliveries
 from backend.modules.policies import holders, renewals
 from backend.modules.products.states import SUBJECTS
+from backend.processes import review_subjects
 
 _ENDS = {"customer": "cancelled_customer", "insurer": "cancelled_insurer", "death": "ended_death"}
 
@@ -167,6 +168,11 @@ def snapshot(today):
         for thread in interpretations.everything(db, today):
             for version in thread["versions"]:
                 result["legal_interpretation", version["id"]] = version["state"]["id"]
+        if db:
+            for number, state in reviews.states(db, review_subjects.catalog(), today).items():
+                result["compliance_finding", number] = state
+            result |= {("compliance_review", row[0]): "stored" for row in db.execute("SELECT id FROM legal_reviews")}
+            result |= {("process_draft", row[0]): "stored" for row in db.execute("SELECT code FROM legal_review_subjects WHERE kind = 'draft'")}
     return result
 
 

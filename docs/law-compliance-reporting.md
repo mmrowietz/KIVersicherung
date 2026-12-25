@@ -12,4 +12,4 @@ Das Modul unterstützt die Prüfung von Prozessen anhand eines Regelkatalogs und
 
 Für verbindliche rechtliche Bewertungen fehlen noch Rechtsraum, zuständige Behörde, freigegebene Rechtsgrundlagen und verbindliche Berichtsformate. Die Beispielregeln prüfen die Dokumentation eines Prozesses und enthalten keine rechtlichen Anforderungen.
 
-Gesetze, EU-Rechtsakte und Entscheidungen führt die [Rechtsdatenbank](rechtsdatenbank.md). Die Beispielprüfung nutzt sie noch nicht. Der weitere Ausbau mit Aufsichtspositionen, laufender Aktualisierung und KI-Agent steht im [Entwicklungsplan](compliance-entwicklungsplan.md).
+Gesetze, EU-Rechtsakte und Entscheidungen führt die [Rechtsdatenbank](rechtsdatenbank.md). Die Beispielprüfung nutzt sie noch nicht. Prüfungen von Prozessen mit gespeicherten Befunden laufen über [Prüfaufträge](rechtsdatenbank.md#prüfaufträge). Der weitere Ausbau mit einem KI-Agenten steht im [Entwicklungsplan](compliance-entwicklungsplan.md).

@@ -163,7 +163,7 @@ Drei getrennte Pull Requests, die Versicherungsteuer zuerst, weil sie Rechnungsb
 
 ### 17. Rechtsquellen und Prüfagent
 
-Vorgabe vom 24. Dezember 2026: Eine Rechtsdatenbank sammelt deutsches und europäisches Recht, Urteile, Positionen von Aufsichtsbehörden wie BaFin und EIOPA mit eigener Einordnung sowie darauf gestützte Interpretationen. Sie aktualisiert sich fortlaufend. Ein KI-Agent soll später Prozesse und Strukturen anhand dieser Daten bewerten. Teile, Abnahmen und die Entscheidungen E10a bis E10e stehen im [Entwicklungsplan](compliance-entwicklungsplan.md). Die Teile 1 bis 6 brauchen keinen KI-Dienst. Teil 1 mit Gesetzen und EU-Rechtsakten, Teil 2 mit Entscheidungen, Teil 3 mit Positionen der Aufsicht, Teil 4 mit der täglichen Aktualisierung und Teil 5 mit Interpretationen sind umgesetzt, siehe [Rechtsdatenbank](rechtsdatenbank.md).
+Vorgabe vom 24. Dezember 2026: Eine Rechtsdatenbank sammelt deutsches und europäisches Recht, Urteile, Positionen von Aufsichtsbehörden wie BaFin und EIOPA mit eigener Einordnung sowie darauf gestützte Interpretationen. Sie aktualisiert sich fortlaufend. Ein KI-Agent soll später Prozesse und Strukturen anhand dieser Daten bewerten. Teile, Abnahmen und die Entscheidungen E10a bis E10e stehen im [Entwicklungsplan](compliance-entwicklungsplan.md). Die Teile 1 bis 6 brauchen keinen KI-Dienst. Teil 1 mit Gesetzen und EU-Rechtsakten, Teil 2 mit Entscheidungen, Teil 3 mit Positionen der Aufsicht, Teil 4 mit der täglichen Aktualisierung, Teil 5 mit Interpretationen und Teil 6 mit Prüfaufträgen sind umgesetzt, siehe [Rechtsdatenbank](rechtsdatenbank.md).
 
 ## Block G: Ausbau und Betrieb
 

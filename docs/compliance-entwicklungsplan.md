@@ -4,7 +4,7 @@
 
 Das Modul soll relevante Rechtsnormen, Gerichtsentscheidungen und aufsichtsrechtliche Veröffentlichungen in einer historisierten Rechtsquellendatenbank bereitstellen. Ein zu entwickelnder KI-Agent soll Unternehmensprozesse anhand dieser Quellen prüfen und nachvollziehbare Befunde sowie Berichtsentwürfe erstellen. Fachlich Verantwortliche prüfen und genehmigen die Ergebnisse. Umgesetzt sind der Abruf von Gesetzen und EU-Rechtsakten und eine beispielhafte Prüfung der Prozessdokumentation.
 
-**Stand 24. Dezember 2026: freigegeben, Teil 1 bis 5 umgesetzt.** Der Stand der Umsetzung steht unter [Rechtsdatenbank](rechtsdatenbank.md). Umfang sind deutsches und europäisches Recht sowie Positionen der Aufsicht, etwa von BaFin und EIOPA (Vorgabe vom 24. Dezember 2026). Den Anfang macht, was für die Privathaftpflicht und den Betrieb eines Versicherers wichtig ist. Die Quellenliste erhebt keinen Anspruch auf Vollständigkeit. Ergebnisse sind keine Rechtsberatung.
+**Stand 24. Dezember 2026: freigegeben, Teil 1 bis 6 umgesetzt.** Der Stand der Umsetzung steht unter [Rechtsdatenbank](rechtsdatenbank.md). Umfang sind deutsches und europäisches Recht sowie Positionen der Aufsicht, etwa von BaFin und EIOPA (Vorgabe vom 24. Dezember 2026). Den Anfang macht, was für die Privathaftpflicht und den Betrieb eines Versicherers wichtig ist. Die Quellenliste erhebt keinen Anspruch auf Vollständigkeit. Ergebnisse sind keine Rechtsberatung.
 
 ## Getrennte Ebenen
 
@@ -138,7 +138,7 @@ Jeder Teil wird ein eigener Pull Request.
 | 3. Aufsicht (umgesetzt) | Positionen von BaFin und EIOPA, eigene Einordnung mit Historie | Wortlaut und Einordnung sind getrennt. Entwurf, geltende und aufgehobene Position sind unterscheidbar. Jede Quellenangabe ist vollständig |
 | 4. Laufende Aktualisierung (umgesetzt) | Täglicher Lauf über alle Quellen, Liste neuer und geänderter Dokumente, Anzeige von Ausfällen und Lücken | Nach einem Ausfall holt der nächste Lauf den ganzen Zeitraum nach. Eine gestörte Quelle hält die anderen nicht auf |
 | 5. Interpretationen (umgesetzt) | Leitsätze, eigene Interpretationen, Belegprüfung, Freigabe, Wirkung neuer Quellen | Falsches Zitat wird abgelehnt. Neue Quelle setzt betroffene Interpretationen und Einordnungen auf erneute Prüfung |
-| 6. Prüfaufträge | Versionierter Prüfgegenstand aus Katalog, Regeln und Entwürfen für bestehende und angedachte Prozesse, Befunde, Freigabe, feste Schnittstelle für den Agenten | Früherer Befund lässt sich mit seinen Quellenständen reproduzieren. Geänderte Quelle oder Interpretation öffnet betroffene Befunde. Bestehende und angedachte Prozesse sind unterscheidbar |
+| 6. Prüfaufträge (umgesetzt) | Versionierter Prüfgegenstand aus Katalog, Regeln und Entwürfen für bestehende und angedachte Prozesse, Befunde, Freigabe, feste Schnittstelle für den Agenten | Früherer Befund lässt sich mit seinen Quellenständen reproduzieren. Geänderte Quelle oder Interpretation öffnet betroffene Befunde. Bestehende und angedachte Prozesse sind unterscheidbar |
 | 7. KI-Agent | Urteile interpretieren und damit bestehende und angedachte Prozesse prüfen. Vorschläge für Interpretationen, Einordnungen und Befunde über die Schnittstelle aus Teil 6 | Kuratierte Prüffälle, jedes Zitat belegt, unklare Fälle gehen an Menschen. Befunde auf nicht freigegebenen Interpretationen tragen einen Vorbehalt |
 | 8. Ausbau | Oberlandesgerichte, weitere Behörden wie EDSA oder Datenschutzkonferenz | Je Quelle geprüfte Bedingungen und bekannte Lücken |
 

@@ -40,7 +40,7 @@ class Interpretation:
     replaces: int | None
 
 
-def _text(value, name, smallest, largest):
+def required_text(value, name, smallest, largest):
     value = value.strip() if isinstance(value, str) else ""
     if not smallest <= len(value) <= largest:
         raise ValueError(f"{name} benötigt {smallest} bis {largest} Zeichen.")
@@ -61,11 +61,11 @@ def check(data):
             raise ValueError(f"Beleg {number} ist unvollständig.")
         if item["source"] not in KINDS or item["direction"] not in DIRECTIONS:
             raise ValueError(f"Beleg {number} nennt eine unbekannte Quelle oder Richtung.")
-        evidence.append(Evidence(item["source"], _text(item["id"], f"Die Kennung in Beleg {number}", 1, 200), re.sub(r"^Rn\.\s*", "", item["place"].strip()),
-                                 _text(item["quote"], f"Das Zitat in Beleg {number}", MIN_QUOTE, MAX_QUOTE), item["direction"]))
+        evidence.append(Evidence(item["source"], required_text(item["id"], f"Die Kennung in Beleg {number}", 1, 200), re.sub(r"^Rn\.\s*", "", item["place"].strip()),
+                                 required_text(item["quote"], f"Das Zitat in Beleg {number}", MIN_QUOTE, MAX_QUOTE), item["direction"]))
     if not any(item.direction == "supports" for item in evidence):
         raise ValueError("Mindestens ein Beleg muss die Aussage stützen.")
-    return Interpretation(_text(data["statement"], "Die Aussage", MIN_TEXT, MAX_TEXT), _text(data["reasoning"], "Die Begründung", MIN_TEXT, MAX_TEXT),
+    return Interpretation(required_text(data["statement"], "Die Aussage", MIN_TEXT, MAX_TEXT), required_text(data["reasoning"], "Die Begründung", MIN_TEXT, MAX_TEXT),
                           tuple(evidence), data["replaces"])
 
 
@@ -185,18 +185,31 @@ def _news(db, act_id, key, evidence, since, today):
     return list(dict.fromkeys(filter(None, reasons)))
 
 
+def settle(rows, decided):
+    """Zustand je Fassung aus den Entscheidungen, noch ohne Wirkung neuer Quellen. Gilt auch für Befunde."""
+    released = max((row["id"] for row in rows if any(item["outcome"] == "released" for item in decided[row["id"]])), default=0)
+    states = {row["id"]: decided[row["id"]][-1]["outcome"] if decided[row["id"]] else "proposed" for row in rows}
+    return {number: "superseded" if (state == "released" and number < released) or (state == "proposed" and number < rows[-1]["id"]) else state for number, state in states.items()}
+
+
+def check_decision(item, outcome, seen, broken):
+    """Prüft, ob eine Fassung so entschieden werden darf. ``broken`` erklärt, warum eine Freigabe gesperrt ist."""
+    if item["state"]["id"] not in OPEN or item["state"]["id"] == outcome:
+        raise ValueError(f"Diese Fassung ist bereits im Zustand „{item['state']['label']}“.")
+    if outcome == "released" and item["broken"]:
+        raise ValueError(broken)
+    if outcome == "released" and item["reasons"] != seen:
+        raise ValueError("Inzwischen gibt es neue Quellen. Bitte die Seite neu laden.")
+
+
 def _thread(db, thread, today):
     """Alle Fassungen einer Interpretation mit Zustand, neueste zuerst."""
     rows = db.execute("SELECT * FROM legal_interpretation_versions WHERE interpretation_id = ? ORDER BY id", (thread["id"],)).fetchall()
     decided = {row["id"]: [dict(item) for item in db.execute("SELECT outcome, reason, actor, recorded_at FROM legal_interpretation_decisions WHERE version_id = ? ORDER BY id",
                                                              (row["id"],))] for row in rows}
-    released = max((row["id"] for row in rows if any(item["outcome"] == "released" for item in decided[row["id"]])), default=0)
-    versions = []
+    states, versions = settle(rows, decided), []
     for row in rows:
-        decisions = decided[row["id"]]
-        state = decisions[-1]["outcome"] if decisions else "proposed"
-        if (state == "released" and row["id"] < released) or (state == "proposed" and row["id"] < rows[-1]["id"]):
-            state = "superseded"
+        decisions, state = decided[row["id"]], states[row["id"]]
         evidence = _evidence(db, row["id"], thread["act_id"], thread["key"])
         broken = reasons = []
         if state in OPEN:
@@ -212,6 +225,12 @@ def of_provision(db, act_id, key, today):
     act(act_id)
     rows = db.execute("SELECT * FROM legal_interpretations WHERE act_id = ? AND key = ? ORDER BY id DESC", (act_id, key)).fetchall() if db else []
     return [_thread(db, row, today) for row in rows]
+
+
+def version(db, version_id, today):
+    """Eine Fassung mit heutigem Zustand und Vorschrift, sonst ``None``."""
+    row = db.execute("SELECT i.* FROM legal_interpretations i JOIN legal_interpretation_versions v ON v.interpretation_id = i.id WHERE v.id = ?", (version_id,)).fetchone()
+    return row and next(item for item in _thread(db, row, today)["versions"] if item["id"] == version_id) | {"act": row["act_id"], "key": row["key"]}
 
 
 def everything(db, today):
@@ -230,17 +249,10 @@ def overview(db, today, state=""):
 
 def decide(db, version_id, outcome, *, reason, seen, actor, now, today):
     """Freigabe, erneute Bestätigung oder Ablehnung. ``seen`` nennt die Anlässe, die der prüfenden Person angezeigt wurden."""
-    row = db.execute("SELECT i.* FROM legal_interpretations i JOIN legal_interpretation_versions v ON v.interpretation_id = i.id WHERE v.id = ?", (version_id,)).fetchone()
-    if row is None:
+    item = version(db, version_id, today)
+    if item is None:
         raise LookupError("Interpretation nicht gefunden.")
-    item = next(entry for entry in _thread(db, row, today)["versions"] if entry["id"] == version_id)
-    if item["state"]["id"] not in OPEN or item["state"]["id"] == outcome:
-        raise ValueError(f"Diese Fassung ist bereits im Zustand „{item['state']['label']}“.")
-    if outcome == "released":
-        if item["broken"]:
-            raise ValueError("Ein Beleg trägt nicht mehr. Bitte die Interpretation überarbeiten.")
-        if item["reasons"] != seen:
-            raise ValueError("Inzwischen gibt es neue Quellen. Bitte die Seite neu laden.")
+    check_decision(item, outcome, seen, "Ein Beleg trägt nicht mehr. Bitte die Interpretation überarbeiten.")
     db.execute("INSERT INTO legal_interpretation_decisions (version_id, outcome, reason, actor, recorded_at) VALUES (?, ?, ?, ?, ?)", (version_id, outcome, reason, actor, now))
 
 
