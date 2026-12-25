@@ -122,6 +122,10 @@ def _general(db, today):
             yield "portal_access", customer, "locked" if measures.portal_locked(db, customer) else "open"
     for number, state in _refunds(db, today):
         yield "refund", number, state
+    for (application,) in rows("SELECT id FROM applications"):
+        last = db.execute("SELECT r.outcome FROM application_inquiries i LEFT JOIN application_inquiry_results r ON r.inquiry_id = i.id "
+                          "WHERE i.application_id = ? ORDER BY i.id DESC LIMIT 1", (application,)).fetchone()
+        yield "application_inquiry", application, "none" if last is None else last[0] or "open"
     for row in rows("SELECT d.id, (SELECT outcome FROM withdrawal_results WHERE declaration_id = d.id ORDER BY id DESC LIMIT 1) FROM withdrawal_declarations d"):
         yield "withdrawal", row[0], row[1] or "pending"
     for (policy,) in rows("SELECT id FROM issued_policies"):

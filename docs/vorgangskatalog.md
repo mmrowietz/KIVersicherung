@@ -87,6 +87,15 @@ Diese Vorgänge gelten für alle Sparten. Ihr Ablauf führt die Folgen selbst au
 | Angebot, Antrag und Abschluss | `offer_acceptance` Annahme eines Angebots | Kunde | umgesetzt |
 | Angebot, Antrag und Abschluss | `application_submission` Antrag | Kunde | umgesetzt |
 | Angebot, Antrag und Abschluss | `identity_resolution` Klärung der Kundenidentität | Versicherer | umgesetzt |
+| Angebot, Antrag und Abschluss | `identity_match` Zuordnung nach späterem Volltreffer | Versicherer | umgesetzt |
+| Angebot, Antrag und Abschluss | `identity_proof_request` Anfrage zum Identitätsnachweis | Versicherer | umgesetzt |
+| Angebot, Antrag und Abschluss | `identity_proof_result` Identitätsnachweis | Kunde | umgesetzt |
+| Angebot, Antrag und Abschluss | `identity_proof_expiry` Entscheidung ohne Identitätsnachweis | Versicherer | umgesetzt |
+| Angebot, Antrag und Abschluss | `start_confirmation_request` Anfrage zum Vertragsbeginn | Versicherer | umgesetzt |
+| Angebot, Antrag und Abschluss | `start_confirmation` Bestätigung des Vertragsbeginns | Kunde | umgesetzt |
+| Angebot, Antrag und Abschluss | `start_confirmation_expiry` Ablauf der Bestätigungsfrist | Versicherer | umgesetzt |
+| Angebot, Antrag und Abschluss | `inquiry_closure` Erledigung einer Anfrage | Versicherer | umgesetzt |
+| Angebot, Antrag und Abschluss | `application_refusal` Schreiben zum beendeten Antrag | Versicherer | umgesetzt |
 | Angebot, Antrag und Abschluss | `application_assignment` Zuordnung eines Altantrags | Versicherer | umgesetzt |
 | Angebot, Antrag und Abschluss | `application_rejection` Ablehnung vor dem Vertragsbeginn | Versicherer | umgesetzt |
 | Angebot, Antrag und Abschluss | `withdrawal_declaration` Eingang einer Widerrufserklärung | Kunde | umgesetzt |

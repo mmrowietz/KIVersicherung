@@ -5,6 +5,7 @@ import unittest
 from unittest.mock import patch
 
 from api_client import request
+from holder_case import use_empty_store
 from backend.auth import service as auth
 
 PASSWORD = "nur-ein-test-kennwort"
@@ -18,6 +19,7 @@ class AccountTests(unittest.TestCase):
         env = patch.dict(os.environ, {"KIV_DATA_DIR": temp.name})
         env.start()
         self.addCleanup(env.stop)
+        use_empty_store()
         auth.create_user("chefin", PASSWORD, ["admin"])
         self.admin = self.login("chefin")
 

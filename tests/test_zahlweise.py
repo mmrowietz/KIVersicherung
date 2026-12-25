@@ -13,6 +13,7 @@ from unittest.mock import patch
 from business_time import today
 from api_client import USERS, request
 from demo_customers import DEMO_CUSTOMER
+from holder_case import use_empty_store
 from backend.database import applications as store
 from backend.database import explorer
 from backend.jobs import daily
@@ -67,6 +68,7 @@ class PaymentTermsTests(unittest.TestCase):
         env = patch.dict(os.environ, {"KIV_DATA_DIR": temp.name})
         env.start()
         self.addCleanup(env.stop)
+        use_empty_store()
         self.start = today() + timedelta(days=30)
         self.second = one_year_later(self.start)
         self.premium = D(calculate_demo(SINGLE)["premium"])

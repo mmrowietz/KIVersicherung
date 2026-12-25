@@ -1,6 +1,6 @@
 # Umsetzungsplan
 
-Stand 24. Dezember 2026, Grundlage ist `main` nach Pull Request 5. **Status: freigegeben.** Die Vorschläge E1 bis E9 gelten. E10 bis E14 und E16 bis E19 sind ganz oder teilweise offen. Schritt 20 ist seit dem 25. Dezember 2026 freigegeben, samt E15 und E20. Die Schritte 21 bis 26 sind ein Entwurf vom selben Tag und noch nicht freigegeben.
+Stand 24. Dezember 2026, Grundlage ist `main` nach Pull Request 5. **Status: freigegeben.** Die Vorschläge E1 bis E9 gelten. E10 bis E14 und E16 bis E18 sind ganz oder teilweise offen. Schritt 20 ist seit dem 25. Dezember 2026 freigegeben, samt E15 und E20, ebenso Schritt 21 samt E19. Die Schritte 22 bis 26 sind ein Entwurf vom selben Tag und noch nicht freigegeben.
 
 ## Arbeitsweise
 
@@ -35,7 +35,7 @@ Stand 24. Dezember 2026, Grundlage ist `main` nach Pull Request 5. **Status: fre
 | 18 | Weitere Produkte und Angebote | L | 11 | E11 |
 | 19 | Zielarchitektur und öffentlicher Betrieb | L | – | E12 |
 | 20 | Kündigungs- und Widerrufsrechte prüfen und berichtigen, Widerruf automatisch (Teile „Regeln“ und „Widerruf“ umgesetzt) | L | 17 | E15, E20 |
-| 21 | Automatischer Abschluss und Portalzugang, Postfach, Dateien (Entwurf) | L | 20 | E19 |
+| 21 | Automatischer Abschluss und Portalzugang, Postfach, Dateien (Abschluss umgesetzt) | L | 20 | E19 |
 | 22 | Einsprüche aufnehmen (Entwurf) | L | 21 | E17 |
 | 23 | Einsprüche bewerten und entscheiden (Entwurf) | L | 20, 22 | E17 |
 | 24 | E-Mail-Hinweise mit Opt-out (Entwurf) | M | 21 | E16 |
@@ -198,7 +198,7 @@ Zuerst, weil Einsprüche gegen Kündigungen sonst an ungeprüften Regeln gemesse
 
 ### 21. Automatischer Abschluss und Portalzugang, Postfach, Dateien
 
-Vier Pull Requests: Abschluss samt Identitätsregel ohne Mitarbeitende (A1), Einladung ins Portal (A2), Postfach (A6), Dateianhänge (A9). Regeln und Abnahme der ersten beiden stehen unter [automatische Kundenvorgänge](automatische-kundenvorgaenge.md). Dateien liegen lokal in einem Ordner neben den Datenbanken, das Zielsystem ist ein Objektspeicher mit Schadsoftwareprüfung.
+Drei Pull Requests, damit die volle Testreihe seltener läuft. Erstens [Abschluss samt Identitätsregel](automatischer-abschluss.md) ohne Mitarbeitende (A1, umgesetzt). Zweitens Unterlagen und Zustimmungen vor dem Antrag (Rest von A1) mit der Einladung ins Portal (A2). Drittens Postfach (A6) und Dateianhänge (A9). Regeln und Abnahme der ersten beiden stehen unter [automatische Kundenvorgänge](automatische-kundenvorgaenge.md). Dateien liegen lokal in einem Ordner neben den Datenbanken, das Zielsystem ist ein Objektspeicher mit Schadsoftwareprüfung.
 
 ### 22. Einsprüche aufnehmen
 
@@ -244,7 +244,7 @@ Die Vorschläge zu E1 bis E9 sind freigegeben.
 | E16 | E-Mail: Voreinstellung und Inhalt | Offen. Vorschlag: Hinweis ohne Vertragsdaten, voreingestellt an, abschaltbar. Werbung nie auf diesem Weg. Vor dem echten Versand rechtlich zu prüfen. |
 | E17 | Einsprüche: Fristen und wer entscheidet | Offen. Vorschlag: Eingangsbestätigung am selben Tag, Antwort in 14 Tagen, Entscheidung durch eine unbeteiligte Person mit der Rolle `internal`, bei Kündigungen mit `legal`. |
 | E18 | Umfang der Gerichtsverfahren | Offen. Vorschlag: zuerst Schlichtung, Aufsicht und Klagen des Kunden, danach Abwehr für Kunden, zuletzt eigene Klagen und Mahnbescheide. |
-| E19 | Unklare Identität beim Abschluss ohne Mitarbeitende | Offen. Vorschlag: Der Antragsteller weist sich über Portal oder Code an die gespeicherte Anschrift nach. Ohne Nachweis nach 14 Tagen eigener neuer Kunde, bei veralteten Angaben endet der Antrag. Doppelte Kunden sind dadurch möglich. |
+| E19 | Unklare Identität beim Abschluss ohne Mitarbeitende | Entschieden am 25. Dezember 2026: Der Antragsteller weist sich über Portal oder Code an die gespeicherte Anschrift nach. Ohne Nachweis nach 14 Tagen eigener neuer Kunde, bei veralteten Angaben endet der Antrag. Doppelte Kunden sind dadurch möglich |
 | E20 | Erstattung nach Widerruf ohne zweite Person | Entschieden am 25. Dezember 2026: automatisch, nur auf das Mandatskonto oder ein im Portal genanntes Konto. Schadenzahlungen brauchen weiter zwei Personen (E8). |
 
 ## Meilensteine

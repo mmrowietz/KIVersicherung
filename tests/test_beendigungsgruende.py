@@ -6,6 +6,7 @@ from pathlib import Path
 
 from business_time import today
 from demo_customers import DEMO_CUSTOMER
+from holder_case import use_empty_store
 from backend.database import applications as store
 from backend.modules.products.demo_tariff import DEMO_VERSION, calculate_demo
 
@@ -15,6 +16,7 @@ class ReasonTests(unittest.TestCase):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.path = Path(temp.name) / "reasons.db"
+        use_empty_store(self.path)
         inputs = dict(postal_code="10115", age=35, family="Single", children=0)
         self.app = store.submit(inputs, calculate_demo(inputs), today().isoformat(),
                                 self.path, customer=DEMO_CUSTOMER)

@@ -11,7 +11,9 @@ from .catalog import process_catalog
 AREAS = {"public": "Öffentlicher Auftritt", "customer": "Kundenportal", "internal": "Interne Steuerung", "admin": "Kontenverwaltung"}
 _CANCELLATIONS = ("payment_default", "insurer_ordinary", "insurer_after_claim")
 _DEATH = ("policyholder_death", "policyholder_death_continuation")
-_SUBMISSION = ("application_submission",)
+_AFTER = ("contract_issue", "application_rejection", "start_confirmation_request", "application_refusal")  # Schritte des automatischen Abschlusses
+_SUBMISSION = ("application_submission", "identity_proof_request", "identity_proof_expiry", *_AFTER)
+_CONFIRMATION = ("identity_proof_result", "start_confirmation", *_AFTER)
 _WITHDRAWAL = ("withdrawal_declaration", "application_withdrawal")
 
 # Behandlung einer schreibenden Route und die Vorgänge, die sie auslösen kann.
@@ -20,10 +22,11 @@ ROUTE_EVENTS = {
     "public_application": _SUBMISSION, "application": _SUBMISSION,
     "public_offer": ("offer_creation",), "offer": ("offer_creation",),
     "accept_public_offer": ("offer_acceptance", *_SUBMISSION), "accept_offer": ("offer_acceptance", *_SUBMISSION),
-    "issue": ("contract_issue", "application_rejection"), "revoke": ("application_withdrawal",),
+    "confirm_application": _CONFIRMATION, "confirm_own_application": _CONFIRMATION,
+    "issue": _AFTER, "revoke": ("application_withdrawal",),
     "public_withdrawal": _WITHDRAWAL, "withdraw_contract": _WITHDRAWAL,
     "supplement_withdrawal": ("withdrawal_supplement", "application_withdrawal"), "name_refund_account": ("refund_account",),
-    "assign": ("application_assignment",), "resolve_identity": ("identity_resolution",),
+    "assign": ("application_assignment",), "resolve_identity": ("identity_resolution", "inquiry_closure", *_AFTER),
     "cancel": ("customer_cancellation",), "cancel_after_increase": ("special_cancellation",),
     "cancel_after_claim": ("customer_after_claim",),
     "change_policy": ("household_change",), "change_tariff": ("tariff_change",),
@@ -58,6 +61,7 @@ ROUTE_EVENTS = {
     "preview_erasure": ("erasure_preview",), "approve_erasure": ("erasure_approval",), "reject_erasure": ("erasure_rejection",),
 }
 JOB_EVENTS = {
+    daily.CONCLUSION_JOB: ("identity_match", "identity_proof_request", "identity_proof_expiry", "start_confirmation_expiry", "inquiry_closure", *_AFTER),
     daily.RENEWAL_JOB: ("contract_renewal", "contract_expiry"), daily.ADJUSTMENT_JOB: ("premium_adjustment",),
     daily.JOB: ("invoice_creation",), daily.DUNNING_JOB: ("dunning_notice",), daily.PROPOSAL_JOB: ("termination_proposal",),
     daily.REFUND_JOB: ("withdrawal_check", "application_withdrawal", "refund_order", "refund_payout"),
@@ -77,7 +81,9 @@ AGENT_CLI_EVENTS = ("agent_run", "model_check", "prediction_set_creation", "mode
 
 # Grafische Prozesse und ihre Vorgänge.
 PROCESS_EVENTS = {
-    "policy-issuance": ("premium_calculation", "offer_creation", "offer_acceptance", "application_submission", "identity_resolution",
+    "policy-issuance": ("premium_calculation", "offer_creation", "offer_acceptance", "application_submission", "identity_match", "identity_proof_request",
+                        "identity_proof_result", "identity_proof_expiry", "identity_resolution", "start_confirmation_request", "start_confirmation",
+                        "start_confirmation_expiry", "inquiry_closure", "application_refusal",
                         "application_assignment", "application_rejection", "contract_issue", "withdrawal_declaration", "withdrawal_supplement", "withdrawal_check",
                         "application_withdrawal", "refund_order", "refund_account", "refund_payout"),
     "claim-handling": ("claim_report", "claim_item_report", "claim_supplement", "claim_reassignment", "claim_analysis",

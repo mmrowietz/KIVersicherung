@@ -4,12 +4,13 @@ from contextlib import closing
 
 from ..automation import rules as event_rules
 from ..automation import worker
-from ..database import adjustment_store, clock, delivery_store, refund_store, renewal_store, settlement, termination_store, withdrawal_store
+from ..database import adjustment_store, clock, conclusion_store, delivery_store, refund_store, renewal_store, settlement, termination_store, withdrawal_store
 from ..database.store import open_store
 from ..modules.billing import dunning, refunds
 from ..modules.billing import service as billing
 from ..modules.documents import deliveries
 
+CONCLUSION_JOB = "application-conclusion"
 RENEWAL_JOB = "contract-renewals"
 ADJUSTMENT_JOB = "premium-adjustments"
 JOB = "follow-up-invoices"
@@ -93,6 +94,27 @@ def _run(job, ruleset, find, handle, today, path):
     return {"job": job, "run_id": run_id, "checked": len(policies), "created": created, "failed": failed}
 
 
+def run_conclusions(today=None, path=None):
+    """Führt fällige Schritte offener Anträge aus: Fristablauf, Anfragen zu Altanträgen und gescheiterte Abschlüsse."""
+    started, steps, failed = clock.utc_now(), 0, 0
+    today = clock.effective_date(today or clock.business_day(started))
+    with closing(open_store(path)) as db:
+        with db:
+            run_id = db.execute("INSERT INTO job_runs (job, ruleset, recorded_at, effective_at) VALUES (?, ?, ?, ?)",
+                                (CONCLUSION_JOB, conclusion_store.RULES.version, started, today)).lastrowid
+        waiting = conclusion_store.open_applications(db)
+    for application_id in waiting:
+        try:
+            steps += len(conclusion_store.advance(application_id, path))
+        except Exception as error:  # Protokollzeilen eines Laufs gehören zu Verträgen, hier gibt es noch keinen.
+            failed += 1
+            print(f"Antrag {application_id}: {type(error).__name__}: {error}")
+    with closing(open_store(path)) as db, db:
+        db.execute("UPDATE job_runs SET finished_at = ?, checked = ?, created = ?, failed = ? WHERE id = ?",
+                   (clock.utc_now(), len(waiting), steps, failed, run_id))
+    return {"job": CONCLUSION_JOB, "run_id": run_id, "checked": len(waiting), "created": steps, "failed": failed}
+
+
 def run_renewals(today=None, path=None):
     """Verlängert befristete Verträge vor ihrem Ende oder lässt sie nach abgelehnter Prüfung auslaufen."""
     return _run(RENEWAL_JOB, renewal_store.RULESET, renewal_store.policies_due, _renewals, today, path)
@@ -139,7 +161,8 @@ def run_deliveries(today=None, path=None):
 # Verlängerungen zuerst: Danach berechnet die Folgerechnung den neuen Zeitraum nicht noch einmal.
 # Anpassungen vor der Folgerechnung, damit diese den neuen Beitrag verwendet.
 # Versand zuletzt, damit er die Dokumente der übrigen Läufe enthält.
-JOBS = ((RENEWAL_JOB, run_renewals), (ADJUSTMENT_JOB, run_adjustments), (JOB, run), (DUNNING_JOB, run_dunning), (PROPOSAL_JOB, run_proposals),
+# Abschlüsse vor allen anderen, damit neue Verträge am selben Tag berücksichtigt werden.
+JOBS = ((CONCLUSION_JOB, run_conclusions), (RENEWAL_JOB, run_renewals), (ADJUSTMENT_JOB, run_adjustments), (JOB, run), (DUNNING_JOB, run_dunning), (PROPOSAL_JOB, run_proposals),
         (REFUND_JOB, run_refunds), (EVENT_JOB, run_events), (DELIVERY_JOB, run_deliveries))
 
 
@@ -173,6 +196,9 @@ def start_background():
 
 
 def summary(result):
+    if result["job"] == CONCLUSION_JOB:
+        return (f"Tageslauf: {result['checked']} offene Anträge geprüft, {result['created']} Schritte ausgeführt, "
+                f"{result['failed']} Fehler.")
     kind = {RENEWAL_JOB: "Entscheidungen zur Verlängerung", ADJUSTMENT_JOB: "Entscheidungen zur Beitragsanpassung", JOB: "Rechnungen", DUNNING_JOB: "Mahnungen", PROPOSAL_JOB: "Kündigungsvorschläge",
             REFUND_JOB: "Erstattungen",
             EVENT_JOB: "Einträge der Prüfliste", DELIVERY_JOB: "Zustellversuche"}[result["job"]]

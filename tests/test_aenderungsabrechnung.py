@@ -10,6 +10,7 @@ from unittest.mock import patch
 
 from business_time import today
 from demo_customers import DEMO_CUSTOMER
+from holder_case import use_empty_store
 from backend.database import applications as store
 from backend.modules.billing import service as billing
 from backend.modules.documents import service as documents
@@ -24,6 +25,7 @@ class ChangeBillingTests(unittest.TestCase):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.path = Path(temp.name) / "billing.db"
+        use_empty_store(self.path)
         self.start = today() + timedelta(days=30)
         self.year_end = billing._one_year_later(self.start)
         self.year = (self.year_end - self.start).days

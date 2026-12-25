@@ -7,7 +7,7 @@ from . import application_calculations as calculations
 from . import clock, consequences, offer_store
 from .clock import effective_date
 from .store import open_store
-from ..modules.customers import identity
+from ..modules.customers import identity, proofs
 from ..modules.customers.privacy import erasure_journal, measures
 from ..modules.customers import repository as customers
 from ..modules.customers.service import FIELDS, birth_dates_conflict, normalize
@@ -33,7 +33,8 @@ def termination_history(application_id, path=None):
 
 
 def submit(inputs, quote, start, path=None, *, customer=None, end=None, policy_reference=None,
-           payment_frequency="yearly", offer_id=None):
+           payment_frequency="yearly", offer_id=None,
+           channel=None, existing_customer=False):
     if policy_reference is not None:
         raise ValueError("Eine Policenreferenz kann im Neuantrag nicht vorgegeben werden.")
     start = effective_date(start)
@@ -57,6 +58,8 @@ def submit(inputs, quote, start, path=None, *, customer=None, end=None, policy_r
              payment_frequency)
             VALUES (?, ?, ?, ?, ?, ?, ?, ?)
         """, (application["id"], application["recorded_at"], start, end, None, rule["line"], end, payment_frequency))
+        if channel is not None:
+            proofs.record_intake(db, application["id"], channel, existing_customer, application["recorded_at"])
         if offer_id is not None:
             offer_store.accept(db, offer_id, application["id"], application["recorded_at"])
         calculation_id = calculations.insert(db, application["id"], application["recorded_at"], start, inputs, quote, end)
@@ -76,7 +79,7 @@ def submit(inputs, quote, start, path=None, *, customer=None, end=None, policy_r
         if customer_id:
             outcome, reason = _complete_identity(db, application["id"], customer_id, start, end, inputs, quote, rule)
         else:
-            outcome, reason = "identity_review", "Mögliche bestehende Kunden müssen bestätigt werden."
+            outcome, reason = "identity_review", "Ähnliche Kunden sind vorhanden."
             _decision(db, application["id"], start, end, rule, outcome, reason)
     application.update(calculation_id=calculation_id, customer_id=customer_id, customer=customer, line_id=rule["line"],
                        effective_until=end, status=outcome, reason=reason)
@@ -148,6 +151,7 @@ def list_applications(path=None):
     with open_store(path) as db:
         rows = db.execute("""
             SELECT a.*, p.id AS policy_id, d.outcome, d.reason,
+                   EXISTS (SELECT 1 FROM identity_decisions i WHERE i.application_id = a.id AND i.outcome = 'automatic_new') AS possible_duplicate,
                    c.first_name, c.last_name, c.street, c.house_number, c.postal_code, c.city, c.email
             FROM applications a
             LEFT JOIN issued_policies p ON p.application_id = a.id
@@ -162,7 +166,7 @@ def list_applications(path=None):
                      customer=(identity.version_at(db, identity.canonical(db, row["customer_id"]))
                                or {key: row[key] for key in fields}) if row["customer_id"] else None,
                      status="revoked" if row["outcome"] == "revoked" else ("issued" if row["policy_id"] else ("accepted" if row["outcome"] == "eligible" else row["outcome"] or "legacy")),
-                     reason=row["reason"]) for row in rows]
+                     reason=row["reason"], possible_duplicate=bool(row["possible_duplicate"])) for row in rows]
 
 
 def decision_history(application_id, path=None):
@@ -226,48 +230,60 @@ def assign_legacy(application_id, customer, path=None, *, customer_id=None, reas
     return {"customer_id": customer_id, "status": outcome, "reason": reason}
 
 
+def _application_row(db, application_id):
+    row = db.execute("SELECT * FROM applications WHERE id = ?", (application_id,)).fetchone()
+    if row is None:
+        raise ValueError("Antrag nicht gefunden.")
+    return row
+
+
 def issue(application_id, path=None):
     with open_store(path) as db:
         db.execute("BEGIN IMMEDIATE")
-        row = db.execute("SELECT * FROM applications WHERE id = ?", (application_id,)).fetchone()
-        if row is None:
-            raise ValueError("Antrag nicht gefunden.")
-        if db.execute("SELECT 1 FROM issued_policies WHERE application_id = ?", (application_id,)).fetchone():
-            raise ValueError("Für diesen Antrag wurde bereits eine Police erstellt.")
-        _require_data(db, application_id)
-        application = _application(row, db)
-        if not application["customer_id"] or not application["line_id"]:
-            raise ValueError("Die Kundenidentität muss zuerst geklärt werden.")
-        measures.require_open(db, application["customer_id"])
-        decision = db.execute("""
-            SELECT outcome FROM application_decisions WHERE application_id = ? ORDER BY id DESC LIMIT 1
-        """, (application_id,)).fetchone()
-        if decision and decision["outcome"] in ("rejected", "revoked"):
-            raise ValueError("Der Antrag wurde abgelehnt oder widerrufen.")
-        rule, outcome, reason, details = _assess(db, application["customer_id"], application["quote"],
-                                                application["inputs"], application["effective_at"],
-                                                application["effective_until"])
-        if outcome == "rejected":
-            _decision(db, application_id, application["effective_at"], application["effective_until"],
-                      rule, outcome, reason, details)
-            db.commit()
-            raise ValueError(reason)
-        current = identity.version_at(db, identity.canonical(db, application["customer_id"]))
-        if current and birth_dates_conflict(current["birth_date"], application["inputs"].get("birth_date")):
-            raise ValueError("Das Geburtsdatum wurde seit dem Antrag berichtigt. Bitte einen neuen Antrag erfassen.")
-        policy_id, recorded = str(uuid4()), clock.utc_now()
-        snapshot = {"policy_id": policy_id, "application_id": application_id, "status": "active",
-                    "customer_id": application["customer_id"], "effective_until": application["effective_until"],
-                    "effective_at": application["effective_at"], "recorded_at": recorded,
-                    "calculation_id": application["calculation_id"]}
-        product = product_version(application["quote"]["product"], application["quote"]["version"])
-        renewal = product.renewal_rules if application["effective_until"] else None
-        if renewal:
-            snapshot["renewal_ruleset"] = renewal.version
-        holder = dict(identity.version_at(db, application["customer_id"], max(application["effective_at"], clock.business_day(recorded))),
-                      id=application["customer_id"])
-        event = product.business_events.resolve("contract_issue", "insurer", "application")
-        result = consequences.apply(db, event, consequences.Context(policy_id, recorded, snapshot, change={
-            "application": application, "rule": rule, "details": details, "holder": holder, "actor": "application",
-            "frequency": row["payment_frequency"], "rules": product.payment_plan_rules, "reason": None}))
-        return dict(result, inputs=application["inputs"], quote=application["quote"])
+        result, reason = _issue(db, application_id)
+    if reason:
+        raise ValueError(reason)
+    return result
+
+
+def _issue(db, application_id):
+    """Vertrag oder gespeicherter Ablehnungsgrund, in der Transaktion des Aufrufers."""
+    row = _application_row(db, application_id)
+    if db.execute("SELECT 1 FROM issued_policies WHERE application_id = ?", (application_id,)).fetchone():
+        raise ValueError("Für diesen Antrag wurde bereits eine Police erstellt.")
+    _require_data(db, application_id)
+    application = _application(row, db)
+    if not application["customer_id"] or not application["line_id"]:
+        raise ValueError("Die Kundenidentität muss zuerst geklärt werden.")
+    measures.require_open(db, application["customer_id"])
+    decision = db.execute("""
+        SELECT outcome FROM application_decisions WHERE application_id = ? ORDER BY id DESC LIMIT 1
+    """, (application_id,)).fetchone()
+    if decision and decision["outcome"] in ("rejected", "revoked", "expired"):
+        raise ValueError("Der Antrag wurde abgelehnt, widerrufen oder ist abgelaufen.")
+    rule, outcome, reason, details = _assess(db, application["customer_id"], application["quote"],
+                                            application["inputs"], application["effective_at"],
+                                            application["effective_until"])
+    if outcome == "rejected":
+        _decision(db, application_id, application["effective_at"], application["effective_until"],
+                  rule, outcome, reason, details)
+        return None, reason
+    current = identity.version_at(db, identity.canonical(db, application["customer_id"]))
+    if current and birth_dates_conflict(current["birth_date"], application["inputs"].get("birth_date")):
+        raise ValueError("Das Geburtsdatum wurde seit dem Antrag berichtigt. Bitte einen neuen Antrag erfassen.")
+    policy_id, recorded = str(uuid4()), clock.utc_now()
+    snapshot = {"policy_id": policy_id, "application_id": application_id, "status": "active",
+                "customer_id": application["customer_id"], "effective_until": application["effective_until"],
+                "effective_at": application["effective_at"], "recorded_at": recorded,
+                "calculation_id": application["calculation_id"]}
+    product = product_version(application["quote"]["product"], application["quote"]["version"])
+    renewal = product.renewal_rules if application["effective_until"] else None
+    if renewal:
+        snapshot["renewal_ruleset"] = renewal.version
+    holder = dict(identity.version_at(db, application["customer_id"], max(application["effective_at"], clock.business_day(recorded))),
+                  id=application["customer_id"])
+    event = product.business_events.resolve("contract_issue", "insurer", "application")
+    result = consequences.apply(db, event, consequences.Context(policy_id, recorded, snapshot, change={
+        "application": application, "rule": rule, "details": details, "holder": holder, "actor": "application",
+        "frequency": row["payment_frequency"], "rules": product.payment_plan_rules, "reason": None}))
+    return dict(result, inputs=application["inputs"], quote=application["quote"]), None

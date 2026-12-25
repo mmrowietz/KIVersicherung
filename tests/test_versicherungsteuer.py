@@ -13,6 +13,7 @@ from unittest.mock import patch
 from business_time import today
 from api_client import USERS, request
 from demo_customers import DEMO_CUSTOMER
+from holder_case import use_empty_store
 from backend.database import applications as store
 from backend.jobs import daily
 from backend.modules.billing.service import _one_year_later
@@ -63,6 +64,7 @@ class InvoiceTaxTests(unittest.TestCase):
         env = patch.dict(os.environ, {"KIV_DATA_DIR": temp.name})
         env.start()
         self.addCleanup(env.stop)
+        use_empty_store()
         self.start = today() + timedelta(days=30)
         self.second = _one_year_later(self.start)
 

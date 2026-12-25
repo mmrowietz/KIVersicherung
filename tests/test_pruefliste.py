@@ -12,6 +12,7 @@ from unittest.mock import patch
 from business_time import today
 from api_client import USERS, request
 from demo_customers import DEMO_CUSTOMER
+from holder_case import use_empty_store
 from backend.automation import rules, worker
 from backend.automation.store import history, record_policy_event
 from backend.database import applications as store
@@ -51,6 +52,7 @@ class ReviewCase(unittest.TestCase):
         env = patch.dict(os.environ, {"KIV_DATA_DIR": temp.name})
         env.start()
         self.addCleanup(env.stop)
+        use_empty_store()
         app = store.submit(SINGLE, calculate_demo(SINGLE), str(TODAY), customer=dict(DEMO_CUSTOMER))
         self.application, self.ada = app["id"], app["customer_id"]
         self.pid = store.issue(app["id"])["policy_id"]

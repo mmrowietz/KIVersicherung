@@ -18,7 +18,7 @@ from backend.api import handlers
 from backend.auth import __main__ as cli
 from backend.auth import service as auth
 from backend.database import applications as store
-from backend.database import withdrawal_store
+from backend.database import conclusion_store, withdrawal_store
 from backend.database.paths import contracts_path
 from backend.jobs import daily, erasure, legal_agent, legal_decisions, legal_import, legal_positions, legal_prediction
 from backend.modules.documents import channels
@@ -56,6 +56,9 @@ class ProcessCase(HolderCase):
         """Vergleicht alle Zustände davor und danach mit den Pfaden der Vorgänge."""
         before = snapshot(today or str(TODAY))
         yield
+        self.record(codes, before, today)
+
+    def record(self, codes, before, today=None):
         paths = set().union(*map(declared, codes))
         moved = set(compare(before, snapshot(today or str(TODAY))))
         if set(codes) <= set(GENERAL):
@@ -112,7 +115,8 @@ class ApplicationProcessTests(ProcessCase):
             offer = issuance.offer({"inputs": INPUTS, "effective_at": ahead(5)}, "internal", "anna")
         berta = {key: value for key, value in self.person("Berta").items() if key != "postal_code"}
         with self.step("offer_acceptance", "application_submission"):
-            issuance.accept_offer(offer["id"], berta)
+            with patch.object(store, "conclude", store.application_status):  # Der Abschluss folgt in ConclusionProcessTests.
+                issuance.accept_offer(offer["id"], berta)
 
         with self.step("application_submission"):
             first = self.apply_for("Carla")
@@ -140,9 +144,95 @@ class ApplicationProcessTests(ProcessCase):
             store.revoke_application(waiting, "customer_request")
         with self.step("application_withdrawal"):
             store.revoke_application(first["id"], "customer_request")
+        late = self.apply_for("Dora", 40)["id"]
+        store.advance(late)
+        with self.step("application_withdrawal"):
+            store.revoke_application(late, "customer_request")
         self.assert_complete()
         self.assertLessEqual({p for p in declared("contract_issue") if p[0] in ("application", "invoice")}, self.seen["contract_issue"])
         self.assertLessEqual({p for p in declared("application_withdrawal") if p[0] == "application"}, self.seen["application_withdrawal"])
+
+
+class ConclusionProcessTests(ProcessCase):
+    codes = ("identity_match", "identity_proof_request", "identity_proof_result", "identity_proof_expiry", "start_confirmation_request",
+             "start_confirmation", "start_confirmation_expiry", "inquiry_closure", "application_refusal")
+    LATE = 15  # Tage bis nach Ablauf der Frist
+
+    def drive(self, app, *expected, day=0):
+        """Führt jeden Schritt einzeln aus und vergleicht ihn mit seinem Vorgang."""
+        today, steps = ahead(day), []
+        with self.at(today) if day else nullcontext():
+            while True:
+                before = snapshot(today)
+                code = store.advance_once(app["id"])
+                if code is None:
+                    break
+                self.record((code,), before, today)
+                steps.append(code)
+        self.assertEqual(steps, list(expected))
+
+    def late(self, name, start=40, risk=RISK, **more):
+        """Angenommener Antrag. Er hat keine Angabe zum Eingang, wie ein Antrag aus der Zeit vor der Regel."""
+        return store.submit(risk, calculate_demo(RISK), ahead(start), customer=self.person(name, **more))
+
+    def similar(self, name, city="Anderer Ort", start=40, risk=RISK, existing=True):
+        return store.submit(risk, calculate_demo(RISK), ahead(start), customer=self.person(name, city=city), channel="public",
+                            existing_customer=existing)
+
+    def prove(self, code, app, customer, day=0):
+        with self.at(ahead(day)) if day else nullcontext():
+            start = store.application_status(app["id"])["effective_at"]
+            with self.step(code, today=ahead(day)), patch.object(conclusion_store, "conclude", store.application_status):
+                return store.confirm_by_account(app["id"], customer, start)
+
+    def test_every_path(self):
+        bad = dict(RISK, age=99)
+        carla = self.late("Carla")["customer_id"]
+        # Nachweis im Portal, einmal angenommen und einmal abgelehnt.
+        for risk, after in ((RISK, ("contract_issue",)), (bad, ("application_refusal",))):
+            app = self.similar("Carla", risk=risk)
+            self.drive(app, "identity_proof_request")
+            self.prove("identity_proof_result", app, carla)
+            self.drive(app, *after)
+        # Frist abgelaufen: neuer Kunde, abgelehnt oder angenommen.
+        dora = self.late("Dora")["customer_id"]
+        for risk, city, after in ((RISK, "Ort A", ("contract_issue",)), (bad, "Ort B", ("application_refusal",))):
+            app = self.similar("Dora", city, risk=risk)
+            self.drive(app, "identity_proof_request")
+            self.drive(app, "identity_proof_expiry", *after, day=self.LATE)
+        # Frühere Anschrift ohne Nachweis.
+        store.change_customer(dora, {"city": "Neustadt"}, str(TODAY), "Umzug")
+        app = self.late("Dora")
+        self.drive(app, "identity_proof_request")
+        self.drive(app, "identity_proof_expiry", "application_refusal", day=self.LATE)
+        # Inzwischen eindeutig.
+        ends = ("contract_issue",), ("application_refusal",)
+        for name, risk, first, second in (("Emma", bad, ends[1], ends[0]), ("Frida", RISK, ends[0], ends[1])):
+            self.late(name)
+            app = self.similar(name)
+            self.drive(app, "identity_proof_request")
+            self.drive(self.similar(name, risk=risk, existing=False), "identity_proof_expiry", *first)
+            self.drive(app, "identity_match", *second)
+        # Beginn: bestätigt, abgelehnt und abgelaufen.
+        gina = self.late("Gina")
+        self.drive(gina, "start_confirmation_request")
+        self.prove("start_confirmation", gina, gina["customer_id"])
+        self.drive(gina, "contract_issue")
+        hanna = self.late("Hanna")
+        self.drive(hanna, "start_confirmation_request")
+        other = store.submit(RISK, calculate_demo(RISK), ahead(40), customer=self.person("Hanna"), channel="public")
+        self.drive(other, "contract_issue")
+        self.prove("start_confirmation", hanna, hanna["customer_id"])
+        self.drive(hanna)
+        ida = self.late("Ida")
+        self.drive(ida, "start_confirmation_request")
+        self.drive(ida, "start_confirmation_expiry", "application_refusal", day=self.LATE)
+        # Anfrage durch Mitarbeitende erledigt.
+        app = self.similar("Carla", "Ort C")
+        self.drive(app, "identity_proof_request")
+        store.resolve_identity(app["id"], None, True)
+        self.drive(app, "inquiry_closure", "contract_issue")
+        self.assert_complete()
 
 
 class CustomerProcessTests(ProcessCase):

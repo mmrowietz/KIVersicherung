@@ -64,6 +64,7 @@ _CLAIMS = f"""(SELECT c.id FROM claims c WHERE {_in('c.customer_id', 'customers'
     '(SELECT policy_id FROM claim_assignments WHERE claim_id = c.id ORDER BY id DESC LIMIT 1)', 'policies')})"""
 _CLAIM_ITEMS = f"item_id IN (SELECT id FROM claim_items WHERE claim_id IN {_CLAIMS})"
 _DECLARATIONS = f"(SELECT declaration_id FROM withdrawal_results WHERE {_in('application_id', 'applications')})"
+_INQUIRIES = f"inquiry_id IN (SELECT id FROM application_inquiries WHERE {_in('application_id', 'applications')})"
 _REFUNDS = f"order_id IN (SELECT id FROM refund_orders WHERE {_OWN})"
 _MERGED = f"({_in('source_id', 'customers')} OR {_in('target_id', 'customers')})"
 _EITHER = f"({_in('previous_customer_id', 'customers')} OR {_in('customer_id', 'customers')})"
@@ -128,6 +129,15 @@ TABLES = (
     # Nicht angenommene Angebote gehören zu keiner Person. Der Löschlauf bereinigt sie nach ihrem Ablauf.
     Table("offers", "application", "Angenommene Angebote", f"id IN (SELECT offer_id FROM offer_acceptances WHERE {_in('application_id', 'applications')})",
           {"postal_code": ERASED, "birth_date": None}),
+    Table("application_intakes", "application", "Kanal und Angabe, ob der Antragsteller Kunde ist", _in("application_id", "applications")),
+    Table("application_inquiries", "application", "Anfragen zu Identität und Beginn", _in("application_id", "applications"),
+          {}, columns="id, application_id, kind, deadline, ruleset, recorded_at, effective_at"),
+    Table("application_inquiry_results", "application", "Ergebnis der Anfragen zum Antrag", _INQUIRIES),
+    Table("application_inquiry_attempts", "application", "Fehlversuche bei der Codeeingabe", _INQUIRIES),
+    # Ein Code kann an einen Kunden gegangen sein, der den Antrag nicht gestellt hat.
+    Table("application_letters", "application", "Schreiben zum Antrag", _in("application_id", "applications"), {"title": ERASED, "content": ERASED},
+          withheld=lambda row: ("content",) if row["kind"] == "identity_code" else ()),
+    Table("application_start_changes", "application", "Verschobener Vertragsbeginn", _in("application_id", "applications")),
     Table("offer_acceptances", "application", "Annahme von Angeboten", _in("application_id", "applications")),
     Table("identity_requests", "application", "Angaben zur Person im Antrag", _in("application_id", "applications"),
           {**_NAMES, "birth_date": None}),

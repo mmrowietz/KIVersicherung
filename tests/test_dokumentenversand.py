@@ -12,6 +12,7 @@ from unittest.mock import patch
 from business_time import today
 from api_client import USERS, request
 from demo_customers import DEMO_CUSTOMER
+from holder_case import use_empty_store
 from backend.auth import service as auth
 from backend.database import applications as store
 from backend.jobs import daily
@@ -34,6 +35,7 @@ class DeliveryCase(unittest.TestCase):
         env = patch.dict(os.environ, {"KIV_DATA_DIR": temp.name})
         env.start()
         self.addCleanup(env.stop)
+        use_empty_store()
         self.pid, self.ada = self.policy("Ada")
 
     def policy(self, name):

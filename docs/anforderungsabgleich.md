@@ -6,7 +6,7 @@ Stand 25. Dezember 2026. Die Zielbeschreibung stammt vom Nutzer, geprüft wurde 
 
 | Aussage | Stand | Was gilt heute | Anforderung |
 | --- | --- | --- | --- |
-| Kunden können einen Vertrag abschließen | teilweise | Der Antrag geht öffentlich ein und wird automatisch geprüft. Den Vertrag legen Mitarbeitende daraus mit einem Klick an | A1 |
+| Kunden können einen Vertrag abschließen | teilweise | Der Vertrag entsteht nach Regeln ohne Mitarbeitende, siehe [automatischer Abschluss](automatischer-abschluss.md). Unterlagen und Zustimmungen vor dem Antrag fehlen noch | A1 |
 | Kunde und Vertrag stehen danach in der Datenbank | ja | Kein Vertrag ohne Kunden, vollständige Historie | |
 | Eine Police wird erstellt | ja | Versicherungsschein als Text und PDF | |
 | Rechnungen gehen rechtzeitig zur Hauptfälligkeit hinaus | teilweise | Sie entstehen 30 Tage vor dem neuen Versicherungsjahr. Das Portal zeigt sie, der Postversand ist simuliert | A7 |

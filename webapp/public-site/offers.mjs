@@ -1,6 +1,7 @@
 /** Angebot im öffentlichen Auftritt: nach einer Berechnung speichern und über den Link in einen Antrag überführen. */
 import { request } from '../shared/claims.mjs';
 import { customerInputs, customerOf, escapeHtml, offerText } from '../shared/offers.mjs';
+import { customerQuestion, isCustomer } from '../shared/application-confirmation.mjs';
 import { frequencySelect } from '../payment-terms.mjs';
 
 const BASE = '/api/public/offers';
@@ -33,13 +34,13 @@ export function mountSaveOffer(root, { product, version, inputs }) {
 
 export function offerPage(offer) {
   const open = offer.status === 'open';
-  return `<div class="page-heading"><h1>Ihr Angebot</h1><p>Fiktives Demoangebot. Der Antrag wird fachlich geprüft.</p></div>
+  return `<div class="page-heading"><h1>Ihr Angebot</h1><p>Fiktives Demoangebot. Regeln prüfen den Antrag sofort.</p></div>
     <section class="detail-panel"><h2>${escapeHtml(offer.status_label)}</h2>
       ${open ? `<p>${escapeHtml(offerText(offer))}</p><p>Gültig bis ${escapeHtml(offer.valid_until)}.</p>
       <h3>Leistungen</h3><ul>${(offer.contents || []).map((item) => `<li>${escapeHtml([item.title, item.description].filter(Boolean).join(': '))}</li>`).join('')}</ul>`
     : `<p>${offer.status === 'accepted' ? 'Zu diesem Angebot gibt es bereits einen Antrag.' : 'Das Angebot ist abgelaufen.'}</p>
       <a href="#/produkte">Neuen Beitrag berechnen</a>`}</section>
-    ${open ? `<section class="detail-panel"><h2>Antrag stellen</h2><form class="application-form">${customerInputs()}
+    ${open ? `<section class="detail-panel"><h2>Antrag stellen</h2><form class="application-form">${customerInputs()}${customerQuestion()}
       <button class="primary-button">Antrag einreichen</button></form></section>` : ''}<p role="status" aria-live="polite"></p>`;
 }
 
@@ -60,10 +61,11 @@ export async function renderOffer(root, reference) {
     const button = form.querySelector('button');
     button.disabled = true;
     try {
-      const result = await request(`${BASE}/${reference}/application`, { customer: customerOf(new FormData(form)) });
+      const data = new FormData(form);
+      const result = await request(`${BASE}/${reference}/application`, { customer: customerOf(data), existing_customer: isCustomer(data) });
       form.closest('section').remove();
       root.querySelector('h2').textContent = 'Angenommen';
-      status.textContent = `${result.message} Referenz: ${result.reference}`;
+      status.textContent = `Antragsnummer: ${result.reference}. ${result.message}`;
     } catch (error) {
       status.textContent = error.message;
       button.disabled = false;

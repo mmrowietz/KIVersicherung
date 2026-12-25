@@ -10,6 +10,7 @@ from unittest.mock import patch
 
 from business_time import today
 from demo_customers import DEMO_CUSTOMER
+from holder_case import use_empty_store
 from backend.database import applications as store
 from backend.jobs import daily
 from backend.modules.billing import service as billing
@@ -25,6 +26,7 @@ class FollowUpTests(unittest.TestCase):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.path = Path(temp.name) / "jobs.db"
+        use_empty_store(self.path)
         self.start = today() + timedelta(days=30)
         self.second = billing._one_year_later(self.start)
         self.third = billing._one_year_later(self.second)

@@ -2,6 +2,7 @@ import { reasonSelect } from './termination-reasons.mjs';
 import { mountOffers } from './internal-workspace/offers.mjs';
 import { frequencyLabels, frequencySelect } from './payment-terms.mjs';
 import { today } from './shared/dates.mjs';
+import { applicationState, customerQuestion, isCustomer, letterList, submissionText } from './shared/application-confirmation.mjs';
 import { withdrawalList } from './shared/withdrawal.mjs';
 
 const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (c) =>
@@ -38,7 +39,7 @@ export function mountApplications(root) {
   root.innerHTML = `
     <div class="page-heading"><div class="eyebrow">Lokale Demo · Privathaftpflicht</div>
       <h1>Neuanträge und Verträge</h1>
-      <p>Beitrag berechnen, Antrag erfassen und ausdrücklich als Police annehmen. Es entsteht kein rechtsverbindlicher Versicherungsschutz.</p>
+      <p>Antrag erfassen. Regeln entscheiden sofort und erstellen den Vertrag. Es entsteht kein rechtsverbindlicher Versicherungsschutz.</p>
     </div>
     <section class="detail-panel"><h2>Neuen Antrag erfassen</h2>
       <form id="application-form" class="application-form">
@@ -47,11 +48,12 @@ export function mountApplications(root) {
         <label>Geburtsdatum der ersten Person <input name="birth_date" type="date" required></label>
         <label>Familienstand <select name="family"><option value="Single">Single</option><option value="Couple">Paar</option></select></label>
         <label>Kinder <input name="children" type="number" min="0" max="10" value="0" required></label>
-        <label>Gewünschter Versicherungsbeginn <input name="effective_at" type="date" value="${today()}" required></label>
+        <label>Gewünschter Versicherungsbeginn <input name="effective_at" type="date" value="${today()}" min="${today()}" required></label>
         <label>Vertragsende, exklusiv (optional) <input name="effective_until" type="date"
           aria-describedby="term-note"></label>
         <p id="term-note" class="scope-note">Ein befristeter Vertrag verlängert sich danach um jeweils ein Jahr, sofern er nicht gekündigt wird. Annahmeregeln und Beitrag werden vorher erneut geprüft.</p>
         ${frequencySelect()}
+        ${customerQuestion()}
         <button type="submit" class="primary-button">Antrag erfassen und Beitrag speichern</button>
       </form>
     </section>
@@ -77,12 +79,14 @@ export function mountApplications(root) {
           Stornovorfrist ${escapeHtml(v.termination_terms.cancellation_notice_days)} Tage, ${escapeHtml(v.cancellation_rule)} ·
           Rückdatierung bis ${escapeHtml(v.termination_terms.cancellation_backdating_days)} Tage</p>`).join('')}
         <p>Kunde: ${a.customer ? escapeHtml(a.customer.first_name + ' ' + a.customer.last_name) : 'Noch nicht zugeordnet'}</p>
-        <p>Status: ${escapeHtml(({ submitted: 'Eingereicht', accepted: 'Angenommen', issued: 'Policiert', rejected: 'Abgelehnt', revoked: 'Widerrufen', identity_review: 'Identität prüfen', legacy: 'Altbestand' })[a.status] ?? a.status)} · ${escapeHtml(a.reason ?? '')}</p>
+        <p>Status: ${escapeHtml(applicationState(a.status))} · ${escapeHtml(a.reason ?? '')}</p>
         <button type="button" class="primary-button" data-decisions="${escapeHtml(a.id)}">Prüfhistorie anzeigen</button>
         <button type="button" class="primary-button" data-calculations="${escapeHtml(a.id)}">Berechnungen anzeigen</button>
         <button type="button" class="primary-button" data-terminations="${escapeHtml(a.id)}">Fristprüfungen anzeigen</button>
-        <pre class="application-decisions"></pre>
-        ${['accepted', 'issued', 'identity_review'].includes(a.status) ? `
+        <button type="button" class="primary-button" data-letters="${escapeHtml(a.id)}">Schreiben anzeigen</button>
+        <pre class="application-decisions"></pre><div class="application-letters"></div>
+        ${a.possible_duplicate ? '<p class="scope-note">Möglicherweise doppelter Kunde: Bei der Neuanlage gab es ähnliche Kunden.</p>' : ''}
+        ${['accepted', 'issued', 'identity_review', 'start_confirmation'].includes(a.status) ? `
           <details><summary>Widerruf erfassen</summary>
             <form data-revoke="${escapeHtml(a.id)}" class="application-form">
               ${reasonSelect(versions.find((v) => v.product === a.quote.product && v.version === a.quote.version), 'withdrawal')}
@@ -92,7 +96,7 @@ export function mountApplications(root) {
         ${a.status === 'identity_review' ? `
           <button type="button" class="primary-button" data-identity="${escapeHtml(a.id)}">Identität prüfen</button>
           <div class="identity-review"></div>
-        ` : a.status === 'revoked' ? '' : !a.customer_id ? `
+        ` : ['revoked', 'expired'].includes(a.status) ? '' : !a.customer_id ? `
           <form data-assign="${escapeHtml(a.id)}" class="application-form">
             ${customerFields(true)}
             <button type="submit" class="primary-button">Altkunden zuordnen</button>
@@ -126,7 +130,7 @@ export function mountApplications(root) {
           <button type="button" class="primary-button" data-withdraw="${escapeHtml(a.policy_id)}">Stornoänderung zurücknehmen</button>
           <div class="application-intervals"></div>
           <pre class="application-result"></pre>
-        ` : a.status === 'rejected' ? '' : `<button type="button" class="primary-button" data-issue="${escapeHtml(a.id)}">Police erstellen</button>`}
+        ` : a.status !== 'accepted' ? '' : `<button type="button" class="primary-button" data-issue="${escapeHtml(a.id)}">Police erstellen</button>`}
       </article>`).join('') : '<p>Noch keine Anträge erfasst.</p>';
   }
   root.querySelector('#application-form').addEventListener('submit', async (event) => {
@@ -136,9 +140,9 @@ export function mountApplications(root) {
       await request('/api/internal/applications', { inputs: { postal_code: f.get('postal_code'), birth_date: f.get('birth_date'),
         family: f.get('family'), children: Number(f.get('children')) }, customer: customerData(f),
         effective_at: f.get('effective_at'), effective_until: f.get('effective_until') || null,
-        payment_frequency: f.get('payment_frequency'),
+        payment_frequency: f.get('payment_frequency'), existing_customer: isCustomer(f),
       })
-        .then((result) => { message.textContent = result.status === 'rejected' ? result.reason : 'Antrag gespeichert.'; });
+        .then((result) => { message.textContent = submissionText(result); });
       await refresh();
     } catch (error) { showError(error); }
   });
@@ -147,8 +151,7 @@ export function mountApplications(root) {
     if (!button) return;
     try {
       if (button.dataset.issue) {
-        await request('/api/internal/applications/' + button.dataset.issue + '/issue', {});
-        message.textContent = 'Police lokal erstellt.';
+        message.textContent = submissionText(await request('/api/internal/applications/' + button.dataset.issue + '/issue', {}));
         await refresh();
       } else if (button.dataset.identity) {
         const data = await request('/api/internal/applications/' + button.dataset.identity + '/identity');
@@ -162,6 +165,9 @@ export function mountApplications(root) {
             </select></label>
             <button class="primary-button">Entscheidung speichern</button>
           </form>`;
+      } else if (button.dataset.letters) {
+        const data = await request('/api/internal/applications/' + button.dataset.letters + '/letters');
+        button.closest('article').querySelector('.application-letters').innerHTML = letterList(data.letters);
       } else if (button.dataset.decisions) {
         const data = await request('/api/internal/applications/' + button.dataset.decisions + '/decisions');
         button.closest('article').querySelector('.application-decisions').textContent = JSON.stringify(data.decisions, null, 2);
@@ -204,11 +210,11 @@ export function mountApplications(root) {
         message.textContent = result.reason;
         await refresh();
       } else if (form.dataset.resolve) {
-        await request('/api/internal/applications/' + form.dataset.resolve + '/identity', {
+        const result = await request('/api/internal/applications/' + form.dataset.resolve + '/identity', {
           candidate_index: f.get('candidate_index') === 'new' ? null : Number(f.get('candidate_index')),
           create_new: f.get('candidate_index') === 'new'
         });
-        message.textContent = 'Identitätsentscheidung gespeichert.';
+        message.textContent = submissionText(result);
         await refresh();
       } else if (form.dataset.assign) {
         await request('/api/internal/applications/' + form.dataset.assign + '/customer', {

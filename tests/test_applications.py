@@ -6,6 +6,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+from holder_case import use_empty_store
 from backend.database.migrations import v001_baseline
 from backend.database import applications as store
 from backend.modules.products.demo_tariff import calculate_demo
@@ -19,6 +20,7 @@ class ApplicationTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.path = Path(self.temp.name) / "local.db"
+        use_empty_store(self.path)
         self.inputs = {"postal_code": "10115", "age": 35, "family": "Single", "children": 0}
         self.quote = calculate_demo(self.inputs)
 
@@ -108,6 +110,7 @@ class ApplicationTests(unittest.TestCase):
         self.assertEqual(store.policy_history(pid, self.path)[-1]["operation"], "withdraw")
 
     def test_existing_database_migration(self):
+        self.path.unlink()  # Der Altbestand entsteht vor der ersten Migration.
         with sqlite3.connect(self.path) as db:
             db.execute("CREATE TABLE issued_policies (id TEXT PRIMARY KEY, application_id TEXT UNIQUE)")
             db.execute("INSERT INTO issued_policies VALUES ('p', 'a')")

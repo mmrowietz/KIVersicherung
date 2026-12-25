@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from ..modules.products.states import Transition as T
 from ..modules.products.states import paths
 
-VERSION = "uebergreifend-vorfaelle-v2"
+VERSION = "uebergreifend-vorfaelle-v3"
 CATEGORIES = ("application", "customer", "billing", "termination", "change", "claim", "operation", "account", "compliance")
 INITIATORS = ("customer", "insurer", "third_party", "user")  # user: Inhaber eines Kontos
 NOW = "Sofort mit der Erfassung"
@@ -79,6 +79,44 @@ EVENTS = (
     GeneralEvent("identity_resolution", "Klärung der Kundenidentität", "application", "insurer",
                  ("Bestehenden Kunden zuordnen oder Neuanlage bestätigen.", "Annahmeregeln und Vertragsgrenze prüfen und die Entscheidung speichern."),
                  (*_CHECKED, T("customer_record", ("none",), "active", "Neuanlage bestätigt"))),
+    GeneralEvent("identity_match", "Zuordnung nach späterem Volltreffer", "application", "insurer",
+                 ("Antrag dem Kunden zuordnen, dessen Angaben inzwischen vollständig passen.", "Offene Anfrage schließen.",
+                  "Annahmeregeln und Vertragsgrenze prüfen und die Entscheidung speichern."),
+                 (*_CHECKED, T("application_inquiry", ("open",), "obsolete")), preconditions=("Genau ein aktueller Volltreffer",)),
+    GeneralEvent("identity_proof_request", "Anfrage zum Identitätsnachweis", "application", "insurer",
+                 ("Anfrage mit Frist speichern.", "Code an die gespeicherte Anschrift senden, wenn genau ein Bestandskunde zur Person passt."),
+                 (T("application_inquiry", ("none",), "open"), T("application", ("identity_review",), None)),
+                 preconditions=("Antragsteller ist nach eigener Angabe Kunde, oder die Angaben entsprechen vollständig einem früheren Stand",)),
+    GeneralEvent("identity_proof_result", "Identitätsnachweis", "application", "customer",
+                 ("Antrag dem nachgewiesenen Kunden zuordnen.", "Annahmeregeln und Vertragsgrenze prüfen und die Entscheidung speichern."),
+                 (T("application_inquiry", ("open",), "proven"), *_CHECKED),
+                 "Zum beantragten Beginn, bei verstrichenem Beginn am nächsten Tag nach Zustimmung", ("Richtiger Code oder Anmeldung im Portal", "Frist von 14 Tagen")),
+    GeneralEvent("identity_proof_expiry", "Entscheidung ohne Identitätsnachweis", "application", "insurer",
+                 ("Eigenen neuen Kunden anlegen und als mögliche Dublette kennzeichnen.",
+                  "Entsprechen die Angaben vollständig einem Bestandskunden, den Antrag beenden."),
+                 (T("application_inquiry", ("open",), "expired", "Frist abgelaufen"), *_CHECKED,
+                  T("application", ("identity_review",), "expired", "Angaben entsprechen vollständig einem Bestandskunden"),
+                  T("customer_record", ("none",), "active", "Nur ähnlicher Kunde vorhanden")),
+                 preconditions=("Frist abgelaufen oder Antragsteller ist nach eigener Angabe kein Kunde",)),
+    GeneralEvent("start_confirmation_request", "Anfrage zum Vertragsbeginn", "application", "insurer",
+                 ("Anfrage mit Frist speichern.", "Code an den Antragsteller senden."),
+                 (T("application_inquiry", ("none",), "open"), T("application", ("accepted",), "start_confirmation")),
+                 preconditions=("Beantragter Beginn ist verstrichen, oder Altantrag ohne Vertrag",)),
+    GeneralEvent("start_confirmation", "Bestätigung des Vertragsbeginns", "application", "customer",
+                 ("Bei verstrichenem Beginn Beitrag neu berechnen und neuen Beginn speichern.", "Annahmeregeln und Vertragsgrenze prüfen und die Entscheidung speichern."),
+                 (T("application_inquiry", ("open",), "proven"), T("application", ("start_confirmation",), "accepted", "Annahmeregeln und Vertragsgrenze erfüllt"),
+                  T("application", ("start_confirmation",), "rejected", "Annahmeregeln oder Vertragsgrenze nicht erfüllt")),
+                 "Zum beantragten Beginn, sonst am nächsten Tag", ("Richtiger Code oder Anmeldung im Portal", "Zustimmung zu Beginn und Beitrag", "Frist von 14 Tagen")),
+    GeneralEvent("start_confirmation_expiry", "Ablauf der Bestätigungsfrist", "application", "insurer",
+                 ("Antrag beenden. Es entsteht kein Vertrag.",),
+                 (T("application_inquiry", ("open",), "expired"), T("application", ("start_confirmation",), "expired")),
+                 preconditions=("Frist von 14 Tagen abgelaufen",)),
+    GeneralEvent("inquiry_closure", "Erledigung einer Anfrage", "application", "insurer",
+                 ("Anfrage schließen und Code löschen.",), (T("application_inquiry", ("open",), "obsolete"),),
+                 preconditions=("Antrag wurde durch Mitarbeitende zugeordnet oder widerrufen",)),
+    GeneralEvent("application_refusal", "Schreiben zum beendeten Antrag", "application", "insurer",
+                 ("Schreiben mit Grund und dem Weg zur Prüfung durch einen Menschen erstellen.",),
+                 (T("application", ("rejected", "expired"), None),), preconditions=("Antrag nach Einführung des automatischen Abschlusses entschieden",)),
     GeneralEvent("application_assignment", "Zuordnung eines Altantrags", "application", "insurer",
                  ("Kunden zuordnen oder anlegen.", "Annahmeregeln und Vertragsgrenze prüfen und die Entscheidung speichern."),
                  (T("application", ("unassigned",), "accepted", "Annahmeregeln und Vertragsgrenze erfüllt"),

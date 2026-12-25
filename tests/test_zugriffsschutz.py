@@ -5,9 +5,13 @@ import unittest
 from unittest.mock import patch
 
 from api_client import request
+from holder_case import use_empty_store
 from backend.auth import service as auth
+from backend.database import applications as store
 from demo_customers import DEMO_CUSTOMER
+from business_time import today
 
+YEAR = today().year + 1  # Neue Anträge beginnen frühestens heute.
 PASSWORD = "nur-ein-test-kennwort"
 INPUTS = {"postal_code": "10115", "birth_date": "1990-05-01", "family": "Single", "children": 0}
 
@@ -19,6 +23,7 @@ class AccessTests(unittest.TestCase):
         env = patch.dict(os.environ, {"KIV_DATA_DIR": temp.name})
         env.start()
         self.addCleanup(env.stop)
+        use_empty_store()
         auth.create_user("intern", PASSWORD, ["internal"])
 
     def login(self, username):
@@ -30,7 +35,7 @@ class AccessTests(unittest.TestCase):
         return {"Cookie": cookie.split(";")[0]}
 
     def apply(self, **customer):
-        handler = request("/api/public/applications", {"inputs": INPUTS, "effective_at": "2027-01-01",
+        handler = request("/api/public/applications", {"inputs": INPUTS, "effective_at": f"{YEAR}-01-01",
                                                        "customer": dict(DEMO_CUSTOMER, **customer)})
         self.assertEqual(handler.status, 200, handler.wfile.getvalue())
         return handler.json()
@@ -52,15 +57,13 @@ class AccessTests(unittest.TestCase):
         self.assertEqual(request(f"/api/public/applications/{first['reference']}/issue", {}).status, 404)
 
     def test_customer_sees_and_changes_only_own_data(self):
-        cookie = self.login("intern")
         own = self.apply()
         other = self.apply(first_name="Fremd", last_name="Person", street="Nebenweg",
                            email="fremd@example.test")
         ids = {}
         for name, answer in (("own", own), ("other", other)):
-            issued = request(f"/api/internal/applications/{answer['reference']}/issue", {}, headers=cookie)
-            self.assertEqual(issued.status, 200, issued.wfile.getvalue())
-            ids[name] = issued.json()
+            ids[name] = store.application_status(answer["reference"])
+            self.assertEqual(ids[name]["status"], "issued")
         auth.create_user("kunde", PASSWORD, ["customer"], ids["own"]["customer_id"])
         customer = self.login("kunde")
         listed = request("/api/customer/policies?customer_id=" + ids["other"]["customer_id"], headers=customer).json()
@@ -69,14 +72,14 @@ class AccessTests(unittest.TestCase):
                          [ids["own"]["customer_id"]])
         foreign = "/api/customer/policies/" + ids["other"]["policy_id"]
         self.assertEqual(request(foreign + "/history", headers=customer).status, 404)
-        self.assertEqual(request(foreign + "/cancel", {"effective_at": "2027-03-01", "reason": "customer_request"},
+        self.assertEqual(request(foreign + "/cancel", {"effective_at": f"{YEAR}-03-01", "reason": "customer_request"},
                                  headers=customer).status, 404)
-        change = {"changes": {"email": "neu@example.test"}, "effective_at": "2027-01-01", "reason": "Test"}
+        change = {"changes": {"email": "neu@example.test"}, "effective_at": f"{YEAR}-01-01", "reason": "Test"}
         self.assertEqual(request(f"/api/customer/customers/{ids['other']['customer_id']}/changes", change,
                                  headers=customer).status, 404)
 
     def test_foreign_origin_host_and_content_type_are_rejected(self):
-        body = {"inputs": INPUTS, "effective_at": "2027-01-01", "customer": DEMO_CUSTOMER}
+        body = {"inputs": INPUTS, "effective_at": f"{YEAR}-01-01", "customer": DEMO_CUSTOMER}
         for headers in ({"Origin": "https://evil.example"}, {"Host": "evil.example"},
                         {"Content-Type": "text/plain"}):
             self.assertEqual(request("/api/public/applications", body, headers=headers).status, 403, headers)

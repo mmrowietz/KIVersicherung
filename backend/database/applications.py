@@ -3,6 +3,7 @@ from . import clock, events, projections
 from .clock import effective_date, recorded_cutoff, utc_now
 from .store import encode, open_store
 from .application_store import (termination_history, submit, resolve_identity, resolve_identity_choice, identity_details, list_applications, decision_history, calculation_history, assign_legacy, issue)
+from .conclusion_store import (conclude, advance, advance_once, issue_by_staff, confirm_by_code, confirm_by_account, application_letters, application_status, NotProven)
 from .withdrawal_store import (revoke_application, declare_withdrawal, supplement_withdrawal, withdraw_own_contract, policy_withdrawal, list_withdrawals, UnknownDeclaration)
 from .refund_store import name_refund_account
 from .policy_store import (change_policy, policy_changes, cancel, cancel_after_claim, cancel_after_increase, withdraw_cancellation, policy_intervals, policy_at, list_policies, policy_history, owns_policy, manages_policy)

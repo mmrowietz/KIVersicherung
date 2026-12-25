@@ -13,6 +13,7 @@ from unittest.mock import patch
 from business_time import today
 from api_client import USERS, request
 from demo_customers import DEMO_CUSTOMER
+from holder_case import use_empty_store
 from backend.database import applications as store
 from backend.modules.documents import pdf
 from backend.modules.products.demo_tariff import calculate_demo
@@ -72,6 +73,7 @@ class PdfRouteTests(unittest.TestCase):
         env = patch.dict(os.environ, {"KIV_DATA_DIR": temp.name})
         env.start()
         self.addCleanup(env.stop)
+        use_empty_store()
         self.pid, self.ada = self.policy("Ada")
         self.customer = dict(USERS["customer"], customer_id=self.ada)
 

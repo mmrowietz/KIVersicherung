@@ -12,6 +12,7 @@ from unittest.mock import patch
 from business_time import today
 from api_client import USERS, request
 from demo_customers import DEMO_CUSTOMER
+from holder_case import use_empty_store
 from backend.database import applications as store
 from backend.database import application_store
 from backend.jobs import erasure
@@ -32,6 +33,7 @@ class OfferCase(unittest.TestCase):
         env = patch.dict(os.environ, {"KIV_DATA_DIR": temp.name})
         env.start()
         self.addCleanup(env.stop)
+        use_empty_store()
 
     def offer(self, **changes):
         return issuance.offer({"inputs": INPUTS, "effective_at": START, **changes}, "internal", "anna")
@@ -74,12 +76,12 @@ class OfferTests(OfferCase):
         offer = self.offer(payment_frequency="quarterly", effective_until=end)
         app = issuance.accept_offer(offer["id"], PERSON)
         listed = store.list_applications()[0]
-        self.assertEqual((app["status"], listed["inputs"], listed["quote"]), ("accepted", offer["inputs"], offer["quote"]))
+        self.assertEqual((app["status"], listed["inputs"], listed["quote"]), ("issued", offer["inputs"], offer["quote"]))
         self.assertEqual((listed["effective_at"], listed["effective_until"], listed["payment_frequency"]), (START, end, "quarterly"))
         self.assertEqual(listed["customer"]["postal_code"], "10115")
         found = store.get_offer(offer["id"])
         self.assertEqual((found["status"], found["application_id"]), ("accepted", app["id"]))
-        self.assertTrue(store.issue(app["id"])["policy_id"])
+        self.assertTrue(app["policy_id"])
 
     def test_same_result_as_a_direct_application(self):
         direct = issuance.submit({"inputs": INPUTS, "effective_at": START, "customer": DEMO_CUSTOMER})
@@ -89,7 +91,7 @@ class OfferTests(OfferCase):
     def test_premium_stays_when_the_tariff_is_no_longer_sold(self):
         offer = self.offer()
         with patch("backend.processes.policy_issuance.service.new_business_version", side_effect=ValueError), \
-                patch("backend.processes.policy_issuance.service.calculate_version", side_effect=ValueError):
+                patch("backend.modules.products.pricing.calculate_version", side_effect=ValueError):
             with self.assertRaises(ValueError):
                 self.offer()
             self.assertEqual(issuance.accept_offer(offer["id"], PERSON)["quote"]["premium"], offer["quote"]["premium"])
@@ -110,7 +112,7 @@ class AcceptanceTests(OfferCase):
     def test_last_day_counts_and_expired_offer_stays_stored(self):
         first, second = self.offer(), self.offer()
         with self.at(30):
-            self.assertEqual(issuance.accept_offer(first["id"], PERSON)["status"], "accepted")
+            self.assertEqual(issuance.accept_offer(first["id"], PERSON)["status"], "issued")
         with self.at(31):
             self.assertEqual(store.get_offer(second["id"])["status"], "expired")
             with self.assertRaisesRegex(ValueError, "gültig"):
@@ -120,7 +122,6 @@ class AcceptanceTests(OfferCase):
     def test_second_acceptance_is_refused_even_after_a_rejection(self):
         first, second = self.offer(), self.offer()
         issuance.accept_offer(first["id"], PERSON)
-        store.issue(store.list_applications()[0]["id"])
         self.assertEqual(issuance.accept_offer(second["id"], PERSON)["status"], "rejected")
         for offer in (first, second):
             with self.assertRaisesRegex(ValueError, "bereits einen Antrag"):
@@ -139,7 +140,7 @@ class AcceptanceTests(OfferCase):
         threads = [threading.Thread(target=run, args=(name,)) for name in ("Ada", "Berta", "Carla", "Dora")]
         [t.start() for t in threads]
         [t.join() for t in threads]
-        self.assertEqual(sorted(results), ["accepted", "refused", "refused", "refused"])
+        self.assertEqual(sorted(results), ["issued", "refused", "refused", "refused"])
         self.assertEqual((len(self.rows("SELECT 1 FROM applications")), len(self.rows("SELECT 1 FROM customers"))), (1, 1))
 
     def test_failure_leaves_the_offer_open(self):
@@ -147,7 +148,7 @@ class AcceptanceTests(OfferCase):
         with patch.object(application_store.identity, "candidates", side_effect=RuntimeError), self.assertRaises(RuntimeError):
             issuance.accept_offer(offer["id"], PERSON)
         self.assertEqual((store.get_offer(offer["id"])["status"], self.rows("SELECT 1 FROM applications")), ("open", []))
-        self.assertEqual(issuance.accept_offer(offer["id"], PERSON)["status"], "accepted")
+        self.assertEqual(issuance.accept_offer(offer["id"], PERSON)["status"], "issued")
 
     def test_person_must_be_complete_and_cannot_change_the_offer(self):
         offer = self.offer()

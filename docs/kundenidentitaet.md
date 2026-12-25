@@ -3,7 +3,7 @@
 ## Abnahme
 
 - Kunden behalten eine dauerhafte ID. Name, Anschrift und E-Mail besitzen bitemporale Versionen mit flachen Spalten.
-- Eindeutige vollständige Treffer können einem bestehenden Kunden zugeordnet werden. Teiltreffer und mehrdeutige Treffer gehen zur Prüfung.
+- Eindeutige vollständige Treffer können einem bestehenden Kunden zugeordnet werden. Für Teiltreffer und mehrdeutige Treffer gelten die Regeln des [automatischen Abschlusses](automatischer-abschluss.md).
 - Eine interne Entscheidung speichert Auswahl, systemseitigen Entscheidungsgrund und Zeitpunkt. Bis zur Klärung wird nicht policiert.
 - Änderungen können mit einem fachlichen Datum erfasst werden. Frühere technische Sichten bleiben abrufbar.
 - Bestätigte Zusammenführungen bleiben nachvollziehbar. Vertragsgrenzen berücksichtigen zusammengeführte IDs.
@@ -15,7 +15,7 @@
 
 Die Kunden-ID bleibt unverändert. `customer_versions` enthält Namen, Anschrift und E-Mail in einzelnen Spalten. `customer_time_intervals` hält die vier Gültigkeitsgrenzen. Änderungen werden mit Wirksamkeitsdatum und Begründung gespeichert. Bei rückwirkenden Änderungen werden geerbte Merkmale in späteren Versionen fortgeschrieben. Explizit abweichende spätere Werte bleiben erhalten.
 
-Die Suche berücksichtigt aktuelle, frühere und geplante Kundenstände. Ein eindeutiger aktueller Volltreffer wird automatisch zugeordnet. Teiltreffer, historische und mehrdeutige Volltreffer gehen in die interne Identitätsprüfung. Ohne Treffer vergibt das System eine neue Kunden-ID. Eine Neuanlage bei vollständigem historischem Treffer wird abgewiesen.
+Die Suche berücksichtigt aktuelle, frühere und geplante Kundenstände. Ein eindeutiger aktueller Volltreffer wird automatisch zugeordnet. Für Teiltreffer, historische und mehrdeutige Volltreffer entscheidet der [automatische Abschluss](automatischer-abschluss.md): Nachweis durch den Kunden oder eine feste Folge nach 14 Tagen. Mitarbeitende können im Einzelfall selbst entscheiden. Ohne Treffer vergibt das System eine neue Kunden-ID. Eine Neuanlage bei vollständigem historischem Treffer wird abgewiesen.
 
 Die Auswahl und Regelversion werden in `identity_decisions` gespeichert. Nach der Zuordnung läuft die Produktprüfung einschließlich Vertragsgrenze. Eine Policierung vor der Klärung wird abgewiesen. Neuanträge enthalten keine Kunden-ID, Policenreferenz oder manuelle Begründung. Details stehen in [Neuantragszuordnung](neuantragszuordnung.md).
 
@@ -28,8 +28,8 @@ Das Geburtsdatum ändert sich nicht mit der Zeit. Es gilt deshalb immer ab der e
 | Neuer Kunde | Datum aus dem Antrag |
 | Volltreffer, Datum gleich | Automatische Zuordnung |
 | Volltreffer, Datum fehlt beim Kunden | Automatische Zuordnung, Datum wird aus dem Antrag ergänzt |
-| Volltreffer, Datum weicht ab | Interne Prüfung mit Trefferart `conflict`. Möglich ist ein eigenständiger Kunde oder erst die Berichtigung, dann die Zuordnung |
-| Datum fehlt, frühere Anträge widersprechen sich | Interne Prüfung bei Abweichung. Das Datum bleibt fehlend, bis es jemand berichtigt |
+| Volltreffer, Datum weicht ab | Trefferart `conflict`, kein Nachweis möglich. Es entsteht ein eigener Kunde, bei der Antwort „bereits Kunde“ nach 14 Tagen |
+| Datum fehlt, frühere Anträge widersprechen sich | Wie eine Abweichung. Das Datum bleibt fehlend, bis es jemand berichtigt |
 | Zusammenführung mit abweichendem Datum | Abgelehnt, bis eines der Daten berichtigt ist |
 
 Die Regelversion ist `identity-v2`. Migration v010 übernimmt das Datum für Altkunden nur, wenn alle ihre Anträge dasselbe nennen (Entscheidung E3).
@@ -38,7 +38,7 @@ Die Regelversion ist `identity-v2`. Migration v010 übernimmt das Datum für Alt
 
 - Widerrufene Verträge und Verträge, die das richtige Datum bereits verwenden, bleiben unverändert. Bei gekündigten Verträgen wird die Zeit bis zum Vertragsende neu berechnet.
 - Liegt das berichtigte Alter außerhalb des Tarifs (18 bis 100), wird die ganze Berichtigung abgelehnt. Für diesen Fall gibt es noch keinen fachlichen Ablauf.
-- Ein offener Antrag mit dem alten Datum kann nicht mehr policiert werden. Er ist neu zu erfassen.
+- Ein offener Antrag mit dem alten Datum wird abgelehnt. Er ist neu zu stellen.
 - Annahmeregeln werden bei der Berichtigung nicht erneut geprüft, wie bei anderen Vertragsänderungen.
 - Wird das Datum nur aus einem neuen Antrag ergänzt, bleiben bestehende Verträge unverändert.
 

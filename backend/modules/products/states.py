@@ -35,12 +35,21 @@ SUBJECTS = {item.code: item for item in (
     Subject("application", "Antrag", (
         State("none", "Nicht gestellt", "Es liegt noch kein Antrag vor."),
         State("unassigned", "Ohne Kunde", "Altantrag aus der Zeit vor der Kundenzuordnung."),
-        State("identity_review", "Identität offen", "Mögliche bestehende Kunden müssen bestätigt werden."),
+        State("identity_review", "Identität offen", "Ähnliche Kunden sind vorhanden, ein Nachweis steht aus."),
+        State("start_confirmation", "Beginn offen", "Angenommen, der Kunde muss den Beginn noch bestätigen."),
+        State("expired", "Beendet", "Nachweis oder Bestätigung fehlt nach Ablauf der Frist."),
         State("accepted", "Angenommen", "Annahmeregeln und Vertragsgrenze sind erfüllt."),
         State("rejected", "Abgelehnt", "Annahmeregeln oder Vertragsgrenze sind nicht erfüllt."),
         State("issued", "Policiert", "Zum Antrag besteht ein Vertrag."),
         State("revoked", "Widerrufen", "Der Kunde hat den Antrag fristgerecht widerrufen."),
     )),
+    Subject("application_inquiry", "Anfrage zum Antrag", (
+        State("none", "Keine Anfrage", "Der Antrag wartet nicht auf den Kunden."),
+        State("open", "Offen", "Der Kunde hat 14 Tage Zeit für Nachweis oder Bestätigung."),
+        State("proven", "Bestätigt", "Code oder Anmeldung im Portal haben genügt."),
+        State("expired", "Abgelaufen", "Es ging keine Bestätigung ein."),
+        State("obsolete", "Erledigt", "Der Antrag ist auf anderem Weg entschieden."),
+    ), "Betrifft die Identität oder den Beginn. Je Antrag ist höchstens eine Anfrage offen."),
     Subject("withdrawal", "Widerrufserklärung", (
         State("none", "Nicht erklärt", "Es liegt keine Erklärung vor."),
         State("pending", "Prüfung steht aus", "Eingang ist bestätigt, die Prüfung scheiterte und wird im Tageslauf wiederholt."),

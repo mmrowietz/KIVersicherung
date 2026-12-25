@@ -7,3 +7,4 @@ data/*-wal
 data/*-shm
 data/*.lock
 data/backups/
+data/postausgang/

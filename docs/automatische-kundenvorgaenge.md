@@ -1,6 +1,6 @@
-# Abschluss, Portalzugang und Widerruf ohne Mitarbeitende (Plan, Widerruf und Rücknahme umgesetzt)
+# Abschluss, Portalzugang und Widerruf ohne Mitarbeitende (Plan, bis auf den Portalzugang umgesetzt)
 
-**Stand 25. Dezember 2026: Der [Widerruf](widerruf-fristen.md) und die [Rücknahme der eigenen Kündigung](kundenkuendigung.md) sind umgesetzt. Abschluss und Portalzugang sind ein Entwurf.** Vorgabe vom selben Tag: Abschluss, Portalzugang und Widerrufe laufen automatisch nach Regeln, ohne dass Mitarbeitende eingreifen. Anforderungen A1, A2 und A5 im [Abgleich](anforderungsabgleich.md), Schritte 20 und 21 im [Umsetzungsplan](umsetzungsplan.md#block-h-kundenkontakt-und-streitfälle), Entscheidungen E19 und E20.
+**Stand 25. Dezember 2026: Der [Widerruf](widerruf-fristen.md) die [Rücknahme der eigenen Kündigung](kundenkuendigung.md) und der [Abschluss](automatischer-abschluss.md) sind umgesetzt. Es fehlen die Unterlagen vor dem Antrag und der Portalzugang, beide freigegeben mit E19.** Vorgabe vom selben Tag: Abschluss, Portalzugang und Widerrufe laufen automatisch nach Regeln, ohne dass Mitarbeitende eingreifen. Anforderungen A1, A2 und A5 im [Abgleich](anforderungsabgleich.md), Schritte 20 und 21 im [Umsetzungsplan](umsetzungsplan.md#block-h-kundenkontakt-und-streitfälle), Entscheidungen E19 und E20.
 
 ## Grundsätze
 
@@ -15,8 +15,8 @@
 
 | Stelle | Heute | Künftig |
 | --- | --- | --- |
-| Policierung (`contract_issue`) | Klick auf einen angenommenen Antrag | Im selben Vorgang wie die Annahme |
-| Unklare Identität (`identity_review`) | Auswahl durch Mitarbeitende | Nachweis durch den Kunden, sonst feste Folge |
+| Policierung (`contract_issue`) | Niemand (umgesetzt) | Direkt nach der Annahme |
+| Unklare Identität (`identity_review`) | Niemand (umgesetzt) | Nachweis durch den Kunden, sonst feste Folge |
 | Kundenkonto | Admin legt es an und vergibt ein Passwort | Einladung mit der Police, Kunde wählt sein Passwort |
 | Vergessenes Passwort | Admin setzt es zurück | Neuer Code an den hinterlegten Weg |
 | Antrags- und Vertragswiderruf | Niemand (umgesetzt) | Öffentliche Widerrufsfunktion |
@@ -24,6 +24,8 @@
 | Erstattung nach Widerruf | Niemand (umgesetzt) | Automatischer Auszahlungsauftrag |
 
 ## Abschluss
+
+Umgesetzt bis auf Pflichtinformationen, Zustimmungen und das spätere Zusammenführen. Die geltenden Regeln stehen unter [automatischer Abschluss](automatischer-abschluss.md), dieser Abschnitt ist der Entwurf dazu.
 
 ```text
 Antrag -> Pflichtangaben und Zustimmungen -> Identität -> Annahmeregeln und Vertragsgrenze

@@ -1,6 +1,7 @@
 /** Angebote in der Antragsbearbeitung: erstellen, einsehen und in einen Antrag überführen. */
 import { request } from '../shared/claims.mjs';
 import { customerInputs, customerOf, escapeHtml, internalTerms, offerText, riskInputs } from '../shared/offers.mjs';
+import { customerQuestion, isCustomer, submissionText } from '../shared/application-confirmation.mjs';
 import { frequencySelect } from '../payment-terms.mjs';
 
 const BASE = '/api/internal/offers';
@@ -12,7 +13,7 @@ export function offerCard(offer) {
     <p>${escapeHtml(offerText(internalTerms(offer)))}</p>
     <p>${escapeHtml([offer.status_label, state, offer.channel === 'public' ? 'öffentlicher Auftritt' : `erstellt von ${offer.recorded_by}`].join(' · '))}</p>
     ${offer.status === 'open' ? `<details><summary>Als Antrag einreichen</summary><form class="application-form" data-action="accept">
-      ${customerInputs()}<button class="primary-button">Antrag einreichen</button></form></details>` : ''}</article>`;
+      ${customerInputs()}${customerQuestion()}<button class="primary-button">Antrag einreichen</button></form></details>` : ''}</article>`;
 }
 
 export function offerList({ offers, total }) {
@@ -46,8 +47,9 @@ export async function mountOffers(root, onApplication) {
         status.textContent = `Angebot gespeichert, gültig bis ${offer.valid_until}.`;
         form.reset();
       } else {
-        const created = await request(`${BASE}/${form.closest('[data-offer]').dataset.offer}/application`, { customer: customerOf(data) });
-        status.textContent = created.status === 'rejected' ? created.reason : 'Antrag aus dem Angebot erstellt.';
+        const created = await request(`${BASE}/${form.closest('[data-offer]').dataset.offer}/application`, { customer: customerOf(data),
+          existing_customer: isCustomer(data) });
+        status.textContent = submissionText(created);
         await onApplication();
       }
       await refresh();

@@ -36,7 +36,7 @@ TRANSITIONS = {
                        *(Transition("payment_frequency", ("none",), state, f"{label} Zahlweise beantragt")
                          for state, label in _INTERVALS.items()),
                        Transition("invoice", ("none",), "open", "Erstes Versicherungsjahr")),
-    "application_withdrawal": (Transition("application", ("unassigned", "identity_review", "accepted", "issued"), "revoked"),
+    "application_withdrawal": (Transition("application", ("unassigned", "identity_review", "accepted", "start_confirmation", "issued"), "revoked"),
                                Transition("contract", _CONTRACT, "revoked", "Zum Antrag besteht bereits ein Vertrag"),
                                Transition("refund", ("none",), "ordered", "Guthaben und gültiges Mandat"),
                                Transition("refund", ("none",), "account_missing", "Guthaben ohne bekanntes Konto")),
@@ -113,7 +113,7 @@ def _event(code, *values, **options):
 
 
 PRIVATE_LIABILITY_EVENTS = LineEventCatalog(
-    "privathaftpflicht", "phv-vorfaelle-v16", (
+    "privathaftpflicht", "phv-vorfaelle-v17", (
         _event("contract_issue", "Vertragsbeginn", "insurer",
                ("issue_contract", "agree_payment_frequency", "policy_letter", "first_invoice"), effective_rule="agreed_start",
                preconditions=("accepted_application",), category="application"),
