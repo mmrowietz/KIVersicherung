@@ -179,7 +179,7 @@ class ImportTests(PositionCase):
         self.assertEqual((self.details()["delisted"], self.details("bafin-mb-neu")["delisted"]), (True, False))
 
     def test_command_line(self):
-        for pages, code, text in ((self.web.pages, 0, "1 gefunden, 1 neu"), ({}, 1, "gescheitert")):
+        for pages, code, text in ((self.web.pages, 0, "1 gefunden, 1 neu"), ({}, 1, "mit Fehlern")):
             self.web.pages = pages
             with contextlib.redirect_stdout(io.StringIO()) as output:
                 self.assertEqual(legal_positions.main(["bafin"]), code)

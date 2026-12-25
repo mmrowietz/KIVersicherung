@@ -1,6 +1,6 @@
 # Rechtsdatenbank
 
-Sie speichert Gesetze und EU-Rechtsakte im Wortlaut der Anbieter, je Paragraph, Artikel oder Anhang und mit allen abgerufenen Fassungen. Dazu kommen Entscheidungen der Bundesgerichte und des Gerichtshofs der EU, verknüpft mit den Vorschriften, die sie nennen. Positionen von BaFin und EIOPA erhalten eine eigene Einordnung. Umgesetzt sind Teil 1 bis 3 aus dem [Entwicklungsplan](compliance-entwicklungsplan.md). Der tägliche Abruf und Interpretationen folgen. Die Inhalte sind keine Rechtsberatung, die Einordnung ist **nicht juristisch geprüft**.
+Sie speichert Gesetze und EU-Rechtsakte im Wortlaut der Anbieter, je Paragraph, Artikel oder Anhang und mit allen abgerufenen Fassungen. Dazu kommen Entscheidungen der Bundesgerichte und des Gerichtshofs der EU, verknüpft mit den Vorschriften, die sie nennen. Positionen von BaFin und EIOPA erhalten eine eigene Einordnung. Ein täglicher Lauf hält alle Quellen aktuell. Umgesetzt sind Teil 1 bis 4 aus dem [Entwicklungsplan](compliance-entwicklungsplan.md). Interpretationen folgen. Die Inhalte sind keine Rechtsberatung, die Einordnung ist **nicht juristisch geprüft**.
 
 ## Abnahme
 
@@ -14,8 +14,37 @@ Sie speichert Gesetze und EU-Rechtsakte im Wortlaut der Anbieter, je Paragraph, 
 - Wortlaut und eigene Einordnung einer Aufsichtsposition sind getrennt gespeichert und angezeigt.
 - Entwurf, künftig anzuwendende, geltende und aufgehobene Positionen sind unterscheidbar. Jede nennt Herausgeber, Adresse und Datum.
 - Eine neue Fassung, eine geänderte Erklärung der BaFin oder ein passendes Urteil verlangt eine erneute Prüfung der Einordnung.
+- Nach einem Ausfall holt der nächste Lauf den ganzen Zeitraum nach. Was eine Quelle rückwirkend nicht anbietet, ist benannt.
+- Eine gestörte, hängende oder langsame Quelle hält die anderen nicht auf, auch nicht den Tageslauf der Verträge.
+- Neue, geänderte und zurückgezogene Dokumente stehen in einer Liste. Ausfälle, offene Dokumente und überfällige Läufe sind sichtbar.
 
-## Abruf
+## Tägliche Aktualisierung
+
+Der Server prüft beim Start und danach stündlich, welche Abrufe am [deutschen Kalendertag](fachlicher-tag.md) noch fehlen, und startet sie im Hintergrund. `KIV_LEGAL_UPDATES=0` schaltet das ab. Von Hand gleicht dieser Befehl alle Quellen ab, mit Namen nur einzelne, etwa `gii ris`:
+
+```bash
+python3 -m backend.jobs.legal_daily
+```
+
+| Abruf | Nach einem Ausfall |
+| --- | --- |
+| `gii` Bundesgesetze | Geltende Fassung. Fassungen dazwischen bietet die Quelle nicht an |
+| `eu_acts` EU-Rechtsakte | Alle seit dem ersten Abruf erschienenen Fassungen |
+| `ris` Bundesgerichte | Neue, geänderte und zurückgezogene Entscheidungen seit dem letzten vollständigen Lauf |
+| `eu` Gerichtshof der EU | Neue und geänderte Entscheidungen, erkannt am Bearbeitungsstand |
+| `bafin` | Alle dann verlinkten Dokumente. Was zwischendurch erschien und wieder entfiel, bleibt unbekannt |
+| `eiopa` | Neue und geänderte Dokumente laut Seitenübersicht, wegen der Abrufsperre über mehrere Tage |
+
+- **Unabhängigkeit:** Jeder Anbieter läuft in einem eigenen Thread, Abrufe desselben Anbieters nacheinander.
+- **Wiederholung** (`updates.RULESET`): Ein vollständiger oder unvollständiger Lauf genügt für den Tag. Ein gescheiterter wird nach etwa einer Stunde wiederholt, höchstens dreimal am Tag. Auch Läufe von Hand zählen. Einzelne Abrufe versucht der Lauf bei Störungen (Status 500, 502 bis 504, Zeitüberschreitung) bis zu dreimal, bei der EIOPA einmal. Nach zehn Störungen in Folge endet er.
+- **Zustand:** „Aktuell“, „Unvollständig“ mit Zahl der offenen Dokumente, „Gestört“, „Überfällig“ ohne Lauf seit gestern, „Noch kein Lauf“.
+- **Ausfall** heißt: mindestens ein ganzer Kalendertag ohne erfolgreichen Lauf. Auch ein ausgeschalteter Server zählt.
+- **Serverende:** Ein laufender Abruf bricht ab und wird nicht protokolliert. Gespeicherte Dokumente bleiben, der nächste Start beginnt den Lauf neu.
+- **Änderungsliste:** Sie entsteht beim Lesen aus den gespeicherten Fassungen. Auch der Erstabruf zählt als neu, ein nachgeladener oder besser zerlegter Wortlaut als geändert. Dass die Quelle ein Aufsichtsdokument nicht mehr verlinkt, zeigt nur dessen eigene Seite.
+- **Grenzen:** Läuft ein Befehl von Hand gleichzeitig mit dem Server, entstehen keine doppelten Fassungen, aber doppelte Abrufe. Eine Benachrichtigung bei Störungen gibt es nicht. Hinweise auf noch nicht konsolidierte Gesetze aus dem Bundesgesetzblatt fehlen noch.
+- **Übergangslösung:** Der Zeitgeber ist ein Thread im lokalen Server. Ziel ist ein Zeitplandienst, der denselben Befehl aufruft, Auslöser der Betrieb mit mehreren Servern. Schnittstelle bleibt `run_due()`, eine Datenmigration ist nicht nötig. Abnahme: `tests/test_rechtsaktualisierung.py`.
+
+## Einzelne Abrufe
 
 ```bash
 python3 -m backend.jobs.legal_import
@@ -29,7 +58,7 @@ python3 -m backend.jobs.legal_decisions
 python3 -m backend.jobs.legal_positions
 ```
 
-Der erste Befehl holt die Rechtsakte, mit Kürzeln nur einzelne, etwa `vvg dsgvo`. Der zweite holt Entscheidungen, mit `ris` nur die der Bundesgerichte, mit `eu` nur die des Gerichtshofs. Der dritte holt Positionen der Aufsicht, mit `bafin` oder `eiopa` nur die einer Behörde. Der erste Abruf dauert rund zwei Minuten für die Rechtsakte, fünf für die Entscheidungen und eine für die BaFin, zusammen etwa 60 MB. Die EIOPA braucht mehrere Läufe. Alle laufen nur auf Befehl, die tägliche Ausführung ist Teil 4. Gesendet werden Adressen, Kennungen und Suchbegriffe aus dem Quellenregister, keine eigenen Daten. Verweise auf andere als die eingetragenen Anbieter werden abgelehnt, der Abruf ist immer verschlüsselt.
+Der erste Befehl holt die Rechtsakte, mit Kürzeln nur einzelne, etwa `vvg dsgvo`. Der zweite holt Entscheidungen, mit `ris` nur die der Bundesgerichte, mit `eu` nur die des Gerichtshofs. Der dritte holt Positionen der Aufsicht, mit `bafin` oder `eiopa` nur die einer Behörde. Der erste Abruf dauert rund zwei Minuten für die Rechtsakte, fünf für die Entscheidungen und eine für die BaFin, zusammen etwa 60 MB. Die EIOPA braucht mehrere Läufe. Gesendet werden Adressen, Kennungen und Suchbegriffe aus dem Quellenregister, keine eigenen Daten. Verweise auf andere als die eingetragenen Anbieter werden abgelehnt, der Abruf ist immer verschlüsselt.
 
 ## Bestand
 
@@ -121,9 +150,11 @@ Erwägungsgründe, Fußnoten der EU-Texte und Bilder fehlen. Formeln stehen als 
 | `jobs/legal_web.py` | Netzabruf, erlaubte Anbieter, Abrufgrenze |
 | `jobs/legal_import.py` | Abruf der Rechtsakte |
 | `jobs/legal_decisions.py` | Abruf der Entscheidungen, Änderungen und Rückrufe |
+| `modules/law_compliance_reporting/legal/updates.py` | Abrufe, Fälligkeit, Stand, Ausfälle und Änderungsliste |
+| `jobs/legal_daily.py` | Tägliche Aktualisierung aller Quellen |
 | `jobs/legal_run.py` | Gemeinsamer Lauf mit Abrufgrenze, Ablehnungen und Protokoll |
 | `jobs/legal_positions.py`, `jobs/legal_pdf.py` | Abruf der Aufsichtspositionen, Text aus PDF |
-| `webapp/internal-workspace/legal.mjs`, `legal-decisions.mjs`, `legal-positions.mjs` | Ansicht **Rechtsdatenbank** unter `/intern` |
+| `webapp/internal-workspace/legal.mjs`, `legal-decisions.mjs`, `legal-positions.mjs`, `legal-updates.mjs` | Ansicht **Rechtsdatenbank** unter `/intern` |
 
 Ändert sich die Zerlegung, ist `formats.VERSION`, `decisions.VERSION` oder `positions.VERSION` zu erhöhen. Dann wird auch eine unveränderte Quelle neu gelesen. Ergibt sich dabei ein anderer Text, entsteht eine neue Fassung.
 
@@ -140,7 +171,7 @@ Erwägungsgründe, Fußnoten der EU-Texte und Bilder fehlen. Formeln stehen als 
 | `legal_decision_norms` | Normangaben der Quelle, unverändert |
 | `legal_citation_runs`, `legal_citations` | Auswertung je Regelversion mit zugeordneten Vorschriften |
 | `legal_decision_withdrawals` | Rückrufe |
-| `legal_runs` | Jeder Lauf für Entscheidungen und Aufsicht, unterschieden nach `source`, mit Ergebnis `complete`, `partial` oder `failed` |
+| `legal_runs` | Jeder Lauf je Abruf (`source`), mit Ergebnis `complete`, `partial` oder `failed`, Anzahlen, offenen Dokumenten und Regelversion. Rechtsakte erst seit Teil 4, einzelne Abrufe in `legal_fetches` |
 | `legal_positions` | Aufsichtsposition mit Quelle, Stand des letzten Abrufs und letztem Auffinden |
 | `legal_position_versions`, `legal_position_passages` | Fassung mit Art, Nummer, Status, Daten, Sprache und Adresse, dazu der Wortlaut |
 | `legal_position_citation_runs`, `legal_position_citations` | Genannte Vorschriften je Regelversion |
@@ -157,6 +188,8 @@ Für die Rolle `internal`:
 | GET | `/api/internal/legal/acts/{id}` | Fassungen und Vorschriften. `on` wählt den Tag, `known` den Kenntnisstand mit Zeitzone |
 | GET | `/api/internal/legal/acts/{id}/provisions/{key}` | Alle Wortlaute einer Vorschrift, etwa `vvg` und `p28` oder `dsgvo` und `art22` |
 | GET | `/api/internal/legal/acts/{id}/provisions/{key}/decisions` | Entscheidungen zu einer Vorschrift, angegebene vor zitierten, unklare zuletzt. `page` blättert |
+| GET | `/api/internal/legal/updates` | Stand je Abruf mit Ausfällen, dazu Änderungen je Tag |
+| GET | `/api/internal/legal/changes` | Neue, geänderte und zurückgezogene Dokumente, mit `source`, `change`, `day` und `page` |
 | GET | `/api/internal/legal/decisions` | Suche mit `q` in Aktenzeichen, ECLI, Titel und Leitsatz, dazu `court` und `page` |
 | GET | `/api/internal/legal/decisions/{id}` | Entscheidung mit Randnummern und genannten Vorschriften |
 | GET | `/api/internal/legal/acts/{id}/provisions/{key}/positions` | Aufsichtspositionen zu einer Vorschrift |
@@ -172,6 +205,6 @@ Die Rechtsdaten liegen getrennt vom Vertragsbestand, weil sie keine Kundendaten 
 
 - **Ziel:** eigenes Schema in PostgreSQL.
 - **Auslöser:** Umzug des Vertragsbestands nach PostgreSQL, mehrere Server oder eine Volltextsuche, die SQLite messbar nicht mehr schafft.
-- **Betroffen:** `legal_store.py`, `legal/repository.py`, `legal/decision_repository.py`, `legal/position_repository.py`, `legal/classifications.py` und der Datenbank-Explorer. Abruf, Zerlegung und API bleiben.
+- **Betroffen:** `legal_store.py`, `legal/repository.py`, `legal/decision_repository.py`, `legal/position_repository.py`, `legal/classifications.py`, `legal/updates.py` und der Datenbank-Explorer. Abruf, Zerlegung und API bleiben.
 - **Migration:** Tabellen mit Kennungen und Zeitstempeln unverändert übernehmen, Prüfsummen neu berechnen und vergleichen.
-- **Abnahme:** `tests/test_rechtsdatenbank.py`, `tests/test_entscheidungen.py` und `tests/test_aufsicht.py` laufen gegen das Zielsystem, Zahl und Prüfsummen der Fassungen stimmen überein.
+- **Abnahme:** `tests/test_rechtsdatenbank.py`, `tests/test_entscheidungen.py`, `tests/test_aufsicht.py` und `tests/test_rechtsaktualisierung.py` laufen gegen das Zielsystem, Zahl und Prüfsummen der Fassungen stimmen überein.

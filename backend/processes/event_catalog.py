@@ -58,7 +58,7 @@ AUTH_EVENTS = {"login": ("login",), "logout": ("logout",), "password": ("passwor
 # python3 -m backend.auth
 CLI_EVENTS = ("account_creation", "account_role_change", "account_disabling", "account_enabling", "password_reset")
 
-# python3 -m backend.jobs.legal_import, legal_decisions und legal_positions
+# Tägliche Aktualisierung im Server und python3 -m backend.jobs.legal_daily, legal_import, legal_decisions und legal_positions
 LEGAL_CLI_EVENTS = ("legal_source_update", "legal_decision_withdrawal")
 
 # Grafische Prozesse und ihre Vorgänge.

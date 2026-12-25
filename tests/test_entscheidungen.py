@@ -8,6 +8,7 @@ import unittest
 import urllib.error
 from contextlib import closing
 from email.message import Message
+from types import SimpleNamespace
 from unittest.mock import patch
 
 import legal_samples as samples
@@ -116,7 +117,7 @@ class DecisionCase(unittest.TestCase):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         for item in (patch.dict(os.environ, {"KIV_DATA_DIR": temp.name}), patch.object(legal_decisions, "fetch", self.web),
-                     patch.object(legal_decisions, "PACES", {"ris": 10 ** 6, "eu": 10 ** 6})):
+                     patch.object(legal_decisions, "PACES", {"ris": 10 ** 6, "eu": 10 ** 6}), patch.object(legal_web, "RETRY_SECONDS", 0)):
             item.start()
             self.addCleanup(item.stop)
 
@@ -258,7 +259,7 @@ class PaceTests(unittest.TestCase):
                 headers["Retry-After"] = "7"
                 raise urllib.error.HTTPError(url, 429, "", headers, None)
             return "gut"
-        with patch.object(legal_web.time, "monotonic", lambda: now[0]), patch.object(legal_web.time, "sleep", sleep):
+        with patch.object(legal_web.time, "monotonic", lambda: now[0]), patch.object(legal_web, "HALT", SimpleNamespace(wait=sleep, is_set=lambda: False)):
             pace = legal_web.Pace(60)
             self.assertEqual([legal_web.patient(fetch, pace, "a"), legal_web.patient(fetch, pace, "b")], ["gut", "gut"])
         self.assertEqual((calls, slept), (["a", "b", "b"], [0.0, 1.0, 7.0]))

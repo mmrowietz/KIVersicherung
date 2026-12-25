@@ -87,7 +87,8 @@ class LegalCase(unittest.TestCase):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.web = samples.Web()
-        for item in (patch.dict(os.environ, {"KIV_DATA_DIR": temp.name}), patch.object(legal_import, "fetch", self.web)):
+        for item in (patch.dict(os.environ, {"KIV_DATA_DIR": temp.name}), patch.object(legal_import, "fetch", self.web),
+                     patch.object(legal_import, "_PACE", legal_web.Pace(10 ** 6)), patch.object(legal_web, "RETRY_SECONDS", 0)):
             item.start()
             self.addCleanup(item.stop)
 
