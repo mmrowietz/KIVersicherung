@@ -83,10 +83,21 @@ const RESULTS = { complete: 'vollständig', partial: 'mit Fehlern', failed: 'ges
 export const runLines = (runs) => runs.filter((run) => run.last).map((run) => `<p class="panel-copy">${escapeHtml(run.source)}: Abruf am ${day(run.last.recorded_at)} ${
   RESULTS[run.last.result]}${run.last.result === 'complete' ? '' : `. ${escapeHtml(run.last.detail)}`}</p>`).join('');
 
+/** Oberlandes- und Landgerichte erscheinen zusammengefasst, alle anderen einzeln. */
+function courtCounts(courts) {
+  const groups = new Map();
+  for (const { court, count } of courts) {
+    const kind = court.startsWith('OLG ') ? 'Oberlandesgerichte' : court.startsWith('LG ') ? 'Landgerichte' : court;
+    const found = groups.get(kind) ?? { count: 0, courts: 0 };
+    groups.set(kind, { count: found.count + Number(count), courts: found.courts + 1 });
+  }
+  return [...groups].sort((a, b) => b[1].count - a[1].count).map(([kind, found]) => `${kind}${kind.endsWith('gerichte') ? ` (${found.courts})` : ''}: ${found.count}`);
+}
+
 export function decisionOverview({ courts, runs }) {
   const total = courts.reduce((sum, court) => sum + court.count, 0);
   return `<section class="detail-panel"><h2>Rechtsprechung</h2>${total
-    ? `<p>${courts.map((court) => `${escapeHtml(court.court)}: ${Number(court.count)}`).join(' · ')}</p><p><a href="${decisionHref()}">Entscheidungen durchsuchen</a></p>`
+    ? `<p>${courtCounts(courts).map(escapeHtml).join(' · ')}</p><p><a href="${decisionHref()}">Entscheidungen durchsuchen</a></p>`
     : '<p>Noch keine Entscheidungen. Der Abruf startet auf dem Server mit <code>python3 -m backend.jobs.legal_decisions</code>.</p>'}${runLines(runs)}</section>`;
 }
 

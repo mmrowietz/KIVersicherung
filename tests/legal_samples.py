@@ -204,3 +204,75 @@ class Supervisors:
         else:
             raise urllib.error.HTTPError(url, 404, "", Message(), None)
         return Response(content, "")
+
+
+def state_page(*paragraphs, court="Oberlandesgericht Köln", file="9 U 1/20", day="06.05.2020", norms="VVG § 28 Abs. 2", lead="", operative="Die Berufung wird zurückgewiesen."):
+    """Erfundene Entscheidung im Aufbau der Justiz in Nordrhein-Westfalen."""
+    field = lambda name, value: f'<div class="feldbezeichnung">{name}:</div><div class="feldinhalt">{value}</div>' if value else ""
+    body = "".join(f'<span class="absatzRechts">{number}</span><p class="absatzLinks">{text}</p>' for number, text in enumerate(paragraphs, 1))
+    return (f'<html><head><title>x</title><style>p {{}}</style></head><body><p class="screenTop"><a href="x">Seite drucken</a></p><h3>{court}, {file}</h3><div id="enclosingDiv" class="maindiv">'
+            f'{field("Datum", day)}{field("Gericht", court)}{field("Spruchkörper", "9. Zivilsenat")}{field("Entscheidungsart", "Urteil")}{field("Aktenzeichen", file)}'
+            f'{field("ECLI", "ECLI:DE:OLGK:X")}</div><div class="borderBottom"> </div><div class="maindiv">{field("Leitsätze", lead)}{field("Normen", norms)}</div>'
+            f'<div class="maindiv"><div class="feldbezeichnung">Tenor:</div><div class="feldinhalt tenor"><p>{operative}</p></div></div><div class="borderBottom"> </div>{body}'
+            '<div class="borderBottom" id="footerAbschluss"> </div><p class="screenBottom">Seite drucken</p></body></html>').encode()
+
+
+class StateCourts:
+    """Ersetzt den Netzabruf der Justiz in Nordrhein-Westfalen. ``listed`` sind Pfade mit den Angaben der Trefferliste."""
+    PATH = "olgs/koeln/j2020/9_U_1_20_Urteil_20200506"
+
+    def __init__(self):
+        self.pages, self.listed, self.calls, self.total = {self.PATH: state_page("<strong>Gründ</strong><strong>e</strong>", "Nach § 28 Abs. 2 VVG ist er frei.")}, {self.PATH: "Normen: VVG § 28"}, [], None
+
+    def __call__(self, url, etag="", accept="*/*", language="deu", data=None):
+        if data:
+            found = list(self.listed.items()) if (data["q"], data["gerichtstyp"]) == ("VVG", "Oberlandesgericht") else []
+            start = next((int(value) - 1 for name, value in data.items() if name.startswith("page")), 0) * data["qSize"]
+            entries = "".join(f"<div class='einErgebnis'><a target='_blank'href='https://nrwe.justiz.nrw.de/{path}.html'>x</a><br />{text}</div>" for path, text in found[start:start + data["qSize"]])
+            return Response(f"<div>Es wurden <strong>{self.total or len(found)}</strong> Dokumente zu Ihrer Suche gefunden.</div>{entries}".encode(), "")
+        path = url.removeprefix("https://nrwe.justiz.nrw.de/").removesuffix(".html")
+        self.calls.append(path)
+        if path not in self.pages:
+            raise urllib.error.HTTPError(url, 404, "", Message(), None)
+        return Response(self.pages[path], "")
+
+
+def dsk_item(title, *files, day="26.11.2026 - ", note="", size=100):
+    """Erfundener Eintrag im Aufbau der Datenschutzkonferenz. ``files`` sind Adressen."""
+    links = "".join(f'<a href="{file}"><div class="headline_table"><div class="date"><b>{day}</b>{title}</div></div></a><a href="{file}" download>Direkt-Download ({size} KB)</a>' for file in files)
+    return f'<li id="eintrag" class="thumbnail">{links}{note}<a href="#eintrag">Link für Lesezeichen, Zitate usw.</a></li>'
+
+
+def edpb(title, *files, day="04 Mai 2020", stage=""):
+    """Erfundene Seite im Aufbau des EDSA. ``files`` sind Adressen, die erste ist die neueste."""
+    listed = "".join(f'<div class="document-full__files-item{"" if index else " document-full__files-item--latest-version"}"><div class="file__title"><a href="{file}">Datei</a></div></div>'
+                     for index, file in enumerate(files))
+    version = f'<div class="document-full__version document-full__version__{stage}">Stand</div>' if stage else ""
+    return (f'<html><body><main><h1 class="document-full__title"><div class="document-full__title">{title}</div></h1><ul><li><div class="document-full__date"><time>{day}</time></div></li>'
+            f'<li>{version}</li></ul>{listed}</main></body></html>').encode()
+
+
+class DataProtection:
+    """Ersetzt den Netzabruf bei Datenschutzkonferenz und EDSA. ``guidelines`` sind Pfad zu Seite, Änderungsdatum und Sprache."""
+    DSK, EDSA = "https://www.datenschutzkonferenz-online.de", "https://www.edpb.europa.eu"
+
+    def __init__(self):
+        self.lists = {name: [dsk_item(f"Muster {name}", f"../media/x/20260101_{name}.pdf")] for name in ("beschluesse-dsk", "orientierungshilfen", "kurzpapiere", "anwendungshinweise")}
+        self.guidelines, self.files, self.calls = {}, {}, []
+
+    def __call__(self, url, etag="", accept="*/*", language="deu"):
+        self.calls.append(url)
+        path = url.removeprefix(self.DSK).removeprefix(self.EDSA)
+        if url.startswith(self.DSK) and path.endswith(".html"):
+            return Response(f"<ul>{''.join(self.lists[path[1:-5]])}</ul>".encode(), "")
+        if path == "/sitemap.xml":
+            return Response(f"<loc>{self.EDSA}/sitemap.xml?page=1</loc>".encode(), "")
+        if path == "/sitemap.xml?page=1":
+            return Response("".join(f'<url><loc>{self.EDSA}/documents/{name}_en</loc><x hreflang="{language}"/><lastmod>{changed}</lastmod></url>'
+                                    for name, (_, changed, language) in self.guidelines.items()).encode(), "")
+        if isinstance(self.files.get(path), bytes):
+            return Response(self.files[path], "")
+        for name, (page, _, language) in self.guidelines.items():
+            if path == f"/documents/{name}_{language}":
+                return Response(page, "")
+        return Response(self.files.get(path, "1. Nach Art. 6 DSGVO gilt das Muster.").encode(), "")

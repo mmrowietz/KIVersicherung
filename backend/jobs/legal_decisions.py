@@ -1,9 +1,12 @@
-"""Abruf von Entscheidungen der Bundesgerichte und des Gerichtshofs der EU: python3 -m backend.jobs.legal_decisions [ris] [eu]
+"""Abruf von Entscheidungen der Bundesgerichte, des Gerichtshofs der EU und der Gerichte in Nordrhein-Westfalen:
+python3 -m backend.jobs.legal_decisions [ris] [eu] [nrw]
 
 Jeder Lauf sucht neue Entscheidungen. Änderungen und Rückrufe des Bundes holt er seit dem letzten vollständigen Lauf nach,
-bei der EU zeigt der Bearbeitungsstand je Entscheidung eine Änderung an.
+bei der EU zeigt der Bearbeitungsstand je Entscheidung eine Änderung an. In Nordrhein-Westfalen zeigt die Trefferliste nachgetragene
+Angaben, eine Entscheidung ohne Treffer und ohne Seite gilt als zurückgezogen.
 """
 import argparse
+import hashlib
 import re
 import urllib.error
 import urllib.parse
@@ -12,16 +15,18 @@ from datetime import datetime, timedelta
 
 from ..database import clock, legal_store
 from ..modules.law_compliance_reporting.legal import decisions, formats
-from ..modules.law_compliance_reporting.legal.register import ACTS, DECISION_SEARCHES
+from ..modules.law_compliance_reporting.legal.register import ACTS, DECISION_SEARCHES, STATE_SEARCHES, STATE_SINCE
 from .legal_run import Run
 from .legal_web import ERRORS, fetch
 
 RIS = "https://testphase.rechtsinformationen.bund.de"
 CELLAR = "https://publications.europa.eu"
+NRW, NRW_PAGES = "https://nrwesuche.justiz.nrw.de/index.php", "https://nrwe.justiz.nrw.de/"
 PAGE, MAX_RESULTS = 100, 10_000  # Mehr Treffer liefert die Suche des Bundes nicht.
 WORKERS = 4
-# Der Bund nennt etwa 600 Abrufe je Minute als Grenze, die EU keine.
-PACES = {"ris": 400, "eu": 400}
+# Der Bund nennt etwa 600 Abrufe je Minute als Grenze, die EU und Nordrhein-Westfalen keine.
+PACES = {"ris": 400, "eu": 400, "nrw": 120}
+MAX_GONE = 20  # Verschwinden mehr Entscheidungen auf einmal, hat wohl die Seite ihren Aufbau geändert.
 
 
 def _search(run, term, court):
@@ -149,7 +154,59 @@ def import_eu(run):
     run.each([item for item in sorted(directory.items()) if due(*item)], work)
 
 
-IMPORTS = {"ris": import_ris, "eu": import_eu}
+def _state_search(run, term, court):
+    """Adresse je Entscheidung mit einer Prüfsumme der Angaben in der Trefferliste."""
+    result, page, total = {}, 1, 1
+    until = "{2}.{1}.{0}".format(*clock.today().split("-"))
+    while (page - 1) * PAGE < total:
+        fields = {"gerichtstyp": court, "von": f"01.01.{STATE_SINCE}", "bis": until, "q": term, "method": "word", "qSize": PAGE, "sortieren_nach": "datum_absteigend",
+                  "advanced_search": "true", "absenden": "Suchen"} | ({f"page{page}": page} if page > 1 else {})
+        text = run.get(NRW, data=fields).decode("utf-8", "replace")
+        count = re.search(r"Es wurden <strong>(\d+)</strong> Dokumente", text)
+        if count and count[1] == "0":
+            return result
+        entries = re.findall(r"(?s)<div class='einErgebnis'>(.*?)</div>", text)
+        if not count or not entries:
+            raise formats.FormatError("Die Trefferliste ist nicht lesbar.")
+        total = int(count[1])
+        for entry in entries:
+            address = re.search(r"href='" + re.escape(NRW_PAGES) + r"([\w./-]+)\.html'", entry)
+            if not address:
+                raise formats.FormatError("Unerwartete Adresse in der Trefferliste.")
+            result[address[1]] = hashlib.sha256(" ".join(entry.split()).encode()).hexdigest()
+        page += 1
+    if len(result) < total * 0.98:  # Einzelne Entscheidungen stehen doppelt in der Liste.
+        raise formats.FormatError("Die Trefferliste ist unvollständig.")
+    return result
+
+
+def import_nrw(run):
+    stored, found = legal_store.stored_decisions("nrw"), {}
+    for term, court in STATE_SEARCHES:
+        found |= _state_search(run, term, court)
+    documents = {"nrw-" + path.replace("/", "-"): (path, state) for path, state in found.items()}
+    run.found = len(documents)
+    gone = []
+    for number in sorted(stored.keys() - documents.keys()):
+        try:
+            run.get(legal_store.decision_details(number)["url"])
+        except urllib.error.HTTPError as error:
+            if error.code not in (404, 410):
+                raise
+            gone.append(number)
+    if len(gone) > MAX_GONE:
+        raise formats.FormatError(f"{len(gone)} Entscheidungen sind verschwunden, der Aufbau der Seite ist zu prüfen.")
+    for number in gone:
+        run.counts["withdrawn"] += legal_store.withdraw_decision(number, clock.utc_now())
+
+    def work(item):
+        number, (path, state) = item
+        url = f"{NRW_PAGES}{path}.html"
+        return {"decision_id": number, "decision": decisions.state_decision(run.get(url)), "url": url, "state": state}
+    run.each([item for item in sorted(documents.items()) if stored.get(item[0], ("", ""))[:2] != (item[1][1], decisions.VERSION)], work)
+
+
+IMPORTS = {"ris": import_ris, "eu": import_eu, "nrw": import_nrw}
 
 
 def import_decisions(source):
@@ -167,11 +224,11 @@ def import_decisions(source):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="python3 -m backend.jobs.legal_decisions", description="Ruft Entscheidungen ab und ordnet sie Vorschriften zu.")
-    parser.add_argument("sources", nargs="*", metavar="QUELLE", help="ris (Bundesgerichte), eu (Gerichtshof der EU), ohne Angabe beide")
+    parser.add_argument("sources", nargs="*", metavar="QUELLE", help="ris (Bundesgerichte), eu (Gerichtshof der EU), nrw (Gerichte in Nordrhein-Westfalen), ohne Angabe alle")
     chosen = parser.parse_args(argv).sources or list(IMPORTS)
     if unknown := set(chosen) - set(IMPORTS):
         parser.error("Unbekannte Quelle: " + ", ".join(sorted(unknown)))
-    names, labels, ok = {"ris": "Bundesgerichte", "eu": "Gerichtshof der EU"}, {"complete": "vollständig", "partial": "mit Fehlern", "failed": "gescheitert"}, True
+    names, labels, ok = {"ris": "Bundesgerichte", "eu": "Gerichtshof der EU", "nrw": "Gerichte in Nordrhein-Westfalen"}, {"complete": "vollständig", "partial": "mit Fehlern", "failed": "gescheitert"}, True
     analysed = legal_store.analyse_pending(clock.utc_now())
     if analysed:
         print(f"{analysed} gespeicherte Entscheidungen neu ausgewertet")

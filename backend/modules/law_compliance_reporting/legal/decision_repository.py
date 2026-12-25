@@ -1,7 +1,7 @@
 """SQL für Entscheidungen, ihre Fassungen, Zitate und Rückrufe. Transaktionen öffnet ``database/legal_store.py``."""
 from . import citations
 from .decisions import LEAD, TITLE
-from .register import ACTS, SOURCES, act
+from .register import ACTS, DECISION_SOURCES, SOURCES, act
 
 PAGE = 25
 
@@ -114,7 +114,7 @@ def overview(db):
     """Zahl der Entscheidungen je Gericht und letzter Lauf je Quelle."""
     courts = [] if db is None else [dict(row) for row in db.execute(
         f"SELECT v.court, COUNT(*) AS count, MAX(v.decided_on) AS newest FROM legal_decision_versions v WHERE {CURRENT} GROUP BY v.court ORDER BY count DESC")]
-    return {"courts": courts, "runs": [last_run(db, source) for source in ("ris", "eu")]}
+    return {"courts": courts, "runs": [last_run(db, source) for source in DECISION_SOURCES]}
 
 
 def search(db, query="", court="", page=1):

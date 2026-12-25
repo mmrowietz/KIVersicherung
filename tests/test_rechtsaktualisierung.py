@@ -111,7 +111,7 @@ class IsolationTests(UpdateCase):
 
         def report(result):
             done.append(result["feed"])
-            if len(done) == 5:  # Erst wenn alle anderen fertig sind, antwortet die hängende Quelle.
+            if len(done) == len(FEEDS) - 1:  # Erst wenn alle anderen fertig sind, antwortet die hängende Quelle.
                 release.set()
         with patch.object(legal_daily, "IMPORTS", dict.fromkeys(FEEDS, importer)):
             results = {item["feed"]: item["result"] for item in legal_daily.run_feeds(list(FEEDS), report)}

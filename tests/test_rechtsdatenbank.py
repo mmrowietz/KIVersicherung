@@ -18,7 +18,7 @@ from backend.database import legal_store
 from backend.database.paths import legal_path
 from backend.jobs import legal_import, legal_web
 from backend.modules.law_compliance_reporting.legal import formats
-from backend.modules.law_compliance_reporting.legal.register import ACTS, SOURCES, Act, act
+from backend.modules.law_compliance_reporting.legal.register import ACTS, DECISION_SOURCES, POSITION_SOURCES, SOURCES, Act, act
 
 VVG, IDD = act("vvg"), act("idd")
 P1, P2 = ("§ 1", "Zweck", "<P>(1) Erster Satz.</P><P>(2) Zweiter Satz.</P>"), ("§ 2", "Frist", "<P>Ein Monat.</P>")
@@ -75,7 +75,7 @@ class FormatTests(unittest.TestCase):
 
 class RegisterTests(unittest.TestCase):
     def test_register_is_consistent(self):
-        self.assertEqual({item.source for item in ACTS.values()} | {"ris", "bafin", "eiopa"}, set(SOURCES))  # ohne eigene Rechtsakte
+        self.assertEqual({item.source for item in ACTS.values()} | set(DECISION_SOURCES) | set(POSITION_SOURCES), set(SOURCES))  # ohne eigene Rechtsakte
         self.assertEqual({item.binding for item in ACTS.values() if "Richtlinie" in item.name}, {"transposition"})
         for changes in ({"id": "A"}, {"source": "x"}, {"binding": "x"}, {"sections": ((5, 1),)}):
             with self.subTest(changes), self.assertRaises(ValueError):

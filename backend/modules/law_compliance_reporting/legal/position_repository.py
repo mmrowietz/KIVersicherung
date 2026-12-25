@@ -3,7 +3,7 @@ import re
 
 from . import citations, classifications, decision_repository, positions, repository
 from .decision_repository import last_run
-from .register import ACTS, BINDING, SOURCES, act
+from .register import ACTS, BINDING, POSITION_SOURCES, SOURCES, act
 
 PAGE = 25
 STATUS_LABELS = {"draft": "Entwurf", "future": "Künftig anzuwenden", "current": "Geltend", "repealed": "Aufgehoben"}
@@ -121,7 +121,7 @@ def _summary(db, row):
 def overview(db):
     counts = [] if db is None else [{"source": SOURCES[row["source"]].name, "kind": positions.KINDS[row["kind"]][0], "count": row["count"]} for row in db.execute(
         f"SELECT p.source, v.kind, COUNT(*) AS count {_FROM} WHERE {_CURRENT} GROUP BY p.source, v.kind ORDER BY p.source, count DESC")]
-    return {"counts": counts, "runs": [last_run(db, source) for source in ("bafin", "eiopa")]}
+    return {"counts": counts, "runs": [last_run(db, source) for source in POSITION_SOURCES]}
 
 
 def _list(db, today, where, values, page, order="v.published_on DESC, v.id DESC"):

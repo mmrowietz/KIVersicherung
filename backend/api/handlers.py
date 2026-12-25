@@ -20,7 +20,7 @@ from ..modules.documents import service as documents
 from ..modules.policies import holders
 from ..modules.products.age import with_age
 from ..modules.law_compliance_reporting.legal import classifications, interpretations, position_repository, positions, reviews, updates
-from ..modules.law_compliance_reporting.legal.register import SOURCES
+from ..modules.law_compliance_reporting.legal.register import POSITION_SOURCES, SOURCES
 from ..modules.law_compliance_reporting.assessment import RULES, RULESET_ID, assess as run_assessment
 from ..modules.products.catalog import calculate_version, new_business_version, version_rules
 from ..modules.products.demo_tariff import calculate_demo
@@ -814,7 +814,7 @@ def legal_citing_positions(request):
 
 
 def _position_filters():
-    return {"source": {code: SOURCES[code].name for code in ("bafin", "eiopa")}, "kind": {code: label for code, (label, _) in positions.KINDS.items()},
+    return {"source": {code: SOURCES[code].name for code in POSITION_SOURCES}, "kind": {code: label for code, (label, _) in positions.KINDS.items()},
             "state": position_repository.STATUS_LABELS, "stance": {"none": "Noch nicht eingeordnet"} | classifications.CHOICES["stance"]}
 
 

@@ -91,6 +91,11 @@ test('Übersicht der Rechtsprechung zeigt Bestand und gescheiterte Läufe', () =
   assert.match(decisionOverview({ courts: [], runs: [] }), /Noch keine Entscheidungen/);
 });
 
+test('Übersicht fasst Oberlandes- und Landgerichte zusammen', () => {
+  const courts = [{ court: 'BGH', count: 3 }, { court: 'OLG Köln', count: 4 }, { court: 'OLG Hamm', count: 5 }, { court: 'LG Bonn', count: 1 }];
+  assert.match(decisionOverview({ courts, runs: [] }), /<p>Oberlandesgerichte \(2\): 9 · BGH: 3 · Landgerichte \(1\): 1<\/p>/);
+});
+
 test('Entscheidung ohne deutschen Text nennt ihre Sprache', () => {
   const html = decisionPage({ ...decision, language: 'fr', passages: [{ section: 'Tenor', number: '', text: 'Non.' }], citations: [] });
   assert.match(html, /keinen deutschen Text[^]*Französisch[^]*lang="fr"/);
@@ -275,4 +280,9 @@ test('Protokoll und Messungen sind lesbar und maskiert', () => {
     wrong: [{ id: 'a', expected: 'unclear', result: null }] } }];
   assert.match(agentPage({ ready: true, model: 'm', hint: '', orders: [agentOrder('done', answers)], checks }),
     /pruefungen\/4">Angebot &lt;b&gt;[^]*1 als Entwurf gespeichert · 1 nicht anwendbar · 1,5 s[^]*Grund &lt;i&gt;[^]*nach Rückfrage: Folge: &lt;u&gt;[^]*Kein Bezug &lt;p&gt;[^]*Nicht bestanden[^]*50 % richtig[^]*1,5 s je Fall[^]*nichts Verwertbares/);
+});
+
+test('Kennungen aus Nordrhein-Westfalen führen zur Entscheidung', () => {
+  const id = 'nrw-olgs-koeln-j2020-9_U_1_20_Urteil_20200506';
+  assert.deepEqual(areaLocation('/intern', `#/legal/entscheidungen/${id}`), { area: 'internal', page: 'legal', decisions: true, id });
 });

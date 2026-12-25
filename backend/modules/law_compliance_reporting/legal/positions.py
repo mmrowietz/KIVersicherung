@@ -1,4 +1,4 @@
-"""Zerlegung von Aufsichtspositionen: Seiten und PDF-Texte von BaFin und EIOPA, Übernahmetabelle der BaFin.
+"""Zerlegung von Aufsichtspositionen: Seiten und PDF-Texte von BaFin, EIOPA, Datenschutzkonferenz und EDSA, Übernahmetabelle der BaFin.
 
 Der Wortlaut bleibt in der Sprache der Quelle. Status und Datum stammen aus Angaben der Quelle, sonst bleiben sie offen.
 """
@@ -7,8 +7,10 @@ import io
 import json
 import re
 import zipfile
+import zlib
 from dataclasses import asdict, dataclass
 from datetime import date, timedelta
+from html import unescape
 from html.parser import HTMLParser
 from xml.etree import ElementTree
 
@@ -27,6 +29,13 @@ KINDS = {
     "supervisory_statement": ("Aufsichtliche Stellungnahme", "guidance"),
     "opinion": ("Stellungnahme", "guidance"),
     "consultation": ("Konsultation", "guidance"),
+    "dsk_decision": ("Beschluss der Datenschutzkonferenz", "practice"),
+    "dsk_guide": ("Orientierungshilfe", "practice"),
+    "dsk_paper": ("Kurzpapier", "guidance"),
+    "dsk_notice": ("Anwendungshinweis", "guidance"),
+    "edpb_guideline": ("Leitlinie des EDSA", "practice"),
+    "edpb_recommendation": ("Empfehlung des EDSA", "practice"),
+    "edpb_opinion": ("Stellungnahme des EDSA", "practice"),
 }
 STATUS = ("draft", "published", "repealed")
 _MONTHS = {name: number for number, names in enumerate((
@@ -306,14 +315,107 @@ def pdf_passages(text):
     return _numbered([(_HEADING.fullmatch(item) and len(item) <= 140, item) for item in joined])
 
 
-def position(kind, page, *, document_url="", language="", passages=None):
+def position(kind, page, *, document_url="", language="", passages=None, draft=False):
     """Führt Seite und Dateitext zusammen."""
     passages = page.passages if passages is None else passages
-    status = "draft" if kind == "consultation" else "repealed" if page.repealed else "published"
+    status = "draft" if draft or kind == "consultation" else "repealed" if page.repealed else "published"
     reference = page.reference
     if document_url and not reference and "eiopa" in document_url:
         reference = eiopa_reference(" ".join(item.text for item in passages[:12]))
     return Position(kind, reference, page.title, page.summary, status, page.published_on, page.applicable_from, language or "de", document_url, passages)
+
+
+@dataclass(frozen=True)
+class Listed:
+    """Eintrag einer Liste der Datenschutzkonferenz."""
+    title: str
+    published_on: str  # Leer, wenn die Liste keinen Tag nennt
+    note: str
+    repealed: bool
+    address: str
+    state: str  # Prüfsumme des Eintrags. Sie ändert sich mit Titel, Datum oder Größe der Datei.
+
+
+_MONTH_YEAR = re.compile(r"(?:Stand:? )?([A-Za-zä]+) (\d{4})", re.I)
+_LISTED_DATE = re.compile(r"((?:\d{1,2}\. ?)?(?:\d{1,2}\.|[A-Za-zä]+ )\d{4}|(?:Stand:? )[A-Za-zä]+ \d{4}) [-–] (.*)", re.S)
+
+
+def _month(text):
+    """Erster Tag eines Monats, wenn die Quelle nur ihn nennt."""
+    found = _MONTH_YEAR.search(text)
+    return f"{found[2]}-{_MONTHS[found[1].lower()]:02d}-01" if found and found[1].lower() in _MONTHS else ""
+
+
+def dsk_list(content):
+    """Dokumente einer Seite der Datenschutzkonferenz. Anlagen und fremdsprachige Fassungen entfallen."""
+    result = []
+    for item in re.findall(r'(?s)<li id="[^"]+"[^>]*>(.*?)</li>', content.decode("utf-8", "replace")):
+        links = {}
+        for address, body in re.findall(r'(?s)<a [^>]*?href="([^"#]+\.pdf)"[^>]*>(.*?)</a>', re.sub(r"(?s)<!--.*?-->", "", item)):
+            links.setdefault(unescape(address), _squeeze(unescape(re.sub(r"<[^>]+>", " ", body))))
+        links = {address: name for address, name in links.items() if not re.search(r"_EN\.pdf$|anhang|anlage", address, re.I)}
+        whole = _squeeze(unescape(re.sub(r"(?s)<!--.*?-->|<[^>]+>", " ", item)))
+        heading = _squeeze(unescape(re.sub(r"<[^>]+>", " ", (re.search(r'(?s)<div class="headline_table">(.*?)</div>\s*</div>', item) or ("", whole))[1])))
+        heading = re.split(r" (?:Direkt-Download|Link für Lesezeichen|Zur aktuellen Version)", heading)[0]
+        dated = _LISTED_DATE.match(heading)
+        title = dated[2] if dated else re.sub(r"^\d{1,2} (?=\D)", "", heading)
+        day = _day(dated[1]) if dated else ""
+        month = "" if day or not dated else _month(dated[1])
+        for address, name in links.items():
+            result.append(Listed(f"{title}: {name}" if len(links) > 1 and name not in title else title, day or month,
+                                 f"Die Quelle nennt nur den Monat: {dated[1].removeprefix('Stand ')}." if month else "", "Zur aktuellen Version" in whole, address,
+                                 hashlib.sha256(f"{whole}\0{address}".encode()).hexdigest()))
+    if not result:
+        raise FormatError("Die Liste nennt keine Dokumente.")
+    return result
+
+
+def stated_day(text, address=""):
+    """Stand, den der Dateiname oder das Dokument selbst nennt, sonst leer. Ein bloßes „vom“ meint oft ein zitiertes Gesetz und zählt nicht."""
+    if found := re.search(r"(?<!\d)(?:20)?(\d{2})-?(0[1-9]|1[0-2])-?(0[1-9]|[12]\d|3[01])(?!\d)", address.rsplit("/", 1)[-1]):
+        return _day(f"{found[3]}.{found[2]}.20{found[1]}")
+    if found := re.search(r"\bVersion \d+\.\d+\w? ?\((\d{2}\.\d{2}\.\d{4})", text):
+        return _day(found[1])
+    text = re.sub(r"(\bStand:? \d{1,2}\.\d{1,2}\.)(\d{2})(?!\d)", r"\g<1>20\2", text)
+    # Ein Dokument aus mehreren Teilen nennt mehrere Stände, der jüngste gilt.
+    days = [_day(re.sub(r"(?<=\.) (?=\d)", "", day)) for day in re.findall(r"\bStand:? (\d{1,2}\.(?: ?\d{1,2}\.| [A-Za-zä]+) ?\d{4})", text)]
+    return max(filter(None, days or [_month(month) for month in re.findall(r"\bStand:? [A-Za-zä]+ \d{4}", text)]), default="")
+
+
+def language_files(content):
+    """Deutsche PDF aus einem Paket mit allen Sprachfassungen, sonst ``None``."""
+    try:
+        with zipfile.ZipFile(io.BytesIO(content)) as archive:
+            names = [item for item in archive.infolist() if re.search(r"[_-]de\.pdf$", item.filename, re.I)]
+            if len(names) != 1 or names[0].file_size > MAX_XML:
+                return None
+            return archive.read(names[0])
+    except (zipfile.BadZipFile, RuntimeError, NotImplementedError, zlib.error):
+        raise FormatError("Das Paket mit den Sprachfassungen ist nicht lesbar.") from None
+
+
+def edpb_page(content):
+    """Seite des EDSA. Liefert die Angaben, die Adresse der maßgeblichen Datei mit Sprache und ob es ein Entwurf ist."""
+    parser = _blocks(content)
+    title = next((_squeeze(text) for _, context, text in parser.blocks if "document-full__title" in context), "")
+    published = next((day for _, context, text in parser.blocks if "document-full__date" in context for day in [_day(text)] if day), "")
+    if not title or not published:
+        raise FormatError("Titel oder Datum der Seite fehlt.")
+    stage = " ".join(context for _, context, _ in parser.blocks if "document-full__version" in context)
+    files = [(context, href) for href, _, context, _ in parser.links if "file__title" in context and href.split("?")[0].endswith(".pdf")
+             and not re.search(r"at-a-glance|template|feedback|factsheet", href, re.I)]
+    current = [("--latest-version" in context, href) for context, href in files if "--latest-version" in context or "files-group" not in context]
+    # Anlagen stehen neben der Leitlinie. Trägt die einzige aktuelle Datei „annex“ im Namen, enthält sie beides.
+    current = [item for item in current if not re.search(r"annex|summary", item[1], re.I)] or current
+    chosen = max(current, key=lambda item: item[0], default=(False, ""))[1]
+    if not chosen:  # Leitlinien der Vorgängergruppe liegen bei der Europäischen Kommission.
+        chosen = next((href for href, *_ in parser.links if re.match(r"https?://ec\.europa\.eu/newsroom/article29/", href)), "")
+    language = (re.search(r"[_-](de|en)(?:_\d+)?\.pdf", chosen, re.I) or ("", "en"))[1].lower()
+    # Nach dem Ende einer Konsultation bleibt die erste Fassung ein Entwurf, bis die endgültige erscheint.
+    first = re.search(r"_v1(?:[._]|$)|version[_-]?1|public-?consultation|consultation", chosen, re.I)
+    draft = "consultation_ongoing" in stage or "consultation_closed" in stage and bool(first)
+    number = re.search(r"\b0?(\d{1,2})/(20\d{2})\b", title)
+    return Page(title, "", f"EDSA {int(number[1])}/{number[2]}" if number else "", published, "", bool(_REPEALED.search(title)), (), ((title, language, chosen),) if chosen else ()), draft
 
 
 @dataclass(frozen=True)

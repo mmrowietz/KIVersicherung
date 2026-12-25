@@ -1,4 +1,4 @@
-/** Aufsichtspositionen von BaFin und EIOPA: Suche, Wortlaut, Erklärung der BaFin und eigene Einordnung. */
+/** Aufsichtspositionen von BaFin, EIOPA, Datenschutzkonferenz und EDSA: Suche, Wortlaut, Erklärung der BaFin und eigene Einordnung. */
 import { escapeHtml, request } from '../shared/claims.mjs';
 import { LANGUAGES, pagedList, pager, passageSections, runLines } from './legal-decisions.mjs';
 import { dayOf } from '../shared/dates.mjs';
