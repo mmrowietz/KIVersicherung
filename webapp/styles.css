@@ -413,6 +413,8 @@ body[data-area="public"] .content { max-width: 1150px; }
 .legal-points { display: grid; grid-template-columns: minmax(90px, 150px) minmax(0, 1fr); gap: 4px 14px; margin: 0; }
 .legal-points dt { color: var(--muted); font-size: 14px; }
 .legal-points dd { margin: 0; overflow-wrap: anywhere; white-space: pre-line; }
+.legal-agent-waiting, .legal-agent-partial { background: #fbf0c4; color: #6b5510; }
+.legal-agent-failed { background: #f9dfdc; color: #8a2a1f; }
 .legal-result-deviation { background: #f9dfdc; color: #8a2a1f; }
 .legal-result-unclear { background: #fbf0c4; color: #6b5510; }
 .legal-interpretation-released { background: #dff0e2; color: #1f5c33; }

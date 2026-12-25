@@ -8,7 +8,7 @@ Eine Fassung eines Rechtsakts verweist auf die Fassungen ihrer Vorschriften. Unv
 import sqlite3
 from contextlib import closing, contextmanager
 
-from ..modules.law_compliance_reporting.legal import classifications, decision_repository, interpretations, position_repository, repository, reviews, updates
+from ..modules.law_compliance_reporting.legal import agent_repository, classifications, decision_repository, interpretations, position_repository, repository, reviews, updates
 from ..modules.law_compliance_reporting.legal.register import UnknownAct  # noqa: F401 - Teil der Schnittstelle
 from .paths import legal_path
 
@@ -229,7 +229,44 @@ CREATE INDEX legal_finding_decisions_version ON legal_finding_decisions(version_
 """ + "".join(f"""
 CREATE TRIGGER {table}_no_{action} BEFORE {action.upper()} ON {table}
 BEGIN SELECT RAISE(ABORT, 'Gespeicherte Prüfaufträge und Befunde werden nicht geändert.'); END;""" for table in _IMMUTABLE_V6 for action in ("update", "delete"))
-MIGRATIONS = (_V1, _V2, _V3, _V4, _V5, _V6)
+_IMMUTABLE_V7 = ("legal_agent_orders", "legal_agent_runs", "legal_agent_answers", "legal_agent_results", "legal_model_checks")
+
+_V7 = """
+ALTER TABLE legal_interpretation_versions ADD COLUMN author_kind TEXT NOT NULL DEFAULT 'person' CHECK (author_kind IN ('person', 'agent'));
+ALTER TABLE legal_interpretation_versions ADD COLUMN model TEXT NOT NULL DEFAULT '';
+ALTER TABLE legal_interpretation_versions ADD COLUMN ruleset TEXT NOT NULL DEFAULT '' CHECK ((author_kind = 'agent') = (model <> '' AND ruleset <> ''));
+CREATE TABLE legal_agent_orders (
+    id INTEGER PRIMARY KEY, task TEXT NOT NULL CHECK (task IN ('review', 'interpretation')), review_id INTEGER REFERENCES legal_reviews(id),
+    act_id TEXT REFERENCES legal_acts(id), key TEXT, actor TEXT NOT NULL, recorded_at TEXT NOT NULL,
+    CHECK ((task = 'review') = (review_id IS NOT NULL)), CHECK ((task = 'interpretation') = (act_id IS NOT NULL AND key IS NOT NULL))
+);
+CREATE INDEX legal_agent_orders_review ON legal_agent_orders(review_id);
+CREATE INDEX legal_agent_orders_provision ON legal_agent_orders(act_id, key);
+CREATE TABLE legal_agent_runs (
+    id INTEGER PRIMARY KEY, order_id INTEGER NOT NULL REFERENCES legal_agent_orders(id), model TEXT NOT NULL, ruleset TEXT NOT NULL, started_at TEXT NOT NULL
+);
+CREATE INDEX legal_agent_runs_order ON legal_agent_runs(order_id, id);
+CREATE TABLE legal_agent_answers (
+    id INTEGER PRIMARY KEY, run_id INTEGER NOT NULL REFERENCES legal_agent_runs(id), target TEXT NOT NULL, attempt INTEGER NOT NULL,
+    outcome TEXT NOT NULL CHECK (outcome IN ('stored', 'not_applicable', 'rejected', 'empty', 'known')), detail TEXT NOT NULL, content TEXT NOT NULL CHECK (json_valid(content)),
+    prompt_tokens INTEGER NOT NULL, completion_tokens INTEGER NOT NULL, milliseconds INTEGER NOT NULL,
+    finding_version_id INTEGER REFERENCES legal_finding_versions(id), interpretation_version_id INTEGER REFERENCES legal_interpretation_versions(id), recorded_at TEXT NOT NULL,
+    CHECK ((outcome = 'stored') = ((finding_version_id IS NULL) <> (interpretation_version_id IS NULL)))
+);
+CREATE INDEX legal_agent_answers_run ON legal_agent_answers(run_id, id);
+CREATE TABLE legal_agent_results (
+    run_id INTEGER PRIMARY KEY REFERENCES legal_agent_runs(id), result TEXT NOT NULL CHECK (result IN ('complete', 'partial', 'interrupted')), detail TEXT NOT NULL,
+    recorded_at TEXT NOT NULL
+);
+CREATE TABLE legal_model_checks (
+    id INTEGER PRIMARY KEY, model TEXT NOT NULL, ruleset TEXT NOT NULL, cases TEXT NOT NULL, rules TEXT NOT NULL, passed INTEGER NOT NULL CHECK (passed IN (0, 1)),
+    figures TEXT NOT NULL CHECK (json_valid(figures)), recorded_at TEXT NOT NULL
+);
+CREATE INDEX legal_model_checks_model ON legal_model_checks(model, id);
+""" + "".join(f"""
+CREATE TRIGGER {table}_no_{action} BEFORE {action.upper()} ON {table}
+BEGIN SELECT RAISE(ABORT, 'Gespeicherte Aufträge, Läufe und Messungen des KI-Agenten werden nicht geändert.'); END;""" for table in _IMMUTABLE_V7 for action in ("update", "delete"))
+MIGRATIONS = (_V1, _V2, _V3, _V4, _V5, _V6, _V7)
 
 
 def _migrate(db):
@@ -490,9 +527,9 @@ def interpretation_overview(today, state=""):
         return interpretations.overview(db, today, state)
 
 
-def propose_interpretation(act_id, key, interpretation, *, actor, now, today):
+def propose_interpretation(act_id, key, interpretation, *, author, now, today):
     with writing() as db:
-        return interpretations.propose(db, act_id, key, interpretation, actor=actor, now=now, today=today)
+        return interpretations.propose(db, act_id, key, interpretation, author=author, now=now, today=today)
 
 
 def decide_interpretation(version_id, outcome, **decision):
@@ -539,3 +576,68 @@ def propose_finding(review_id, finding, catalog, *, author, now, today):
 def decide_finding(version_id, outcome, catalog, **decision):
     with writing() as db:
         reviews.decide(db, version_id, outcome, catalog, **decision)
+
+
+def review_obstacle(package):
+    return agent_repository.obstacle(package)
+
+
+def open_review_points(review_id, catalog, author, today):
+    with reading() as db:
+        return agent_repository.open_points(db, review_id, catalog, author, today)
+
+
+def interpretation_package(act_id, key, today):
+    """Unterlagen einer Vorschrift für den Agenten."""
+    with reading() as db:
+        return agent_repository.interpretation_package(db, act_id, key, today)
+
+
+def order_agent_review(review_id, catalog, *, actor, now, today):
+    with writing() as db:
+        return agent_repository.order_review(db, review_id, catalog, actor=actor, now=now, today=today)
+
+
+def order_agent_interpretation(act_id, key, *, actor, now, today):
+    with writing() as db:
+        return agent_repository.order_interpretation(db, act_id, key, actor=actor, now=now, today=today)
+
+
+def next_agent_order():
+    with reading() as db:
+        return agent_repository.next_order(db)
+
+
+def agent_orders(**chosen):
+    with reading() as db:
+        return agent_repository.orders(db, **chosen)
+
+
+def start_agent_run(order_id, model, now):
+    with writing() as db:
+        return agent_repository.start(db, order_id, model, now)
+
+
+def record_agent_answer(run_id, target, attempt, outcome, **content):
+    with writing() as db:
+        agent_repository.answer(db, run_id, target, attempt, outcome, **content)
+
+
+def finish_agent_run(run_id, result, detail, now):
+    with writing() as db:
+        agent_repository.finish(db, run_id, result, detail, now)
+
+
+def record_model_check(model, passed, figures, now):
+    with writing() as db:
+        return agent_repository.record_check(db, model, passed, figures, now)
+
+
+def model_released(model):
+    with reading() as db:
+        return agent_repository.released(db, model)
+
+
+def model_checks():
+    with reading() as db:
+        return agent_repository.checks(db)

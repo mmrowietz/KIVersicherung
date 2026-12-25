@@ -138,6 +138,9 @@ Diese Vorgänge gelten für alle Sparten. Ihr Ablauf führt die Folgen selbst au
 | Recht und Aufsicht | `compliance_finding_proposal` Vorschlag eines Prüfbefunds | Versicherer | umgesetzt |
 | Recht und Aufsicht | `compliance_approval` Freigabe eines Prüfbefunds | Versicherer | umgesetzt |
 | Recht und Aufsicht | `compliance_rejection` Zurückweisung eines Prüfbefunds | Versicherer | umgesetzt |
+| Recht und Aufsicht | `agent_order` Auftrag an den KI-Agenten | Versicherer | umgesetzt |
+| Recht und Aufsicht | `agent_run` Lauf des KI-Agenten | Versicherer | umgesetzt |
+| Recht und Aufsicht | `model_check` Messung eines Sprachmodells | Versicherer | umgesetzt |
 | Recht und Aufsicht | `supervisory_report_draft` Entwurf eines Aufsichtsberichts | Versicherer | geplant |
 | Recht und Aufsicht | `supervisory_report_approval` Freigabe eines Aufsichtsberichts | Versicherer | geplant |
 

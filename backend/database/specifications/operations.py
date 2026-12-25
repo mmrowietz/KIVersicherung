@@ -285,10 +285,17 @@ OPERATIONS = (
              rules=("Geänderter Gegenstand, neuer Wortlaut, betroffene Interpretation oder neue Entscheidung ohne Interpretation.",
                     "Eine nicht freigegebene Interpretation gibt dem Befund einen Vorbehalt.")),
     ), False),
-    WorkflowSpec("compliance-agent", "1", (
-        step("review", "planned", "planned", "Unterlagen eines Prüfauftrags auswerten und Befunde als Entwurf vorschlagen.",
-             reads=("legal_sources", "legal_interpretations", "legal_reviews", "legal_findings"), appends=("legal_interpretations", "legal_findings"),
-             rules=("Schnittstelle pruefauftrag-v1, keine Kundendaten.", "Freigabe nur durch Menschen.")),
+    WorkflowSpec("compliance-agent", "2", (
+        step("measure", "implemented", "atomic", "Sprachmodell an erfundenen Prüffällen messen und Ergebnis speichern.",
+             appends=("legal_model_checks",), rules=("Messung gilt für Modell, Gewichte, Regelversion und Prüffälle.", "Unter den Grenzwerten nutzt der Agent das Modell nicht.")),
+        step("order", "implemented", "atomic", "Prüfauftrag oder Vorschrift für den Agenten vormerken.",
+             reads=("legal_sources", "legal_decisions", "legal_positions", "legal_interpretations", "legal_reviews", "legal_findings", "legal_agent", "legal_model_checks", "products"), appends=("legal_agent",), rules=("Nur mit bestandener Messung.", "Höchstens ein wartender Auftrag je Ziel.")),
+        step("propose", "implemented", "atomic", "Unterlagen auswerten und Befunde oder Interpretationen als Entwurf vorschlagen.",
+             reads=("legal_sources", "legal_decisions", "legal_positions", "legal_interpretations", "legal_reviews", "legal_findings", "legal_agent", "legal_model_checks", "products"), appends=("legal_interpretations", "legal_findings", "legal_agent"),
+             rules=("Nur Rechtstexte, Interpretationen und Prozessbeschreibungen, keine Kundendaten.", "Zitate müssen wörtlich stehen, höchstens zwei Versuche je Frage.",
+                    "Freigegebene Befunde und Entwürfe von Menschen bleiben unberührt.", "Freigabe nur durch Menschen.")),
+        step("finish", "implemented", "atomic", "Ergebnis des Laufs mit offenen Punkten festhalten.", appends=("legal_agent",),
+             rules=("Eine Störung des Modellservers lässt den Auftrag warten.",)),
     ), False),
     WorkflowSpec("policy-customer-assignment", "2", (
         step("change-holder", "implemented", "atomic", "Vertrag auf einen anderen Kunden übertragen und je Kunde abrechnen.",

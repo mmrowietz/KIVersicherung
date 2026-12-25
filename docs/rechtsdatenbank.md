@@ -1,6 +1,6 @@
 # Rechtsdatenbank
 
-Sie speichert Gesetze und EU-Rechtsakte im Wortlaut der Anbieter, je Paragraph, Artikel oder Anhang und mit allen abgerufenen Fassungen. Dazu kommen Entscheidungen der Bundesgerichte und des Gerichtshofs der EU, verknüpft mit den Vorschriften, die sie nennen. Positionen von BaFin und EIOPA erhalten eine eigene Einordnung. Ein täglicher Lauf hält alle Quellen aktuell. Eigene [Interpretationen](#interpretationen) stützen sich auf geprüfte Zitate. [Prüfaufträge](#prüfaufträge) bewerten damit bestehende und angedachte Prozesse. Umgesetzt sind Teil 1 bis 6 aus dem [Entwicklungsplan](compliance-entwicklungsplan.md). Die Inhalte sind keine Rechtsberatung, die Einordnung ist **nicht juristisch geprüft**.
+Sie speichert Gesetze und EU-Rechtsakte im Wortlaut der Anbieter, je Paragraph, Artikel oder Anhang und mit allen abgerufenen Fassungen. Dazu kommen Entscheidungen der Bundesgerichte und des Gerichtshofs der EU, verknüpft mit den Vorschriften, die sie nennen. Positionen von BaFin und EIOPA erhalten eine eigene Einordnung. Ein täglicher Lauf hält alle Quellen aktuell. Eigene [Interpretationen](#interpretationen) stützen sich auf geprüfte Zitate. [Prüfaufträge](#prüfaufträge) bewerten damit bestehende und angedachte Prozesse. Ein [KI-Agent](ki-agent.md) kann Interpretationen und Befunde als Entwurf vorschlagen. Umgesetzt sind Teil 1 bis 7 aus dem [Entwicklungsplan](compliance-entwicklungsplan.md). Die Inhalte sind keine Rechtsberatung, die Einordnung ist **nicht juristisch geprüft**.
 
 ## Abnahme
 
@@ -192,7 +192,7 @@ Ein Prüfauftrag stellt eine Frage zu einem Prozess und nennt die Vorschriften, 
 | Interpretation abgelöst oder abgelehnt | Erneut zu prüfen, Überarbeitung nötig |
 | Neue Entscheidung zu einer Vorschrift ohne zugehörige Interpretation | Erneut zu prüfen, Bestätigung möglich |
 
-**Schnittstelle für den Agenten** (`pruefauftrag-v1`): `legal_store.review_package()` liefert Gegenstand, Vorschriften, offene Interpretationen, bis zu zehn Leitsätze je Vorschrift, Regeln und mögliche Ergebnisse. `legal_store.propose_finding()` nimmt den Befund mit `Author(name, "agent", Modell, Regelversion)` an. Es gelten dieselben Prüfungen wie für Menschen. Über HTTP schlagen nur Personen vor. Ein KI-Dienst ist nicht angebunden, das ist Teil 7. Eine Änderung des Aufbaus braucht eine neue Kennung.
+**Schnittstelle für den Agenten** (`pruefauftrag-v1`): `legal_store.review_package()` liefert Gegenstand, Vorschriften, offene Interpretationen, bis zu zehn Leitsätze je Vorschrift, Regeln und mögliche Ergebnisse. `legal_store.propose_finding()` nimmt den Befund mit `Author(name, "agent", Modell, Regelversion)` an. Es gelten dieselben Prüfungen wie für Menschen. Über HTTP schlagen nur Personen vor. Der [KI-Agent](ki-agent.md) nutzt diese Schnittstelle. Eine Änderung des Aufbaus braucht eine neue Kennung.
 
 **Grenzen:** Das Programm vergleicht Texte, die fachliche Bewertung kommt von Menschen. Ein Entwurf, der umgesetzt wird, ist nicht mit dem neuen Vorgang verknüpft und braucht einen neuen Auftrag. Reine Änderungen von Tarifwerten öffnen keinen Befund. Die Übersicht leitet alle Zustände beim Aufruf ab. Ab einigen Tausend Befunden braucht sie einen gespeicherten Zustand und Seiten.
 
@@ -258,6 +258,7 @@ Erwägungsgründe, Fußnoten der EU-Texte und Bilder fehlen. Formeln stehen als 
 | `legal_interpretation_evidence`, `legal_interpretation_decisions` | Belegstellen mit Richtung, Freigaben, Bestätigungen und Ablehnungen |
 | `legal_review_subjects` | Festgehaltene Prüfgegenstände und alle Fassungen der Entwürfe |
 | `legal_reviews`, `legal_review_provisions` | Prüfauftrag und Wortlaut seiner Vorschriften |
+| `legal_agent_orders`, `legal_agent_runs`, `legal_agent_answers`, `legal_agent_results`, `legal_model_checks` | Aufträge, Protokoll und Messungen des [KI-Agenten](ki-agent.md#aufbau) |
 | `legal_findings`, `legal_finding_versions` | Befund und seine Fassungen mit Urheber, bei einem Agenten mit Modell und Regelversion |
 | `legal_finding_provisions`, `legal_finding_interpretations`, `legal_finding_decisions` | Zitatstellen, genutzte Interpretationen mit damaligem Zustand, Freigaben und Zurückweisungen |
 
@@ -283,6 +284,7 @@ Für die Rolle `internal`:
 | POST | `/api/internal/legal/findings/{nr}/release` | Freigeben oder bestätigen, mit `reasons` und der Rolle `legal` |
 | POST | `/api/internal/legal/findings/{nr}/reject` | Zurückweisen mit `reason` und der Rolle `legal` |
 | POST | `/api/internal/legal/drafts` | Fassung eines angedachten Prozesses speichern |
+| GET, POST | `/api/internal/legal/agent`, `…/reviews/{nr}/agent`, `…/provisions/{key}/agent` | Zustand und Aufträge des [KI-Agenten](ki-agent.md#aufbau) |
 | GET | `/api/internal/legal/updates` | Stand je Abruf mit Ausfällen, dazu Änderungen je Tag |
 | GET | `/api/internal/legal/changes` | Neue, geänderte und zurückgezogene Dokumente, mit `source`, `change`, `day` und `page` |
 | GET | `/api/internal/legal/decisions` | Suche mit `q` in Aktenzeichen, ECLI, Titel und Leitsatz, dazu `court` und `page` |

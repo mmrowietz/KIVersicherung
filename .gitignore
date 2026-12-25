@@ -5,4 +5,5 @@ data/*.sqlite
 data/*.sqlite3
 data/*-wal
 data/*-shm
+data/*.lock
 data/backups/

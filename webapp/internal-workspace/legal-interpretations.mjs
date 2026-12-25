@@ -2,6 +2,7 @@
 import { escapeHtml, request } from '../shared/claims.mjs';
 import { dayOf } from '../shared/dates.mjs';
 import { decisionHref, pager } from './legal-decisions.mjs';
+import { agentPanel, authorText, orderAgent } from './legal-agent.mjs';
 import { NOT_REVIEWED, positionHref } from './legal-positions.mjs';
 
 const API = '/api/internal/legal';
@@ -29,7 +30,7 @@ export function versionCard(item, canDecide) {
     <button class="secondary-button">Ablehnen</button></form></details>`;
   return `<article class="legal-decision"><p>${stateBadge(item.state)} ${open ? NOT_REVIEWED : ''}</p>${lines(item.statement)}${reasonLines(item)}
     <details${item.state.id === 'proposed' || item.state.id === 'recheck' ? ' open' : ''}><summary>Begründung und Belege (${item.evidence.length})</summary>${lines(item.reasoning)}<ul class="legal-cited">${item.evidence.map(evidenceItem).join('')}</ul></details>
-    <p class="panel-copy">Vorgeschlagen von ${escapeHtml(item.actor)} am ${day(item.recorded_at)}.${decided ? ` ${decided}.` : ''}</p>${
+    <p class="panel-copy">Vorgeschlagen von ${authorText(item)} am ${day(item.recorded_at)}.${decided ? ` ${decided}.` : ''}</p>${
     open ? (canDecide ? `${release}${reject}` : '<p class="panel-copy">Freigabe und Ablehnung benötigen die Rolle legal.</p>') : ''}</article>`;
 }
 
@@ -64,7 +65,7 @@ export const interpretationSection = `<section class="detail-panel" data-interpr
     <div class="application-form"><label>Aussage <textarea name="statement" rows="3" minlength="10" maxlength="5000" required></textarea></label>
     <label>Begründung <textarea name="reasoning" rows="3" minlength="10" maxlength="5000" required></textarea></label></div>
     <div data-evidence-list></div><button class="secondary-button" type="button" data-add>Weiterer Beleg</button> <button class="primary-button">Vorschlag speichern</button></form></details>
-  <p role="status"></p></section><section class="detail-panel"><h2>Leitsätze der Gerichte</h2><div data-headnotes aria-live="polite">Leitsätze werden geladen …</div></section>`;
+  <p role="status"></p></section><section class="detail-panel" data-agent></section><section class="detail-panel"><h2>Leitsätze der Gerichte</h2><div data-headnotes aria-live="polite">Leitsätze werden geladen …</div></section>`;
 
 /** Eingaben des Formulars im Aufbau der Schnittstelle. */
 export function proposalBody(form, rows, replaces) {
@@ -84,6 +85,7 @@ export async function mountProvisionInterpretations(root, act, key) {
     if (!section.isConnected) return;
     section.querySelector('[data-threads]').innerHTML = data.interpretations.map((thread) => threadCard(thread, data.can_decide)).join('') || '<p>Zu dieser Vorschrift ist keine eigene Aussage gespeichert.</p>';
     notes.innerHTML = headnoteList(data.headnotes);
+    root.querySelector('[data-agent]').innerHTML = agentPanel(data.agent, 'Aus Entscheidungen Aussagen vorschlagen lassen');
   };
   const run = async (action, button) => {
     if (button) button.disabled = true;
@@ -92,6 +94,7 @@ export async function mountProvisionInterpretations(root, act, key) {
   const send = (path, body, done, button) => run(async () => { await request(path, body); await load(); status.textContent = done; }, button);
   const find = (id) => data.interpretations.flatMap((thread) => thread.versions).find((item) => item.id === Number(id));
   const open = () => { editor.open = true; editor.scrollIntoView(); };
+  orderAgent(root.querySelector('[data-agent]'), `${API}/acts/${act}/provisions/${key}/agent`, () => load());
   notes.addEventListener('click', (event) => {
     const { page, cite } = event.target.dataset;
     if (page) run(() => load(Number(page)), event.target);

@@ -189,6 +189,18 @@ SUBJECTS = {item.code: item for item in (
         State("superseded", "Abgelöst", "Eine neuere Fassung ist an die Stelle getreten."),
         State("rejected", "Zurückgewiesen", "Eine Person hat den Befund mit Begründung zurückgewiesen."),
     ), "„Erneut zu prüfen“ entsteht beim Lesen, auch wenn sich der Katalog mit einer neuen Programmversion ändert."),
+    Subject("agent_order", "Auftrag an den KI-Agenten", (
+        State("none", "Kein Auftrag", "Der KI-Agent soll nichts prüfen."),
+        State("waiting", "Wartet", "Der Auftrag wartet auf den Agenten oder nach einer Störung auf den nächsten Versuch."),
+        State("done", "Abgeschlossen", "Der Agent hat alle Fragen beantwortet. Vorschläge warten als Entwurf auf Menschen."),
+        State("partial", "Mit offenen Punkten", "Zu mindestens einem Punkt fehlt eine verwertbare Antwort. Menschen prüfen ihn selbst."),
+        State("failed", "Gescheitert", "Der Lauf wurde mehrfach unterbrochen und wird nicht mehr wiederholt."),
+    ), "Jede Antwort des Modells wird festgehalten, auch eine abgelehnte."),
+    Subject("model_check", "Messung eines Sprachmodells", (
+        State("none", "Nicht gemessen", "Die Fassung des Modells hat die Prüffälle noch nicht durchlaufen."),
+        State("passed", "Bestanden", "Der KI-Agent darf diese Fassung nutzen, bis sich Regeln oder Prüffälle ändern."),
+        State("failed", "Nicht bestanden", "Der KI-Agent nutzt diese Fassung nicht."),
+    ), "Die Prüffälle messen Texttreue und den Umgang mit Lücken, kein juristisches Fachwissen."),
     Subject("legal_source", "Rechtsquelle", (
         State("none", "Nicht erfasst", "Die Quelle ist noch nicht abgerufen."),
         State("current", "Erfasst", "Die abgerufene Fassung ist gespeichert."),
