@@ -1,6 +1,6 @@
 # Umsetzungsplan
 
-Stand 24. Dezember 2026, Grundlage ist `main` nach Pull Request 5. **Status: freigegeben.** Die Vorschläge E1 bis E9 gelten. E10 bis E18 sind ganz oder teilweise offen. Die Schritte 20 bis 26 sind ein Entwurf vom 25. Dezember 2026 und noch nicht freigegeben.
+Stand 24. Dezember 2026, Grundlage ist `main` nach Pull Request 5. **Status: freigegeben.** Die Vorschläge E1 bis E9 gelten. E10 bis E20 sind ganz oder teilweise offen. Die Schritte 20 bis 26 sind ein Entwurf vom 25. Dezember 2026 und noch nicht freigegeben.
 
 ## Arbeitsweise
 
@@ -34,8 +34,8 @@ Stand 24. Dezember 2026, Grundlage ist `main` nach Pull Request 5. **Status: fre
 | 17 | Rechtsquellen und Prüfagent | L | – | E10 |
 | 18 | Weitere Produkte und Angebote | L | 11 | E11 |
 | 19 | Zielarchitektur und öffentlicher Betrieb | L | – | E12 |
-| 20 | Kündigungs- und Widerrufsrechte prüfen und berichtigen (Entwurf) | L | 17 | E15 |
-| 21 | Postfach, Dateien, Portalzugang und automatische Policierung (Entwurf) | L | – | E16 |
+| 20 | Kündigungs- und Widerrufsrechte prüfen und berichtigen, Widerruf automatisch (Entwurf) | L | 17 | E15, E20 |
+| 21 | Automatischer Abschluss und Portalzugang, Postfach, Dateien (Entwurf) | L | 20 | E19 |
 | 22 | Einsprüche aufnehmen (Entwurf) | L | 21 | E17 |
 | 23 | Einsprüche bewerten und entscheiden (Entwurf) | L | 20, 22 | E17 |
 | 24 | E-Mail-Hinweise mit Opt-out (Entwurf) | M | 21 | E16 |
@@ -189,14 +189,15 @@ Vorgabe vom 25. Dezember 2026. Der [Abgleich](anforderungsabgleich.md) zeigt, wa
 
 ### 20. Kündigungs- und Widerrufsrechte
 
-Zuerst, weil Einsprüche gegen Kündigungen sonst an ungeprüften Regeln gemessen würden (A3, A4, A5). Zwei Pull Requests:
+Zuerst, weil Einsprüche gegen Kündigungen sonst an ungeprüften Regeln gemessen würden (A3, A4, A5). Drei Pull Requests:
 
 - **Regeln:** Je Beendigung ein Prüfauftrag gegen die Rechtsdatenbank, danach eine neue Produktversion mit berichtigten Fristen. Bestehende Verträge behalten ihre Regeln, soweit sie für Kunden günstiger sind (E15). Dazu die Unwirksamkeit einer Kündigung nach rechtzeitiger Zahlung und Rechtsfolgen in der letzten Mahnung.
-- **Rechte des Kunden:** Kündigung nach Schaden, Widerruf im Internet mit sofortiger Bestätigung und Rücknahme der eigenen Kündigung im Portal.
+- **Widerruf:** Öffentliche Widerrufsfunktion mit sofortiger Bestätigung, Entscheidung und Erstattung nach Regeln ohne Mitarbeitende, siehe [automatische Kundenvorgänge](automatische-kundenvorgaenge.md).
+- **Kündigung im Portal:** Kündigung nach Schaden und automatische Rücknahme der eigenen Kündigung.
 
-### 21. Postfach, Dateien, Portalzugang und automatische Policierung
+### 21. Automatischer Abschluss und Portalzugang, Postfach, Dateien
 
-Drei Pull Requests: Postfach (A6), Dateianhänge (A9), Einladung ins Portal mit automatischer Policierung (A1, A2). Dateien liegen lokal in einem Ordner neben den Datenbanken, das Zielsystem ist ein Objektspeicher mit Schadsoftwareprüfung.
+Vier Pull Requests: Abschluss samt Identitätsregel ohne Mitarbeitende (A1), Einladung ins Portal (A2), Postfach (A6), Dateianhänge (A9). Regeln und Abnahme der ersten beiden stehen unter [automatische Kundenvorgänge](automatische-kundenvorgaenge.md). Dateien liegen lokal in einem Ordner neben den Datenbanken, das Zielsystem ist ein Objektspeicher mit Schadsoftwareprüfung.
 
 ### 22. Einsprüche aufnehmen
 
@@ -242,6 +243,8 @@ Die Vorschläge zu E1 bis E9 sind freigegeben.
 | E16 | E-Mail: Voreinstellung und Inhalt | Offen. Vorschlag: Hinweis ohne Vertragsdaten, voreingestellt an, abschaltbar. Werbung nie auf diesem Weg. Vor dem echten Versand rechtlich zu prüfen. |
 | E17 | Einsprüche: Fristen und wer entscheidet | Offen. Vorschlag: Eingangsbestätigung am selben Tag, Antwort in 14 Tagen, Entscheidung durch eine unbeteiligte Person mit der Rolle `internal`, bei Kündigungen mit `legal`. |
 | E18 | Umfang der Gerichtsverfahren | Offen. Vorschlag: zuerst Schlichtung, Aufsicht und Klagen des Kunden, danach Abwehr für Kunden, zuletzt eigene Klagen und Mahnbescheide. |
+| E19 | Unklare Identität beim Abschluss ohne Mitarbeitende | Offen. Vorschlag: Der Antragsteller weist sich über Portal oder Code an die gespeicherte Anschrift nach. Ohne Nachweis nach 14 Tagen eigener neuer Kunde, bei veralteten Angaben endet der Antrag. Doppelte Kunden sind dadurch möglich. |
+| E20 | Erstattung nach Widerruf ohne zweite Person | Offen. Vorschlag: automatisch, nur auf das Mandatskonto oder ein im Portal genanntes Konto. Schadenzahlungen brauchen weiter zwei Personen (E8). |
 
 ## Meilensteine
 
