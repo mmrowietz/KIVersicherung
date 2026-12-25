@@ -1,10 +1,11 @@
 """Unveränderliche Textdokumente zu Policen und Rechnungen."""
 import hashlib
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 from uuid import uuid4
 
 from . import deliveries
-from ...database.clock import business_day
+from ...database.clock import BUSINESS_ZONE, business_day
 
 INTERNAL_KINDS = ("death",)  # Schreiben an Dritte, im Kundenportal nicht sichtbar
 
@@ -45,13 +46,26 @@ def _term(end, renews):
     return lines
 
 
-def create_policy_document(db, policy, quote, customer, recorded):
-    _store(db, policy["policy_id"], "policy", "Versicherungsschein " + policy["policy_id"], customer, [
+def _instruction(days):
+    """Widerrufsbelehrung. Die Fristregel steht in ``products/termination_terms.py``."""
+    return ["", "Widerrufsbelehrung:",
+            f"Sie können Ihre Vertragserklärung innerhalb von {days} Tagen ohne Begründung widerrufen. Die Frist beginnt, wenn Ihnen "
+            "dieser Versicherungsschein mit Leistungen und Belehrung zugegangen ist. Rechtzeitiges Absenden genügt.",
+            "So widerrufen Sie: auf unserer öffentlichen Seite unter „Vertrag widerrufen“, im Kundenportal oder in Textform an "
+            "KI Versicherung (Demo), Beispielstraße 1, 12345 Demostadt.",
+            "Folgen: Der Vertrag entfällt. Gezahlte Beiträge erstatten wir innerhalb von 30 Tagen. Haben Sie Leistungen für einen Schaden "
+            "erhalten, behalten Sie diese. Wir behalten dann den Beitrag für die Zeit bis zu Ihrem Widerruf, höchstens den Wert der Leistungen.",
+            "Widerrufen Sie nicht, bleibt der Vertrag bestehen."]
+
+
+def create_policy_document(db, policy, quote, customer, recorded, withdrawal_days):
+    return _store(db, policy["policy_id"], "policy", "Versicherungsschein " + policy["policy_id"], customer, [
         f"Produkt: {quote['product']} · Tarif {quote['version']}",
         f"Beginn: {policy['effective_at']}",
         *_term(policy.get("effective_until"), policy.get("renewal_ruleset")),
         f"Jahresbeitrag: {quote['premium']} {quote['currency']} einschließlich Versicherungsteuer",
         *_benefits(quote),
+        *_instruction(withdrawal_days),
     ], recorded)
 
 
@@ -196,6 +210,50 @@ def create_claim_payment_document(db, claim, item, payment, customer, recorded):
     ], recorded, claim_id=claim["id"])
 
 
+def _received(stamp):
+    return f"{datetime.fromisoformat(stamp).astimezone(BUSINESS_ZONE):%d.%m.%Y um %H:%M:%S} Uhr"
+
+
+def _refund_lines(refund):
+    amount, account = f"{refund['amount']} {refund['currency']}", refund["account"]
+    if account:
+        return [f"Wir erstatten {amount} bis zum {refund['due_date']} auf das Konto {account['iban']} von {account['account_holder']}."]
+    return [f"Wir erstatten Ihnen {amount}. Bitte nennen Sie uns dafür im Kundenportal beim Vertrag unter „Vertrag widerrufen“ ein Konto."]
+
+
+def create_withdrawal_document(db, policy_id, received_at, covered_until, refund, customer, recorded):
+    """``covered_until`` ist gesetzt, wenn zum Vertrag Leistungen gehören. Der Schutz bestand dann bis dahin."""
+    _store(db, policy_id, "withdrawal", "Bestätigung des Widerrufs zu Police " + policy_id, customer, [
+        f"Ihr Widerruf ist am {_received(received_at)} eingegangen und wirksam.",
+        *([f"Zum Vertrag ist ein Schaden gemeldet. Ihr Versicherungsschutz bestand deshalb bis zum {covered_until} (ausschließlich). "
+           "Den Beitrag bis dahin behalten wir, höchstens aber den Wert der Leistungen. Offene Schäden prüfen wir weiter."]
+          if covered_until else ["Der Vertrag entfällt von Anfang an. Es besteht kein Versicherungsschutz."]),
+        *(_refund_lines(refund) if refund else ["Zu erstatten ist derzeit nichts."]),
+        "Haben Sie den Widerruf nicht selbst erklärt, wenden Sie sich bitte sofort an uns.",
+    ], recorded)
+
+
+def create_withdrawal_rejection(db, policy_id, received_at, reason, notice_days, customer, recorded):
+    earliest = date.fromisoformat(business_day(recorded)) + timedelta(days=notice_days)
+    _store(db, policy_id, "withdrawal", "Ihr Widerruf zu Police " + policy_id, customer, [
+        f"Ihr Widerruf ist am {_received(received_at)} eingegangen. Er ist nicht wirksam, der Vertrag besteht unverändert.",
+        f"Grund: {reason}",
+        f"Läuft der Vertrag noch, können Sie ihn heute frühestens zum {earliest} kündigen. Wir kündigen nicht für Sie.",
+        "Diese Entscheidung ist automatisch entstanden. Sie können verlangen, dass ein Mensch sie prüft.",
+    ], recorded)
+
+
+def create_refund_document(db, policy_id, refund, customer, recorded):
+    _store(db, policy_id, "refund", "Erstattung zu Police " + policy_id, customer, [
+        "Zu Ihrem widerrufenen Vertrag besteht ein Guthaben.", *_refund_lines(refund)], recorded)
+
+
+def create_payout_document(db, policy_id, amount, currency, account, customer, recorded):
+    _store(db, policy_id, "refund", "Auszahlung zu Police " + policy_id, customer, [
+        f"Wir haben {amount} {currency} auf das Konto {account['iban']} von {account['account_holder']} ausgezahlt.",
+        "In dieser Demo ist die Auszahlung simuliert."], recorded)
+
+
 def create_expiry_document(db, policy_id, end, reason, customer, recorded):
     _store(db, policy_id, "expiry", "Mitteilung zum Vertragsende der Police " + policy_id, customer, [
         f"Wir können Ihren Vertrag nicht verlängern. Er endet zum {end}. Ab diesem Tag besteht kein Versicherungsschutz mehr.",
@@ -252,6 +310,8 @@ def create_invoice_document(db, invoice, customer):
     if "billed" in invoice:
         basis += [f"Beitrag für den Zeitraum: {invoice['owed']} {invoice['currency']}",
                   f"Bisher berechnet: {invoice['billed']} {invoice['currency']}"]
+    if invoice.get("limited"):
+        basis.append("Nach Ihrem Widerruf schulden Sie höchstens den Wert der erhaltenen Leistungen.")
     if Decimal(invoice.get("surcharge_percent") or 0):
         basis.append(f"Im Betrag enthalten: {invoice['surcharge_percent']} % Zuschlag für die Zahlweise")
     parts = invoice.get("installments") or []

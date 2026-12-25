@@ -23,7 +23,7 @@ Alle fünf Tabellen passen fachlich zusammen. Sie halten fest, wer wann welche �
 | Tarifwechsel | `tariff_change` | `accepted`, `rejected` | `product_id`, `previous_version`, `tariff_version`, `previous_premium`, `currency`, `acceptance_ruleset`, `details`, `recorded_by`, bei Annahme `premium` | `reason` |
 | Verlängerung | `contract_renewal` | `renewed`, `rejected` | `acceptance_ruleset`, `details`, bei Verlängerung `renewed_until` | |
 | Beitragsanpassung | `premium_adjustment` | `adjusted`, `skipped` | `adjustment_id`, bei Anpassung `previous_premium`, `premium` | `currency`, `terminable_until` |
-| Kündigung und Widerruf | `customer_cancellation`, `special_cancellation`, `payment_default`, `insurer_ordinary`, `insurer_after_claim`, `application_withdrawal` | `accepted`, `rejected` | `request_id`, `application_id`, `deadline`, `reason` | `policy_id`, `reason_code`, `reason_catalog_version`, `line_reason_catalog_version`, `recorded_by` |
+| Kündigung und Widerruf | `customer_cancellation`, `special_cancellation`, `payment_default`, `insurer_ordinary`, `insurer_after_claim`, `application_withdrawal` | `accepted`, `rejected` | `request_id`, `application_id`, `reason`, außer beim Widerruf auch `deadline` | `policy_id`, `reason_code`, `reason_catalog_version`, `line_reason_catalog_version`, `recorded_by` |
 
 Gemeinsam sind `change_code`, `outcome`, `decision_reason`, `ruleset`, `recorded_at`, `effective_at` und die vier Zeitgrenzen. Außer bei Kündigung und Widerruf sind auch `policy_id` und `customer_id` Pflicht, und `change_id` verweist genau dann auf die Änderung, wenn sie umgesetzt wurde.
 

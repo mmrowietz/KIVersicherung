@@ -33,7 +33,7 @@ def _check_date(db, policy_id, contract, product, effective, today):
         raise ValueError("Der Wechsel ist frühestens ab heute möglich.")
     if effective <= contract["effective_at"]:
         raise ValueError("Der Wechsel ist erst nach dem Versicherungsbeginn möglich.")
-    deadline = str(product.termination_terms.withdrawal_deadline(contract["applied_at"]))
+    deadline = str(product.termination_terms.transfer_possible_from(contract["applied_at"]))
     if effective <= deadline:
         raise ValueError(f"Der Wechsel ist erst nach Ablauf der Widerrufsfrist am {deadline} möglich.")
     end = renewals.agreed_end(db, policy_id)

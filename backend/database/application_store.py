@@ -182,43 +182,6 @@ def calculation_history(application_id, path=None):
         return calculations.history(db, application_id)
 
 
-def revoke_application(application_id, reason, path=None):
-    with open_store(path) as db:
-        db.execute("BEGIN IMMEDIATE")
-        app = db.execute("SELECT * FROM applications WHERE id = ?", (application_id,)).fetchone()
-        if not app:
-            raise ValueError("Antrag nicht gefunden.")
-        data = _application(app, db)
-        quote = data["quote"]
-        product = product_version(quote["product"], quote["version"])
-        terms, catalog = product.termination_terms, product.termination_reasons
-        selected = catalog.resolve("withdrawal", reason)
-        recorded = clock.utc_now()
-        deadline = terms.withdrawal_deadline(app["recorded_at"])
-        policy = db.execute("SELECT id FROM issued_policies WHERE application_id = ?", (application_id,)).fetchone()
-        last = db.execute("""
-            SELECT outcome FROM application_decisions WHERE application_id = ? ORDER BY id DESC LIMIT 1
-        """, (application_id,)).fetchone()
-        if last and last["outcome"] in ("revoked", "rejected"):
-            outcome, message = "rejected", "Der Antrag ist bereits widerrufen oder abgelehnt."
-        elif date.fromisoformat(clock.business_day(recorded)) > deadline:
-            outcome, message = "rejected", "Die produktbezogene Widerrufsfrist ist abgelaufen."
-        else:
-            outcome, message = "accepted", "Der Antragswiderruf liegt innerhalb der Produktfrist."
-        request_id = _termination_request(db, application_id, policy["id"] if policy else None,
-                                          "application_withdrawal", recorded, app["effective_at"], deadline,
-                                          terms.version, outcome, message, selected, catalog)
-        if outcome == "accepted":
-            rule = rule_for(quote["product"], quote["version"])
-            event = product.business_events.resolve("application_withdrawal", "customer", "application")
-            consequences.apply(db, event, consequences.Context(
-                policy["id"] if policy else None, recorded, {"effective_at": app["effective_at"]},
-                change={"application": data, "rule": rule, "reason": selected, "reason_catalog": catalog, "terms": terms,
-                        "request_id": request_id}))
-        return {"request_id": request_id, "outcome": outcome, "reason": message,
-                "deadline": str(deadline), "ruleset": terms.version}
-
-
 def assign_legacy(application_id, customer, path=None, *, customer_id=None, reason=None):
     if not isinstance(customer, dict) or set(customer) - set(FIELDS):
         raise ValueError("Nicht vorgesehene Kundenangaben.")

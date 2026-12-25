@@ -13,6 +13,7 @@ from ..database.store import open_store
 from ..modules.customers import identity
 from ..modules.customers.privacy import erasure_journal, inventory, retention
 from ..modules.offers import repository as offers
+from ..modules.policies import withdrawals
 
 RULES = retention.RULES
 _SCOPES = {"contract": ("contract", "application"), "application": ("application",), "billing": ("contract",),
@@ -45,11 +46,17 @@ def _calculations(cutoff, delete=False):
         return db.execute("SELECT COUNT(*) FROM premium_calculations WHERE calculated_at < ?", (clock.day_start(cutoff),)).fetchone()[0]
 
 
+def _declarations_before(cutoff):
+    """Nicht zugeordnete Widerrufserklärungen bleiben so lange wie Anträge, sie belegen den Eingang."""
+    return f"{int(cutoff[:4]) - RULES.application_years}-01-01"
+
+
 def _general_items(db, today):
     """Fällige Daten ohne Bezug zu einem Kunden. ``trigger_at`` ist der Stichtag, vor dem gelöscht wird."""
     calculations, security, backups = (retention.days_before(today, days) for days in (
         RULES.calculation_days, RULES.security_days, RULES.backup_days))
-    items = [{"kind": "calculations", "expected": _calculations(calculations) + offers.count_old(db, calculations),
+    items = [{"kind": "calculations", "expected": _calculations(calculations) + offers.count_old(db, calculations)
+              + withdrawals.count_unmatched(db, _declarations_before(calculations)),
               "trigger_at": calculations},
              {"kind": "security", "expected": auth.expired_security_data(clock.day_start(security)), "trigger_at": security}]
     return [item for item in items if item["expected"]] + [
@@ -90,7 +97,8 @@ def _erase_unit(db, item, today):
 
 def _erase_general(db, item):
     if item["kind"] == "calculations":
-        return "erased", None, offers.erase_old(db, item["trigger_at"]) + _calculations(item["trigger_at"], delete=True)
+        return "erased", None, (offers.erase_old(db, item["trigger_at"]) + _calculations(item["trigger_at"], delete=True)
+                                + withdrawals.erase_unmatched(db, _declarations_before(item["trigger_at"])))
     if item["kind"] == "security":
         return "erased", None, auth.delete_security_data(clock.day_start(item["trigger_at"]))
     if item["file_name"] not in _old_backups(item["trigger_at"]):

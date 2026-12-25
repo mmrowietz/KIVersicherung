@@ -212,13 +212,13 @@ def _owed_segments(db, policy_id, premium, spans):
                      premium["surcharge_percent"], date.fromisoformat(year_start))
 
 
-def settle(db, policy_id, recorded):
+def settle(db, policy_id, recorded, limit=None):
     """Gleicht jeden berechneten Zeitraum an den aktuellen Vertragsstand an.
 
     Der Unterschied zwischen geschuldetem und bisher berechnetem Beitrag wird als Nachbelastung oder
     Gutschrift erfasst. Ohne Unterschied entsteht nichts, ein erneuter Aufruf ist daher folgenlos.
     Jeder Ausgleich verweist auf die vorherige Rechnung desselben Zeitraums und Kunden. Nach einem Wechsel des
-    Versicherungsnehmers schuldet jeder nur seine Zeit.
+    Versicherungsnehmers schuldet jeder nur seine Zeit. ``limit`` begrenzt nach einem Widerruf die Summe aller Zeiträume.
     """
     result, spans = [], holders.tenures(db, policy_id)
     for premium in db.execute("SELECT * FROM invoices WHERE policy_id = ? AND kind = 'premium' ORDER BY number",
@@ -229,7 +229,9 @@ def settle(db, policy_id, recorded):
         """, (policy_id, premium["customer_id"], premium["period_from"])).fetchall()
         billed = sum((Decimal(row["amount"]) for row in chain), Decimal(0))
         segments = _owed_segments(db, policy_id, premium, spans)
-        owed = sum((Decimal(segment["amount"]) for segment in segments), Decimal("0.00"))
+        full = sum((Decimal(segment["amount"]) for segment in segments), Decimal("0.00"))
+        owed = full if limit is None else min(full, limit)
+        limit = None if limit is None else limit - owed
         difference = owed - billed
         if not difference:
             continue
@@ -246,7 +248,7 @@ def settle(db, policy_id, recorded):
                           calculation_id=premium["calculation_id"], related_invoice_id=chain[-1]["id"],
                           **_tax_statement(difference, tax, terms))
         _store_segments(db, invoice["id"], segments, recorded)
-        result.append(dict(invoice, segments=segments, owed=str(owed), billed=str(billed)))
+        result.append(dict(invoice, segments=segments, owed=str(owed), billed=str(billed), limited=owed < full))
     return result + _bill_new_holders(db, policy_id, recorded)
 
 

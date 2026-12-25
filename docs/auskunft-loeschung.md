@@ -18,6 +18,7 @@
 | --- | --- | --- | --- |
 | `calculations`: Berechnungen ohne Personenbezug | Berechnung | 90 Tage | Löschen |
 | `calculations`: nie angenommene [Angebote](angebote.md) | Ablauf | 90 Tage | Postleitzahl und Geburtsdatum entfernen |
+| `calculations`: [Widerrufserklärungen](widerruf-fristen.md) ohne zugehörigen Antrag | Eingang | 3 Jahre zum Jahresende, dazu 90 Tage | Name, Nummer, E-Mail und Bestätigungstext überschreiben |
 | `application`: Antrag ohne Vertrag | letzte Entscheidung | 3 Jahre zum Jahresende | Überschreiben |
 | `contract`: Vertrag je Kunde | Vertragsende oder Übertragung, spätestens letzte Rechnung, Zahlung, letztes Dokument oder letzter Eintrag zu einem Schaden | 10 Jahre zum Jahresende | Überschreiben |
 | `billing`: Rechnungen, Mahnungen, Zahlungstexte, beendete Mandate und Mahnsperren im laufenden Vertrag | jeweiliger Eintrag oder sein Ende | 10 Jahre zum Jahresende | Überschreiben |

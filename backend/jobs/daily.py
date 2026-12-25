@@ -4,9 +4,9 @@ from contextlib import closing
 
 from ..automation import rules as event_rules
 from ..automation import worker
-from ..database import adjustment_store, clock, delivery_store, renewal_store, settlement, termination_store
+from ..database import adjustment_store, clock, delivery_store, refund_store, renewal_store, settlement, termination_store, withdrawal_store
 from ..database.store import open_store
-from ..modules.billing import dunning
+from ..modules.billing import dunning, refunds
 from ..modules.billing import service as billing
 from ..modules.documents import deliveries
 
@@ -15,6 +15,7 @@ ADJUSTMENT_JOB = "premium-adjustments"
 JOB = "follow-up-invoices"
 DUNNING_JOB = "dunning"
 PROPOSAL_JOB = "termination-proposals"
+REFUND_JOB = "withdrawal-refunds"
 EVENT_JOB = "event-decisions"
 DELIVERY_JOB = "document-delivery"
 CHECK_SECONDS = 3600
@@ -47,6 +48,10 @@ def _dunning(db, policy_id, today, recorded):
 def _proposals(db, policy_id, today, recorded):
     return [(f"Kündigungsvorschlag {proposal['id']}, Verfahren {proposal['case_id']}", None)
             for proposal in termination_store.propose(db, policy_id, today, recorded)]
+
+
+def _refunds(db, policy_id, today, recorded):
+    return refund_store.process(db, policy_id, today, recorded)
 
 
 def _events(db, policy_id, today, recorded):
@@ -114,6 +119,13 @@ def run_proposals(today=None, path=None):
                 today, path)
 
 
+def run_refunds(today=None, path=None):
+    """Wiederholt gescheiterte Prüfungen von Widerrufen und zahlt danach fällige Erstattungen aus."""
+    still_open = withdrawal_store.evaluate_open(path)
+    result = _run(REFUND_JOB, refunds.RULESET, refund_store.policies_due, _refunds, today, path)
+    return dict(result, failed=result["failed"] + still_open)
+
+
 def run_events(today=None, path=None):
     """Wertet neue Vertragsereignisse aus. Unklare Fälle kommen in die Prüfliste."""
     return _run(EVENT_JOB, event_rules.RULESET, worker.policies_open, _events, today, path)
@@ -128,7 +140,7 @@ def run_deliveries(today=None, path=None):
 # Anpassungen vor der Folgerechnung, damit diese den neuen Beitrag verwendet.
 # Versand zuletzt, damit er die Dokumente der übrigen Läufe enthält.
 JOBS = ((RENEWAL_JOB, run_renewals), (ADJUSTMENT_JOB, run_adjustments), (JOB, run), (DUNNING_JOB, run_dunning), (PROPOSAL_JOB, run_proposals),
-        (EVENT_JOB, run_events), (DELIVERY_JOB, run_deliveries))
+        (REFUND_JOB, run_refunds), (EVENT_JOB, run_events), (DELIVERY_JOB, run_deliveries))
 
 
 def run_all(today=None, path=None):
@@ -162,6 +174,7 @@ def start_background():
 
 def summary(result):
     kind = {RENEWAL_JOB: "Entscheidungen zur Verlängerung", ADJUSTMENT_JOB: "Entscheidungen zur Beitragsanpassung", JOB: "Rechnungen", DUNNING_JOB: "Mahnungen", PROPOSAL_JOB: "Kündigungsvorschläge",
+            REFUND_JOB: "Erstattungen",
             EVENT_JOB: "Einträge der Prüfliste", DELIVERY_JOB: "Zustellversuche"}[result["job"]]
     return (f"Tageslauf: {result['checked']} Verträge geprüft, {result['created']} {kind} erstellt, "
             f"{result['failed']} Fehler.")

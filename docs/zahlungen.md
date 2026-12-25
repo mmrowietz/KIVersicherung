@@ -58,5 +58,6 @@ Die manuelle Erfassung ersetzt vorerst eine Bankschnittstelle. Zielbild ist der 
 - Zahlungen ohne erkennbaren Vertrag lassen sich nicht erfassen.
 - Zwei gleiche Eingänge sind zulässig und werden nicht als doppelt erkannt. Die Oberfläche sperrt nur den Doppelklick.
 - Es gibt keine Verrechnung zwischen Verträgen und keine Freigabe durch eine zweite Person.
+- Nur ein Guthaben zu einem widerrufenen Vertrag zahlt der Tageslauf selbst aus, siehe [Erstattung](widerruf-fristen.md#erstattung-withdrawal-refund-demo-v1). Jedes andere zahlen Mitarbeitende aus.
 - Überfällige Beträge führen zur [Mahnung](mahnung.md).
 - Die Verrechnungsreihenfolge ist eine Demoannahme und vor einem echten Betrieb rechtlich zu prüfen.

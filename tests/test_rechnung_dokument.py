@@ -37,7 +37,7 @@ class BillingTests(unittest.TestCase):
         invoices = self.call(base + "/invoices")["invoices"]
         self.assertEqual(sum(float(i["amount"]) for i in invoices), 0)
         self.assertEqual(invoices[1]["related_invoice_id"], invoice["id"])
-        self.assertEqual(len(self.call(base + "/documents")["documents"]), 3)
+        self.assertEqual([d["kind"] for d in self.call(base + "/documents")["documents"]], ["policy", "invoice", "invoice", "withdrawal"])
 
     def test_short_contracts_are_charged_by_the_day(self):
         self.assertEqual(premium_for_period("365.00", date(2027, 1, 1), date(2027, 1, 11)), ("10.00", date(2027, 1, 11)))

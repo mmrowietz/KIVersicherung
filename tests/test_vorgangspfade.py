@@ -241,6 +241,15 @@ class ContractStartTests(ObservedCase, DeathCase):
         self.saw(("contract_issue", "none", "active"))
         self.revoke("active")
 
+    def test_refund_with_and_without_a_known_account(self):
+        for name, state in (("Eins", "account_missing"), ("Zwei", "ordered")):
+            self.fresh(name)
+            store.record_payment(self.pid, "10.00", ahead(0), "tester")
+            if state == "ordered":
+                store.grant_mandate(self.pid, name, IBAN, "tester")
+            self.revoke("active")
+            self.saw(("application_withdrawal", "none", state), subject="refund")
+
     def test_revocation_after_every_end(self):
         self.fresh("Eins")
         store.cancel(self.pid, ahead(20), reason="customer_request")

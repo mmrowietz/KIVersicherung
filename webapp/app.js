@@ -85,7 +85,7 @@ function renderNavigation(route) {
   const links = area === 'internal' ? internalLinks : area === 'technical' ? technicalLinks :
     area === 'admin' ? [['accounts', 'Konten', 'lock'], ['erasure', 'Löschläufe', 'shield']] :
     area === 'customer' ? [['policies', 'Meine Policen', 'file'], ['claims', 'Meine Schäden', 'shield'], ['profile', 'Meine Daten', 'people']] :
-      [['start', 'Start', 'grid'], ['produkte', 'Produkte', 'layers'], ['antrag', 'Antrag stellen', 'file']];
+      [['start', 'Start', 'grid'], ['produkte', 'Produkte', 'layers'], ['antrag', 'Antrag stellen', 'file'], ['widerruf', 'Vertrag widerrufen', 'file']];
   document.querySelector('#area-heading').textContent = AREAS[area]?.title || 'Bereich';
   document.querySelector('#area-navigation').innerHTML = links.map(([id, title, symbol]) =>
     '<a class="nav-link" data-route="' + id + '" href="#/' + id + '"><span class="nav-icon">' +

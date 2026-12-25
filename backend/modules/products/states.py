@@ -41,6 +41,14 @@ SUBJECTS = {item.code: item for item in (
         State("issued", "Policiert", "Zum Antrag besteht ein Vertrag."),
         State("revoked", "Widerrufen", "Der Kunde hat den Antrag fristgerecht widerrufen."),
     )),
+    Subject("withdrawal", "Widerrufserklärung", (
+        State("none", "Nicht erklärt", "Es liegt keine Erklärung vor."),
+        State("pending", "Prüfung steht aus", "Eingang ist bestätigt, die Prüfung scheiterte und wird im Tageslauf wiederholt."),
+        State("unmatched", "Nicht zugeordnet", "Name und Nummer passen zu keinem Antrag oder Vertrag. Die Angaben sind 14 Tage lang berichtigbar."),
+        State("accepted", "Wirksam", "Antrag oder Vertrag ist widerrufen."),
+        State("rejected", "Unwirksam", "Frist abgelaufen oder Vertrag übergegangen. Der Kunde erhält ein Schreiben mit dem Grund."),
+        State("repeated", "Bereits widerrufen", "Ein früherer Widerruf hatte schon Erfolg. Es entsteht keine zweite Buchung."),
+    ), "Der erste Eingang bleibt maßgeblich, auch wenn Angaben später berichtigt werden."),
     Subject("contract", "Vertrag", (
         State("none", "Kein Vertrag", "Zum Antrag ist noch kein Vertrag angelegt."),
         State("active", "Aktiv", "Vertrag läuft, kein Ende durch Kündigung, Todesfall oder abgelehnte Verlängerung erfasst."),
@@ -48,7 +56,7 @@ SUBJECTS = {item.code: item for item in (
         State("cancelled_customer", "Vom Kunden gekündigt", "Vertragsende durch den Kunden erfasst, auch wenn es noch bevorsteht."),
         State("cancelled_insurer", "Vom Versicherer gekündigt", "Vertragsende durch den Versicherer erfasst, auch wenn es noch bevorsteht."),
         State("ended_death", "Durch Todesfall beendet", "Vertrag endet mit Ablauf des Todestags."),
-        State("revoked", "Widerrufen", "Vertrag ist mit dem Widerruf des Antrags ab Beginn aufgehoben."),
+        State("revoked", "Widerrufen", "Vertrag ist mit dem Widerruf aufgehoben, ohne Schaden ab Beginn."),
     )),
     Subject("payment_frequency", "Zahlweise", (
         State("none", "Nicht vereinbart", "Es besteht noch kein Vertrag."),
@@ -122,6 +130,13 @@ SUBJECTS = {item.code: item for item in (
         State("booked", "Gebucht", "Zahlung oder Auszahlung ist im Vertragskonto erfasst."),
         State("reversed", "Zurückgebucht", "Eine Gegenbuchung hebt die Buchung auf."),
     )),
+    Subject("refund", "Erstattung nach Widerruf", (
+        State("none", "Nicht beauftragt", "Es gibt nichts zu erstatten."),
+        State("account_missing", "Konto fehlt", "Der Kunde muss im Portal ein Konto nennen."),
+        State("ordered", "Beauftragt", "Der nächste Tageslauf zahlt das Guthaben aus."),
+        State("paid", "Ausgezahlt", "Das Guthaben ist gebucht und ausgezahlt."),
+        State("settled", "Ohne Auszahlung erledigt", "Bis zur Auszahlung bestand kein Guthaben mehr."),
+    ), "Endet das Mandat vor der Auszahlung, fehlt wieder ein Konto."),
     Subject("dunning_case", "Mahnverfahren", (
         State("none", "Kein Verfahren", "Die Forderung ist nicht gemahnt."),
         State("first_notice", "Erste Mahnung", "Erste Zahlungsfrist läuft oder ist abgelaufen."),

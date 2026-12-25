@@ -4,6 +4,7 @@ import { areaLocation } from '../webapp/shared/areas.mjs';
 
 test('Bereiche haben eigene Einstiege und bestehende Links bleiben erreichbar', () => {
   assert.deepEqual(areaLocation('/'), { area: 'public', page: 'start' });
+  assert.deepEqual(areaLocation('/', '#/widerruf'), { area: 'public', page: 'widerruf' });
   assert.deepEqual(areaLocation('/kundenportal', '#/policies'), { area: 'customer', page: 'policies' });
   assert.deepEqual(areaLocation('/intern'), { area: 'internal', page: 'overview' });
   assert.deepEqual(areaLocation('/technik'), { area: 'technical', page: 'architecture' });

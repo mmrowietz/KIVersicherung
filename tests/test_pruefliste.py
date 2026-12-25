@@ -94,6 +94,7 @@ class EvaluationTests(ReviewCase):
 
     def test_missing_document_is_reviewed(self):
         self.execute("DELETE FROM document_deliveries")
+        self.execute("DELETE FROM withdrawal_instructions")
         self.execute("DELETE FROM documents WHERE kind = 'policy'")
         self.assertEqual(self.evaluate(), 1)
         self.assertIn("fehlt", store.list_reviews()["reviews"][0]["reason"])

@@ -300,6 +300,8 @@ def add(db, policy_id, kind, effective, changes, reason, customer_version_id=Non
     if "birth_date" in changes:
         parse_birth_date(changes["birth_date"])
     issue, _, _ = _base(db, policy_id)
+    if db.execute("SELECT 1 FROM policy_versions WHERE policy_id = ? AND change_key = 'application_revocation'", (policy_id,)).fetchone():
+        raise ValueError("Der Vertrag ist widerrufen.")
     if effective < issue["effective_at"]:
         raise ValueError("Die Änderung liegt vor Versicherungsbeginn.")
     row = db.execute("""

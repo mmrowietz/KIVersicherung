@@ -12,6 +12,7 @@ AREAS = {"public": "Öffentlicher Auftritt", "customer": "Kundenportal", "intern
 _CANCELLATIONS = ("payment_default", "insurer_ordinary", "insurer_after_claim")
 _DEATH = ("policyholder_death", "policyholder_death_continuation")
 _SUBMISSION = ("application_submission",)
+_WITHDRAWAL = ("withdrawal_declaration", "application_withdrawal")
 
 # Behandlung einer schreibenden Route und die Vorgänge, die sie auslösen kann.
 ROUTE_EVENTS = {
@@ -20,6 +21,8 @@ ROUTE_EVENTS = {
     "public_offer": ("offer_creation",), "offer": ("offer_creation",),
     "accept_public_offer": ("offer_acceptance", *_SUBMISSION), "accept_offer": ("offer_acceptance", *_SUBMISSION),
     "issue": ("contract_issue", "application_rejection"), "revoke": ("application_withdrawal",),
+    "public_withdrawal": _WITHDRAWAL, "withdraw_contract": _WITHDRAWAL,
+    "supplement_withdrawal": ("withdrawal_supplement", "application_withdrawal"), "name_refund_account": ("refund_account",),
     "assign": ("application_assignment",), "resolve_identity": ("identity_resolution",),
     "cancel": ("customer_cancellation",), "cancel_after_increase": ("special_cancellation",),
     "change_policy": ("household_change",), "change_tariff": ("tariff_change",),
@@ -27,7 +30,7 @@ ROUTE_EVENTS = {
     "withdraw_cancellation": ("cancellation_withdrawal",), "withdraw_own_cancellation": ("cancellation_withdrawal",),
     "change_holder": ("policyholder_change",), "insurer_cancel": _CANCELLATIONS,
     "reject_termination_proposal": ("termination_proposal_rejection",),
-    "record_payment": ("payment_receipt", "payment_default_cure"), "record_payout": ("payment_payout",), "reverse_payment": ("payment_reversal",),
+    "record_payment": ("payment_receipt", "payment_default_cure", "refund_order"), "record_payout": ("payment_payout",), "reverse_payment": ("payment_reversal",),
     "place_dunning_hold": ("dunning_hold_placement",), "release_dunning_hold": ("dunning_hold_release",),
     "preview_adjustment": ("adjustment_preview",), "approve_adjustment": ("adjustment_approval",), "reject_adjustment": ("adjustment_rejection",),
     "report_claim": ("claim_report",), "supplement_claim": ("claim_supplement",), "add_claim_item": ("claim_item_report",),
@@ -56,6 +59,7 @@ ROUTE_EVENTS = {
 JOB_EVENTS = {
     daily.RENEWAL_JOB: ("contract_renewal", "contract_expiry"), daily.ADJUSTMENT_JOB: ("premium_adjustment",),
     daily.JOB: ("invoice_creation",), daily.DUNNING_JOB: ("dunning_notice",), daily.PROPOSAL_JOB: ("termination_proposal",),
+    daily.REFUND_JOB: ("withdrawal_check", "application_withdrawal", "refund_order", "refund_payout"),
     daily.EVENT_JOB: ("event_evaluation",), daily.DELIVERY_JOB: ("document_delivery",),
 }
 AUTH_EVENTS = {"login": ("login",), "logout": ("logout",), "password": ("password_change",)}  # /api/auth/…
@@ -73,7 +77,8 @@ AGENT_CLI_EVENTS = ("agent_run", "model_check", "prediction_set_creation", "mode
 # Grafische Prozesse und ihre Vorgänge.
 PROCESS_EVENTS = {
     "policy-issuance": ("premium_calculation", "offer_creation", "offer_acceptance", "application_submission", "identity_resolution",
-                        "application_assignment", "application_rejection", "contract_issue", "application_withdrawal"),
+                        "application_assignment", "application_rejection", "contract_issue", "withdrawal_declaration", "withdrawal_supplement", "withdrawal_check",
+                        "application_withdrawal", "refund_order", "refund_account", "refund_payout"),
     "claim-handling": ("claim_report", "claim_item_report", "claim_supplement", "claim_reassignment", "claim_analysis",
                        "claim_analysis_review", "claim_review", "claim_note", "claim_decision", "claim_payment_proposal",
                        "claim_payment_approval", "claim_payment_rejection", "claim_repayment"),

@@ -1,11 +1,11 @@
 """Transaktionen für Zahlungen, Mahnsperren, Zahlweise und Mandate. Prüfung und Buchung erfolgen unter derselben Schreibsperre."""
 from contextlib import closing
 
-from . import clock, consequences, cure_store, settlement
+from . import clock, consequences, cure_store, refund_store, settlement
 from .clock import effective_date
 from .policy_store import require_living_holder
 from .store import open_store
-from ..modules.billing import dunning, installments, mandates, payments
+from ..modules.billing import dunning, installments, mandates, payments, refunds
 from ..modules.customers import identity
 from ..modules.customers.privacy import erasure_journal
 from ..modules.policies import endorsements, holders, tariffs
@@ -25,6 +25,7 @@ def _book(path, policy_id, action):
             raise ValueError(endorsements.ERASED)
         cure = cure_store.apply_payment(db, policy_id, booking, recorded)
         dunning.close_settled(db, policy_id, clock.business_day(recorded), recorded)
+        refund_store.after_booking(db, policy_id, booking, recorded)
         return dict(booking, cure=cure) if cure else booking
     return _transaction(path, book)
 
@@ -67,7 +68,7 @@ def policy_account(policy_id, today=None, path=None, customer_id=None):
             terms["next"] = None  # Ein früherer Versicherungsnehmer hat keine künftige Zahlweise.
         rules = _product(db, policy_id)[0].payment_plan_rules
         return dict(current, dunning=dunning.overview(db, policy_id, today, party),
-                    cure=cure_store.overview(db, policy_id, today, party),
+                    cure=cure_store.overview(db, policy_id, today, party), refund=refunds.overview(db, policy_id, party, today),
                     mandate=mandates.overview(db, policy_id, today, party), parties=_parties(db, policy_id, today),
                     payment_terms=dict(terms, **rules.describe()))
 

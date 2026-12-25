@@ -33,7 +33,7 @@ Geschäftsvorfälle wie Kündigung oder Todesfall werden zentral definiert, zusa
 | Vorfall | Auslöser | Folgen in Reihenfolge | Stand |
 | --- | --- | --- | --- |
 | `contract_issue` | Versicherer | Vertrag anlegen, Zahlweise vereinbaren, Versicherungsschein, erste Rechnung | umgesetzt |
-| `application_withdrawal` | Kunde, Erfassung intern | Antrag als widerrufen festhalten, Vertrag ab Beginn aufheben, Beitragsausgleich | umgesetzt |
+| `application_withdrawal` | Kunde, Erfassung auch intern | Antrag als widerrufen festhalten, Vertrag aufheben, Beitragsausgleich, Erstattung beauftragen, [Schreiben](widerruf-fristen.md) | umgesetzt |
 | `cancellation_withdrawal` | Kunde, Erfassung auch intern | Vertragsende aufheben, Fortbestand bestätigen, Nachträge, Beitragsausgleich | umgesetzt |
 | `payment_default_cure` | Kunde, automatisch mit der [Zahlung](versichererkuendigung.md#zahlung-nach-der-kündigung) | Kündigung aufheben, Schreiben über den Fortbestand, Nachträge, Beitragsausgleich | umgesetzt |
 | `address_change` | Kunde, Erfassung auch intern | Anschrift ändern und neu berechnen, Nachtrag, Beitragsausgleich | umgesetzt |
@@ -88,6 +88,9 @@ Diese Vorgänge gelten für alle Sparten. Ihr Ablauf führt die Folgen selbst au
 | Angebot, Antrag und Abschluss | `identity_resolution` Klärung der Kundenidentität | Versicherer | umgesetzt |
 | Angebot, Antrag und Abschluss | `application_assignment` Zuordnung eines Altantrags | Versicherer | umgesetzt |
 | Angebot, Antrag und Abschluss | `application_rejection` Ablehnung vor dem Vertragsbeginn | Versicherer | umgesetzt |
+| Angebot, Antrag und Abschluss | `withdrawal_declaration` Eingang einer Widerrufserklärung | Kunde | umgesetzt |
+| Angebot, Antrag und Abschluss | `withdrawal_supplement` Berichtigung einer Widerrufserklärung | Kunde | umgesetzt |
+| Angebot, Antrag und Abschluss | `withdrawal_check` Wiederholte Prüfung eines Widerrufs | Versicherer | umgesetzt |
 | Kunde und Datenschutz | `customer_change` Änderung von Kundendaten | Kunde | umgesetzt |
 | Kunde und Datenschutz | `customer_merge` Zusammenführung von Kunden | Versicherer | umgesetzt |
 | Kunde und Datenschutz | `customer_merge_reversal` Rücknahme einer Zusammenführung | Versicherer | umgesetzt |
@@ -104,6 +107,9 @@ Diese Vorgänge gelten für alle Sparten. Ihr Ablauf führt die Folgen selbst au
 | Rechnung, Zahlung und Mahnung | `payment_receipt` Zahlungseingang | Kunde | umgesetzt |
 | Rechnung, Zahlung und Mahnung | `payment_payout` Auszahlung eines Guthabens | Versicherer | umgesetzt |
 | Rechnung, Zahlung und Mahnung | `payment_reversal` Rücklastschrift oder Korrektur einer Buchung | Versicherer | umgesetzt |
+| Rechnung, Zahlung und Mahnung | `refund_order` Erstattung eines späteren Guthabens | Versicherer | umgesetzt |
+| Rechnung, Zahlung und Mahnung | `refund_account` Konto für eine Erstattung | Kunde | umgesetzt |
+| Rechnung, Zahlung und Mahnung | `refund_payout` Auszahlung einer Erstattung | Versicherer | umgesetzt |
 | Rechnung, Zahlung und Mahnung | `dunning_notice` Mahnung | Versicherer | umgesetzt |
 | Rechnung, Zahlung und Mahnung | `dunning_hold_placement` Mahnsperre setzen | Versicherer | umgesetzt |
 | Rechnung, Zahlung und Mahnung | `dunning_hold_release` Mahnsperre aufheben | Versicherer | umgesetzt |
@@ -160,6 +166,8 @@ Voraussetzungen, Folgen und Pfade stehen in `general_events.py` und in der Webap
 | `mandate` Lastschriftmandat | `none`, `active`, `suspended`, `ended` |
 | `dunning` Mahnungen | `enabled`, `paused` |
 | `portal_access` Portalzugang | `open`, `locked` |
+| `withdrawal` Widerrufserklärung | `none`, `pending`, `unmatched`, `accepted`, `rejected`, `repeated` |
+| `refund` Erstattung nach Widerruf | `none`, `account_missing`, `ordered`, `paid`, `settled` |
 | `claim_item` Teilschaden | `none`, `reported`, `in_review`, `payable`, `reclaim`, `closed` |
 | `claim_payment` Schadenzahlung | `none`, `pending`, `approved`, `rejected`, `outdated` |
 

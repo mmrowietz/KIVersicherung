@@ -2,7 +2,7 @@
 import json
 from dataclasses import dataclass
 
-from . import cancellation_journal, clock, events, holder_requests, projections, settlement, tariff_requests
+from . import cancellation_journal, clock, events, holder_requests, projections, refund_store, settlement, tariff_requests
 from .rules_store import _decision, _reference_calculation
 from .store import encode
 from ..modules.billing import cures, installments, mandates, payments
@@ -11,8 +11,9 @@ from ..modules.claims import decisions as claim_decisions, payments as claim_pay
 from ..modules.customers import deaths, identity
 from ..modules.customers.service import ADDRESS_FIELDS
 from ..modules.documents import service as documents
-from ..modules.policies import adjustments, endorsements, holders, renewals, tariffs
+from ..modules.policies import adjustments, endorsements, holders, renewals, tariffs, withdrawals
 from ..modules.products.business_events import CONSEQUENCES
+from ..modules.products.catalog import product_version
 
 
 @dataclass
@@ -47,8 +48,10 @@ def _issue_contract(db, context):
 
 
 def _policy_letter(db, context):
-    documents.create_policy_document(db, context.snapshot, context.change["application"]["quote"], context.change["holder"],
-                                     context.recorded)
+    quote = context.change["application"]["quote"]
+    days = product_version(quote["product"], quote["version"]).termination_terms.application_withdrawal_days
+    document_id = documents.create_policy_document(db, context.snapshot, quote, context.change["holder"], context.recorded, days)
+    withdrawals.instruct(db, context.policy_id, document_id, context.recorded)
 
 
 def _first_invoice(db, context):
@@ -67,22 +70,38 @@ def _revoke_contract(db, context):
     policy_id, recorded, change = context.policy_id, context.recorded, context.change
     latest = {row["change_key"]: row for row in db.execute(
         "SELECT * FROM policy_versions WHERE policy_id = ? ORDER BY recorded_at, id", (policy_id,))}
+    start = change["covered_until"] or latest["issue"]["effective_at"]
+    change["released"] = []
     for key, row in latest.items():
-        if key != "issue" and row["operation"] == "upsert":
+        if key != "issue" and row["operation"] == "upsert" and row["effective_at"] >= start:
+            planned = db.execute("SELECT customer_id FROM policy_changes WHERE id = ? AND kind = 'holder'", (key,)).fetchone()
+            change["released"] += [planned[0]] if planned else []
             db.execute("""
                 INSERT INTO policy_versions (policy_id, change_key, recorded_at, effective_at, snapshot, operation, change_code)
                 VALUES (?, ?, ?, ?, ?, 'withdraw', ?)
             """, (policy_id, key, recorded, row["effective_at"], row["snapshot"], context.code))
     issue, reason = latest["issue"], change["reason"]
-    context.snapshot = dict(_reference_calculation(db, json.loads(issue["snapshot"])), status="revoked", recorded_at=recorded,
+    context.snapshot = dict(_reference_calculation(db, json.loads(issue["snapshot"])), status="revoked", recorded_at=recorded, effective_at=start,
                             revocation_reason=reason.label, revocation_reason_code=reason.code,
                             reason_catalog_version=change["reason_catalog"].version, termination_ruleset=change["terms"].version)
     context.version_id = db.execute("""
         INSERT INTO policy_versions (policy_id, change_key, recorded_at, effective_at, snapshot, change_code)
         VALUES (?, 'application_revocation', ?, ?, ?, ?)
-    """, (policy_id, recorded, issue["effective_at"], encode(context.snapshot), context.code)).lastrowid
+    """, (policy_id, recorded, start, encode(context.snapshot), context.code)).lastrowid
     events.record(db, policy_id, context.version_id, context.snapshot, "PolicyApplicationRevoked", "regular", recorded)
     projections.refresh_intervals(db, policy_id)
+
+
+def _order_refund(db, context):
+    context.change["refund"] = refund_store.ensure(db, context.policy_id, context.recorded, context.change["received_at"])
+
+
+def _withdrawal_letters(db, context):
+    change = context.change
+    documents.create_withdrawal_document(db, context.policy_id, change["received_at"], change["covered_until"], change["refund"],
+                                         settlement.recipient(db, change["application"]["customer_id"]), context.recorded)
+    for customer_id in change["released"]:
+        documents.create_transfer_reversal_document(db, context.policy_id, settlement.recipient(db, customer_id), context.recorded)
 
 
 def _withdraw_cancellation(db, context):
@@ -445,6 +464,8 @@ HANDLERS = {
     "first_invoice": _first_invoice,
     "revoke_application": _revoke_application,
     "revoke_contract": _revoke_contract,
+    "order_refund": _order_refund,
+    "withdrawal_letters": _withdrawal_letters,
     "withdraw_cancellation": _withdraw_cancellation,
     "reinstatement_letter": _reinstatement_letter,
     "change_address": _change_address,

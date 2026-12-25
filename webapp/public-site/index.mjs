@@ -1,6 +1,7 @@
 import { frequencySelect } from '../payment-terms.mjs';
 import { mountDemoTariff } from '../demo-tariff.mjs';
 import { mountSaveOffer, renderOffer } from './offers.mjs';
+import { renderWithdrawal } from './withdrawal.mjs';
 import { loadProductCatalog, escapeText } from '../shared/product-catalog-view.mjs';
 import { findProductLevel } from '../shared/product-navigation.mjs';
 
@@ -17,6 +18,7 @@ export async function renderPublic(root, page, selection = []) {
     }
     return;
   }
+  if (page === 'widerruf') { renderWithdrawal(root); return; }
   if (page === 'angebot') return renderOffer(root, selection[0]);
   if (page === 'antrag') {
     if (selection.length !== 3) {

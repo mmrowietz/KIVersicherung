@@ -12,7 +12,7 @@
 
 ## Regeln
 
-- Der Wechsel gilt frühestens ab heute, erst nach Versicherungsbeginn und erst nach Ablauf der Widerrufsfrist. So bleibt das Widerrufsrecht des bisherigen Kunden unberührt.
+- Der Wechsel gilt frühestens ab heute, erst nach Versicherungsbeginn und frühestens am 15. Tag nach dem Antrag. Das [Widerrufsrecht](widerruf-fristen.md) kann länger bestehen. Es endet, sobald der Vertrag übergegangen ist.
 - Gekündigte, widerrufene und vorher endende Verträge lassen sich nicht übertragen.
 - Der neue Kunde wird ausgewählt oder neu erfasst. Bei ähnlichen Kunden muss die Neuanlage ausdrücklich bestätigt werden. Ein Geburtsdatum ist Pflicht.
 - Ein weiterer Wechsel ist erst ab dem Datum des letzten möglich. Am selben Tag ersetzt er ihn. Mit dem bisherigen Kunden als Ziel wird ein geplanter Wechsel so zurückgenommen.

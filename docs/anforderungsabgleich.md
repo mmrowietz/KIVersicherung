@@ -16,7 +16,7 @@ Stand 25. Dezember 2026. Die Zielbeschreibung stammt vom Nutzer, geprüft wurde 
 | Außerordentliche Kündigung | teilweise | Nur nach einer Beitragserhöhung. Nach einem Schaden kann nur der Versicherer kündigen | A3 |
 | Bedingungen stammen aus dem Produkt | ja | Versioniert je Produktversion im [Vorgangskatalog](vorgangskatalog.md) | |
 | Bedingungen sind rechtlich geprüft | **nein** | Fristen des Versicherers sind an das Gesetz angepasst. Eine Übersicht legt die [Prüfaufträge](rechtsdatenbank.md#prüfaufträge) an, freigegebene Befunde fehlen | A4 |
-| Antrag und Storno können widerrufen werden | teilweise | Beides erledigen Mitarbeitende. Für die Rücknahme der eigenen Kündigung gibt es im Kundenbereich nur die Schnittstelle, keine Schaltfläche | A5 |
+| Antrag und Storno können widerrufen werden | teilweise | [Widerruf](widerruf-fristen.md) öffentlich und im Portal, ohne Mitarbeitende. Für die Rücknahme der eigenen Kündigung gibt es im Kundenbereich nur die Schnittstelle, keine Schaltfläche | A5 |
 | Korrespondenz über das Portal | **nein** | Dokumente sind sichtbar. Nachrichten gibt es nur als Ergänzung zu einem Schaden | A6 |
 | Ausgehende Schreiben im Portal | ja | Jedes Kundendokument mit Weg und Tag der Zustellung | |
 | Ausgehende Schreiben per E-Mail, Opt-out | **nein** | Die Adresse ist gespeichert, es gibt keinen Versand und keine Einstellung | A7, A8 |
@@ -36,8 +36,8 @@ Beim Abgleich mit den Vorschriften im Bestand aufgefallen. Das ist ein Hinweis v
 | Frist nach einem Schaden: 30 Tage (erledigt) | § 111 Abs. 2 VVG | Das Gesetz nennt einen Monat |
 | Kündigung wegen Zahlungsverzugs bleibt nach späterer Zahlung bestehen, bis eine Person sie zurücknimmt (erledigt) | § 38 Abs. 3 VVG | Zahlung innerhalb eines Monats macht die Kündigung unwirksam |
 | Letzte Mahnung kündigt nur eine Prüfung an (erledigt) | § 38 Abs. 1 VVG | Die Fristsetzung muss die Rechtsfolgen angeben, auch den Verlust des Schutzes |
-| Widerruf bis 14 Tage nach Antragseingang | § 8 Abs. 1 und 2 VVG | Die Frist beginnt mit Vertragsschluss, nicht vor Zugang von Police, Bedingungen und Belehrung. Es genügt die rechtzeitige Absendung |
-| Kein Widerruf im Internet | § 8 Abs. 1 VVG, § 356a BGB | Bei Abschluss im Internet ist eine gut sichtbare Widerrufsfunktion verlangt |
+| Widerruf bis 14 Tage nach Antragseingang (erledigt; ein Brief zählt weiter ab seiner Erfassung) | § 8 Abs. 1 und 2 VVG | Die Frist beginnt mit Vertragsschluss, nicht vor Zugang von Police, Bedingungen und Belehrung. Es genügt die rechtzeitige Absendung |
+| Kein Widerruf im Internet (erledigt, die Bestätigung wird noch nicht per E-Mail versendet) | § 8 Abs. 1 VVG, § 356a BGB | Bei Abschluss im Internet ist eine gut sichtbare Widerrufsfunktion verlangt |
 | Fristen zählen ab Dokumentdatum (für Schreiben des Versicherers erledigt: vier Tage bis zum angenommenen Zugang) | § 130 BGB | Empfangsbedürftige Erklärungen wirken erst mit Zugang |
 | Nach Ablauf der letzten Mahnfrist prüft die Deckungsprüfung den Zahlungsverzug nicht | § 38 Abs. 2 VVG | Der Schutz kann entfallen. Die Mahnung weist jetzt darauf hin |
 | Rücktritt bei Nichtzahlung der Erstprämie, falschen Angaben oder verletzten Pflichten fehlt | §§ 19, 28, 37 VVG | Fachlich zu entscheiden, ob das Produkt diese Rechte nutzt |

@@ -29,6 +29,7 @@ EFFECTIVE_RULES = {
     "adjustment_day": "Beginn des ersten Versicherungsjahres ab dem Stichtag",
     "announced_adjustment": "Zum mitgeteilten Tag der Beitragserhöhung, solange die Frist ab der Mitteilung läuft",
     "contract_start": "Rückwirkend ab Versicherungsbeginn",
+    "withdrawal": "Rückwirkend ab Versicherungsbeginn, nach einem gemeldeten Schaden mit Ablauf des Tages, an dem der Widerruf eingeht",
     "agreed_start": "Zum beantragten Versicherungsbeginn",
     "chosen_day": "Ab dem gewählten Tag, während der Vertrag läuft",
     "customer_move": "Ab dem Tag des Umzugs, solange der Kunde Versicherungsnehmer ist",
@@ -42,7 +43,8 @@ PRECONDITIONS = {
     "open_claim_reclaim": "Neu entschiedener Teilschaden, für den mehr gezahlt als entschieden ist",
     "premium_increase": "Mitgeteilte Beitragsanpassung mit höherem Beitrag",
     "accepted_application": "Angenommener Antrag mit geklärter Identität, Annahmeregeln und Vertragsgrenze erneut geprüft",
-    "withdrawal_period": "Innerhalb der Widerrufsfrist der Produktversion",
+    "withdrawal_period": "Vor dem Vertragsschluss jederzeit, danach innerhalb der Widerrufsfrist der Produktversion ab Zugang von "
+                         "Versicherungsschein und Belehrung",
     "cure_payment": "Der im Kündigungsschreiben genannte Betrag ist innerhalb eines Monats nach dessen Zugang gezahlt",
     "own_cancellation": "Erfasste Kündigung. Die des Versicherers nimmt nur dieser zurück",
 }
@@ -106,7 +108,9 @@ CONSEQUENCES = {item.code: item for item in (
     Consequence("policy_letter", "Versicherungsschein erstellen."),
     Consequence("first_invoice", "Rechnung für das erste Versicherungsjahr erstellen."),
     Consequence("revoke_application", "Antrag als widerrufen festhalten.", without_contract=True),
-    Consequence("revoke_contract", "Vertrag ab Beginn aufheben. Alle Änderungen werden zurückgenommen."),
+    Consequence("revoke_contract", "Vertrag ab Beginn aufheben, nach einem Schaden erst mit Ablauf des Eingangstags. Spätere Änderungen werden zurückgenommen."),
+    Consequence("order_refund", "Erstattung des Guthabens innerhalb von 30 Tagen beauftragen, auf das Konto des Mandats, sonst fragt das Schreiben nach einem Konto."),
+    Consequence("withdrawal_letters", "Widerruf mit Folgen und Erstattung bestätigen, Personen einer dadurch entfallenen Übertragung informieren."),
     Consequence("withdraw_cancellation", "Erfasstes Vertragsende aufheben. Dadurch entfallene Änderungen gelten wieder."),
     Consequence("cure_letter", "Kunden über die unwirksame Kündigung und den Fortbestand informieren."),
     Consequence("reinstatement_letter", "Fortbestand des Vertrags bestätigen."),

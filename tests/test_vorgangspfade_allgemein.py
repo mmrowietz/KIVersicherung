@@ -2,7 +2,7 @@
 import io
 import sqlite3
 import unittest
-from contextlib import closing, contextmanager, nullcontext
+from contextlib import closing, contextmanager, nullcontext, redirect_stdout
 from datetime import date, timedelta
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -13,10 +13,12 @@ import test_urteilsvorhersage
 from demo_customers import DEMO_CUSTOMER
 from holder_case import RISK, HolderCase
 from state_observer import compare, snapshot
+from test_todesfall import IBAN
 from backend.api import handlers
 from backend.auth import __main__ as cli
 from backend.auth import service as auth
 from backend.database import applications as store
+from backend.database import withdrawal_store
 from backend.database.paths import contracts_path
 from backend.jobs import daily, erasure, legal_agent, legal_decisions, legal_import, legal_positions, legal_prediction
 from backend.modules.documents import channels
@@ -287,6 +289,71 @@ class BillingProcessTests(ProcessCase):
             store.withdraw_cancellation(self.pid)
         with self.step("invoice_creation"):
             self.assertEqual(daily.run(self.day(350))["created"], 1)
+        self.assert_complete()
+
+
+class WithdrawalProcessTests(ProcessCase):
+    begins_in = -100
+    codes = ("withdrawal_declaration", "withdrawal_supplement", "withdrawal_check", "refund_order", "refund_account", "refund_payout")
+
+    def contract(self, name, paid=False, mandate=False):
+        with self.at(ahead(-60)):
+            app = self.apply_for(name, start=-60)
+            policy = store.issue(app["id"])["policy_id"]
+            daily.run_deliveries(ahead(-60))
+        if mandate:
+            store.grant_mandate(policy, name, IBAN, "tester")
+        if paid:
+            store.record_payment(policy, "10.00", str(TODAY), "tester", customer_id=app["customer_id"])
+        return policy, app["customer_id"]
+
+    def withdraw(self, name, number, failing=False):
+        values = {"first_name": name, "last_name": name, "contract_number": number, "email": "test@example.invalid"}
+        with patch.object(withdrawal_store, "_decide", side_effect=RuntimeError) if failing else nullcontext(), redirect_stdout(io.StringIO()):
+            return store.declare_withdrawal(values)["reference"]
+
+    def waiting(self, name):
+        """Antrag ohne Vertrag. Sein Widerruf ist immer wirksam."""
+        return self.apply_for(name, start=60)["id"]
+
+    def test_every_path(self):
+        late, _ = self.contract("Alt")
+        ended = self.waiting("Weg")
+        with self.step("withdrawal_declaration", "application_withdrawal"):
+            self.withdraw("Weg", ended)
+            self.withdraw("Alt", late)
+            self.withdraw("Niemand", late)
+        with self.step("withdrawal_declaration"):
+            self.withdraw("Weg", ended)
+
+        numbers = {"Neu": self.waiting("Neu"), "Alt": late, "Weg": ended, "Niemand": "falsch"}
+        open_ones = {name: self.withdraw(name, "Tippfehler") for name in numbers}
+        with self.step("withdrawal_supplement", "application_withdrawal"):
+            for name, number in numbers.items():
+                store.supplement_withdrawal(open_ones[name], {"first_name": name, "last_name": name, "contract_number": number})
+
+        numbers["Neu"] = self.waiting("Neuer")
+        with self.step("withdrawal_declaration"):
+            for name, number in numbers.items():
+                self.withdraw("Neuer" if name == "Neu" else name, number, failing=name != "Niemand")
+        # Auch die Zuordnung kann scheitern, danach bleibt die Erklärung ohne Treffer.
+        with patch.object(withdrawal_store, "_match", side_effect=RuntimeError), redirect_stdout(io.StringIO()):
+            self.withdraw("Niemand", "falsch")
+        with self.step("withdrawal_check", "application_withdrawal"):
+            self.assertEqual(daily.run_refunds()["failed"], 0)
+
+        later = [self.contract(name, mandate=mandate) for name, mandate in (("Eins", True), ("Zwei", False), ("Drei", True))]
+        with self.at(ahead(-50)):
+            for name, (policy, _) in zip(("Eins", "Zwei", "Drei"), later):
+                self.withdraw(name, policy)
+        with self.step("refund_order", "payment_receipt"):
+            for policy, customer in later:
+                store.record_payment(policy, "5.00", str(TODAY), "tester", customer_id=customer)
+        with self.step("refund_account"):
+            store.name_refund_account(later[1][0], later[1][1], "Zwei", IBAN, "zwei")
+        store.record_payout(later[2][0], "5.00", str(TODAY), "tester", "Bar", customer_id=later[2][1])
+        with self.step("refund_payout"):
+            self.assertEqual(daily.run_refunds()["created"], 3)
         self.assert_complete()
 
 

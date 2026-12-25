@@ -34,7 +34,7 @@ Stand 24. Dezember 2026, Grundlage ist `main` nach Pull Request 5. **Status: fre
 | 17 | Rechtsquellen und Prüfagent | L | – | E10 |
 | 18 | Weitere Produkte und Angebote | L | 11 | E11 |
 | 19 | Zielarchitektur und öffentlicher Betrieb | L | – | E12 |
-| 20 | Kündigungs- und Widerrufsrechte prüfen und berichtigen, Widerruf automatisch (Teil „Regeln“ umgesetzt) | L | 17 | E15, E20 |
+| 20 | Kündigungs- und Widerrufsrechte prüfen und berichtigen, Widerruf automatisch (Teile „Regeln“ und „Widerruf“ umgesetzt) | L | 17 | E15, E20 |
 | 21 | Automatischer Abschluss und Portalzugang, Postfach, Dateien (Entwurf) | L | 20 | E19 |
 | 22 | Einsprüche aufnehmen (Entwurf) | L | 21 | E17 |
 | 23 | Einsprüche bewerten und entscheiden (Entwurf) | L | 20, 22 | E17 |
@@ -192,7 +192,7 @@ Vorgabe vom 25. Dezember 2026. Der [Abgleich](anforderungsabgleich.md) zeigt, wa
 Zuerst, weil Einsprüche gegen Kündigungen sonst an ungeprüften Regeln gemessen würden (A3, A4, A5). Drei Pull Requests:
 
 - **Regeln (umgesetzt):** Übersicht mit einem Prüfauftrag je Beendigung gegen die Rechtsdatenbank und berichtigte Fristen des Versicherers. Abweichend vom Entwurf gibt es keine neue Produktversion: Alle Änderungen sind für Kunden günstiger und gelten über den Vorgangskatalog v14 für jeden Vertrag. Die Regeln für Kundenkündigungen bleiben (E15). Dazu die Unwirksamkeit einer Kündigung nach rechtzeitiger Zahlung und Rechtsfolgen in der letzten Mahnung.
-- **Widerruf:** Öffentliche Widerrufsfunktion mit sofortiger Bestätigung, Entscheidung und Erstattung nach Regeln ohne Mitarbeitende, siehe [automatische Kundenvorgänge](automatische-kundenvorgaenge.md).
+- **Widerruf (umgesetzt):** Öffentliche Widerrufsfunktion mit sofortiger Bestätigung, Entscheidung und Erstattung nach Regeln ohne Mitarbeitende, siehe [Widerruf](widerruf-fristen.md). Die Frist beginnt jetzt mit dem Zugang von Versicherungsschein und Belehrung.
 - **Kündigung im Portal:** Kündigung nach Schaden und automatische Rücknahme der eigenen Kündigung.
 
 ### 21. Automatischer Abschluss und Portalzugang, Postfach, Dateien
