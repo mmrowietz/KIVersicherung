@@ -16,7 +16,7 @@ Stand 25. Dezember 2026. Die Zielbeschreibung stammt vom Nutzer, geprüft wurde 
 | Außerordentliche Kündigung | teilweise | Nur nach einer Beitragserhöhung. Nach einem Schaden kann nur der Versicherer kündigen | A3 |
 | Bedingungen stammen aus dem Produkt | ja | Versioniert je Produktversion im [Vorgangskatalog](vorgangskatalog.md) | |
 | Bedingungen sind rechtlich geprüft | **nein** | Alle Fristen und Gründe sind Demoregeln. Das Werkzeug dafür, [Prüfaufträge](rechtsdatenbank.md#prüfaufträge), ist vorhanden | A4 |
-| Antrag und Storno können widerrufen werden | teilweise | Die eigene Kündigung nimmt der Kunde im Portal zurück. Den Antrag widerrufen nur Mitarbeitende für ihn | A5 |
+| Antrag und Storno können widerrufen werden | teilweise | Beides erledigen Mitarbeitende. Für die Rücknahme der eigenen Kündigung gibt es im Kundenbereich nur die Schnittstelle, keine Schaltfläche | A5 |
 | Korrespondenz über das Portal | **nein** | Dokumente sind sichtbar. Nachrichten gibt es nur als Ergänzung zu einem Schaden | A6 |
 | Ausgehende Schreiben im Portal | ja | Jedes Kundendokument mit Weg und Tag der Zustellung | |
 | Ausgehende Schreiben per E-Mail, Opt-out | **nein** | Die Adresse ist gespeichert, es gibt keinen Versand und keine Einstellung | A7, A8 |
@@ -49,7 +49,7 @@ Beim Abgleich mit den Vorschriften im Bestand aufgefallen. Das ist ein Hinweis v
 | A2 | Neukunden erhalten einen Portalzugang durch Einladung | Ein Schreiben mit einmaligem, befristetem Code. Der Code allein zeigt keine Daten. Kein Konto für eine falsche Person | 21 |
 | A3 | Kunden können nach einem Schaden außerordentlich kündigen, im Portal | Gründe, Fristen und Zeitpunkte stammen aus der Produktversion. Das Portal zeigt nur zulässige Rechte und deren letzten Tag | 20 |
 | A4 | Jede Beendigungsregel ist gegen die Rechtsdatenbank geprüft | Je Vorfall ein freigegebener Befund. Ändern sich Regel oder Vorschrift, gilt er als erneut zu prüfen. Eine Übersicht zeigt ungeprüfte Regeln | 20 |
-| A5 | Kunden widerrufen Antrag und Vertrag im Internet, auch ohne Konto | „Vertrag widerrufen“ ist während der Frist sichtbar. Eingang wird sofort bestätigt. Die Antwort verrät keine Kundendaten | 20 |
+| A5 | Kunden widerrufen Antrag und Vertrag im Internet, auch ohne Konto, und nehmen ihre eigene Kündigung im Portal zurück | „Vertrag widerrufen“ ist während der Frist sichtbar. Eingang wird sofort bestätigt. Die Antwort verrät keine Kundendaten. Eine Kündigung des Versicherers können Kunden nicht zurücknehmen | 20 |
 | A6 | Postfach im Portal für Nachrichten in beide Richtungen, bezogen auf Vertrag, Schaden, Rechnung oder ohne Bezug | Nachrichten sind unveränderlich und haben eine zuständige Person und Frist. Interne Notizen bleiben intern. Keine Nachricht bleibt unbemerkt liegen | 21 |
 | A7 | Hinweis per E-Mail, dass ein neues Schreiben im Portal liegt | Die E-Mail enthält keine Vertrags- oder Schadendaten. Fehlversuche fallen auf Portal und Post zurück. Lokal geht nichts hinaus | 24 |
 | A8 | Kunden schalten E-Mail im Portal ab | Wirkt ab dem nächsten Versuch und ist historisiert. Schreiben, deren Zugang nötig ist, gehen dann per Post | 24 |

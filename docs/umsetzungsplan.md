@@ -192,7 +192,7 @@ Vorgabe vom 25. Dezember 2026. Der [Abgleich](anforderungsabgleich.md) zeigt, wa
 Zuerst, weil Einsprüche gegen Kündigungen sonst an ungeprüften Regeln gemessen würden (A3, A4, A5). Zwei Pull Requests:
 
 - **Regeln:** Je Beendigung ein Prüfauftrag gegen die Rechtsdatenbank, danach eine neue Produktversion mit berichtigten Fristen. Bestehende Verträge behalten ihre Regeln, soweit sie für Kunden günstiger sind (E15). Dazu die Unwirksamkeit einer Kündigung nach rechtzeitiger Zahlung und Rechtsfolgen in der letzten Mahnung.
-- **Rechte des Kunden:** Kündigung nach Schaden und Widerruf im Internet mit sofortiger Bestätigung.
+- **Rechte des Kunden:** Kündigung nach Schaden, Widerruf im Internet mit sofortiger Bestätigung und Rücknahme der eigenen Kündigung im Portal.
 
 ### 21. Postfach, Dateien, Portalzugang und automatische Policierung
 
