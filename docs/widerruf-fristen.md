@@ -26,7 +26,7 @@ Erklärung -> gespeichert und bestätigt -> Name und Nummer passen zusammen? -> 
 - Scheitert die Prüfung technisch, wiederholt sie der [Tageslauf](tageslauf.md) mit dem ersten Eingang.
 - Mitarbeitende sehen alle Erklärungen unter **Neuanträge**. Ein Widerruf auf anderem Weg lässt sich dort unter **Widerruf erfassen** eintragen. Es gelten dieselben Regeln.
 
-## Fristregel `phv-termination-demo-v2`
+## Fristregel `phv-termination-demo-v3`
 
 | Lage | Letzter Tag |
 | --- | --- |

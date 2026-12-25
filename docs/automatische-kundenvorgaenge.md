@@ -1,6 +1,6 @@
-# Abschluss, Portalzugang und Widerruf ohne Mitarbeitende (Plan, Widerruf umgesetzt)
+# Abschluss, Portalzugang und Widerruf ohne Mitarbeitende (Plan, Widerruf und Rücknahme umgesetzt)
 
-**Stand 25. Dezember 2026: Der Widerruf ist umgesetzt, siehe [Widerruf](widerruf-fristen.md). Abschluss, Portalzugang und Rücknahme der eigenen Kündigung sind ein Entwurf.** Vorgabe vom selben Tag: Abschluss, Portalzugang und Widerrufe laufen automatisch nach Regeln, ohne dass Mitarbeitende eingreifen. Anforderungen A1, A2 und A5 im [Abgleich](anforderungsabgleich.md), Schritte 20 und 21 im [Umsetzungsplan](umsetzungsplan.md#block-h-kundenkontakt-und-streitfälle), Entscheidungen E19 und E20.
+**Stand 25. Dezember 2026: Der [Widerruf](widerruf-fristen.md) und die [Rücknahme der eigenen Kündigung](kundenkuendigung.md) sind umgesetzt. Abschluss und Portalzugang sind ein Entwurf.** Vorgabe vom selben Tag: Abschluss, Portalzugang und Widerrufe laufen automatisch nach Regeln, ohne dass Mitarbeitende eingreifen. Anforderungen A1, A2 und A5 im [Abgleich](anforderungsabgleich.md), Schritte 20 und 21 im [Umsetzungsplan](umsetzungsplan.md#block-h-kundenkontakt-und-streitfälle), Entscheidungen E19 und E20.
 
 ## Grundsätze
 
@@ -20,7 +20,7 @@
 | Kundenkonto | Admin legt es an und vergibt ein Passwort | Einladung mit der Police, Kunde wählt sein Passwort |
 | Vergessenes Passwort | Admin setzt es zurück | Neuer Code an den hinterlegten Weg |
 | Antrags- und Vertragswiderruf | Niemand (umgesetzt) | Öffentliche Widerrufsfunktion |
-| Rücknahme der eigenen Kündigung | Intern, im Kundenbereich nur die Schnittstelle | Schaltfläche im Portal |
+| Rücknahme der eigenen Kündigung | Niemand (umgesetzt) | Schaltfläche im Portal |
 | Erstattung nach Widerruf | Niemand (umgesetzt) | Automatischer Auszahlungsauftrag |
 
 ## Abschluss
@@ -82,7 +82,9 @@ Umgesetzt. Die geltenden Regeln, Tabellen und Grenzen stehen unter [Widerruf](wi
 
 ## Rücknahme der eigenen Kündigung
 
-- Das Portal zeigt **Kündigung zurücknehmen**, solange die Regel es erlaubt. Vorschlag: bis zum Tag vor dem Vertragsende.
+Umgesetzt, siehe [Kündigung nach einem Schaden und Rücknahme](kundenkuendigung.md).
+
+- Das Portal zeigt **Kündigung zurücknehmen** bis zum Tag vor dem Vertragsende.
 - Der Vertrag läuft unverändert weiter, der Beitrag wird ausgeglichen und eine Bestätigung geht hinaus.
 - Eine Rücknahme gegen den Willen des Versicherers ist rechtlich nicht selbstverständlich. Die Regel hält deshalb fest, dass er vorab zustimmt.
 - Ausgeschlossen bei Kündigung durch den Versicherer, nach Todesfall und wenn für die Zeit danach bereits ein anderer Vertrag besteht.

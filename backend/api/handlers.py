@@ -462,6 +462,11 @@ def cancel_after_increase(request):
     return applications.cancel_after_increase(request.params[0], customer_id=request.viewer)
 
 
+def cancel_after_claim(request):
+    return applications.cancel_after_claim(request.params[0], _fields(request, ("effective_at",))["effective_at"],
+                                           customer_id=request.viewer, actor=request.user["username"])
+
+
 def premium_adjustments(request):
     return {"adjustments": applications.list_adjustments()}
 
@@ -562,11 +567,11 @@ def record_claim_repayment(request):
 
 
 def withdraw_cancellation(request):
-    return applications.withdraw_cancellation(request.params[0])
+    return applications.withdraw_cancellation(request.params[0], actor=request.user["username"])
 
 
 def withdraw_own_cancellation(request):
-    return applications.withdraw_cancellation(request.params[0], by_customer=True)
+    return applications.withdraw_cancellation(request.params[0], by_customer=True, actor=request.user["username"])
 
 
 def termination_proposals(request):

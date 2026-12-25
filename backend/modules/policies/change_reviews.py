@@ -9,6 +9,7 @@ from ...database.store import encode
 _NUMBER = "COALESCE(former_id, id) AS id"  # Übernommene Zeilen behalten ihre frühere Nummer.
 _TIMES = ("technical_valid_from", "technical_valid_to", "business_valid_from", "business_valid_to")
 _KIND = """CASE WHEN change_code = 'application_withdrawal' THEN 'application_withdrawal'
+    WHEN change_code = 'cancellation_withdrawal' THEN 'cancellation_withdrawal'
     WHEN change_code IN ('payment_default', 'insurer_ordinary', 'insurer_after_claim') THEN 'insurer_cancellation'
     ELSE 'cancellation' END AS kind"""
 
@@ -48,7 +49,7 @@ ADJUSTMENT = ReviewType(("premium_adjustment",), (
     "premium", "currency", "terminable_until", "ruleset", "recorded_at", "effective_at", *_TIMES))
 TERMINATION = ReviewType(
     ("customer_cancellation", "special_cancellation", "payment_default", "insurer_ordinary", "insurer_after_claim",
-     "application_withdrawal"), (
+     "application_withdrawal", "customer_after_claim", "cancellation_withdrawal"), (
         "request_id AS id", "application_id", "policy_id", _KIND, "recorded_at", "effective_at", "deadline", "ruleset", "outcome",
         "decision_reason AS reason", "reason AS request_reason", "reason_code", "reason_catalog_version",
         "line_reason_catalog_version", *_TIMES, "recorded_by"))

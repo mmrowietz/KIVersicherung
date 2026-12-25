@@ -37,7 +37,7 @@ Beispiel mit Tod am 10. März, gemeldet am 20. März:
 | Beginn | `contract_issue` |
 | Änderung | `household_change`, `address_change`, `birth_date_correction`, `policyholder_change`, `policyholder_death_continuation`, `tariff_change`, `premium_adjustment` |
 | Laufzeit | `contract_renewal` |
-| Beendigung | `customer_cancellation`, `special_cancellation`, `payment_default`, `insurer_ordinary`, `insurer_after_claim`, `policyholder_death`, `application_withdrawal` |
+| Beendigung | `customer_cancellation`, `special_cancellation`, `payment_default`, `insurer_ordinary`, `insurer_after_claim`, `customer_after_claim`, `policyholder_death`, `application_withdrawal` |
 | Rücknahme | `cancellation_withdrawal`, `policyholder_death_retraction` |
 | Unbekannt | `legacy_change`, nur für ältere Daten |
 

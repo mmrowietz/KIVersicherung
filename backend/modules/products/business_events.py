@@ -28,6 +28,7 @@ EFFECTIVE_RULES = {
     "processing_day": "Am Tag der Bearbeitung",
     "adjustment_day": "Beginn des ersten Versicherungsjahres ab dem Stichtag",
     "announced_adjustment": "Zum mitgeteilten Tag der Beitragserhöhung, solange die Frist ab der Mitteilung läuft",
+    "after_claim_decision": "Frühestens am Tag nach dem Eingang, spätestens zum Ende des laufenden Versicherungsjahres",
     "contract_start": "Rückwirkend ab Versicherungsbeginn",
     "withdrawal": "Rückwirkend ab Versicherungsbeginn, nach einem gemeldeten Schaden mit Ablauf des Tages, an dem der Widerruf eingeht",
     "agreed_start": "Zum beantragten Versicherungsbeginn",
@@ -46,7 +47,10 @@ PRECONDITIONS = {
     "withdrawal_period": "Vor dem Vertragsschluss jederzeit, danach innerhalb der Widerrufsfrist der Produktversion ab Zugang von "
                          "Versicherungsschein und Belehrung",
     "cure_payment": "Der im Kündigungsschreiben genannte Betrag ist innerhalb eines Monats nach dessen Zugang gezahlt",
-    "own_cancellation": "Erfasste Kündigung. Die des Versicherers nimmt nur dieser zurück",
+    "own_cancellation": "Erfasste Kündigung. Kunden nehmen nur ihre eigene zurück, bis zum Tag vor dem Vertragsende. "
+                        "Der Versicherer stimmt dem vorab zu",
+    "recent_claim_decision": "Entscheidung über einen Schaden des heutigen Versicherungsnehmers zu diesem Vertrag, "
+                             "solange die Frist der Produktversion ab Zugang läuft",
 }
 
 

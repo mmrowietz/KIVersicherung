@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { adjustmentCard, contractList, previewForm, submitAdjustment } from '../webapp/internal-workspace/premium-adjustments.mjs';
-import { increaseNotice } from '../webapp/policies-view.mjs';
+import { claimNotice, increaseNotice, withdrawalNotice } from '../webapp/policies-view.mjs';
 import { areaLocation } from '../webapp/shared/areas.mjs';
 
 const item = { id: 3, product_version: 'demo-2', percent: '5.00', effective_at: '2027-02-01', recorded_by: 'anna', recorded_at: '2027-01-02T00:00:00+00:00',
@@ -63,4 +63,19 @@ test('Sonderkündigung erscheint nur bei offenem Recht', () => {
   assert.match(html, /steigt zum 2027-03-01 von 50\.00 auf 52\.50 EUR/);
   assert.match(html, /bis einschließlich 2027-02-01/);
   assert.match(html, /data-action="special-cancellation"/);
+});
+
+test('Kündigung nach einem Schaden nennt Frist und zulässige Tage', () => {
+  assert.equal(claimNotice(null), '');
+  const html = claimNotice({ decided_on: '2027-01-01', terminable_until: '2027-02-05', earliest: '2027-01-02', latest: '2027-12-01' });
+  assert.match(html, /Bis einschließlich 2027-02-05/);
+  assert.match(html, /min="2027-01-02" max="2027-12-01"/);
+  assert.match(html, /data-action="claim-cancellation"/);
+});
+
+test('Rücknahme der Kündigung erscheint nur, solange sie möglich ist', () => {
+  assert.equal(withdrawalNotice({ cancelled_to: '2027-03-01', cancellation_withdrawable_until: null }), '');
+  const html = withdrawalNotice({ cancelled_to: '2027-03-01', cancellation_withdrawable_until: '2027-02-28' });
+  assert.match(html, /zum 2027-03-01 gekündigt\. Bis einschließlich 2027-02-28/);
+  assert.match(html, /data-action="withdraw-cancellation"/);
 });

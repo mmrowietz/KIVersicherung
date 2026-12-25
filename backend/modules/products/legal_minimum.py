@@ -28,11 +28,8 @@ class LegalMinimum:
 
 
 LINES = {item.line_id: item for item in (
-    LegalMinimum("privathaftpflicht", "phv-gesetz-v1", date(2026, 12, 25), "§§ 92, 111 VVG"),
+    LegalMinimum("privathaftpflicht", "phv-gesetz-v2", date(2026, 12, 25), "§§ 92, 111 VVG"),
 )}
-# Verlangt das Gesetz, das Programm aber für kein Produkt. Der Katalog zeigt es als offen.
-OPEN = ({"label": "Kündigung durch den Kunden nach einem Schaden", "provision": "§§ 92, 111 VVG",
-         "note": "Noch nicht umgesetzt. Kunden können nur ordentlich kündigen."},)
 
 
 @dataclass(frozen=True)
@@ -132,6 +129,14 @@ def checks(version):
         add("claim_notice", "Kündigung des Versicherers nach einem Schaden", law.claim_provision,
             f"mindestens {_months(law.claim_notice_months)} ab Zugang, nur innerhalb eines Monats nach der Entscheidung",
             _notice(claim) + ("" if "recent_claim_benefit" in claim.preconditions else ", ohne zeitliche Grenze"), met)
+    if version.claim_rules:
+        own = events.get("customer_after_claim")
+        met = (own is not None and own.state == "implemented" and own.effective_rule == "after_claim_decision"
+               and own.preconditions == ("recent_claim_decision",) and "end_contract" in own.consequences)
+        add("customer_claim_right", "Kündigung durch den Kunden nach einem Schaden", law.claim_provision,
+            f"mindestens {_months(law.claim_notice_months)} nach der Entscheidung, mit sofortiger Wirkung möglich",
+            _months(terms.claim_cancellation_months) + " nach Zugang der Entscheidung" if met else "nicht oder nur eingeschränkt vorgesehen",
+            met and terms.claim_cancellation_months >= law.claim_notice_months)
     default = events.get("payment_default")
     if default:
         met = "completed_dunning" in default.preconditions and "offer_cure" in default.consequences and default.delivery_days > 0 \
@@ -166,5 +171,4 @@ def require(version):
 
 def describe(version):
     law = LINES[version.acceptance_rules.line_id]
-    return {"version": law.version, "as_of": str(law.as_of), "checks": [asdict(item) for item in checks(version)],
-            "open": [dict(item) for item in OPEN]}
+    return {"version": law.version, "as_of": str(law.as_of), "checks": [asdict(item) for item in checks(version)]}

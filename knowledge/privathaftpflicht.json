@@ -95,11 +95,12 @@
     "documentation": "docs/bestandsaenderungen.md"
   },
   "termination_terms": {
-    "version": "phv-termination-demo-v2",
+    "version": "phv-termination-demo-v3",
     "withdrawal_days_after_receipt_of_policy_and_instruction": 14,
     "cancellation_notice_days": 14,
     "cancellation_backdating_days": 30,
     "withdrawal_longest_months": 12,
+    "claim_cancellation_months": 1,
     "legal_minimum": "docs/gesetzliche-mindestfristen.md",
     "documentation": "docs/widerruf-fristen.md",
     "status": "fictional"
