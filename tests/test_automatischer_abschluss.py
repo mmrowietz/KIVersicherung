@@ -36,7 +36,8 @@ class ConclusionCase(OfferCase):
         """Codes zu Anträgen aus der simulierten Postablage, ohne Einladungen ins Kundenportal."""
         folder = data_dir() / "postausgang"
         known = {row["id"] for row in self.rows("SELECT id FROM application_letters")}
-        return [re.search(r"[A-Z0-9]{4}(-[A-Z0-9]{4}){2}", file.read_text()).group() for file in folder.glob("*.txt")
+        # Hinter dem festen Text suchen: Auch Ziffernblöcke der Antragsnummer können wie ein Code aussehen.
+        return [re.search(r"diesen Code ein: ([A-Z0-9]{4}(?:-[A-Z0-9]{4}){2})$", file.read_text(), re.M)[1] for file in folder.glob("*.txt")
                 if file.stem in known] if folder.exists() else []
 
     def letters(self, app):
