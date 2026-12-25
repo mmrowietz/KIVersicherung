@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { actPage, legalHref, overviewPage, provisionList, provisionPage, validity, wordingText } from '../webapp/internal-workspace/legal.mjs';
+import { changeList, outageSection, statusSection, updateOverview } from '../webapp/internal-workspace/legal-updates.mjs';
 import { decisionCard, decisionHref, decisionList, decisionOverview, decisionPage } from '../webapp/internal-workspace/legal-decisions.mjs';
 import { adoptionsPage, classificationBody, classificationSection, positionCard, positionHref, positionList, positionOverview, positionPage } from '../webapp/internal-workspace/legal-positions.mjs';
 import { areaLocation } from '../webapp/shared/areas.mjs';
@@ -135,4 +136,34 @@ test('Einordnung bleibt gekennzeichnet, nur die Rolle legal sieht die Freigabe',
 test('Zeitstempel kurz nach Mitternacht zeigen den deutschen Tag', () => {
   const last = { recorded_at: '2026-12-24T23:30:00+00:00', result: 'failed', detail: 'x' };
   assert.match(decisionOverview({ courts: [], runs: [{ source: 'Bund', last }] }), /2026-12-25 gescheitert/);
+});
+
+const feed = (values = {}) => ({ id: 'ris', label: 'Gerichte <b>', provider: 'Bund', catch_up: 'Holt alles nach.', state: { code: 'ok', label: 'Aktuell' }, outages: [], completed_at: null,
+  last: { recorded_at: '2026-12-24T23:30:00+00:00', result: 'complete', detail: '', found: 9, added: 2, changed: 1, withdrawn: 0, open_documents: 0 }, ...values });
+
+test('Aktualisierung hat eine eigene Adresse vor den Rechtsakten', () => {
+  assert.deepEqual(areaLocation('/intern', '#/legal/aktualisierung'), { area: 'internal', page: 'legal', updates: true });
+});
+
+test('Stand der Abrufe nennt offene Dokumente, Meldungen und den deutschen Tag', () => {
+  const partial = feed({ state: { code: 'partial', label: 'Unvollständig' }, last: { ...feed().last, result: 'partial', detail: 'Abgelehnt <x>', open_documents: 4 } });
+  const html = statusSection({ feeds: [feed(), partial, feed({ last: null, state: { code: 'never', label: 'Noch kein Lauf' } })], automatic: true });
+  assert.match(html, /Gerichte &lt;b&gt;[^]*2026-12-25[^]*2 neu, 1 geändert[^]*4 von 9 Dokumenten offen[^]*Abgelehnt &lt;x&gt;[^]*Noch kein Lauf/);
+  assert.match(statusSection({ feeds: [], automatic: false }), /abgeschaltet/);
+  assert.match(updateOverview([feed(), partial]), /1 von 2 Abrufen sind aktuell/);
+  assert.match(updateOverview([feed()]), /Alle Abrufe sind aktuell/);
+});
+
+test('Ausfälle nennen Zeitraum und was nachgeholt wird', () => {
+  const html = outageSection({ feeds: [feed({ outages: [{ since: '2026-12-10', until: null }, { since: '2026-12-01', until: '2026-12-05' }] })] });
+  assert.match(html, /Seit 2026-12-10 kein[^]*Vom 2026-12-01 bis 2026-12-05 kein[^]*Holt alles nach/);
+  assert.match(outageSection({ feeds: [feed()] }), /Keine Unterbrechung/);
+});
+
+test('Änderungsliste führt zum passenden Dokument', () => {
+  const entry = (type, id) => ({ type, id, kind: 'Art', name: `${type} <b>`, source: 'Quelle', dated: '2026-12-01', recorded_at: '2026-12-24T10:00:00+00:00', change: { code: 'new', label: 'Neu' } });
+  const html = changeList({ changes: [entry('act', 'vvg'), entry('decision', 'KORE1'), entry('position', 'bafin-x'), entry('adoption', '')], total: 4, page: 1, size: 25 });
+  assert.match(html, /4 Änderungen[^]*#\/legal\/vvg"[^]*entscheidungen\/KORE1"[^]*aufsicht\/bafin-x"[^]*aufsicht\/uebernahmen"/);
+  assert.doesNotMatch(html, /<b>/);
+  assert.match(changeList({ changes: [], total: 0, page: 1, size: 25 }), /Keine Änderungen/);
 });

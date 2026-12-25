@@ -8,7 +8,7 @@ Eine Fassung eines Rechtsakts verweist auf die Fassungen ihrer Vorschriften. Unv
 import sqlite3
 from contextlib import closing, contextmanager
 
-from ..modules.law_compliance_reporting.legal import classifications, decision_repository, position_repository, repository
+from ..modules.law_compliance_reporting.legal import classifications, decision_repository, position_repository, repository, updates
 from ..modules.law_compliance_reporting.legal.register import UnknownAct  # noqa: F401 - Teil der Schnittstelle
 from .paths import legal_path
 
@@ -147,7 +147,16 @@ CREATE TABLE legal_classification_releases (
 """ + "".join(f"""
 CREATE TRIGGER {table}_no_{action} BEFORE {action.upper()} ON {table}
 BEGIN SELECT RAISE(ABORT, 'Gespeicherte Positionen und Einordnungen werden nicht geändert.'); END;""" for table in _IMMUTABLE_V3 for action in ("update", "delete"))
-MIGRATIONS = (_V1, _V2, _V3)
+
+_V4 = """
+ALTER TABLE legal_runs ADD COLUMN open_documents INTEGER;
+ALTER TABLE legal_runs ADD COLUMN ruleset TEXT NOT NULL DEFAULT '';
+CREATE INDEX legal_runs_source ON legal_runs(source, recorded_at);
+CREATE INDEX legal_act_versions_recorded ON legal_act_versions(recorded_at);
+CREATE INDEX legal_decision_versions_recorded ON legal_decision_versions(recorded_at);
+CREATE INDEX legal_position_versions_recorded ON legal_position_versions(recorded_at);
+"""
+MIGRATIONS = (_V1, _V2, _V3, _V4)
 
 
 def _migrate(db):
@@ -241,6 +250,11 @@ def known_etag(act_id, source_version, format_version):
         return repository.known_etag(db, act_id, source_version, format_version) if db else ""
 
 
+def stored_act_versions(act_id):
+    with reading() as db:
+        return repository.stored_versions(db, act_id) if db else {}
+
+
 def overview(today):
     with reading() as db:
         return repository.overview(db, today)
@@ -273,12 +287,32 @@ def withdraw_decision(decision_id, now):
 
 def record_run(source, **run):
     with writing() as db:
-        decision_repository.record_run(db, source, **run)
+        updates.record_run(db, source, **run)
 
 
 def last_complete_run(source):
     with reading() as db:
         return decision_repository.last_complete(db, source) if db else None
+
+
+def due_feeds(now):
+    with reading() as db:
+        return updates.due(db, now)
+
+
+def update_status(now):
+    with reading() as db:
+        return updates.status(db, now)
+
+
+def recorded_changes(**filters):
+    with reading() as db:
+        return updates.changes(db, **filters)
+
+
+def change_days():
+    with reading() as db:
+        return updates.days(db)
 
 
 def analyse_pending(now, batch=50):

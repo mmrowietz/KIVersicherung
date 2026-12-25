@@ -215,8 +215,11 @@ OPERATIONS = (
              rules=("Rechtsquellen und Freigabehistorie sind für den Ausbau vorgesehen.",)),
     ), False),
     WorkflowSpec("compliance-source-update", "1", (
+        step("schedule", "implemented", "read_only", "Abrufe bestimmen, die am deutschen Kalendertag noch fehlen.", reads=("legal_runs",),
+             rules=("Regel rechtsabruf-v1: Ein vollständiger oder unvollständiger Lauf genügt, ein gescheiterter wird höchstens dreimal am Tag versucht.",
+                    "Jeder Anbieter läuft unabhängig von den anderen.")),
         step("refresh", "implemented", "atomic", "Rechtsakt abrufen, Fassung und Ergebnis gemeinsam speichern.",
-             reads=("legal_sources",), appends=("legal_sources",),
+             reads=("legal_sources",), appends=("legal_sources", "legal_runs"),
              rules=("Netzabruf und Zerlegung laufen vor der Transaktion.", "Gleicher Inhalt erzeugt keine neue Fassung.",
                     "Fehlgeschlagene Abrufe festhalten, die übrigen Rechtsakte laufen weiter.",
                     "Gespeicherte Fassungen sind per Trigger unveränderlich.")),
@@ -235,6 +238,9 @@ OPERATIONS = (
                     "Lehnt der Anbieter Abrufe ab, endet der Lauf. Der nächste holt die fehlenden Dokumente.")),
         step("adoptions", "implemented", "atomic", "Erklärungen der BaFin zu Leitlinien der EIOPA speichern.",
              reads=("legal_positions",), appends=("legal_positions",), rules=("Nur eine geänderte Erklärung erzeugt eine neue Zeile.",)),
+        step("overview", "implemented", "read_only", "Stand, Ausfälle und offene Dokumente je Abruf und gespeicherte Änderungen zeigen.",
+             reads=("legal_runs", "legal_sources", "legal_decisions", "legal_positions"),
+             rules=("Ein Ausfall ist ein ganzer Kalendertag ohne erfolgreichen Lauf.", "Zusammengestellt aus gespeicherten Fassungen, nichts wird gespeichert.")),
     ), False),
     WorkflowSpec("compliance-classification", "1", (
         step("classify", "implemented", "atomic", "Eigene Einordnung mit Begründung und Betroffenheit als Entwurf speichern.",

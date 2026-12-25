@@ -1,0 +1,84 @@
+/** Laufende Aktualisierung der Rechtsquellen: Stand je Abruf, Ausfälle und Liste gespeicherter Änderungen. */
+import { escapeHtml, request } from '../shared/claims.mjs';
+import { decisionHref, pagedList, pager } from './legal-decisions.mjs';
+import { positionHref } from './legal-positions.mjs';
+import { dayOf } from '../shared/dates.mjs';
+
+const API = '/api/internal/legal';
+const HREF = '#/legal/aktualisierung';
+const day = (value) => escapeHtml(dayOf(value || ''));
+const badge = (state) => `<span class="badge legal-feed-${escapeHtml(state.code)}">${escapeHtml(state.label)}</span>`;
+const table = (label, head, rows) => `<div class="db-scroll legal-table" tabindex="0" role="region" aria-label="${label}"><table><thead><tr>${
+  head.map((title) => `<th>${title}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table></div>`;
+
+/** Kurzfassung für die Startseite der Rechtsdatenbank. */
+export function updateOverview(feeds) {
+  const wrong = feeds.filter((feed) => feed.state.code !== 'ok');
+  return `<section class="detail-panel"><h2>Aktualisierung</h2><p>${wrong.length ? `${feeds.length - wrong.length} von ${feeds.length} Abrufen sind aktuell.` : 'Alle Abrufe sind aktuell.'}</p>
+    ${wrong.map((feed) => `<p>${badge(feed.state)} ${escapeHtml(feed.label)}</p>`).join('')}<p><a href="${HREF}">Änderungen, Ausfälle und Lücken ansehen</a></p></section>`;
+}
+
+function result({ last, state }) {
+  if (!last) return '–';
+  const counts = `${Number(last.added)} neu, ${Number(last.changed)} geändert${last.withdrawn ? `, ${Number(last.withdrawn)} zurückgezogen` : ''}`;
+  const open = last.open_documents ? `<br><strong>${last.open_documents === 1 ? '1 Dokument offen' : `${Number(last.open_documents)} von ${Number(last.found)} Dokumenten offen`}</strong>` : '';
+  const detail = last.detail && state.code !== 'ok' ? `<details><summary>Meldung</summary><p>${escapeHtml(last.detail)}</p></details>` : '';
+  return `${last.result === 'failed' ? 'Gescheitert' : counts}${open}${detail}`;
+}
+
+export function statusSection({ feeds, automatic }) {
+  const rows = feeds.map((feed) => `<tr><td>${escapeHtml(feed.label)}<br><span class="panel-copy">${escapeHtml(feed.provider)}</span></td><td>${badge(feed.state)}</td>
+    <td>${feed.last ? day(feed.last.recorded_at) : '–'}</td><td>${feed.completed_at ? day(feed.completed_at) : '–'}</td><td>${result(feed)}</td></tr>`);
+  return `<section class="detail-panel"><h2>Stand der Abrufe</h2><p class="panel-copy">${automatic ? 'Der Server gleicht jede Quelle einmal täglich ab, solange er läuft. Eine gestörte Quelle hält die anderen nicht auf.'
+    : 'Der automatische Abruf ist abgeschaltet. Von Hand startet ihn auf dem Server <code>python3 -m backend.jobs.legal_daily</code>.'}</p>
+    ${table('Stand der Abrufe', ['Abruf', 'Zustand', 'Letzter Lauf', 'Zuletzt vollständig', 'Ergebnis'], rows)}</section>`;
+}
+
+export function outageSection({ feeds }) {
+  const affected = feeds.filter((feed) => feed.outages.length);
+  return `<section class="detail-panel"><h2>Ausfälle</h2>${affected.length ? affected.map((feed) => `<h3>${escapeHtml(feed.label)}</h3><ul>${feed.outages.map((gap) =>
+    `<li>${gap.until ? `Vom ${day(gap.since)} bis ${day(gap.until)} kein erfolgreicher Lauf` : `Seit ${day(gap.since)} kein erfolgreicher Lauf`}</li>`).join('')}</ul>
+    <p class="panel-copy">${escapeHtml(feed.catch_up)}</p>`).join('') : '<p>Keine Unterbrechung von mehr als einem Tag bekannt.</p>'}</section>`;
+}
+
+const link = (item) => ({ act: `#/legal/${encodeURIComponent(item.id)}`, decision: decisionHref(item.id), position: positionHref(item.id), adoption: positionHref('uebernahmen') })[item.type];
+
+export function changeList({ changes, total, page, size }) {
+  if (!changes.length) return '<p>Keine Änderungen für diese Auswahl.</p>';
+  const rows = changes.map((item) => `<tr><td>${day(item.recorded_at)}</td><td><span class="badge legal-change-${escapeHtml(item.change.code)}">${escapeHtml(item.change.label)}</span></td>
+    <td><a href="${link(item)}">${escapeHtml(item.name)}</a><br><span class="panel-copy">${escapeHtml(item.source)} · ${escapeHtml(item.kind)}</span></td><td>${day(item.dated)}</td></tr>`);
+  return `<p class="panel-copy">${total === 1 ? '1 Änderung' : `${Number(total)} Änderungen`}</p>${table('Änderungen', ['Gespeichert', 'Art', 'Dokument', 'Datum des Dokuments'], rows)}${pager(total, page, size)}`;
+}
+
+export function daySection(days) {
+  if (!days.length) return '';
+  const rows = days.map((item) => `<tr><td><button type="button" class="filter" data-day="${day(item.day)}">${day(item.day)}</button></td><td>${Number(item.new)}</td><td>${Number(item.changed)}</td><td>${Number(item.withdrawn)}</td></tr>`);
+  return table('Änderungen je Tag', ['Tag', 'Neu', 'Geändert', 'Zurückgezogen'], rows);
+}
+
+const select = (name, label, options) => `<label>${label} <select name="${name}"><option value="">Alle</option>${Object.entries(options).map(([value, text]) =>
+  `<option value="${escapeHtml(value)}">${escapeHtml(text)}</option>`).join('')}</select></label>`;
+
+export function updatesPage(data, filters) {
+  return `<a class="back-link" href="#/legal">← Rechtsdatenbank</a><div class="page-heading"><h1>Aktualisierung</h1>
+    <p>Neue und geänderte Rechtsquellen, dazu Ausfälle und Lücken der Abrufe.</p></div>${statusSection(data)}${outageSection(data)}
+    <section class="detail-panel"><h2>Änderungen</h2><p class="panel-copy">Auch der erste Abruf einer Quelle zählt als neu. Als geändert gilt auch ein nachgeladener oder besser zerlegter Wortlaut.</p>
+      ${daySection(data.days)}<form class="application-form" data-changes>${select('source', 'Quelle', filters.source)}${select('change', 'Art', filters.change)}
+      <label>Tag <input type="date" name="day"></label><button class="primary-button" type="submit">Anzeigen</button></form><div data-list aria-live="polite"></div></section>`;
+}
+
+export async function mountUpdates(root, setTitle) {
+  const [data, { filters }] = await Promise.all([request(`${API}/updates`), request(`${API}/changes`)]);
+  if (!root.isConnected) return;
+  root.innerHTML = updatesPage(data, filters);
+  setTitle('Aktualisierung');
+  const form = root.querySelector('[data-changes]');
+  const show = pagedList(root.querySelector('[data-list]'), (page) => `${API}/changes?${new URLSearchParams({ ...Object.fromEntries(new FormData(form)), page })}`,
+    'Die Änderungen konnten nicht geladen werden.', changeList);
+  form.addEventListener('submit', (event) => { event.preventDefault(); show(1); });
+  root.querySelectorAll('[data-day]').forEach((button) => button.addEventListener('click', () => {
+    form.elements.day.value = button.dataset.day;
+    show(1).then(() => form.scrollIntoView({ block: 'nearest' }));
+  }));
+  show(1);
+}

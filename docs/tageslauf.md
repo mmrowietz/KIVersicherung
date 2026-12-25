@@ -32,6 +32,7 @@ Der Zeitgeber ist ein Thread im lokalen Server. Zielbild ist ein eigener Zeitpla
 
 ## Grenzen
 
+- [Rechtsquellen](rechtsdatenbank.md#tägliche-aktualisierung) aktualisiert ein eigener Lauf, damit langsame Anbieter die Vertragsläufe nicht aufhalten.
 - [Löschläufe](auskunft-loeschung.md) gehören nicht zum Tageslauf. Ein Admin löst sie aus.
 - Policen ohne Erstrechnung werden nicht berechnet.
 - Fehler stehen im Protokoll und in der Serverausgabe. Eine Ansicht dafür gibt es nur im Datenbank-Explorer.

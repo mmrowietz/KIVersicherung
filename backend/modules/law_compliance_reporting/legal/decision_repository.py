@@ -75,11 +75,6 @@ def withdraw(db, decision_id, now):
     return bool(versions)
 
 
-def record_run(db, source, *, started, now, result, detail="", found=0, added=0, changed=0, withdrawn=0, failed=0):
-    db.execute("INSERT INTO legal_runs (source, started_at, recorded_at, result, detail, found, added, changed, withdrawn, failed) "
-               "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", (source, started, now, result, detail, found, added, changed, withdrawn, failed))
-
-
 def last_run(db, source):
     row = db and db.execute("SELECT recorded_at, result, detail, added, changed, withdrawn, failed FROM legal_runs WHERE source = ? "
                             "ORDER BY id DESC LIMIT 1", (source,)).fetchone()

@@ -58,6 +58,11 @@ def known_etag(db, act_id, source_version, format_version):
     return row["etag"] if row and row["format_version"] == format_version else ""
 
 
+def stored_versions(db, act_id):
+    """Kennung der Quelle zu fachlichem Beginn, für alle gespeicherten Fassungen."""
+    return {row["source_version"]: row["valid_from"] for row in db.execute("SELECT source_version, valid_from FROM legal_act_versions WHERE act_id = ?", (act_id,))}
+
+
 def _register_entry(item):
     label, meaning = BINDING[item.binding]
     return {"id": item.id, "abbreviation": item.abbreviation, "name": item.name, "jurisdiction": item.jurisdiction, "note": item.note,

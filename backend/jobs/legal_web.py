@@ -16,6 +16,23 @@ HOSTS = ("www.gesetze-im-internet.de", "publications.europa.eu", "testphase.rech
 AGENT = "legal-source-import/1.0"
 TIMEOUT = 60
 ERRORS = (OSError, http.client.HTTPException, formats.FormatError)
+RETRY_SECONDS = 5  # Wartezeit nach einer Störung des Anbieters
+HALT = threading.Event()  # Beendet laufende Abrufe, wenn der Server stoppt
+
+
+class Halted(Exception):
+    """Der Lauf endet mit dem Server. Kein Fehler des Anbieters, daher nicht in ``ERRORS``."""
+
+
+class ForeignHost(urllib.error.URLError):
+    """Verweis auf einen nicht eingetragenen Anbieter. Ein neuer Versuch hilft nicht."""
+
+
+def unreachable(error):
+    """Störung des Anbieters oder der Verbindung, die ein neuer Versuch beheben kann."""
+    if isinstance(error, urllib.error.HTTPError):
+        return error.code in (500, 502, 503, 504)
+    return isinstance(error, (OSError, http.client.HTTPException)) and not isinstance(error, ForeignHost)
 
 
 @dataclass(frozen=True)
@@ -28,7 +45,7 @@ def _checked(url):
     """Der EU-Dienst verweist auf Adressen ohne TLS. Sie werden verschlüsselt abgerufen."""
     parts = urllib.parse.urlsplit(url)
     if parts.hostname not in HOSTS or parts.scheme not in ("http", "https") or parts.port not in (None, 80, 443):
-        raise urllib.error.URLError("Verweis auf einen nicht eingetragenen Anbieter.")
+        raise ForeignHost("Verweis auf einen nicht eingetragenen Anbieter.")
     return urllib.parse.urlunsplit(("https", parts.hostname, parts.path, parts.query, ""))
 
 
@@ -64,7 +81,8 @@ class Pace:
         with self._lock:
             start = max(self._next, time.monotonic())
             self._next = start + self._gap
-        time.sleep(max(0.0, start - time.monotonic()))
+        if HALT.is_set() or HALT.wait(max(0.0, start - time.monotonic())):
+            raise Halted
 
     def pause(self, seconds):
         with self._lock:
@@ -72,13 +90,21 @@ class Pace:
 
 
 def patient(fetch_, pace, url, *args, attempts=3, pause=30, **options):
-    """Hält die Abrufgrenze ein und wartet bei Status 429 so lange, wie der Anbieter verlangt, ohne brauchbare Angabe ``pause`` Sekunden."""
+    """Hält die Abrufgrenze ein und wartet bei Status 429 so lange, wie der Anbieter verlangt, ohne brauchbare Angabe ``pause`` Sekunden.
+
+    Eine Störung führt nach kurzer Wartezeit zu einem neuen Versuch.
+    """
     for attempt in range(1, attempts + 1):
         pace.wait()
         try:
             return fetch_(url, *args, **options)
-        except urllib.error.HTTPError as error:
-            if error.code != 429 or attempt == attempts:
+        except ERRORS as error:
+            if attempt == attempts:
+                raise
+            if unreachable(error):
+                pace.pause(RETRY_SECONDS)
+                continue
+            if not isinstance(error, urllib.error.HTTPError) or error.code != 429:
                 raise
             wait = error.headers.get("Retry-After", "")
             pace.pause(min(int(wait), 120) if wait.isdigit() and int(wait) else pause)

@@ -11,18 +11,29 @@ from datetime import date
 from ..database import clock, legal_store
 from ..modules.law_compliance_reporting.legal import formats
 from ..modules.law_compliance_reporting.legal.register import ACTS, act
-from .legal_web import ERRORS, fetch
+from .legal_run import Run
+from .legal_web import ERRORS, Pace, fetch, patient
 
 CURRENT = "geltend"  # Der Anbieter führt nur die geltende Fassung, ohne eigene Kennung.
+PER_MINUTE = 240
+FEEDS = {"gii": "gii", "eu_acts": "eu"}  # Abruf und Anbieter
+_PACE = Pace(PER_MINUTE)
 
 
-def _eu_versions(reference, today):
-    """Heute geltende konsolidierte Fassung und alle bereits veröffentlichten künftigen."""
+def _get(url, *args, **options):
+    return patient(fetch, _PACE, url, *args, **options)
+
+
+def _eu_versions(reference, today, stored=None):
+    """Heute geltende konsolidierte Fassung, alle bereits veröffentlichten künftigen und seit dem ersten Abruf versäumte.
+
+    ``stored`` nennt die gespeicherten Fassungen mit ihrem Datum. Ohne sie bleiben frühere Fassungen außen vor.
+    """
     query = ("PREFIX cdm: <http://publications.europa.eu/ontology/cdm#> SELECT DISTINCT ?celex WHERE { "
              f'?w cdm:resource_legal_id_celex ?celex . FILTER(STRSTARTS(STR(?celex), "{reference}-")) }}')
     url = "https://publications.europa.eu/webapi/rdf/sparql?" + urllib.parse.urlencode({"query": query, "format": "application/sparql-results+json"})
     try:
-        rows = json.loads(fetch(url, accept="application/sparql-results+json").content)["results"]["bindings"]
+        rows = json.loads(_get(url, accept="application/sparql-results+json").content)["results"]["bindings"]
         found = [re.fullmatch(re.escape(reference) + r"-(\d{4})(\d{2})(\d{2})", row["celex"]["value"]) for row in rows]
         days = {date(*map(int, item.groups())).isoformat(): item[0] for item in found if item}
     except (ValueError, KeyError, TypeError):
@@ -30,13 +41,14 @@ def _eu_versions(reference, today):
     past = [day for day in days if day <= today]
     if not past:
         raise formats.FormatError("Zu diesem Rechtsakt gibt es keine geltende konsolidierte Fassung.")
-    return [(days[day], day) for day in sorted(days) if day >= max(past)]
+    first = min(stored.values()) if stored else max(past)
+    return [(days[day], day) for day in sorted(days) if day >= max(past) or (day > first and days[day] not in stored)]
 
 
 def _import_version(item, source_version, valid_from, basis, url, parse, accept="*/*"):
     started = clock.utc_now()
     try:
-        response = fetch(url, legal_store.known_etag(item.id, source_version, formats.VERSION), accept)
+        response = _get(url, legal_store.known_etag(item.id, source_version, formats.VERSION), accept)
         details = {"started": started, "etag": response.etag, "format_version": formats.VERSION}
         if response.content is None:
             legal_store.record_unchanged(item, source_version, now=clock.utc_now(), **details)
@@ -61,11 +73,26 @@ def import_act(item, today=None):
         return [_import_version(item, CURRENT, today, "observed", url, lambda content: formats.german_law(content, item.sections))]
     started = clock.utc_now()
     try:
-        versions = _eu_versions(item.reference, today)
+        versions = _eu_versions(item.reference, today, legal_store.stored_act_versions(item.id))
     except ERRORS as error:
         return [_failed(item, "", started, error)]
     return [_import_version(item, key, day, "source", "https://publications.europa.eu/resource/celex/" + key, formats.eu_act,
                             "application/xhtml+xml") for key, day in versions]
+
+
+def import_acts(feed):
+    """Alle Rechtsakte eines Anbieters mit Protokoll. Liefert den Lauf mit Ergebnis ``complete``, ``partial`` oder ``failed``."""
+    run, chosen = Run(feed, PER_MINUTE, fetch, None), [item for item in ACTS.values() if item.source == FEEDS[feed]]
+    run.found = len(chosen)
+    for item in chosen:
+        known = bool(legal_store.stored_act_versions(item.id))
+        results = import_act(item)
+        run.counts["changed" if known else "new"] += results.count("new")
+        run.counts["unchanged"] += results.count("unchanged")
+        if failed := results.count("failed"):
+            run.leave_open(f"{item.abbreviation}: {failed} von {len(results)} Abrufen gescheitert, der Grund steht beim Rechtsakt.")
+    run.result = run.finish(formats.FormatError("Kein Rechtsakt war vollständig abrufbar.") if run.open == run.found else None)
+    return run
 
 
 def main(argv=None):

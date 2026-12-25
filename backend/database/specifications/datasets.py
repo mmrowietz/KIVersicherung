@@ -48,7 +48,7 @@ DATASETS = (
     DataSet("legal_decisions", ("legal_decisions", "legal_decision_versions", "legal_decision_norms", "legal_decision_passages", "legal_decision_withdrawals",
                                 "legal_citation_runs", "legal_citations"), "append",
             "Entscheidungen mit Randnummern, zitierten Vorschriften und Rückrufen in legal.db"),
-    DataSet("legal_runs", ("legal_runs",), "append", "Läufe des Abrufs von Entscheidungen und Aufsichtspositionen in legal.db, unterschieden nach Quelle"),
+    DataSet("legal_runs", ("legal_runs",), "append", "Läufe aller Abrufe von Rechtsquellen in legal.db mit Ergebnis, offenen Dokumenten und Regelversion"),
     DataSet("legal_positions", ("legal_positions", "legal_position_versions", "legal_position_passages", "legal_position_citation_runs", "legal_position_citations",
                                 "legal_adoptions"), "append",
             "Positionen von BaFin und EIOPA mit Fassungen, zitierten Vorschriften und Erklärungen der BaFin zur Übernahme in legal.db"),

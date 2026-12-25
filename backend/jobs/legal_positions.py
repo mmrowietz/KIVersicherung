@@ -75,17 +75,24 @@ def _passages(run, address):
     except urllib.error.HTTPError as error:
         if not rejected(error):
             raise
-        run.errors.append(f"Wortlaut offen, Datei abgelehnt: {address.split('?')[0]}")
+        run.leave_open(f"Wortlaut offen, Datei abgelehnt: {address.split('?')[0]}")
         return None
 
 
-def import_bafin(run):
+def _import_adoptions(run):
     page = run.get(ADOPTIONS).decode("utf-8", "replace")
     table = re.search(r'href="([^"]+uebernahme[^"]+__blob=publicationFile[^"]*)"', page)
     if not table:
         raise formats.FormatError("Die Übernahmetabelle ist nicht verlinkt.")
     stand, rows = positions.adoption_table(run.get(urljoin(ADOPTIONS, unescape(table[1]))))
     run.adoptions = legal_store.record_adoptions(stand, rows, url=ADOPTIONS, now=clock.utc_now())
+
+
+def import_bafin(run):
+    try:
+        _import_adoptions(run)
+    except ERRORS as error:  # Die Tabelle steht auf einer eigenen Seite. Fehlt sie, laufen die Dokumente trotzdem.
+        run.errors.append(f"Übernahmetabelle: {type(error).__name__}: {error}")
     documents = _bafin_documents(run)
     run.found = len(documents)
 

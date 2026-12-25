@@ -8,7 +8,7 @@ from ..database import applications, clock, explorer, legal_store
 from ..database.calculation_history import record_calculation
 from ..database.specifications.catalog import specification_catalog
 from ..database.store import open_store
-from ..jobs import erasure
+from ..jobs import erasure, legal_daily
 from ..modules.billing import dunning, payments
 from ..modules.billing import service as billing
 from ..modules.catalog import module_catalog
@@ -19,7 +19,7 @@ from ..modules.documents import pdf
 from ..modules.documents import service as documents
 from ..modules.policies import holders
 from ..modules.products.age import with_age
-from ..modules.law_compliance_reporting.legal import classifications, position_repository, positions
+from ..modules.law_compliance_reporting.legal import classifications, position_repository, positions, updates
 from ..modules.law_compliance_reporting.legal.register import SOURCES
 from ..modules.law_compliance_reporting.assessment import RULES, RULESET_ID, assess as run_assessment
 from ..modules.products.catalog import calculate_version, new_business_version, version_rules
@@ -741,7 +741,20 @@ def assess(request):
 
 
 def legal_acts(request):
-    return legal_store.overview(clock.today()) | {"decisions": legal_store.decision_overview(), "positions": legal_store.position_overview()}
+    return legal_store.overview(clock.today()) | {"decisions": legal_store.decision_overview(), "positions": legal_store.position_overview(),
+                                                   "updates": legal_store.update_status(clock.utc_now())}
+
+
+def legal_updates(request):
+    return {"feeds": legal_store.update_status(clock.utc_now()), "days": legal_store.change_days(), "automatic": legal_daily.enabled()}
+
+
+def legal_changes(request):
+    filters = {"source": {code: item.name for code, item in SOURCES.items()}, "change": updates.CHANGES}
+    chosen, day = {name: request.first(name, "") for name in filters}, request.first("day", "")
+    if any(value and value not in filters[name] for name, value in chosen.items()):
+        raise ValueError("Unbekannter Filter.")
+    return legal_store.recorded_changes(day=clock.effective_date(day) if day else "", page=_page(request), **chosen) | {"filters": filters}
 
 
 def legal_act(request):

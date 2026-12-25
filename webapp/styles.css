@@ -402,6 +402,10 @@ body[data-area="public"] .content { max-width: 1150px; }
 .legal-facts dd { margin: 0; overflow-wrap: anywhere; }
 .legal-state-draft, .legal-state-future { background: #e6eefb; color: #274a86; }
 .legal-state-repealed { background: #eee; color: #555; }
+.legal-feed-failed { background: #f9dfdc; color: #8a2a1f; }
+.legal-feed-late, .legal-feed-partial, .legal-feed-never { background: #fbf0c4; color: #6b5510; }
+.legal-change-changed { background: #e6eefb; color: #274a86; }
+.legal-change-withdrawn { background: #eee; color: #555; }
 .legal-classify { margin-top: 14px; }
 .legal-classify fieldset { flex-basis: 100%; min-width: 0; }
 .legal-classify textarea { width: 100%; }
