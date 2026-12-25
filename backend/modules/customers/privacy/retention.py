@@ -32,7 +32,7 @@ RUNNING = "Vertrag läuft"
 OPEN_AMOUNT = "Offener Betrag oder Guthaben"
 OPEN_CLAIM = "Offener Schaden"
 OPEN_CONVERSATION = "Unbeantwortetes Anliegen"
-OPEN_DISPUTE = "Offener Einspruch"
+OPEN_DISPUTE = "Offener Einspruch oder laufendes Verfahren"
 HOLD = "Löschsperre"
 DEPENDENT = "Verträge oder Anträge sind noch nicht gelöscht"
 

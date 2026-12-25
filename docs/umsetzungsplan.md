@@ -1,6 +1,6 @@
 # Umsetzungsplan
 
-Stand 24. Dezember 2026, Grundlage ist `main` nach Pull Request 5. **Status: freigegeben.** Die Vorschläge E1 bis E9 gelten. E10 bis E14 und E18 sind ganz oder teilweise offen. Schritt 20 ist seit dem 25. Dezember 2026 freigegeben, samt E15 und E20, ebenso Schritt 21 samt E19 und die Schritte 22 und 23 samt E17 und Schritt 24 samt E16. Die Schritte 25 und 26 sind ein Entwurf vom selben Tag und noch nicht freigegeben.
+Stand 24. Dezember 2026, Grundlage ist `main` nach Pull Request 5. **Status: freigegeben.** Die Vorschläge E1 bis E9 gelten. E10 bis E14 sind ganz oder teilweise offen. Schritt 20 ist seit dem 25. Dezember 2026 freigegeben, samt E15 und E20, ebenso Schritt 21 samt E19 und die Schritte 22 und 23 samt E17, Schritt 24 samt E16 und Schritt 25 samt E18. Schritt 26 ist ein Entwurf vom selben Tag und noch nicht freigegeben.
 
 ## Arbeitsweise
 
@@ -39,7 +39,7 @@ Stand 24. Dezember 2026, Grundlage ist `main` nach Pull Request 5. **Status: fre
 | 22 | Einsprüche aufnehmen (umgesetzt) | L | 21 | E17 |
 | 23 | Einsprüche bewerten und entscheiden (umgesetzt) | L | 20, 22 | E17 |
 | 24 | E-Mail-Hinweise mit Opt-out (umgesetzt) | M | 21 | E16 |
-| 25 | Schlichtung, Aufsicht und Gericht (Entwurf) | L | 23 | E18 |
+| 25 | Schlichtung, Aufsicht und Gericht (Teil 1 umgesetzt) | L | 23 | E18 |
 | 26 | Schadenauswertung mit KI (Entwurf) | L | 17 | E13 |
 
 ## Block A: Beitrag und Zahlung
@@ -214,7 +214,11 @@ Umgesetzt, siehe [E-Mail-Hinweise](email-hinweise.md) (A7, A8). Lokal schreibt d
 
 ### 25. Schlichtung, Aufsicht und Gericht
 
-Verfahren, bestätigte Fristen, Kosten, Umsetzung von Ergebnissen und Abwehr von Ansprüchen gegen Kunden (A14).
+Drei Teile mit je einem eigenen Pull Request (A14):
+
+1. [Verfahren gegen uns](verfahren.md): Schlichtung, Aufsicht und Klagen des Kunden mit bestätigten Fristen, Kosten, Reserve und Umsetzung. **Umgesetzt.**
+2. Abwehr für Kunden, wenn Geschädigte sie verklagen (§§ 100, 101 VVG). Gehört zum Schaden.
+3. Eigene Klagen und Mahnbescheide zu offenen Beiträgen und Rückforderungen, mit Freigabe durch eine zweite Person.
 
 ### 26. Schadenauswertung mit KI
 
@@ -243,7 +247,7 @@ Die Vorschläge zu E1 bis E9 sind freigegeben.
 | E15 | Kündigungsfristen: tägliche Kündigung des Kunden behalten? | Entschieden am 25. Dezember 2026: für Kunden weiter täglich mit 14 Tagen als günstigere Regel, sofern die Rechtsprüfung das trägt. Fristen des Versicherers nach §§ 11, 38 und 111 VVG berichtigen. |
 | E16 | E-Mail: Voreinstellung und Inhalt | Freigegeben am 25. Dezember 2026: Hinweis ohne Vertragsdaten, voreingestellt an, abschaltbar. Werbung nie auf diesem Weg. Die Voreinstellung ist vor dem echten Versand rechtlich zu prüfen. |
 | E17 | Einsprüche: Fristen und wer entscheidet | Freigegeben am 25. Dezember 2026: Eingangsbestätigung am selben Tag, Antwort in 14 Tagen, Entscheidung durch eine unbeteiligte Person mit der Rolle `internal`, bei Kündigungen mit `legal`. |
-| E18 | Umfang der Gerichtsverfahren | Offen. Vorschlag: zuerst Schlichtung, Aufsicht und Klagen des Kunden, danach Abwehr für Kunden, zuletzt eigene Klagen und Mahnbescheide. |
+| E18 | Umfang der Gerichtsverfahren | Freigegeben am 25. Dezember 2026: zuerst Schlichtung, Aufsicht und Klagen des Kunden, danach Abwehr für Kunden, zuletzt eigene Klagen und Mahnbescheide. |
 | E19 | Unklare Identität beim Abschluss ohne Mitarbeitende | Entschieden am 25. Dezember 2026: Der Antragsteller weist sich über Portal oder Code an die gespeicherte Anschrift nach. Ohne Nachweis nach 14 Tagen eigener neuer Kunde, bei veralteten Angaben endet der Antrag. Doppelte Kunden sind dadurch möglich |
 | E20 | Erstattung nach Widerruf ohne zweite Person | Entschieden am 25. Dezember 2026: automatisch, nur auf das Mandatskonto oder ein im Portal genanntes Konto. Schadenzahlungen brauchen weiter zwei Personen (E8). |
 

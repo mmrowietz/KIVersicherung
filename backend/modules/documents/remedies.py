@@ -25,7 +25,7 @@ def _subject(item):
 
 
 _TITLES = {"receipt": "Eingangsbestätigung", "withdrawal": "Rücknahme bestätigt", "question": "Rückfrage", "interim": "Zwischenbescheid",
-           "decision": "Entscheidung"}
+           "decision": "Entscheidung", "proceeding": "Ergebnis des Verfahrens"}
 _RESULTS = {
     "granted": "Sie haben recht. Wir helfen Ihrem Anliegen ab.", "partly_granted": "Wir helfen Ihrem Anliegen teilweise ab.",
     "rejected": "Wir haben unsere Entscheidung geprüft und bleiben dabei.", "settled": "Wir haben uns mit Ihnen auf eine Lösung geeinigt."}
@@ -47,12 +47,24 @@ def _answer(item, about, content, outcome, remedy, agreed_on):
                 "Mit neuen Tatsachen können Sie sich jederzeit wieder an uns wenden. Darüber entscheidet dann eine andere Person.", FURTHER])]
 
 
-def lines(item, decision, write, today, *, content=None, due_on=None, outcome=None, remedy=(), agreed_on=None):
+def _proceeding(item, about, found, content, remedy):
+    """Ende oder Umsetzung eines Verfahrens außerhalb des Hauses."""
+    where = f"{found['kind_label']}, {found['body']}" + (f", Aktenzeichen {found['reference']}" if found["reference"] else "")
+    return [about, f"Verfahren: {where}", f"Ergebnis: {found['outcome_label']}.", *(["", "Das ändert sich:", *remedy] if remedy else []),
+            *(["", "Erläuterung:", content] if content else []),
+            *(["", "Das Urteil ist noch nicht rechtskräftig. Entscheidet ein höheres Gericht anders, können wir Leistungen zurückfordern."] if found["provisional"] else []),
+            *(["", "Der Schutz vor Mahnungen endet. Vor einer Kündigung wegen eines noch offenen Betrags haben Sie erneut mindestens zwei Wochen Zeit zu zahlen."]
+              if item["decision_kind"] in ("invoice", "dunning_notice") and not found["protected"] else [])]
+
+
+def lines(item, decision, write, today, *, content=None, due_on=None, outcome=None, remedy=(), agreed_on=None, proceeding=None):
     """Text eines Schreibens. ``write`` ist einer der Schlüssel in ``_TITLES``, ``remedy`` beschreibt die ausgeführte Abhilfe."""
     word, own = _subject(item), "Ihre" if item["decision_kind"] == "complaint" else "Ihren"
     about = f"Es geht um: {decision.label}" + (f", vom {decision.day}." if decision.day else ".")
     if write == "decision":
         return _answer(item, about, content, outcome, remedy, agreed_on)
+    if write == "proceeding":
+        return _proceeding(item, about, proceeding, content, remedy)
     if write == "question":
         return [about, "Damit wir entscheiden können, brauchen wir noch Angaben von Ihnen:", content, "",
                 f"Antworten Sie im Kundenportal unter „Einsprüche“ oder mit einem Schreiben an uns. Nennen Sie dabei {item['number']}.",

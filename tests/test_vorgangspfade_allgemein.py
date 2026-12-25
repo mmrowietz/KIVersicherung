@@ -693,6 +693,115 @@ class DisputeProcessTests(ProcessCase):
         self.assert_complete()
 
 
+class ProceedingProcessTests(ProcessCase):
+    codes = ("proceeding_opening", "proceeding_note", "proceeding_assignment", "proceeding_result", "proceeding_effect", "proceeding_implementation", "proceeding_appeal",
+             "proceeding_cost", "deadline_entry", "deadline_confirmation", "deadline_completion", "deadline_cancellation", "proceeding_supervision")
+
+    def setUp(self):
+        super().setUp()
+        for name in ("anton", "bea"):
+            auth.create_user(name, PASSWORD, ["internal", "legal"])
+        self.dispute = store.file_dispute(f"complaint:{self.pid}", "Falsch", "ada", customer_id=self.ada, by_customer=True)["id"]
+        self.day = str(TODAY)
+
+    def all(self):
+        return store.dispute_details(self.dispute)["proceedings"]
+
+    def now(self, key):
+        return next(item for item in self.all() if item["id"] == key)
+
+    def open(self, kind="lawsuit"):
+        with self.step("proceeding_opening"):
+            return store.open_proceeding(self.dispute, kind, "Stelle", "Gegenstand", self.day, "anton", str(len(self.all())))["proceedings"][-1]["id"]
+
+    def result(self, key, outcome):
+        with self.step("proceeding_result"):
+            store.record_proceeding_result(key, outcome, "Tenor", self.day, self.now(key)["assignee"])
+
+    def effect(self, key, basis):
+        with self.step("proceeding_effect"):
+            store.record_proceeding_effect(key, basis, "Vermerk", self.day, self.now(key)["assignee"])
+
+    def implement(self, key):
+        with self.step("proceeding_implementation"):
+            store.implement_proceeding(key, "Berichtigt", self.now(key)["assignee"])
+
+    def appeal(self, key):
+        with self.step("proceeding_appeal"):
+            store.appeal_proceeding(key, "insurer", "Obergericht", "Aufhebung", self.day, self.now(key)["assignee"], str(len(self.all())))
+
+    def unchanged(self, key):
+        """Vorgänge, die den Zustand nicht verlassen."""
+        with self.step("proceeding_note"):
+            store.note_proceeding(key, "statement", "Schriftsatz", self.day, "anton")
+        with self.step("proceeding_assignment"):
+            store.assign_proceeding(key, next(name for name in ("anton", "bea") if name != self.now(key)["assignee"]), "anton")
+        self.cost(key)
+
+    def cost(self, key):
+        with self.step("proceeding_cost"):
+            store.record_proceeding_cost(key, "court", str(1 + len(self.now(key)["costs"])), self.day, "Rechnung", "anton")
+
+    def test_every_path(self):
+        first = self.open()
+        self.unchanged(first)
+        for outcome in ("rejected", "granted"):
+            self.result(first, outcome)
+        self.unchanged(first)
+        for basis in ("provisional", "final"):
+            self.effect(first, basis)
+        self.unchanged(first)
+        self.implement(first)
+        self.cost(first)
+        second = self.open()
+        self.result(second, "granted")
+        self.effect(second, "provisional")
+        self.implement(second)
+        self.unchanged(second)
+        self.effect(second, "final")
+        for steps in ((), ("effect",), ("effect", "implement")):
+            key = self.open()
+            self.result(key, "granted")
+            if "effect" in steps:
+                self.effect(key, "provisional")
+            if "implement" in steps:
+                self.implement(key)
+            self.appeal(key)
+        key = self.open()
+        for outcome in ("granted", "withdrawn"):
+            self.result(key, outcome)
+        self.result(self.open(), "dismissed")
+        self.result(self.open("supervision"), "objection")
+        key = self.open("arbitration")
+        self.result(key, "partly_granted")
+        self.effect(key, "declined")
+        self.deadlines(self.open())
+        self.assert_complete()
+
+    def deadlines(self, key):
+        def enter(label, confirmed=True):
+            with self.step("deadline_entry"):
+                store.enter_deadline(key, label, ahead(5), "Verfügung", "anton")
+            found = next(entry["id"] for entry in self.now(key)["deadlines"] if entry["label"] == label)
+            if confirmed:
+                with self.step("deadline_confirmation"):
+                    store.confirm_deadline(found, ahead(5), "bea")
+            return found
+        for confirmed in (True, False):
+            wrong = enter(f"Falsch {confirmed}", confirmed)
+            with self.step("deadline_cancellation"):
+                store.cancel_deadline(wrong, "Zahlendreher", "anton")
+        done = enter("Erledigt")
+        with self.step("deadline_completion"):
+            store.complete_deadline(done, "Beleg", self.day, "anton")
+        missed, _ = enter("Bestätigt"), enter("Offen", False)
+        for offset in (0, 6):
+            with self.step("proceeding_supervision"), self.at(ahead(offset)):
+                self.assertEqual(daily.run_disputes(ahead(offset))["failed"], 0)
+        with self.step("deadline_completion"), self.at(ahead(6)):
+            store.complete_deadline(missed, "Wiedereinsetzung", ahead(6), "anton")
+
+
 class MailboxProcessTests(ProcessCase):
     codes = ("customer_message", "insurer_message", "conversation_reading", "conversation_note", "conversation_assignment", "conversation_closure",
              "conversation_supervision", "file_upload", "file_check")

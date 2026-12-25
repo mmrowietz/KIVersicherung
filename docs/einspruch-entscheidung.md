@@ -83,4 +83,4 @@ Migration v036. Trigger prüfen Beteiligung, Vollständigkeit, Stand der Angaben
 - Eine Vollmacht zur Kündigung und Nachweise auf Papier sind nicht gespeichert. Die Person prüft sie außerhalb und nennt den Beleg.
 - Die Auskunft enthält Ergebnis und Antwort, aber nicht die interne Bewertung. Ob das nach Art. 15 DSGVO zulässig ist, ist rechtlich zu klären.
 - Prüfliste, Texte und Termine sind Demoannahmen und nicht juristisch geprüft.
-- Schlichtung, Aufsicht und Gericht folgen mit Schritt 25.
+- Schlichtung, Aufsicht und Klagen des Kunden beschreibt [Verfahren](verfahren.md).

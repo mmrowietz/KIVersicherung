@@ -52,5 +52,5 @@ Jede Prüfung steht in `change_reviews`, siehe [Änderungsprüfungen](aenderungs
 ## Grenzen
 
 - Die Regeln folgen der Lesart von Claude und sind **nicht juristisch geprüft**. [Prüfaufträge](rechtsdatenbank.md#prüfaufträge) zu geänderten Vorgängen und Produkten gelten als veraltet.
-- Die Weisung, es auf einen Rechtsstreit ankommen zu lassen (§ 111 Abs. 1 VVG), ist kein Auslöser. Rechtsstreitigkeiten folgen mit Schritt 25 im [Umsetzungsplan](umsetzungsplan.md).
+- Die Weisung, es auf einen Rechtsstreit ankommen zu lassen (§ 111 Abs. 1 VVG), ist kein Auslöser. Die Abwehr von Ansprüchen gegen Kunden folgt mit Schritt 25, Teil 2, im [Umsetzungsplan](umsetzungsplan.md).
 - Den Zugang der Entscheidung nimmt die Regel pauschal nach vier Tagen an, unabhängig vom tatsächlichen Versand.

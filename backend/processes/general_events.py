@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from ..modules.products.states import Transition as T
 from ..modules.products.states import paths
 
-VERSION = "uebergreifend-vorfaelle-v9"
+VERSION = "uebergreifend-vorfaelle-v10"
 CATEGORIES = ("application", "customer", "billing", "termination", "change", "claim", "operation", "account", "compliance")
 INITIATORS = ("customer", "insurer", "third_party", "user")  # user: Inhaber eines Kontos
 NOW = "Sofort mit der Erfassung"
@@ -60,6 +60,9 @@ _ACTIVE_DISPUTE = ("open", "waiting")
 _OPEN_DISPUTE = T("dispute", _ACTIVE_DISPUTE, None)
 _DISPUTE_RESULTS = {"granted": "Kunde hat recht", "partly_granted": "Kunde hat teilweise recht", "rejected": "Alle Prüfpunkte sind erfüllt",
                     "settled": "Kunde hat einer Lösung zugestimmt"}
+_PROCEEDING = ("running", "decided", "effective", "provisional")
+_LAWYER = "Nur die zuständige Person mit der Rolle legal"
+_NO_DEADLINES = "Zum Ende sind alle Fristen erledigt oder aufgehoben"
 _RESPONSIBLE = "Nur die zuständige, unbeteiligte Person"
 _INTAKE = "Ab dem Tag der Entscheidung, sonst ohne Frist und ohne besondere Form"
 _WRITABLE = "Verarbeitung nicht eingeschränkt, Kunde und Vertrag nicht gelöscht"
@@ -334,6 +337,51 @@ EVENTS = (
                   "Ausgeglichene Mahnverfahren schließen.", "Schreiben über den Verzicht erstellen."),
                  (T("invoice", ("open",), "settled", "Verzicht deckt den offenen Betrag"), T("invoice", ("open",), "open", "Teilverzicht")),
                  preconditions=("Entscheidung über einen Einspruch gegen diese Rechnung oder ihre Mahnung", "Höchstens der berechnete Beitrag des Zeitraums")),
+    # Verfahren außerhalb des Hauses
+    GeneralEvent("proceeding_opening", "Verfahren vor Schlichtung, Aufsicht oder Gericht", "customer", "third_party",
+                 ("Stelle, Aktenzeichen, Gegenstand und Eingang zur Akte des Einspruchs speichern.", "Zuständige Person mit der Rolle legal nach Regel bestimmen.",
+                  "Schutz vor Mahnung, Kündigung wegen bestrittener Beträge und Löschung gilt weiter.", "Pauschale Reserve bilden."),
+                 (T("proceeding", ("none",), "running"),), preconditions=("Akte eines Einspruchs, offen oder beendet, nicht gelöscht",)),
+    GeneralEvent("proceeding_note", "Eintrag in einem Verfahren", "customer", "insurer",
+                 ("Schriftsatz, Mandat, Termin, Beweis oder neues Aktenzeichen unveränderlich speichern.",), (T("proceeding", _PROCEEDING, None),)),
+    GeneralEvent("proceeding_assignment", "Zuständigkeit für ein Verfahren", "customer", "insurer", ("Neue zuständige Person speichern.",),
+                 (T("proceeding", _PROCEEDING, None),), preconditions=("Aktives internes Konto mit der Rolle legal",)),
+    GeneralEvent("proceeding_result", "Ergebnis eines Verfahrens", "customer", "insurer",
+                 ("Ergebnis mit Inhalt und Tag speichern. Am Vertrag ändert sich noch nichts.", "Ist nichts umzusetzen, das Verfahren beenden und den Kunden informieren."),
+                 (T("proceeding", ("running", "decided"), "decided", "Annahme, Bindung oder Rechtskraft steht aus"),
+                  T("proceeding", ("running",), "effective", "Die Aufsicht beanstandet das Vorgehen"),
+                  T("proceeding", ("running", "decided"), "ended", "Rücknahme, Ende ohne Entscheidung, keine Beanstandung oder erfolglose Schlichtung")),
+                 preconditions=(_LAWYER, _NO_DEADLINES)),
+    GeneralEvent("proceeding_effect", "Wirksamkeit eines Ergebnisses", "customer", "insurer",
+                 ("Grund der Wirksamkeit mit Nachweis und Tag speichern.", "Ist nichts umzusetzen, das Verfahren beenden und den Kunden informieren."),
+                 (T("proceeding", ("decided",), "effective", "Angenommen, bindend, vorläufig vollstreckbar oder rechtskräftig zugunsten des Kunden"),
+                  T("proceeding", ("decided",), "ended", "Rechtskräftig zugunsten des Versicherers oder Vorschlag nicht angenommen"),
+                  T("proceeding", ("effective",), None, "Rechtskraft vor der Umsetzung"), T("proceeding", ("provisional",), "ended", "Rechtskraft nach der Umsetzung")),
+                 preconditions=(_LAWYER, _NO_DEADLINES)),
+    GeneralEvent("proceeding_implementation", "Umsetzung eines Ergebnisses", "customer", "insurer",
+                 ("Folge über den vorhandenen Vorgang ausführen, wie bei einer Abhilfe.", "Umsetzung mit Erläuterung speichern.", "Den Kunden mit einem Schreiben informieren."),
+                 (T("proceeding", ("effective",), "provisional", "Nur vorläufig vollstreckbar"), T("proceeding", ("effective",), "ended", "Endgültig wirksam")),
+                 preconditions=(_LAWYER, "Ergebnis ist wirksam", "Zahlungen brauchen weiter eine zweite Person", _NO_DEADLINES)),
+    GeneralEvent("proceeding_appeal", "Rechtsmittel gegen ein Urteil", "customer", "third_party",
+                 ("Diese Instanz beenden.", "Nächste Instanz als eigenes Verfahren mit eigener Reserve eröffnen."),
+                 (T("proceeding", ("decided", "effective", "provisional"), "ended"), T("proceeding", ("none",), "running")),
+                 preconditions=(_LAWYER, "Urteil ist nicht rechtskräftig, höchstens drei Instanzen", _NO_DEADLINES)),
+    GeneralEvent("proceeding_cost", "Kosten eines Verfahrens", "customer", "insurer",
+                 ("Kosten mit Beleg speichern. Gebucht und gezahlt wird dabei nichts.", "Reserve um die Kosten verringern."),
+                 (T("proceeding", (*_PROCEEDING, "ended"), None),)),
+    GeneralEvent("deadline_entry", "Frist in einem Verfahren eintragen", "customer", "insurer", ("Datum aus dem Schreiben mit Quelle speichern. Es wird nicht berechnet.",),
+                 (T("proceeding_deadline", ("none",), "unconfirmed"),), preconditions=("Verfahren läuft",)),
+    GeneralEvent("deadline_confirmation", "Bestätigung einer Frist", "customer", "insurer", ("Bestätigung der zweiten Person speichern.",),
+                 (T("proceeding_deadline", ("unconfirmed",), "confirmed"),), preconditions=("Zweite Person gibt dasselbe Datum ein",)),
+    GeneralEvent("deadline_completion", "Erledigung einer Frist", "customer", "insurer", ("Tag und Nachweis speichern. Eine Versäumnis bleibt sichtbar.",),
+                 (T("proceeding_deadline", ("confirmed", "missed"), "completed"),)),
+    GeneralEvent("deadline_cancellation", "Aufhebung einer Frist", "customer", "insurer", ("Grund speichern.",),
+                 (T("proceeding_deadline", ("unconfirmed", "confirmed"), "cancelled"),), preconditions=("Frist ist nicht versäumt",)),
+    GeneralEvent("proceeding_supervision", "Überwachung der Verfahren und Fristen", "operation", "insurer",
+                 ("Fehlt eine zuständige Person mit der Rolle legal, nach Regel eine bestimmen.", "14, 7, 3 und 1 Tag vorher und am Tag selbst je einmal erinnern.",
+                  "Eine verstrichene Frist als versäumt speichern."),
+                 (T("proceeding_deadline", ("unconfirmed", "confirmed"), None, "Erinnerung vor Ablauf"),
+                  T("proceeding_deadline", ("unconfirmed", "confirmed"), "missed", "Tag ist ohne Nachweis verstrichen")), DAILY),
     # Postfach und Dateien
     GeneralEvent("customer_message", "Nachricht des Kunden", "customer", "customer",
                  ("Nachricht unveränderlich speichern.", "Zuständige Person nach Regel bestimmen, wenn es keine mit nutzbarem Konto gibt.",

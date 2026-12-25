@@ -102,6 +102,20 @@ def _internal_entry(row):
     return ("assignee", *(("content",) if row["kind"] in ("note", "closure") else ()))
 
 
+def _proceedings(scope, suffix, link, title):
+    """Verfahren zu Einsprüchen. Notizen, Fristen, Kosten und Reserve sind interne Verteidigung, ihre Auskunft ist rechtlich zu klären."""
+    inside = f"proceeding_id IN (SELECT id FROM proceedings WHERE {link})"
+    return (Table("proceedings", scope, f"Verfahren, {title}", link, {"body": ERASED, "reference": ERASED, "subject": ERASED}, section="proceedings" + suffix),
+            Table("proceeding_entries", scope, f"Ergebnisse von Verfahren, {title}", inside, {"content": ERASED, "remedy_details": ERASED},
+                  only="kind IN ('result', 'effect', 'implementation')", withheld=lambda row: ("remedy_details", *(("content",) if row["kind"] == "effect" else ())),
+                  section="proceeding_entries" + suffix),
+            Table("proceeding_deadlines", scope, f"Fristen in Verfahren, {title}", inside, {"label": ERASED, "source": ERASED}, disclosed=False),
+            Table("proceeding_deadline_entries", scope, f"Bearbeitung der Fristen, {title}",
+                  f"deadline_id IN (SELECT id FROM proceeding_deadlines WHERE {inside})", {"content": ERASED}, disclosed=False),
+            Table("proceeding_costs", scope, f"Kosten von Verfahren, {title}", inside, {"description": ERASED}, disclosed=False),
+            Table("proceeding_reserves", scope, f"Reserven für Verfahren, {title}", inside, disclosed=False))
+
+
 def _disputes(scope, suffix, link, title):
     """Einsprüche mit Vorbringen. Wer zuständig ist, bleibt intern."""
     return (Table("disputes", scope, f"Einsprüche, {title}", link, section="disputes" + suffix),
@@ -113,7 +127,8 @@ def _disputes(scope, suffix, link, title):
             Table("dispute_assessment_points", scope, f"Prüfpunkte zu Einsprüchen, {title}",
                   f"assessment_id IN (SELECT id FROM dispute_assessments WHERE dispute_id IN (SELECT id FROM disputes WHERE {link}))", {"evidence": ERASED}, disclosed=False),
             Table("dispute_decisions", scope, f"Entscheidungen über Einsprüche, {title}", f"dispute_id IN (SELECT id FROM disputes WHERE {link})",
-                  {"remedy_details": ERASED}, withheld=lambda row: ("assessment_id", "remedy_details"), section="dispute_decisions" + suffix))
+                  {"remedy_details": ERASED}, withheld=lambda row: ("assessment_id", "remedy_details"), section="dispute_decisions" + suffix),
+            *_proceedings(scope, suffix, f"dispute_id IN (SELECT id FROM disputes WHERE {link})", title))
 
 
 def _internal_file(row):

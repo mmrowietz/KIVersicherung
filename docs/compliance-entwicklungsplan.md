@@ -40,7 +40,7 @@ Gesetze, Entscheidungen und amtlich verfasste Leitsätze sind nach [§ 5 UrhG](h
 
 Vorgeschlagener Anfangsbestand:
 
-- **Deutschland:** VVG, VVG-InfoV, VAG, VersVermV, VersStG, BDSG, TDDDG, KI-MIG und ausgewählte Teile des BGB
+- **Deutschland:** VVG, VVG-InfoV, VAG, VersVermV, VersStG, BDSG, TDDDG, KI-MIG, VSBG und ausgewählte Teile von BGB und ZPO
 - **EU:** Solvency II mit delegierter Verordnung, Vertriebsrichtlinie (IDD), Klauselrichtlinie, DSGVO, ePrivacy-Richtlinie, DORA, KI-Verordnung
 - **Urteile:** Entscheidungen, die eine beobachtete Norm nennen, vor allem IV. Zivilsenat des BGH und EuGH
 - **Aufsicht:** Rundschreiben und Auslegungsentscheidungen der BaFin für Versicherer, Leitlinien, Stellungnahmen und Q&A der EIOPA

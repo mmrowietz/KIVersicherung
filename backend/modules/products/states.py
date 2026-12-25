@@ -230,6 +230,22 @@ SUBJECTS = {item.code: item for item in (
         State("rejected", "Zurückgewiesen", "Der Versicherer bleibt nach Prüfung bei seiner Entscheidung."),
         State("settled", "Verglichen", "Kunde und Versicherer haben sich geeinigt, die Folge ist ausgeführt."),
     ), "Zu einer Entscheidung ist höchstens ein Einspruch offen. Nach seinem Ende ist mit neuen Tatsachen ein weiterer möglich."),
+    Subject("proceeding", "Verfahren außerhalb des Hauses", (
+        State("none", "Kein Verfahren", "Es gibt kein Verfahren dieser Art und Instanz."),
+        State("running", "Läuft", "Schlichtung, Aufsicht oder Gericht prüft. Bestrittene Beträge werden nicht gemahnt, die Daten nicht gelöscht."),
+        State("decided", "Entscheidung liegt vor", "Das Ergebnis ist gespeichert, aber noch nicht wirksam."),
+        State("effective", "Umsetzung nötig", "Das Ergebnis wirkt und ist noch umzusetzen."),
+        State("provisional", "Vorläufig umgesetzt", "Ein vorläufig vollstreckbares Urteil ist umgesetzt, die Rechtskraft steht aus."),
+        State("ended", "Beendet", "Das Verfahren ist abgeschlossen oder in der nächsten Instanz."),
+    ), "Ein Verfahren gehört zu einem Einspruch und schützt den Kunden auch nach dessen Ende. Eine weitere Instanz ist ein eigenes Verfahren."),
+    Subject("proceeding_deadline", "Frist in einem Verfahren", (
+        State("none", "Keine Frist", "Es ist keine Frist eingetragen."),
+        State("unconfirmed", "Nicht bestätigt", "Eine Person hat das Datum eingetragen, die zweite fehlt."),
+        State("confirmed", "Bestätigt", "Zwei Personen haben dasselbe Datum eingegeben."),
+        State("missed", "Versäumt", "Der Tag ist ohne Nachweis verstrichen. Der Eintrag bleibt auch nach der Klärung sichtbar."),
+        State("completed", "Erledigt", "Mit Nachweis erledigt."),
+        State("cancelled", "Aufgehoben", "Falsch eingetragen oder überholt, mit Grund."),
+    )),
     Subject("attachment", "Datei", (
         State("none", "Keine Datei", "Es wurde nichts hochgeladen."),
         State("pending", "Wird geprüft", "Die Datei ist gespeichert und lässt sich noch nicht öffnen."),

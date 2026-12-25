@@ -51,7 +51,7 @@ Das Modul Law, Compliance & Reporting bietet eine vorläufige Prüfung der Proze
 
 Unter **Neuanträge** lässt sich der lokale Demo-Vertragsabschluss mit bitemporaler Historie ausprobieren. Bedienung und API stehen in [docs/neuantragsstrecke.md](docs/neuantragsstrecke.md). Regeln und Identitätsnachweis beschreibt [docs/automatischer-abschluss.md](docs/automatischer-abschluss.md), Bedingungen und Zustimmungen [docs/vorvertragliche-unterlagen.md](docs/vorvertragliche-unterlagen.md), den Zugang zum Kundenportal [docs/portalzugang.md](docs/portalzugang.md).
 
-Nachrichten zwischen Kunde und Versicherer beschreibt [docs/postfach.md](docs/postfach.md), hochgeladene Dateien und ihre Prüfung [docs/dateianhaenge.md](docs/dateianhaenge.md). Hinweise per E-Mail auf neue Post beschreibt [docs/email-hinweise.md](docs/email-hinweise.md). Einsprüche gegen Entscheidungen beschreibt [docs/einsprueche.md](docs/einsprueche.md), ihre Bewertung und Entscheidung [docs/einspruch-entscheidung.md](docs/einspruch-entscheidung.md).
+Nachrichten zwischen Kunde und Versicherer beschreibt [docs/postfach.md](docs/postfach.md), hochgeladene Dateien und ihre Prüfung [docs/dateianhaenge.md](docs/dateianhaenge.md). Hinweise per E-Mail auf neue Post beschreibt [docs/email-hinweise.md](docs/email-hinweise.md). Einsprüche gegen Entscheidungen beschreibt [docs/einsprueche.md](docs/einsprueche.md), ihre Bewertung und Entscheidung [docs/einspruch-entscheidung.md](docs/einspruch-entscheidung.md). Schlichtung, Aufsichtsbeschwerden und Klagen des Kunden beschreibt [docs/verfahren.md](docs/verfahren.md).
 
 An welchen Abläufen Mitarbeitende noch beteiligt sind und was sich automatisieren lässt, zeigt [docs/mitarbeit-automatisierung.md](docs/mitarbeit-automatisierung.md).
 

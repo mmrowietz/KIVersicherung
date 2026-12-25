@@ -1,6 +1,6 @@
 # Einsprüche und Rechtsstreitigkeiten (Plan)
 
-**Stand: 25. Dezember 2026. Die Schritte 22 und 23 sind umgesetzt, siehe [Einsprüche aufnehmen](einsprueche.md) und [entscheiden](einspruch-entscheidung.md). Schritt 25 ist ein Entwurf.** Grundlage sind die Anforderungen A11 bis A14 im [Abgleich](anforderungsabgleich.md). Schritte 22, 23 und 25 im [Umsetzungsplan](umsetzungsplan.md#block-h-kundenkontakt-und-streitfälle), Entscheidungen E15 bis E18.
+**Stand: 25. Dezember 2026. Die Schritte 22 und 23 sind umgesetzt, siehe [Einsprüche aufnehmen](einsprueche.md) und [entscheiden](einspruch-entscheidung.md). Von Schritt 25 ist der erste Teil umgesetzt, siehe [Verfahren](verfahren.md).** Offen sind die Abwehr für Kunden sowie eigene Klagen und Mahnbescheide. Grundlage sind die Anforderungen A11 bis A14 im [Abgleich](anforderungsabgleich.md). Schritte 22, 23 und 25 im [Umsetzungsplan](umsetzungsplan.md#block-h-kundenkontakt-und-streitfälle), Entscheidungen E15 bis E18.
 
 ## Ziel und Begriffe
 
@@ -197,6 +197,6 @@ Die Vorgänge kommen mit dem jeweiligen Schritt in den Katalog und in die Datenb
 ## Grenzen
 
 - Das System gibt keine Rechtsberatung und übermittelt nichts an Gerichte, Schlichtungsstellen oder Behörden.
-- ZPO und VSBG fehlen noch in der Rechtsdatenbank. Sie kommen mit Schritt 25 ins Quellenregister.
+- ZPO (Auszug) und VSBG stehen im Quellenregister. Ihr Wortlaut kommt mit dem nächsten Abruf der Gesetze in die Rechtsdatenbank.
 - Fristen, Zuständigkeiten und Texte sind Vorschläge und brauchen juristische Prüfung.
 - Die EIOPA-Leitlinien zur Beschwerdebearbeitung (EIOPA-BoS-12/069) wendet die BaFin nach ihrer Übernahmetabelle an. Der Text selbst ist noch gegen diesen Plan zu prüfen.

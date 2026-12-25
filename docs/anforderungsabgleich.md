@@ -59,4 +59,4 @@ Beim Abgleich mit den Vorschriften im Bestand aufgefallen. Das ist ein Hinweis v
 | A11 | Belastende Schreiben nennen Einspruch, Schlichtung, Aufsicht und Rechtsweg | Text je Entscheidungsart versioniert. Ein Test verhindert ein belastendes Schreiben ohne Hinweis | 22 |
 | A12 | Einsprüche gegen Schaden- und Vertragsentscheidungen aufnehmen | Siehe [Plan für Einsprüche und Rechtsstreitigkeiten](einsprueche-rechtsstreitigkeiten.md) | 22 |
 | A13 | Einsprüche bewerten, entscheiden und die Folgen ausführen | Umgesetzt, siehe [Einsprüche entscheiden](einspruch-entscheidung.md) | 23 |
-| A14 | Schlichtung, Aufsichtsbeschwerde und Gerichtsverfahren führen | Siehe dort | 25 |
+| A14 | Schlichtung, Aufsichtsbeschwerde und Gerichtsverfahren führen | [Verfahren gegen uns](verfahren.md) umgesetzt. Abwehr für Kunden und eigene Klagen offen | 25 |

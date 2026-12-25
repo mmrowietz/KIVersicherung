@@ -5,15 +5,15 @@ import { contentField } from '../shared/disputes.mjs';
 import { momentOf } from '../shared/mailbox.mjs';
 
 const option = (value, label, chosen) => `<option value="${escapeHtml(value)}"${value === chosen ? ' selected' : ''}>${escapeHtml(label)}</option>`;
-const options = (labels, chosen) => Object.entries(labels).map(([value, label]) => option(value, label, chosen)).join('');
-const choose = '<option value="">Bitte wählen</option>';
+export const choices = (labels, chosen) => Object.entries(labels).map(([value, label]) => option(value, label, chosen)).join('');
+export const choose = '<option value="">Bitte wählen</option>';
 const provision = (source) => `<a href="#/legal/${encodeURIComponent(source.act)}/${encodeURIComponent(source.key)}">${escapeHtml(source.label)}</a>`;
 
 function pointFields(point, results, known) {
   return `<fieldset data-item class="dispute-point"><legend>${escapeHtml(point.label)}</legend>
     ${point.evidence.length ? `<ul>${point.evidence.map((text) => `<li>${escapeHtml(text)}</li>`).join('')}</ul>` : '<p>Dazu sind keine Tatsachen gespeichert.</p>'}
     ${point.sources.length ? `<p>Rechtsgrundlage: ${point.sources.map(provision).join(', ')}</p>` : ''}
-    <label>Ergebnis <select name="result:${escapeHtml(point.code)}" required>${choose}${options(results, known?.result)}</select></label>
+    <label>Ergebnis <select name="result:${escapeHtml(point.code)}" required>${choose}${choices(results, known?.result)}</select></label>
     <label>Beleg <textarea name="evidence:${escapeHtml(point.code)}" rows="2" maxlength="4000" required>${escapeHtml(known?.evidence ?? '')}</textarea></label></fieldset>`;
 }
 
@@ -23,9 +23,9 @@ export function assessmentForm(item) {
     <p class="scope-note">„Erfüllt“ heißt: Der Versicherer hat an diesem Punkt richtig gehandelt. Fehlt ein Nachweis, den er erbringen muss, ist der Punkt nicht erfüllt.</p>
     ${item.checklist.map((point) => pointFields(point, item.results, known[point.code])).join('')}
     <label>Zusammenfassung, nur intern <textarea name="summary" rows="3" maxlength="4000" required>${escapeHtml(last?.summary ?? '')}</textarea></label>
-    <label>Aussichten des Kunden vor einer anderen Stelle <select name="prospects" required>${choose}${options(item.prospects, last?.prospects)}</select></label>
+    <label>Aussichten des Kunden vor einer anderen Stelle <select name="prospects" required>${choose}${choices(item.prospects, last?.prospects)}</select></label>
     <label>Streitwert in EUR, falls bekannt <input name="amount" inputmode="decimal" maxlength="12" value="${escapeHtml(last?.amount ?? '')}"></label>
-    <label>Empfehlung <select name="recommendation" required>${choose}${options(item.outcomes, last?.recommendation)}</select></label>
+    <label>Empfehlung <select name="recommendation" required>${choose}${choices(item.outcomes, last?.recommendation)}</select></label>
     <button class="primary-button">Bewertung speichern</button></form>`;
 }
 
@@ -34,7 +34,7 @@ const dateInput = (label, name, value) => input(label, name, `type="date" value=
 
 /** Felder je Abhilfe. ``values`` nennt den heutigen Stand. */
 const FIELDS = {
-  claim_decision: (values) => `<label>Neue Leistung <select name="remedy.outcome" required>${options({ full: 'Volle Leistung', partial: 'Teilleistung' })}</select></label>
+  claim_decision: (values) => `<label>Neue Leistung <select name="remedy.outcome" required>${choices({ full: 'Volle Leistung', partial: 'Teilleistung' })}</select></label>
     ${input('Betrag in EUR', 'amount', 'inputmode="decimal" maxlength="12"')}
     <p class="scope-note">${escapeHtml(`Bisher ${values.decided ?? '0.00'} ${values.currency}, Leistungsgrenze ${values.limit ?? 'keine'}. Die Zahlung gibt danach eine zweite Person frei.`)}</p>`,
   claim_reassignment: (values) => `${input('Vertrag', 'policy_id', `value="${escapeHtml(values.policy_id)}" maxlength="60"`)}${dateInput('Schadentag', 'occurred_on', values.occurred_on)}
@@ -46,28 +46,32 @@ const FIELDS = {
   waiver: (values) => `<label>Rechnung <select name="remedy.invoice_id" required>${values.invoices.map((invoice) =>
     option(invoice.id, `${invoice.number}, berechnet ${invoice.amount} ${invoice.currency}`)).join('')}</select></label>${input('Verzicht in EUR', 'amount', 'inputmode="decimal" maxlength="12"')}`,
   dunning_hold: () => dateInput('Letzter Tag ohne Mahnung', 'last_day'),
+  none: () => '<p class="scope-note">Führen Sie die Folge selbst aus und nennen Sie sie in der Erläuterung.</p>',
   reassess_application: () => '<p class="scope-note">Der Antrag wird nur angenommen, wenn die heutigen Regeln erfüllt sind.</p>',
   performed: (values) => `<label>Korrektur <select name="remedy.correction" required>${values.corrections.map((entry) => option(entry.id, `${entry.label}, ${entry.day}`)).join('')}</select></label>`,
 };
 
+/** Auswahl der Abhilfe mit ihren Feldern. */
+export const remedyFields = (remedies, optional) => !remedies.length ? '' : `<label>Abhilfe <select name="remedy.kind"${optional ? '' : ' required'}>${optional ? '<option value="">Keine</option>' : choose}${
+  remedies.map((entry) => option(entry.kind, entry.label)).join('')}</select></label>${
+  remedies.map((entry) => `<fieldset data-item data-remedy="${escapeHtml(entry.kind)}" hidden disabled><legend>${escapeHtml(entry.label)}</legend>${FIELDS[entry.kind](entry.values)}</fieldset>`).join('')}`;
+
 /** Zeigt nur die Felder der gewählten Abhilfe. Gesperrte Felder sendet der Browser nicht mit. */
 export function toggleFields(form) {
-  const { outcome, 'remedy.kind': remedy } = form.elements, rejected = outcome.value === 'rejected';
+  const { outcome, 'remedy.kind': remedy } = form.elements, rejected = outcome?.value === 'rejected';
   if (remedy) {
     remedy.disabled = rejected;
     remedy.closest('label').hidden = rejected;
     for (const part of form.querySelectorAll('[data-remedy]')) part.hidden = part.disabled = rejected || part.dataset.remedy !== remedy.value;
   }
   const agreement = form.querySelector('[data-agreement]');
-  agreement.hidden = agreement.disabled = outcome.value !== 'settled';
+  if (agreement) agreement.hidden = agreement.disabled = outcome.value !== 'settled';
 }
 
 export function decisionForm(item, channels) {
   const remedies = item.remedies, complaint = item.decision_kind === 'complaint';
-  return `<form class="application-form" data-claim="decision"><label>Ergebnis <select name="outcome" required>${choose}${options(item.outcomes)}</select></label>
-    ${remedies.length ? `<label>Abhilfe <select name="remedy.kind"${complaint ? '' : ' required'}>${complaint ? '<option value="">Keine</option>' : choose}${
-    remedies.map((entry) => option(entry.kind, entry.label)).join('')}</select></label>${
-    remedies.map((entry) => `<fieldset data-item data-remedy="${escapeHtml(entry.kind)}" hidden disabled><legend>${escapeHtml(entry.label)}</legend>${FIELDS[entry.kind](entry.values)}</fieldset>`).join('')}`
+  return `<form class="application-form" data-claim="decision" data-remedies><label>Ergebnis <select name="outcome" required>${choose}${choices(item.outcomes)}</select></label>
+    ${remedies.length ? remedyFields(remedies, complaint)
     : complaint ? '' : '<p class="scope-note">Zurzeit ist keine Abhilfe ausführbar. Berichtigen Sie den Vorgang zuerst über die passende Funktion, dann lässt sie sich hier bestätigen.</p>'}
     <fieldset data-item data-agreement hidden disabled><legend>Zustimmung des Kunden</legend><label>Zugestimmt am <input name="agreed_on" type="date" max="${today()}" required></label>
       <label>Weg <select name="agreed_channel" required>${channels.map((entry) => option(entry.id, entry.label)).join('')}</select></label></fieldset>
@@ -87,7 +91,7 @@ export function assessmentBody(fields) {
   return { assessment };
 }
 
-export function decisionBody(fields) {
+export function remedyBody(fields) {
   const body = {}, remedy = {};
   for (const [name, value] of Object.entries(fields)) {
     if (name.startsWith('remedy.')) remedy[name.slice(7)] = value;

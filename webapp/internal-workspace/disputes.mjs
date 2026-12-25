@@ -3,12 +3,14 @@ import { escapeHtml, handleForms, request } from '../shared/claims.mjs';
 import { today } from '../shared/dates.mjs';
 import { contentField, decisionOptions, decisionText, isActive } from '../shared/disputes.mjs';
 import { momentOf } from '../shared/mailbox.mjs';
-import { assessmentBody, decisionBody, reviewSection, toggleFields } from './dispute-review.mjs';
+import { assessmentBody, remedyBody, reviewSection, toggleFields } from './dispute-review.mjs';
+import { deadlineBadges, proceedingBody, proceedingMessages, proceedingSection } from './proceedings.mjs';
 
 const BASE = '/api/internal/disputes';
 const CHANNELS = { portal: 'Kundenportal', letter: 'Brief', email: 'E-Mail', phone: 'Telefon', mailbox: 'Postfach' };
 
-const badges = (item) => (item.overdue ? ' <span class="badge">Überfällig</span>' : '') + (item.urgent ? ' <span class="badge">Vertrag endet bald</span>' : '');
+const badges = (item) => (item.overdue ? ' <span class="badge">Überfällig</span>' : '') + (item.urgent ? ' <span class="badge">Vertrag endet bald</span>' : '')
+  + (item.in_proceeding ? ' <span class="badge">Im Verfahren</span>' : '') + deadlineBadges(item);
 export const dueText = (item) => item.due_on ? `${item.overdue ? 'Überfällig seit' : 'Antwort bis'} ${item.due_on}` : item.state_label;
 const responsible = (item) => item.assignee ? `zuständig: ${item.assignee}` : 'niemand zuständig';
 
@@ -19,9 +21,10 @@ export function workRow(item) {
     <button type="button" class="filter" data-open="${escapeHtml(item.id)}">Akte öffnen</button></article>`;
 }
 
-export function workList({ open, finished, total }) {
-  const hidden = total - open.length - finished.length;
+export function workList({ open, in_proceeding: outside, finished, total }) {
+  const hidden = total - open.length - outside.length - finished.length;
   return `<h3>Offen (${open.length})</h3>${open.map(workRow).join('') || '<p>Kein Einspruch ist offen.</p>'}
+    <h3>Einspruch beendet, Verfahren läuft (${outside.length})</h3>${outside.map(workRow).join('') || '<p>Kein Verfahren läuft.</p>'}
     <h3>Beendet</h3>${finished.map(workRow).join('') || '<p>Noch kein beendeter Fall.</p>'}${hidden > 0 ? `<p>${hidden} ältere Fälle werden nicht angezeigt.</p>` : ''}`;
 }
 
@@ -52,6 +55,7 @@ export function disputeView(item) {
     <p><strong>Es geht um:</strong> ${escapeHtml(decisionText(item.decision))}</p><p>${escapeHtml(facts.filter(Boolean).join(' · '))}</p>
     <ol class="mailbox-entries">${item.entries.map(entryItem).join('')}</ol>
     ${reviewSection(item, channelList)}
+    ${proceedingSection(item)}
     ${!isActive(item) ? '' : `<h3>Zuständigkeit</h3>${item.staff.length ? `<form class="application-form" data-claim="assignment"><label>Zuständige Person <select name="assignee" required>${item.staff.map((name) =>
     `<option${name === item.assignee ? ' selected' : ''}>${escapeHtml(name)}</option>`).join('')}</select></label><button class="filter">Zuweisen</button></form>
         <p class="scope-note">Zur Auswahl stehen nur Personen, die an der Entscheidung nicht beteiligt waren${item.decision_kind === 'insurer_cancellation' ? ' und die Rolle „legal“ haben' : ''}.</p>`
@@ -62,7 +66,7 @@ export function disputeView(item) {
         <button class="filter">Rücknahme speichern</button><p class="scope-note">Der Schutz vor Mahnung, Kündigung wegen dieses Betrags und Löschung endet. Der Kunde erhält eine Bestätigung.</p></form></details>`}`;
 }
 
-const BODIES = { assessment: assessmentBody, decision: decisionBody };
+const BODIES = { assessment: assessmentBody, decision: remedyBody };
 const messages = { statements: 'Angaben gespeichert.', withdrawal: 'Rücknahme gespeichert und bestätigt.', assignment: 'Zuständigkeit gespeichert.', question: 'Frage gesendet.',
   'interim-notice': 'Zwischenbescheid gesendet.', assessment: 'Bewertung gespeichert.', decision: 'Entschieden. Die Antwort ist als Schreiben erstellt.' };
 
@@ -109,20 +113,21 @@ export async function mountDisputes(root) {
     } catch (error) { status.textContent = error.message; }
   });
   view.addEventListener('change', (event) => {
-    const form = event.target.closest('[data-claim="decision"]');
+    const form = event.target.closest('[data-remedies]');
     if (form) toggleFields(form);
   });
   for (const field of [customer, application]) field.addEventListener('change', () => loadDecisions().catch((error) => { status.textContent = error.message; }));
   handleForms(root, status, async (action, form, element) => {
-    const filed = action === 'file', body = Object.fromEntries(form);
+    const filed = action === 'file', body = Object.fromEntries(form), { path } = element.dataset;
     if (filed) {
       if (body.customer_id) delete body.application_id;
       else { delete body.customer_id; body.application_id = body.application_id.trim(); }
     }
-    const { dispute } = await request(filed ? BASE : `${BASE}/${current.id}/${action}`, (BODIES[action] ?? ((fields) => fields))(body));
+    const { dispute } = path ? await request(`/api/internal/${path}`, proceedingBody(action, body))
+      : await request(filed ? BASE : `${BASE}/${current.id}/${action}`, (BODIES[action] ?? ((fields) => fields))(body));
     if (filed) { element.reset(); await loadDecisions(); }
     show(dispute);
-    status.textContent = filed ? `${dispute.number} ist gespeichert und bestätigt.` : messages[action];
+    status.textContent = filed ? `${dispute.number} ist gespeichert und bestätigt.` : (path ? proceedingMessages : messages)[action];
   });
   try {
     const [, { customers }] = await Promise.all([load(), request('/api/internal/customers')]);

@@ -54,6 +54,11 @@ ROUTE_EVENTS = {
     "file_dispute": ("dispute_filing",), "supplement_dispute": ("dispute_supplement",), "withdraw_dispute": ("dispute_withdrawal",),
     "assign_dispute": ("dispute_assignment",), "question_dispute": ("dispute_question",), "extend_dispute": ("dispute_interim_notice",),
     "assess_dispute": ("dispute_assessment",), "decide_dispute": ("dispute_decision", *_REMEDIES),
+    "open_proceeding": ("proceeding_opening",), "note_proceeding": ("proceeding_note",), "assign_proceeding": ("proceeding_assignment",),
+    "record_proceeding_result": ("proceeding_result",), "record_proceeding_effect": ("proceeding_effect",),
+    "implement_proceeding": ("proceeding_implementation", *_REMEDIES), "appeal_proceeding": ("proceeding_appeal",),
+    "record_proceeding_cost": ("proceeding_cost",), "enter_deadline": ("deadline_entry",), "confirm_deadline": ("deadline_confirmation",),
+    "complete_deadline": ("deadline_completion",), "cancel_deadline": ("deadline_cancellation",),
     "attach_to_conversation": ("file_upload",), "attach_to_claim": ("file_upload",),
     "close_event_review": ("event_review_closure",), "retry_delivery": ("delivery_retry",), "close_delivery": ("delivery_closure",),
     "change_own_customer": ("customer_change", "address_change"), "change_customer": ("customer_change", "address_change"),
@@ -80,7 +85,7 @@ JOB_EVENTS = {
     daily.JOB: ("invoice_creation",), daily.DUNNING_JOB: ("dunning_notice",), daily.PROPOSAL_JOB: ("termination_proposal",),
     daily.REFUND_JOB: ("withdrawal_check", "application_withdrawal", "refund_order", "refund_payout"),
     daily.EVENT_JOB: ("event_evaluation",), daily.DELIVERY_JOB: ("document_delivery", "mail_notice"), daily.MAIL_JOB: ("mail_notice",),
-    daily.MAILBOX_JOB: ("conversation_supervision", "file_check"), daily.DISPUTE_JOB: ("dispute_supervision",),
+    daily.MAILBOX_JOB: ("conversation_supervision", "file_check"), daily.DISPUTE_JOB: ("dispute_supervision", "proceeding_supervision"),
 }
 AUTH_EVENTS = {"login": ("login",), "logout": ("logout",), "password": ("password_change",)}  # /api/auth/…
 

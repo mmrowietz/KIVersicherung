@@ -76,7 +76,7 @@ Das Quellenregister `legal/register.py` nennt Anbieter, Nutzungsbedingungen, Lü
 
 | Rechtsraum | Rechtsakte | Quelle |
 | --- | --- | --- |
-| Deutschland | VVG, VVG-InfoV, VAG, VersVermV, VersStG, BDSG, TDDDG, KI-MIG, BGB in Auszügen (§§ 104 bis 218, 241 bis 432, 823 bis 853) | Gesetze im Internet |
+| Deutschland | VVG, VVG-InfoV, VAG, VersVermV, VersStG, BDSG, TDDDG, KI-MIG, VSBG, BGB in Auszügen (§§ 104 bis 218, 241 bis 432, 823 bis 853), ZPO in Auszügen (Gerichtsstand, Kosten, Fristen, Klage, Rechtsmittel, Mahnverfahren, Vollstreckbarkeit) | Gesetze im Internet |
 | EU | Solvency II und delegierte Verordnung, IDD, Klauselrichtlinie, DSGVO, ePrivacy-Richtlinie, DORA, KI-Verordnung | Amt für Veröffentlichungen der EU |
 
 Der [Rechtshinweis von EUR-Lex](https://eur-lex.europa.eu/content/legal-notice/legal-notice.html?locale=de) erlaubt die Weiterverwendung der Rechtsdokumente, auch kommerziell (geprüft am 24. Dezember 2026). Deutsche Entscheidungen und amtliche Leitsätze sind nach § 5 UrhG nicht geschützt. Einzelne Dokumente können besondere Bedingungen haben.
