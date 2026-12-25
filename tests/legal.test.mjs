@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { actPage, legalHref, overviewPage, provisionList, provisionPage, validity, wordingText } from '../webapp/internal-workspace/legal.mjs';
 import { evidenceFields, headnoteList, interpretationsPage, proposalBody, threadCard } from '../webapp/internal-workspace/legal-interpretations.mjs';
 import { agentPage, agentPanel, authorText, predictionPage } from '../webapp/internal-workspace/legal-agent.mjs';
-import { findingBody, findingCard, quoteFields, reviewPage, reviewsPage, subjectOptions } from '../webapp/internal-workspace/legal-reviews.mjs';
+import { terminationPanel, findingBody, findingCard, quoteFields, reviewPage, reviewsPage, subjectOptions } from '../webapp/internal-workspace/legal-reviews.mjs';
 import { changeList, outageSection, statusSection, updateOverview } from '../webapp/internal-workspace/legal-updates.mjs';
 import { decisionCard, decisionHref, decisionList, decisionOverview, decisionPage } from '../webapp/internal-workspace/legal-decisions.mjs';
 import { adoptionsPage, classificationBody, classificationSection, positionCard, positionHref, positionList, positionOverview, positionPage } from '../webapp/internal-workspace/legal-positions.mjs';
@@ -299,4 +299,13 @@ test('Protokoll und Messungen sind lesbar und maskiert', () => {
 test('Kennungen aus Nordrhein-Westfalen führen zur Entscheidung', () => {
   const id = 'nrw-olgs-koeln-j2020-9_U_1_20_Urteil_20200506';
   assert.deepEqual(areaLocation('/intern', `#/legal/entscheidungen/${id}`), { area: 'internal', page: 'legal', decisions: true, id });
+});
+
+test('zeigt den Stand der Rechtsprüfung je Beendigung und bietet nur fehlende Aufträge an', () => {
+  const item = { title: 'Tod <b>', legal_basis: '§ 80 VVG', state_label: 'Kein Prüfauftrag', review_id: null, orderable: true };
+  assert.equal(terminationPanel([]), '');
+  assert.match(terminationPanel([item]), /Tod &lt;b&gt;[^]*§ 80 VVG[^]*Einen Prüfauftrag anlegen/);
+  const done = terminationPanel([{ ...item, state_label: 'Befund offen', review_id: 7, orderable: false }]);
+  assert.match(done, /pruefungen\/7">Befund offen/);
+  assert.doesNotMatch(done, /data-terminations/);
 });

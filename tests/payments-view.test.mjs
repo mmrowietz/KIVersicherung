@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { accountText, amountInput, paymentForms, submitPayment } from '../webapp/payments-view.mjs';
+import { cureLines, accountText, amountInput, paymentForms, submitPayment } from '../webapp/payments-view.mjs';
 import { billingText } from '../webapp/policies-view.mjs';
 
 const account = {
@@ -68,4 +68,15 @@ test('Mahnungen und Mahnsperre werden angezeigt und an die passende Route gesend
   submitPayment((...args) => calls.push(args), 'x', 'hold', new Map([['last_day', ''], ['reason', 'r']]));
   submitPayment((...args) => calls.push(args), 'x', 'release', new Map([['reason', 'r']]));
   assert.deepEqual(calls, [['/api/policies/x/dunning-hold', { reason: 'r', last_day: null }], ['/api/policies/x/dunning-hold/release', { reason: 'r' }]]);
+});
+
+test('zeigt die Zahlung, die eine Kündigung unwirksam macht, je Stand', () => {
+  const cure = { amount: '70.00', currency: 'EUR', paid: '10.00', deadline: '2027-03-01', status: 'open', reason: null };
+  const text = (change) => cureLines({ ...cure, ...change }).join(' ');
+  assert.deepEqual(cureLines(null), []);
+  assert.match(text({}), /70\.00 EUR bis 2027-03-01 wird sie unwirksam\. Bisher gezahlt: 10\.00 EUR/);
+  assert.match(text({ deadline: null }), /innerhalb eines Monats nach Zugang/);
+  assert.match(text({ status: 'expired' }), /endete am 2027-03-01/);
+  assert.match(text({ status: 'reinstated' }), /Der Vertrag besteht fort/);
+  assert.match(text({ status: 'blocked', reason: 'Anderer Vertrag.' }), /wird geprüft\. Anderer Vertrag\./);
 });

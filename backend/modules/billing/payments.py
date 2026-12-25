@@ -239,4 +239,5 @@ _CUSTOMER_PAYMENT = ("id", "kind", "amount", "currency", "effective_at", "invoic
 
 def customer_view(current):
     """Zahlungsstand ohne interne Angaben wie Begründung und erfassendes Konto."""
-    return dict(current, payments=[{key: p[key] for key in _CUSTOMER_PAYMENT} for p in current["payments"]])
+    cure = current.get("cure") and {key: value for key, value in current["cure"].items() if key != "reason"}
+    return dict(current, cure=cure, payments=[{key: p[key] for key in _CUSTOMER_PAYMENT} for p in current["payments"]])

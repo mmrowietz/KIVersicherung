@@ -100,7 +100,7 @@ class InventoryTests(PrivacyCase):
         # Regeltexte des Systems, keine Eingaben.
         rule_texts = {("application_decisions", "reason"), ("application_decisions", "details"), ("identity_decisions", "reason"),
                       ("change_reviews", "decision_reason"), ("change_reviews", "details"),
-                      ("policy_change_evaluations", "reason"), ("dunning_closures", "reason"),
+                      ("policy_change_evaluations", "reason"), ("dunning_closures", "reason"), ("cancellation_cure_results", "reason"),
                       ("premium_adjustments", "reason"), ("premium_adjustment_decisions", "reason"),
                       ("claim_item_assessments", "decision_reason"),
                       ("customer_privacy_requests", "details"), ("action_decisions", "reason"), ("erasure_results", "reason"),

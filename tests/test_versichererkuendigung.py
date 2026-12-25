@@ -12,17 +12,18 @@ from unittest.mock import patch
 from business_time import today
 from api_client import USERS, request
 from demo_customers import DEMO_CUSTOMER
+from dunning_case import dun
 from backend.database import applications as store
 from backend.jobs import daily
 from backend.modules.policies.change_reviews import TERMINATION
-from backend.modules.policies.periods import one_year_later
+from backend.modules.policies.periods import months_later, one_year_later
 from backend.modules.products import catalog
 from backend.modules.products.demo_tariff import DEMO_VERSION, calculate_demo
 
 SINGLE = {"postal_code": "10115", "age": 35, "family": "Single", "children": 0}
 
 
-class InsurerCancellationTests(unittest.TestCase):
+class InsurerCase(unittest.TestCase):
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
@@ -42,11 +43,10 @@ class InsurerCancellationTests(unittest.TestCase):
         return patch.object(store.clock, "utc_now", return_value=self.day(offset) + "T12:00:00.000000+00:00")
 
     def default(self):
-        """Beide Mahnstufen ab Fälligkeit am Vertragsbeginn, letzte Frist endet an Tag 30."""
-        for offset in (1, 16):
-            self.assertEqual(daily.run_dunning(self.day(offset))["created"], 1)
+        """Beide Mahnstufen ab Fälligkeit am Vertragsbeginn. Die letzte Frist endet je nach Wochentag an Tag 34 bis 38."""
+        self.assertEqual(dun(self.day(1), self.day(16)), [1, 1])
 
-    def propose(self, offset=31):
+    def propose(self, offset=40):
         result = daily.run_proposals(self.day(offset))
         self.assertEqual(result["failed"], 0)
         return result["created"]
@@ -55,18 +55,21 @@ class InsurerCancellationTests(unittest.TestCase):
         with closing(store.open_store()) as db:
             return [dict(r) for r in db.execute(sql, params)]
 
+
+class InsurerCancellationTests(InsurerCase):
     def test_proposal_only_after_the_last_deadline_and_never_cancels_by_itself(self):
         self.default()
-        self.assertEqual((self.propose(30), self.propose(31), self.propose(32)), (0, 1, 0))
-        self.assertEqual([p["policy_id"] for p in store.list_proposals(self.day(31))], [self.pid])
-        with self.on(33):
-            self.assertEqual(store.policy_at(self.pid, self.day(40))["status"], "active")
+        self.assertEqual((self.propose(33), self.propose(40), self.propose(41)), (0, 1, 0))
+        self.assertEqual([p["policy_id"] for p in store.list_proposals(self.day(40))], [self.pid])
+        self.assertEqual(store.list_proposals(self.day(40))[0]["earliest"], self.day(44))
+        with self.on(42):
+            self.assertEqual(store.policy_at(self.pid, self.day(50))["status"], "active")
 
     def test_approved_default_ends_contract_with_letter_and_credit(self):
         self.default()
         self.propose()
-        with self.on(31):
-            result = store.insurer_cancel(self.pid, "payment_default", self.day(31), "tester")
+        with self.on(40):
+            result = store.insurer_cancel(self.pid, "payment_default", self.day(44), "tester")
             self.assertEqual((result["status"], result["cancelled_by"]), ("cancelled", "insurer"))
             self.assertEqual(store.list_proposals(), [])
             account = store.policy_account(self.pid)
@@ -86,24 +89,24 @@ class InsurerCancellationTests(unittest.TestCase):
         self.assertEqual([r["outcome"] for r in self.rows(f"SELECT * FROM {TERMINATION.rows}")], ["rejected"])
         self.assertEqual(self.rows("SELECT * FROM policy_versions WHERE change_key = 'cancellation'"), [])
         self.default()
-        with self.on(31), self.assertRaisesRegex(ValueError, "frühestens"):
-            store.insurer_cancel(self.pid, "payment_default", self.day(30), "tester")
+        with self.on(40), self.assertRaisesRegex(ValueError, "frühestens"):
+            store.insurer_cancel(self.pid, "payment_default", self.day(43), "tester")
 
     def test_payment_or_hold_blocks_proposal_and_decision(self):
         self.default()
         self.propose()
-        with self.on(31):
+        with self.on(40):
             store.place_dunning_hold(self.pid, "Stundung", "tester")
             self.assertEqual(store.list_proposals(), [])
             with self.assertRaisesRegex(ValueError, "Mahnsperre"):
-                store.insurer_cancel(self.pid, "payment_default", self.day(31), "tester")
+                store.insurer_cancel(self.pid, "payment_default", self.day(44), "tester")
             store.release_dunning_hold(self.pid, "beendet", "tester")
             self.assertEqual(len(store.list_proposals()), 1)
             premium = store.policy_account(self.pid)["balance"]
-            store.record_payment(self.pid, premium, self.day(31), "tester")
+            store.record_payment(self.pid, premium, self.day(40), "tester")
             self.assertEqual(store.list_proposals(), [])
             with self.assertRaisesRegex(ValueError, "abgeschlossene Mahnung"):
-                store.insurer_cancel(self.pid, "payment_default", self.day(31), "tester")
+                store.insurer_cancel(self.pid, "payment_default", self.day(44), "tester")
 
     def test_rejected_proposal_is_not_repeated(self):
         self.default()
@@ -111,7 +114,7 @@ class InsurerCancellationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Begründung"):
             store.reject_proposal(self.pid, " ", "tester")
         store.reject_proposal(self.pid, "Ratenzahlung vereinbart", "tester")
-        self.assertEqual((store.list_proposals(self.day(40)), self.propose(40)), ([], 0))
+        self.assertEqual((store.list_proposals(self.day(50)), self.propose(50)), ([], 0))
         with self.assertRaisesRegex(ValueError, "kein offener"):
             store.reject_proposal(self.pid, "nochmal", "tester")
 
@@ -127,17 +130,20 @@ class InsurerCancellationTests(unittest.TestCase):
 
         def decide(_):
             try:
-                store.insurer_cancel(self.pid, "payment_default", self.day(31), "tester")
+                store.insurer_cancel(self.pid, "payment_default", self.day(44), "tester")
                 return True
             except ValueError:
                 return False
-        with self.on(31), ThreadPoolExecutor(4) as pool:
+        with self.on(40), ThreadPoolExecutor(4) as pool:
             self.assertEqual(sum(pool.map(decide, range(4))), 1)
         self.assertEqual(len(self.rows("SELECT * FROM documents WHERE kind = 'cancellation'")), 1)
 
-    def test_ordinary_cancellation_only_at_year_end_with_ninety_days_notice(self):
+    def test_ordinary_cancellation_only_at_year_end_with_three_months_after_receipt(self):
         first, second = one_year_later(self.start), one_year_later(one_year_later(self.start))
-        early, late = (first - self.start).days - 90, (first - self.start).days - 89
+        late = (first - self.start).days - 80
+        while max(months_later(self.start + timedelta(days=late + 3), 3), self.start + timedelta(days=late + 93)) > first:
+            late -= 1  # Das Schreiben gilt nach vier Tagen als zugegangen, danach drei Monate, mindestens 90 Tage.
+        early = late - 1
         with self.on(early):
             for day in (first - timedelta(days=1), first + timedelta(days=1)):
                 with self.assertRaises(ValueError):
@@ -156,19 +162,19 @@ class InsurerCancellationTests(unittest.TestCase):
     def test_customer_can_neither_replace_nor_withdraw_an_insurer_cancellation(self):
         self.default()
         store.change_policy(self.pid, {"family": "Couple"}, self.day(200), "Heirat")
-        with self.on(31):
-            store.insurer_cancel(self.pid, "payment_default", self.day(31), "tester")
+        with self.on(40):
+            store.insurer_cancel(self.pid, "payment_default", self.day(44), "tester")
             with self.assertRaisesRegex(ValueError, "bereits gekündigt"):
                 store.cancel(self.pid, self.day(100), reason="customer_request")
             user = dict(USERS["customer"], customer_id=self.customer)
             handler = request(f"/api/customer/policies/{self.pid}/withdraw-cancellation", {"x": 1}, user)
             self.assertEqual(handler.status, 400, handler.wfile.getvalue())
-        with self.on(32):
-            self.assertEqual(store.policy_at(self.pid, self.day(40))["status"], "cancelled")
+        with self.on(41):
+            self.assertEqual(store.policy_at(self.pid, self.day(50))["status"], "cancelled")
             handler = request(f"/api/internal/policies/{self.pid}/withdraw-cancellation", {"x": 1}, USERS["internal"])
             self.assertEqual(handler.status, 200, handler.wfile.getvalue())
-        with self.on(33):
-            self.assertEqual(store.policy_at(self.pid, self.day(40))["status"], "active")
+        with self.on(42):
+            self.assertEqual(store.policy_at(self.pid, self.day(50))["status"], "active")
 
     def test_customer_still_withdraws_own_cancellation_but_not_foreign_ones(self):
         store.cancel(self.pid, self.day(60), reason="customer_request")
@@ -184,8 +190,8 @@ class InsurerCancellationTests(unittest.TestCase):
                                                           adjustment_rules=None, claim_rules=None)}):
             self.assertEqual(self.propose(), 0)
             self.assertEqual(store.insurer_options(self.pid), [])
-            with self.on(31), self.assertRaisesRegex(ValueError, "nicht vorgesehen"):
-                store.insurer_cancel(self.pid, "payment_default", self.day(31), "tester")
+            with self.on(40), self.assertRaisesRegex(ValueError, "nicht vorgesehen"):
+                store.insurer_cancel(self.pid, "payment_default", self.day(44), "tester")
 
     def test_api_is_internal_only(self):
         self.default()
@@ -193,17 +199,17 @@ class InsurerCancellationTests(unittest.TestCase):
         base = f"policies/{self.pid}/"
         user = dict(USERS["customer"], customer_id=self.customer)
         for path, body in (("termination-proposals", None), (base + "insurer-cancellation", None),
-                           (base + "insurer-cancellation", {"reason": "payment_default", "effective_at": self.day(31)}),
+                           (base + "insurer-cancellation", {"reason": "payment_default", "effective_at": self.day(44)}),
                            (base + "termination-proposal/reject", {"reason": "x"})):
             self.assertEqual(request("/api/customer/" + path, body, user).status, 404, path)
-        with self.on(31):
+        with self.on(40):
             listed = request("/api/internal/termination-proposals", None, USERS["internal"]).json()["proposals"]
             self.assertEqual([p["policy_id"] for p in listed], [self.pid])
             options = request(f"/api/internal/{base}insurer-cancellation", None, USERS["internal"]).json()["options"]
             self.assertEqual({o["code"]: o["allowed"] for o in options}, {"payment_default": True, "insurer_ordinary": True,
                                                                               "insurer_after_claim": False})
             done = request(f"/api/internal/{base}insurer-cancellation",
-                           {"reason": "payment_default", "effective_at": self.day(31)}, USERS["internal"])
+                           {"reason": "payment_default", "effective_at": self.day(44)}, USERS["internal"])
             self.assertEqual(done.status, 200, done.wfile.getvalue())
         self.assertEqual(self.rows("SELECT recorded_by FROM termination_proposal_decisions"), [{"recorded_by": "internal"}])
 

@@ -7,17 +7,20 @@
 3. Sind alle Forderungen eines Verfahrens ausgeglichen, endet es im selben Vorgang wie die Zahlung oder Gutschrift.
 4. Eine Mahnsperre mit Begründung verhindert neue Mahnungen, bis sie aufgehoben wird oder ihr letzter Tag vorbei ist.
 5. Nach der letzten Frist folgt keine automatische Kündigung.
-6. Kunden sehen Mahnungen und Fristen eigener Verträge, aber keine Angaben zur Sperre.
+6. Die letzte Mahnung nennt Betrag, Frist und Rechtsfolgen. Ohne ihre Zustellung und zwei volle Wochen danach ist das Verfahren nicht abgeschlossen.
+7. Kunden sehen Mahnungen und Fristen eigener Verträge, aber keine Angaben zur Sperre.
 
-## Regel `dunning-demo-v1`
+## Regel `dunning-demo-v2`
 
 | Zeitpunkt | Folge |
 | --- | --- |
 | Tag nach der Fälligkeit | 1. Mahnung, zahlbar innerhalb von 14 Tagen |
-| Tag nach Ablauf der ersten Frist | 2. und letzte Mahnung, zahlbar innerhalb von 14 Tagen |
-| Tag nach Ablauf der zweiten Frist | Verfahren gilt als `completed`, der Betrag bleibt offen |
+| Tag nach Ablauf der ersten Frist | 2. und letzte Mahnung mit Rechtsfolgen, zahlbar innerhalb von 18 Tagen: zwei Wochen und vier Tage bis zum Zugang. Endet die Frist an einem Wochenende oder bundesweiten Feiertag, zählt der nächste Werktag |
+| Tag nach Ablauf der zweiten Frist, frühestens zwei Wochen nach der Zustellung | Verfahren gilt als `completed`, der Betrag bleibt offen |
 
-Fristen zählen ab dem Tag der Mahnung. Es entstehen keine Gebühren.
+Fristen zählen ab dem Tag der Mahnung. Es entstehen keine Gebühren. Geht die letzte Mahnung später zu als angenommen, hat der Kunde laut Schreiben ab Zugang zwei Wochen.
+
+Verfahren, die nach `dunning-demo-v1` begonnen haben, erhalten eine dritte Mahnung. Deren zweite Mahnung nannte keine Rechtsfolgen und trägt keine Kündigung.
 
 - Ein Verfahren umfasst die Forderungen, die bei seinem Beginn überfällig sind. Dazu gehören auch zurückzufordernde Auszahlungen. Später überfällige Forderungen erhalten ein eigenes Verfahren.
 - Bei unterjähriger [Zahlweise](zahlweise-mandat.md) ist jede Rate eine eigene Forderung.
@@ -44,4 +47,4 @@ Offene Beträge kommen immer aus dem [Zahlungsstand](zahlungen.md). Das Verfahre
 - Mahnungen werden erstellt und angezeigt. Der [Versand](dokumentenversand.md) ist simuliert.
 - Nicht erfasste Zahlungen führen zu einer Mahnung. Es gibt keine Karenz und keinen Mindestbetrag.
 - Nach der letzten Frist schlägt der Tageslauf eine [Kündigung](versichererkuendigung.md) vor. Die Entscheidung trifft ein Mensch.
-- Stufen, Fristen und Texte sind Demoannahmen und erfüllen keine gesetzlichen Vorgaben. Vor einem echten Betrieb sind sie rechtlich zu prüfen.
+- Stufen, Fristen und Texte sind Demoannahmen. Vorlage ist § 38 VVG, eine juristische Prüfung fehlt. Vor einem echten Betrieb sind sie rechtlich zu prüfen.

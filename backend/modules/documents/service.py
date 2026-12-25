@@ -85,10 +85,20 @@ def create_cancellation_document(db, policy_id, snapshot, customer, recorded, *,
     ], recorded)
 
 
-def create_insurer_cancellation_document(db, policy_id, snapshot, customer, recorded):
-    _store(db, policy_id, "cancellation", "Kündigung durch den Versicherer " + policy_id, customer, [
+def create_insurer_cancellation_document(db, policy_id, snapshot, customer, recorded, cure=None):
+    return _store(db, policy_id, "cancellation", "Kündigung durch den Versicherer " + policy_id, customer, [
         f"Wir kündigen den Vertrag zum {snapshot['effective_at']}. Ab diesem Tag besteht kein Versicherungsschutz mehr.",
         f"Grund: {snapshot['cancellation_reason']}",
+        *([f"Die Kündigung wird unwirksam, wenn Sie innerhalb eines Monats nach Zugang dieses Schreibens {cure['amount']} "
+           f"{cure['currency']} zahlen. Der Vertrag besteht dann fort."] if cure else []),
+    ], recorded)
+
+
+def create_cure_document(db, policy_id, effective, restored_end, customer, recorded):
+    """Der Betrag aus dem Kündigungsschreiben ist rechtzeitig gezahlt. ``restored_end`` ist ein früher gekündigtes Ende."""
+    _store(db, policy_id, "reinstatement", "Unwirksame Kündigung " + policy_id, customer, [
+        f"Ihre Zahlung ist rechtzeitig eingegangen. Unsere Kündigung zum {effective} ist damit unwirksam.",
+        f"Ihre eigene Kündigung zum {restored_end} gilt weiter." if restored_end else "Der Vertrag besteht unverändert fort.",
     ], recorded)
 
 
@@ -278,14 +288,22 @@ def create_mandate_document(db, policy_id, mandate, customer, recorded, *, revok
     ], recorded)
 
 
-def create_dunning_document(db, policy_id, stage, final, charges, amount, currency, deadline, customer, recorded):
-    """Mahnung mit den noch offenen Forderungen. Gebühren werden nicht erhoben."""
+def create_dunning_document(db, policy_id, stage, expected, charges, amount, currency, deadline, customer, recorded):
+    """Mahnung mit den noch offenen Forderungen. Gebühren werden nicht erhoben.
+
+    ``expected`` ist nur in der letzten Mahnung gesetzt: der angenommene letzte Tag des Zugangs.
+    """
     return _store(db, policy_id, "dunning", f"{stage}. Mahnung zu Police {policy_id}", customer, [
         "Folgende Beträge sind überfällig:",
         *(f"- {c['label']}, fällig am {c['due']}: noch offen {c['open']} {currency}" for c in charges),
         f"Gesamtbetrag: {amount} {currency}. Es entstehen keine Mahngebühren.",
         f"Bitte zahlen Sie bis zum {deadline}.",
-        *(["Dies ist die letzte Mahnung. Danach wird geprüft, ob der Vertrag gekündigt wird."] if final else []),
+        *([f"Erhalten Sie dieses Schreiben nach dem {expected}, haben Sie ab Zugang zwei Wochen Zeit.",
+           "", "Dies ist die letzte Mahnung. Zahlen Sie einen Beitrag nicht innerhalb der Frist, hat das folgende Folgen:",
+           "- Tritt danach ein Schaden ein und sind Sie dann noch mit der Zahlung im Verzug, besteht dafür kein Versicherungsschutz.",
+           "- Sind Sie nach Ablauf der Frist noch im Verzug, können wir den Vertrag ohne weitere Frist kündigen.",
+           "- Zahlen Sie innerhalb eines Monats nach einer Kündigung, wird diese unwirksam. "
+           "Für Schäden, die nach Fristablauf und vor der Zahlung eintreten, besteht weiter kein Versicherungsschutz."] if expected else []),
     ], recorded)
 
 

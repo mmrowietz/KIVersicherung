@@ -39,6 +39,7 @@ DATASETS = (
     DataSet("payments", ("payments",), "append", "Zahlungseingänge, Auszahlungen und Gegenbuchungen je Vertrag"),
     DataSet("dunning", ("dunning_cases", "dunning_case_items", "dunning_notices", "dunning_closures", "dunning_holds", "dunning_hold_releases"), "append", "Mahnverfahren mit Forderungen, Stufen, Ende und Mahnsperren"),
     DataSet("termination_proposals", ("termination_proposals", "termination_proposal_decisions"), "append", "Kündigungsvorschläge des Tageslaufs und menschliche Entscheidungen"),
+    DataSet("cancellation_cures", ("cancellation_cures", "cancellation_cure_results"), "append", "Betrag je Kündigung wegen Zahlungsverzugs, dessen Zahlung sie unwirksam macht, und das Ergebnis der Zahlungen"),
     DataSet("deliveries", ("document_delivery_attempts", "document_delivery_decisions"), "append", "Zustellversuche und Klärung gescheiterter Versandaufträge"),
     DataSet("job_runs", ("job_runs", "job_run_items"), "history", "Zeitgesteuerte Läufe mit Ergebnis je Vertrag"),
     DataSet("documents", ("documents", "document_deliveries"), "append", "Dokumente mit ihrem Versandauftrag: Versicherungsscheine, Nachträge, Mahnungen, Kündigungsbestätigungen und Rechnungsdokumente"),

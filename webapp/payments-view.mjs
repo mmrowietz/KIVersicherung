@@ -36,6 +36,16 @@ function paymentLine(payment, account) {
     .filter(Boolean).join(' · ');
 }
 
+/** Zahlung, die eine Kündigung wegen Zahlungsverzugs unwirksam macht. */
+export function cureLines(cure) {
+  if (!cure) return [];
+  const amount = `${cure.amount} ${cure.currency}`;
+  if (cure.status === 'reinstated') return ['', `Kündigung wegen Zahlungsverzugs: durch Zahlung von ${amount} unwirksam. Der Vertrag besteht fort.`];
+  if (cure.status === 'blocked') return ['', `Kündigung wegen Zahlungsverzugs: ${amount} sind rechtzeitig gezahlt. Die Fortführung wird geprüft.${cure.reason ? ' ' + cure.reason : ''}`];
+  if (cure.status === 'expired') return ['', `Kündigung wegen Zahlungsverzugs: Die Zahlungsfrist endete am ${cure.deadline}.`];
+  return ['', `Kündigung wegen Zahlungsverzugs: Bei Zahlung von ${amount} ${cure.deadline ? `bis ${cure.deadline}` : 'innerhalb eines Monats nach Zugang des Schreibens'} wird sie unwirksam. Bisher gezahlt: ${cure.paid} ${cure.currency}.`];
+}
+
 const caseLabels = { running: 'läuft', completed: 'letzte Frist abgelaufen', ended: 'beendet' };
 
 function dunningLines(dunning) {
@@ -56,7 +66,7 @@ export function accountText(account) {
     'Zahlungen:', ...(account.payments.length ? account.payments.map((p) => paymentLine(p, account)) : ['keine']), '',
     `Berechnet: ${account.billed} ${currency} · Bezahlt: ${account.paid} ${currency} · ${balance}`,
     ...(isZero(account.overdue) ? [] : [`Davon überfällig: ${account.overdue} ${currency}`]),
-    ...dunningLines(account.dunning)
+    ...dunningLines(account.dunning), ...cureLines(account.cure)
   ].join('\n');
 }
 

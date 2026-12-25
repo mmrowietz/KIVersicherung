@@ -16,7 +16,7 @@ from backend.database import applications as store
 from backend.jobs import daily
 from backend.modules.documents import service as documents
 from backend.modules.policies.change_reviews import ADJUSTMENT, RENEWAL, TERMINATION
-from backend.modules.policies.periods import months_later, one_year_later
+from backend.modules.policies.periods import month_after_receipt, one_year_later
 from backend.modules.products.demo_tariff import DEMO_VERSION, EXTENDED_DEMO_VERSION, calculate_demo
 from backend.modules.products.premium_adjustment import PremiumAdjustmentRules
 
@@ -178,7 +178,7 @@ class RunTests(AdjustmentCase):
         new = tariff("1.05")
         self.assertEqual((self.premium_at(self.near(-1)), self.premium_at(self.year)), (self.premium, new))
         result, = self.results()
-        until = str(months_later(date.fromisoformat(self.near(-60)), 1))
+        until = str(month_after_receipt(date.fromisoformat(self.near(-56))))
         self.assertEqual((result["outcome"], result["effective_at"], result["previous_premium"], result["premium"], result["terminable_until"]),
                          ("adjusted", self.year, str(self.premium), str(new), until))
         letter, = self.letters()
@@ -220,7 +220,7 @@ class RunTests(AdjustmentCase):
 
     def test_latest_day_with_sufficient_notice(self):
         self.approved()
-        self.assertEqual(self.run_at(self.near(-31))["created"], 1)
+        self.assertEqual(self.run_at(self.near(-40))["created"], 1)
         self.assertEqual(self.results()[0]["effective_at"], self.year)
 
     def test_two_adjustments_multiply_and_round_once(self):
@@ -515,8 +515,8 @@ class ApiTests(AdjustmentCase):
 
     def test_product_rules_are_published(self):
         rules = {v["version"]: v["adjustment_rules"] for v in request("/api/internal/products/versions", None, USERS["internal"]).json()["versions"]}
-        self.assertEqual(rules["demo-2"], {"version": "phv-adjustment-demo-v1", "max_percent": "20", "lead_days": 60,
-                                           "notice_days": 31, "termination_months": 1})
+        self.assertEqual(rules["demo-2"], {"version": "phv-adjustment-demo-v2", "max_percent": "20", "lead_days": 60,
+                                           "notice_days": 40, "termination_months": 1, "delivery_days": 4})
 
 
 if __name__ == "__main__":

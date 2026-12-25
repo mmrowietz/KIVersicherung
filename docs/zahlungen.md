@@ -43,6 +43,8 @@ Beträge sind Texte mit Punkt und höchstens zwei Nachkommastellen. Die Oberflä
 
 ## Architekturentscheidung
 
+Eine Zahlung nach einer Kündigung wegen Zahlungsverzugs kann diese [unwirksam machen](versichererkuendigung.md#zahlung-nach-der-kündigung).
+
 Gespeichert werden nur Rechnungen und Buchungen. Die Verrechnung wird bei jeder Abfrage berechnet. So können offene Beträge nach Beitragsänderungen und Rücklastschriften nicht vom Journal abweichen. Der Aufwand wächst mit den Einträgen eines einzelnen Vertrags. Eine gespeicherte Leseprojektion ist erst nötig, wenn Auswertungen über viele Verträge messbar zu langsam werden.
 
 Prüfung und Buchung laufen unter derselben Schreibsperre. Ein Datenbank-Trigger verhindert Änderungen an gebuchten Werten. Verwendungszweck und Begründung bleiben änderbar, damit das Löschkonzept umsetzbar ist.

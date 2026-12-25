@@ -79,7 +79,9 @@ export function eventPage({ subjects, catalogs, general }, code) {
       <dl class="profile-properties"><dt>Auslöser</dt><dd>${escapeHtml(INITIATORS[event.initiator] || event.initiator)}</dd>
       <dt>Ausgelöst über</dt><dd>${event.triggers.length ? event.triggers.map(escapeHtml).join(', ') : 'Noch nicht auslösbar'}</dd>
       <dt>Wirksam</dt><dd>${escapeHtml(event.effective_rule)}</dd>
-      <dt>Vorfrist</dt><dd>${event.notice_days === null ? 'Keine eigene Vorfrist im Katalog' : `${event.notice_days} Tage`}</dd>
+      <dt>Vorfrist</dt><dd>${event.notice_days === null ? 'Keine eigene Vorfrist im Katalog' : `${event.notice_days} Tage${
+        event.notice_months ? `, mindestens ${event.notice_months} ${event.notice_months === 1 ? 'Monat' : 'Monate'}` : ''}${event.delivery_days ? `, ab dem angenommenen Zugang nach ${event.delivery_days} Tagen` : ''}`}</dd>
+      ${event.legal_basis ? `<dt>Vorschriften</dt><dd>${escapeHtml(event.legal_basis)}</dd>` : ''}
       <dt>Voraussetzungen</dt><dd>${event.preconditions.length ? event.preconditions.map(escapeHtml).join('<br>') : 'Keine besonderen Voraussetzungen'}</dd>
       <dt>Ausführung</dt><dd>${event.state === 'planned' ? 'Noch nicht umgesetzt.' : EXECUTION[event.executed_by]}</dd>
       ${event.processes.length ? `<dt>Prozess</dt><dd>${event.processes.map((item) => `<a href="${escapeHtml(processHref(item.id))}">${escapeHtml(item.title)}</a>`).join(', ')}</dd>` : ''}

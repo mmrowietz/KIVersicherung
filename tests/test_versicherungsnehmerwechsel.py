@@ -11,6 +11,7 @@ from unittest.mock import patch
 from business_time import today
 from api_client import USERS, request
 from demo_customers import DEMO_CUSTOMER
+from dunning_case import dun
 from holder_case import BERTA, RISK, HolderCase
 from backend.database import applications as store
 from backend.database.intervals import project_intervals
@@ -131,8 +132,7 @@ class HolderTests(HolderCase):
 
     def test_debts_of_the_previous_customer_do_not_allow_cancellation(self):
         berta = self.change()
-        for offset in (110, 130, 150):
-            daily.run_dunning(self.day(offset))
+        dun(*(self.day(offset) for offset in (110, 130, 150)))
         store.record_payment(self.pid, self.account(berta)["balance"], today().isoformat(), "tester", customer_id=berta)
         self.assertEqual(self.account(self.ada, self.day(170))["dunning"]["cases"][0]["status"], "completed")
         self.assertEqual(daily.run_proposals(self.day(170))["created"], 0)

@@ -19,10 +19,21 @@ _SECTIONS = {"contents": "Leistungen", "acceptance_rules": "Annahmeregeln", "cha
              "adjustment_rules": "Beitragsanpassung", "tariff_change_rules": "Tarifwechsel", "reserve_rules": "Schadenreserven", "tax_rules": "Versicherungsteuer"}
 
 
+def _notice(event):
+    parts = [f"{event['notice_days']} Tage"]
+    if event["notice_months"]:
+        parts.append(f"mindestens {event['notice_months']} Monat" + ("e" if event["notice_months"] > 1 else ""))
+    if event["delivery_days"]:
+        parts.append(f"ab dem angenommenen Zugang {event['delivery_days']} Tage nach der Erstellung")
+    return ", ".join(parts)
+
+
 def _event(prefix, name, event):
     points = [("trigger", "Auslöser", _INITIATORS[event["initiator"]]), ("effective", "Wirksamkeit", event["effective_rule"])]
     if event["notice_days"] is not None:
-        points.append(("notice", "Vorfrist", f"{event['notice_days']} Tage"))
+        points.append(("notice", "Vorfrist", _notice(event)))
+    if event.get("legal_basis"):
+        points.append(("legal-basis", "Rechtsgrundlage", event["legal_basis"]))
     points += [(f"precondition-{number}", "Voraussetzung", text) for number, text in enumerate(event["preconditions"], 1)]
     points += [(f"consequence-{number}", "Folge", item["description"] + _STATES[item["state"]]) for number, item in enumerate(event["consequences"], 1)]
     for number, path in enumerate(event["paths"], 1):
