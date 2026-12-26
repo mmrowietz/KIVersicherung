@@ -4,7 +4,7 @@ from urllib.parse import unquote
 
 from ..auth import service as auth
 from ..automation.store import history
-from ..database import applications, clock, experiment_store, explorer, legal_store, market_store
+from ..database import analysis_store, applications, clock, experiment_store, explorer, legal_store, market_store
 from ..database.calculation_history import record_calculation
 from ..database.specifications.catalog import specification_catalog
 from ..database.store import open_store
@@ -1184,6 +1184,38 @@ def evaluate_experiment(request):
     _fields(request, ())
     _experiment(experiment_store.evaluate, request, request.user["username"])
     return experiments(request)
+
+
+def product_development(request):
+    return analysis_store.overview()
+
+
+def add_claim_sample(request):
+    return {"id": analysis_store.add_claims(request.body, request.user["username"])}
+
+
+def add_benefit_idea(request):
+    return {"id": analysis_store.add_idea(request.body, request.user["username"])}
+
+
+def _analysis(action, request, message, *args):
+    try:
+        return {"id": action(_number(request, message), *args, request.user["username"])}
+    except analysis_store.UnknownEntry:
+        raise NotFound(message) from None
+
+
+def simulate_benefit(request):
+    return _analysis(analysis_store.simulate, request, "Diese Leistungsidee ist nicht bekannt.", _fields(request, ("sample_id",))["sample_id"])
+
+
+def add_tariff_sample(request):
+    return {"id": analysis_store.add_tariffs(request.body, request.user["username"])}
+
+
+def estimate_benefit_prices(request):
+    _fields(request, ())
+    return _analysis(analysis_store.estimate, request, "Diese Tarife sind nicht bekannt.")
 
 
 def _market(action, *args):

@@ -79,6 +79,8 @@ ROUTE_EVENTS = {
     "release_elements": ("element_catalogue_release",), "add_experiment": ("experiment_registration",), "approve_experiment": ("experiment_approval",),
     "start_experiment": ("experiment_start",), "shut_down_experiment": ("experiment_shutdown",), "evaluate_experiment": ("experiment_evaluation",),
     "observe_experience": ("experience_observation",), "object_to_experiments": ("experiment_objection",),
+    "add_claim_sample": ("claim_sample_creation",), "add_benefit_idea": ("benefit_idea",), "simulate_benefit": ("benefit_simulation",),
+    "add_tariff_sample": ("tariff_sample_creation",), "estimate_benefit_prices": ("benefit_price_estimation",),
     "add_market_source": ("market_source_registration",), "review_market_source": ("market_source_review",),
     "add_market_product": ("market_capture",), "add_market_value": ("market_capture",),
     "add_market_page": ("market_page_registration",), "fetch_market_page": ("market_fetch",), "check_market_page": ("market_page_check",),

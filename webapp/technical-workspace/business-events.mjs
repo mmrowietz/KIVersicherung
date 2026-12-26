@@ -5,7 +5,7 @@ import { bindPaths, eventSteps, pathDiagram, pathTable } from './event-paths.mjs
 
 const CATEGORIES = [['application', 'Angebot, Antrag und Abschluss'], ['customer', 'Kunde und Datenschutz'], ['change', 'Änderung am Vertrag'],
   ['term', 'Laufzeit'], ['billing', 'Rechnung, Zahlung und Mahnung'], ['termination', 'Beendigung'], ['claim', 'Schaden'],
-  ['operation', 'Dokumente und Prüflisten'], ['account', 'Konten und Anmeldung'], ['compliance', 'Recht und Aufsicht']];
+  ['operation', 'Dokumente und Prüflisten'], ['account', 'Konten und Anmeldung'], ['experiment', 'Experimente'], ['market', 'Marktkatalog'], ['development', 'Produktentwicklung'], ['compliance', 'Recht und Aufsicht']];
 const INITIATORS = { customer: 'Kunde', insurer: 'Versicherer', third_party: 'Dritte', user: 'Inhaber des Kontos' };
 const EXECUTION = { catalog: 'Der Katalog steuert die Folgen.', process: 'Der Ablauf führt die Folgen selbst aus, der Katalog beschreibt sie.' };
 const STATES = { implemented: 'Umgesetzt', planned: 'Geplant' };

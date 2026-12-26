@@ -22,7 +22,7 @@ from backend.api import handlers
 from backend.auth import __main__ as cli
 from backend.auth import service as auth
 from backend.database import applications as store
-from backend.database import access_store, conclusion_store, experiment_store, market_store, withdrawal_store
+from backend.database import access_store, analysis_store, conclusion_store, experiment_store, market_store, withdrawal_store
 from backend.database.paths import contracts_path, data_dir
 from backend.jobs import daily, erasure, legal_agent, legal_decisions, legal_import, legal_positions, legal_prediction, market_fetch
 from backend.modules.market import providers
@@ -1353,6 +1353,23 @@ class MarketTests(ProcessCase):
                 market_store.add_value(product, {"source_id": source, "topic": "abroad", "state": state, "url": url, "location": "Tabelle", "read_on": str(TODAY)}, "anna")
         self.pages(product)
         self.insurers()
+        self.assert_complete()
+
+
+class ProductDevelopmentTests(ProcessCase):
+    codes = ("claim_sample_creation", "benefit_idea", "benefit_simulation", "tariff_sample_creation", "benefit_price_estimation")
+
+    def test_every_path(self):
+        with self.step("claim_sample_creation"):
+            sample = analysis_store.add_claims({"contracts": 200, "years": 1, "seed": 1}, "anna")
+        with self.step("benefit_idea"):
+            idea = analysis_store.add_idea({"title": "Verschleiß", "requires": {"wear": ["yes"]}, "lifts": [], "limit": "1000", "deductible": None}, "anna")
+        with self.step("benefit_simulation"):
+            analysis_store.simulate(idea, sample, "anna")
+        with self.step("tariff_sample_creation"):
+            tariffs = analysis_store.add_tariffs({"providers": 8, "seed": 1}, "anna")
+        with self.step("benefit_price_estimation"):
+            analysis_store.estimate(tariffs, "anna")
         self.assert_complete()
 
 

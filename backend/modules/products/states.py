@@ -322,6 +322,10 @@ SUBJECTS = {item.code: item for item in (
         State("assigned", "Zugeteilt", "Mindestens eine Variante ist unter einem Pseudonym zugeteilt."),
         State("objected", "Widersprochen", "Es wird nichts erfasst, bisherige Daten sind gelöscht."),
     ), "Ein freigegebener Löschlauf entfernt auch diese Daten."),
+    Subject("product_analysis", "Eintrag der Produktentwicklung", (
+        State("none", "Nicht vorhanden", "Schäden, Idee, Tarife oder Rechnung sind nicht gespeichert."),
+        State("stored", "Gespeichert", "Der Eintrag ist unveränderlich. Eine neue Rechnung ergibt einen neuen Eintrag."),
+    ), "Alle Schäden und Tarife sind erzeugt. Kein Eintrag wirkt auf Produkte, Verträge oder Beiträge."),
     Subject("market_source", "Marktquelle", (
         State("none", "Nicht eingetragen", "Die Quelle steht nicht im Register."),
         State("registered", "Eingetragen", "Die Quelle ist noch nicht geprüft."),

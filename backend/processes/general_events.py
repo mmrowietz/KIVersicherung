@@ -8,8 +8,8 @@ from dataclasses import dataclass
 from ..modules.products.states import Transition as T
 from ..modules.products.states import paths
 
-VERSION = "uebergreifend-vorfaelle-v17"
-CATEGORIES = ("application", "customer", "billing", "termination", "change", "claim", "operation", "account", "experiment", "market", "compliance")
+VERSION = "uebergreifend-vorfaelle-v18"
+CATEGORIES = ("application", "customer", "billing", "termination", "change", "claim", "operation", "account", "experiment", "market", "development", "compliance")
 INITIATORS = ("customer", "insurer", "third_party", "user")  # user: Inhaber eines Kontos
 NOW = "Sofort mit der Erfassung"
 DAILY = "Am Tag des Tageslaufs"
@@ -74,6 +74,8 @@ _ADMIN = "Nur mit der Rolle admin"
 _LEGAL = "Nur mit der Rolle legal"
 _SOURCES = ("registered", "manual", "approved", "rejected", "blocked")
 _FINDING_AFFECTED = T("compliance_finding", ("released",), "recheck", "Freigegebener Befund ist betroffen")
+
+_ANALYSIS = T("product_analysis", ("none",), "stored")
 
 EVENTS = (
     # Angebot und Antrag
@@ -520,6 +522,17 @@ EVENTS = (
                  preconditions=("Tarif und Quelle sind eingetragen", "Adresse gehört zur Quelle")),
     GeneralEvent("market_page_check", "Bestätigung einer geprüften Seite", "market", "insurer", ("Festhalten, wer welchen Inhalt geprüft hat.",),
                  (T("market_page", ("to_check",), "checked"),), preconditions=("Der geprüfte Inhalt ist der neueste",)),
+    # Produktentwicklung
+    GeneralEvent("claim_sample_creation", "Erzeugung von Schäden für Auswertungen", "development", "insurer", ("Schäden aus Startwert und Regelversion erzeugen und speichern.",),
+                 (_ANALYSIS,), preconditions=("Gleiche Schäden sind noch nicht erzeugt",)),
+    GeneralEvent("benefit_idea", "Eintrag einer Leistungsidee", "development", "insurer", ("Merkmale, aufgehobene Ausschlüsse, Grenze und Selbstbehalt speichern.",),
+                 (_ANALYSIS,), preconditions=("Merkmale stehen im Katalog",)),
+    GeneralEvent("benefit_simulation", "As-if-Auswertung einer Leistungsidee", "development", "insurer",
+                 ("Jeden erzeugten Schaden mit der Deckungsregel prüfen.", "Fälle, Kosten, Bandbreite und offene Fälle getrennt speichern."), (_ANALYSIS,), preconditions=("Idee und Schäden sind gespeichert",)),
+    GeneralEvent("tariff_sample_creation", "Erzeugung künstlicher Tarife", "development", "insurer", ("Tarife mit vorgegebenen Preisen erzeugen und speichern.",),
+                 (_ANALYSIS,), preconditions=("Gleiche Tarife sind noch nicht erzeugt",)),
+    GeneralEvent("benefit_price_estimation", "Schätzung des Preises je Leistung", "development", "insurer",
+                 ("Preise mit Bandbreite schätzen, nicht Trennbares kennzeichnen.", "Tarife nachbauen und die Abweichung an ungesehenen Profilen messen."), (_ANALYSIS,), preconditions=("Tarife sind gespeichert",)),
     # Recht und Aufsicht
     GeneralEvent("compliance_assessment", "Beispielprüfung gegen Rechtsregeln", "compliance", "insurer",
                  ("Angaben prüfen und das Ergebnis anzeigen. Es wird nichts gespeichert.",), (T("compliance_finding", ("none",), None),)),

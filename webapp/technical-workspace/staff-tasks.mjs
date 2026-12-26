@@ -9,6 +9,7 @@ const PAGE = '#/staff-tasks';
 const SERIES = [['required', 'Nötig'], ['exception', 'Ausnahme'], ['channel', 'Ersatzweg'], ['none', 'Ohne Mitarbeitende']];
 const href = (code) => `${PAGE}/${encodeURIComponent(code)}`;
 const badge = (choice, kind) => `<span class="badge staff-${kind}-${escapeHtml(choice.id)}" title="${escapeHtml(choice.description)}">${escapeHtml(choice.label)}</span>`;
+const dutyBadge = (duty) => badge({ ...duty, label: `Rechtlicher Zwang: ${duty.label}` }, 'duty');
 const total = (counts) => SERIES.reduce((sum, [code]) => sum + counts[code], 0);
 const provisionLinks = (items) => items.map((item) => `<a href="${LEGAL}/${encodeURIComponent(item.act)}/${encodeURIComponent(item.key)}">${escapeHtml(item.label)}</a>`).join(', ');
 const sourceLinks = (items) => items.map((item) => `<a href="${escapeHtml(item.href.replace(/^#\/legal/, LEGAL))}">${escapeHtml(item.label)}</a>`).join(', ');
@@ -33,14 +34,14 @@ export function staffChart(areas) {
 const reviewCell = (review) => (!review ? 'Nicht nötig' : review.review_id
   ? `<a href="${LEGAL}/pruefungen/${Number(review.review_id)}">${escapeHtml(review.state_label)}</a>` : escapeHtml(review.state_label));
 
-export function taskTable(data, { role = '', verdict = '' } = {}) {
-  const shown = data.tasks.filter((task) => (!role || task.role.id === role) && (!verdict || task.verdict.id === verdict));
+export function taskTable(data, { role = '', verdict = '', duty = '' } = {}) {
+  const shown = data.tasks.filter((task) => (!role || task.role.id === role) && (!verdict || task.verdict.id === verdict) && (!duty || task.duty.id === duty));
   if (!shown.length) return '<p>Keine Aufgabe passt zur Auswahl.</p>';
-  return `<div class="db-scroll legal-table" tabindex="0" role="region" aria-label="Aufgaben mit Mitarbeitenden"><table><thead><tr><th>Aufgabe</th><th>Mitarbeitende</th><th>Automatisierung</th><th>Rechtslage (vorläufig)</th><th>Rechtsprüfung</th></tr></thead><tbody>${
+  return `<div class="db-scroll legal-table" tabindex="0" role="region" aria-label="Aufgaben mit Mitarbeitenden"><table><thead><tr><th>Aufgabe</th><th>Mitarbeitende</th><th>Rechtlicher Zwang (vorläufig)</th><th>Automatisierung</th><th>Rechtslage (vorläufig)</th><th>Rechtsprüfung</th></tr></thead><tbody>${
     data.areas.map((area) => {
       const own = shown.filter((task) => task.area === area.id);
-      return own.length ? `<tr><th colspan="5" scope="colgroup">${escapeHtml(area.label)}</th></tr>${own.map((task) => `<tr><td><a href="${href(task.code)}">${escapeHtml(task.title)}</a></td>
-        <td>${badge(task.role, 'role')}</td><td>${badge(task.verdict, 'verdict')}</td><td>${badge(task.legal, 'legal')}</td><td>${reviewCell(task.review)}</td></tr>`).join('')}` : '';
+      return own.length ? `<tr><th colspan="6" scope="colgroup">${escapeHtml(area.label)}</th></tr>${own.map((task) => `<tr><td><a href="${href(task.code)}">${escapeHtml(task.title)}</a></td>
+        <td>${badge(task.role, 'role')}</td><td>${badge(task.duty, 'duty')}</td><td>${badge(task.verdict, 'verdict')}</td><td>${badge(task.legal, 'legal')}</td><td>${reviewCell(task.review)}</td></tr>`).join('')}` : '';
     }).join('')}</tbody></table></div>`;
 }
 
@@ -53,12 +54,13 @@ export function staffPage(data) {
   const events = data.areas.reduce((sum, area) => sum + total(area.counts), 0), free = data.areas.reduce((sum, area) => sum + area.counts.none, 0);
   const missing = data.tasks.filter((task) => task.review?.orderable).length, next = data.tasks.filter((task) => task.recommended);
   return `<div class="page-heading"><h1>Mitarbeiterbeteiligung</h1><p>Bei ${count('role', 'required')} von ${data.tasks.length} Aufgaben geht es ohne Mitarbeitende nicht weiter.
-      ${count('verdict', 'automate')} davon lassen sich mit festen Regeln automatisieren, ${count('verdict', 'partly')} weitere Aufgaben teilweise.</p></div>
+      ${count('verdict', 'automate')} davon lassen sich mit festen Regeln automatisieren, ${count('verdict', 'partly')} weitere Aufgaben teilweise.</p>
+      <p>Ein Gesetz verlangt eine Person nach vorläufiger Einschätzung bei ${count('duty', 'required')} Aufgaben immer und bei ${count('duty', 'cases')} in bestimmten Fällen. Bei ${count('duty', 'open')} Aufgaben ist das ungeklärt, bei ${count('duty', 'none')} ist kein Zwang erkannt.</p></div>
     <section class="detail-panel"><h2>Beteiligung je Bereich</h2><p class="panel-copy">Umgesetzte Vorgänge aus dem Vorgangskatalog. ${free} von ${events} laufen ohne Mitarbeitende.</p>${staffChart(data.areas)}</section>
     <section class="detail-panel"><h2>Als Nächstes sinnvoll</h2><p class="panel-copy">Viel wiederkehrende Arbeit und keine offene Rechtsfrage.</p>${next.map((task) =>
       `<h3 class="step-subtitle"><a href="${href(task.code)}">${escapeHtml(task.title)}</a></h3><p>${escapeHtml(task.proposal)}</p>`).join('')}</section>
-    <section class="detail-panel"><h2>Aufgaben</h2><form class="staff-filter" data-filter>${select('role', 'Mitarbeitende', data.roles)}${select('verdict', 'Automatisierung', data.verdicts)}</form>
-      <div data-table>${taskTable(data)}</div><details><summary>Bedeutung der Einstufungen</summary><dl class="profile-properties">${meanings(data.roles)}${meanings(data.verdicts)}</dl></details></section>
+    <section class="detail-panel"><h2>Aufgaben</h2><form class="staff-filter" data-filter>${select('role', 'Mitarbeitende', data.roles)}${select('duty', 'Rechtlicher Zwang', data.duties)}${select('verdict', 'Automatisierung', data.verdicts)}</form>
+      <div data-table>${taskTable(data)}</div><details><summary>Bedeutung der Einstufungen</summary><dl class="profile-properties">${meanings(data.roles)}${meanings(data.verdicts)}</dl><h3 class="step-subtitle">Rechtlicher Zwang</h3><dl class="profile-properties">${meanings(data.duties)}</dl></details></section>
     <section class="detail-panel"><h2>Rechtliche Leitplanken</h2><p class="panel-copy">${escapeHtml(data.notice)} Stand ${escapeHtml(dayOf(data.as_of))}.</p>${data.principles.map((item) =>
       `<h3 class="step-subtitle">${escapeHtml(item.title)}</h3><p>${escapeHtml(item.text)}</p><p class="panel-copy">${provisionLinks(item.provisions)}${item.sources.length ? `, ${sourceLinks(item.sources)}` : ''}</p>`).join('')}</section>
     ${missing ? `<section class="detail-panel"><h2>Rechtsprüfung</h2><p>${missing === 1 ? 'Ein Prüfauftrag fehlt oder ist' : `${missing} Prüfaufträge fehlen oder sind`} veraltet. Anlegen lassen sie sich in der internen Steuerung unter <a href="${LEGAL}/pruefungen">Prüfaufträge</a>.</p></section>` : ''}`;
@@ -69,7 +71,9 @@ export function taskPage(data, code) {
   if (!task) return null;
   const area = data.areas.find((item) => item.id === task.area);
   return `<a class="back-link" href="${PAGE}">← Mitarbeiterbeteiligung</a><div class="page-heading"><div class="eyebrow">${escapeHtml(area.label)}</div><h1>${escapeHtml(task.title)}</h1>
-      <p>${badge(task.role, 'role')} ${badge(task.verdict, 'verdict')} ${badge(task.legal, 'legal')}</p></div>
+      <p>${badge(task.role, 'role')} ${dutyBadge(task.duty)} ${badge(task.verdict, 'verdict')} ${badge(task.legal, 'legal')}</p></div>
+    <section class="detail-panel"><h2>Rechtlicher Zwang</h2><p><strong>${escapeHtml(task.duty.label)}.</strong> ${escapeHtml(task.duty.text)}</p>${task.duty.provisions.length
+      ? `<p class="panel-copy">${provisionLinks(task.duty.provisions)}</p>` : ''}<p class="panel-copy">${escapeHtml(data.notice)}</p></section>
     <section class="detail-panel"><h2>Automatisierung</h2><dl class="profile-properties"><dt>Heute</dt><dd>${escapeHtml(task.today)}</dd><dt>Vorschlag</dt><dd>${escapeHtml(task.proposal)}</dd>
       <dt>Bleibt beim Menschen</dt><dd>${escapeHtml(task.stays)}</dd>${task.needs.length ? `<dt>Voraussetzungen</dt><dd>${task.needs.map(escapeHtml).join('<br>')}</dd>` : ''}</dl></section>
     <section class="detail-panel"><h2>Rechtseinschätzung</h2><p>${escapeHtml(task.legal_text)}</p><dl class="profile-properties"><dt>Vorschriften</dt><dd>${provisionLinks(task.provisions)}</dd>

@@ -81,6 +81,8 @@ DATASETS = (
     DataSet("market_providers", ("market_provider_imports", "market_providers", "market_places"), "append", "Anbieter mit Website und Fundstellen ihrer Leistungen in market.db"),
     DataSet("market_pages", ("market_pages", "market_page_checks"), "append", "Seiten der Marktprodukte und Bestätigung geprüfter Inhalte in market.db"),
     DataSet("market_fetches", ("market_fetches", "market_fetch_results", "market_snapshots"), "append", "Abrufe freigegebener Marktquellen mit Ergebnis und Originalinhalt in market.db"),
+    DataSet("benefit_analyses", ("claim_samples", "claim_sample_cases", "benefit_ideas", "benefit_simulations"), "append", "Erzeugte Schäden, Leistungsideen und As-if-Auswertungen in analysis.db"),
+    DataSet("price_analyses", ("tariff_samples", "tariff_sample_tariffs", "benefit_price_estimates"), "append", "Künstliche Tarife mit vorgegebenen Preisen und Preisschätzungen je Leistung in analysis.db"),
     DataSet("legal_sources", ("legal_acts", "legal_act_versions", "legal_provision_versions", "legal_act_version_provisions", "legal_fetches"), "append",
             "Gesetze und EU-Rechtsakte mit Fassungen je Vorschrift und allen Abrufen in legal.db"),
     DataSet("legal_decisions", ("legal_decisions", "legal_decision_versions", "legal_decision_norms", "legal_decision_passages", "legal_decision_withdrawals",

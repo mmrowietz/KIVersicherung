@@ -7,7 +7,7 @@ from api_client import USERS, request
 from test_pruefauftraege import WORDING, ReviewCase as Case
 from backend.database import clock
 from backend.modules.law_compliance_reporting.legal import citations, reviews
-from backend.processes import review_subjects, staff_reviews, staff_tasks
+from backend.processes import review_subjects, staff_duties, staff_reviews, staff_tasks
 from backend.processes.event_catalog import event_catalog
 
 STAFF = {"Interne Steuerung", "Kontenverwaltung"}
@@ -45,6 +45,19 @@ class CatalogTests(unittest.TestCase):
             if task.recommended:
                 self.assertIn(task.verdict, ("automate", "partly"), task.code)
                 self.assertNotEqual(task.legal, "open", task.code)
+
+    def test_every_task_names_whether_the_law_requires_a_person(self):
+        self.assertEqual(set(staff_duties.BY_TASK), {task.code for task in staff_tasks.TASKS})
+        for code, duty in staff_duties.BY_TASK.items():
+            if duty.provisions:
+                found = citations.in_text(duty.provisions, staff_tasks.AS_OF)
+                self.assertTrue(found and not any(item.unclear for item in found), code)
+        for kind, provisions in (("required", ""), ("none", ""), ("vielleicht", "§ 1 VVG")):
+            with self.assertRaises(ValueError):
+                staff_duties.Duty(kind, "Text", provisions)
+        shown = {task["code"]: task["duty"] for task in staff_reviews.overview([])["tasks"]}
+        self.assertEqual((shown["claim-decision"]["id"], shown["claim-payment"]["id"], shown["death"]["id"]), ("cases", "none", "open"))
+        self.assertIn("p37", [item["key"] for item in shown["claim-decision"]["provisions"]])
 
     def test_incomplete_tasks_are_refused(self):
         for changes in ({"proposal": ""}, {"legal": "sicher"}, {"events": ()}, {"provisions": ""}):

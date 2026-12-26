@@ -5,12 +5,12 @@ Welche Vorgänge Mitarbeitende auslösen, folgt aus den freigegebenen Routen. Je
 """
 from dataclasses import dataclass
 
-VERSION, AS_OF = "mitarbeit-v11", "2026-12-26"
+VERSION, AS_OF = "mitarbeit-v12", "2026-12-26"
 NOTICE = ("Vorläufige Einschätzung anhand der gespeicherten Rechtstexte, nicht juristisch geprüft. "
           "Verbindlich wird sie erst mit einem Befund, den die Rolle „legal“ freigibt.")
 AREAS = {"application": "Angebot, Antrag und Abschluss", "customer": "Kunde und Datenschutz", "change": "Änderung am Vertrag", "term": "Laufzeit",
          "billing": "Rechnung, Zahlung und Mahnung", "termination": "Beendigung", "claim": "Schaden", "operation": "Dokumente und Prüflisten",
-         "account": "Konten und Anmeldung", "experiment": "Experimente", "market": "Marktkatalog", "compliance": "Recht und Aufsicht"}
+         "account": "Konten und Anmeldung", "experiment": "Experimente", "market": "Marktkatalog", "development": "Produktentwicklung", "compliance": "Recht und Aufsicht"}
 ROLES = {"required": ("Nötig", "Ohne Mitarbeitende geht es nicht weiter."),
          "exception": ("Ausnahme", "Eine Regel erledigt den Normalfall, Mitarbeitende nur den Rest."),
          "channel": ("Ersatzweg", "Der Kunde erledigt es selbst. Mitarbeitende können es für ihn erfassen.")}
@@ -289,6 +289,12 @@ TASKS = (
          "Feste Regeln schlagen Textstellen vor. Später schlägt ein Modell auch Angaben vor, die eine Person gegenprüft.", "Freigabe jeder Quelle und Prüfung der Angaben.", "open",
          "Offen sind Schutz von Datenbanken, Vorbehalte gegen Text und Data Mining (§§ 44b, 87a UrhG) und Nutzungsbedingungen je Quelle. Das Urheberrecht fehlt in der Rechtsdatenbank.",
          "§ 23 VAG", ("Rechtsprüfung je Quelle", "Urheberrechtsgesetz in die Rechtsdatenbank aufnehmen")),
+    # Produktentwicklung
+    Task("product-development", "development", "Leistungsideen und Preise auswerten",
+         ("claim_sample_creation", "benefit_idea", "benefit_simulation", "tariff_sample_creation", "benefit_price_estimation"), "required", "human",
+         "Mitarbeitende beschreiben Leistungsideen und starten Auswertungen. Alle Rechnungen folgen festen Regeln und nutzen nur erzeugte Schäden und künstliche Tarife.",
+         "Rechnungen könnten nach jeder Änderung von selbst laufen.", "Ideen, Deutung der Ergebnisse und jede Entscheidung über ein Produkt.", "open",
+         "Mit erzeugten Daten gibt es keine Hürde. Ob gemeldete Schäden für die Produktentwicklung verwendet werden dürfen, ist offen (E27).", "Art. 5, 6 DSGVO; § 23 VAG", ("Rechtsprüfung E27", "Freigegebene Quelle für Beiträge")),
     # Recht
     Task("legal-review", "compliance", "Recht auslegen und Prozesse prüfen",
          ("compliance_assessment", "position_classification", "position_classification_release", "legal_interpretation_proposal", "legal_interpretation_release",

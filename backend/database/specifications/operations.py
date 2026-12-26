@@ -395,6 +395,18 @@ OPERATIONS = (
         step("delete", "implemented", "atomic", "Einzelne Daten 365 Tage nach dem Ende, bei Widerspruch und bei der Löschung des Kunden entfernen.", reads=("experiment_register", "experiment_data"), appends=("experiment_register",),
              rules=("Zusammengefasste Auswertungen bleiben.",)),
     ), False),
+    WorkflowSpec("product-development", "1", (
+        step("claims", "implemented", "atomic", "Schäden aus Startwert, Verträgen und Jahren erzeugen.", appends=("benefit_analyses",),
+             rules=("Erzeugung nach erzeugte-schaeden-v1, gleicher Startwert ergibt gleiche Schäden.", "Gemeldete Schäden bleiben bis zur Rechtsprüfung (E27) außen vor.")),
+        step("idea", "implemented", "atomic", "Leistungsidee mit Merkmalen, Grenze und Selbstbehalt speichern.", reads=("products",), appends=("benefit_analyses",),
+             rules=("Merkmale nach deckungsmerkmale-v1.", "Die Idee ändert kein Produkt.")),
+        step("simulate", "implemented", "atomic", "Idee und heutige Leistungen gegen die erzeugten Schäden prüfen.", reads=("products", "benefit_analyses"), appends=("benefit_analyses",),
+             rules=("Auswertung nach as-if-v1 mit der Deckungsregel schadenzuordnung-v1.", "Fehlende Angaben zählen getrennt.")),
+        step("tariffs", "implemented", "atomic", "Künstliche Tarife mit vorgegebenen Preisen erzeugen.", appends=("price_analyses",), rules=("Erzeugung nach kuenstliche-tarife-v1.",)),
+        step("estimate", "implemented", "atomic", "Preis je Leistung schätzen und Tarife nachbauen.", reads=("price_analyses",), appends=("price_analyses",),
+             rules=("Schätzung nach preis-je-leistung-v1 mit Bandbreite.", "Vorgegebene Preise dienen nur dem Vergleich.")),
+        step("market-prices", "planned", "separate", "Beiträge freigegebener Marktquellen verwenden.", reads=("market_products",), rules=("Braucht eine freigegebene Quelle für Beiträge.",)),
+    ), False),
     WorkflowSpec("market-catalog", "1", (
         step("source", "implemented", "atomic", "Quelle eintragen und mit robots.txt, Nutzungsbedingungen, Entscheidung und Grenzen prüfen.", reads=("market_sources",), appends=("market_sources",),
              rules=("Über eine Quelle entscheidet nur die Rolle legal.", "Untersagt die Quelle den Abruf, ist keine Freigabe möglich.", "Die neueste Prüfung gilt.")),

@@ -33,3 +33,8 @@ def market_path():
 def experiments_path():
     """Experimente mit Zuweisungen und Ereignissen unter Pseudonym."""
     return data_dir() / "experiments.db"
+
+
+def analysis_path():
+    """Produktentwicklung mit erzeugten Schäden und künstlichen Tarifen, ohne Kunden- und Vertragsdaten."""
+    return data_dir() / "analysis.db"
