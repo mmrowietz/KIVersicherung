@@ -5,7 +5,7 @@ Welche Vorgänge Mitarbeitende auslösen, folgt aus den freigegebenen Routen. Je
 """
 from dataclasses import dataclass
 
-VERSION, AS_OF = "mitarbeit-v7", "2026-12-26"
+VERSION, AS_OF = "mitarbeit-v8", "2026-12-26"
 NOTICE = ("Vorläufige Einschätzung anhand der gespeicherten Rechtstexte, nicht juristisch geprüft. "
           "Verbindlich wird sie erst mit einem Befund, den die Rolle „legal“ freigibt.")
 AREAS = {"application": "Angebot, Antrag und Abschluss", "customer": "Kunde und Datenschutz", "change": "Änderung am Vertrag", "term": "Laufzeit",
@@ -27,6 +27,7 @@ BY_RULE = {
     **dict.fromkeys(("identity_proof_request", "identity_proof_expiry", "start_confirmation_request", "inquiry_closure", "application_refusal",
                      "application_rejection", "contract_issue", "portal_invitation"), "Schritt des automatischen Abschlusses"),
     "refund_order": "Folge einer gebuchten Zahlung", "payment_default_cure": "Folge einer gebuchten Zahlung",
+    **dict.fromkeys(("legal_source_update", "legal_decision_withdrawal"), "Läuft täglich von selbst, ein Start in der Webapp zieht den Abruf nur vor"),
     "customer_message": "Entsteht nur im Kundenportal, die Route ist gemeinsam",
 }
 

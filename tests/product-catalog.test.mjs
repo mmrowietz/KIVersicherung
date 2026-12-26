@@ -72,3 +72,10 @@ test('user supplied text is escaped in every view', () => {
 test('unknown selection shows a not-found message', () => {
   assert.match(productCatalogView(lines, ['privat', 'fehlt']), /Produktansicht nicht gefunden/);
 });
+
+test('nennt die Gültigkeit von Angeboten der Version und schweigt ohne Regel', () => {
+  const view = (days) => productCatalogView([{ ...lines[0], products: [{ ...lines[0].products[0], versions: [{ ...lines[0].products[0].versions[0], offer_valid_days: days }] }] }], ['privat', 'phv-demo', 'demo-2']);
+  assert.match(view(14), /Ein Angebot gilt 14 Tage, längstens bis zum Versicherungsbeginn/);
+  assert.match(view(1), /gilt 1 Tag,/);
+  assert.doesNotMatch(view(null), /Ein Angebot gilt/);
+});

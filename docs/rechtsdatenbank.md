@@ -33,6 +33,8 @@ Der Server prüft beim Start und danach stündlich, welche Abrufe am [deutschen 
 python3 -m backend.jobs.legal_daily
 ```
 
+In der Webapp startet die Rolle `legal` ausgewählte Quellen unter **Rechtsdatenbank → Aktualisierung**, siehe [Abrufe aus der Webapp](rechtsdatenbank-abrufe.md). Je Anbieter läuft höchstens ein Abruf, auch über Prozesse hinweg.
+
 | Abruf | Nach einem Ausfall |
 | --- | --- |
 | `gii` Bundesgesetze | Geltende Fassung. Fassungen dazwischen bietet die Quelle nicht an |
@@ -76,7 +78,7 @@ Das Quellenregister `legal/register.py` nennt Anbieter, Nutzungsbedingungen, Lü
 
 | Rechtsraum | Rechtsakte | Quelle |
 | --- | --- | --- |
-| Deutschland | VVG, VVG-InfoV, VAG, VersVermV, VersStG, BDSG, TDDDG, KI-MIG, VSBG, BGB in Auszügen (§§ 104 bis 218, 241 bis 432, 823 bis 853), ZPO in Auszügen (Gerichtsstand, Kosten, Fristen, Klage, Rechtsmittel, Mahnverfahren, Vollstreckbarkeit) | Gesetze im Internet |
+| Deutschland | VVG, VVG-InfoV, VAG, DeckRV, RechVersV, VersVermV, VersStG, BDSG, TDDDG, KI-MIG, VSBG, BGB in Auszügen (§§ 104 bis 218, 241 bis 432, 823 bis 853), ZPO in Auszügen (Gerichtsstand, Kosten, Fristen, Klage, Rechtsmittel, Mahnverfahren, Vollstreckbarkeit) | Gesetze im Internet |
 | EU | Solvency II und delegierte Verordnung, IDD, Klauselrichtlinie, DSGVO, ePrivacy-Richtlinie, DORA, KI-Verordnung | Amt für Veröffentlichungen der EU |
 
 Der [Rechtshinweis von EUR-Lex](https://eur-lex.europa.eu/content/legal-notice/legal-notice.html?locale=de) erlaubt die Weiterverwendung der Rechtsdokumente, auch kommerziell (geprüft am 24. Dezember 2026). Deutsche Entscheidungen und amtliche Leitsätze sind nach § 5 UrhG nicht geschützt. Einzelne Dokumente können besondere Bedingungen haben.
@@ -194,7 +196,7 @@ Anlässe sind ein neuer oder angekündigter Wortlaut, eine neue Entscheidung ode
 
 ## Prüfaufträge
 
-Ein Prüfauftrag stellt eine Frage zu einem Prozess und nennt die Vorschriften, an denen er zu messen ist. Er liegt unter `/intern#/legal/pruefungen`. Für alle Vorgänge, die einen Vertrag beenden oder eine Beendigung aufheben, zeigt die Seite zusätzlich Vorschriften und Stand. `POST /api/internal/legal/termination-reviews` legt fehlende und veraltete Aufträge gemeinsam an. Fehlt eine Vorschrift im Bestand, entsteht keiner. Ebenso entstehen Aufträge zu vorgeschlagenen Automatisierungen auf der Seite [Mitarbeiterbeteiligung](mitarbeit-automatisierung.md).
+Ein Prüfauftrag stellt eine Frage zu einem Prozess und nennt die Vorschriften, an denen er zu messen ist. Er liegt unter `/intern#/legal/pruefungen`. Für alle Vorgänge, die einen Vertrag beenden oder eine Beendigung aufheben, zeigt die Seite zusätzlich Vorschriften und Stand. `POST /api/internal/legal/termination-reviews` legt fehlende und veraltete Aufträge gemeinsam an. Fehlt eine Vorschrift im Bestand, entsteht keiner. Ebenso entstehen dort Aufträge zu vorgeschlagenen Automatisierungen aus der Übersicht [Mitarbeiterbeteiligung](mitarbeit-automatisierung.md).
 
 | Prüfgegenstand | Herkunft |
 | --- | --- |
@@ -256,6 +258,7 @@ Erwägungsgründe, Fußnoten der EU-Texte und Bilder fehlen. Formeln stehen als 
 | `processes/review_subjects.py` | Prüfgegenstände aus Vorgangskatalog, Abläufen und Produkten |
 | `modules/law_compliance_reporting/legal/updates.py` | Abrufe, Fälligkeit, Stand, Ausfälle und Änderungsliste |
 | `jobs/legal_daily.py` | Tägliche Aktualisierung aller Quellen |
+| `jobs/locks.py` | Sperren je Anbieter und für den KI-Agenten |
 | `jobs/legal_run.py` | Gemeinsamer Lauf mit Abrufgrenze, Ablehnungen und Protokoll |
 | `jobs/legal_positions.py`, `jobs/legal_pdf.py` | Abruf der Aufsichtspositionen, Text aus PDF |
 | `webapp/internal-workspace/legal.mjs`, `legal-decisions.mjs`, `legal-positions.mjs`, `legal-interpretations.mjs`, `legal-reviews.mjs`, `legal-updates.mjs` | Ansicht **Rechtsdatenbank** unter `/intern` |
@@ -276,6 +279,7 @@ Erwägungsgründe, Fußnoten der EU-Texte und Bilder fehlen. Formeln stehen als 
 | `legal_citation_runs`, `legal_citations` | Auswertung je Regelversion mit zugeordneten Vorschriften |
 | `legal_decision_withdrawals` | Rückrufe |
 | `legal_runs` | Jeder Lauf je Abruf (`source`), mit Ergebnis `complete`, `partial` oder `failed`, Anzahlen, offenen Dokumenten und Regelversion. Rechtsakte erst seit Teil 4, einzelne Abrufe in `legal_fetches` |
+| `legal_run_orders`, `legal_run_order_feeds`, `legal_run_order_results` | In der Webapp gestartete Abrufe mit Person, Quellen und zugehörigem Lauf |
 | `legal_positions` | Aufsichtsposition mit Quelle, Stand des letzten Abrufs und letztem Auffinden |
 | `legal_position_versions`, `legal_position_passages` | Fassung mit Art, Nummer, Status, Daten, Sprache und Adresse, dazu der Wortlaut |
 | `legal_position_citation_runs`, `legal_position_citations` | Genannte Vorschriften je Regelversion |
@@ -313,7 +317,9 @@ Für die Rolle `internal`:
 | POST | `/api/internal/legal/findings/{nr}/reject` | Zurückweisen mit `reason` und der Rolle `legal` |
 | POST | `/api/internal/legal/drafts` | Fassung eines angedachten Prozesses speichern |
 | GET, POST | `/api/internal/legal/agent`, `…/reviews/{nr}/agent`, `…/provisions/{key}/agent` | Zustand und Aufträge des [KI-Agenten](ki-agent.md#aufbau) |
-| GET | `/api/internal/legal/updates` | Stand je Abruf mit Ausfällen, dazu Änderungen je Tag |
+| GET | `/api/internal/legal/updates` | Stand je Abruf mit Ausfällen, Änderungen je Tag und die letzten Aufträge |
+| POST | `/api/internal/legal/updates` | Abrufe starten: `feeds`, mit der Rolle `legal` |
+| POST | `/api/internal/legal/automation-reviews` | Fehlende Prüfaufträge zu [Automatisierungen](mitarbeit-automatisierung.md) anlegen |
 | GET | `/api/internal/legal/changes` | Neue, geänderte und zurückgezogene Dokumente, mit `source`, `change`, `day` und `page` |
 | GET | `/api/internal/legal/decisions` | Suche mit `q` in Aktenzeichen, ECLI, Titel und Leitsatz, dazu `court` und `page` |
 | GET | `/api/internal/legal/decisions/{id}` | Entscheidung mit Randnummern und genannten Vorschriften |

@@ -5,6 +5,7 @@ import sqlite3
 import tempfile
 import threading
 import unittest
+from dataclasses import replace
 from contextlib import closing
 from datetime import timedelta
 from unittest.mock import patch
@@ -17,7 +18,9 @@ from backend.database import applications as store
 from backend.database import application_store
 from backend.jobs import erasure
 from backend.modules.customers.privacy import inventory
-from backend.modules.offers.service import RULES, OfferRules
+from backend.modules.products import catalog
+from backend.modules.products.demo_tariff import DEMO_VERSION, EXTENDED_DEMO_VERSION
+from backend.modules.products.offer_rules import OfferRules
 from backend.processes.policy_issuance import service as issuance
 
 TODAY = today()
@@ -53,17 +56,31 @@ class OfferCase(unittest.TestCase):
 
 class RuleTests(unittest.TestCase):
     def test_validity_ends_after_thirty_days_or_at_the_start(self):
-        self.assertEqual(RULES.valid_until("2027-01-01", "2027-06-01"), "2027-01-31")
-        self.assertEqual(RULES.valid_until("2027-01-01", "2027-01-10"), "2027-01-10")
-        self.assertEqual(RULES.valid_until("2027-01-01", "2027-01-01"), "2027-01-01")
+        self.assertEqual(DEMO_VERSION.offer_rules.valid_until("2027-01-01", "2027-06-01"), "2027-01-31")
+        self.assertEqual(DEMO_VERSION.offer_rules.valid_until("2027-01-01", "2027-01-10"), "2027-01-10")
+        self.assertEqual(DEMO_VERSION.offer_rules.valid_until("2027-01-01", "2027-01-01"), "2027-01-01")
         with self.assertRaises(ValueError):
-            RULES.valid_until("2027-01-02", "2027-01-01")
-        for args in (("", 30), ("x", 0)):
+            DEMO_VERSION.offer_rules.valid_until("2027-01-02", "2027-01-01")
+        for args in (("", 30), ("x", 0), ("x", "30")):
             with self.assertRaises(ValueError):
                 OfferRules(*args)
 
 
 class OfferTests(OfferCase):
+    def test_each_product_version_decides_how_long_an_offer_is_valid(self):
+        old = self.offer()
+        changed = {("phv-demo", "demo-2"): replace(DEMO_VERSION, offer_rules=OfferRules("neu-v2", 7)),
+                   ("phv-demo", "demo-3"): replace(EXTENDED_DEMO_VERSION, offer_rules=None)}
+        with patch.dict(catalog.VERSIONS, changed):
+            new = self.offer()
+            self.assertEqual(new["valid_until"], str(TODAY + timedelta(days=7)))
+            with self.assertRaisesRegex(ValueError, "keine Angebote"):
+                self.offer(version="demo-3")
+            versions = {item["version"]: item["offer_valid_days"] for item in request("/api/public/product-catalog").json()["lines"][0]["products"][0]["versions"]}
+            self.assertEqual(versions, {"demo-2": 7, "demo-3": None})
+            stored = {row["id"]: (row["ruleset"], row["valid_until"]) for row in self.rows("SELECT id, ruleset, valid_until FROM offers")}
+        self.assertEqual(stored, {old["id"]: ("phv-offer-demo-v1", str(TODAY + timedelta(days=30))), new["id"]: ("neu-v2", new["valid_until"])})
+
     def test_offer_creates_no_customer_and_no_application(self):
         offer = self.offer(payment_frequency="monthly")
         self.assertEqual((offer["status"], offer["valid_until"], offer["payment_frequency"]),

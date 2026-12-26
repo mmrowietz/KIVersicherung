@@ -37,20 +37,25 @@ const draftForm = (fields, item = {}) => `<form class="application-form" data-dr
   Object.entries(fields).map(([name, label]) => `<label>${escapeHtml(label)} <textarea name="${escapeHtml(name)}" rows="3" maxlength="5000"${['purpose', 'flow'].includes(name) ? ' minlength="10" required' : ''}>${escapeHtml(item[name] || '')}</textarea></label>`).join('')}
   <button class="primary-button">${item.id ? 'Neue Fassung speichern' : 'Entwurf speichern'}</button></form>`;
 
-/** Stand der Rechtsprüfung je Beendigung. Der Knopf legt fehlende und veraltete Aufträge an. */
-export function terminationPanel(items = []) {
+/** Stand der Rechtsprüfung je Beendigung oder Automatisierung. Der Knopf legt fehlende und veraltete Aufträge an. */
+function orderPanel(items, { title, text, region, column, path }) {
   const missing = items.filter((item) => item.orderable).length;
-  return items.length ? `<section class="detail-panel"><h2>Beendigungen</h2><p class="panel-copy">Jeder Vorgang, der einen Vertrag beendet oder eine Beendigung aufhebt, mit seinen Vorschriften.</p>
-    <div class="db-scroll legal-table" tabindex="0" role="region" aria-label="Rechtsprüfung der Beendigungen"><table><thead><tr><th>Vorgang</th><th>Vorschriften</th><th>Stand</th></tr></thead><tbody>${items.map((item) => `<tr><td>${escapeHtml(item.title)}</td><td>${escapeHtml(item.legal_basis)}</td><td>${
+  return items.length ? `<section class="detail-panel"><h2>${title}</h2><p class="panel-copy">${text}</p>
+    <div class="db-scroll legal-table" tabindex="0" role="region" aria-label="${region}"><table><thead><tr><th>${column}</th><th>Vorschriften</th><th>Stand</th></tr></thead><tbody>${items.map((item) => `<tr><td>${escapeHtml(item.title)}</td><td>${escapeHtml(item.legal_basis)}</td><td>${
       item.review_id ? `<a href="${PAGE}/${Number(item.review_id)}">${escapeHtml(item.state_label)}</a>` : escapeHtml(item.state_label)}</td></tr>`).join('')}</tbody></table></div>
-    ${missing ? `<button class="primary-button" type="button" data-terminations>${missing === 1 ? 'Einen Prüfauftrag' : `${missing} Prüfaufträge`} anlegen</button>` : ''}</section>` : '';
+    ${missing ? `<button class="primary-button" type="button" data-orders="${path}">${missing === 1 ? 'Einen Prüfauftrag' : `${missing} Prüfaufträge`} anlegen</button>` : ''}</section>` : '';
 }
+
+export const terminationPanel = (items = []) => orderPanel(items, { title: 'Beendigungen', region: 'Rechtsprüfung der Beendigungen', column: 'Vorgang', path: 'termination-reviews',
+  text: 'Jeder Vorgang, der einen Vertrag beendet oder eine Beendigung aufhebt, mit seinen Vorschriften.' });
+export const automationPanel = (items = []) => orderPanel(items, { title: 'Automatisierungen', region: 'Rechtsprüfung der Automatisierungen', column: 'Aufgabe', path: 'automation-reviews',
+  text: 'Jede vorgeschlagene Automatisierung aus der <a href="/technik#/staff-tasks">Mitarbeiterbeteiligung</a>. Befunde gibt die Rolle „legal“ frei.' });
 
 export function reviewsPage(data) {
   const cards = data.reviews.map((item) => `<article class="legal-decision"><h3><a href="${PAGE}/${Number(item.id)}">${escapeHtml(item.subject.title)}</a></h3>
     <p>${planned(item.subject)} <span class="panel-copy">${escapeHtml(item.subject.kind_label)} · Prüfzeitpunkt ${day(item.on_date)}</span></p>${lines(item.question)}<p class="panel-copy">${escapeHtml(countText(item.counts))}</p>${outdatedLine(item)}</article>`).join('');
   return `<a class="back-link" href="#/legal">← Rechtsdatenbank</a><div class="page-heading"><h1>Prüfaufträge</h1><p>Bestehende und angedachte Prozesse anhand gespeicherter Vorschriften prüfen.</p></div>
-    ${terminationPanel(data.terminations)}<section class="detail-panel"><h2>Aufträge</h2>${cards || '<p>Noch kein Prüfauftrag.</p>'}</section>
+    ${terminationPanel(data.terminations)}${automationPanel(data.automations)}<section class="detail-panel"><h2>Aufträge</h2>${cards || '<p>Noch kein Prüfauftrag.</p>'}</section>
     <section class="detail-panel"><h2>Neuer Prüfauftrag</h2><form class="application-form" data-create>
       <label class="legal-wide">Prüfgegenstand <select name="subject" required><option value="">Bitte wählen</option>${subjectOptions(data)}</select></label>
       <label class="legal-wide">Vorschriften <input name="provisions" maxlength="1000" required placeholder="§ 28 VVG; Art. 22 DSGVO"></label><label>Prüfzeitpunkt <input type="date" name="on_date" min="${today()}" value="${today()}" required></label>
@@ -132,11 +137,11 @@ async function mountList(root, setTitle, message = '') {
   setTitle('Prüfaufträge');
   const status = root.querySelector(':scope > [role="status"]');
   status.textContent = message;
-  root.querySelector('[data-terminations]')?.addEventListener('click', async ({ target }) => {
-    const made = await send(status, target, `${API}/termination-reviews`, {});
+  root.querySelectorAll('[data-orders]').forEach((order) => order.addEventListener('click', async ({ target }) => {
+    const made = await send(status, target, `${API}/${order.dataset.orders}`, {});
     if (made) await mountList(root, setTitle, made.created.length === 1 ? 'Ein Prüfauftrag angelegt.' : `${made.created.length} Prüfaufträge angelegt.`);
     root.querySelector(':scope > [role="status"]').scrollIntoView({ block: 'nearest' });
-  });
+  }));
   root.querySelectorAll('form').forEach((form) => form.addEventListener('submit', async (event) => {
     event.preventDefault();
     const values = Object.fromEntries(new FormData(form)), button = form.querySelector('button');

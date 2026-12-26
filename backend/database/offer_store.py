@@ -25,11 +25,14 @@ def _described(row, today):
 
 
 def create_offer(inputs, quote, start, *, end=None, payment_frequency="yearly", channel, actor=None, path=None):
-    product_version(quote["product"], quote["version"]).payment_plan_rules.surcharge(payment_frequency)
+    product = product_version(quote["product"], quote["version"])
+    product.payment_plan_rules.surcharge(payment_frequency)
+    if product.offer_rules is None:
+        raise ValueError("Zu dieser Produktversion gibt es keine Angebote.")
     recorded = clock.utc_now()
     offer = {"id": str(uuid4()), "recorded_at": recorded, "effective_at": start, "effective_until": end,
-             "valid_until": service.RULES.valid_until(clock.business_day(recorded), start), "channel": channel, "recorded_by": actor,
-             "ruleset": service.RULES.version, "payment_frequency": payment_frequency}
+             "valid_until": product.offer_rules.valid_until(clock.business_day(recorded), start), "channel": channel, "recorded_by": actor,
+             "ruleset": product.offer_rules.version, "payment_frequency": payment_frequency}
     with closing(open_store(path)) as db, db:
         db.execute("BEGIN IMMEDIATE")
         offers.insert(db, offer, inputs, quote)

@@ -11,6 +11,7 @@ from datetime import date
 from ..database import clock, legal_store
 from ..modules.law_compliance_reporting.legal import formats
 from ..modules.law_compliance_reporting.legal.register import ACTS, act
+from . import locks
 from .legal_run import Run
 from .legal_web import ERRORS, Pace, fetch, patient
 
@@ -104,7 +105,13 @@ def main(argv=None):
         parser.error(str(error))
     labels, failed = {"new": "neue Fassung", "unchanged": "unverändert", "failed": "gescheitert"}, False
     for item in chosen:
-        results = import_act(item)
+        try:
+            with locks.provider(item.source):
+                results = import_act(item)
+        except locks.Busy as error:
+            failed = True
+            print(f"{item.abbreviation}: {error}", flush=True)
+            continue
         failed |= "failed" in results
         print(f"{item.abbreviation}: " + ", ".join(labels[result] for result in results), flush=True)
     return 1 if failed else 0

@@ -385,7 +385,12 @@ OPERATIONS = (
         step("assess", "partial", "read_only", "Beispielprüfung im Arbeitsspeicher ohne persistente Befunde.",
              rules=("Rechtsquellen und Freigabehistorie sind für den Ausbau vorgesehen.",)),
     ), False),
-    WorkflowSpec("compliance-source-update", "1", (
+    WorkflowSpec("compliance-source-update", "2", (
+        step("order", "implemented", "atomic", "Abruf ausgewählter Quellen in der Webapp starten.", appends=("legal_run_orders",),
+             rules=("Nur die Rolle legal startet.", "Läuft beim Anbieter schon ein Abruf, startet keiner.",
+                    "Ohne Ergebnis und ohne laufende Arbeit gilt der Abruf als abgebrochen und beginnt nicht von selbst neu.")),
+        step("order-result", "implemented", "atomic", "Auftrag mit seinem Lauf verknüpfen.", reads=("legal_runs",), appends=("legal_run_orders",),
+             rules=("Je Anbieter läuft höchstens ein Abruf, eine Sperrdatei gilt für alle Prozesse.",)),
         step("schedule", "implemented", "read_only", "Abrufe bestimmen, die am deutschen Kalendertag noch fehlen.", reads=("legal_runs",),
              rules=("Regel rechtsabruf-v1: Ein vollständiger oder unvollständiger Lauf genügt, ein gescheiterter wird höchstens dreimal am Tag versucht.",
                     "Jeder Anbieter läuft unabhängig von den anderen.")),
@@ -411,7 +416,7 @@ OPERATIONS = (
         step("adoptions", "implemented", "atomic", "Erklärungen der BaFin zu Leitlinien der EIOPA speichern.",
              reads=("legal_positions",), appends=("legal_positions",), rules=("Nur eine geänderte Erklärung erzeugt eine neue Zeile.",)),
         step("overview", "implemented", "read_only", "Stand, Ausfälle und offene Dokumente je Abruf und gespeicherte Änderungen zeigen.",
-             reads=("legal_runs", "legal_sources", "legal_decisions", "legal_positions"),
+             reads=("legal_runs", "legal_run_orders", "legal_sources", "legal_decisions", "legal_positions"),
              rules=("Ein Ausfall ist ein ganzer Kalendertag ohne erfolgreichen Lauf.", "Zusammengestellt aus gespeicherten Fassungen, nichts wird gespeichert.")),
     ), False),
     WorkflowSpec("compliance-classification", "1", (
@@ -567,10 +572,10 @@ OPERATIONS = (
                     "Die E-Mail nennt weder Namen, Vertrag noch Art der Post. Gespeichert wird nur die Fassung der Kundendaten, nicht die Adresse.")),
         step("tidy", "implemented", "atomic", "Lokale Ablage nach 30 Tagen leeren.", reads=("mail_hints",)),
     ), False),
-    WorkflowSpec("offer", "3", (
+    WorkflowSpec("offer", "4", (
         step("create", "implemented", "atomic", "Beitrag berechnen und mit Angaben, Beginn und Gültigkeit speichern.",
              reads=("products",), appends=("offers",),
-             rules=("Regel offer-demo-v1: 30 Tage gültig, längstens bis zum Versicherungsbeginn.",
+             rules=("Die Produktversion legt die Gültigkeit fest, längstens bis zum Versicherungsbeginn. Ohne Regel entsteht kein Angebot.",
                     "Lehnt die Produktversion die Angaben ab, entsteht kein Angebot.")),
         step("accept", "implemented", "atomic", "Offenes Angebot verbrauchen und Antrag mit denselben Angaben einreichen.",
              reads=("offers", "application_information", "customers", "customer_versions", "customer_intervals", "products"),

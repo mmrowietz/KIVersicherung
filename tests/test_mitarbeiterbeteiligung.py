@@ -71,20 +71,30 @@ class CatalogTests(unittest.TestCase):
 
 class OrderTests(Case):
     """Die Beispielgesetze enthalten nur § 28 VVG. Die übrigen Vorschriften ersetzt der Test."""
-    def send_staff(self, path="", body=None, user=USERS["internal"]):
-        answer = request("/api/internal/staff-tasks" + path, body, user)
+    def staff(self, user=USERS["technical"]):
+        answer = request("/api/technical/staff-tasks", user=user)
+        return answer.status, answer.json()
+
+    def order(self, body, user=USERS["internal"]):
+        answer = request("/api/internal/legal/automation-reviews", body, user)
         return answer.status, answer.json()
 
     def reviews_of(self):
-        return {task["code"]: task["review"] for task in self.send_staff()[1]["tasks"] if task["review"]}
+        return {task["code"]: task["review"] for task in self.staff()[1]["tasks"] if task["review"]}
 
-    def test_only_staff_see_the_overview_and_create_orders(self):
-        for user in (USERS["customer"], None):
-            self.assertIn(self.send_staff(user=user)[0], (401, 403))
-            self.assertIn(self.send_staff("/reviews", {}, user)[0], (401, 403))
+    def test_overview_is_technical_and_orders_are_internal(self):
+        for user in (USERS["customer"], USERS["internal"], None):
+            self.assertIn(self.staff(user)[0], (401, 403))
+        for user in (USERS["customer"], USERS["technical"], None):
+            self.assertIn(self.order({}, user)[0], (401, 403))
+        self.assertEqual(request("/api/internal/staff-tasks", user=USERS["internal"]).status, 404)
+
+    def test_reviews_name_the_state_of_every_proposal(self):
+        listed = self.send("reviews")[1]["automations"]
+        self.assertEqual({item["code"]: item["state"] for item in listed}, {staff_reviews.PREFIX + code: item["state"] for code, item in self.reviews_of().items()})
 
     def test_missing_provisions_create_nothing(self):
-        status, answer = self.send_staff("/reviews", {})
+        status, answer = self.order({})
         self.assertEqual(status, 400, answer)
         self.assertIn("nicht im Bestand", str(answer))
         self.assertEqual(self.send("reviews")[1]["reviews"], [])
@@ -94,16 +104,16 @@ class OrderTests(Case):
         with patch.object(staff_tasks, "TASKS", tasks):
             before = self.reviews_of()
             self.assertEqual({item["state"] for item in before.values()}, {"missing"})
-            self.assertEqual(self.send_staff("/reviews", {"x": 1})[0], 400)
-            status, answer = self.send_staff("/reviews", {})
+            self.assertEqual(self.order({"x": 1})[0], 400)
+            status, answer = self.order({})
             self.assertEqual((status, len(answer["created"])), (200, len(before)))
-            self.assertEqual(self.send_staff("/reviews", {})[1], {"created": []})
+            self.assertEqual(self.order({})[1], {"created": []})
             number = self.reviews_of()["claim-decision"]["review_id"]
             self.approved(number, point="", provisions=[{"act": "vvg", "key": "p28", "quote": WORDING}])
             self.assertEqual(self.reviews_of()["claim-decision"]["state"], "released")
             self.change(("workflow", staff_reviews.PREFIX + "claim-decision"), points=(("proposal", "Vorschlag", "Andere Grenze"),))
             self.assertEqual((self.reviews_of()["claim-decision"]["state"], self.reviews_of()["claim-decision"]["orderable"]), ("recheck", True))
-            self.assertEqual(len(self.send_staff("/reviews", {})[1]["created"]), 1)
+            self.assertEqual(len(self.order({})[1]["created"]), 1)
 
 
 if __name__ == "__main__":

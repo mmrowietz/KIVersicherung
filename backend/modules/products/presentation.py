@@ -32,6 +32,7 @@ def product_catalog(public=False):
             "version": version.version, "valid_from": str(version.valid_from),
             "valid_until": str(version.valid_until) if version.valid_until else None,
             "new_business": available,
+            "offer_valid_days": version.offer_rules.valid_days if version.offer_rules else None,
             "contents": _serializable([asdict(content) for content in version.contents]),
         })
     for line in lines.values():

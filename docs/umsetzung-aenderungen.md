@@ -1,0 +1,133 @@
+# Bewertung und Umsetzung der Änderungsplanung
+
+Stand 26. Dezember 2026. **Status: Vorschlag, noch nicht freigegeben.** Grundlage ist die [Änderungsplanung](aenderungsplanung.md). Freigegebene Schritte wandern in den [Umsetzungsplan](umsetzungsplan.md), dessen Arbeitsweise und Größen (S, M, L) auch hier gelten.
+
+## Bewertung
+
+**Tragfähig:** Die Vorhaben passen zusammen. Leistungen, Schäden, Marktvergleich und Beratung brauchen dieselbe Grundlage: fein beschriebene Leistungen je Produktversion.
+
+**Schwächen der Sammlung:**
+
+1. **Die Grundlage fehlt.** Das Produkt kennt heute zwei Leistungen ohne Bedingungen und vier Schadenarten. Eine Zuordnung zu mehreren Leistungen, ein Marktvergleich oder ein Chatbot hätten damit kaum Inhalt. AP-10 stand als kleiner Nachtrag in der Liste und ist der wichtigste Eintrag.
+2. **KI ist nicht der erste Schritt.** Dialog, Zuordnung und Vergleich funktionieren zuerst mit festen Fragen und Regeln. Ein Modell verbessert sie später, und die Regeln dienen dann als Prüfmaßstab.
+3. **Mehrere Ziele brauchen echte Daten.** A/B-Tests, As-if-Vorhersagen und Schadenkosten je Leistung lassen sich in der Demo nur technisch prüfen. Fachliche Aussagen entstehen erst mit echten Kunden und Schäden.
+4. **Preise je Leistung bleiben Schätzungen.** Marktpreise enthalten unbekannte Kosten. Belastbar sind vor allem Unterschiede zwischen Tarifen desselben Anbieters.
+5. **Einträge waren ungleich groß und ohne Rangfolge.** Vier große Vorhaben standen neben Einzelkorrekturen.
+
+## Reihenfolge
+
+| Schritt | Inhalt | Einträge | Umfang | Braucht | Entscheidung |
+| --- | --- | --- | --- | --- | --- |
+| 27 | Kleine Änderungen | AP-1, 2, 23, 31, 34, 36, 37 | M | – | E21 |
+| 28 | Öffentlicher Auftritt und Antragsstrecke | AP-35, Elementkatalog aus AP-27 | L | 27 | – |
+| 29 | Leistungen und Bedingungen im Produkt | AP-10 | L | – | E22 |
+| 30 | Schadendialog und Zuordnung zu Leistungen, ohne KI | AP-29 (Teil 1), AP-17 | L | 29 | E23 |
+| 31 | Marktkatalog und Leistungsvergleich | AP-30 (Teil 1) | L | 29 | E24 |
+| 32 | Kundenverhalten messen, A/B-Tests im Portal | AP-27 | L | 28 | E25 |
+| 26 | Schadenauswertung mit KI, gemeinsamer Modellzugang | AP-11, 14 | L | 30 | E10d, E13 |
+| 33 | Chatbot: Website, dann Portal | AP-28 | L | 26, 29 | E10d, E12, E26 |
+| 34 | Marktpreise, Tarifnachbau, Preis je Leistung | AP-30 (Teil 2) | L | 31 | E24 |
+| 35 | As-if-Auswertung und Schadenkosten je Leistung | AP-29 (Teil 2) | L | 30, 26 | E27 |
+
+Die Schritte 27 bis 31 brauchen weder ein KI-Modell noch Ausgaben. Schritt 29 kann vor 28 beginnen, falls die Produktseite wichtiger ist als der Auftritt. Jeder Schritt ist ein Pull Request. Schritt 33 wird geteilt.
+
+## Schritte
+
+### 27. Kleine Änderungen
+
+**Umgesetzt** am 26. Dezember 2026.
+
+- **Angebotsgültigkeit** je Produktversion, siehe [Entwurf](angebotsgueltigkeit.md).
+- **Rechtsabrufe** aus der Webapp starten, siehe [Entwurf](rechtsdatenbank-abrufe.md).
+- **EIOPA:** Offene Dokumente nach Bedeutung für das Projekt ordnen, damit die wenigen Abrufe am Tag die wichtigen Dokumente holen. Die Seite nennt die Zahl offener Dokumente.
+- **Mitarbeiterbeteiligung** unter „Technischer Arbeitsplatz“. Der technische Bereich bleibt lesend. Das Anlegen fehlender Prüfaufträge wandert deshalb zur Rechtsdatenbank im internen Bereich. Alte Adressen leiten weiter.
+- **DeckRV und RechVersV** ins Register aufnehmen.
+- **Testfehler** zum 28. und 29. Februar 2028: Ursache klären und beheben, ohne den Test abzuschwächen.
+
+**Abnahme:** Kriterien der beiden Entwürfe. Die Beteiligungsseite ist mit der Rolle `technical` erreichbar und fehlt im internen Menü. Die Tests laufen auch mit Datum Februar 2028.
+
+### 28. Öffentlicher Auftritt und Antragsstrecke
+
+- Gestaltung und Einstieg nach dem [Entwurf](oeffentlicher-auftritt.md): „Neuer Antrag“ oder „Antrag bestätigen“ am Anfang der Strecke.
+- Tarifdaten nur einmal eingeben: Berechnung, Angebot und Antrag teilen sich die Angaben.
+- Feste Schlüssel für Elemente der Website und des Portals. Gemessen wird noch nichts.
+
+**Abnahme:** Ein Antrag gelingt von der Startseite bis zum Ergebnis ohne doppelte Eingabe. Die Bestätigung mit Code gelingt über denselben Einstieg. Pflichttexte sind unverändert. Tastatur, Kontrast, Handy und Desktop sind geprüft. Jeder Schlüssel ist eindeutig und katalogisiert.
+
+### 29. Leistungen und Bedingungen im Produkt
+
+- Neue Produktversion mit fein gegliederten Leistungen: Text, Deckungsmerkmale, Ausschlüsse, Grenze und Selbstbeteiligung. Bestehende Versionen und Verträge bleiben unverändert.
+- Gemeinsamer Merkmalskatalog mit festen Schlüsseln für eigene Leistungen, Schäden und Marktprodukte.
+- Bedingungen gehören zu den Unterlagen vor der Zustimmung und sind auf der Produktseite lesbar.
+
+**Abnahme:** Jede Leistung hat Text und Merkmale, ein Test findet Lücken und unbekannte Schlüssel. Ein Vertrag zeigt die Bedingungen seiner Version. Tarifwechsel in die neue Version funktioniert. Beiträge bestehender Versionen sind unverändert.
+
+### 30. Schadendialog und Zuordnung
+
+- Dialog mit festen, versionierten Fragen aus den Deckungsmerkmalen, mit Freitext, Unterbrechung und unverändertem Transkript.
+- Alle deckenden Leistungen zuordnen, eine führt für Entscheidung und Zahlung. Eindeutige Fälle ohne Mitarbeitende, der Rest mit Begründung an eine Person. Siehe [Entwurf](leistungszuordnung-schaden.md).
+- Zahlungsverzug in der Deckungsprüfung (§§ 37, 38 VVG). Möglicher Verlust des Schutzes geht an eine Person.
+
+**Abnahme:** Kriterien des Entwurfs ohne die Teile zu Extraktion und Simulation. Kein Betrag wird doppelt gezahlt oder gezählt. Transkripte sind in Auskunft und Löschung enthalten. Bestehende Schäden bleiben lesbar.
+
+### 31. Marktkatalog und Leistungsvergleich
+
+- Eigene Datenbank `market.db`, Quellenregister mit Prüfung, Katalog mit den Merkmalen aus Schritt 29.
+- Zuerst werden wenige Produkte von Hand erfasst. Das prüft die Merkmale, bevor Abrufe gebaut werden. Danach folgen Abrufe je freigegebener Quelle.
+- Vergleich in der Webapp: eigenes Produkt neben Marktprodukten, mit Quelle und Stand. „Nicht bekannt“ und „nicht versichert“ sind verschiedene Angaben.
+
+**Abnahme:** Jeder Wert nennt Quelle, Datum und Fundstelle. Ohne freigegebene Quelle startet kein Abruf. Die Abrufregeln der [Marktplanung](produktkatalog-markt.md) gelten.
+
+### 32. Kundenverhalten messen
+
+- Register, Zuweisung, Ereignisse und Abschaltung im Portal nach dem [Entwurf](experimente-kundenverhalten.md). Die Website folgt nach der Prüfung zu § 25 TDDDG.
+- Erstes Experiment zur Prüfung der Technik an einem unkritischen Element, danach der Button „Einspruch erheben“ an der Entscheidung.
+
+**Abnahme:** Kriterien des Entwurfs. Mit erzeugten Daten findet die Auswertung einen eingebauten Effekt und meldet ohne Effekt keinen.
+
+### 26. Schadenauswertung mit KI
+
+- Modellzugang aus dem Rechtsmodul lösen und gemeinsam nutzen. Das Rechtsmodul verhält sich danach unverändert.
+- Merkmale aus Transkripten vorschlagen, jeweils mit Textstelle, siehe [Schadenauswertung](schadenauswertung.md).
+
+**Abnahme:** Das Modell wird gegen feste Schadenfälle gemessen, bevor es eingesetzt wird. Ohne Modell läuft Schritt 30 unverändert weiter.
+
+### 33. Chatbot
+
+- **Teil 1, Website:** Antworten aus Bedingungen und Produktdaten mit Quelle, dazu ein Kontaktweg ohne Anmeldung.
+- **Teil 2, Portal:** Fragen zum eigenen Vertrag, Formulare vorausfüllen, Absenden bleibt beim Kunden.
+- Beratung mit Bedarfsermittlung und Sprache folgen als eigene Schritte.
+
+**Abnahme:** Kriterien des [Entwurfs](ki-beratung-chatbot.md). Vor dem Start liegen Antworten auf die [Rechtsfragen](rechtsfragen-ki-chatbot.md) vor, von denen der Umfang abhängt.
+
+### 34. Marktpreise und Preis je Leistung
+
+- Preise je Profil sammeln, Tarife nachbauen und Preisanteile mit Bandbreite schätzen.
+
+**Abnahme:** An künstlichen Tarifen findet die Methode die vorgegebenen Preise innerhalb ihrer Bandbreite. Der Nachbau nennt seine Abweichung bei ungesehenen Profilen. Nicht trennbare Leistungen erscheinen als Paket.
+
+### 35. As-if-Auswertung
+
+- Eine geplante Leistung auf gespeicherte Schäden anwenden: betroffene Fälle, Beträge und Fälle ohne ausreichende Angaben. Schadenkosten je führender Leistung auswerten.
+
+**Abnahme:** Der Bestand bleibt unverändert. Fehlende Angaben zählen getrennt und nie als „nicht betroffen“. Ein nicht gemeldeter Schaden ist als Grenze der Aussage genannt.
+
+## Entscheidungen mit Vorschlag
+
+| Nr. | Frage | Vorschlag | Vor Schritt |
+| --- | --- | --- | --- |
+| E21 | Wer startet Rechtsabrufe, wer sieht die Mitarbeiterbeteiligung? | **Entschieden:** Abrufe: `legal`. Beteiligung: `technical`, nur lesend | 27 |
+| E22 | Welche Leistungen erhält die neue Produktversion? | Fiktiv: Sach-, Personen- und Vermögensschäden, Mietsachschäden, geliehene Sachen, Gefälligkeiten, private und berufliche Schlüssel, Schäden durch kleine Kinder, Forderungsausfall | 29 |
+| E23 | Welche Leistung führt, wenn mehrere decken? Ist der Dialog Pflicht? | Die speziellere Leistung führt. Der Dialog ist freiwillig, ohne ihn prüft eine Person | 30 |
+| E24 | Welche Marktquellen und Produkte zuerst? | Privathaftpflicht in Deutschland, Bedingungen und IPID weniger Anbieter. Tarifrechner erst in Schritt 34 | 31 |
+| E25 | Rechtsgrundlage, Schutzstufen und Speicherdauer der Messung | Rechtsprüfung nötig. Schutzstufen nach Entwurf, Einzelereignisse 12 Monate | 32 |
+| E26 | Umfang der ersten Chatbot-Fassung | Nur Auskunft mit Quelle, keine Empfehlung | 33 |
+| E27 | Dürfen Schadendaten für die Produktentwicklung ausgewertet werden? | Rechtsprüfung nötig, bis dahin nur erzeugte Schäden | 35 |
+
+Weiter offen sind E10d (Rechner für Modelle), E12 (Nutzerzahl und Betrieb) und E13 (Schadenauswertung mit KI).
+
+## Nicht eingeplant
+
+- **Vor einem echten Betrieb nötig:** AP-19 (E-Mail bestätigen), AP-20 (Vollmacht), AP-21 und AP-22 (Rechtsprüfung), AP-13 (Betrieb).
+- **Bei Bedarf:** AP-3 bis AP-9 und AP-33 (Rechtsbestand ausbauen), AP-24 bis AP-26 (eigene Klagen), AP-18 und AP-16 (Reserven, brauchen Schadendaten), AP-12 (nächstes Produkt), AP-15 (Aufsichtsbericht).
+- **Zurückgestellt:** AP-32. Sterbetafeln und Stornoannahmen betreffen vor allem Leben und Kranken. Für die Haftpflicht zählen Schadenreserven und Rentenfälle.

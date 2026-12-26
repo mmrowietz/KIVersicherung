@@ -5,6 +5,7 @@ import os
 import sqlite3
 import tempfile
 import threading
+import time
 import unittest
 import urllib.error
 from contextlib import closing
@@ -15,7 +16,7 @@ import legal_samples as samples
 from api_client import USERS, request
 from backend.database import clock, legal_store
 from backend.database.paths import legal_path
-from backend.jobs import legal_daily, legal_decisions, legal_import, legal_pdf, legal_positions, legal_web
+from backend.jobs import legal_daily, legal_decisions, legal_import, legal_pdf, legal_positions, legal_web, locks
 from backend.jobs.legal_run import Run
 from backend.modules.law_compliance_reporting.legal.register import ACTS
 from backend.modules.law_compliance_reporting.legal.updates import FEEDS
@@ -192,6 +193,105 @@ class ScheduleTests(UpdateCase):
         self.assertIn("Positionen der BaFin: vollständig, 1 gefunden, 1 neu", output.getvalue())
         with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
             legal_daily.main(["fremd"])
+
+
+class OrderTests(UpdateCase):
+    """Abrufe aus der Webapp: Rolle, Protokoll und eine Sperre je Anbieter."""
+    LEGAL = dict(USERS["internal"], username="lena", roles=["internal", "legal"])
+
+    def setUp(self):
+        super().setUp()
+        self.release, self.calls = threading.Event(), []
+        importers = patch.object(legal_daily, "IMPORTS", dict.fromkeys(FEEDS, self.importer))
+        quiet = contextlib.redirect_stdout(io.StringIO())
+        importers.start(), quiet.__enter__()
+        self.addCleanup(quiet.__exit__, None, None, None)
+        self.addCleanup(importers.stop)
+        self.addCleanup(self.finish)
+
+    def importer(self, feed):
+        self.calls.append(feed)
+        self.release.wait(10)
+        run = Run(feed, 60, None, None)
+        run.counts["new"] = 2
+        run.result = run.finish()
+        return run
+
+    def finish(self):
+        self.release.set()
+        self.until(lambda: not legal_daily.active())
+
+    def until(self, reached):
+        end = time.monotonic() + 10
+        while not reached():
+            self.assertLess(time.monotonic(), end, "Der Abruf endet nicht.")
+            time.sleep(0.01)
+
+    def start(self, *feeds, user=None):
+        answer = request("/api/internal/legal/updates", {"feeds": list(feeds)}, user or self.LEGAL)
+        return answer.status, answer.json()
+
+    def overview(self):
+        return request("/api/internal/legal/updates", user=self.LEGAL).json()
+
+    def states(self, order=0):
+        return {feed["id"]: feed["state"]["code"] for feed in self.overview()["orders"][order]["feeds"]}
+
+    def test_order_runs_in_the_background_and_names_person_and_result(self):
+        self.assertEqual(self.start("eu_acts", "eu", "ris")[0], 200)
+        self.until(lambda: set(self.calls) == {"eu_acts", "ris"})
+        self.assertEqual(self.states(), {"eu_acts": "running", "eu": "waiting", "ris": "running"})
+        self.assertEqual({feed["id"]: feed["activity"] for feed in self.overview()["feeds"] if feed["activity"]}, self.states())
+        self.finish()
+        found = self.overview()
+        self.assertEqual((found["orders"][0]["actor"], self.states()), ("lena", dict.fromkeys(("eu_acts", "eu", "ris"), "complete")))
+        self.assertEqual({feed["added"] for feed in found["orders"][0]["feeds"]}, {2})
+        self.assertTrue(next(feed for feed in found["feeds"] if feed["id"] == "ris")["ran_today"])
+
+    def test_a_working_provider_accepts_no_second_run(self):
+        self.start("eu_acts")
+        for feeds in (("eu_acts",), ("eu",), ("ris", "eu")):  # ``eu`` hat denselben Anbieter.
+            status, answer = self.start(*feeds)
+            self.assertEqual(status, 400)
+            self.assertIn("läuft schon ein Abruf", answer["error"])
+        self.assertEqual(self.start("ris")[0], 200)  # Andere Anbieter laufen weiter.
+        self.assertEqual([item["result"] for item in legal_daily.run_feeds(["eu"])], ["busy"])
+        self.finish()
+        self.assertEqual((sorted(self.calls), len(self.overview()["orders"])), (["eu_acts", "ris"], 2))
+
+    def test_run_of_another_process_is_respected_and_noted(self):
+        with locks.provider("nrw"):
+            self.start("nrw")
+            self.until(lambda: not legal_daily.active())
+            output = io.StringIO()
+            with contextlib.redirect_stdout(output):
+                self.assertEqual(legal_decisions.main(["nrw"]), 1)
+            self.assertIn("läuft schon ein Abruf", output.getvalue())
+        self.assertEqual((self.states(), self.calls), ({"nrw": "busy"}, []))
+        self.assertIn("nrw", legal_store.due_feeds(clock.utc_now()))
+
+    def test_order_without_a_process_is_interrupted_and_stays_so(self):
+        legal_store.order_runs(["gii", "bafin"], "lena", clock.utc_now())
+        self.release.set()
+        legal_daily.run_feeds(["gii"])
+        self.assertEqual(self.states(), {"gii": "interrupted", "bafin": "interrupted"})
+        with closing(sqlite3.connect(legal_path())) as db, self.assertRaises(sqlite3.DatabaseError):
+            db.execute("DELETE FROM legal_run_orders")
+
+    def test_only_the_legal_role_starts_known_sources(self):
+        self.assertEqual(self.start("ris", user=USERS["internal"])[0], 403)
+        self.assertFalse(request("/api/internal/legal/updates", user=USERS["internal"]).json()["can_start"])
+        for feeds in ((), ("fremd",), ("ris", "ris"), (1,)):
+            with self.subTest(feeds):
+                self.assertEqual(self.start(*feeds)[0], 400)
+        self.assertEqual((self.calls, self.overview()["orders"], legal_daily.active()), ([], [], {}))
+
+    def test_start_works_without_the_automatic_update(self):
+        self.release.set()
+        with patch.dict(os.environ, {"KIV_LEGAL_UPDATES": "0"}):
+            self.assertEqual(self.start("dsk")[0], 200)
+            self.finish()
+        self.assertEqual(self.states(), {"dsk": "complete"})
 
 
 class StatusTests(UpdateCase):

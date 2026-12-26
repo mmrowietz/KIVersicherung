@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from ..modules.products.states import Transition as T
 from ..modules.products.states import paths
 
-VERSION = "uebergreifend-vorfaelle-v12"
+VERSION = "uebergreifend-vorfaelle-v13"
 CATEGORIES = ("application", "customer", "billing", "termination", "change", "claim", "operation", "account", "compliance")
 INITIATORS = ("customer", "insurer", "third_party", "user")  # user: Inhaber eines Kontos
 NOW = "Sofort mit der Erfassung"
@@ -471,7 +471,7 @@ EVENTS = (
                  ("Angaben prüfen und das Ergebnis anzeigen. Es wird nichts gespeichert.",), (T("compliance_finding", ("none",), None),)),
     GeneralEvent("legal_source_update", "Abruf einer Rechtsquelle", "compliance", "insurer",
                  ("Quelle abrufen und auf Änderungen prüfen.", "Neue Fassung mit ihren Vorschriften, Gültigkeit und Abrufzeit speichern.",
-                  "Ergebnis des Abrufs festhalten, auch wenn er scheitert."),
+                  "Ergebnis des Abrufs festhalten, auch wenn er scheitert.", "Bei einem Start in der Webapp Person und Quellen festhalten."),
                  (T("legal_source", ("none",), "current"), T("legal_source", ("current",), "current", "Neue Fassung"),
                   T("legal_source", ("withdrawn",), "current", "Quelle veröffentlicht die Entscheidung erneut"),
                   T("legal_interpretation", ("released",), "recheck", "Freigegebene Interpretation ist betroffen"), _FINDING_AFFECTED),

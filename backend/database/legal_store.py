@@ -311,7 +311,23 @@ _V9 = """
 ALTER TABLE legal_model_checks ADD COLUMN kind TEXT NOT NULL DEFAULT 'candidate' CHECK (kind IN ('candidate', 'reference'));
 ALTER TABLE legal_prediction_runs ADD COLUMN kind TEXT NOT NULL DEFAULT 'candidate' CHECK (kind IN ('candidate', 'reference'));
 """
-MIGRATIONS = (_V1, _V2, _V3, _V4, _V5, _V6, _V7, _V8, _V9)
+_IMMUTABLE_V10 = ("legal_run_orders", "legal_run_order_feeds", "legal_run_order_results")
+
+# Von Hand gestartete Abrufe. Die Läufe selbst stehen weiter in ``legal_runs``.
+_V10 = """
+CREATE TABLE legal_run_orders (id INTEGER PRIMARY KEY, actor TEXT NOT NULL, recorded_at TEXT NOT NULL);
+CREATE TABLE legal_run_order_feeds (
+    order_id INTEGER NOT NULL REFERENCES legal_run_orders(id), source TEXT NOT NULL, PRIMARY KEY (order_id, source)
+) WITHOUT ROWID;
+CREATE TABLE legal_run_order_results (
+    order_id INTEGER NOT NULL, source TEXT NOT NULL, outcome TEXT NOT NULL CHECK (outcome IN ('run', 'busy')), run_id INTEGER REFERENCES legal_runs(id),
+    recorded_at TEXT NOT NULL, PRIMARY KEY (order_id, source), FOREIGN KEY (order_id, source) REFERENCES legal_run_order_feeds(order_id, source),
+    CHECK ((outcome = 'run') = (run_id IS NOT NULL))
+) WITHOUT ROWID;
+""" + "".join(f"""
+CREATE TRIGGER {table}_no_{action} BEFORE {action.upper()} ON {table}
+BEGIN SELECT RAISE(ABORT, 'Gespeicherte Aufträge für Abrufe werden nicht geändert.'); END;""" for table in _IMMUTABLE_V10 for action in ("update", "delete"))
+MIGRATIONS = (_V1, _V2, _V3, _V4, _V5, _V6, _V7, _V8, _V9, _V10)
 
 
 def _migrate(db):
@@ -443,6 +459,21 @@ def withdraw_decision(decision_id, now):
 def record_run(source, **run):
     with writing() as db:
         updates.record_run(db, source, **run)
+
+
+def order_runs(feeds, actor, now):
+    with writing() as db:
+        return updates.order_runs(db, feeds, actor, now)
+
+
+def finish_run_order(order_id, feed, now, *, busy=False):
+    with writing() as db:
+        updates.finish_run_order(db, order_id, feed, now, busy=busy)
+
+
+def run_orders():
+    with reading() as db:
+        return updates.run_orders(db)
 
 
 def last_complete_run(source):

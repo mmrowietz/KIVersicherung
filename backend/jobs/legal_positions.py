@@ -13,7 +13,7 @@ from urllib.parse import quote, urljoin
 from ..database import clock, legal_store
 from ..modules.law_compliance_reporting.legal import formats, positions
 from ..modules.law_compliance_reporting.legal.register import SOURCES
-from . import legal_pdf
+from . import legal_pdf, locks
 from .legal_run import Run, rejected
 from .legal_web import ERRORS, fetch
 
@@ -35,6 +35,11 @@ _ATTACHMENT = re.compile(r"stellungnahme|anlage|anh(?:ang|aenge)|vergleichsversi
 _EIOPA_KINDS = (("recommendation", "recommendation"), ("supervisory-statement", "supervisory_statement"), ("guideline", "guideline"), ("opinion", "opinion"))
 _EIOPA_OTHER = re.compile(r"irsg|opsg|discharge|pension|iorp|pepp|advice|budget|annual-accounts|comments|feedback|stress-test|disclosed-documents|factsheet|overall-results|"
                           r"impact-assessment|technical-specifications|assessment-application|banka|komisiya|crypto|banking|securities|summary-|stress-testing")
+
+
+# Für eine Haftpflichtversicherung mit KI-Einsatz zuerst: Rückstellungen, Vertragsgrenzen, Beschwerden, Vertrieb, Governance, IT und KI
+_EIOPA_FIRST = re.compile(r"technical-provisions|contract-boundaries|complaint|product-oversight|product-governance|system-governance|distribution|"
+                          r"differential-pricing|exclusions-|outsourcing|(?:^|-)(?:ai|ict|cloud|digital|artificial)(?:-|$)")
 
 
 def _bafin_id(address):
@@ -150,8 +155,8 @@ def import_eiopa(run):
         # Ein leerer Zustand sorgt dafür, dass der nächste Lauf den Wortlaut nachholt.
         return {"position_id": key, "url": address, "state": "" if passages is None else changed,
                 "position": positions.position(kind, page, document_url=document, language=chosen[1] if chosen else "en", passages=passages or ())}
-    # Noch nie abgerufene Dokumente zuerst, damit der Bestand auch bei einem Abbruch wächst.
-    run.each(sorted((item for item in documents.items() if due(item[0], item[1][2])), key=lambda item: (item[0] in stored, order[item[1][0]], item[0])), work)
+    # Der Anbieter erlaubt nur wenige Abrufe am Tag. Zuerst kommen wichtige Themen, dann noch nie abgerufene Dokumente.
+    run.each(sorted((item for item in documents.items() if due(item[0], item[1][2])), key=lambda item: (not _EIOPA_FIRST.search(item[0]), item[0] in stored, order[item[1][0]], item[0])), work)
 
 
 _DSK_LISTS = {"beschluesse-dsk": "dsk_decision", "orientierungshilfen": "dsk_guide", "kurzpapiere": "dsk_paper", "anwendungshinweise": "dsk_notice"}
@@ -275,7 +280,13 @@ def main(argv=None):
         print(f"{analysed} gespeicherte Positionen neu ausgewertet")
     for source in chosen:
         print(f"{names[source]}:" + (" Der Anbieter begrenzt Abrufe, der erste Lauf dauert lange." if source == "eiopa" else ""), flush=True)
-        run = import_positions(source)
+        try:
+            with locks.provider(source):
+                run = import_positions(source)
+        except locks.Busy as error:
+            ok = False
+            print(f"  {error}", flush=True)
+            continue
         ok &= run.result == "complete"
         print(f"  {labels[run.result]}, {run.found} gefunden, {run.counts['new']} neu, {run.counts['changed']} geändert, {len(run.errors)} Fehler"
               + (f", {run.adoptions} Erklärungen zur Übernahme neu oder geändert" if source == "bafin" else ""), flush=True)

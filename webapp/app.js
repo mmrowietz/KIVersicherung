@@ -18,7 +18,7 @@ import { mountLegal } from './internal-workspace/legal.mjs';
 import { mountMailbox } from './internal-workspace/mailbox.mjs';
 import { mountDisputes } from './internal-workspace/disputes.mjs';
 import { mountRecoveries } from './internal-workspace/recoveries.mjs';
-import { mountStaffTasks } from './internal-workspace/staff-tasks.mjs';
+import { mountStaffTasks } from './technical-workspace/staff-tasks.mjs';
 import { mountClaims } from './internal-workspace/claims.mjs';
 import { technicalLinks } from './technical-workspace/index.mjs';
 import { moduleProfileView } from './technical-workspace/module-profile.mjs';
@@ -202,7 +202,6 @@ function internalOverview() {
     ['#/premium-adjustments', 'Beitragsanpassung', 'Beiträge im Bestand ändern und freigeben.', 'chart'],
     ['#/deliveries', 'Versand', 'Zustellung der Dokumente verfolgen und klären.', 'file'],
     ['#/event-reviews', 'Prüfliste', 'Unklare Vertragsereignisse prüfen und abschließen.', 'flow'],
-    ['#/staff-tasks', 'Mitarbeiterbeteiligung', 'Sehen, wo Menschen mitwirken und was sich automatisieren lässt.', 'people'],
     ['#/work-customers', 'Kundenverwaltung', 'Kundendaten und Historien bearbeiten.', 'people'],
     ['#/work-products', 'Produktverwaltung', 'Tarif und Produktregeln einsehen.', 'coins'],
     ['#/work-law-compliance-reporting', 'Compliance', 'Fachliche Prüfungen durchführen.', 'shield'],

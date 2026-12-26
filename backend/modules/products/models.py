@@ -18,6 +18,7 @@ from .premium_adjustment import PremiumAdjustmentRules
 from .claim_reserves import ReserveRules
 from .claim_rules import CLAIM_EVENTS, ClaimRules
 from .insurance_tax import LineTax
+from .offer_rules import OfferRules
 
 InputValue = str | int
 
@@ -121,6 +122,7 @@ class ProductVersion:
     claim_rules: ClaimRules | None = None  # None: Keine Schadenmeldung
     reserve_rules: ReserveRules | None = None  # Pflicht, wenn Schäden gemeldet werden können
     tax_rules: LineTax | None = None  # None: Es kann keine Rechnung entstehen
+    offer_rules: OfferRules | None = None  # None: Keine Angebote zu dieser Version
 
     def __post_init__(self):
         if not isinstance(self.acceptance_rules, AcceptanceRules):

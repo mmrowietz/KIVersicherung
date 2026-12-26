@@ -2,7 +2,7 @@
 import { escapeHtml, request } from '../shared/claims.mjs';
 import { decisionHref, pagedList, pager } from './legal-decisions.mjs';
 import { positionHref } from './legal-positions.mjs';
-import { dayOf } from '../shared/dates.mjs';
+import { dayOf, momentOf } from '../shared/dates.mjs';
 
 const API = '/api/internal/legal';
 const HREF = '#/legal/aktualisierung';
@@ -27,11 +27,30 @@ function result({ last, state }) {
 }
 
 export function statusSection({ feeds, automatic }) {
-  const rows = feeds.map((feed) => `<tr><td>${escapeHtml(feed.label)}<br><span class="panel-copy">${escapeHtml(feed.provider)}</span></td><td>${badge(feed.state)}</td>
+  const rows = feeds.map((feed) => `<tr><td>${escapeHtml(feed.label)}<br><span class="panel-copy">${escapeHtml(feed.provider)}</span></td><td>${badge(feed.state)}${feed.activity ? `<br><span class="badge">${feed.activity === 'running' ? 'Läuft gerade' : 'Wartet'}</span>` : ''}</td>
     <td>${feed.last ? day(feed.last.recorded_at) : '–'}</td><td>${feed.completed_at ? day(feed.completed_at) : '–'}</td><td>${result(feed)}</td></tr>`);
   return `<section class="detail-panel"><h2>Stand der Abrufe</h2><p class="panel-copy">${automatic ? 'Der Server gleicht jede Quelle einmal täglich ab, solange er läuft. Eine gestörte Quelle hält die anderen nicht auf.'
-    : 'Der automatische Abruf ist abgeschaltet. Von Hand startet ihn auf dem Server <code>python3 -m backend.jobs.legal_daily</code>.'}</p>
+    : 'Der automatische Abruf ist abgeschaltet.'}</p>
     ${table('Stand der Abrufe', ['Abruf', 'Zustand', 'Letzter Lauf', 'Zuletzt vollständig', 'Ergebnis'], rows)}</section>`;
+}
+
+/** Auswahl und Start, nur für die Rolle legal. */
+export function startSection({ feeds, can_start: allowed }) {
+  if (!allowed) return '';
+  const open = feeds.filter((feed) => feed.ran_today && feed.last?.open_documents);
+  return `<section class="detail-panel"><h2>Abruf starten</h2><p class="panel-copy">Der Abruf läuft im Hintergrund und kann mehrere Minuten dauern. Je Anbieter läuft höchstens einer. Er holt neue und geänderte Texte der angebundenen Quellen.</p>
+    <form class="application-form" data-start><fieldset><legend>Quellen</legend>${feeds.map((feed) => `<label><input type="checkbox" name="feeds" value="${escapeHtml(feed.id)}"${feed.activity ? ' disabled' : ''}> ${escapeHtml(feed.label)}</label>`).join('')}</fieldset>
+    ${open.map((feed) => `<p class="panel-copy">${escapeHtml(feed.label)}: Der heutige Lauf ließ ${Number(feed.last.open_documents)} Dokumente offen. Begrenzt der Anbieter die Abrufe, bringt ein weiterer Start am selben Tag kaum mehr.</p>`).join('')}
+    <button class="primary-button">Abruf starten</button></form></section>`;
+}
+
+export function orderSection(orders = []) {
+  if (!orders.length) return '';
+  const cell = (feed) => `${escapeHtml(feed.label)}: ${escapeHtml(feed.state.label)}${feed.result && feed.result !== 'failed' ? `, ${Number(feed.added)} neu, ${Number(feed.changed)} geändert${
+    feed.open_documents ? `, ${Number(feed.open_documents)} offen` : ''}` : ''}`;
+  return `<section class="detail-panel"><h2>Von Hand gestartet</h2>${table('Von Hand gestartete Abrufe', ['Gestartet', 'Von', 'Ergebnis'], orders.map((order) =>
+    `<tr><td>${escapeHtml(momentOf(order.recorded_at))}</td><td>${escapeHtml(order.actor)}</td><td>${order.feeds.map(cell).join('<br>')}</td></tr>`))}
+    <button type="button" class="filter" data-reload>Stand aktualisieren</button></section>`;
 }
 
 export function outageSection({ feeds }) {
@@ -61,17 +80,33 @@ const select = (name, label, options) => `<label>${label} <select name="${name}"
 
 export function updatesPage(data, filters) {
   return `<a class="back-link" href="#/legal">← Rechtsdatenbank</a><div class="page-heading"><h1>Aktualisierung</h1>
-    <p>Neue und geänderte Rechtsquellen, dazu Ausfälle und Lücken der Abrufe.</p></div>${statusSection(data)}${outageSection(data)}
+    <p>Neue und geänderte Rechtsquellen, dazu Ausfälle und Lücken der Abrufe.</p></div><p role="status" aria-live="polite" data-message></p>${statusSection(data)}${startSection(data)}${orderSection(data.orders)}${outageSection(data)}
     <section class="detail-panel"><h2>Änderungen</h2><p class="panel-copy">Auch der erste Abruf einer Quelle zählt als neu. Als geändert gilt auch ein nachgeladener oder besser zerlegter Wortlaut.</p>
       ${daySection(data.days)}<form class="application-form" data-changes>${select('source', 'Quelle', filters.source)}${select('change', 'Art', filters.change)}
       <label>Tag <input type="date" name="day"></label><button class="primary-button" type="submit">Anzeigen</button></form><div data-list aria-live="polite"></div></section>`;
 }
 
-export async function mountUpdates(root, setTitle) {
+export async function mountUpdates(root, setTitle, message = '') {
   const [data, { filters }] = await Promise.all([request(`${API}/updates`), request(`${API}/changes`)]);
   if (!root.isConnected) return;
   root.innerHTML = updatesPage(data, filters);
   setTitle('Aktualisierung');
+  const status = root.querySelector('[data-message]');
+  status.textContent = message;
+  root.querySelector('[data-reload]')?.addEventListener('click', async () => {
+    try { await mountUpdates(root, setTitle, 'Stand aktualisiert.'); } catch (error) { status.textContent = error.message; }
+  });
+  root.querySelector('[data-start]')?.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const button = event.target.querySelector('button'), feeds = new FormData(event.target).getAll('feeds');
+    button.disabled = true;
+    try {
+      if (!feeds.length) throw new Error('Bitte mindestens eine Quelle wählen.');
+      await request(`${API}/updates`, { feeds });
+      await mountUpdates(root, setTitle, 'Abruf gestartet.');
+    } catch (error) { status.textContent = error.message; button.disabled = false; }
+    root.querySelector('[data-message]')?.scrollIntoView({ block: 'nearest' });
+  });
   const form = root.querySelector('[data-changes]');
   const show = pagedList(root.querySelector('[data-list]'), (page) => `${API}/changes?${new URLSearchParams({ ...Object.fromEntries(new FormData(form)), page })}`,
     'Die Änderungen konnten nicht geladen werden.', changeList);
