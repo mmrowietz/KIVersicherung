@@ -7,12 +7,13 @@ const benefit = { complete: 'Alle erfasst', partial: 'Teilweise', none: 'Nicht e
 const topics = [{ key: 'property', label: 'Sache' }, { key: 'injury', label: 'Person' }];
 const view = {
   read_on: '2026-12-26', total: 2, declared: 1, benefit_labels: benefit, info: labels, topics,
-  counts: { info: { documents: 1, product: 1, none: 0 }, benefits: { complete: 0, partial: 1, none: 1 } },
+  counts: { info: { documents: 1, product: 1, none: 0 }, benefits: { complete: 0, partial: 1, none: 1 }, stages: { suggestion: 1, recorded: 1, missing: 0 } },
+  stage_labels: { suggestion: 'Vorschlag offen', recorded: 'Tarif erfasst', missing: 'Quelle fehlt' },
   participants: [
-    { key: 'gdv:1', name: 'Alpha <b>AG', website: 'https://www.alpha.example', declared: true, info: 'documents', benefits: 'partial',
+    { key: 'gdv:1', name: 'Alpha <b>AG', website: 'https://www.alpha.example', declared: true, info: 'documents', benefits: 'partial', stage: 'recorded',
       places: [{ title: 'Bedingungen', url: 'https://www.alpha.example/b', documents: 2, kind: 'documents' }],
       products: [{ id: 1, name: 'Basis', benefits: 'partial', recorded: 1, states: { property: 'insured' } }] },
-    { key: 'eingetragen:Beta', name: 'Beta', website: null, declared: false, info: 'product', benefits: 'none',
+    { key: 'eingetragen:Beta', name: 'Beta', website: null, declared: false, info: 'product', benefits: 'none', stage: 'suggestion',
       places: [{ title: 'Quelle', url: 'https://www.beta.example/q', documents: 0, kind: 'product' }], products: [] },
   ],
 };
@@ -41,8 +42,15 @@ test('matrix names the state of every topic and marks missing data as not known'
   assert.match(html, /<th scope="row">Person<\/th><td>Keine Angabe<\/td>/);
 });
 
+test('every participant shows its stage, open steps lead to the place to act', () => {
+  const html = landscapeView(view);
+  assert.match(html, /data-stage="suggestion">[^]*?<a href="#\/market-products">Vorschlag offen<\/a>/);
+  assert.match(html, /<option value="stage:recorded">/);
+  assert.doesNotMatch(html, /Quelle fehlt/);
+});
+
 test('without a directory the page says so and keeps its shape', () => {
-  const html = landscapeView({ ...view, read_on: null, total: 0, declared: 0, participants: [], counts: { info: { documents: 0, product: 0, none: 0 }, benefits: { complete: 0, partial: 0, none: 0 } } });
+  const html = landscapeView({ ...view, read_on: null, total: 0, declared: 0, participants: [], counts: { info: { documents: 0, product: 0, none: 0 }, benefits: { complete: 0, partial: 0, none: 0 }, stages: { suggestion: 0, recorded: 0, missing: 0 } } });
   assert.match(html, /Noch kein Verzeichnis übernommen/);
   assert.match(html, /Noch kein Tarif erfasst/);
 });

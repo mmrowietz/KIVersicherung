@@ -147,6 +147,11 @@ def check_page(db, page_id, snapshot_id, actor, now):
     return _insert(db, "market_page_checks", {"page_id": page_id, "snapshot_id": snapshot_id, "recorded_by": actor, "recorded_at": now})
 
 
+def open_pages(db, product_id, url, snapshot_id):
+    """Seiten des Tarifs, deren gezeigter Inhalt noch zu prüfen ist."""
+    return [row["id"] for row in db.execute(f"SELECT id FROM ({_PAGE_STATES}) WHERE product_id = ? AND url = ? AND snapshot_id = ? AND state = 'to_check'", (product_id, url, snapshot_id)).fetchall()]
+
+
 def content(db, page_id):
     page = find_page(db, page_id)
     row = db.execute("SELECT content, media_type, recorded_at FROM market_snapshots WHERE id = ?", (page["snapshot_id"],)).fetchone() if page["snapshot_id"] else None
@@ -166,7 +171,7 @@ def register_status(db):
     return {"source": source["name"], "fetchable": bool(review and review["decision"] == "approved" and not _blocked(db, review))}
 
 
-def due(db, register_before, page_before, retry_before):
+def due(db, register_before, page_before, retry_before, watched):
     """Je freigegebener Quelle höchstens eine fällige Adresse. Der nächste Durchgang holt die nächste, so bleiben die Abstände groß."""
     result = []
     for source in db.execute("SELECT * FROM market_sources ORDER BY id").fetchall():
@@ -177,6 +182,8 @@ def due(db, register_before, page_before, retry_before):
         if register and source["id"] != register_source(db)["id"]:
             continue
         addresses = [source["url"]] if register else [row["url"] for row in db.execute("SELECT DISTINCT url FROM market_pages WHERE source_id = ? ORDER BY id", (source["id"],))]
+        if not register:  # Produktseiten zählen auch ohne eingetragenen Tarif
+            addresses = list(dict.fromkeys(addresses + [url for url, owner in watched.items() if owner == source["id"]]))
         before, waiting = register_before if register else page_before, []
         for url in addresses:
             last = db.execute("""SELECT f.started_at, COALESCE(r.outcome, 'failed') AS outcome FROM market_fetches f LEFT JOIN market_fetch_results r ON r.fetch_id = f.id

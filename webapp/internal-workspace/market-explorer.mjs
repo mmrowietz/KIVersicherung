@@ -2,6 +2,7 @@
 import { escapeHtml, handleForms, request } from '../shared/claims.mjs';
 import { dayOf, today } from '../shared/dates.mjs';
 import { marketBody, marketCell } from './market.mjs';
+import { confirmBody, confirmForm, linkPanel, suggestionList } from './market-suggestions.mjs';
 
 const BASE = '/api/internal/market';
 export const PAGE_STATES = { registered: 'Noch nicht abgerufen', to_check: 'Neuer Inhalt, bitte prüfen', checked: 'Geprüft' };
@@ -52,7 +53,7 @@ export function productList(state) {
 
 export function explorerView(info) {
   const topics = Object.fromEntries(info.topics.map((topic) => [topic.key, topic.label]));
-  return `<section class="detail-panel"><h2>Tarife und Leistungen</h2><p class="scope-note">Ein amtliches Verzeichnis aller Tarife gibt es nicht. Die Liste enthält die hier eingetragenen Tarife.</p>
+  return `<section class="detail-panel" data-tariff-suggestions></section><section class="detail-panel"><h2>Tarife und Leistungen</h2><p class="scope-note">Ein amtliches Verzeichnis aller Tarife gibt es nicht. Die Liste enthält die hier eingetragenen Tarife.</p>
       <form class="application-form" data-search="catalogue">${line('Anbieter, Tarif oder Leistung', 'q', 'type="search" maxlength="100"')}${field('Sparte', `<select name="line">${options(info.options.lines, '', 'Alle')}</select>`)}
       ${field('Versicherter Fall (Privathaftpflicht)', `<select name="benefit">${options(topics, '', 'Alle')}</select>`)}<label><input type="checkbox" name="to_check" value="1"> Nur mit ungeprüftem Inhalt</label><button class="primary-button">Suchen</button></form>
       <div data-result="catalogue" aria-live="polite"></div>
@@ -92,11 +93,11 @@ export function productView(product, info) {
   const choice = sources.map((item) => `<option value="${Number(item.id)}" data-url="${escapeHtml(item.url)}">${escapeHtml(item.name)}</option>`).join('');
   const known = new Map(product.values.map((value) => [value.topic, value]));
   const rows = product.compared ? info.topics.map((topic) => [topic.label, known.get(topic.key)]) : product.values.map((value) => [value.label, value]);
-  return `<p><a href="#/market-products">Zur Suche</a></p><section class="detail-panel"><h2>${escapeHtml(product.provider)}, ${escapeHtml(product.name)}</h2><p>${escapeHtml(product.line_label)}</p>
+  return `<p><a href="#/market-products">Zur Suche</a></p><section class="detail-panel"><h2>${escapeHtml(product.provider)}, ${escapeHtml(product.name)}</h2><p>${escapeHtml(product.line_label)}</p>${product.compared ? linkPanel(product) : ''}
       ${rows.length ? `<div class="db-scroll" tabindex="0" role="region" aria-label="Leistungen"><table><thead><tr><th scope="col">Leistung</th><th scope="col">Angabe</th></tr></thead><tbody>${
     rows.map(([label, value]) => `<tr><th scope="row">${escapeHtml(label)}</th><td>${marketCell(value, info.states)}</td></tr>`).join('')}</tbody></table></div>` : '<p>Noch keine Leistung erfasst.</p>'}
       <details><summary>Verlauf (${product.history.length})</summary><ul>${product.history.map((value) => `<li>${escapeHtml(dayOf(value.recorded_at))}, ${escapeHtml(value.label)}: ${escapeHtml(value.state_label)}${value.limit ? `, bis ${euro(value.limit)}` : ''} (${escapeHtml(value.recorded_by)})</li>`).join('')}</ul></details></section>
-    <section class="detail-panel"><h2>Seiten des Anbieters</h2>${product.pages.map(pageCard).join('') || '<p>Noch keine Seite eingetragen.</p>'}
+    ${confirmForm(product, info.topics, info.states)}<section class="detail-panel"><h2>Seiten des Anbieters</h2>${product.pages.map(pageCard).join('') || '<p>Noch keine Seite eingetragen.</p>'}
       ${choice ? `<details data-new-page><summary>Seite eintragen</summary><form class="application-form" data-claim="products/${Number(product.id)}/pages">${field('Quelle', `<select name="source_id" required>${choice}</select>`)}
       ${field('Art', `<select name="kind" required>${options(info.options.page_kinds)}</select>`)}${line('Adresse', 'url', `type="url" maxlength="500" value="${escapeHtml(sources[0].url)}" required`)}<button class="primary-button">Seite speichern</button></form></details>` : '<p>Bitte zuerst unter <a href="#/market">Marktvergleich</a> eine Quelle eintragen.</p>'}</section>
     ${choice ? `<section class="detail-panel" data-capture><h2>Leistung erfassen</h2><form class="application-form" data-claim="products/${Number(product.id)}/values">
@@ -123,6 +124,7 @@ async function mountSearch(root, status, content) {
     content.querySelector(`[data-result="${list}"]`).innerHTML = views[list](found);
     if (list === 'insurers') content.querySelector('[data-register]').innerHTML = registerForm(found.register);
   };
+  const loadSuggestions = async () => { content.querySelector('[data-tariff-suggestions]').innerHTML = suggestionList(await request(`${BASE}/suggestions`)); };
   const show = (list, page) => load(list, page).catch((error) => { status.textContent = error.message; });
   root.addEventListener('submit', (event) => {
     const list = event.target.dataset.search;
@@ -146,13 +148,15 @@ async function mountSearch(root, status, content) {
   });
   handleForms(root, status, async (action, form) => {
     const result = await request(`${BASE}/${action}`, marketBody(form));
+    if (result.product_id) { location.hash = `#/market-products/${result.product_id}`; return; }
+    if (action.startsWith('suggestions/')) { status.textContent = 'Vorschlag abgelehnt.'; await loadSuggestions(); return; }
     if (action === 'products') { location.hash = `#/market-products/${result.id}`; return; }
     status.textContent = outcomeText(result);
     await load('insurers');
   });
   info = await request(BASE);
   content.innerHTML = explorerView(info);
-  await Promise.all(Object.keys(filters).map((list) => load(list)));
+  await Promise.all([loadSuggestions(), ...Object.keys(filters).map((list) => load(list))]);
 }
 
 async function mountProduct(root, status, content, id) {
@@ -191,7 +195,7 @@ async function mountProduct(root, status, content, id) {
     }
   });
   handleForms(root, status, async (action, form) => {
-    const body = action.endsWith('/checks') ? { snapshot_id: Number(form.get('snapshot_id')) } : marketBody(form);
+    const body = action.endsWith('/checks') ? { snapshot_id: Number(form.get('snapshot_id')) } : action.endsWith('/value-sets') ? confirmBody(form) : marketBody(form);
     const result = await request(`${BASE}/${action}`, body);
     await load();
     status.textContent = action.endsWith('/fetches') ? outcomeText(result) : 'Gespeichert.';

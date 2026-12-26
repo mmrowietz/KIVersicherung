@@ -1322,7 +1322,8 @@ class ExperimentTests(ProcessCase):
 
 
 class MarketTests(ProcessCase):
-    codes = ("market_source_registration", "market_source_review", "market_capture", "market_fetch", "market_register_import", "market_provider_import", "market_page_registration", "market_page_check")
+    codes = ("market_source_registration", "market_source_review", "market_capture", "market_fetch", "market_register_import", "market_provider_import", "market_page_registration", "market_page_check",
+             "market_place_registration", "market_tariff_recognition", "market_tariff_decision", "market_provider_link")
 
     def source(self, start):
         """Neue Quelle im gewünschten Zustand."""
@@ -1355,6 +1356,29 @@ class MarketTests(ProcessCase):
         with self.step("market_page_registration"):
             add(other)
 
+    def tariffs(self, product):
+        entries = [{"entry": f"tarif:{number}", "name": f"Beispiel {number}", "website": "https://tarife.example/", "lines": ["privathaftpflicht"]} for number in (1, 2)]
+        place = {"site": "tarife.example", "url": "https://tarife.example/phv", "kind": "product", "line": "privathaftpflicht", "title": "Privathaftpflicht", "documents": 0, "method": "visit"}
+        with market_store.writing() as db:
+            providers.import_file(db, "tarife", json.dumps({"read_on": "2026-12-26", "sources": [], "providers": entries, "places": [place]}), "anna", str(TODAY))
+        with self.step("market_place_registration"):
+            market_store.add_place_sources("anna")
+        source = max(item["id"] for item in market_store.overview()["sources"])
+        self.review(source, "approved")
+        page = "<table><tr><th></th><th>Eins</th><th>Zwei</th><th>Drei</th></tr><tr><td>Mietsachschäden</td><td>ja</td><td>ja</td><td>ja</td></tr><tr><td>Forderungsausfall</td><td>ja</td><td>ja</td><td>ja</td></tr></table>"
+        with self.step("market_fetch", "market_tariff_recognition"):
+            market_fetch.fetch(source, place["url"], "anna", lambda *_: (page.encode(), "text/html"))
+        first, second, third = [item["id"] for item in market_store.tariff_suggestions()["open"]]
+        codes = ("market_tariff_decision", "market_capture", "market_page_registration", "market_provider_link")
+        with self.step(*codes):
+            created = market_store.decide_tariff(first, {"decision": "new", "name": "Eins", "entry": "tarif:1"}, "anna")
+        with self.step(*codes):
+            market_store.decide_tariff(second, {"decision": "assign", "product_id": product}, "anna")
+        with self.step(*codes):
+            market_store.decide_tariff(third, {"decision": "reject", "reason": "Kein Tarif"}, "anna")
+        with self.step("market_provider_link"):
+            market_store.link_product(created, "tarif:2", "anna")
+
     def insurers(self):
         market_store.import_captures("anna")
         entry = {"entry": "test:1", "name": "Beispiel AG", "website": None, "lines": []}
@@ -1380,6 +1404,7 @@ class MarketTests(ProcessCase):
             with self.step("market_capture"):
                 market_store.add_value(product, {"source_id": source, "topic": "abroad", "state": state, "url": url, "location": "Tabelle", "read_on": str(TODAY)}, "anna")
         self.pages(product)
+        self.tariffs(product)
         self.insurers()
         self.assert_complete()
 

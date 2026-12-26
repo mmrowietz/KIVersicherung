@@ -218,6 +218,10 @@ Diese Vorgänge gelten für alle Sparten. Ihr Ablauf führt die Folgen selbst au
 | Marktkatalog | `market_provider_import` Übernahme der Anbieter und Fundstellen | Versicherer | umgesetzt |
 | Marktkatalog | `market_page_registration` Eintrag der Seite eines Marktprodukts | Versicherer | umgesetzt |
 | Marktkatalog | `market_page_check` Bestätigung einer geprüften Seite | Versicherer | umgesetzt |
+| Marktkatalog | `market_place_registration` Eintrag der Quellen aus den Fundstellen | Versicherer | umgesetzt |
+| Marktkatalog | `market_tariff_recognition` Erkennung von Tarifen auf einer Produktseite | Versicherer | umgesetzt |
+| Marktkatalog | `market_tariff_decision` Entscheidung über einen Tarifvorschlag | Versicherer | umgesetzt |
+| Marktkatalog | `market_provider_link` Verknüpfung eines Marktprodukts mit dem Anbieter | Versicherer | umgesetzt |
 | Produktentwicklung | `claim_sample_creation` Erzeugung von Schäden für Auswertungen | Versicherer | umgesetzt |
 | Produktentwicklung | `benefit_idea` Eintrag einer Leistungsidee | Versicherer | umgesetzt |
 | Produktentwicklung | `benefit_simulation` As-if-Auswertung einer Leistungsidee | Versicherer | umgesetzt |
