@@ -3,7 +3,7 @@ import json
 from datetime import datetime, timedelta
 from pathlib import Path
 
-from ..modules.market import directory, models, providers, register_file, repository
+from ..modules.market import directory, landscape, models, providers, register_file, repository
 from ..modules.market.repository import UnknownEntry  # noqa: F401 - Teil der Schnittstelle
 from . import clock
 from .own_files import OwnDatabase, immutable
@@ -107,6 +107,11 @@ writing, reading = _DATABASE.writing, _DATABASE.reading
 def overview():
     with reading() as db:
         return {"products": repository.products(db) if db else [], "sources": repository.sources(db) if db else []}
+
+
+def privathaftpflicht_landscape():
+    with reading() as db:
+        return landscape.build(db) if db else landscape.build_empty()
 
 
 def product_history(product_id):

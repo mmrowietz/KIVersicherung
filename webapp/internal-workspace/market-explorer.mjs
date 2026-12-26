@@ -108,7 +108,7 @@ export function productView(product, info) {
 }
 
 function frame(root) {
-  root.innerHTML = '<div class="page-heading"><h1>Marktprodukte</h1><p>Versicherer, Tarife und Leistungen am deutschen Markt.</p></div><p role="status" class="form-status"></p><div data-content></div>';
+  root.innerHTML = '<div class="page-heading"><h1>Marktprodukte</h1><p>Versicherer, Tarife und Leistungen am deutschen Markt.</p><p><a href="#/market-landscape">Privathaftpflicht im Überblick</a></p></div><p role="status" class="form-status"></p><div data-content></div>';
   return [root.querySelector('[role="status"]'), root.querySelector('[data-content]')];
 }
 

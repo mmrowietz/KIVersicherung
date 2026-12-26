@@ -1260,6 +1260,10 @@ def _market_search(request):
     return text
 
 
+def market_landscape(request):
+    return market_store.privathaftpflicht_landscape()
+
+
 def market_insurers(request):
     return market_store.insurers(_market_search(request), _market_filter(request, "access", MARKET_ACCESS), _page(request))
 
