@@ -1,5 +1,6 @@
 """Übergreifende Vorgänge: Jeder Pfad des Katalogs entsteht im Ablauf, und kein Ablauf nimmt einen anderen Pfad."""
 import io
+import json
 import sqlite3
 import unittest
 from contextlib import closing, contextmanager, nullcontext, redirect_stdout
@@ -24,6 +25,7 @@ from backend.database import applications as store
 from backend.database import access_store, conclusion_store, experiment_store, market_store, withdrawal_store
 from backend.database.paths import contracts_path, data_dir
 from backend.jobs import daily, erasure, legal_agent, legal_decisions, legal_import, legal_positions, legal_prediction, market_fetch
+from backend.modules.market import providers
 from backend.modules.documents import channels, file_checks, mail
 from backend.modules.law_compliance_reporting.legal.register import act
 from backend.modules.products.demo_tariff import calculate_demo
@@ -1292,7 +1294,7 @@ class ExperimentTests(ProcessCase):
 
 
 class MarketTests(ProcessCase):
-    codes = ("market_source_registration", "market_source_review", "market_capture", "market_fetch", "market_register_import", "market_page_registration", "market_page_check")
+    codes = ("market_source_registration", "market_source_review", "market_capture", "market_fetch", "market_register_import", "market_provider_import", "market_page_registration", "market_page_check")
 
     def source(self, start):
         """Neue Quelle im gewünschten Zustand."""
@@ -1327,6 +1329,10 @@ class MarketTests(ProcessCase):
 
     def insurers(self):
         market_store.import_captures("anna")
+        entry = {"entry": "test:1", "name": "Beispiel AG", "website": None, "lines": []}
+        for number, entries in enumerate(([entry], [entry, {**entry, "entry": "test:2"}], [entry], [entry, {**entry, "entry": "test:2"}])):
+            with self.step("market_provider_import"), market_store.writing() as db:
+                providers.import_file(db, str(number), json.dumps({"read_on": "2026-12-26", "sources": [], "providers": entries, "places": []}), "anna", str(TODAY))
         for rows in (BASIC, BASIC[:2], BASIC):
             with self.step("market_register_import"):
                 market_store.import_register_file(table(*rows), "anna")

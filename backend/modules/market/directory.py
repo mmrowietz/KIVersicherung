@@ -55,7 +55,7 @@ def insurer(db, entry):
 
 
 def insurers(db, text, access, page):
-    query = f"""SELECT i.*, (SELECT COUNT(*) FROM market_products p WHERE p.insurer = i.entry) AS products FROM market_insurers i
+    query = f"""SELECT i.*, COALESCE(i.website, (SELECT v.website FROM market_providers v WHERE v.name = i.name COLLATE NOCASE ORDER BY v.id DESC LIMIT 1)) AS address, (SELECT COUNT(*) FROM market_products p WHERE p.insurer = i.entry) AS products FROM market_insurers i
                 WHERE i.id IN ({_CURRENT}) AND i.present = 1"""
     values = []
     if text:
@@ -65,7 +65,7 @@ def insurers(db, text, access, page):
         query += " AND i.access = ?"
         values.append(access)
     result, rows = _paged(db, query, "name COLLATE NOCASE, id", values, page)
-    return result | {"insurers": [{**{name: row[name] for name in ("entry", *FIELDS, "products")}, "access_label": ACCESS[row["access"]]} for row in rows]}
+    return result | {"insurers": [{**{name: row[name] for name in ("entry", *FIELDS, "products")}, "website": row["address"], "access_label": ACCESS[row["access"]]} for row in rows]}
 
 
 def last_import(db):

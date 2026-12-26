@@ -207,6 +207,7 @@ ROUTES = {
         ("GET", "market/products/{}", "market_product"),
         ("POST", "market/products/{}/values", "add_market_value"),
         ("GET", "market/insurers", "market_insurers"),
+        ("GET", "market/providers", "market_providers"),
         ("GET", "market/catalogue", "market_catalogue"),
         ("POST", "market/products/{}/pages", "add_market_page"),
         ("GET", "market/pages/{}/content", "market_page_content"),

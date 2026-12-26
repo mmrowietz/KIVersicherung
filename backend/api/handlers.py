@@ -25,6 +25,7 @@ from ..modules.documents import service as documents
 from ..modules.market import comparison as market_comparison
 from ..modules.market import page_text
 from ..modules.market.lines import LINES as MARKET_LINES
+from ..modules.market.providers import FOUND as MARKET_FOUND
 from ..modules.market.register_file import ACCESS as MARKET_ACCESS
 from ..modules.market.topics import TOPICS as MARKET_TOPICS
 from ..modules.policies import holders
@@ -1216,6 +1217,10 @@ def _market_search(request):
 
 def market_insurers(request):
     return market_store.insurers(_market_search(request), _market_filter(request, "access", MARKET_ACCESS), _page(request))
+
+
+def market_providers(request):
+    return market_store.provider_list(_market_search(request), _market_filter(request, "line", MARKET_LINES), _market_filter(request, "found", MARKET_FOUND), _page(request))
 
 
 def market_catalogue(request):

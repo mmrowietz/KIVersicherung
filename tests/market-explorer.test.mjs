@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { explorerView, insurerList, pageCard, productList, productView, query, registerForm, suggestionView } from '../webapp/internal-workspace/market-explorer.mjs';
+import { explorerView, insurerList, pageCard, productList, productView, providerList, query, registerForm, suggestionView } from '../webapp/internal-workspace/market-explorer.mjs';
 import { areaLocation } from '../webapp/shared/areas.mjs';
 
 const states = { insured: 'Versichert', not_insured: 'Nicht versichert', unknown: 'Nicht bekannt' };
 const info = { states, topics: [{ key: 'abroad', label: 'Ausland' }], sources: [{ id: 3, name: 'Register', kind: 'register', url: 'https://register.example/' }, { id: 4, name: 'Seite', kind: 'product_page', url: 'https://markt.example/a' }],
-  options: { lines: { privathaftpflicht: 'Privathaftpflicht', hausrat: 'Hausrat' }, access: { domestic: 'Sitz in Deutschland' }, page_kinds: { ipid: 'Informationsblatt' } } };
+  options: { lines: { privathaftpflicht: 'Privathaftpflicht', hausrat: 'Hausrat' }, access: { domestic: 'Sitz in Deutschland' }, found: { documents: 'Mit Dokumentseite', none: 'Ohne Fundstelle' }, page_kinds: { ipid: 'Informationsblatt' } } };
 const product = { id: 7, provider: 'A&B', name: 'Basis', line_label: 'Hausrat', compared: false, values: [], history: [], pages: [] };
 const page = { id: 9, url: 'https://markt.example/a', kind_label: 'Seite', state: 'to_check', snapshot_id: 5, last_fetch: { started_at: '2026-12-26T10:00:00+00:00', outcome: 'new' }, fetchable: true };
 
@@ -30,6 +30,17 @@ test('Abruf nur bei freigegebener Quelle, Bestätigung nur bei neuem Inhalt', ()
   assert.doesNotMatch(closed, /<form/);
   assert.match(registerForm({ source: 'x', fetchable: true }), /register\/fetches/);
   assert.doesNotMatch(registerForm({ source: 'x', fetchable: false }), /<form/);
+});
+
+test('Anbieter zeigen Fundstellen oder den Weg über die Websuche', () => {
+  const item = { name: 'A&B', website: 'https://www.a.example/', site: 'www.a.example', lines: ['Hausrat'], places: [] };
+  const state = { read_on: '2026-12-26', counts: { documents: 1, none: 1 }, total: 2, page: 1, pages: 1, providers: [item, { ...item, places: [
+    { url: 'https://www.a.example/avb', kind: 'documents', label: 'Downloads', documents: 3, opened: true }, { url: 'https://www.a.example/hausrat', kind: 'product', label: 'Hausrat', documents: 0, opened: false }] }] };
+  const html = providerList(state, info.options.found);
+  assert.match(html, /site%3Aa\.example%20Versicherungsbedingungen/);
+  assert.match(html, /Downloads<\/a>, 3 Dokumente<\/li>[\s\S]*Hausrat<\/a> \(aus Websuche, nicht geöffnet\)/);
+  assert.doesNotMatch(html, /A&B|undefined|NaN/);
+  assert.match(providerList({ read_on: null }, {}), /mitgelieferten Angaben/);
 });
 
 test('Vorschläge füllen nur das Formular', () => {

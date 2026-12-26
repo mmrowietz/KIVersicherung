@@ -83,7 +83,7 @@ ROUTE_EVENTS = {
     "add_market_product": ("market_capture",), "add_market_value": ("market_capture",),
     "add_market_page": ("market_page_registration",), "fetch_market_page": ("market_fetch",), "check_market_page": ("market_page_check",),
     "fetch_market_register": ("market_fetch", "market_register_import"),
-    "import_market_captures": ("market_source_registration", "market_source_review", "market_capture"),
+    "import_market_captures": ("market_source_registration", "market_source_review", "market_capture", "market_provider_import"),
     "save_process_draft": ("process_draft",), "create_review": ("compliance_review",), "create_termination_reviews": ("compliance_review",), "propose_finding": ("compliance_finding_proposal",),
     "create_automation_reviews": ("compliance_review",), "order_agent_review": ("agent_order",), "order_agent_interpretation": ("agent_order",),
     "release_finding": ("compliance_approval",), "reject_finding": ("compliance_rejection",),

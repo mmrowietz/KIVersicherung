@@ -31,6 +31,19 @@ export function insurerList(state) {
       <td><button type="button" class="filter" data-insurer="${escapeHtml(item.entry)}" data-name="${escapeHtml(item.name)}" aria-label="Tarif von ${escapeHtml(item.name)} eintragen">Tarif eintragen</button></td></tr>`).join('')}</tbody></table></div>${pager('insurers', state)}` : last ? '<p>Kein Versicherer passt zur Suche.</p>' : ''}`;
 }
 
+/** Fundstellen je Anbieter. Ohne Treffer hilft nur die Suche in einer Suchmaschine oder eine Anfrage beim Anbieter. */
+export function providerList(state, found) {
+  if (!state.read_on) return '<p>Noch keine Anbieter übernommen. Bitte die mitgelieferten Angaben übernehmen unter <a href="#/market">Marktvergleich</a>.</p>';
+  const counts = Object.entries(found).map(([key, label]) => `${escapeHtml(label)}: ${Number(state.counts[key])}`).join(', ');
+  const place = (item) => `<li>${external(item.url, item.label)}${item.documents ? `, ${item.documents === 1 ? '1 Dokument' : `${Number(item.documents)} Dokumente`}` : ''}${item.opened ? '' : ' (aus Websuche, nicht geöffnet)'}</li>`;
+  const list = (title, places) => places.length ? `<p>${title}</p><ul>${places.map(place).join('')}</ul>` : '';
+  const none = (item) => `Keine Seite gefunden.${item.site ? ` ${external(`https://duckduckgo.com/?q=${encodeURIComponent(`site:${item.site.replace(/^www\./, '')} Versicherungsbedingungen`)}`, 'Websuche öffnen')}` : ''}`;
+  return `<p>Stand ${escapeHtml(state.read_on.split('-').reverse().join('.'))}. ${counts}</p>${state.providers.length ? `<div class="db-scroll" tabindex="0" role="region" aria-label="Anbieter"><table><thead><tr><th scope="col">Anbieter</th><th scope="col">Gemeldete Sparten</th><th scope="col">Fundstellen der Leistungen</th><th scope="col">Erfassen</th></tr></thead><tbody>${
+    state.providers.map((item) => `<tr><th scope="row">${escapeHtml(item.name)}<br>${item.website ? external(item.website, item.site) : 'Keine Website genannt'}</th><td>${escapeHtml(item.lines.join(', ') || 'Nicht gemeldet')}</td>
+      <td>${item.places.length ? `<details><summary>${item.places.length} ${item.places.length === 1 ? 'Seite' : 'Seiten'}</summary>${list('Bedingungen und Informationsblätter der Website', item.places.filter((entry) => entry.kind === 'documents'))}${list('Produktseiten', item.places.filter((entry) => entry.kind === 'product'))}</details>` : none(item)}</td>
+      <td><button type="button" class="filter" data-insurer="" data-name="${escapeHtml(item.name)}" aria-label="Tarif von ${escapeHtml(item.name)} eintragen">Tarif eintragen</button></td></tr>`).join('')}</tbody></table></div>${pager('providers', state)}` : '<p>Kein Anbieter passt zur Suche.</p>'}`;
+}
+
 export function productList(state) {
   return state.products.length ? `<div class="db-scroll" tabindex="0" role="region" aria-label="Tarife"><table><thead><tr><th scope="col">Tarif</th><th scope="col">Sparte</th><th scope="col">Versicherte Leistungen</th><th scope="col">Stand</th></tr></thead><tbody>${
     state.products.map((item) => `<tr><th scope="row"><a href="#/market-products/${Number(item.id)}">${escapeHtml(item.provider)}, ${escapeHtml(item.name)}</a></th><td>${escapeHtml(item.line_label)}</td><td>${Number(item.insured)}</td>
@@ -45,7 +58,10 @@ export function explorerView(info) {
       <div data-result="catalogue" aria-live="polite"></div>
       <details data-new-product><summary>Tarif eintragen</summary><form class="application-form" data-claim="products">${line('Anbieter', 'provider', 'maxlength="300" required')}<input type="hidden" name="insurer">${line('Tarif', 'name', 'maxlength="120" required')}
       ${field('Sparte', `<select name="line" required>${options(info.options.lines, 'privathaftpflicht')}</select>`)}<button class="primary-button">Tarif speichern</button></form></details></section>
-    <section class="detail-panel"><h2>Versicherer in Deutschland</h2><p class="scope-note">Aus dem amtlichen Register der EIOPA. Ein Versicherer kann mehrfach stehen, wenn er mehrere Zugangswege hat. Sparten nennt das Register nicht.</p>
+    <section class="detail-panel"><h2>Anbieter und Fundstellen</h2><p class="scope-note">Websites aus den Mitgliederlisten von GDV und PKV-Verband. Die Fundstellen gelten für die ganze Website, auch wenn sich mehrere Anbieter eine teilen.</p>
+      <form class="application-form" data-search="providers">${line('Anbieter oder Website', 'q', 'type="search" maxlength="100"')}${field('Sparte', `<select name="line">${options(info.options.lines, '', 'Alle')}</select>`)}
+      ${field('Fundstelle', `<select name="found">${options(info.options.found, '', 'Alle')}</select>`)}<button class="primary-button">Suchen</button></form><div data-result="providers" aria-live="polite"></div></section>
+    <section class="detail-panel"><h2>Versicherer im amtlichen Register</h2><p class="scope-note">Aus dem amtlichen Register der EIOPA. Ein Versicherer kann mehrfach stehen, wenn er mehrere Zugangswege hat. Sparten nennt das Register nicht.</p>
       <form class="application-form" data-search="insurers">${line('Name', 'q', 'type="search" maxlength="100"')}${field('Zugang', `<select name="access">${options(info.options.access, '', 'Alle')}</select>`)}<button class="primary-button">Suchen</button></form>
       <div data-result="insurers" aria-live="polite"></div><div data-register></div></section>`;
 }
@@ -99,10 +115,12 @@ function frame(root) {
 const outcomeText = ({ outcome, counts }) => (OUTCOMES[outcome] || 'Gespeichert.') + (counts ? ` ${counts.entries} Einträge, ${counts.added} neu, ${counts.changed} geändert, ${counts.ended} entfallen.` : '');
 
 async function mountSearch(root, status, content) {
-  const filters = { catalogue: {}, insurers: {} };
+  const filters = { catalogue: {}, providers: {}, insurers: {} };
+  let info;
+  const views = { catalogue: productList, providers: (found) => providerList(found, info.options.found), insurers: insurerList };
   const load = async (list, page = 1) => {
     const found = await request(`${BASE}/${list}?${query({ ...filters[list], page: String(page) })}`);
-    content.querySelector(`[data-result="${list}"]`).innerHTML = (list === 'insurers' ? insurerList : productList)(found);
+    content.querySelector(`[data-result="${list}"]`).innerHTML = views[list](found);
     if (list === 'insurers') content.querySelector('[data-register]').innerHTML = registerForm(found.register);
   };
   const show = (list, page) => load(list, page).catch((error) => { status.textContent = error.message; });
@@ -132,8 +150,9 @@ async function mountSearch(root, status, content) {
     status.textContent = outcomeText(result);
     await load('insurers');
   });
-  content.innerHTML = explorerView(await request(BASE));
-  await Promise.all([load('catalogue'), load('insurers')]);
+  info = await request(BASE);
+  content.innerHTML = explorerView(info);
+  await Promise.all(Object.keys(filters).map((list) => load(list)));
 }
 
 async function mountProduct(root, status, content, id) {

@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from ..modules.products.states import Transition as T
 from ..modules.products.states import paths
 
-VERSION = "uebergreifend-vorfaelle-v16"
+VERSION = "uebergreifend-vorfaelle-v17"
 CATEGORIES = ("application", "customer", "billing", "termination", "change", "claim", "operation", "account", "experiment", "market", "compliance")
 INITIATORS = ("customer", "insurer", "third_party", "user")  # user: Inhaber eines Kontos
 NOW = "Sofort mit der Erfassung"
@@ -511,6 +511,10 @@ EVENTS = (
                  ("Verzeichnis lesen und auf in Deutschland tätige Versicherer begrenzen.", "Neue, geänderte und nicht mehr verzeichnete Einträge speichern."),
                  (T("market_insurer", ("none", "unlisted"), "listed", "Neu verzeichnet"), T("market_insurer", ("listed",), None, "Gleich oder mit geänderten Angaben"),
                   T("market_insurer", ("listed",), "unlisted", "Nicht mehr verzeichnet")), preconditions=("Verzeichnis ist lesbar und nicht stark geschrumpft",)),
+    GeneralEvent("market_provider_import", "Übernahme der Anbieter und Fundstellen", "market", "insurer",
+                 ("Mitgelieferte Datei prüfen.", "Neue, geänderte und entfallene Anbieter, Websites und Fundstellen speichern."),
+                 (T("market_provider", ("none", "unlisted"), "listed", "Neu in der Datei"), T("market_provider", ("listed",), None, "Gleich oder mit geänderten Angaben"),
+                  T("market_provider", ("listed",), "unlisted", "Nicht mehr in der Datei")), preconditions=("Datei ist gültig und noch nicht übernommen",)),
     GeneralEvent("market_page_registration", "Eintrag der Seite eines Marktprodukts", "market", "insurer", ("Adresse und Art der Seite zum Tarif speichern.",),
                  (T("market_page", ("none",), "registered", "Noch kein Inhalt gespeichert"), T("market_page", ("none",), "to_check", "Inhalt ist von einem anderen Tarif schon gespeichert")),
                  preconditions=("Tarif und Quelle sind eingetragen", "Adresse gehört zur Quelle")),
