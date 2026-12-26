@@ -2,11 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { applicationState, confirmationForm, customerQuestion, letterList, resultText, startQuestion, submissionText }
   from '../webapp/shared/application-confirmation.mjs';
-import { offerPage } from '../webapp/public-site/offers.mjs';
+import { personStep } from '../webapp/public-site/application.mjs';
 
 test('Die Frage nach dem Kundenkonto ist nicht vorausgewählt', () => {
   assert.match(customerQuestion(), /required>\s*<option value="">Bitte auswählen/);
-  assert.match(offerPage({ reference: 'x', status: 'open' }), /name="existing_customer"/);
+  assert.doesNotMatch(customerQuestion(), / selected/);
+  assert.match(customerQuestion('yes'), /value="yes" selected/);
+  assert.match(personStep({ terms: { postal_code: '10115' } }), /name="existing_customer"/);
 });
 
 test('Der Code wird nur im öffentlichen Auftritt verlangt', () => {
@@ -32,4 +34,10 @@ test('Jeder Ausgang hat einen Text', () => {
 test('Schreiben werden als Text gezeigt', () => {
   assert.match(letterList([{ title: '<b>', content: '<x>', recorded_at: 'z' }]), /&lt;b&gt;[\s\S]*&lt;x&gt;/);
   assert.match(letterList([]), /Keine Schreiben/);
+});
+
+test('Nach der Prüfung des Codes liegt der Fokus auf der Überschrift, nicht auf der Zustimmung', () => {
+  const html = startQuestion({ effective_at: '2027-02-01', premium: '50.00', currency: 'EUR' }, 2);
+  assert.match(html, /^<h2 tabindex="-1">/);
+  assert.equal(html.match(/tabindex/g).length, 1);
 });

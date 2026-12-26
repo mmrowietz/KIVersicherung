@@ -2,7 +2,7 @@
 
 ## Abnahme
 
-- `/` öffnet den öffentlichen Auftritt mit Produktübersicht, Tarifrechner, [Angebot](angebote.md), Neuantrag und [Widerruf](widerruf-fristen.md).
+- `/` öffnet den öffentlichen Auftritt mit Produktübersicht, [Antragsstrecke](oeffentlicher-auftritt.md), [Angebot](angebote.md) und [Widerruf](widerruf-fristen.md).
 - `/kundenportal` öffnet die lokale Kundenperspektive mit Policen, Schäden und Kundendaten.
 - `/intern` bündelt die operative Bearbeitung von Anträgen, Policen, Schäden, Kunden, Produkten und Compliance sowie die [Rechtsdatenbank](rechtsdatenbank.md).
 - `/technik` bündelt Modulkatalog, Architektur, Datenbank-Explorer, Automatisierung und die [Mitarbeiterbeteiligung](mitarbeit-automatisierung.md). Datenbankspezifikationen bleiben in den Prozessdetails erreichbar.
@@ -13,7 +13,7 @@ Kundenportal, interne Steuerung und technischer Arbeitsplatz benötigen eine Anm
 
 ## Struktur
 
-Die öffentliche Website liegt in `webapp/public-site/`, das Kundenportal in `webapp/customer-portal/`. Die interne Navigation steht unter `webapp/internal-workspace/`, die technische Navigation unter `webapp/technical-workspace/`. Gemeinsame Routen liegen in `webapp/shared/areas.mjs`.
+Die öffentliche Website liegt in `webapp/public-site/`, das Kundenportal in `webapp/customer-portal/`. Die interne Navigation steht unter `webapp/internal-workspace/`, die technische Navigation unter `webapp/technical-workspace/`. Gemeinsame Routen liegen in `webapp/shared/areas.mjs`, die Menüs für Kunden in `public-site/navigation.mjs` und `customer-portal/navigation.mjs`. Bedienelemente der Kundensicht stehen im [Elementkatalog](elementkatalog.md).
 
 Die API-Bereiche unter `backend/api/channels/` ordnen Namen den gemeinsamen Fachschnittstellen zu. Beispielsweise verwendet `POST /api/public/applications` die bestehende Antragslogik. `GET /api/customer/policies` nutzt die Policenübersicht. `GET /api/technical/database-specifications` liefert die Prozessspezifikationen. Die bisherigen API-Pfade bleiben verfügbar.
 

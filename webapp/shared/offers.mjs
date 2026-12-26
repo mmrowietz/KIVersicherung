@@ -4,9 +4,9 @@ import { escapeHtml } from './claims.mjs';
 
 const families = { Single: 'Single', Couple: 'Paar' };
 
-export const customerInputs = () => [['first_name', 'Vorname'], ['last_name', 'Nachname'], ['street', 'Straße'],
-  ['house_number', 'Hausnummer'], ['city', 'Ort'], ['email', 'E-Mail']].map(([key, label]) =>
-  `<label>${label} <input name="${key}" required maxlength="160"${key === 'email' ? ' type="email"' : ''}></label>`).join('');
+export const customerInputs = (values = {}) => [['first_name', 'Vorname', 'given-name'], ['last_name', 'Nachname', 'family-name'], ['street', 'Straße', 'off'],
+  ['house_number', 'Hausnummer', 'off'], ['city', 'Ort', 'address-level2'], ['email', 'E-Mail', 'email']].map(([key, label, fill]) =>
+  `<label>${label} <input name="${key}" value="${escapeHtml(values[key])}" required maxlength="160" autocomplete="${fill}"${key === 'email' ? ' type="email"' : ''}></label>`).join('');
 
 export const customerOf = (form) => Object.fromEntries(['first_name', 'last_name', 'street', 'house_number', 'city', 'email']
   .map((key) => [key, form.get(key)]));

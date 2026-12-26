@@ -48,6 +48,8 @@ Die Schritte 27 bis 31 brauchen weder ein KI-Modell noch Ausgaben. Schritt 29 ka
 
 ### 28. Öffentlicher Auftritt und Antragsstrecke
 
+**Umgesetzt** am 26. Dezember 2026, siehe [Auftritt](oeffentlicher-auftritt.md) und [Elementkatalog](elementkatalog.md).
+
 - Gestaltung und Einstieg nach dem [Entwurf](oeffentlicher-auftritt.md): „Neuer Antrag“ oder „Antrag bestätigen“ am Anfang der Strecke.
 - Tarifdaten nur einmal eingeben: Berechnung, Angebot und Antrag teilen sich die Angaben.
 - Feste Schlüssel für Elemente der Website und des Portals. Gemessen wird noch nichts.

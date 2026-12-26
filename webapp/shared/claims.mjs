@@ -21,21 +21,21 @@ const itemFields = (kinds) => `<label>Schadenart <select name="damage_kind" requ
     <label>Geschätzte Höhe in EUR (optional) <input name="estimated_amount" inputmode="decimal" pattern="[0-9]{1,9}([.,][0-9]{1,2})?"></label>`;
 
 export const itemFieldset = (kinds, removable) => `<fieldset data-item><legend>Teilschaden</legend>${itemFields(kinds)}
-    ${removable ? '<button type="button" class="filter" data-remove-item>Entfernen</button>' : ''}</fieldset>`;
+    ${removable ? '<button data-element="portal.claim.remove_item" type="button" class="filter" data-remove-item>Entfernen</button>' : ''}</fieldset>`;
 
 /** `policyField` ist die Auswahl eigener Verträge im Portal oder ein Eingabefeld für die Policen-ID. */
 export function reportForm(kinds, policyField) {
-  return `<form class="application-form" data-claim="report">${policyField}
+  return `<form data-element="portal.claim.report_form" class="application-form" data-claim="report">${policyField}
     <label>Schadentag <input name="occurred_on" type="date" max="${today()}" required></label>
     <label>Ort (optional) <input name="location" maxlength="200"></label>
     <label>Was ist passiert? <textarea name="description" rows="4" maxlength="4000" required></textarea></label>
     <div data-items>${itemFieldset(kinds, false)}</div>
-    <button type="button" class="filter" data-add-item>Weiteren Teilschaden hinzufügen</button>
+    <button data-element="portal.claim.add_item" type="button" class="filter" data-add-item>Weiteren Teilschaden hinzufügen</button>
     <button type="submit" class="primary-button">Schaden melden</button></form>`;
 }
 
 export const itemForm = (kinds) => `<details><summary>Weiteren Teilschaden melden</summary>
-  <form class="application-form" data-claim="items">${itemFields(kinds)}<button class="primary-button">Teilschaden speichern</button></form></details>`;
+  <form data-element="portal.claim.item_form" class="application-form" data-claim="items">${itemFields(kinds)}<button class="primary-button">Teilschaden speichern</button></form></details>`;
 
 /** Angaben je Teilschaden. Ein Formular liefert je Feld so viele Werte, wie es Teilschäden enthält. */
 export function itemBodies(form) {
@@ -52,7 +52,7 @@ export function reportBody(form) {
     ...(location && { location }), items: itemBodies(form) };
 }
 
-export const supplementForm = `<form class="application-form" data-claim="statements">
+export const supplementForm = `<form data-element="portal.claim.supplement_form" class="application-form" data-claim="statements">
   <label>Angaben ergänzen <textarea name="description" rows="3" maxlength="4000" required></textarea></label>
   <button class="primary-button">Ergänzung speichern</button></form>`;
 

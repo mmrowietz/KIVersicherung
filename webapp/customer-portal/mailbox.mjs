@@ -11,14 +11,14 @@ export function conversationRows(conversations) {
   return conversations.map((item) => `<article class="application-card"><h3>${escapeHtml(item.subject)}${
     item.unread ? ` <span class="badge">${Number(item.unread)} neu</span>` : ''}</h3>
     <p>${escapeHtml([item.topic_label, `zuletzt ${momentOf(item.last_at)}`, stateText(item)].join(' · '))}</p>
-    <button type="button" class="filter" data-open="${escapeHtml(item.id)}">Öffnen</button></article>`).join('') || '<p>Noch keine Nachricht.</p>';
+    <button data-element="portal.mailbox.open" type="button" class="filter" data-open="${escapeHtml(item.id)}">Öffnen</button></article>`).join('') || '<p>Noch keine Nachricht.</p>';
 }
 
 export function conversationView(item) {
-  return `<button type="button" class="filter" data-close>Zur Übersicht</button><h2>${escapeHtml(item.subject)}</h2>
+  return `<button data-element="portal.mailbox.close" type="button" class="filter" data-close>Zur Übersicht</button><h2>${escapeHtml(item.subject)}</h2>
     <p>${escapeHtml(`${item.topic_label} · seit ${dayOf(item.recorded_at)} · ${stateText(item)}`)}</p>
     ${entryList(item.entries, 'customer', (entry) => entry.sender === 'customer' ? 'Sie' : 'KI Versicherung')}
-    <form class="application-form" data-claim="messages"><label>Nachricht <textarea name="content" rows="4" maxlength="4000" required></textarea></label>
+    <form data-element="portal.mailbox.reply_form" class="application-form" data-claim="messages"><label>Nachricht <textarea name="content" rows="4" maxlength="4000" required></textarea></label>
       <button class="primary-button">Nachricht senden</button></form>${uploadForm}`;
 }
 
@@ -38,7 +38,7 @@ export async function mountMailbox(root) {
     <p role="status" aria-live="polite"></p>
     <section class="detail-panel" data-view hidden></section>
     <div data-overview><section class="detail-panel"><h2>Nachrichten</h2><div data-list></div></section>
-      <section class="detail-panel"><h2>Neue Nachricht</h2><form class="application-form" data-claim="start">
+      <section class="detail-panel"><h2>Neue Nachricht</h2><form data-element="portal.mailbox.new_form" class="application-form" data-claim="start">
         <label>Worum geht es? <select name="topic" required></select></label>${messageFields}
         <button class="primary-button">Nachricht senden</button></form></section></div>`;
   const find = (selector) => root.querySelector(selector);

@@ -6,7 +6,7 @@ import { accessOverview, accountForm, codeForm, requestForm } from '../webapp/sh
 const source = (name) => readFileSync(new URL('../webapp/' + name, import.meta.url), 'utf8');
 
 test('Zugang ist auf der öffentlichen Seite und bei der Anmeldung erreichbar', () => {
-  assert.match(source('app.js'), /\['zugang', 'Zugang einrichten'/);
+  assert.match(source('public-site/navigation.mjs'), /\['zugang', 'Zugang einrichten'/);
   assert.match(source('shared/auth.mjs'), /href="\/#\/zugang"/);
   assert.match(source('customer-portal/index.mjs'), /mountContractLink/);
 });

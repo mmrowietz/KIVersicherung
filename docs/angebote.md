@@ -31,7 +31,7 @@ Teil von Schritt 18 im [Umsetzungsplan](umsetzungsplan.md). Eine Beitragsberechn
 
 ## Oberfläche
 
-- **Öffentlicher Auftritt:** Nach einer Berechnung auf der Produktseite lässt sich das Angebot speichern. Der Link `#/angebot/{Referenz}` öffnet es wieder.
+- **Öffentlicher Auftritt:** In der [Antragsstrecke](oeffentlicher-auftritt.md) lässt sich der berechnete Beitrag als Angebot speichern. Der Link `#/angebot/{Referenz}` öffnet es wieder und führt mit den gespeicherten Angaben weiter.
 - **Interne Steuerung → Neuanträge:** Angebote erstellen, einsehen und annehmen.
 
 | Methode | Pfad | Inhalt |

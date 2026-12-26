@@ -17,7 +17,7 @@ export function fileText(file, area) {
   return `${name}: ${escapeHtml(file.state === 'blocked' ? `${file.state_label}. ${file.reason}` : file.state_label)}`;
 }
 
-export const uploadForm = `<form class="application-form" data-claim="attachments">
+export const uploadForm = `<form data-element="portal.file.upload_form" class="application-form" data-claim="attachments">
   <label>Datei senden <input name="file" type="file" accept=".pdf,.jpg,.jpeg,.png" required></label>
   <button class="filter">Datei hochladen</button><p class="scope-note">PDF, JPEG oder PNG, höchstens 5 MB. Jede Datei wird vor dem Öffnen geprüft.</p></form>`;
 

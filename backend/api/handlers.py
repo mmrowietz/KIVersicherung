@@ -27,7 +27,7 @@ from ..modules.products.age import with_age
 from ..modules.law_compliance_reporting.legal import classifications, interpretations, position_repository, positions, reviews, updates
 from ..modules.law_compliance_reporting.legal.register import POSITION_SOURCES, SOURCES
 from ..modules.law_compliance_reporting.assessment import RULES, RULESET_ID, assess as run_assessment
-from ..modules.products.catalog import calculate_version, new_business_version, version_rules
+from ..modules.products.catalog import version_rules
 from ..modules.products.demo_tariff import calculate_demo
 from ..modules.products.presentation import product_catalog, product_details as details_of
 from ..processes import review_subjects, staff_reviews, termination_reviews
@@ -102,14 +102,7 @@ def product_versions(request):
 
 
 def quote(request):
-    payload = request.body
-    if not isinstance(payload, dict) or set(payload) != {"product", "version", "inputs"}:
-        raise ValueError("Produkt, Version und Tarifeingaben werden benötigt.")
-    new_business_version(payload["product"], payload["version"])
-    inputs = with_age(payload["inputs"], clock.today())
-    _, report = calculate_version(payload["product"], payload["version"], inputs)
-    report["calculation_id"] = record_calculation(inputs, report)
-    return report
+    return issuance.quote(request.body)
 
 
 def demo_premium(request):

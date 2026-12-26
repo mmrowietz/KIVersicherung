@@ -42,7 +42,7 @@ Antrag -> Person eindeutig? -> Annahmeregeln, Vertragsgrenze -> Beginn ab heute?
 
 ## Bedienung und API
 
-- **Öffentlich:** Das Antragsformular fragt „Sind Sie bereits Kunde bei uns?“. Unter **Antrag bestätigen** gibt der Kunde Antragsnummer und Code ein.
+- **Öffentlich:** Das Antragsformular fragt „Sind Sie bereits Kunde bei uns?“. **Antrag bestätigen** steht neben **Neuen Antrag stellen** auf der Startseite und unter **Antrag**. Dort gibt der Kunde Antragsnummer und Code ein.
 - **Kundenportal:** **Meine Daten** > **Antrag zuordnen**.
 - **Interne Steuerung:** Die Antragsliste zeigt Stand, Schreiben ohne Code und mögliche doppelte Kunden. Mitarbeitende können eine Identität im Einzelfall selbst klären, der Abschluss läuft danach weiter.
 

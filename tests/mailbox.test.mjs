@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { conversationRows, conversationView as ownView } from '../webapp/customer-portal/mailbox.mjs';
 import { conversationView, workList } from '../webapp/internal-workspace/mailbox.mjs';
 import { MAX_FILE_BYTES, fileSection, fileText, momentOf, sizeText, topicOptions, upload, uploadMessage } from '../webapp/shared/mailbox.mjs';
+import { customerLinks } from '../webapp/customer-portal/navigation.mjs';
 import { areaLocation } from '../webapp/shared/areas.mjs';
 
 const at = '2026-12-24T23:30:00+00:00';
@@ -19,7 +20,7 @@ test('Postfach ist in beiden Bereichen erreichbar', () => {
   assert.equal(areaLocation('/kundenportal', '#/mailbox').page, 'mailbox');
   assert.equal(areaLocation('/intern', '#/mailbox').page, 'mailbox');
   const app = readFileSync(new URL('../webapp/app.js', import.meta.url), 'utf8');
-  assert.match(app, /'mailbox', 'Postfach'/);
+  assert.ok(customerLinks.some(([id, title]) => id === 'mailbox' && title === 'Postfach'));
   assert.match(app, /showUnread\(\)/);
 });
 

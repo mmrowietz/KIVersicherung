@@ -34,10 +34,15 @@
       <div class="workspace">
         <header class="topbar">
           <button class="menu-button" id="menu-button" aria-label="Navigation öffnen" aria-controls="sidebar" aria-expanded="false"><span data-icon="menu"></span></button>
+          <a class="public-brand" href="/#/start" data-element="public.nav.brand">
+            <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 40 40"><path d="M20 5 33 10v9c0 8-5.3 13-13 16C12.3 32 7 27 7 19v-9z"/><path d="m13 20 5 5 10-12"/></svg></span>
+            <strong>KI Versicherung</strong>
+          </a>
           <div class="breadcrumbs" aria-label="Brotkrumennavigation">
             <span>Arbeitsplatz</span><span class="separator" aria-hidden="true">/</span><strong id="current-page">Übersicht</strong>
           </div>
           <nav id="public-navigation" aria-label="Öffentliche Navigation"></nav>
+          <a class="public-portal secondary-button" href="/kundenportal" data-element="public.nav.portal">Kundenportal</a>
           <button type="button" id="change-password" class="filter" hidden>Passwort ändern</button>
           <button type="button" id="logout" class="filter" hidden></button>
           <details class="area-switch"><summary>Lokale Ansichten</summary><nav id="area-switch-links"></nav></details>
@@ -45,6 +50,15 @@
         <main id="content" class="content" tabindex="-1">
           <div class="notice">Module werden geladen …</div>
         </main>
+        <footer class="public-footer">
+          <nav aria-label="Service">
+            <a href="/#/widerruf" data-element="public.footer.withdrawal">Vertrag widerrufen</a>
+            <a href="/#/nachweis" data-element="public.footer.confirm">Antrag bestätigen</a>
+            <a href="/#/zugang" data-element="public.footer.access">Zugang einrichten</a>
+            <a href="/kundenportal" data-element="public.footer.portal">Kundenportal</a>
+          </nav>
+          <p>Fiktive Demo. Es entsteht kein echter Versicherungsschutz.</p>
+        </footer>
       </div>
     </div>
   </body>
