@@ -47,7 +47,8 @@ export function sourceCard(source, { options: choices, limits, can_review: canRe
 }
 
 function captureForms(state) {
-  const sources = state.sources.map((item) => `<option value="${Number(item.id)}" data-url="${escapeHtml(item.url)}">${escapeHtml(item.name)}</option>`).join('');
+  const pages = state.sources.filter((item) => item.kind !== 'register'); // Das Verzeichnis nennt keine Leistungen
+  const sources = pages.map((item) => `<option value="${Number(item.id)}" data-url="${escapeHtml(item.url)}">${escapeHtml(item.name)}</option>`).join('');
   return `<details><summary>Quelle eintragen</summary><form class="application-form" data-claim="sources">${line('Bezeichnung', 'name', 'maxlength="120" required')}
       ${field('Art', `<select name="kind" required>${options(state.options.kinds)}</select>`)}${line('Adresse', 'url', 'type="url" maxlength="500" placeholder="https://" required')}<button class="primary-button">Quelle speichern</button></form></details>
     <details><summary>Tarif eintragen</summary><form class="application-form" data-claim="products">${line('Anbieter', 'provider', 'maxlength="120" required')}${line('Tarif', 'name', 'maxlength="120" required')}
@@ -56,7 +57,7 @@ function captureForms(state) {
       ${field('Tarif', `<select name="product" required>${state.products.map((item) => `<option value="${Number(item.id)}">${escapeHtml(`${item.provider}, ${item.name}`)}</option>`).join('')}</select>`)}
       ${field('Fall', `<select name="topic" required>${options(Object.fromEntries(state.topics.map((topic) => [topic.key, topic.label])))}</select>`)}${field('Angabe', `<select name="state" required>${options(state.states)}</select>`)}
       ${line('Grenze in EUR (optional)', 'limit', 'inputmode="decimal" maxlength="15"')}${line('Selbstbeteiligung in EUR (optional)', 'deductible', 'inputmode="decimal" maxlength="15"')}
-      ${field('Quelle', `<select name="source_id" required>${sources}</select>`)}${line('Genaue Seite', 'url', `type="url" maxlength="500" value="${escapeHtml(state.sources[0].url)}" required`)}${line('Fundstelle, etwa Tabelle und Zeile', 'location', 'maxlength="200" required')}
+      ${field('Quelle', `<select name="source_id" required>${sources}</select>`)}${line('Genaue Seite', 'url', `type="url" maxlength="500" value="${escapeHtml(pages[0].url)}" required`)}${line('Fundstelle, etwa Tabelle und Zeile', 'location', 'maxlength="200" required')}
       ${line('Stand laut Quelle (optional)', 'edition', 'maxlength="60"')}${line('Gelesen am', 'read_on', `type="date" max="${today()}" value="${today()}" required`)}${line('Anmerkung in eigenen Worten (optional)', 'note', 'maxlength="300"')}
       <button class="primary-button">Angabe speichern</button></form></details>` : ''}`;
 }
@@ -74,7 +75,7 @@ export function marketView(state) {
       ${state.products.length ? comparisonTable(state) : '<p>Noch keine Tarife anderer Anbieter erfasst.</p>'}
       <form class="application-form" data-claim="captures"><button class="filter">Mitgelieferte Angaben übernehmen</button></form></section>
     <section class="detail-panel"><h2>Erfassen</h2>${captureForms(state)}</section>
-    <section class="detail-panel"><h2>Quellen (${state.sources.length})</h2><p class="scope-note">Abrufe sind nur bei freigegebenen Quellen möglich und starten über die Kommandozeile. Über eine Quelle entscheidet die Rolle „legal“.</p>
+    <section class="detail-panel"><h2>Quellen (${state.sources.length})</h2><p class="scope-note">Abrufe sind nur bei freigegebenen Quellen möglich. Sie starten unter <a href="#/market-products">Marktprodukte</a> oder regelmäßig im Server. Über eine Quelle entscheidet die Rolle „legal“.</p>
       ${state.sources.map((source) => sourceCard(source, state)).join('') || '<p>Noch keine Quelle eingetragen.</p>'}</section>`;
 }
 

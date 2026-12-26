@@ -51,7 +51,7 @@ Das Modul Law, Compliance & Reporting bietet eine vorläufige Prüfung der Proze
 
 Wie Schäden im Dialog den Leistungen zugeordnet werden, steht in [docs/schadendialog.md](docs/schadendialog.md).
 
-Den internen Vergleich eigener Leistungen mit Tarifen anderer Versicherer beschreibt [docs/marktkatalog.md](docs/marktkatalog.md). Vergleiche von Darstellungen im Kundenportal beschreibt [docs/experimente.md](docs/experimente.md).
+Den internen Vergleich eigener Leistungen mit Tarifen anderer Versicherer beschreibt [docs/marktkatalog.md](docs/marktkatalog.md), die Suche nach Versicherern und Tarifen [docs/marktprodukte.md](docs/marktprodukte.md). Vergleiche von Darstellungen im Kundenportal beschreibt [docs/experimente.md](docs/experimente.md).
 
 Unter **Neuanträge** lässt sich der lokale Demo-Vertragsabschluss mit bitemporaler Historie ausprobieren. Bedienung und API stehen in [docs/neuantragsstrecke.md](docs/neuantragsstrecke.md). Regeln und Identitätsnachweis beschreibt [docs/automatischer-abschluss.md](docs/automatischer-abschluss.md), Bedingungen und Zustimmungen [docs/vorvertragliche-unterlagen.md](docs/vorvertragliche-unterlagen.md), den Zugang zum Kundenportal [docs/portalzugang.md](docs/portalzugang.md).
 

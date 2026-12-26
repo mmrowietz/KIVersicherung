@@ -40,6 +40,6 @@ export function areaLocation(pathname, hash = '') {
   const route = fragment ? parseRoute(hash) : { page: area === 'technical' ? 'architecture' : 'overview' };
   const allowed = area === 'technical'
     ? ['architecture', 'database', 'automation', 'processes', 'process', 'events', 'event', 'event-state', 'modules', 'module', 'staff-tasks']
-    : ['overview', 'applications', 'policies', 'claims', 'disputes', 'recoveries', 'mailbox', 'premium-adjustments', 'deliveries', 'event-reviews', 'market', 'experiments', 'legal'];
+    : ['overview', 'applications', 'policies', 'claims', 'disputes', 'recoveries', 'mailbox', 'premium-adjustments', 'deliveries', 'event-reviews', 'market', 'market-products', 'experiments', 'legal'];
   return { area, ...route, page: allowed.includes(route.page) ? route.page : 'not-found' };
 }

@@ -102,7 +102,7 @@ class FetchTests(MarketCase):
         with self.assertRaises(ValueError):
             self.fetch(source, url="https://andere.example/")
         self.assertEqual(self.calls, [])
-        redirect = market_fetch._SameHost("markt.example")
+        redirect = market_fetch.SameHost("markt.example")
         for target in ("https://andere.example/", "http://markt.example/"):
             with self.subTest(target), self.assertRaises(ValueError):
                 redirect.redirect_request(None, None, 302, "", {}, target)

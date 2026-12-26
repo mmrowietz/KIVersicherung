@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from ..modules.products.states import Transition as T
 from ..modules.products.states import paths
 
-VERSION = "uebergreifend-vorfaelle-v15"
+VERSION = "uebergreifend-vorfaelle-v16"
 CATEGORIES = ("application", "customer", "billing", "termination", "change", "claim", "operation", "account", "experiment", "market", "compliance")
 INITIATORS = ("customer", "insurer", "third_party", "user")  # user: Inhaber eines Kontos
 NOW = "Sofort mit der Erfassung"
@@ -504,8 +504,18 @@ EVENTS = (
                  (T("market_value", ("none",), "current"), T("market_value", ("current",), "superseded", "Neue Angabe zum selben Thema")), preconditions=("Quelle ist eingetragen",)),
     GeneralEvent("market_fetch", "Abruf einer Marktquelle", "market", "insurer",
                  ("Abruf vor dem Netzzugriff festhalten.", "Originalinhalt mit Prüfsumme speichern.", "Ergebnis festhalten, auch wenn die Quelle ihn abweist."),
-                 (T("market_source", ("approved",), None, "Seite geladen oder nicht erreichbar"), T("market_source", ("approved",), "blocked", "Quelle weist den Abruf ab")),
+                 (T("market_source", ("approved",), None, "Seite geladen oder nicht erreichbar"), T("market_source", ("approved",), "blocked", "Quelle weist den Abruf ab"),
+                  T("market_page", ("registered", "checked"), "to_check", "Neuer Text auf der Seite eines Tarifs")),
                  preconditions=("Quelle ist freigegeben", "Tagesgrenze und Mindestabstand sind eingehalten")),
+    GeneralEvent("market_register_import", "Übernahme des Versichererverzeichnisses", "market", "insurer",
+                 ("Verzeichnis lesen und auf in Deutschland tätige Versicherer begrenzen.", "Neue, geänderte und nicht mehr verzeichnete Einträge speichern."),
+                 (T("market_insurer", ("none", "unlisted"), "listed", "Neu verzeichnet"), T("market_insurer", ("listed",), None, "Gleich oder mit geänderten Angaben"),
+                  T("market_insurer", ("listed",), "unlisted", "Nicht mehr verzeichnet")), preconditions=("Verzeichnis ist lesbar und nicht stark geschrumpft",)),
+    GeneralEvent("market_page_registration", "Eintrag der Seite eines Marktprodukts", "market", "insurer", ("Adresse und Art der Seite zum Tarif speichern.",),
+                 (T("market_page", ("none",), "registered", "Noch kein Inhalt gespeichert"), T("market_page", ("none",), "to_check", "Inhalt ist von einem anderen Tarif schon gespeichert")),
+                 preconditions=("Tarif und Quelle sind eingetragen", "Adresse gehört zur Quelle")),
+    GeneralEvent("market_page_check", "Bestätigung einer geprüften Seite", "market", "insurer", ("Festhalten, wer welchen Inhalt geprüft hat.",),
+                 (T("market_page", ("to_check",), "checked"),), preconditions=("Der geprüfte Inhalt ist der neueste",)),
     # Recht und Aufsicht
     GeneralEvent("compliance_assessment", "Beispielprüfung gegen Rechtsregeln", "compliance", "insurer",
                  ("Angaben prüfen und das Ergebnis anzeigen. Es wird nichts gespeichert.",), (T("compliance_finding", ("none",), None),)),

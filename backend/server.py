@@ -6,7 +6,7 @@ from pathlib import Path
 
 from .api.routes import handle_api_post, handle_api_request
 from .database.migrations.temporal_startup import migrate_existing_databases
-from .jobs import legal_agent, legal_daily
+from .jobs import legal_agent, legal_daily, market_refresh
 from .jobs.daily import start_background
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -54,6 +54,7 @@ def run():
     print(f"KIVersicherung läuft lokal unter http://127.0.0.1:{port}")
     print("Beenden mit Strg+C")
     jobs, stop_legal, stop_agent = start_background(), legal_daily.start_background(), legal_agent.start_background()
+    stop_market = market_refresh.start_background()
     try:
         server.serve_forever()
     except KeyboardInterrupt:
@@ -62,6 +63,7 @@ def run():
         jobs.set()
         stop_legal()
         stop_agent()
+        stop_market()
         server.server_close()
 
 

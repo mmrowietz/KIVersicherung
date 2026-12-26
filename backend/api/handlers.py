@@ -8,7 +8,7 @@ from ..database import applications, clock, experiment_store, explorer, legal_st
 from ..database.calculation_history import record_calculation
 from ..database.specifications.catalog import specification_catalog
 from ..database.store import open_store
-from ..jobs import erasure, legal_agent, legal_daily
+from ..jobs import erasure, legal_agent, legal_daily, market_fetch, market_register
 from ..modules.billing import dunning, payments
 from ..modules.billing import service as billing
 from ..modules.catalog import module_catalog
@@ -23,6 +23,10 @@ from ..modules.documents import pdf
 from ..modules.documents.attachments import DamagedFile, UnknownFile
 from ..modules.documents import service as documents
 from ..modules.market import comparison as market_comparison
+from ..modules.market import page_text
+from ..modules.market.lines import LINES as MARKET_LINES
+from ..modules.market.register_file import ACCESS as MARKET_ACCESS
+from ..modules.market.topics import TOPICS as MARKET_TOPICS
 from ..modules.policies import holders
 from ..modules.products.age import with_age
 from ..modules.law_compliance_reporting.legal import classifications, interpretations, position_repository, positions, reviews, updates
@@ -1194,6 +1198,62 @@ def market_overview(request):
 
 def market_product(request):
     return {"product": _market(market_store.product_history, _number(request, "Dieser Tarif ist nicht bekannt."))}
+
+
+def _market_filter(request, name, known):
+    value = request.first(name, "")
+    if value and value not in known:
+        raise ValueError("Unbekannter Filter.")
+    return value
+
+
+def _market_search(request):
+    text = request.first("q", "").strip()
+    if len(text) > 100:
+        raise ValueError("Der Suchtext ist zu lang.")
+    return text
+
+
+def market_insurers(request):
+    return market_store.insurers(_market_search(request), _market_filter(request, "access", MARKET_ACCESS), _page(request))
+
+
+def market_catalogue(request):
+    return market_store.catalogue(_market_search(request), _market_filter(request, "line", MARKET_LINES), _market_filter(request, "benefit", MARKET_TOPICS),
+                                  bool(_market_filter(request, "to_check", ("1",))), _page(request))
+
+
+def _market_page_number(request):
+    return _number(request, "Diese Seite ist nicht bekannt.")
+
+
+def market_page_content(request):
+    page, stored = _market(market_store.page_content, _market_page_number(request))
+    found = stored and market_fetch.suggestions(stored["content"], stored["media_type"], page["url"])
+    return {"id": page["id"], "url": page["url"], "state": page["state"], "snapshot_id": page["snapshot_id"], "fetched_at": stored and stored["recorded_at"],
+            "readable": found is not None, "rules": page_text.VERSION, **(found or {"passages": {}, "documents": []})}
+
+
+def add_market_page(request):
+    return {"id": _market(market_store.add_page, _number(request, "Dieser Tarif ist nicht bekannt."), request.body, request.user["username"])}
+
+
+def fetch_market_page(request):
+    _fields(request, ())
+    page, _ = _market(market_store.page_content, _market_page_number(request))
+    return {"outcome": market_fetch.fetch(page["source_id"], page["url"], request.user["username"])}
+
+
+def check_market_page(request):
+    _fields(request, ("snapshot_id",))
+    if type(request.body["snapshot_id"]) is not int:
+        raise ValueError("Bitte den geprüften Inhalt angeben.")
+    return {"id": _market(market_store.check_page, _market_page_number(request), request.body["snapshot_id"], request.user["username"])}
+
+
+def fetch_market_register(request):
+    _fields(request, ())
+    return _market(market_register.fetch, request.user["username"])
 
 
 def add_market_source(request):

@@ -5,6 +5,7 @@ from unittest.mock import patch
 
 from backend.auth import service as auth
 from backend.database import applications as store
+from backend.modules.market import directory
 from backend.database import consequences, delivery_store, experiment_store, legal_store, market_store
 from backend.modules.law_compliance_reporting.legal import agent_repository, classifications, interpretations, prediction_repository, reviews
 from backend.database.cancellation_journal import current_cancellation
@@ -232,6 +233,10 @@ def snapshot(today):
     for source in market_store.overview()["sources"]:
         result["market_source", source["id"]] = "blocked" if source["blocked"] else source["review"]["decision"] if source["review"] else "registered"
     with market_store.reading() as db:
+        for row in db.execute("SELECT entry, present FROM market_insurers WHERE id IN (SELECT MAX(id) FROM market_insurers GROUP BY entry)") if db else ():
+            result["market_insurer", row[0]] = "listed" if row[1] else "unlisted"
+        for row in db.execute(f"SELECT id, state FROM ({directory._PAGE_STATES})").fetchall() if db else ():
+            result["market_page", row[0]] = row[1]
         for row in db.execute("SELECT id, id = MAX(id) OVER (PARTITION BY product_id, topic) FROM market_values") if db else ():
             result["market_value", row[0]] = "current" if row[1] else "superseded"
     return result

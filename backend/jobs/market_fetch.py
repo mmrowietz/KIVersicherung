@@ -10,7 +10,8 @@ import urllib.parse
 import urllib.request
 
 from ..database import market_store
-from ..modules.market import models
+from ..modules.market import models, page_text
+from . import legal_pdf
 
 AGENT = "market-catalog/1.0"
 TIMEOUT = 60
@@ -19,7 +20,7 @@ _REFUSED = (401, 403, 407, 429, 451, 503)
 _CHALLENGES = (b"incapsula incident", b"captcha", b"cf-challenge", b"are you a robot", b"access denied")
 
 
-class _SameHost(urllib.request.HTTPRedirectHandler):
+class SameHost(urllib.request.HTTPRedirectHandler):
     def __init__(self, host):
         self.host = host
 
@@ -28,13 +29,29 @@ class _SameHost(urllib.request.HTTPRedirectHandler):
         return super().redirect_request(request, response, code, message, headers, url)
 
 
-def load(url, host):
-    opener = urllib.request.build_opener(_SameHost(host))
-    with opener.open(urllib.request.Request(url, headers={"User-Agent": AGENT, "Accept-Language": "de"}), timeout=TIMEOUT) as response:
-        content = response.read(MAX_BYTES + 1)
-        if len(content) > MAX_BYTES:
+def read(opener, request, limit):
+    with opener.open(request, timeout=TIMEOUT) as response:
+        content = response.read(limit + 1)
+        if len(content) > limit:
             raise ValueError("Die Datei ist zu groß.")
         return content, response.headers.get_content_type()
+
+
+def load(url, host):
+    return read(urllib.request.build_opener(SameHost(host)), urllib.request.Request(url, headers={"User-Agent": AGENT, "Accept-Language": "de"}), MAX_BYTES)
+
+
+def suggestions(content, media_type, url):
+    """Textstellen und verlinkte Dokumente eines gespeicherten Inhalts. ``None``, wenn er sich nicht lesen lässt."""
+    if page_text.is_html(media_type):
+        return {"passages": page_text.passages(page_text.blocks(content)), "documents": page_text.documents(content, url)}
+    if not content.startswith(b"%PDF") or not legal_pdf.available():
+        return None
+    try:
+        text = legal_pdf.text(content, columns=True)
+    except ValueError:
+        return None
+    return {"passages": page_text.passages([" ".join(part.split()) for part in text.replace("\f", "\n\n").split("\n\n") if part.strip()]), "documents": []}
 
 
 def challenged(content):
@@ -52,7 +69,7 @@ def fetch(source_id, url, actor, load_=load):
         return market_store.finish_fetch(fetch_id, "failed", type(error).__name__)
     if challenged(content):
         return market_store.finish_fetch(fetch_id, "blocked", "Schutzseite statt Inhalt")
-    return market_store.finish_fetch(fetch_id, "new", "", content, media_type)
+    return market_store.finish_fetch(fetch_id, "new", "", content, media_type, page_text.digest(content, media_type))
 
 
 def main():

@@ -81,6 +81,8 @@ ROUTE_EVENTS = {
     "observe_experience": ("experience_observation",), "object_to_experiments": ("experiment_objection",),
     "add_market_source": ("market_source_registration",), "review_market_source": ("market_source_review",),
     "add_market_product": ("market_capture",), "add_market_value": ("market_capture",),
+    "add_market_page": ("market_page_registration",), "fetch_market_page": ("market_fetch",), "check_market_page": ("market_page_check",),
+    "fetch_market_register": ("market_fetch", "market_register_import"),
     "import_market_captures": ("market_source_registration", "market_source_review", "market_capture"),
     "save_process_draft": ("process_draft",), "create_review": ("compliance_review",), "create_termination_reviews": ("compliance_review",), "propose_finding": ("compliance_finding_proposal",),
     "create_automation_reviews": ("compliance_review",), "order_agent_review": ("agent_order",), "order_agent_interpretation": ("agent_order",),
@@ -110,8 +112,8 @@ LEGAL_CLI_EVENTS = ("legal_source_update", "legal_decision_withdrawal")
 # Lesende Anfragen des Portals, die beim ersten Mal etwas festhalten
 READ_EVENTS = {"own_experiments": ("experiment_assignment",)}
 
-# python3 -m backend.jobs.market_fetch
-MARKET_CLI_EVENTS = ("market_fetch",)
+# Regelmäßiger Abruf im Server, python3 -m backend.jobs.market_fetch und market_register
+MARKET_EVENTS = ("market_fetch", "market_register_import")
 
 # Hintergrundlauf im Server und python3 -m backend.jobs.legal_agent. Messung und Urteilsvorhersage (legal_prediction) nur als Befehl
 AGENT_EVENTS = ("agent_run",)
@@ -155,7 +157,8 @@ def triggers():
     for codes in JOB_EVENTS.values():
         add(codes, "Tageslauf")
     add(AGENT_EVENTS, "KI-Agent")
-    add(CLI_EVENTS + LEGAL_CLI_EVENTS + MARKET_CLI_EVENTS + AGENT_CLI_EVENTS, "Kommandozeile")
+    add(MARKET_EVENTS, "Marktabruf")
+    add(CLI_EVENTS + LEGAL_CLI_EVENTS + MARKET_EVENTS + AGENT_CLI_EVENTS, "Kommandozeile")
     return result
 
 

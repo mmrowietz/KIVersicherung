@@ -41,6 +41,7 @@ INPUTS = {"postal_code": "10115", "birth_date": "1990-05-01", "family": "Single"
 # Mit einer Sperre ruhen offene Versandaufträge, siehe Hinweis am Gegenstand.
 # Der Passwortwechsel prüft das alte Passwort mit einer Anmeldung, deren Sitzung sofort endet.
 DERIVED = {("delivery", "pending", "held"), ("delivery", "held", "pending"), ("session", "none", "ended")}
+from test_marktprodukte import BASIC, table
 
 
 def ahead(days):
@@ -1291,7 +1292,7 @@ class ExperimentTests(ProcessCase):
 
 
 class MarketTests(ProcessCase):
-    codes = ("market_source_registration", "market_source_review", "market_capture", "market_fetch")
+    codes = ("market_source_registration", "market_source_review", "market_capture", "market_fetch", "market_register_import", "market_page_registration", "market_page_check")
 
     def source(self, start):
         """Neue Quelle im gewünschten Zustand."""
@@ -1309,6 +1310,27 @@ class MarketTests(ProcessCase):
         limits = {"max_per_day": 5, "min_interval": 10} if decision == "approved" else {}
         market_store.review_source(source, {"robots": "allowed", "terms": "silent", "decision": decision, "reason": "Geprüft.", **limits}, "berta")
 
+    def pages(self, product):
+        source, url = self.source("approved")
+        add = lambda item: market_store.add_page(item, {"source_id": source, "url": url, "kind": "product_page"}, "anna")
+        with self.step("market_page_registration"):
+            page = add(product)
+        for day, content in ((0, b"Eins"), (1, b"Zwei")):
+            with self.at(ahead(day)):
+                with self.step("market_fetch"):
+                    market_fetch.fetch(source, url, "anna", lambda *_: (content, "text/html"))
+                with self.step("market_page_check"):
+                    market_store.check_page(page, market_store.page_content(page)[0]["snapshot_id"], "anna")
+        other = market_store.add_product({"provider": "Beispiel AG", "name": "Plus"}, "anna")
+        with self.step("market_page_registration"):
+            add(other)
+
+    def insurers(self):
+        market_store.import_captures("anna")
+        for rows in (BASIC, BASIC[:2], BASIC):
+            with self.step("market_register_import"):
+                market_store.import_register_file(table(*rows), "anna")
+
     def test_all_paths(self):
         for start in ("registered", "manual", "approved", "rejected", "blocked"):
             for decision in ("approved", "manual", "rejected"):
@@ -1323,6 +1345,8 @@ class MarketTests(ProcessCase):
         for state in ("unknown", "insured"):
             with self.step("market_capture"):
                 market_store.add_value(product, {"source_id": source, "topic": "abroad", "state": state, "url": url, "location": "Tabelle", "read_on": str(TODAY)}, "anna")
+        self.pages(product)
+        self.insurers()
         self.assert_complete()
 
 
