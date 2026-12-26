@@ -36,7 +36,7 @@ export function dialogueSection(item) {
         <p>Bitte prüfen Sie Ihre Antworten.</p>${text('Möchten Sie noch etwas ergänzen? (optional)')}<button class="primary-button">Antworten abschicken</button></form>`;
   const open = dialogue.status === 'open';
   return `<details data-dialogue="${Number(item.position)}"${open ? ' open' : ''}><summary>${
-    dialogue.status === 'none' ? 'Fragen zum Schaden beantworten' : open ? 'Fragen zum Schaden, noch nicht abgeschickt' : 'Ihre Antworten zum Schaden'}</summary>
+    dialogue.status === 'none' ? 'Fragen zum Schaden beantworten' : open ? 'Fragen zum Schaden, noch nicht abgeschickt' : 'Antworten zum Schaden'}</summary>
     ${dialogue.notice ? `<p data-element="portal.claim.dialogue_notice">${escapeHtml(dialogue.notice)}</p>` : ''}${transcript(item, dialogue)}${next}</details>`;
 }
 
