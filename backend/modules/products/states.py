@@ -335,6 +335,11 @@ SUBJECTS = {item.code: item for item in (
         State("listed", "Verzeichnet", "Laut Verzeichnis in Deutschland tätig."),
         State("unlisted", "Nicht mehr verzeichnet", "Das neueste Verzeichnis nennt ihn nicht mehr. Frühere Einträge bleiben gespeichert."),
     )),
+    Subject("market_provider", "Anbieter mit Website", (
+        State("none", "Nicht bekannt", "Der Anbieter stand noch in keiner übernommenen Datei."),
+        State("listed", "Eingetragen", "Website und Fundstellen stehen im Marktkatalog."),
+        State("unlisted", "Entfallen", "Die neueste Datei nennt ihn nicht mehr. Frühere Einträge bleiben gespeichert."),
+    )),
     Subject("market_page", "Seite eines Marktprodukts", (
         State("none", "Nicht eingetragen", "Die Adresse ist bei diesem Tarif nicht gespeichert."),
         State("registered", "Ohne Inhalt", "Die Seite ist eingetragen und noch nicht abgerufen."),

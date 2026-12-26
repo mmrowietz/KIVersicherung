@@ -3,7 +3,7 @@ import json
 from datetime import datetime, timedelta
 from pathlib import Path
 
-from ..modules.market import directory, models, register_file, repository
+from ..modules.market import directory, models, providers, register_file, repository
 from ..modules.market.repository import UnknownEntry  # noqa: F401 - Teil der Schnittstelle
 from . import clock
 from .own_files import OwnDatabase, immutable
@@ -12,6 +12,7 @@ from .paths import market_path
 CAPTURES = Path(__file__).resolve().parents[1] / "modules" / "market" / "captures"
 _TABLES = ("market_sources", "market_source_reviews", "market_products", "market_values", "market_snapshots", "market_fetches", "market_fetch_results")
 _TABLES_V2 = ("market_register_imports", "market_insurers", "market_pages", "market_page_checks")
+_TABLES_V3 = ("market_provider_imports", "market_providers", "market_places")
 REGISTER_DAYS, PAGE_DAYS, RETRY_DAYS = 7, 30, 1  # Abstände der regelmäßigen Abrufe
 
 _V1 = """
@@ -85,7 +86,21 @@ CREATE TABLE market_page_checks (
 CREATE INDEX market_page_checks_page ON market_page_checks(page_id, id);
 """ + immutable(_TABLES_V2, "Einträge des Marktkatalogs werden nicht geändert.")
 
-_DATABASE = OwnDatabase(market_path, (_V1, _V2), "Der Marktkatalog")
+_V3 = """
+CREATE TABLE market_provider_imports (id INTEGER PRIMARY KEY, file TEXT NOT NULL UNIQUE, read_on TEXT NOT NULL, recorded_by TEXT NOT NULL, recorded_at TEXT NOT NULL);
+CREATE TABLE market_providers (
+    id INTEGER PRIMARY KEY, import_id INTEGER NOT NULL REFERENCES market_provider_imports(id), entry TEXT NOT NULL, name TEXT NOT NULL,
+    website TEXT, site TEXT, lines TEXT NOT NULL, present INTEGER NOT NULL CHECK (present IN (0, 1))
+);
+CREATE INDEX market_providers_entry ON market_providers(entry, id);
+CREATE TABLE market_places (
+    id INTEGER PRIMARY KEY, import_id INTEGER NOT NULL REFERENCES market_provider_imports(id), site TEXT NOT NULL, url TEXT NOT NULL, line TEXT NOT NULL,
+    kind TEXT NOT NULL, title TEXT NOT NULL, method TEXT NOT NULL, documents INTEGER NOT NULL, present INTEGER NOT NULL CHECK (present IN (0, 1))
+);
+CREATE INDEX market_places_address ON market_places(site, url, line, id);
+""" + immutable(_TABLES_V3, "Einträge des Marktkatalogs werden nicht geändert.")
+
+_DATABASE = OwnDatabase(market_path, (_V1, _V2, _V3), "Der Marktkatalog")
 writing, reading = _DATABASE.writing, _DATABASE.reading
 
 
@@ -160,6 +175,8 @@ def import_captures(actor):
                                             **{key: entry for key, entry in value.items() if key != "source"}}, today, repository.find_source(db, source_id)["host"])
                     repository.add_value(db, product_id, source_id, checked, actor, now)
                     added += 1
+        for path in sorted(providers.FILES.glob("*.json")):
+            added += providers.import_file(db, path.name, path.read_text(encoding="utf-8"), actor, now)
     return added
 
 
@@ -171,6 +188,11 @@ def insurers(text, access, page):
         if db is None:
             return _EMPTY | {"insurers": [], "import": None, "register": {"source": None, "fetchable": False}}
         return directory.insurers(db, text, access, page) | {"import": directory.last_import(db), "register": directory.register_status(db)}
+
+
+def provider_list(text, line, found, page):
+    with reading() as db:
+        return providers.search(db, text, line, found, page) if db else _EMPTY | {"counts": dict.fromkeys(providers.FOUND, 0), "read_on": None, "providers": []}
 
 
 def catalogue(text, line, benefit, to_check, page):

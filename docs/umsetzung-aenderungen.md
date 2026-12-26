@@ -25,6 +25,7 @@ Stand 26. Dezember 2026. **Status: Vorschlag, noch nicht freigegeben.** Grundlag
 | 31 | Marktkatalog und Leistungsvergleich | AP-30 (Teil 1) | L | 29 | E24 |
 | 32 | Kundenverhalten messen, A/B-Tests im Portal | AP-27 | L | 28 | E25 |
 | 36 | Marktprodukte erkunden und abrufen | AP-39 | L | 31 | – |
+| 37 | Anbieter mit Website und Fundstellen | AP-40 | M | 36 | – |
 | 26 | Schadenauswertung mit KI, gemeinsamer Modellzugang | AP-11, 14 | L | 30 | E10d, E13 |
 | 33 | Chatbot: Website, dann Portal | AP-28 | L | 26, 29 | E10d, E12, E26 |
 | 34 | Marktpreise, Tarifnachbau, Preis je Leistung | AP-30 (Teil 2) | L | 31 | E24 |
@@ -102,6 +103,13 @@ Die Schritte 27 bis 31 brauchen weder ein KI-Modell noch Ausgaben. Schritt 29 ka
 
 - Versicherer aus dem amtlichen Register, ohne Agenten. Ein Verzeichnis aller Tarife wurde nicht gefunden.
 - Suche nach Versicherern, Tarifen und Leistungen, Abruf je Seite aus der Webapp, regelmäßiger Abruf und Vorschläge nach festen Regeln.
+
+### 37. Anbieter mit Website und Fundstellen
+
+**Umgesetzt** am 26. Dezember 2026, siehe [Anbieter und Fundstellen](marktprodukte.md#anbieter-und-fundstellen) mit Akzeptanzkriterien. Keine Quelle ist freigegeben.
+
+- 456 Anbieter mit Website und Sparten aus den Listen von GDV und PKV-Verband, dazu Dokumentseiten und Produktseiten.
+- Suche nach Anbieter, Sparte und Art der Fundstelle, Eintragen eines Tarifs aus der Liste.
 
 ### 26. Schadenauswertung mit KI
 

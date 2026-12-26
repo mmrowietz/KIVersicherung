@@ -1,4 +1,5 @@
 """Marktprodukte: Versichererverzeichnis, Seiten je Tarif, Vorschläge, Suche und regelmäßiger Abruf."""
+import json
 import threading
 import unittest
 import urllib.error
@@ -11,7 +12,7 @@ from api_client import USERS, request
 from backend.database import clock, market_store
 from backend.database.own_files import OwnDatabase
 from backend.jobs import market_fetch, market_refresh, market_register
-from backend.modules.market import page_text, register_file
+from backend.modules.market import page_text, providers, register_file
 from test_marktkatalog import LEGAL, REVIEW, STAFF, URL, MarketCase
 
 HEADER = ("International Name", "Name of NCA", "Home Country", "Identification code", "LEI", "Official name of the entity", "Cross border status",
@@ -297,6 +298,65 @@ class RefreshTests(PageCase):
     def test_switch(self):
         with patch.dict("os.environ", {"KIV_MARKET_UPDATES": "0"}):
             self.assertFalse(market_refresh.enabled())
+
+
+class ProviderTests(RegisterCase):
+    PLACE = {"site": "a.example", "url": "https://a.example/avb", "kind": "documents", "line": None, "title": "Bedingungen", "documents": 4, "method": "visit"}
+
+    def content(self, *providers, places=()):
+        return json.dumps({"read_on": "2026-12-26", "sources": [], "providers": [
+            {"entry": entry, "name": f"Anbieter {entry}", "website": website, "lines": list(lines)} for entry, website, lines in providers], "places": list(places)})
+
+    def take_file(self, name, content):
+        with market_store.writing() as db:
+            return providers.import_file(db, name, content, "anna", clock.utc_now())
+
+    def found(self, *arguments):
+        return {item["entry"]: (item["found"], len(item["places"])) for item in market_store.provider_list(*(arguments or ("", "", "")), 1)["providers"]}
+
+    def test_delivered_file(self):
+        self.assertEqual(market_store.provider_list("", "", "", 1)["total"], 0)
+        market_store.import_captures("anna")
+        self.assertEqual(market_store.import_captures("anna"), 0)
+        result = market_store.provider_list("", "", "", 1)
+        self.assertEqual((result["total"], sum(result["counts"].values())), (456, 456))
+        self.assertGreater(result["counts"]["documents"], 100)
+        self.assertEqual(len(market_store.overview()["sources"]), 5)  # Fundstellen sind keine freigegebenen Quellen
+
+    def test_product_pages_follow_the_reported_lines(self):
+        hausrat = {**self.PLACE, "url": "https://a.example/hausrat", "kind": "product", "line": "hausrat"}
+        self.take_file("1", self.content(("a", "https://a.example/", ["hausrat"]), ("b", "https://a.example/", ["kfz"]), ("c", "https://a.example/", []), places=[hausrat]))
+        self.assertEqual(self.found(), {"a": ("product", 1), "b": ("none", 0), "c": ("none", 0)})
+        self.assertEqual(self.found("", "hausrat", ""), {"a": ("product", 1)})
+        self.assertEqual(set(self.found("", "", "none")), {"b", "c"})
+        self.take_file("2", self.content(("c", "https://a.example/", []), places=[hausrat]))  # Jetzt der einzige Anbieter der Website
+        self.assertEqual(self.found(), {"c": ("product", 1)})
+
+    def test_only_changes_are_stored(self):
+        first = self.content(("a", "https://a.example/", []), places=[self.PLACE])
+        self.assertEqual([self.take_file("1", first), self.take_file("1", first), self.take_file("2", first)], [2, 0, 0])
+        self.assertEqual(self.take_file("3", self.content(("a", "https://a.example/neu", []))), 2)
+        self.assertEqual((self.found(), self.rows("market_providers"), self.rows("market_places")), ({"a": ("none", 0)}, 2, 2))
+
+    def test_invalid_files_are_refused(self):
+        entry = ("a", "https://a.example/", [])
+        for content in (self.content(), self.content(entry, entry), self.content(("a", "http://a.example/", [])), self.content(("a", "https://a.example/", ["x"])),
+                        *(self.content(entry, places=[{**self.PLACE, **change}]) for change in ({"site": "b.example"}, {"url": "javascript:alert(1)"}, {"line": "hausrat"}, {"kind": "product"}, {"documents": -1}, {"mehr": 1}))):
+            with self.subTest(content[:200]), self.assertRaises(ValueError):
+                self.take_file("1", content)
+
+    def test_register_borrows_the_website(self):
+        self.register()
+        self.take(BASIC[1])
+        self.take_file("1", self.content(("a", "https://beta.example/", [])).replace("Anbieter a", "BETA Forsikring"))
+        self.assertEqual(market_store.insurers("", "", 1)["insurers"][0]["website"], "https://beta.example/")
+
+    def test_route(self):
+        self.assertEqual(request("/api/internal/market/providers", user=STAFF).json()["total"], 0)
+        market_store.import_captures("anna")
+        self.assertEqual(request("/api/internal/market/providers?q=debeka&found=documents", user=STAFF).json()["providers"][0]["site"], "www.debeka.de")
+        self.assertEqual(request("/api/internal/market/providers?found=x", user=STAFF).status, 400)
+        self.assertEqual(request("/api/internal/market/providers", user=USERS["customer"]).status, 403)
 
 
 class MigrationTests(MarketCase):

@@ -212,6 +212,7 @@ Diese Vorgänge gelten für alle Sparten. Ihr Ablauf führt die Folgen selbst au
 | Marktkatalog | `market_capture` Erfassung eines Marktprodukts | Versicherer | umgesetzt |
 | Marktkatalog | `market_fetch` Abruf einer Marktquelle | Versicherer | umgesetzt |
 | Marktkatalog | `market_register_import` Übernahme des Versichererverzeichnisses | Versicherer | umgesetzt |
+| Marktkatalog | `market_provider_import` Übernahme der Anbieter und Fundstellen | Versicherer | umgesetzt |
 | Marktkatalog | `market_page_registration` Eintrag der Seite eines Marktprodukts | Versicherer | umgesetzt |
 | Marktkatalog | `market_page_check` Bestätigung einer geprüften Seite | Versicherer | umgesetzt |
 | Recht und Aufsicht | `compliance_assessment` Beispielprüfung gegen Rechtsregeln | Versicherer | umgesetzt |

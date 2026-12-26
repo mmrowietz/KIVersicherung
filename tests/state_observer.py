@@ -235,6 +235,8 @@ def snapshot(today):
     with market_store.reading() as db:
         for row in db.execute("SELECT entry, present FROM market_insurers WHERE id IN (SELECT MAX(id) FROM market_insurers GROUP BY entry)") if db else ():
             result["market_insurer", row[0]] = "listed" if row[1] else "unlisted"
+        for row in db.execute("SELECT entry, present FROM market_providers WHERE id IN (SELECT MAX(id) FROM market_providers GROUP BY entry)") if db else ():
+            result["market_provider", row[0]] = "listed" if row[1] else "unlisted"
         for row in db.execute(f"SELECT id, state FROM ({directory._PAGE_STATES})").fetchall() if db else ():
             result["market_page", row[0]] = row[1]
         for row in db.execute("SELECT id, id = MAX(id) OVER (PARTITION BY product_id, topic) FROM market_values") if db else ():

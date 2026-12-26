@@ -78,6 +78,7 @@ DATASETS = (
     DataSet("market_sources", ("market_sources", "market_source_reviews"), "append", "Quellen für Marktprodukte mit Prüfung und Freigabe in market.db"),
     DataSet("market_products", ("market_products", "market_values"), "append", "Tarife anderer Versicherer mit Angaben je Vergleichsthema, Quelle und Fundstelle in market.db"),
     DataSet("market_insurers", ("market_register_imports", "market_insurers"), "append", "In Deutschland tätige Versicherer je Übernahme des amtlichen Verzeichnisses in market.db"),
+    DataSet("market_providers", ("market_provider_imports", "market_providers", "market_places"), "append", "Anbieter mit Website und Fundstellen ihrer Leistungen in market.db"),
     DataSet("market_pages", ("market_pages", "market_page_checks"), "append", "Seiten der Marktprodukte und Bestätigung geprüfter Inhalte in market.db"),
     DataSet("market_fetches", ("market_fetches", "market_fetch_results", "market_snapshots"), "append", "Abrufe freigegebener Marktquellen mit Ergebnis und Originalinhalt in market.db"),
     DataSet("legal_sources", ("legal_acts", "legal_act_versions", "legal_provision_versions", "legal_act_version_provisions", "legal_fetches"), "append",
