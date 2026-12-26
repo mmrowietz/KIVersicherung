@@ -563,3 +563,8 @@ body[data-area="public"] .help > summary { padding: 4px 0; }
 .choices legend { margin-bottom: 8px; font-weight: 700; }
 .choices label { display: flex; gap: 9px; align-items: flex-start; min-height: 24px; font-weight: 400; }
 .choices input { flex: none; width: 18px; min-height: 18px; margin: 3px 0 0; }
+.market-table table { min-width: 980px; }
+.market-table th, .market-table td { min-width: 150px; text-align: left; vertical-align: top; }
+.market-table th[scope="row"] { position: sticky; left: 0; background: white; }
+.market-insured { color: #2c6140; }
+.market-not_insured { color: #9a3412; }

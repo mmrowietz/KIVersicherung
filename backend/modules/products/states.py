@@ -305,6 +305,19 @@ SUBJECTS = {item.code: item for item in (
         State("better", "Besser als die Vergleichswerte", "Auch der untere Rand der Trefferquote liegt über dem häufigsten Ausgang und dem Wortzähler."),
         State("not_better", "Kein belegter Vorsprung", "Der Vorsprung vor den Vergleichswerten fehlt oder kann Zufall sein."),
     ), "Das Ergebnis dient dem Vergleich von Modellen. Eine Freigabe folgt daraus nicht."),
+    Subject("market_source", "Marktquelle", (
+        State("none", "Nicht eingetragen", "Die Quelle steht nicht im Register."),
+        State("registered", "Eingetragen", "Die Quelle ist noch nicht geprüft."),
+        State("manual", "Nur von Hand", "Angaben dürfen von Hand gelesen, aber nicht automatisch abgerufen werden."),
+        State("approved", "Freigegeben", "Abrufe sind innerhalb der festgelegten Grenzen möglich."),
+        State("rejected", "Abgelehnt", "Die Quelle wird nicht abgerufen."),
+        State("blocked", "Abgewiesen", "Die Quelle hat einen Abruf abgewiesen. Weitere brauchen eine neue Prüfung."),
+    )),
+    Subject("market_value", "Angabe zu einem Marktprodukt", (
+        State("none", "Nicht erfasst", "Zum Thema ist nichts gespeichert. Der Vergleich zeigt „nicht bekannt“."),
+        State("current", "Geltend", "Neueste Angabe mit Quelle, Lesetag und Fundstelle."),
+        State("superseded", "Abgelöst", "Eine neuere Angabe gilt, die frühere bleibt gespeichert."),
+    )),
     Subject("legal_source", "Rechtsquelle", (
         State("none", "Nicht erfasst", "Die Quelle ist noch nicht abgerufen."),
         State("current", "Erfasst", "Die abgerufene Fassung ist gespeichert."),

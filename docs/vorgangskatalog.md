@@ -196,6 +196,10 @@ Diese Vorgänge gelten für alle Sparten. Ihr Ablauf führt die Folgen selbst au
 | Konten und Anmeldung | `portal_code_expiry` Ablauf eines Codes | Versicherer | umgesetzt |
 | Konten und Anmeldung | `portal_contract_link` Zuordnung eines weiteren Vertrags | Kunde | umgesetzt |
 | Konten und Anmeldung | `password_reset` Zurücksetzen eines Passworts | Versicherer | umgesetzt |
+| Marktkatalog | `market_source_registration` Eintrag einer Marktquelle | Versicherer | umgesetzt |
+| Marktkatalog | `market_source_review` Prüfung einer Marktquelle | Versicherer | umgesetzt |
+| Marktkatalog | `market_capture` Erfassung eines Marktprodukts | Versicherer | umgesetzt |
+| Marktkatalog | `market_fetch` Abruf einer Marktquelle | Versicherer | umgesetzt |
 | Recht und Aufsicht | `compliance_assessment` Beispielprüfung gegen Rechtsregeln | Versicherer | umgesetzt |
 | Recht und Aufsicht | `legal_source_update` Abruf einer Rechtsquelle | Versicherer | umgesetzt |
 | Recht und Aufsicht | `legal_decision_withdrawal` Rückruf einer Entscheidung durch die Quelle | Versicherer | umgesetzt |

@@ -1,0 +1,438 @@
+{
+ "read_on": "2026-12-26",
+ "sources": [
+  {
+   "key": "huk",
+   "source": {
+    "name": "HUK-COBURG, Produktseite Privathaftpflicht",
+    "kind": "product_page",
+    "url": "https://www.huk.de/haus-haftung-recht/haftpflichtversicherung/private-haftpflichtversicherung.html"
+   },
+   "review": {
+    "robots": "allowed",
+    "terms": "silent",
+    "terms_url": "https://www.huk.de/impressum.html",
+    "decision": "manual",
+    "reason": "Für den Aufbau des Katalogs einmal von Hand gelesen. Über regelmäßige Abrufe ist nicht entschieden. Im Impressum steht nichts zu automatischen Abrufen, eigene Nutzungsbedingungen waren nicht verlinkt."
+   }
+  },
+  {
+   "key": "adac",
+   "source": {
+    "name": "ADAC, Tarife und Leistungen Privathaftpflicht",
+    "kind": "product_page",
+    "url": "https://www.adac.de/produkte/versicherungen/privathaftpflichtversicherung/tarife-und-leistungen/"
+   },
+   "review": {
+    "robots": "allowed",
+    "terms": "silent",
+    "terms_url": "https://www.adac.de/impressum/",
+    "decision": "manual",
+    "reason": "Für den Aufbau des Katalogs einmal von Hand gelesen. Über regelmäßige Abrufe ist nicht entschieden. Das Impressum schützt die Inhalte urheberrechtlich und sagt nichts zu automatischen Abrufen."
+   }
+  },
+  {
+   "key": "adac-guide",
+   "source": {
+    "name": "ADAC, Ratgeber Mietsachschäden",
+    "kind": "product_page",
+    "url": "https://www.adac.de/produkte/versicherungen/ratgeber/haftpflicht-mietschaeden/"
+   },
+   "review": {
+    "robots": "allowed",
+    "terms": "silent",
+    "terms_url": "https://www.adac.de/impressum/",
+    "decision": "manual",
+    "reason": "Für den Aufbau des Katalogs einmal von Hand gelesen. Über regelmäßige Abrufe ist nicht entschieden."
+   }
+  },
+  {
+   "key": "zurich",
+   "source": {
+    "name": "Zurich, Leistungen Privathaftpflicht",
+    "kind": "product_page",
+    "url": "https://www.zurich.de/de-de/pk/haftpflicht-recht/privathaftpflicht/leistungen"
+   },
+   "review": {
+    "robots": "allowed",
+    "terms": "unread",
+    "decision": "rejected",
+    "reason": "Beim Lesen am 26. Dezember 2026 antwortete ein Bot-Schutz. Er wird nicht umgangen, erfasst wurde nichts."
+   }
+  }
+ ],
+ "products": [
+  {
+   "provider": "HUK-COBURG",
+   "name": "Basis",
+   "values": {
+    "property": {
+     "source": "huk",
+     "state": "insured",
+     "location": "Tariftabelle, Zeile Versicherungssumme",
+     "limit": "10000000"
+    },
+    "injury": {
+     "source": "huk",
+     "state": "insured",
+     "location": "Tariftabelle, Zeile Versicherungssumme",
+     "limit": "10000000"
+    },
+    "financial": {
+     "source": "huk",
+     "state": "insured",
+     "location": "Tariftabelle, Zeile Versicherungssumme",
+     "limit": "10000000"
+    },
+    "rented_room": {
+     "source": "huk",
+     "state": "unknown",
+     "location": "Abschnitt Mietsachschäden an Immobilien, Garagen und Stellplätzen",
+     "note": "Die Seite beschreibt den Schutz, nennt aber keinen Tarif."
+    },
+    "favour": {
+     "source": "huk",
+     "state": "insured",
+     "location": "Tariftabelle, Zeile Schäden bei Nachbarschaftshilfe",
+     "note": "Keine eigene Grenze genannt."
+    },
+    "abroad": {
+     "source": "huk",
+     "state": "insured",
+     "location": "Tariftabelle, Zeile Auslandsschutz",
+     "note": "Weltweit ohne zeitliche Grenze, solange der Hauptwohnsitz in Deutschland liegt."
+    },
+    "borrowed": {
+     "source": "huk",
+     "state": "not_insured",
+     "location": "Tariftabelle, Zeile Geliehene oder gemietete Gegenstände"
+    },
+    "private_key": {
+     "source": "huk",
+     "state": "not_insured",
+     "location": "Tariftabelle, Zeile Verlust fremder Schlüssel"
+    },
+    "work_key": {
+     "source": "huk",
+     "state": "not_insured",
+     "location": "Tariftabelle, Zeile Verlust fremder Schlüssel"
+    },
+    "young_child": {
+     "source": "huk",
+     "state": "not_insured",
+     "location": "Tariftabelle, Zeile Schäden durch deliktunfähige Personen"
+    },
+    "bad_debt": {
+     "source": "huk",
+     "state": "insured",
+     "location": "Tariftabelle, Zeile Forderungsausfalldeckung",
+     "note": "Die Seite nennt 50 Mio. EUR ohne Tarif, die Versicherungssumme beträgt hier 10 Mio. EUR."
+    }
+   }
+  },
+  {
+   "provider": "HUK-COBURG",
+   "name": "Classic",
+   "values": {
+    "property": {
+     "source": "huk",
+     "state": "insured",
+     "location": "Tariftabelle, Zeile Versicherungssumme",
+     "limit": "100000000"
+    },
+    "injury": {
+     "source": "huk",
+     "state": "insured",
+     "location": "Tariftabelle, Zeile Versicherungssumme",
+     "limit": "100000000",
+     "note": "Höchstens 15 Mio. EUR je Person."
+    },
+    "financial": {
+     "source": "huk",
+     "state": "insured",
+     "location": "Tariftabelle, Zeile Versicherungssumme",
+     "limit": "100000000"
+    },
+    "rented_room": {
+     "source": "huk",
+     "state": "unknown",
+     "location": "Abschnitt Mietsachschäden an Immobilien, Garagen und Stellplätzen",
+     "note": "Die Seite beschreibt den Schutz, nennt aber keinen Tarif."
+    },
+    "favour": {
+     "source": "huk",
+     "state": "insured",
+     "location": "Tariftabelle, Zeile Schäden bei Nachbarschaftshilfe",
+     "note": "Keine eigene Grenze genannt."
+    },
+    "abroad": {
+     "source": "huk",
+     "state": "insured",
+     "location": "Tariftabelle, Zeile Auslandsschutz",
+     "note": "Weltweit ohne zeitliche Grenze, solange der Hauptwohnsitz in Deutschland liegt."
+    },
+    "borrowed": {
+     "source": "huk",
+     "state": "insured",
+     "location": "Tariftabelle, Zeile Geliehene oder gemietete Gegenstände",
+     "deductible": "250",
+     "note": "Nur bestimmte bewegliche Sachen. Die Selbstbeteiligung gilt laut Seite in der Regel."
+    },
+    "private_key": {
+     "source": "huk",
+     "state": "insured",
+     "location": "Tariftabelle, Zeile Verlust fremder Schlüssel",
+     "note": "Keine eigene Grenze genannt."
+    },
+    "work_key": {
+     "source": "huk",
+     "state": "insured",
+     "location": "Tariftabelle, Zeile Verlust fremder Schlüssel",
+     "note": "Gilt laut Beschreibung auch für beruflich genutzte Schlüssel."
+    },
+    "young_child": {
+     "source": "huk",
+     "state": "insured",
+     "location": "Tariftabelle, Zeile Schäden durch deliktunfähige Personen",
+     "note": "Nur unter bestimmten Voraussetzungen."
+    },
+    "bad_debt": {
+     "source": "huk",
+     "state": "insured",
+     "location": "Tariftabelle, Zeile Forderungsausfalldeckung",
+     "limit": "50000000",
+     "note": "Gilt in EU, Schweiz, Norwegen, Island und Liechtenstein."
+    }
+   }
+  },
+  {
+   "provider": "HUK-COBURG",
+   "name": "Classic PLUS",
+   "values": {
+    "property": {
+     "source": "huk",
+     "state": "insured",
+     "location": "Tariftabelle, Zeile Versicherungssumme",
+     "limit": "100000000"
+    },
+    "injury": {
+     "source": "huk",
+     "state": "insured",
+     "location": "Tariftabelle, Zeile Versicherungssumme",
+     "limit": "100000000"
+    },
+    "financial": {
+     "source": "huk",
+     "state": "insured",
+     "location": "Tariftabelle, Zeile Versicherungssumme",
+     "limit": "100000000"
+    },
+    "rented_room": {
+     "source": "huk",
+     "state": "unknown",
+     "location": "Abschnitt Mietsachschäden an Immobilien, Garagen und Stellplätzen",
+     "note": "Die Seite beschreibt den Schutz, nennt aber keinen Tarif."
+    },
+    "favour": {
+     "source": "huk",
+     "state": "insured",
+     "location": "Tariftabelle, Zeile Schäden bei Nachbarschaftshilfe",
+     "note": "Keine eigene Grenze genannt."
+    },
+    "abroad": {
+     "source": "huk",
+     "state": "insured",
+     "location": "Tariftabelle, Zeile Auslandsschutz",
+     "note": "Weltweit ohne zeitliche Grenze, solange der Hauptwohnsitz in Deutschland liegt."
+    },
+    "borrowed": {
+     "source": "huk",
+     "state": "insured",
+     "location": "Tariftabelle, Zeile Geliehene oder gemietete Gegenstände",
+     "deductible": "250",
+     "note": "Nur bestimmte bewegliche Sachen. Die Selbstbeteiligung gilt laut Seite in der Regel."
+    },
+    "private_key": {
+     "source": "huk",
+     "state": "insured",
+     "location": "Tariftabelle, Zeile Verlust fremder Schlüssel",
+     "note": "Keine eigene Grenze genannt."
+    },
+    "work_key": {
+     "source": "huk",
+     "state": "insured",
+     "location": "Tariftabelle, Zeile Verlust fremder Schlüssel",
+     "note": "Gilt laut Beschreibung auch für beruflich genutzte Schlüssel."
+    },
+    "young_child": {
+     "source": "huk",
+     "state": "insured",
+     "location": "Tariftabelle, Zeile Schäden durch deliktunfähige Personen",
+     "note": "Nur unter bestimmten Voraussetzungen."
+    },
+    "bad_debt": {
+     "source": "huk",
+     "state": "insured",
+     "location": "Tariftabelle, Zeile Forderungsausfalldeckung",
+     "limit": "50000000",
+     "note": "Gilt in EU, Schweiz, Norwegen, Island und Liechtenstein."
+    }
+   }
+  },
+  {
+   "provider": "ADAC",
+   "name": "Basis",
+   "values": {
+    "property": {
+     "source": "adac-guide",
+     "state": "insured",
+     "location": "Tabelle der Leistungsbereiche, Zeile Allgemeine Deckungssumme",
+     "limit": "10000000",
+     "edition": "Aktualisiert am 19.10.2026"
+    },
+    "injury": {
+     "source": "adac-guide",
+     "state": "insured",
+     "location": "Tabelle der Leistungsbereiche, Zeile Allgemeine Deckungssumme",
+     "limit": "10000000",
+     "edition": "Aktualisiert am 19.10.2026"
+    },
+    "financial": {
+     "source": "adac",
+     "state": "insured",
+     "location": "Tarifvergleich, Zeile Absicherung gegen Schadenersatzansprüche",
+     "note": "Bis zur Deckungssumme des Tarifs."
+    },
+    "rented_room": {
+     "source": "adac-guide",
+     "state": "insured",
+     "location": "Abschnitt zu den Tarifen Basis und Exklusiv",
+     "note": "Privat gemietete Räume, keine eigene Grenze genannt.",
+     "edition": "Aktualisiert am 19.10.2026"
+    },
+    "abroad": {
+     "source": "adac",
+     "state": "insured",
+     "location": "Tarifvergleich, Zeile Auslandsschutz",
+     "note": "Außerhalb Europas bei Aufenthalten bis fünf Jahre."
+    },
+    "borrowed": {
+     "source": "adac-guide",
+     "state": "not_insured",
+     "location": "Tabelle der Leistungsbereiche, Zeile Sonstige gemietete fremde bewegliche Sachen",
+     "note": "Inventar von Unterkünften ist bis 30.000 EUR versichert, Selbstbeteiligung 100 EUR.",
+     "edition": "Aktualisiert am 19.10.2026"
+    },
+    "favour": {
+     "source": "adac",
+     "state": "insured",
+     "location": "Tarifvergleich, Zeile Schäden bei Nachbarschafts-Hilfe",
+     "limit": "30000",
+     "deductible": "200"
+    },
+    "private_key": {
+     "source": "adac",
+     "state": "insured",
+     "location": "Tarifvergleich, Zeile Verlust fremder Schlüssel",
+     "limit": "30000",
+     "deductible": "100"
+    },
+    "work_key": {
+     "source": "adac",
+     "state": "unknown",
+     "location": "Tarifvergleich, Zeile Verlust fremder Schlüssel",
+     "note": "Die Seite nennt berufliche Schlüssel nur beim Tarif Exklusiv."
+    },
+    "young_child": {
+     "source": "adac",
+     "state": "not_insured",
+     "location": "Tarifvergleich, Zeile Deliktunfähige Kinder"
+    },
+    "bad_debt": {
+     "source": "adac",
+     "state": "not_insured",
+     "location": "Tarifvergleich, Zeile Forderungs-Ausfalldeckung"
+    }
+   }
+  },
+  {
+   "provider": "ADAC",
+   "name": "Exklusiv",
+   "values": {
+    "property": {
+     "source": "adac-guide",
+     "state": "insured",
+     "location": "Tabelle der Leistungsbereiche, Zeile Allgemeine Deckungssumme",
+     "limit": "50000000",
+     "edition": "Aktualisiert am 19.10.2026"
+    },
+    "injury": {
+     "source": "adac-guide",
+     "state": "insured",
+     "location": "Tabelle der Leistungsbereiche, Zeile Allgemeine Deckungssumme",
+     "limit": "50000000",
+     "note": "Höchstens 15 Mio. EUR je Person.",
+     "edition": "Aktualisiert am 19.10.2026"
+    },
+    "financial": {
+     "source": "adac",
+     "state": "insured",
+     "location": "Tarifvergleich, Zeile Absicherung gegen Schadenersatzansprüche",
+     "note": "Bis zur Deckungssumme des Tarifs."
+    },
+    "rented_room": {
+     "source": "adac-guide",
+     "state": "insured",
+     "location": "Abschnitt zu den Tarifen Basis und Exklusiv",
+     "note": "Privat gemietete Räume, keine eigene Grenze genannt.",
+     "edition": "Aktualisiert am 19.10.2026"
+    },
+    "abroad": {
+     "source": "adac",
+     "state": "insured",
+     "location": "Tarifvergleich, Zeile Auslandsschutz",
+     "note": "Außerhalb Europas bei Aufenthalten bis fünf Jahre."
+    },
+    "borrowed": {
+     "source": "adac-guide",
+     "state": "insured",
+     "location": "Tabelle der Leistungsbereiche, Zeile Sonstige gemietete fremde bewegliche Sachen",
+     "limit": "20000",
+     "note": "Inventar von Unterkünften bis zur Deckungssumme, besondere Ausschlüsse.",
+     "edition": "Aktualisiert am 19.10.2026"
+    },
+    "favour": {
+     "source": "adac",
+     "state": "insured",
+     "location": "Tarifvergleich, Zeile Schäden bei Nachbarschafts-Hilfe",
+     "limit": "50000000"
+    },
+    "private_key": {
+     "source": "adac",
+     "state": "insured",
+     "location": "Tarifvergleich, Zeile Verlust fremder Schlüssel",
+     "limit": "50000000"
+    },
+    "work_key": {
+     "source": "adac",
+     "state": "insured",
+     "location": "Tarifvergleich, Zeile Verlust fremder Schlüssel",
+     "limit": "50000000"
+    },
+    "young_child": {
+     "source": "adac",
+     "state": "insured",
+     "location": "Tarifvergleich, Zeile Deliktunfähige Kinder",
+     "limit": "50000000",
+     "note": "Im Familienvertrag."
+    },
+    "bad_debt": {
+     "source": "adac",
+     "state": "insured",
+     "location": "Tarifvergleich, Zeile Forderungs-Ausfalldeckung",
+     "note": "Keine eigene Grenze genannt."
+    }
+   }
+  }
+ ]
+}

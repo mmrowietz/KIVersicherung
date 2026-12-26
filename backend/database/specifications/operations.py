@@ -381,6 +381,16 @@ OPERATIONS = (
         step("close", "implemented", "atomic", "Eintrag der Prüfliste mit Begründung abschließen.",
              reads=("events", "automation"), appends=("automation",), rules=("Je Entscheidung höchstens ein Abschluss.",)),
     ), False),
+    WorkflowSpec("market-catalog", "1", (
+        step("source", "implemented", "atomic", "Quelle eintragen und mit robots.txt, Nutzungsbedingungen, Entscheidung und Grenzen prüfen.", reads=("market_sources",), appends=("market_sources",),
+             rules=("Über eine Quelle entscheidet nur die Rolle legal.", "Untersagt die Quelle den Abruf, ist keine Freigabe möglich.", "Die neueste Prüfung gilt.")),
+        step("capture", "implemented", "atomic", "Tarif und Angaben je Vergleichsthema von Hand erfassen oder die mitgelieferten übernehmen.", reads=("market_sources", "market_products"),
+             appends=("market_sources", "market_products"), rules=("Jede Angabe nennt Quelle, Lesetag und Fundstelle.", "„Nicht bekannt“ ist eine eigene Angabe.", "Nur Fakten, keine Texte der Quelle.")),
+        step("fetch", "implemented", "separate", "Seite einer freigegebenen Quelle abrufen und mit Prüfsumme speichern.", reads=("market_sources", "market_fetches"), appends=("market_fetches",),
+             rules=("Der Eintrag entsteht vor dem Netzabruf.", "Tagesgrenze und Mindestabstand der Prüfung gelten.", "Nach einer Abweisung ist eine neue Prüfung nötig.")),
+        step("compare", "implemented", "read_only", "Eigene Tarife mit Merkmalen neben Marktprodukten zeigen.", reads=("products", "market_sources", "market_products"),
+             rules=("Themen nach marktthemen-v1.", "Eigene Tarife antworten mit ihrer Deckungsregel.")),
+    ), False),
     WorkflowSpec("compliance-assessment", "1", (
         step("assess", "partial", "read_only", "Beispielprüfung im Arbeitsspeicher ohne persistente Befunde.",
              rules=("Rechtsquellen und Freigabehistorie sind für den Ausbau vorgesehen.",)),

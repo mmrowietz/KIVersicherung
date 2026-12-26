@@ -23,3 +23,8 @@ def auth_path():
 def legal_path():
     """Rechtsquellen haben eigene Laufzeiten und enthalten keine Daten aus Verträgen."""
     return data_dir() / "legal.db"
+
+
+def market_path():
+    """Angaben zu Produkten anderer Versicherer, ohne Kunden- und Vertragsdaten."""
+    return data_dir() / "market.db"

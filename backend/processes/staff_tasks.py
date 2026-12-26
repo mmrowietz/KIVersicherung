@@ -5,12 +5,12 @@ Welche Vorgänge Mitarbeitende auslösen, folgt aus den freigegebenen Routen. Je
 """
 from dataclasses import dataclass
 
-VERSION, AS_OF = "mitarbeit-v8", "2026-12-26"
+VERSION, AS_OF = "mitarbeit-v9", "2026-12-26"
 NOTICE = ("Vorläufige Einschätzung anhand der gespeicherten Rechtstexte, nicht juristisch geprüft. "
           "Verbindlich wird sie erst mit einem Befund, den die Rolle „legal“ freigibt.")
 AREAS = {"application": "Angebot, Antrag und Abschluss", "customer": "Kunde und Datenschutz", "change": "Änderung am Vertrag", "term": "Laufzeit",
          "billing": "Rechnung, Zahlung und Mahnung", "termination": "Beendigung", "claim": "Schaden", "operation": "Dokumente und Prüflisten",
-         "account": "Konten und Anmeldung", "compliance": "Recht und Aufsicht"}
+         "account": "Konten und Anmeldung", "market": "Marktkatalog", "compliance": "Recht und Aufsicht"}
 ROLES = {"required": ("Nötig", "Ohne Mitarbeitende geht es nicht weiter."),
          "exception": ("Ausnahme", "Eine Regel erledigt den Normalfall, Mitarbeitende nur den Rest."),
          "channel": ("Ersatzweg", "Der Kunde erledigt es selbst. Mitarbeitende können es für ihn erfassen.")}
@@ -275,6 +275,12 @@ TASKS = (
          "Admins legen Konten für Mitarbeitende an, vergeben Rollen und setzen Passwörter zurück. Kunden richten ihren Zugang selbst ein.",
          "Ein Anmeldedienst übernimmt Passwörter und sperrt Konten beim Austritt.", "Vergabe von Rollen.", "conditions",
          "Zugriffe sind auf das nötige Maß zu beschränken und zu verwalten. Wer Rechte erhält, bleibt eine verantwortete Entscheidung.", "Art. 9 DORA; Art. 32 DSGVO", ("Anmeldedienst für den öffentlichen Betrieb",)),
+    # Markt
+    Task("market-catalog", "market", "Marktprodukte erfassen und Quellen prüfen", ("market_source_registration", "market_source_review", "market_capture"), "required", "partly",
+         "Mitarbeitende tragen Quellen und Angaben von Hand ein. Die Rolle legal entscheidet, ob eine Quelle abgerufen werden darf.",
+         "Abrufe freigegebener Quellen laufen regelmäßig, Merkmale werden vorgeschlagen und gegengeprüft.", "Freigabe jeder Quelle und Prüfung der Angaben.", "open",
+         "Offen sind Schutz von Datenbanken, Vorbehalte gegen Text und Data Mining (§§ 44b, 87a UrhG) und Nutzungsbedingungen je Quelle. Das Urheberrecht fehlt in der Rechtsdatenbank.",
+         "§ 23 VAG", ("Rechtsprüfung je Quelle", "Urheberrechtsgesetz in die Rechtsdatenbank aufnehmen")),
     # Recht
     Task("legal-review", "compliance", "Recht auslegen und Prozesse prüfen",
          ("compliance_assessment", "position_classification", "position_classification_release", "legal_interpretation_proposal", "legal_interpretation_release",

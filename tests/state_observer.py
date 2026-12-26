@@ -5,7 +5,7 @@ from unittest.mock import patch
 
 from backend.auth import service as auth
 from backend.database import applications as store
-from backend.database import consequences, delivery_store, legal_store
+from backend.database import consequences, delivery_store, legal_store, market_store
 from backend.modules.law_compliance_reporting.legal import agent_repository, classifications, interpretations, prediction_repository, reviews
 from backend.database.cancellation_journal import current_cancellation
 from backend.database.paths import auth_path, calculations_path
@@ -218,6 +218,11 @@ def snapshot(today):
             result |= prediction_repository.states(db)
             result |= {("compliance_review", row[0]): "stored" for row in db.execute("SELECT id FROM legal_reviews")}
             result |= {("process_draft", row[0]): "stored" for row in db.execute("SELECT code FROM legal_review_subjects WHERE kind = 'draft'")}
+    for source in market_store.overview()["sources"]:
+        result["market_source", source["id"]] = "blocked" if source["blocked"] else source["review"]["decision"] if source["review"] else "registered"
+    with market_store.reading() as db:
+        for row in db.execute("SELECT id, id = MAX(id) OVER (PARTITION BY product_id, topic) FROM market_values") if db else ():
+            result["market_value", row[0]] = "current" if row[1] else "superseded"
     return result
 
 

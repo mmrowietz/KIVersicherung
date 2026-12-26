@@ -51,6 +51,8 @@ Das Modul Law, Compliance & Reporting bietet eine vorläufige Prüfung der Proze
 
 Wie Schäden im Dialog den Leistungen zugeordnet werden, steht in [docs/schadendialog.md](docs/schadendialog.md).
 
+Den internen Vergleich eigener Leistungen mit Tarifen anderer Versicherer beschreibt [docs/marktkatalog.md](docs/marktkatalog.md).
+
 Unter **Neuanträge** lässt sich der lokale Demo-Vertragsabschluss mit bitemporaler Historie ausprobieren. Bedienung und API stehen in [docs/neuantragsstrecke.md](docs/neuantragsstrecke.md). Regeln und Identitätsnachweis beschreibt [docs/automatischer-abschluss.md](docs/automatischer-abschluss.md), Bedingungen und Zustimmungen [docs/vorvertragliche-unterlagen.md](docs/vorvertragliche-unterlagen.md), den Zugang zum Kundenportal [docs/portalzugang.md](docs/portalzugang.md).
 
 Nachrichten zwischen Kunde und Versicherer beschreibt [docs/postfach.md](docs/postfach.md), hochgeladene Dateien und ihre Prüfung [docs/dateianhaenge.md](docs/dateianhaenge.md). Hinweise per E-Mail auf neue Post beschreibt [docs/email-hinweise.md](docs/email-hinweise.md). Einsprüche gegen Entscheidungen beschreibt [docs/einsprueche.md](docs/einsprueche.md), ihre Bewertung und Entscheidung [docs/einspruch-entscheidung.md](docs/einspruch-entscheidung.md). Schlichtung, Aufsichtsbeschwerden und Klagen des Kunden beschreibt [docs/verfahren.md](docs/verfahren.md), die Verteidigung des Kunden gegen Klagen Geschädigter [docs/abwehr-fuer-kunden.md](docs/abwehr-fuer-kunden.md), eigene Klagen und Mahnbescheide [docs/eigene-klagen.md](docs/eigene-klagen.md).

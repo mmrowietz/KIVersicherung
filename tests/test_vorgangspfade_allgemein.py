@@ -21,9 +21,9 @@ from backend.api import handlers
 from backend.auth import __main__ as cli
 from backend.auth import service as auth
 from backend.database import applications as store
-from backend.database import access_store, conclusion_store, withdrawal_store
+from backend.database import access_store, conclusion_store, market_store, withdrawal_store
 from backend.database.paths import contracts_path, data_dir
-from backend.jobs import daily, erasure, legal_agent, legal_decisions, legal_import, legal_positions, legal_prediction
+from backend.jobs import daily, erasure, legal_agent, legal_decisions, legal_import, legal_positions, legal_prediction, market_fetch
 from backend.modules.documents import channels, file_checks, mail
 from backend.modules.law_compliance_reporting.legal.register import act
 from backend.modules.products.demo_tariff import calculate_demo
@@ -1231,6 +1231,42 @@ class AgentTests(ProcessCase):
                 predict(answer)
                 model.status = 200
                 predict(answer, better)
+        self.assert_complete()
+
+
+class MarketTests(ProcessCase):
+    codes = ("market_source_registration", "market_source_review", "market_capture", "market_fetch")
+
+    def source(self, start):
+        """Neue Quelle im gewünschten Zustand."""
+        self.number = getattr(self, "number", 0) + 1
+        url = f"https://markt.example/{self.number}"
+        with self.step("market_source_registration"):
+            source = market_store.add_source({"name": "Beispiel", "kind": "product_page", "url": url}, "anna")
+        if start != "registered":
+            self.review(source, "approved" if start == "blocked" else start)
+        if start == "blocked":
+            self.assertEqual(market_fetch.fetch(source, url, "anna", lambda *_: (b"Captcha", "text/html")), "blocked")
+        return source, url
+
+    def review(self, source, decision):
+        limits = {"max_per_day": 5, "min_interval": 10} if decision == "approved" else {}
+        market_store.review_source(source, {"robots": "allowed", "terms": "silent", "decision": decision, "reason": "Geprüft.", **limits}, "berta")
+
+    def test_all_paths(self):
+        for start in ("registered", "manual", "approved", "rejected", "blocked"):
+            for decision in ("approved", "manual", "rejected"):
+                source, _ = self.source(start)
+                with self.step("market_source_review"):
+                    self.review(source, decision)
+        for content in (b"Inhalt", b"Captcha"):
+            source, url = self.source("approved")
+            with self.step("market_fetch"):
+                market_fetch.fetch(source, url, "anna", lambda *_: (content, "text/html"))
+        product = market_store.add_product({"provider": "Beispiel AG", "name": "Basis"}, "anna")
+        for state in ("unknown", "insured"):
+            with self.step("market_capture"):
+                market_store.add_value(product, {"source_id": source, "topic": "abroad", "state": state, "url": url, "location": "Tabelle", "read_on": str(TODAY)}, "anna")
         self.assert_complete()
 
 

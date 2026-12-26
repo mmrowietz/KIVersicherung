@@ -10,6 +10,7 @@ from contextlib import closing, contextmanager
 
 from ..modules.law_compliance_reporting.legal import agent_repository, classifications, decision_repository, interpretations, position_repository, prediction_repository, repository, reviews, updates
 from ..modules.law_compliance_reporting.legal.register import UnknownAct  # noqa: F401 - Teil der Schnittstelle
+from .own_files import statements as _statements
 from .paths import legal_path
 
 _IMMUTABLE_V1 = ("legal_act_versions", "legal_provision_versions", "legal_act_version_provisions", "legal_fetches")
@@ -347,16 +348,6 @@ def _migrate(db):
     except BaseException:
         db.rollback()
         raise
-
-
-def _statements(script):
-    """``executescript`` würde die Transaktion beenden."""
-    pending = ""
-    for line in script.splitlines(keepends=True):
-        pending += line
-        if sqlite3.complete_statement(pending):
-            yield pending
-            pending = ""
 
 
 @contextmanager

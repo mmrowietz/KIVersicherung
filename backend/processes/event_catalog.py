@@ -76,6 +76,9 @@ ROUTE_EVENTS = {
     "propose_interpretation": ("legal_interpretation_proposal",), "release_interpretation": ("legal_interpretation_release",),
     "reject_interpretation": ("legal_interpretation_rejection",),
     "start_legal_updates": ("legal_source_update", "legal_decision_withdrawal"),
+    "add_market_source": ("market_source_registration",), "review_market_source": ("market_source_review",),
+    "add_market_product": ("market_capture",), "add_market_value": ("market_capture",),
+    "import_market_captures": ("market_source_registration", "market_source_review", "market_capture"),
     "save_process_draft": ("process_draft",), "create_review": ("compliance_review",), "create_termination_reviews": ("compliance_review",), "propose_finding": ("compliance_finding_proposal",),
     "create_automation_reviews": ("compliance_review",), "order_agent_review": ("agent_order",), "order_agent_interpretation": ("agent_order",),
     "release_finding": ("compliance_approval",), "reject_finding": ("compliance_rejection",),
@@ -99,6 +102,9 @@ CLI_EVENTS = ("account_creation", "account_role_change", "account_disabling", "a
 
 # Tägliche Aktualisierung im Server und python3 -m backend.jobs.legal_daily, legal_import, legal_decisions und legal_positions
 LEGAL_CLI_EVENTS = ("legal_source_update", "legal_decision_withdrawal")
+
+# python3 -m backend.jobs.market_fetch
+MARKET_CLI_EVENTS = ("market_fetch",)
 
 # Hintergrundlauf im Server und python3 -m backend.jobs.legal_agent. Messung und Urteilsvorhersage (legal_prediction) nur als Befehl
 AGENT_EVENTS = ("agent_run",)
@@ -142,7 +148,7 @@ def triggers():
     for codes in JOB_EVENTS.values():
         add(codes, "Tageslauf")
     add(AGENT_EVENTS, "KI-Agent")
-    add(CLI_EVENTS + LEGAL_CLI_EVENTS + AGENT_CLI_EVENTS, "Kommandozeile")
+    add(CLI_EVENTS + LEGAL_CLI_EVENTS + MARKET_CLI_EVENTS + AGENT_CLI_EVENTS, "Kommandozeile")
     return result
 
 

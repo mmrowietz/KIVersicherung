@@ -8,8 +8,8 @@ from dataclasses import dataclass
 from ..modules.products.states import Transition as T
 from ..modules.products.states import paths
 
-VERSION = "uebergreifend-vorfaelle-v13"
-CATEGORIES = ("application", "customer", "billing", "termination", "change", "claim", "operation", "account", "compliance")
+VERSION = "uebergreifend-vorfaelle-v14"
+CATEGORIES = ("application", "customer", "billing", "termination", "change", "claim", "operation", "account", "market", "compliance")
 INITIATORS = ("customer", "insurer", "third_party", "user")  # user: Inhaber eines Kontos
 NOW = "Sofort mit der Erfassung"
 DAILY = "Am Tag des Tageslaufs"
@@ -72,6 +72,7 @@ _SECOND_PERSON = "Freigabe durch eine zweite Person"
 _REASON = "Begründung"
 _ADMIN = "Nur mit der Rolle admin"
 _LEGAL = "Nur mit der Rolle legal"
+_SOURCES = ("registered", "manual", "approved", "rejected", "blocked")
 _FINDING_AFFECTED = T("compliance_finding", ("released",), "recheck", "Freigegebener Befund ist betroffen")
 
 EVENTS = (
@@ -466,6 +467,20 @@ EVENTS = (
                  (T("account", ("start_password", "active"), "start_password", "Über die Kontenverwaltung"),
                   T("account", ("start_password", "active"), "active", "Über die Kommandozeile"),
                   T("account", ("disabled",), None, "Die Sperre bleibt bestehen"), _SESSIONS_END), preconditions=(_ADMIN,)),
+    # Marktkatalog
+    GeneralEvent("market_source_registration", "Eintrag einer Marktquelle", "market", "insurer", ("Bezeichnung, Art und Adresse der Quelle speichern.",),
+                 (T("market_source", ("none",), "registered"),), preconditions=("Verschlüsselte Adresse", "Quelle ist noch nicht eingetragen")),
+    GeneralEvent("market_source_review", "Prüfung einer Marktquelle", "market", "insurer",
+                 ("Befund zu robots.txt und Nutzungsbedingungen, Entscheidung, Begründung und Grenzen speichern.",),
+                 (T("market_source", _SOURCES, "approved", "Abruf ist nicht untersagt"), T("market_source", _SOURCES, "manual", "Über Abrufe ist nicht entschieden"), T("market_source", _SOURCES, "rejected", "Quelle wird nicht genutzt")),
+                 preconditions=(_LEGAL, _REASON)),
+    GeneralEvent("market_capture", "Erfassung eines Marktprodukts", "market", "insurer",
+                 ("Tarif eines Anbieters speichern.", "Angabe je Thema mit Quelle, Lesetag und Fundstelle speichern. Frühere Angaben bleiben erhalten."),
+                 (T("market_value", ("none",), "current"), T("market_value", ("current",), "superseded", "Neue Angabe zum selben Thema")), preconditions=("Quelle ist eingetragen",)),
+    GeneralEvent("market_fetch", "Abruf einer Marktquelle", "market", "insurer",
+                 ("Abruf vor dem Netzzugriff festhalten.", "Originalinhalt mit Prüfsumme speichern.", "Ergebnis festhalten, auch wenn die Quelle ihn abweist."),
+                 (T("market_source", ("approved",), None, "Seite geladen oder nicht erreichbar"), T("market_source", ("approved",), "blocked", "Quelle weist den Abruf ab")),
+                 preconditions=("Quelle ist freigegeben", "Tagesgrenze und Mindestabstand sind eingehalten")),
     # Recht und Aufsicht
     GeneralEvent("compliance_assessment", "Beispielprüfung gegen Rechtsregeln", "compliance", "insurer",
                  ("Angaben prüfen und das Ergebnis anzeigen. Es wird nichts gespeichert.",), (T("compliance_finding", ("none",), None),)),

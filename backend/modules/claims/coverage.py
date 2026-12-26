@@ -54,6 +54,12 @@ def results(version, facts):
     return {coverage.id: examine(version, coverage, facts) for coverage in version.contents}
 
 
+def covering(version, facts):
+    """Alle deckenden Leistungen, die speziellste zuerst."""
+    found = results(version, facts)
+    return sorted((item for item in version.contents if found[item.id]["state"] == "covered"), key=_breadth)
+
+
 def _breadth(coverage):
     """Anteil der Fälle, die eine Leistung zulässt. Die speziellere Leistung hat den kleineren."""
     return prod(len(c.values) / len(FEATURES[c.feature].values) for c in coverage.requires)
@@ -95,29 +101,29 @@ def by_facts(version, facts, stated, doubts):
     """``stated``: gemeldete und bisher geltende Schadenart, die geltende zuerst. Ergebnis sind Schadenart der führenden Leistung und Befund."""
     found = results(version, facts)
     contents = {item.id: item for item in version.contents}
-    covering = sorted((key for key, item in found.items() if item["state"] == "covered"), key=lambda key: _breadth(contents[key]))
+    ids = [item.id for item in covering(version, facts)]
     open_ = [key for key, item in found.items() if item["state"] == "open"]
     reasons = list(doubts)
     if open_:
         missing = dict.fromkeys(FEATURES[feature].label for key in open_ for feature in found[key]["features"])
         reasons.append(f"Offen, ob auch „{'“, „'.join(contents[key].title for key in open_)}“ gilt. Nicht bekannt: {', '.join(missing)}.")
-    if len(covering) > 1 and _breadth(contents[covering[0]]) == _breadth(contents[covering[1]]):
+    if len(ids) > 1 and _breadth(contents[ids[0]]) == _breadth(contents[ids[1]]):
         reasons.append("Zwei gleich spezielle Leistungen decken den Schaden. Welche führt, ist festzulegen.")
-    if covering:
-        leading = covering[0]
+    if ids:
+        leading = ids[0]
         kind = _kind_of(version, leading, stated)
         if not _refines(kind, stated):
             reasons.append("Die Antworten passen nicht zur gemeldeten Schadenart.")
     else:
         kind = stated[0]
         leading = version.claim_rules.kind(kind).coverage_id
-        covering = [leading]
+        ids = [leading]
         if found[leading]["state"] == "excluded":
             reasons.append(f"Nach den Antworten deckt „{contents[leading].title}“ den Schaden nicht: {'; '.join(found[leading]['reasons'])}")
         if not open_:
             reasons.append("Nach den Antworten deckt keine Leistung den Schaden.")
     return kind, _finding("review" if reasons else "assigned", "dialogue", reasons or [
-        "Alle Merkmale der Leistung sind nach den Antworten erfüllt, kein Ausschluss greift."], _coverages(version, covering, leading))
+        "Alle Merkmale der Leistung sind nach den Antworten erfüllt, kein Ausschluss greift."], _coverages(version, ids, leading))
 
 
 def by_person(version, kind, coverage_ids, reason):

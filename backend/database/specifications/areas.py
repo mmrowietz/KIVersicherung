@@ -35,6 +35,7 @@ AREAS = (
          ("events", "automation", "job_runs")),
     Area("accounts", "Konten", "Zugänge und Anmeldungen in einer eigenen Datenbank.", ("accounts",)),
     Area("compliance", "Aufsicht und Recht", "Rechtsquellen im amtlichen Wortlaut, Interpretationen, Prüfbefunde und geplante Berichte.", ("legal_sources", "legal_decisions", "legal_positions", "legal_classifications", "legal_interpretations", "legal_runs", "legal_run_orders", "legal_reviews", "legal_findings", "legal_agent", "legal_model_checks", "legal_predictions", "reports")),
+    Area("market", "Marktkatalog", "Quellen und Tarife anderer Versicherer, getrennt vom eigenen Bestand.", ("market_sources", "market_products", "market_fetches")),
     Area("products", "Produkte", "Produktversionen liegen im Programmcode, nicht in einer Tabelle.", ("products",)),
 )
 
