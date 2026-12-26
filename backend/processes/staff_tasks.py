@@ -230,11 +230,11 @@ TASKS = (
          "Die ganze Entscheidung.", "conditions",
          "Es gibt keinen festen Tatbestand, der die Kündigung vorgibt. Eine Regel, die Kunden nach ihrem Schadenverlauf auswählt, wäre Profiling mit erheblicher Wirkung.", "§§ 11, 111 VVG; Art. 22 DSGVO"),
     # Schaden
-    Task("claim-entry", "claim", "Schäden für Kunden melden und ergänzen", ("claim_report", "claim_item_report", "claim_supplement", "file_upload"), "channel", "done",
+    Task("claim-entry", "claim", "Schäden für Kunden melden und ergänzen", ("claim_report", "claim_item_report", "claim_supplement", "claim_dialogue_answer", "claim_dialogue_completion", "file_upload"), "channel", "done",
          "Mitarbeitende erfassen Meldungen und Unterlagen, die nicht über das Portal kommen.", "Keine weitere Automatisierung.", "Aufnahme am Telefon und per Post.", "clear",
          "Der Kunde muss einen Schaden unverzüglich anzeigen. Jeder Weg sollte offen bleiben.", "§§ 30, 31 VVG"),
-    Task("claim-review", "claim", "Schäden prüfen und zuordnen", ("claim_review", "claim_reassignment", "claim_note", "claim_analysis_review"), "required", "partly",
-         "Mitarbeitende nehmen jeden Schaden in Prüfung, berichtigen die Zuordnung und halten Notizen fest. Ob Schutz bestand, prüft schon eine Regel.",
+    Task("claim-review", "claim", "Schäden prüfen und zuordnen", ("claim_review", "claim_reassignment", "claim_coverage_assignment", "claim_note", "claim_analysis_review"), "required", "partly",
+         "Mitarbeitende nehmen jeden Schaden in Prüfung, berichtigen die Zuordnung und halten Notizen fest. Ob Schutz bestand, prüft schon eine Regel. Eindeutige Fälle ordnet sie nach dem Schadendialog auch einer Leistung zu, unklare bestätigt eine Person.",
          "Eine Regel verteilt neue Schäden, prüft auf fehlende Angaben und fragt sie im Postfach nach. Eine Auswertung bereitet Hergang und Deckung auf.",
          "Bewertung des Hergangs und Änderung der Zuordnung.", "conditions",
          "Einen Monat nach der Anzeige kann der Kunde einen Abschlag verlangen, die Frist sollte überwacht werden. Personenschäden enthalten Gesundheitsdaten. "

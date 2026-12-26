@@ -236,6 +236,26 @@ def _completed_premiums(db, policy_id, customer_id, today):
             for case in _cases(db, policy_id, current["customer_id"]) if not case["ended_at"] and _completed(case, delivered, contested, today)}
 
 
+def lapsed(db, policy_id, customer_id, day):
+    """War der Kunde an diesem Tag nach Ablauf der letzten Mahnfrist im Verzug? Dann kann der Schutz entfallen sein (§ 38 Abs. 2 VVG).
+
+    Sperren und Einsprüche schließen das nicht aus. Ob der Schutz wirklich entfiel, entscheidet eine Person.
+    """
+    delivered = deliveries.by_policy(db, policy_id)
+    return any((not case["ended_at"] or case["ended_at"] >= day) and _completed(case, delivered, {}, day) for case in _cases(db, policy_id, customer_id))
+
+
+def first_premium_open(db, policy_id, customer_id, day):
+    """War die erste Rechnung an diesem Tag fällig und noch nicht ausgeglichen (§ 37 VVG)? Zahlungen zählen mit ihrem Tag."""
+    first = db.execute("""SELECT id, amount, due_date FROM invoices WHERE policy_id = ? AND customer_id = ? AND CAST(amount AS REAL) > 0
+        ORDER BY due_date, rowid LIMIT 1""", (policy_id, customer_id)).fetchone()
+    if first is None or first["due_date"] >= day:
+        return False
+    paid = db.execute("""SELECT COALESCE(SUM(CAST(ROUND(CAST(amount AS REAL) * 100) AS INTEGER)), 0) FROM payments
+        WHERE policy_id = ? AND customer_id = ? AND effective_at <= ?""", (policy_id, customer_id, day)).fetchone()[0]
+    return paid < Decimal(first["amount"]) * 100
+
+
 def collectable(db, policy_id, customer_id, today):
     """Offene Beiträge dieses Kunden, für die jede Mahnfrist abgelaufen ist, die älteste zuerst. Auch frühere Versicherungsnehmer schulden sie."""
     found = {charge["id"]: charge for premiums in _completed_premiums(db, policy_id, customer_id, today).values() for charge in premiums}

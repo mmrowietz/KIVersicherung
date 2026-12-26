@@ -619,6 +619,21 @@ def assign_claim(request):
                   **_fields(request, ("policy_id", "occurred_on", "reason"), ("damage_kinds",)))
 
 
+def answer_claim_question(request):
+    return _claim(applications.answer_claim_question, request.params[0], actor=request.user["username"], customer_id=request.viewer,
+                  **_fields(request, ("position", "question", "answer"), ("text",)))
+
+
+def complete_claim_dialogue(request):
+    return _claim(applications.complete_claim_dialogue, request.params[0], actor=request.user["username"], customer_id=request.viewer,
+                  **_fields(request, ("position",), ("text",)))
+
+
+def confirm_claim_coverage(request):
+    return _claim(applications.confirm_claim_coverage, request.params[0], actor=request.user["username"],
+                  **_fields(request, ("position", "assessment_id", "coverages", "reason")))
+
+
 def start_claim_review(request):
     _fields(request, ())
     return _claim(applications.start_claim_review, request.params[0], request.user["username"])

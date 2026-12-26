@@ -7,7 +7,7 @@ Teil 2 der Schadenbearbeitung, baut auf der [Schadenmeldung](schadenmeldung.md) 
 1. Eine Person nimmt den Schaden in Prüfung. Erst danach sind Entscheidungen möglich, und nur durch diese Person.
 2. Je Teilschaden gibt es eine begründete Entscheidung: Leistung, Teilleistung, Ablehnung oder Schließen ohne Entscheidung, etwa nach einer irrtümlichen Meldung.
 3. Vor jeder Entscheidung wird die Deckung erneut geprüft. Weicht sie von der gespeicherten Prüfung ab, ist zuerst die Zuordnung neu zu speichern.
-4. Ohne Versicherungsschutz am Schadentag ist keine Leistung möglich. Auch die Datenbank lehnt sie ab.
+4. Ohne Versicherungsschutz am Schadentag oder vor geklärter [Zuordnung](schadendialog.md) ist keine Leistung möglich. Auch die Datenbank lehnt sie ab.
 5. Alle Leistungen eines Schadens aus derselben Leistungsart überschreiten zusammen nicht die Leistungsgrenze.
 6. Eine spätere Entscheidung ersetzt die frühere. Beide bleiben mit Begründung, Person und Zeitpunkt erhalten.
 7. Entscheidungen und Schreiben an den Kunden entstehen gemeinsam oder gar nicht.

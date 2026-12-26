@@ -54,6 +54,8 @@ def check(items, decisions):
             raise ValueError(f"Teilschaden Nr. {decision.position} wurde inzwischen neu geprüft. Bitte den Schaden neu öffnen.")
         if decision.outcome in PAYABLE and item["outcome"] != "insured":
             raise ValueError(f"Für Teilschaden Nr. {decision.position} bestand kein Versicherungsschutz. Eine Leistung ist nicht möglich.")
+        if decision.outcome in PAYABLE and item["finding"]["outcome"] == "review":
+            raise ValueError(f"Für Teilschaden Nr. {decision.position} ist noch offen, welche Leistung gilt. Bitte zuerst die Zuordnung bestätigen.")
         known = item["decision"]
         if known and (known["outcome"], known["amount"], known["reason"]) == (decision.outcome, decision.amount, decision.reason):
             raise ValueError(f"Diese Entscheidung zu Teilschaden Nr. {decision.position} ist bereits gespeichert.")

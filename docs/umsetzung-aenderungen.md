@@ -68,6 +68,8 @@ Die Schritte 27 bis 31 brauchen weder ein KI-Modell noch Ausgaben. Schritt 29 ka
 
 ### 30. Schadendialog und Zuordnung
 
+**Umgesetzt** am 26. Dezember 2026, siehe [Schadendialog](schadendialog.md).
+
 - Dialog mit festen, versionierten Fragen aus den Deckungsmerkmalen, mit Freitext, Unterbrechung und unverändertem Transkript.
 - Alle deckenden Leistungen zuordnen, eine führt für Entscheidung und Zahlung. Eindeutige Fälle ohne Mitarbeitende, der Rest mit Begründung an eine Person. Siehe [Entwurf](leistungszuordnung-schaden.md).
 - Zahlungsverzug in der Deckungsprüfung (§§ 37, 38 VVG). Möglicher Verlust des Schutzes geht an eine Person.
@@ -122,7 +124,7 @@ Die Schritte 27 bis 31 brauchen weder ein KI-Modell noch Ausgaben. Schritt 29 ka
 | --- | --- | --- | --- |
 | E21 | Wer startet Rechtsabrufe, wer sieht die Mitarbeiterbeteiligung? | **Entschieden:** Abrufe: `legal`. Beteiligung: `technical`, nur lesend | 27 |
 | E22 | Welche Leistungen erhält die neue Produktversion? | **Nach Vorschlag umgesetzt.** Fiktiv: Sach-, Personen- und Vermögensschäden, Mietsachschäden, geliehene Sachen, Gefälligkeiten, private und berufliche Schlüssel, Schäden durch kleine Kinder, Forderungsausfall | 29 |
-| E23 | Welche Leistung führt, wenn mehrere decken? Ist der Dialog Pflicht? | Die speziellere Leistung führt. Der Dialog ist freiwillig, ohne ihn prüft eine Person | 30 |
+| E23 | Welche Leistung führt, wenn mehrere decken? Ist der Dialog Pflicht? | **Nach Vorschlag umgesetzt.** Die speziellere Leistung führt. Der Dialog ist freiwillig, ohne ihn prüft eine Person | 30 |
 | E24 | Welche Marktquellen und Produkte zuerst? | Privathaftpflicht in Deutschland, Bedingungen und IPID weniger Anbieter. Tarifrechner erst in Schritt 34 | 31 |
 | E25 | Rechtsgrundlage, Schutzstufen und Speicherdauer der Messung | Rechtsprüfung nötig. Schutzstufen nach Entwurf, Einzelereignisse 12 Monate | 32 |
 | E26 | Umfang der ersten Chatbot-Fassung | Nur Auskunft mit Quelle, keine Empfehlung | 33 |

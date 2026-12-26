@@ -8,7 +8,7 @@ from .rules_store import _decision, _reference_calculation
 from .store import encode
 from ..modules.billing import cures, installments, mandates, payments
 from ..modules.billing import service as billing
-from ..modules.claims import decisions as claim_decisions, payments as claim_payments, repository as claims, reserves, service as claim_service
+from ..modules.claims import decisions as claim_decisions, dialogue, payments as claim_payments, repository as claims, reserves, service as claim_service
 from ..modules.customers import deaths, identity, portal_access
 from ..modules.customers.service import ADDRESS_FIELDS
 from ..modules.disputes import proceedings
@@ -376,9 +376,34 @@ def _assign_claim_contract(db, context):
 def _assess_claim_items(db, context):
     """``kinds`` nennt die zu prüfenden Teilschäden mit ihrer Schadenart."""
     change, day = context.change, context.snapshot["effective_at"]
+    corrected, transcripts = change.get("corrected", ()), claims.dialogues(db, change["kinds"])
     for item_id, kind in change["kinds"].items():
-        assessment = claim_service.assess(db, context.policy_id, change["customer_id"], day, kind)
-        claims.assess(db, item_id, change["assignment_id"], day, kind, assessment, change["actor"], context.recorded)
+        said, source = claims.reported(db, item_id), dialogue.completed(transcripts[item_id])
+        kind, assessment, finding = claim_service.examine(db, context.policy_id, change["customer_id"], day, (kind, said["damage_kind"]),
+                                                          source and source["facts"], said["estimated_amount"], item_id in corrected)
+        claims.assess(db, item_id, change["assignment_id"], day, kind, assessment, change["actor"], context.recorded, finding, source)
+
+
+def _add_dialogue_entry(db, context):
+    change = context.change
+    claims.record_answer(db, change["item_id"], change["entry"], change["channel"], change["actor"], context.recorded)
+
+
+def _confirm_claim_coverage(db, context):
+    change = context.change
+    claims.assess(db, change["item_id"], change["assignment_id"], context.snapshot["effective_at"], change["kind"], change["assessment"],
+                  change["actor"], context.recorded, change["finding"])
+
+
+def _claim_coverage_letter(db, context):
+    """Nur wenn sich für den Kunden Schadenart, Deckung oder Entscheidung ändern."""
+    def told(claim):
+        return next((item["damage_kind"], item["outcome"], item["decision_reason"]) for item in claim["items"] if item["id"] == context.change["item_id"])
+
+    previous = context.change["previous"]
+    decided = next(item["decision"] for item in previous["items"] if item["id"] == context.change["item_id"])
+    if decided or told(claims.get(db, context.change["claim_id"])) != told(previous):
+        _claim_letter(db, context, "coverage")
 
 
 def _update_claim_reserves(db, context):
@@ -399,8 +424,9 @@ def _claim_letter(db, context, occasion):
     claim = claims.get(db, context.change["claim_id"])
     rules = tariffs.at(db, claim["policy_id"], claim["occurred_on"]).claim_rules
     items = [dict(item, label=rules.kind(item["damage_kind"]).label) for item in claim["items"]
-             if occasion != "item" or item["id"] in context.change["kinds"]]
-    revoked = occasion == "assignment" and any(item["decision"] for item in context.change["previous"]["items"])
+             if occasion not in ("item", "coverage") or item["id"] in (context.change.get("kinds") or (context.change["item_id"],))]
+    concerned = {item["id"] for item in items}
+    revoked = occasion in ("assignment", "coverage") and any(item["decision"] for item in context.change["previous"]["items"] if item["id"] in concerned)
     documents.create_claim_document(db, claim, items, settlement.recipient(db, claim["customer_id"]), context.recorded, occasion,
                                     revoked=revoked)
 
@@ -552,6 +578,9 @@ HANDLERS = {
     "add_claim_item": _add_claim_item,
     "assign_claim_contract": _assign_claim_contract,
     "assess_claim_items": _assess_claim_items,
+    "add_dialogue_entry": _add_dialogue_entry,
+    "confirm_claim_coverage": _confirm_claim_coverage,
+    "claim_coverage_letter": _claim_coverage_letter,
     "update_claim_reserves": _update_claim_reserves,
     "open_claim_defence": _open_claim_defence,
     "claim_defence_letter": _claim_defence_letter,

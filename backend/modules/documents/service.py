@@ -154,6 +154,7 @@ CLAIM_OCCASIONS = {
     "report": ("Eingangsbestätigung zum Schaden", "Wir haben Ihre Schadenmeldung erhalten."),
     "item": ("Nachmeldung zum Schaden", "Wir haben einen weiteren Teilschaden aufgenommen."),
     "assignment": ("Geänderte Zuordnung zum Schaden", "Wir haben die Zuordnung Ihres Schadens geändert."),
+    "coverage": ("Geprüfte Leistung zum Schaden", "Wir haben geprüft, welche Leistung für Ihren Schaden gilt."),
 }
 
 

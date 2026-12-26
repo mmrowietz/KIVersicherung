@@ -69,6 +69,9 @@ Geschäftsvorfälle wie Kündigung oder Todesfall werden zentral definiert, zusa
 | `claim_reclaim_waiver` | Versicherer | Auf eine Rückforderung nach einer [eigenen Klage](eigene-klagen.md) verzichten, Reserve anpassen | umgesetzt |
 | `claim_payment_rejection` | Versicherer | Ablehnung des Zahlungsvorschlags festhalten | umgesetzt |
 | `claim_defence` | Dritte, Erfassung intern | [Klage gegen den Kunden](abwehr-fuer-kunden.md) aufnehmen, Zuständigkeit und Kostenreserve festlegen, Schadenreserve anpassen, Kunden informieren | umgesetzt |
+| `claim_dialogue_answer` | Kunde, Erfassung auch intern | Antwort im [Schadendialog](schadendialog.md) unverändert speichern | umgesetzt |
+| `claim_dialogue_completion` | Kunde, Erfassung auch intern | Dialog abschließen, Teilschaden Leistungen zuordnen, Reserve anpassen, bei Änderung Schreiben | umgesetzt |
+| `claim_coverage_assignment` | Versicherer | Leistungen oder „nicht gedeckt“ durch eine Person festlegen, Reserve anpassen, bei Änderung Schreiben | umgesetzt |
 | `claim_supplement` | Kunde, Erfassung auch intern | Ergänzung zum Schaden speichern | umgesetzt |
 | `claim_note` | Versicherer | Interne Notiz speichern | umgesetzt |
 
