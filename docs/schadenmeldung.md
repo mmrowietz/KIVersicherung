@@ -20,10 +20,10 @@ Je Teilschaden entsteht mit der Meldung auch eine [Reserve](schadenreserven.md).
 
 | Regel | Festlegung |
 | --- | --- |
-| Schadenarten | Je Sparte definiert (`line_claims.py`): Sachschaden, Personenschaden, Vermögensschaden, Schlüsselverlust. Jede Art gehört zu einer Leistung. |
+| Schadenarten | Je Sparte definiert (`line_claims.py`): Sachschaden, Personenschaden, Vermögensschaden, Schlüsselverlust und sechs genauere Arten für [gegliederte Leistungen](leistungen-bedingungen.md). Jede Art gehört zu einer Leistung. |
 | Ebenen | Der Schaden ist das Ereignis: Nummer, Tag, Ort, Hergang, Kunde und Vertrag. Ein Teilschaden hat Schadenart, Beschreibung, geschädigte Person und geschätzte Höhe. |
 | Anzahl | 1 bis 20 Teilschäden, fortlaufend nummeriert. Zwei Teilschäden mit denselben Angaben sind nicht möglich. |
-| Umfang | Eine Schadenart ist versichert, wenn die Produktversion am Schadentag die Leistung enthält. Schlüsselverlust enthält nur `demo-3`. |
+| Umfang | Eine Schadenart ist versichert, wenn die Produktversion am Schadentag die Leistung enthält. Schlüsselverlust enthalten `demo-3` und `demo-4`. Ältere Tarife prüfen eine genauere Art als allgemeine. |
 | Schutz am Schadentag | Der Vertrag ist an diesem Tag aktiv, und der Kunde ist an diesem Tag Versicherungsnehmer. |
 | Schadentag | Höchstens heute. Tage vor Beginn oder nach Ende sind zulässig und führen zu „nicht versichert“. |
 | Kunde | Im Portal das angemeldete Konto. Intern der Versicherungsnehmer am Schadentag. Er bleibt am Schaden, auch wenn der Vertrag übertragen wird. |

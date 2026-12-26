@@ -36,7 +36,7 @@
       "Schadenbedarf × Produkt der Schadenbedarfsfaktoren",
       "Fixkosten × Produkt der Fixkostenfaktoren"
     ],
-    "status": "fictional demo-2 default, demo-3 with higher cover also for new business; demo-1 retained for existing contracts; switching via docs/tarifwechsel.md",
+    "status": "fictional demo-2 default, demo-3 with higher cover and demo-4 with detailed benefits (docs/leistungen-bedingungen.md) also for new business; demo-1 retained for existing contracts; switching via docs/tarifwechsel.md",
     "demo": "backend/modules/products/demo_tariff.py"
   },
   "open": [

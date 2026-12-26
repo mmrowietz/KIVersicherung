@@ -9,7 +9,7 @@ from .refund_store import name_refund_account
 from .policy_store import (change_policy, policy_changes, cancel, cancel_after_claim, cancel_after_increase, withdraw_cancellation, policy_intervals, policy_at, list_policies, policy_history, owns_policy, manages_policy)
 from .payment_store import (record_payment, record_payout, reverse_payment, policy_account, change_payment_frequency, grant_mandate, revoke_mandate, place_dunning_hold, release_dunning_hold)
 from .termination_store import (insurer_cancel, insurer_options, list_proposals, reject_proposal)
-from .tariff_store import (change_tariff, tariff_options)
+from .tariff_store import (change_tariff, policy_conditions, tariff_options)
 from .adjustment_store import (preview as preview_adjustment, approve_adjustment, reject_adjustment, list_adjustments, adjustment_details)
 from .mail_store import (mail_settings, change_mail_settings)
 from .delivery_store import (list_deliveries, retry_delivery, close_delivery, document_deliveries, UnknownDelivery)

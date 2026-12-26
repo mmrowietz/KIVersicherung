@@ -2,7 +2,7 @@
 
 Ein Eintrag besteht aus Methode, Pfadmuster und Name der Behandlung. ``{}`` steht für genau ein Segment.
 """
-_POLICY_READ = (*(("GET", "policies/{}/" + part, "policy_" + part) for part in ("history", "intervals", "at", "changes", "invoices", "documents")),
+_POLICY_READ = (*(("GET", "policies/{}/" + part, "policy_" + part) for part in ("history", "intervals", "at", "changes", "invoices", "documents", "conditions")),
                 ("GET", "policies/{}/documents/{}/pdf", "policy_document_pdf"))
 _POLICY_WRITE = (("POST", "policies/{}/cancel", "cancel"),
                  ("POST", "policies/{}/special-cancellation", "cancel_after_increase"),

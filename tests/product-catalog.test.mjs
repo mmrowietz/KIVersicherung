@@ -48,7 +48,7 @@ test('overview lists lines, products and versions as links', () => {
 test('version view shows contents and offers the application only for public new business', () => {
   const selection = ['privat', 'phv-demo', 'demo-2'];
   const publicView = productCatalogView(lines, selection, false);
-  assert.match(publicView, /Gesetzliche Haftpflicht · Grenze 10 Mio\. €/);
+  assert.match(publicView, /Gesetzliche Haftpflicht<\/p><p class="scope-note">Bis 10 Mio\. € je Schaden/);
   assert.match(publicView, /href="#\/antrag\/privat\/phv-demo\/demo-2"/);
   assert.match(publicView, /Beitrag berechnen und Antrag stellen/);
   assert.doesNotMatch(publicView, /<form/, 'Tarifangaben stehen nur in der Antragsstrecke');

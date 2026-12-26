@@ -9,6 +9,7 @@ from .store import open_store
 from .termination_store import active_on
 from ..modules.billing import payments
 from ..modules.policies import endorsements, holders, renewals, tariffs
+from ..modules.products import conditions
 from ..modules.products.age import age_on
 from ..modules.products.catalog import product_version
 from ..modules.products.tariff_change import differences
@@ -58,6 +59,19 @@ def _decide(db, policy_id, contract, version):
             outcome, reason = "rejected", f"Der Tarif bietet für diesen Vertrag keinen Beitrag. {error}"
     return {"version": version, "outcome": outcome, "decision_reason": reason, "premium": premium,
             "details": dict(details, differences=changed), "acceptance_ruleset": rule["ruleset"], "differences": changed}
+
+
+def policy_conditions(policy_id, effective=None, path=None, *, customer_id=None):
+    """Bedingungen der Produktversion, die an diesem Tag für den Vertrag gilt. Kunden sehen nur ihre eigene Zeit."""
+    with closing(open_store(path)) as db:
+        effective = effective_date(effective) if effective else clock.today()
+        version = tariffs.at(db, policy_id, effective)
+        if customer_id is not None:
+            spans = holders.tenures(db, policy_id)
+            span = holders.tenure_at(spans, max(effective, spans[0]["from"]))
+            if not holders.same(db, span["customer_id"], customer_id):
+                raise ValueError("Zu diesem Datum sind Sie nicht Versicherungsnehmer dieses Vertrags.")
+        return dict(conditions.describe(version), effective_at=effective)
 
 
 def tariff_options(policy_id, effective=None, path=None, *, customer_id=None):

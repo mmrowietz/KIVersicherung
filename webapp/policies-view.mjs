@@ -1,3 +1,4 @@
+import { contractConditions } from './shared/conditions.mjs';
 import { reasonSelect } from './termination-reasons.mjs';
 import { insurerForms, proposalList, submitInsurer } from './insurer-termination.mjs';
 import { accountText, invoiceLabels, paymentForms, submitPayment, taxText } from './payments-view.mjs';
@@ -124,6 +125,7 @@ export function mountPolicies(root, { customerOnly = false } = {}) {
         <button data-element="portal.policy.history" type="button" class="primary-button" data-history>Historie</button>
         <button data-element="portal.policy.changes" type="button" class="primary-button" data-changes>Änderungen und Preisentscheidungen</button>
         <button data-element="portal.policy.billing" type="button" class="primary-button" data-billing>Rechnungen und Dokumente</button>
+        <details data-conditions data-element="portal.policy.conditions"><summary>Bedingungen</summary><div data-conditions-text></div></details>
         ${editable ? `
         <details><summary>Familienstand oder Kinderzahl ändern</summary>
           <form data-element="portal.policy.family_form" class="application-form" data-action="family">
@@ -195,6 +197,11 @@ export function mountPolicies(root, { customerOnly = false } = {}) {
     card.querySelector('[data-terms-forms]').innerHTML = termsForms(account);
   }
 
+  async function loadConditions(card) {
+    const { conditions } = await request('/api/policies/' + card.dataset.id + '/conditions?' + new URLSearchParams({ effective_at: date.value }));
+    card.querySelector('[data-conditions-text]').innerHTML = contractConditions(conditions);
+  }
+
   async function loadWithdrawal(card) {
     const { withdrawal } = await request('/api/policies/' + card.dataset.id + '/withdrawal');
     card.querySelector('[data-withdrawal-forms]').innerHTML = portalSection(withdrawal);
@@ -221,9 +228,9 @@ export function mountPolicies(root, { customerOnly = false } = {}) {
 
   // „toggle“ steigt nicht auf, deshalb in der Erfassungsphase.
   list.addEventListener('toggle', (event) => {
-    if (!event.target.matches('[data-payments], [data-insurer], [data-payment-terms], [data-holders], [data-withdrawals]') || !event.target.open) return;
+    if (!event.target.matches('[data-payments], [data-insurer], [data-payment-terms], [data-holders], [data-withdrawals], [data-conditions]') || !event.target.open) return;
     const load = event.target.matches('[data-insurer]') ? loadInsurerForms : event.target.matches('[data-holders]') ? loadHolderForms
-      : event.target.matches('[data-withdrawals]') ? loadWithdrawal
+      : event.target.matches('[data-withdrawals]') ? loadWithdrawal : event.target.matches('[data-conditions]') ? loadConditions
       : event.target.matches('[data-payment-terms]') ? loadTermsForms : loadPaymentForms;
     load(event.target.closest('[data-id]')).catch((e) => { message.textContent = e.message; });
   }, true);

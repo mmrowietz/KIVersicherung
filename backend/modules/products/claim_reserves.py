@@ -2,6 +2,8 @@
 from dataclasses import dataclass
 from decimal import Decimal
 
+from .claim_rules import LATER_KINDS
+
 # Verfahren, mit denen eine Reserve vor der Entscheidung geschätzt wird. Umgesetzt in modules/claims/reserves.py.
 METHODS = ("flat",)
 
@@ -42,3 +44,8 @@ class ReserveRules:
     def amounts(self):
         """Wirksame Beträge je Schadenart nach Anwendung der Produktabweichungen."""
         return {**dict(self.line.amounts), **dict(self.overrides)}
+
+    def amount(self, kind):
+        """Betrag einer Schadenart. Ältere Versionen verwenden den der allgemeinen Art."""
+        amounts = self.amounts()
+        return amounts[kind if kind in amounts else LATER_KINDS[kind][1]]

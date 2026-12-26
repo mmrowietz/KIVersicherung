@@ -10,7 +10,7 @@ BASES = {"estimate": "Geschätzt", "decision": "Entschiedene Leistung abzüglich
 
 
 def _flat(rules, item):
-    return rules.amounts()[item["damage_kind"]]
+    return rules.amount(item["damage_kind"])
 
 
 ESTIMATORS = {"flat": _flat}

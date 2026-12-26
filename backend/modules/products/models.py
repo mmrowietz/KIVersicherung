@@ -19,6 +19,7 @@ from .claim_reserves import ReserveRules
 from .claim_rules import CLAIM_EVENTS, ClaimRules
 from .insurance_tax import LineTax
 from .offer_rules import OfferRules
+from .coverage_features import Condition, Exclusion, require_unique
 
 InputValue = str | int
 
@@ -84,15 +85,35 @@ class Coverage:
     id: str
     title: str
     description: str
-    limit: Decimal | None = None
+    limit: Decimal | None = None  # je Schaden
+    terms: tuple[str, ...] = ()  # Leistungsversprechen im Wortlaut
+    requires: tuple[Condition, ...] = ()  # Alle müssen zutreffen
+    exclusions: tuple[Exclusion, ...] = ()
+    deductible: Decimal | None = None  # Selbstbeteiligung je Schaden
+    part_of: str | None = None  # Leistung früherer Versionen, die hier aufgeteilt ist
 
     def __post_init__(self):
-        if self.limit is not None:
-            _nonnegative(self.limit)
+        for amount in (self.limit, self.deductible):
+            if amount is not None:
+                _nonnegative(amount)
+        if self.deductible and self.limit is not None and self.deductible >= self.limit:
+            raise ValueError("Die Selbstbeteiligung liegt unter der Leistungsgrenze.")
+        require_unique(self.requires)
+        for exclusion in self.exclusions:
+            require_unique(exclusion.when)
 
     def describe(self):
+        """Kurzfassung, die Berechnungen und Angebote festhalten. Die Bedingungen folgen aus der Produktversion."""
         return {"id": self.id, "title": self.title, "description": self.description,
-                "limit": str(self.limit) if self.limit is not None else None}
+                "limit": str(self.limit) if self.limit is not None else None,
+                **({"deductible": str(self.deductible)} if self.deductible else {})}
+
+    def detail(self):
+        """Kurzfassung mit Leistungsversprechen, Merkmalen und Ausschlüssen, soweit die Version sie festlegt."""
+        return {**self.describe(), **({
+            "terms": [{"id": f"{self.id}.{number}", "text": text} for number, text in enumerate(self.terms, 1)],
+            "requires": [condition.describe() for condition in self.requires],
+            "exclusions": [exclusion.describe() for exclusion in self.exclusions]} if self.terms else {})}
 
 
 @dataclass(frozen=True)
@@ -123,6 +144,7 @@ class ProductVersion:
     reserve_rules: ReserveRules | None = None  # Pflicht, wenn Schäden gemeldet werden können
     tax_rules: LineTax | None = None  # None: Es kann keine Rechnung entstehen
     offer_rules: OfferRules | None = None  # None: Keine Angebote zu dieser Version
+    general_exclusions: tuple[Exclusion, ...] | None = None  # None: Version ohne gegliederte Leistungen
 
     def __post_init__(self):
         if not isinstance(self.acceptance_rules, AcceptanceRules):
@@ -164,4 +186,21 @@ class ProductVersion:
             raise ValueError("Ungültiger Gültigkeitszeitraum.")
         if len({item.id for item in self.contents}) != len(self.contents):
             raise ValueError("Leistungskennungen müssen eindeutig sein.")
+        if self.general_exclusions is not None:
+            self._require_complete_terms()
         legal_minimum.require(self)
+
+    def _require_complete_terms(self):
+        """Gegliederte Leistungen haben Text und Merkmale und sind über eine Schadenart erreichbar."""
+        known = {item.id for item in self.contents}
+        if gaps := [item.id for item in self.contents if not all(item.terms) or not item.terms or not item.requires]:
+            raise ValueError("Text oder Deckungsmerkmale fehlen: " + ", ".join(gaps))
+        exclusions = [*self.general_exclusions, *(exclusion for item in self.contents for exclusion in item.exclusions)]
+        if len({exclusion.id for exclusion in exclusions}) != len(exclusions):
+            raise ValueError("Ausschlüsse benötigen eindeutige Kennungen.")
+        for exclusion in self.general_exclusions:
+            require_unique(exclusion.when)
+            if not set(exclusion.except_for) <= known:
+                raise ValueError("Eine Ausnahme vom Ausschluss nennt eine unbekannte Leistung.")
+        if self.claim_rules is not None and {kind.coverage_id for kind in self.claim_rules.kinds} != known:
+            raise ValueError("Jede gegliederte Leistung benötigt eine Schadenart und umgekehrt.")

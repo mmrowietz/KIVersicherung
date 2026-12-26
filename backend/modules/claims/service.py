@@ -1,5 +1,6 @@
 """Deckungsprüfung: Bestand am Schadentag Versicherungsschutz für diese Schadenart?"""
 from ..policies import holders, tariffs
+from ..products.catalog import product_version
 
 # Weicht eine dieser Angaben ab, hat sich der Vertragsstand seit der Zuordnung geändert.
 _RELEVANT = ("outcome", "decision_reason", "product_id", "product_version", "coverage_id", "coverage_limit")
@@ -55,6 +56,13 @@ def assess(db, policy_id, customer_id, day, damage_kind):
         "coverage_limit": str(coverage.limit) if coverage and coverage.limit is not None else None,
         "currency": version.premium_model.currency, "ruleset": version.claim_rules.version,
     }
+
+
+def deductible(item):
+    """Selbstbeteiligung der geprüften Leistung. Sie folgt aus der unveränderlichen Produktversion."""
+    contents = product_version(item["product_id"], item["product_version"]).contents
+    found = next((content.deductible for content in contents if content.id == item["coverage_id"]), None)
+    return str(found) if found else None
 
 
 def differs(first, second):

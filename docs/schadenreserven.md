@@ -31,6 +31,8 @@ Fiktive Pauschalen der Privathaftpflicht (`phv-reserven-v1`):
 | Vermögensschaden | 3.000 EUR |
 | Schlüsselverlust | 800 EUR |
 
+`demo-4` nutzt `phv-reserven-v2` mit denselben Beträgen und zusätzlich: gemietete Räume 1.500 EUR, geliehene Sachen 500 EUR, Gefälligkeit 1.000 EUR, berufliche Schlüssel 1.500 EUR, kleine Kinder 800 EUR, Forderungsausfall 5.000 EUR. Ältere Tarife verwenden für diese Arten den Betrag der allgemeinen Art.
+
 Auch die Pauschale mindert sich um bereits Gezahltes, etwa wenn eine Entscheidung entfallen ist. Eine Rückforderung ergibt keine negative Reserve.
 
 Die geschätzte Höhe aus der Meldung ändert die Pauschale nicht.

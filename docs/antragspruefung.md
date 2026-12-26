@@ -20,7 +20,7 @@ Die Statushistorie steht in `application_decisions`. Frühere technische Statusi
 
 `ProductVersion` verlangt `AcceptanceRules`. Sie enthalten eine Version, die Sparte, die Höchstzahl aktiver Verträge, geordnete Regeln und eine begründete Standardentscheidung. Die erste passende Regel entscheidet. Die Produktversionen und Beitragsfunktionen werden in `backend/modules/products/catalog.py` registriert. Neue Produktversionen brauchen eine neue Regeldefinition. Historische Versionen bleiben für bestehende Anträge auflösbar.
 
-Die fiktiven Tarife `demo-2` und `demo-3` lehnen zur Demonstration ab Alter 90 ab. Die frühere Version `demo-1` erhält eine Kompatibilitätsregel entsprechend der bisherigen Prüfung. Sie steht für neue Anträge nicht zur Auswahl. Die Altersgrenze ist eine frei gewählte Demo-Annahme und benötigt fachliche Entscheidung vor einer realen Verwendung.
+Die fiktiven Tarife `demo-2` bis `demo-4` lehnen zur Demonstration ab Alter 90 ab. Die frühere Version `demo-1` erhält eine Kompatibilitätsregel entsprechend der bisherigen Prüfung. Sie steht für neue Anträge nicht zur Auswahl. Die Altersgrenze ist eine frei gewählte Demo-Annahme und benötigt fachliche Entscheidung vor einer realen Verwendung.
 
 ## Schnittstellen
 
