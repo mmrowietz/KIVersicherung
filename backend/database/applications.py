@@ -23,6 +23,7 @@ from .dispute_store import (file_dispute, supplement_dispute, withdraw_dispute, 
 from .proceeding_store import (open_proceeding, note_proceeding, assign_proceeding, record_proceeding_result, record_proceeding_effect, implement_proceeding,
                                appeal_proceeding, record_proceeding_cost, enter_deadline, confirm_deadline, complete_deadline, cancel_deadline)
 from .defence_store import open_defence
+from .recovery_store import (propose_recovery, approve_recovery, reject_recovery, withdraw_recovery, file_recovery, recovery_details, list_recoveries)
 from .dispute_review import question_dispute, extend_dispute, assess_dispute, decide_dispute
 from .attachment_store import attach_to_claim, attach_to_conversation, open_file
 from .holder_store import (change_holder, policy_holders)

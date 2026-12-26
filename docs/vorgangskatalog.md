@@ -66,6 +66,7 @@ Geschäftsvorfälle wie Kündigung oder Todesfall werden zentral definiert, zusa
 | `claim_payment_proposal` | Versicherer | Zahlung zur Freigabe vorschlagen | umgesetzt |
 | `claim_payment_approval` | Versicherer, zweite Person | Zahlung buchen, Reserve anpassen, Kunden informieren | umgesetzt |
 | `claim_repayment` | Versicherer | Rückzahlung buchen, Reserve anpassen | umgesetzt |
+| `claim_reclaim_waiver` | Versicherer | Auf eine Rückforderung nach einer [eigenen Klage](eigene-klagen.md) verzichten, Reserve anpassen | umgesetzt |
 | `claim_payment_rejection` | Versicherer | Ablehnung des Zahlungsvorschlags festhalten | umgesetzt |
 | `claim_defence` | Dritte, Erfassung intern | [Klage gegen den Kunden](abwehr-fuer-kunden.md) aufnehmen, Zuständigkeit und Kostenreserve festlegen, Schadenreserve anpassen, Kunden informieren | umgesetzt |
 | `claim_supplement` | Kunde, Erfassung auch intern | Ergänzung zum Schaden speichern | umgesetzt |
@@ -128,7 +129,13 @@ Diese Vorgänge gelten für alle Sparten. Ihr Ablauf führt die Folgen selbst au
 | Rechnung, Zahlung und Mahnung | `dunning_notice` Mahnung | Versicherer | umgesetzt |
 | Rechnung, Zahlung und Mahnung | `dunning_hold_placement` Mahnsperre setzen | Versicherer | umgesetzt |
 | Rechnung, Zahlung und Mahnung | `dunning_hold_release` Mahnsperre aufheben | Versicherer | umgesetzt |
-| Rechnung, Zahlung und Mahnung | `invoice_waiver` Verzicht auf Beitrag nach einem Einspruch | Versicherer | umgesetzt |
+| Rechnung, Zahlung und Mahnung | `invoice_waiver` Verzicht auf Beitrag nach einem Einspruch oder einer eigenen Klage | Versicherer | umgesetzt |
+| Rechnung, Zahlung und Mahnung | `recovery_proposal` Vorschlag, eine Forderung [gerichtlich geltend zu machen](eigene-klagen.md) | Versicherer | umgesetzt |
+| Rechnung, Zahlung und Mahnung | `recovery_approval` Freigabe einer Klage oder eines Mahnbescheids | Versicherer | umgesetzt |
+| Rechnung, Zahlung und Mahnung | `recovery_rejection` Ablehnung einer Klage oder eines Mahnbescheids | Versicherer | umgesetzt |
+| Rechnung, Zahlung und Mahnung | `recovery_withdrawal` Rücknahme eines Klagevorschlags | Versicherer | umgesetzt |
+| Rechnung, Zahlung und Mahnung | `recovery_lapse` Verfall eines Klagevorschlags | Versicherer | umgesetzt |
+| Rechnung, Zahlung und Mahnung | `recovery_filing` Einreichung einer Klage oder eines Mahnbescheids | Versicherer | umgesetzt |
 | Beendigung | `termination_proposal` Vorschlag einer Kündigung wegen Zahlungsverzugs | Versicherer | umgesetzt |
 | Beendigung | `termination_proposal_rejection` Ablehnung eines Kündigungsvorschlags | Versicherer | umgesetzt |
 | Änderung am Vertrag | `adjustment_preview` Vorschau einer Beitragsanpassung | Versicherer | umgesetzt |
@@ -225,6 +232,7 @@ Voraussetzungen, Folgen und Pfade stehen in `general_events.py` und in der Webap
 | `attachment` Datei | `none`, `pending`, `released`, `blocked` |
 | `dispute` Einspruch | `none`, `open`, `waiting`, `withdrawn`, `granted`, `partly_granted`, `rejected`, `settled` |
 | `proceeding` Verfahren außerhalb des Hauses | `none`, `running`, `decided`, `effective`, `provisional`, `ended` |
+| `recovery` Forderungssache | `none`, `open`, `approved`, `filed`, `completed`, `rejected`, `withdrawn`, `lapsed` |
 | `proceeding_deadline` Frist in einem Verfahren | `none`, `unconfirmed`, `confirmed`, `missed`, `completed`, `cancelled` |
 | `withdrawal` Widerrufserklärung | `none`, `pending`, `unmatched`, `accepted`, `rejected`, `repeated` |
 | `refund` Erstattung nach Widerruf | `none`, `account_missing`, `ordered`, `paid`, `settled` |

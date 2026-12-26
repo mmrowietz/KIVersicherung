@@ -60,6 +60,15 @@ function dunningLines(dunning) {
   return cases.length || hold ? ['', 'Mahnungen:', ...cases, ...(hold ? [hold] : [])] : [];
 }
 
+const proceedingStates = { running: 'läuft', decided: 'Entscheidung liegt vor', effective: 'das Ergebnis wird umgesetzt', ended: 'beendet' };
+
+/** Mahnbescheide und Klagen des Versicherers, sobald sie eingereicht sind. */
+function recoveryLines(recoveries = []) {
+  return recoveries.length ? ['', 'Gerichtliche Verfahren:', ...recoveries.map((item) => [`${item.kind_label}, ${item.body}`, item.reference && `Aktenzeichen ${item.reference}`,
+    `eingereicht ${item.received_on}`, `über ${item.claimed_amount} EUR ohne Zinsen und Kosten`, proceedingStates[item.state],
+    item.outcome_label && `Ergebnis vom ${item.decided_on}: ${item.outcome_label}${item.amount ? `, ${item.amount} EUR` : ''}`].filter(Boolean).join(' · '))] : [];
+}
+
 export function accountText(account) {
   const { currency } = account;
   const balance = Number(account.credit) > 0 ? `Guthaben: ${account.credit} ${currency}` : `Offen: ${account.balance} ${currency}`;
@@ -68,7 +77,7 @@ export function accountText(account) {
     'Zahlungen:', ...(account.payments.length ? account.payments.map((p) => paymentLine(p, account)) : ['keine']), '',
     `Berechnet: ${account.billed} ${currency} · Bezahlt: ${account.paid} ${currency} · ${balance}`,
     ...(isZero(account.overdue) ? [] : [`Davon überfällig: ${account.overdue} ${currency}`]),
-    ...dunningLines(account.dunning), ...cureLines(account.cure),
+    ...dunningLines(account.dunning), ...cureLines(account.cure), ...recoveryLines(account.recoveries),
     ...(account.refund ? ['', refundText(account.refund)] : [])
   ].join('\n');
 }

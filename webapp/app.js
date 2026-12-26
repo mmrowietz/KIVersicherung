@@ -17,6 +17,7 @@ import { mountPremiumAdjustments } from './internal-workspace/premium-adjustment
 import { mountLegal } from './internal-workspace/legal.mjs';
 import { mountMailbox } from './internal-workspace/mailbox.mjs';
 import { mountDisputes } from './internal-workspace/disputes.mjs';
+import { mountRecoveries } from './internal-workspace/recoveries.mjs';
 import { mountStaffTasks } from './internal-workspace/staff-tasks.mjs';
 import { mountClaims } from './internal-workspace/claims.mjs';
 import { technicalLinks } from './technical-workspace/index.mjs';
@@ -196,6 +197,7 @@ function internalOverview() {
     ['#/policies', 'Policenverwaltung', 'Verträge verwalten und ändern.', 'file'],
     ['#/claims', 'Schäden', 'Schäden erfassen und Verträgen zuordnen.', 'shield'],
     ['#/disputes', 'Einsprüche', 'Einsprüche und Beschwerden aufnehmen und fristgerecht bearbeiten.', 'scale'],
+    ['#/recoveries', 'Forderungen', 'Offene Beiträge und Rückforderungen gerichtlich geltend machen.', 'coins'],
     ['#/mailbox', 'Postfach', 'Nachrichten der Kunden nach Frist beantworten.', 'mail'],
     ['#/premium-adjustments', 'Beitragsanpassung', 'Beiträge im Bestand ändern und freigeben.', 'chart'],
     ['#/deliveries', 'Versand', 'Zustellung der Dokumente verfolgen und klären.', 'file'],
@@ -267,7 +269,7 @@ function renderRoute() {
     window.scrollTo(0, 0);
     return;
   }
-  const title = route.page === 'overview' ? 'Übersicht' : route.page === 'mailbox' ? 'Postfach' : route.page === 'disputes' ? 'Einsprüche' : route.page === 'staff-tasks' ? 'Mitarbeiterbeteiligung' : route.page === 'modules' ? 'Modulkatalog' : route.page === 'product-catalog' ? 'Sparten und Produkte' : ['processes', 'process'].includes(route.page) ? 'Prozesswege' : ['events', 'event', 'event-state'].includes(route.page) ? 'Vorgangskatalog' : route.page === 'architecture' ? 'Datenarchitektur' : route.page === 'automation' ? 'Automatisierung' : route.page === 'applications' ? 'Neuanträge' : route.page === 'policies' ? 'Policenverwaltung' : route.page === 'premium-adjustments' ? 'Beitragsanpassung' : route.page === 'claims' ? 'Schäden' : route.page === 'legal' ? 'Rechtsdatenbank' : route.page === 'deliveries' ? 'Versand' : route.page === 'event-reviews' ? 'Prüfliste' : route.page === 'database' ? 'Datenbank-Explorer' : module?.name || 'Seite nicht gefunden';
+  const title = route.page === 'overview' ? 'Übersicht' : route.page === 'mailbox' ? 'Postfach' : route.page === 'disputes' ? 'Einsprüche' : route.page === 'recoveries' ? 'Forderungen' : route.page === 'staff-tasks' ? 'Mitarbeiterbeteiligung' : route.page === 'modules' ? 'Modulkatalog' : route.page === 'product-catalog' ? 'Sparten und Produkte' : ['processes', 'process'].includes(route.page) ? 'Prozesswege' : ['events', 'event', 'event-state'].includes(route.page) ? 'Vorgangskatalog' : route.page === 'architecture' ? 'Datenarchitektur' : route.page === 'automation' ? 'Automatisierung' : route.page === 'applications' ? 'Neuanträge' : route.page === 'policies' ? 'Policenverwaltung' : route.page === 'premium-adjustments' ? 'Beitragsanpassung' : route.page === 'claims' ? 'Schäden' : route.page === 'legal' ? 'Rechtsdatenbank' : route.page === 'deliveries' ? 'Versand' : route.page === 'event-reviews' ? 'Prüfliste' : route.page === 'database' ? 'Datenbank-Explorer' : module?.name || 'Seite nicht gefunden';
   document.querySelector('#current-page').textContent = title;
   document.title = title + ' | KIVersicherung';
   if (route.page === 'overview') internalOverview();
@@ -330,6 +332,10 @@ function renderRoute() {
   else if (route.page === 'disputes') {
     content.innerHTML = '<div id="disputes-view"></div>';
     mountDisputes(content.querySelector('#disputes-view'));
+  }
+  else if (route.page === 'recoveries') {
+    content.innerHTML = '<div id="recoveries-view"></div>';
+    mountRecoveries(content.querySelector('#recoveries-view'));
   }
   else if (route.page === 'mailbox') {
     content.innerHTML = '<div id="mailbox-view"></div>';

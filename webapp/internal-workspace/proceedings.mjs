@@ -1,4 +1,4 @@
-/** Verfahren vor Schlichtung, Aufsicht und Gericht in der Akte eines Einspruchs oder Schadens: Verlauf, Fristen, Ergebnis, Umsetzung und Kosten. */
+/** Verfahren vor Schlichtung, Aufsicht und Gericht in der Akte eines Einspruchs, Schadens oder einer Forderungssache: Verlauf, Fristen, Ergebnis, Umsetzung und Kosten. */
 import { escapeHtml } from '../shared/claims.mjs';
 import { today } from '../shared/dates.mjs';
 import { momentOf } from '../shared/mailbox.mjs';
@@ -40,6 +40,7 @@ function entryText(entry, labels) {
 }
 
 const money = (amount) => `${amount} EUR`;
+const isOwn = (item) => ['payment_order', 'recovery'].includes(item.kind);
 const checked = '<label class="check"><input type="checkbox" required> Geprüft. Das Schreiben geht sofort an den Kunden.</label>';
 const insured = (part) => part.outcome === 'insured';
 const partLabel = (part) => `Nr. ${part.position}, ${part.damage_label}`;
@@ -53,10 +54,18 @@ function defenceFields(item, claim) {
     `inputmode="decimal" required value="${parts.length === 1 ? escapeHtml(item.amount ?? '0') : ''}"`)).join('') || '<p>Für keinen betroffenen Teilschaden besteht noch Versicherungsschutz. Eine Leistung ist nicht möglich.</p>'}`;
 }
 
+/** Nach einem eigenen Verfahren wird der nicht zugesprochene Teil erlassen, bei mehreren Forderungen je Forderung. */
+function recoveryFields(item) {
+  const filed = Object.entries(item.filed);
+  return `<p class="scope-note">${escapeHtml(item.amount ? `Dem Versicherer stehen ${money(item.amount)} zu.` : 'Dem Versicherer steht nichts zu.')} Auf den übrigen, noch offenen Teil verzichtet er mit der Umsetzung.</p>
+    ${item.amount ? filed.map(([position, amount]) => line(escapeHtml(`Zugesprochen in EUR, Forderung ${position} über ${money(amount)}`), `amounts.${Number(position)}`,
+    `inputmode="decimal" required value="${filed.length === 1 ? escapeHtml(item.amount) : ''}"`)).join('') : ''}`;
+}
+
 function nextSteps(item, dispute) {
-  const labels = dispute.proceeding_labels, path = `proceedings/${item.id}`, parts = [], defence = item.kind === 'defence';
-  if (item.can_implement && defence) {
-    parts.push(`<h4>Umsetzen</h4>${form('implementation', `${path}/implementation`, `${defenceFields(item, dispute)}${area('Erläuterung für den Kunden', 'content', 3)}${checked}`, 'Umsetzen und informieren', true)}`);
+  const labels = dispute.proceeding_labels, path = `proceedings/${item.id}`, parts = [], defence = item.kind === 'defence', own = isOwn(item);
+  if (item.can_implement && (defence || own)) {
+    parts.push(`<h4>Umsetzen</h4>${form('implementation', `${path}/implementation`, `${own ? recoveryFields(item) : defenceFields(item, dispute)}${area('Erläuterung für den Kunden', 'content', 3)}${checked}`, 'Umsetzen und informieren', true)}`);
   } else if (item.can_implement) {
     const optional = item.outcome === 'objection' || dispute.decision_kind === 'complaint' || !dispute.proceeding_remedies.length;
     const remedies = dispute.proceeding_remedies.length ? [...dispute.proceeding_remedies, { kind: 'none', label: 'Keine Abhilfe passt, siehe Erläuterung', values: {} }] : [];
@@ -69,12 +78,13 @@ function nextSteps(item, dispute) {
   }
   if (Object.keys(item.results).length) {
     parts.push(fold(item.outcome ? 'Anderes Ergebnis eintragen' : 'Ergebnis eintragen', form('result', `${path}/result`, select('Ergebnis', 'outcome', item.results) + day('Vom', 'decided_on') +
-      (defence ? line('Festgestellter Betrag insgesamt in EUR', 'amount', 'inputmode="decimal"') : '') + area('Inhalt', 'content', 3), 'Ergebnis speichern', true) + '<p class="scope-note">Einen Vergleich erst eintragen, wenn ihn niemand mehr widerrufen kann.' +
-      `${defence ? ' Der Betrag enthält Zinsen und bereits Gezahltes, aber keine Verfahrenskosten. Er ist nötig, wenn der Anspruch ganz oder teilweise besteht.' : ''}</p>`));
+      (defence ? line('Festgestellter Betrag insgesamt in EUR', 'amount', 'inputmode="decimal"') : '') + (own && item.needs_amount.length ? line('Zugesprochener Betrag in EUR', 'amount', 'inputmode="decimal"') : '') + area('Inhalt', 'content', 3), 'Ergebnis speichern', true) + '<p class="scope-note">Einen Vergleich erst eintragen, wenn ihn niemand mehr widerrufen kann.' +
+      `${defence ? ' Der Betrag enthält Zinsen und bereits Gezahltes, aber keine Verfahrenskosten. Er ist nötig, wenn der Anspruch ganz oder teilweise besteht.' : ''}${own && item.needs_amount.length ? ' Der Betrag ist nur bei einem Teilerfolg oder Vergleich nötig, ohne Zinsen und Kosten.' : ''}</p>`));
   }
   if (item.can_appeal) {
-    parts.push(fold('Rechtsmittel eintragen', form('appeal', `${path}/appeal`, select('Eingelegt von', 'party', item.parties) + line('Gericht', 'body') +
-      line('Aktenzeichen, falls bekannt', 'reference', '') + day('Eingelegt am', 'received_on') + area('Gegenstand', 'subject'), 'Nächste Instanz eröffnen')));
+    const contested = item.kind === 'payment_order';
+    parts.push(fold(contested ? 'Der Kunde verlangt ein Gerichtsverfahren' : 'Rechtsmittel eintragen', form('appeal', `${path}/appeal`, select('Eingelegt von', 'party', item.parties) + line('Gericht', 'body') +
+      line('Aktenzeichen, falls bekannt', 'reference', '') + day('Eingelegt am', 'received_on') + area('Gegenstand', 'subject'), contested ? 'Klageverfahren eröffnen' : 'Nächste Instanz eröffnen')));
   }
   return parts.join('');
 }
@@ -82,7 +92,7 @@ function nextSteps(item, dispute) {
 export function proceedingView(item, dispute) {
   const labels = dispute.proceeding_labels, path = `proceedings/${item.id}`, ended = item.state === 'ended', reserve = item.reserves.at(-1);
   const facts = [item.claimant && `Kläger: ${item.claimant}`, item.claimed_amount && `Forderung ${money(item.claimed_amount)}`, item.positions && `Teilschäden Nr. ${item.positions.join(', ')}`,
-    item.reference && `Aktenzeichen ${item.reference}`, `eingegangen ${item.received_on}`, item.state_label, item.outcome_label && `Ergebnis: ${item.outcome_label}${item.amount ? `, ${money(item.amount)}` : ''}`,
+    item.reference && `Aktenzeichen ${item.reference}`, item.venue && item.venue !== item.body && `Gericht am Wohnsitz: ${item.venue}`, `${isOwn(item) ? 'eingereicht' : 'eingegangen'} ${item.received_on}`, item.state_label, item.outcome_label && `Ergebnis: ${item.outcome_label}${item.amount ? `, ${money(item.amount)}` : ''}`,
     item.basis_label, !ended && (item.assignee ? `zuständig: ${item.assignee}` : 'niemand zuständig, nötig ist ein Konto mit der Rolle „legal“')];
   return `<article class="application-card"><h3>${escapeHtml(`${item.number}, ${item.kind_label}, ${item.body}`)}</h3><p>${escapeHtml(facts.filter(Boolean).join(' · '))}</p>
     <p class="claim-text">${escapeHtml(item.subject)}</p>
@@ -132,7 +142,7 @@ export function defenceRows(defences) {
 const amountOf = (text) => text.trim().replace(',', '.');
 
 /** Felder ``name.schlüssel`` werden zu Paaren aus Schlüssel und Wert. */
-function grouped(fields, name) {
+export function grouped(fields, name) {
   const found = Object.entries(fields).filter(([key]) => key.startsWith(`${name}.`));
   for (const [key] of found) delete fields[key];
   return found.map(([key, value]) => [key.slice(name.length + 1), value]);

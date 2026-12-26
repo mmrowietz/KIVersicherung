@@ -5,7 +5,7 @@ Welche Vorgänge Mitarbeitende auslösen, folgt aus den freigegebenen Routen. Je
 """
 from dataclasses import dataclass
 
-VERSION, AS_OF = "mitarbeit-v6", "2026-12-25"
+VERSION, AS_OF = "mitarbeit-v7", "2026-12-26"
 NOTICE = ("Vorläufige Einschätzung anhand der gespeicherten Rechtstexte, nicht juristisch geprüft. "
           "Verbindlich wird sie erst mit einem Befund, den die Rolle „legal“ freigibt.")
 AREAS = {"application": "Angebot, Antrag und Abschluss", "customer": "Kunde und Datenschutz", "change": "Änderung am Vertrag", "term": "Laufzeit",
@@ -201,6 +201,13 @@ TASKS = (
          "Dieselbe Regel zahlt jedes Guthaben nach Vertragsende auf das Mandatskonto oder ein im Portal genanntes Konto aus.",
          "Guthaben ohne Konto, nach einem Todesfall oder mit kürzlich geändertem Konto.", "clear",
          "Der Kunde erhält, was ihm zusteht. Endet der Vertrag vorzeitig, darf der Versicherer nur den Beitrag bis zum Ende behalten.", "§ 39 VVG; § 29 VAG", (), True),
+    Task("recoveries", "billing", "Offene Forderungen gerichtlich geltend machen",
+         ("recovery_proposal", "recovery_approval", "recovery_rejection", "recovery_withdrawal", "recovery_filing", "claim_reclaim_waiver"), "required", "partly",
+         "Das System nennt durchsetzbare Forderungen und ihre Beträge. Eine Person schlägt Mahnbescheid oder Klage vor, eine zweite gibt frei, und die Einreichung geschieht außerhalb der App.",
+         "Vorschläge entstehen nach Regeln aus Betrag, Alter und Erfolgsaussicht. Vordrucke werden ausgefüllt vorbereitet.",
+         "Freigabe, Wahl des Gerichts, Einreichung und jede Prozesshandlung.", "conditions",
+         "Eine Klage gegen einen Kunden wirkt erheblich. Vollständig automatisiert dürfte über sie nicht entschieden werden. Das Gericht am Wohnsitz ist ausschließlich zuständig, die Verjährung prüft ein Mensch.",
+         "§ 215 VVG; Art. 22 DSGVO; §§ 195, 199 BGB"),
     Task("dunning-hold", "billing", "Mahnsperre setzen und aufheben", ("dunning_hold_placement", "dunning_hold_release"), "required", "partly",
          "Ein Einspruch gegen eine Rechnung oder Mahnung hält das Mahnverfahren schon von selbst an. Mitarbeitende sperren aus anderen Gründen.", "Eine vereinbarte Stundung setzt die Sperre mit ihrem Enddatum.",
          "Die Zusage einer Stundung und Sperren im Einzelfall.", "clear", "Die Sperre begünstigt den Kunden. Nach ihrem Ende braucht eine Kündigung wieder eine wirksame Frist.", "§ 38 VVG", ("Regeln für Stundungen",)),

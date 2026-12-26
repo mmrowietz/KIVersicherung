@@ -30,10 +30,10 @@ Schritt 25, zweiter Teil (Anforderung A14), Umfang nach E18. Verklagt eine gesch
 | `repelled` Anspruch abgewehrt | nein | Rechtskraft, endet ohne Umsetzung |
 | `withdrawn`, `dismissed` Zurückgenommen, ohne Entscheidung beendet | nein | sofort beendet |
 
-## Regeln `proceeding-demo-v2`
+## Regeln `proceeding-demo-v3`
 
 - **Betrag:** Er enthält Zinsen und bereits Gezahltes, aber keine Verfahrenskosten. Die Leistungen je Teilschaden ergeben zusammen diesen Betrag. Weniger ist nur zulässig, wenn die Leistungsgrenze ausgeschöpft ist. Teilschäden ohne Versicherungsschutz bleiben außen vor.
-- **Zuständigkeit:** Rolle `legal`, wenigste laufende Verfahren. Ausgeschlossen ist, wer zu demselben Schaden einen Einspruch oder ein Verfahren mit dem Kunden bearbeitet, und umgekehrt. Findet sich niemand, bleibt die Klage sichtbar offen, und der Tageslauf versucht es erneut.
+- **Zuständigkeit:** Rolle `legal`, wenigste laufende Verfahren. Ausgeschlossen ist, wer zu demselben Schaden einen Einspruch oder ein Verfahren mit dem Kunden bearbeitet oder gerade zu irgendeiner Sache [gegen ihn klagt](eigene-klagen.md), und umgekehrt. Findet sich niemand, bleibt die Klage sichtbar offen, und der Tageslauf versucht es erneut.
 - **Freistellung:** letzter Tag ist zwei Wochen nach dem Eintritt der Wirksamkeit. Der Hinweis bleibt, bis umgesetzt und gezahlt ist.
 - **Reserve:** 3.000 EUR Kosten je Instanz als Demowert. Ein abgelehnter Teilschaden behält daneben die Pauschale aus den [Schadenreserven](schadenreserven.md), solange die Klage läuft.
 - **Kündigung:** Das Recht nach einem Schaden besteht während der Abwehr und einen Monat nach ihrem Ende, siehe [Kündigung durch Kunden](kundenkuendigung.md).

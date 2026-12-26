@@ -171,7 +171,7 @@ class WithdrawalTests(CustomerCase):
         self.assertEqual(len(self.rows("SELECT 1 FROM documents WHERE kind = 'reinstatement'")), 1)
         check, = self.checks("cancellation_withdrawal")
         self.assertEqual((check["outcome"], check["deadline"], check["recorded_by"], check["ruleset"]),
-                         ("accepted", self.day(259), "kunde", "phv-demo-vorfaelle-v20"))
+                         ("accepted", self.day(259), "kunde", "phv-demo-vorfaelle-v21"))
         with self.assertRaisesRegex(ValueError, "Keine zurücknehmbare"):
             self.withdraw()
 

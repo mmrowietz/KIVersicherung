@@ -17,6 +17,7 @@ from ..modules.customers import identity as customer_identity
 from ..modules.customers.conversations import UnknownConversation
 from ..modules.disputes.journal import UnknownDispute
 from ..modules.disputes.proceedings import UnknownProceeding
+from ..modules.disputes.recoveries import UnknownRecovery
 from ..modules.customers import repository as customer_repository
 from ..modules.documents import pdf
 from ..modules.documents.attachments import DamagedFile, UnknownFile
@@ -701,7 +702,7 @@ def _dispute(load, *args, **options):
     """Fremde und unbekannte Einsprüche sind nicht unterscheidbar."""
     try:
         return {"dispute": load(*args, **options)}
-    except (UnknownDispute, UnknownProceeding) as error:
+    except (UnknownDispute, UnknownProceeding, UnknownRecovery) as error:
         raise NotFound(str(error)) from None
 
 
@@ -767,19 +768,48 @@ def decide_dispute(request):
 
 
 def _file(run, *args, **options):
-    """Eine Schadenakte enthält Teilschäden, eine Einspruchsakte die bestrittene Entscheidung."""
+    """Eine Forderungssache nennt ihren Weg, eine Schadenakte Teilschäden, eine Einspruchsakte die bestrittene Entscheidung."""
     found = _dispute(run, *args, **options)["dispute"]
-    return {"claim" if "items" in found else "dispute": found}
+    return {"recovery" if "route" in found else "claim" if "items" in found else "dispute": found}
 
 
 def _proceeding(run, request, required, optional=()):
-    """Vorgang zu einem Verfahren. Die Antwort ist immer die ganze Akte des Einspruchs oder Schadens."""
+    """Vorgang zu einem Verfahren. Die Antwort ist immer die ganze Akte des Einspruchs, Schadens oder der Forderungssache."""
     return _file(run, request.params[0], **_fields(request, required, optional), actor=request.user["username"])
 
 
 def open_defence(request):
     return _claim(applications.open_defence, request.params[0], actor=request.user["username"], **_fields(
         request, ("body", "subject", "received_on", "claimant", "positions"), ("reference", "claimed_amount")))
+
+
+def recoveries(request):
+    return applications.list_recoveries()
+
+
+def propose_recovery(request):
+    return _file(applications.propose_recovery, actor=request.user["username"], **_fields(
+        request, ("policy_id", "customer_id", "route", "reason", "items"), ("claim_id", "previous_id")))
+
+
+def recovery_details(request):
+    return _file(applications.recovery_details, request.params[0])
+
+
+def approve_recovery(request):
+    return _proceeding(applications.approve_recovery, request, ())
+
+
+def reject_recovery(request):
+    return _proceeding(applications.reject_recovery, request, ("reason",))
+
+
+def withdraw_recovery(request):
+    return _proceeding(applications.withdraw_recovery, request, ("reason",))
+
+
+def file_recovery(request):
+    return _proceeding(applications.file_recovery, request, ("body", "residence", "filed_on"), ("venue", "reference"))
 
 
 def open_proceeding(request):

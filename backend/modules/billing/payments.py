@@ -14,7 +14,7 @@ from ..customers import identity
 from ..policies import holders
 from ...database.clock import business_day
 
-ALLOCATION_RULESET = "allocation-demo-v2"
+ALLOCATION_RULESET = "allocation-demo-v3"
 DEFAULT_CURRENCY = "EUR"
 REVERSALS = ("chargeback", "correction")
 MAX_TEXT = 200
@@ -85,10 +85,10 @@ def _entries(invoices, payments):
     # Eine Rechnung in Raten nimmt mit jeder Rate einzeln teil, eine andere als Ganzes.
     entries = [{"id": part["id"], "source": i["id"], "type": "invoice", "open": Decimal(part["amount"]),
                 "due": part["due_date"], "recorded_at": i["recorded_at"], "period": i["period_from"],
-                "target": None, "part": part.get("position")}
+                "target": None, "part": part.get("position"), "waived": i["kind"] == "goodwill"}
                for i in invoices for part in i.get("installments") or [i]]
     # Eine Buchung und ihre Gegenbuchung heben sich auf und nehmen an der Verrechnung nicht teil.
-    entries += [{"id": p["id"], "source": p["id"], "part": None, "type": "payment", "open": -Decimal(p["amount"]), "due": p["effective_at"],
+    entries += [{"id": p["id"], "source": p["id"], "part": None, "waived": False, "type": "payment", "open": -Decimal(p["amount"]), "due": p["effective_at"],
                  "recorded_at": p["recorded_at"], "period": None, "target": p["invoice_id"]}
                 for p in payments if p["id"] not in reversed_ids and not p["related_payment_id"]]
     return sorted(entries, key=lambda entry: entry["recorded_at"])
@@ -102,10 +102,13 @@ def _preferred(credit, charge):
 
 
 def _rank(entry, other):
-    """Älteste Fälligkeit zuerst. Eine Gutschrift mindert dagegen zuerst die letzten Raten ihres Zeitraums."""
+    """Älteste Fälligkeit zuerst. Eine Gutschrift mindert dagegen zuerst die letzten Raten ihres Zeitraums.
+
+    Ein Verzicht betrifft den bereits geforderten Beitrag und gleicht deshalb die ältesten Raten aus.
+    """
     preferred = _preferred(other, entry) if entry["open"] > 0 else _preferred(entry, other)
     due = date.fromisoformat(other["due"]).toordinal()
-    latest_first = preferred and entry["type"] == "invoice" and entry["open"] < 0 and other["part"]
+    latest_first = preferred and entry["type"] == "invoice" and entry["open"] < 0 and other["part"] and not entry["waived"]
     return not preferred, -due if latest_first else due
 
 

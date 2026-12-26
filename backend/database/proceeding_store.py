@@ -1,7 +1,7 @@
 """Verfahren außerhalb des Hauses: aufnehmen, Fristen führen, Ergebnisse umsetzen. Jeder Vorgang läuft in einer Transaktion."""
 from contextlib import closing
 
-from . import claim_store, clock, defence_store, dispute_decisions, dispute_remedies, dispute_store, proceeding_opening
+from . import claim_store, clock, defence_store, dispute_decisions, dispute_remedies, dispute_store, proceeding_opening, recovery_result, recovery_view
 from .store import encode, open_store
 from ..modules.billing.payments import positive_amount
 from ..modules.claims import models
@@ -39,7 +39,7 @@ def _day(value, label, today=None, earliest=None):
 
 
 def _act(proceeding_id, action, path, *, actor=ACTOR, responsible=None, ended=False):
-    """Führt ``action`` aus und liefert die Akte des Einspruchs oder Schadens. ``responsible`` ist ein Benutzer, der zuständig sein muss."""
+    """Führt ``action`` aus und liefert die Akte des Einspruchs, Schadens oder der Forderungssache. ``responsible`` ist ein Benutzer, der zuständig sein muss."""
     with closing(open_store(path)) as db, db:
         db.execute("BEGIN IMMEDIATE")
         item, recorded = proceedings.find(db, proceeding_id), clock.utc_now()
@@ -52,6 +52,8 @@ def _act(proceeding_id, action, path, *, actor=ACTOR, responsible=None, ended=Fa
         if item["claim_id"]:
             defence_store.refresh_reserves(db, item, responsible or actor, recorded)
             return claim_store.claim_file(db, item["claim_id"])
+        if item["recovery_id"]:
+            return recovery_view.details(db, item["recovery_id"])
         return dispute_store.details(db, item["dispute_id"], None)
 
 
@@ -93,11 +95,13 @@ def appeal_proceeding(proceeding_id, party, body, subject, received_on, actor, r
         sides = proceedings.parties(item["kind"])
         _choice(party, sides, "Wer das Rechtsmittel einlegt")
         day = _day(received_on, "Der Tag des Rechtsmittels", today, item["decided_on"])
-        _end_allowed(db, item, today)
+        proceedings.require_ready_to_end(db, item["id"], today)
         proceedings.add(db, proceeding_id, "appeal", actor, recorded, ends=True, content=f"Rechtsmittel: {sides[party]}, {body}")
-        owner = {key: item[key] for key in (("claim_id", "claimant", "claimed_amount") if item["claim_id"] else ("dispute_id",))}
-        proceeding_opening.start(db, owner, item["kind"], {"body": body, "reference": reference, "subject": subject, "received_on": day, "opened_by": party},
-                                 actor, recorded, item, proceedings.item_ids(db, proceeding_id))
+        owner = {key: item[key] for key in (("claim_id", "claimant", "claimed_amount") if item["claim_id"] else ("recovery_id", "claimed_amount", "venue", "residence")
+                                            if item["recovery_id"] else ("dispute_id",))}
+        kind = "recovery" if item["recovery_id"] else item["kind"]  # Aus einem Mahnbescheid wird eine Klage.
+        proceeding_opening.start(db, owner, kind, {"body": body, "reference": reference, "subject": subject, "received_on": day, "opened_by": party},
+                                 actor, recorded, item, proceedings.item_ids(db, proceeding_id), proceedings.filed_amounts(db, proceeding_id))
     return _act(proceeding_id, action, path, responsible=actor)
 
 
@@ -115,17 +119,11 @@ def note_proceeding(proceeding_id, topic, content, occurred_on, actor, path=None
 def assign_proceeding(proceeding_id, assignee, actor, path=None):
     def action(db, item, recorded, today):
         if assignee not in proceeding_opening.eligible(db, item):
-            raise ValueError("Zuständig sein kann nur ein aktives internes Konto mit der Rolle „legal“, das nicht für die Gegenseite desselben Schadens tätig ist.")
+            raise ValueError("Zuständig sein kann nur ein aktives internes Konto mit der Rolle „legal“, das nicht für die Gegenseite tätig ist.")
         if item["assignee"] == assignee:
             raise ValueError(f"{assignee} ist bereits zuständig.")
         proceedings.add(db, proceeding_id, "assignment", actor, recorded, assignee=assignee)
     return _act(proceeding_id, action, path)
-
-
-def _end_allowed(db, item, today):
-    pending = [entry["label"] for entry in proceedings.deadlines(db, item["id"], today) if entry["state"] in proceedings.PENDING]
-    if pending:
-        raise ValueError(f"Bitte zuerst diese Fristen erledigen oder aufheben: {', '.join(pending)}.")
 
 
 def _letter(db, item, outcome, recorded, content=None, remedy=(), provisional=False):
@@ -133,13 +131,21 @@ def _letter(db, item, outcome, recorded, content=None, remedy=(), provisional=Fa
     if item["claim_id"]:
         defence_store.letter(db, item, outcome, recorded, content, remedy, provisional)
         return
+    if item["recovery_id"]:
+        recovery_result.letter(db, item, outcome, recorded, content, remedy)
+        return
     dispute = journal.find(db, item["dispute_id"])
     dispute_store.letter(db, dispute, "proceeding", recorded, content=content, remedy=remedy, proceeding=dict(
         item, kind_label=proceedings.told_kind(item), outcome_label=proceedings.told(item["kind"], outcome), provisional=provisional, protected=journal.is_protected(db, dispute["id"])))
 
 
 def _awarded(item, outcome, amount):
-    """Bei einer Abwehr der Betrag, den die Teilschäden nach dem Ergebnis insgesamt kosten, mit Zinsen und schon Gezahltem, ohne Verfahrenskosten."""
+    """Bei einer Abwehr der Betrag, den die Teilschäden nach dem Ergebnis insgesamt kosten, mit Zinsen und schon Gezahltem, ohne Verfahrenskosten.
+
+    In einem eigenen Verfahren der Teil der eingereichten Forderung, der dem Versicherer zusteht, ohne Zinsen und Kosten.
+    """
+    if item["recovery_id"]:
+        return recovery_result.awarded(item, outcome, amount)
     paying = item["kind"] == "defence" and outcome in proceedings.PAYING
     if amount in (None, ""):
         if paying and outcome != "settled":
@@ -160,7 +166,9 @@ def record_proceeding_result(proceeding_id, outcome, content, decided_on, actor,
         _choice(outcome, proceedings.RESULTS[item["kind"]], "Das Ergebnis")
         day, ends = _day(decided_on, "Der Tag des Ergebnisses", today, item["received_on"]), proceedings.ends_at_once(item["kind"], outcome)
         if ends:
-            _end_allowed(db, item, today)
+            proceedings.require_ready_to_end(db, item["id"], today)
+        if outcome == "satisfied":
+            recovery_result.require_settled(db, item, today)
         proceedings.add(db, proceeding_id, "result", actor, recorded, ends=ends, outcome=outcome, content=content, occurred_on=day,
                         amount=_awarded(item, outcome, amount))
         if ends:
@@ -179,7 +187,7 @@ def record_proceeding_effect(proceeding_id, basis, content, occurred_on, actor, 
         day = _day(occurred_on, "Der Tag der Wirksamkeit", today, item["decided_on"])
         ends = proceedings.ends_with(item, basis)
         if ends:
-            _end_allowed(db, item, today)
+            proceedings.require_ready_to_end(db, item["id"], today)
         proceedings.add(db, proceeding_id, "effect", actor, recorded, ends=ends, basis=basis, content=content, occurred_on=day)
         if ends:
             _letter(db, item, item["outcome"], recorded)
@@ -195,6 +203,13 @@ def _implement_defence(db, item, amounts, content, actor, recorded):
     _letter(db, item, item["outcome"], recorded, content, changes, provisional)
 
 
+def _implement_recovery(db, item, amounts, content, actor, recorded):
+    """Was dem Versicherer nicht zusteht, wird erlassen. Danach wird es weder gemahnt noch erneut geltend gemacht."""
+    done, lines = recovery_result.carry_out(db, item, amounts, actor, recorded)
+    proceedings.add(db, item["id"], "implementation", actor, recorded, ends=True, content=content, remedy="waiver", remedy_details=encode(done))
+    _letter(db, item, item["outcome"], recorded, content, lines)
+
+
 def implement_proceeding(proceeding_id, content, actor, remedy=None, amounts=None, path=None):
     """Führt aus, was das Ergebnis verlangt, über dieselben Vorgänge wie eine Abhilfe. Scheitert das, wird nichts gespeichert."""
     content = _content(content, "Eine Erläuterung für den Kunden")
@@ -203,10 +218,13 @@ def implement_proceeding(proceeding_id, content, actor, remedy=None, amounts=Non
         if item["state"] != "effective":
             raise ValueError("Umsetzen lässt sich nur ein wirksames Ergebnis.")
         if (amounts if item["dispute_id"] else remedy) is not None:
-            raise ValueError("Leistungen je Teilschaden gehören zu einer Klage gegen den Kunden, Abhilfen zu einem Einspruch.")
+            raise ValueError("Beträge gehören zu einer Klage gegen den Kunden oder des Versicherers, Abhilfen zu einem Einspruch.")
+        if item["basis"] != "provisional":
+            proceedings.require_ready_to_end(db, item["id"], today)
+        if item["recovery_id"]:
+            _implement_recovery(db, item, amounts, content, actor, recorded)
+            return
         if item["claim_id"]:
-            if item["basis"] != "provisional":
-                _end_allowed(db, item, today)
             _implement_defence(db, item, amounts, content, actor, recorded)
             return
         dispute, provisional = journal.find(db, item["dispute_id"]), item["basis"] == "provisional"
@@ -214,8 +232,6 @@ def implement_proceeding(proceeding_id, content, actor, remedy=None, amounts=Non
         needed = remedy is not None or item["outcome"] != "objection" and dispute_remedies.options(db, dispute, today)
         chosen = dispute_remedies.read(remedy, "partly_granted", dispute["decision_kind"]) if needed and remedy != NO_REMEDY else None
         done, lines = dispute_remedies.carry_out(db, dispute, "partly_granted", chosen, actor, recorded) if chosen else (None, [])
-        if not provisional:
-            _end_allowed(db, item, today)
         proceedings.add(db, proceeding_id, "implementation", actor, recorded, ends=not provisional, content=content,
                         remedy=chosen and chosen["kind"], remedy_details=chosen and encode(done))
         _letter(db, item, item["outcome"], recorded, content, lines, provisional)

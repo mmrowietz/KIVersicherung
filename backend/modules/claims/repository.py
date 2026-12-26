@@ -109,7 +109,7 @@ def _items(db, claim_ids):
     Eine Entscheidung gilt nur, solange ihre Deckungsprüfung die neueste ist.
     """
     result = {claim_id: [] for claim_id in claim_ids}
-    paid, repaid = payments.by_item(db, claim_ids)
+    paid, repaid, waived = payments.by_item(db, claim_ids)
     defended = proceedings.defended(db, claim_ids)
     for row in db.execute("""
         SELECT i.claim_id, i.id, i.position, i.channel, i.damage_kind AS reported_kind, i.description, i.claimant,
@@ -133,7 +133,7 @@ def _items(db, claim_ids):
                            } if row["reserve_amount"] is not None else None
         item["payments"] = paid.get(item["id"], [])
         item["defended"] = item["id"] in defended.get(row["claim_id"], ())
-        item.update(payments.summary(item["decision"], item["payments"], repaid.get(item["id"], payments.ZERO)))
+        item.update(payments.summary(item["decision"], item["payments"], repaid.get(item["id"], payments.ZERO), waived.get(item["id"], payments.ZERO)))
         result[row["claim_id"]].append(item)
     return result
 
@@ -194,6 +194,14 @@ def of_policy(db, policy_id, since):
 
 def of_customer(db, members):
     return _rows(db, f"c.customer_id IN ({', '.join('?' for _ in members)})", tuple(members))
+
+
+def reclaimed(db):
+    """Schäden mit offener Rückforderung. Sie entsteht nur durch eine Entscheidung nach einer Zahlung."""
+    found = _rows(db, """c.id IN (SELECT i.claim_id FROM claim_items i JOIN claim_payments p ON p.item_id = i.id
+        JOIN claim_payment_decisions r ON r.payment_id = p.id AND r.outcome = 'approved'
+        WHERE EXISTS (SELECT 1 FROM claim_decisions d JOIN claim_item_assessments s ON s.id = d.assessment_id WHERE s.item_id = i.id AND d.id > p.decision_id))""", ())
+    return [claim for claim in found if any(Decimal(item["reclaim"]) for item in claim["items"])]
 
 
 def recent(db, search, limit):

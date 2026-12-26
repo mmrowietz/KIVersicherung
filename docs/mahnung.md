@@ -46,5 +46,5 @@ Offene Beträge kommen immer aus dem [Zahlungsstand](zahlungen.md). Das Verfahre
 
 - Mahnungen werden erstellt und angezeigt. Der [Versand](dokumentenversand.md) ist simuliert.
 - Nicht erfasste Zahlungen führen zu einer Mahnung. Es gibt keine Karenz und keinen Mindestbetrag.
-- Nach der letzten Frist schlägt der Tageslauf eine [Kündigung](versichererkuendigung.md) vor. Die Entscheidung trifft ein Mensch.
+- Nach der letzten Frist schlägt der Tageslauf eine [Kündigung](versichererkuendigung.md) vor. Die Entscheidung trifft ein Mensch. Offene Beiträge lassen sich danach auch [gerichtlich geltend machen](eigene-klagen.md).
 - Stufen, Fristen und Texte sind Demoannahmen. Vorlage ist § 38 VVG, eine juristische Prüfung fehlt. Vor einem echten Betrieb sind sie rechtlich zu prüfen.

@@ -483,6 +483,11 @@ def _book_claim_repayment(db, context):
     claim_payments.repay(db, change["item"], change["amount"], change["actor"], context.recorded)
 
 
+def _waive_claim_reclaim(db, context):
+    change = context.change
+    claim_payments.repay(db, change["item"], change["amount"], change["actor"], context.recorded, "waiver")
+
+
 def _reject_claim_payment(db, context):
     change = context.change
     claim_payments.decide(db, change["payment"]["id"], "rejected", change["reason"], change["actor"], context.recorded)
@@ -560,6 +565,7 @@ HANDLERS = {
     "pay_claim_item": _pay_claim_item,
     "claim_payment_letter": _claim_payment_letter,
     "book_claim_repayment": _book_claim_repayment,
+    "waive_claim_reclaim": _waive_claim_reclaim,
 }
 
 

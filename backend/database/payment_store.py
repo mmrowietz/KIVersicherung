@@ -1,7 +1,7 @@
 """Transaktionen für Zahlungen, Mahnsperren, Zahlweise und Mandate. Prüfung und Buchung erfolgen unter derselben Schreibsperre."""
 from contextlib import closing
 
-from . import clock, consequences, cure_store, refund_store, settlement
+from . import clock, consequences, cure_store, recovery_view, refund_store, settlement
 from .clock import effective_date
 from .policy_store import require_living_holder
 from .store import open_store
@@ -69,7 +69,7 @@ def policy_account(policy_id, today=None, path=None, customer_id=None):
         rules = _product(db, policy_id)[0].payment_plan_rules
         return dict(current, dunning=dunning.overview(db, policy_id, today, party),
                     cure=cure_store.overview(db, policy_id, today, party), refund=refunds.overview(db, policy_id, party, today),
-                    mandate=mandates.overview(db, policy_id, today, party), parties=_parties(db, policy_id, today),
+                    mandate=mandates.overview(db, policy_id, today, party), recoveries=recovery_view.for_customer(db, policy_id, party), parties=_parties(db, policy_id, today),
                     payment_terms=dict(terms, **rules.describe()))
 
 

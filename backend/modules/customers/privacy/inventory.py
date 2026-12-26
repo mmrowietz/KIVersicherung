@@ -114,7 +114,7 @@ def _defence_result(row):
 def _proceedings(scope, suffix, link, title, hidden=(), result=_proceeding_result):
     """Verfahren zu Einsprüchen und Abwehr zu Schäden, ``hidden`` nennt Angaben, die eine andere Person betreffen. Notizen, Fristen, Kosten und Reserve sind interne Verteidigung, ihre Auskunft ist rechtlich zu klären."""
     inside = f"proceeding_id IN (SELECT id FROM proceedings WHERE {link})"
-    return (Table("proceedings", scope, f"Verfahren, {title}", link, {"body": ERASED, "reference": ERASED, "subject": ERASED, "claimant": ERASED},
+    return (Table("proceedings", scope, f"Verfahren, {title}", link, {"body": ERASED, "reference": ERASED, "subject": ERASED, "claimant": ERASED, "venue": ERASED, "residence": ERASED},
                   withheld=lambda row: hidden, section="proceedings" + suffix),
             Table("proceeding_entries", scope, f"Ergebnisse von Verfahren, {title}", inside, {"content": ERASED, "remedy_details": ERASED},
                   only="kind IN ('result', 'effect', 'implementation')", withheld=result,
@@ -124,6 +124,11 @@ def _proceedings(scope, suffix, link, title, hidden=(), result=_proceeding_resul
                   f"deadline_id IN (SELECT id FROM proceeding_deadlines WHERE {inside})", {"content": ERASED}, disclosed=False),
             Table("proceeding_costs", scope, f"Kosten von Verfahren, {title}", inside, {"description": ERASED}, disclosed=False),
             Table("proceeding_reserves", scope, f"Reserven für Verfahren, {title}", inside, disclosed=False))
+
+
+def _recovery_result(row):
+    """Ergebnis und Umsetzung kennt der Kunde aus dem Verfahren, den Nachweis der Rechtskraft nicht."""
+    return ("remedy_details", *(("content",) if row["kind"] == "effect" else ()))
 
 
 def _disputes(scope, suffix, link, title):
@@ -309,6 +314,13 @@ TABLES = (
     *_proceedings("contract", "_defence", f"claim_id IN {_CLAIMS}", "Klagen gegen den Kunden", ("claimant", "subject"), _defence_result),
     Table("proceeding_claim_items", "contract", "Teilschäden einer Klage gegen den Kunden",
           f"proceeding_id IN (SELECT id FROM proceedings WHERE claim_id IN {_CLAIMS})"),
+    *_proceedings("contract", "_recovery", f"recovery_id IN (SELECT id FROM recoveries WHERE {_OWN})", "Klagen des Versicherers", result=_recovery_result),
+    # Warum der Versicherer klagt oder nicht, ist interne Einschätzung. Ihre Auskunft ist rechtlich zu klären.
+    Table("recoveries", "contract", "Gerichtlich geltend gemachte Forderungen", _OWN, {"reason": ERASED}, withheld=lambda row: ("reason",)),
+    Table("recovery_items", "contract", "Forderungen je Vorschlag oder Klage", f"recovery_id IN (SELECT id FROM recoveries WHERE {_OWN})"),
+    Table("recovery_decisions", "contract", "Freigabe eigener Klagen", f"recovery_id IN (SELECT id FROM recoveries WHERE {_OWN})", {"reason": ERASED},
+          withheld=lambda row: ("reason",)),
+    Table("proceeding_recovery_items", "contract", "Eingereichte Beträge", f"proceeding_id IN (SELECT id FROM proceedings WHERE recovery_id IN (SELECT id FROM recoveries WHERE {_OWN}))"),
     *_mailbox("contract", "", _CONTRACT_CONVERSATIONS, f"(claim_id IN {_CLAIMS} OR conversation_id IN {_CONTRACT_CONVERSATIONS})",
               "zu Verträgen und Schäden"),
     *_disputes("contract", "", _OWN, "zu Verträgen und Schäden"),

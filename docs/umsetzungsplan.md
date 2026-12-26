@@ -39,7 +39,7 @@ Stand 24. Dezember 2026, Grundlage ist `main` nach Pull Request 5. **Status: fre
 | 22 | Einsprüche aufnehmen (umgesetzt) | L | 21 | E17 |
 | 23 | Einsprüche bewerten und entscheiden (umgesetzt) | L | 20, 22 | E17 |
 | 24 | E-Mail-Hinweise mit Opt-out (umgesetzt) | M | 21 | E16 |
-| 25 | Schlichtung, Aufsicht und Gericht (Teile 1 und 2 umgesetzt) | L | 23 | E18 |
+| 25 | Schlichtung, Aufsicht und Gericht (umgesetzt) | L | 23 | E18 |
 | 26 | Schadenauswertung mit KI (Entwurf) | L | 17 | E13 |
 
 ## Block A: Beitrag und Zahlung
@@ -218,7 +218,7 @@ Drei Teile mit je einem eigenen Pull Request (A14):
 
 1. [Verfahren gegen uns](verfahren.md): Schlichtung, Aufsicht und Klagen des Kunden mit bestätigten Fristen, Kosten, Reserve und Umsetzung. **Umgesetzt.**
 2. [Abwehr für Kunden](abwehr-fuer-kunden.md), wenn Geschädigte sie verklagen (§§ 100, 101 VVG). Gehört zum Schaden. **Umgesetzt.**
-3. Eigene Klagen und Mahnbescheide zu offenen Beiträgen und Rückforderungen, mit Freigabe durch eine zweite Person.
+3. [Eigene Klagen und Mahnbescheide](eigene-klagen.md) zu offenen Beiträgen und Rückforderungen, mit Freigabe durch eine zweite Person. **Umgesetzt.**
 
 ### 26. Schadenauswertung mit KI
 

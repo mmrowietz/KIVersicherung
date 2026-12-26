@@ -4,7 +4,7 @@ from datetime import datetime
 from decimal import Decimal
 from uuid import uuid4
 
-from . import defences, deliveries, pre_contract, remedies
+from . import defences, deliveries, pre_contract, recoveries, remedies
 from ...database.clock import BUSINESS_ZONE, business_day
 
 # Alle übrigen Arten brauchen einen gesicherten Zugang, weil Rechte oder Fristen an ihnen hängen können. Neue Arten zählen dazu.
@@ -204,6 +204,11 @@ def create_defence_opening(db, claim, item, positions, excess, customer, recorde
 def create_defence_result(db, claim, item, positions, customer, recorded, *, internal=False, **contents):
     _store(db, claim["policy_id"], "death" if internal else "claim", f"{defences.TITLES['result']} {claim['number']}", customer,
            defences.result(claim, item, positions, **contents), recorded, claim_id=claim["id"])
+
+
+def create_recovery_result(db, recovery, item, customer, recorded, *, internal=False, **contents):
+    _store(db, recovery["policy_id"], "death" if internal else "claim" if recovery["claim_id"] else "dunning", f"{recoveries.TITLE} {recovery['number']}", customer,
+           recoveries.result(recovery, item, **contents), recorded, claim_id=recovery["claim_id"])
 
 
 def create_claim_payment_document(db, claim, item, payment, customer, recorded):
