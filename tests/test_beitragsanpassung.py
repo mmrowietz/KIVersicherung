@@ -443,8 +443,10 @@ class AgeTests(AdjustmentCase):
 
 
 class FixedTermTests(AdjustmentCase):
-    """Befristeter Vertrag, dessen Verlängerung mit dem Anpassungstag zusammenfällt."""
-    term_days = 365
+    """Auf ein Jahr befristeter Vertrag, dessen Verlängerung mit dem Anpassungstag zusammenfällt."""
+    @property
+    def term_days(self):
+        return (one_year_later(self.start) - self.start).days  # Mit einem Schalttag 366, sonst wäre der Beitrag anteilig.
 
     def test_announced_before_and_effective_with_the_renewal(self):
         self.approved()

@@ -1,6 +1,6 @@
 # Mitarbeiterbeteiligung und Automatisierung
 
-Die Seite `/intern#/staff-tasks` zeigt, an welchen Abläufen Mitarbeitende noch mitwirken, was sich mit festen Regeln automatisieren lässt und welche Rechtsfragen dabei offen sind. Stand der Einschätzungen ist der 25. Dezember 2026.
+Die Seite `/technik#/staff-tasks` zeigt, an welchen Abläufen Mitarbeitende noch mitwirken, was sich mit festen Regeln automatisieren lässt und welche Rechtsfragen dabei offen sind. Stand der Einschätzungen ist der 25. Dezember 2026.
 
 **Die Rechtseinschätzungen sind vorläufig und nicht juristisch geprüft.** Sie stützen sich auf die Texte in der [Rechtsdatenbank](rechtsdatenbank.md). Verbindlich wird eine Einschätzung erst mit einem Befund, den die Rolle `legal` freigibt. Die Übersicht schaltet keine Automatisierung frei.
 
@@ -46,13 +46,13 @@ Das Diagramm zählt umgesetzte Vorgänge je Bereich des Vorgangskatalogs. Es mis
 | `backend/processes/staff_tasks.py` | Versionierter Katalog der Aufgaben, Einschätzungen und Leitplanken |
 | `backend/processes/staff_reviews.py` | Übersicht, Zählung und Prüfgegenstände `workflow` / `automatisierung:<Aufgabe>` |
 | `backend/processes/review_status.py` | Stand der Rechtsprüfung, gemeinsam mit den Beendigungen genutzt |
-| `webapp/internal-workspace/staff-tasks.mjs` | Übersicht, Filter und Einzelansicht |
+| `webapp/technical-workspace/staff-tasks.mjs` | Übersicht, Filter und Einzelansicht |
 
 | Methode | Pfad | Wirkung |
 | --- | --- | --- |
-| GET | `/api/internal/staff-tasks` | Aufgaben, Zahlen je Bereich, Leitplanken, Stand der Rechtsprüfung |
-| POST | `/api/internal/staff-tasks/reviews` | Legt fehlende und veraltete Prüfaufträge an, leeres Objekt als Eingabe |
+| GET | `/api/technical/staff-tasks` | Aufgaben, Zahlen je Bereich, Leitplanken, Stand der Rechtsprüfung |
+| POST | `/api/internal/legal/automation-reviews` | Legt fehlende und veraltete Prüfaufträge an, leeres Objekt als Eingabe |
 
-Beide Wege brauchen die Rolle `internal`. Der Prüfgegenstand enthält Vorschlag und Voraussetzungen, aber nicht die vorläufige Einschätzung. So entsteht der Befund unabhängig von ihr. Gespeichert werden nur Prüfaufträge in `legal.db` über den Vorgang `compliance_review`. Eine Migration war nicht nötig.
+Die Übersicht braucht die Rolle `technical` und ist rein lesend. Prüfaufträge entstehen unter `/intern#/legal/pruefungen` mit der Rolle `internal`. Frühere Adressen der Übersicht unter `/intern` leiten um. Wer nur eine der beiden Rollen hat, sieht den jeweils anderen Teil nicht. Der Prüfgegenstand enthält Vorschlag und Voraussetzungen, aber nicht die vorläufige Einschätzung. So entsteht der Befund unabhängig von ihr. Gespeichert werden nur Prüfaufträge in `legal.db` über den Vorgang `compliance_review`. Eine Migration war nicht nötig.
 
 **Pflege:** Ein neuer interner Vorgang braucht eine Aufgabe, sonst schlägt `tests/test_mitarbeiterbeteiligung.py` fehl. Wird eine Automatisierung umgesetzt, sind Beteiligung, Einstufung und `VERSION` anzupassen.

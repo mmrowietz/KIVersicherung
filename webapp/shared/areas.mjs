@@ -22,7 +22,7 @@ export function areaLocation(pathname, hash = '') {
     if (product) return { area, page: product.page === 'product-catalog' ? 'produkte' : 'antrag', selection: product.selection };
     const legacy = parseRoute(hash);
     if (legacy.page !== 'not-found') {
-      const technical = ['database', 'architecture', 'automation', 'processes', 'process', 'events', 'event', 'event-state', 'module', 'modules'].includes(legacy.page);
+      const technical = ['database', 'architecture', 'automation', 'processes', 'process', 'events', 'event', 'event-state', 'module', 'modules', 'staff-tasks'].includes(legacy.page);
       return { area, redirect: (technical ? '/technik' : '/intern') + hash };
     }
     return { area, page: 'not-found' };
@@ -33,13 +33,13 @@ export function areaLocation(pathname, hash = '') {
     const product = productFragment(fragment);
     if (product?.page === 'product-catalog') return { area, ...product };
   }
-  if (area === 'internal' && fragment.startsWith('module/')) return { area, redirect: '/technik' + hash };
+  if (area === 'internal' && /^(?:module|staff-tasks)(?:\/|$)/.test(fragment)) return { area, redirect: '/technik' + hash };
   if (area === 'internal' && /^work-(customers|products|law-compliance-reporting)$/.test(fragment)) {
     return { area, page: 'work', id: fragment.slice(5) };
   }
   const route = fragment ? parseRoute(hash) : { page: area === 'technical' ? 'architecture' : 'overview' };
   const allowed = area === 'technical'
-    ? ['architecture', 'database', 'automation', 'processes', 'process', 'events', 'event', 'event-state', 'modules', 'module']
-    : ['overview', 'applications', 'policies', 'claims', 'disputes', 'recoveries', 'mailbox', 'premium-adjustments', 'deliveries', 'event-reviews', 'staff-tasks', 'legal'];
+    ? ['architecture', 'database', 'automation', 'processes', 'process', 'events', 'event', 'event-state', 'modules', 'module', 'staff-tasks']
+    : ['overview', 'applications', 'policies', 'claims', 'disputes', 'recoveries', 'mailbox', 'premium-adjustments', 'deliveries', 'event-reviews', 'legal'];
   return { area, ...route, page: allowed.includes(route.page) ? route.page : 'not-found' };
 }

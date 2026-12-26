@@ -9,14 +9,43 @@ import threading
 
 from ..database import clock, legal_store
 from ..modules.law_compliance_reporting.legal.updates import FEEDS
-from . import legal_decisions, legal_import, legal_positions
+from . import legal_decisions, legal_import, legal_positions, locks
 from .legal_web import HALT, Halted
 
 CHECK_SECONDS = 3600
 IMPORTS = {"gii": legal_import.import_acts, "eu_acts": legal_import.import_acts, "ris": legal_decisions.import_decisions, "eu": legal_decisions.import_decisions,
            "nrw": legal_decisions.import_decisions, "dsk": legal_positions.import_positions, "edsa": legal_positions.import_positions,
            "bafin": legal_positions.import_positions, "eiopa": legal_positions.import_positions}
-LABELS = {"complete": "vollständig", "partial": "unvollständig", "failed": "gescheitert"}
+LABELS = {"complete": "vollständig", "partial": "unvollständig", "failed": "gescheitert", "busy": "nicht gestartet"}
+ORDER_LABELS = {"waiting": "Wartet", "running": "Läuft", "complete": "Vollständig", "partial": "Unvollständig", "failed": "Gescheitert",
+                "busy": "Nicht gestartet, beim Anbieter lief schon ein Abruf", "interrupted": "Abgebrochen"}
+
+
+_GUARD = threading.Lock()
+_ACTIVE = {}  # Abrufe dieses Prozesses: ``waiting`` oder ``running`` und die Nummer des Auftrags
+
+
+class AlreadyRunning(ValueError):
+    pass
+
+
+def active():
+    """Zustand und Auftrag je Abruf, den dieser Prozess gerade bearbeitet."""
+    with _GUARD:
+        return dict(_ACTIVE)
+
+
+def orders():
+    """Aufträge mit dem Stand je Abruf. Ohne Ergebnis und ohne laufende Arbeit endete der Prozess vorher."""
+    before = active()
+    found = legal_store.run_orders()
+    working = [*before.items(), *active().items()]  # Zweimal gelesen, weil ein Abruf dazwischen beginnen oder enden kann
+    for order in found:
+        states = {feed: state for feed, (state, number) in working if number == order["id"]}
+        for feed in order["feeds"]:
+            code = feed["result"] or feed["outcome"] or states.get(feed["id"], "interrupted")
+            feed["state"] = {"code": code, "label": ORDER_LABELS[code]}
+    return found
 
 
 def enabled():
@@ -41,22 +70,93 @@ def run_feed(feed):
         return result
 
 
-def run_feeds(feeds, report=lambda result: None):
-    """Führt die Abrufe aus, je Anbieter nacheinander, verschiedene Anbieter nebeneinander."""
-    try:  # Nach einer Programmänderung gespeicherte Texte zuerst neu auswerten
+def _analyse():
+    """Nach einer Programmänderung gespeicherte Texte neu auswerten."""
+    try:
         legal_store.analyse_pending(clock.utc_now())
         legal_store.analyse_pending_positions(clock.utc_now())
     except Exception as error:
         print(f"Rechtsquellen: Auswertung fehlgeschlagen: {type(error).__name__}: {error}", flush=True)
+
+
+def _reserve(feeds):
+    """Merkt die Abrufe vor. Liefert die Abrufe, deren Anbieter in diesem Prozess schon beschäftigt ist. ``_GUARD`` ist gesperrt."""
+    working = {FEEDS[feed].source for feed in _ACTIVE}
+    busy = [feed for feed in feeds if FEEDS[feed].source in working]
+    _ACTIVE.update({feed: ("waiting", None) for feed in feeds if feed not in busy})
+    return busy
+
+
+def _release(feed):
+    with _GUARD:
+        _ACTIVE.pop(feed, None)
+
+
+def run_feeds(feeds, report=lambda result: None):
+    """Führt die Abrufe aus, je Anbieter nacheinander, verschiedene Anbieter nebeneinander. Beschäftigte Anbieter fallen aus."""
+    with _GUARD:
+        busy = _reserve(feeds)
+    for feed in busy:
+        report(_busy(feed))
+    return [_busy(feed) for feed in busy] + _run([feed for feed in feeds if feed not in busy], report)
+
+
+def _busy(feed):
+    return {"feed": feed, "result": "busy", "detail": "Bei diesem Anbieter läuft schon ein Abruf."}
+
+
+def start_order(feeds, actor):
+    """Startet Abrufe im Hintergrund und liefert die Nummer des Auftrags. Läuft einer der Anbieter schon, startet keiner."""
+    with _GUARD:
+        busy = _reserve(feeds)
+        try:
+            if busy:
+                raise AlreadyRunning(f"{', '.join(FEEDS[feed].label for feed in busy)}: Beim selben Anbieter läuft schon ein Abruf.")
+            order = legal_store.order_runs(feeds, actor, clock.utc_now())
+            _ACTIVE.update({feed: ("waiting", order) for feed in feeds})
+        except BaseException:
+            for feed in set(feeds) - set(busy):
+                _ACTIVE.pop(feed, None)
+            raise
+    threading.Thread(target=_run, args=(feeds, _report, order), name=f"legal-order-{order}", daemon=True).start()
+    return order
+
+
+def _run(feeds, report, order=None):
+    try:
+        _analyse()
+        return _fetch(feeds, report, order)
+    finally:
+        for feed in feeds:
+            _release(feed)
+
+
+def _fetch(feeds, report, order):
     providers, results = {}, []
     for feed in feeds:
         providers.setdefault(FEEDS[feed].source, []).append(feed)
 
+    def one(feed):
+        with _GUARD:
+            _ACTIVE[feed] = ("running", order)
+        try:
+            with locks.provider(FEEDS[feed].source):
+                result = run_feed(feed)
+                if result and order:
+                    legal_store.finish_run_order(order, feed, clock.utc_now())
+        except locks.Busy:
+            result = _busy(feed)
+            if order:
+                legal_store.finish_run_order(order, feed, clock.utc_now(), busy=True)
+        finally:
+            _release(feed)
+        if result:
+            results.append(result)
+            report(result)
+
     def work(chosen):
         for feed in chosen:
-            if result := run_feed(feed):
-                results.append(result)
-                report(result)
+            one(feed)
     threads = [threading.Thread(target=work, args=(chosen,), name=f"legal-{provider}", daemon=True) for provider, chosen in providers.items()]
     for thread in threads:
         thread.start()
@@ -70,8 +170,11 @@ def run_feeds(feeds, report=lambda result: None):
 
 
 def run_due(report=lambda result: None):
-    feeds = legal_store.due_feeds(clock.utc_now())
-    return run_feeds(feeds, report) if feeds else []
+    """Abrufe, die heute noch fehlen. Beschäftigte Anbieter prüft der nächste Durchgang wieder."""
+    if feeds := legal_store.due_feeds(clock.utc_now()):
+        return run_feeds(feeds, report)
+    _analyse()
+    return []
 
 
 def summary(result):

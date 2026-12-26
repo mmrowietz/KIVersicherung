@@ -26,6 +26,7 @@ def version_rules():
              "cancellation_rule": EFFECTIVE_RULES[p.business_events.resolve("customer_cancellation", "customer").effective_rule],
              "payment_plan_rules": p.payment_plan_rules.describe(),
              "renewal_rules": p.renewal_rules.describe() if p.renewal_rules else None,
+             "offer_rules": p.offer_rules.describe() if p.offer_rules else None,
              "tariff_change_rules": asdict(p.tariff_change_rules) if p.tariff_change_rules else None,
              "adjustment_rules": p.adjustment_rules.describe() if p.adjustment_rules else None,
              "termination_reasons": {

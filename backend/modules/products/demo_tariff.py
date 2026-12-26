@@ -16,6 +16,7 @@ from .claim_rules import ClaimRules
 from .business_events import ProductEventCatalog
 from .payment_plan import PaymentPlanRules
 from .renewal import RenewalRules
+from .offer_rules import OfferRules
 from .tariff_change import TariffChangeRules
 from .premium_adjustment import PremiumAdjustmentRules
 from .underwriting import AcceptanceRules, DecisionRule
@@ -78,6 +79,7 @@ LEGACY_DEMO_VERSION = ProductVersion(
     claim_rules=ClaimRules("phv-claims-demo-v1", PRIVATE_LIABILITY_CLAIM_KINDS),
     reserve_rules=ReserveRules("phv-reserve-demo-v1", PRIVATE_LIABILITY_RESERVES),
     tax_rules=PRIVATE_LIABILITY_TAX,
+    offer_rules=OfferRules("phv-offer-demo-v1", valid_days=30),
 )
 
 DEMO_VERSION = replace(

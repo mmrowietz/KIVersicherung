@@ -13,5 +13,10 @@ export function today(offset = 0) {
   return day.toISOString().slice(0, 10);
 }
 
+const clock = new Intl.DateTimeFormat('de-DE', { timeZone: 'Europe/Berlin', hour: '2-digit', minute: '2-digit' });
+
+/** Tag und Uhrzeit eines Zeitstempels in Deutschland. */
+export const momentOf = (value) => `${dayAt(new Date(value))}, ${clock.format(new Date(value))} Uhr`;
+
 /** Fachlicher Tag eines Zeitstempels. Reine Datumsangaben bleiben unverändert. */
 export const dayOf = (value) => (value.length > 10 ? dayAt(new Date(value)) : value);

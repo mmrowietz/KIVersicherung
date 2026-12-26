@@ -1,10 +1,10 @@
 /** Gemeinsame Bausteine für Postfach und Dateianhänge im Kundenportal und in der internen Steuerung. */
 import { escapeHtml } from './claims.mjs';
-import { dayOf } from './dates.mjs';
+import { momentOf } from './dates.mjs';
+
+export { momentOf };
 
 export const MAX_FILE_BYTES = 5_000_000;
-const clock = new Intl.DateTimeFormat('de-DE', { timeZone: 'Europe/Berlin', hour: '2-digit', minute: '2-digit' });
-export const momentOf = (stamp) => `${dayOf(stamp)}, ${clock.format(new Date(stamp))} Uhr`;
 
 export function sizeText(bytes) {
   return bytes < 100_000 ? `${Math.max(1, Math.round(bytes / 1000))} KB` : `${(bytes / 1_000_000).toFixed(1).replace('.', ',')} MB`;

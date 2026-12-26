@@ -152,6 +152,13 @@ class ImportTests(PositionCase):
         self.assertEqual((stopped.result, len(self.web.calls)), ("partial", 4))  # Seitenübersicht und drei Ablehnungen
         self.assertIn("3 Dokumente bleiben offen", stopped.errors[-1])
 
+    def test_important_topics_come_first_because_the_provider_allows_few_calls(self):
+        for name in ("guidelines-basis-risk", "guidelines-complaints-handling-insurance-undertakings", "guidelines-restrictions", "opinion-artificial-intelligence-governance"):
+            self.governance(name)
+        self.run_at("eiopa")
+        order = [call.rsplit("/", 1)[1].removesuffix("_en") for call in self.web.calls if "/publications/" in call]
+        self.assertEqual(order, ["guidelines-complaints-handling-insurance-undertakings", "opinion-artificial-intelligence-governance", "guidelines-basis-risk", "guidelines-restrictions"])
+
     def test_without_pdf_program_the_text_follows_later(self):
         self.governance()
         self.pdf["available"] = False

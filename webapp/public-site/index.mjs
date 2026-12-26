@@ -16,9 +16,10 @@ export async function renderPublic(root, page, selection = []) {
     const tariff = root.querySelector('#tariff');
     if (lines && tariff) {
       const [, product, version] = selection;
+      const offers = findProductLevel(lines, selection).version?.offer_valid_days;
       const saving = document.createElement('div');
       mountDemoTariff(tariff, { publicChannel: true, product, version,
-        onResult: (inputs) => mountSaveOffer(saving, { product, version, inputs }) });
+        onResult: (inputs) => { if (offers) mountSaveOffer(saving, { product, version, inputs }); } });
       tariff.append(saving);
     }
     return;

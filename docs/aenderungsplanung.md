@@ -17,8 +17,8 @@ Bewertung, Reihenfolge und Abnahme stehen in [Bewertung und Umsetzung](umsetzung
 
 | Nr | Bereich | Änderung oder Frage | Quelle | Status | Schritt | Verweis |
 | --- | --- | --- | --- | --- | --- | --- |
-| AP-1 | Rechtsdatenbank | Abrufe aus der Webapp starten, mit Sperre je Anbieter und Protokoll | Vorgabe vom 26. Dezember 2026 | Entwurf | 27 | [rechtsdatenbank-abrufe.md](rechtsdatenbank-abrufe.md) |
-| AP-2 | Rechtsdatenbank | Wer darf Abrufe starten (Rolle `legal` oder `internal`)? | AP-1 | Entscheidung offen | 27 | [rechtsdatenbank-abrufe.md](rechtsdatenbank-abrufe.md) |
+| AP-1 | Rechtsdatenbank | Abrufe aus der Webapp starten, mit Sperre je Anbieter und Protokoll | Vorgabe vom 26. Dezember 2026 | umgesetzt | 27 | [rechtsdatenbank-abrufe.md](rechtsdatenbank-abrufe.md) |
+| AP-2 | Rechtsdatenbank | Wer darf Abrufe starten? Entschieden: Rolle `legal` | AP-1 | umgesetzt | 27 | [rechtsdatenbank-abrufe.md](rechtsdatenbank-abrufe.md) |
 | AP-3 | Rechtsdatenbank | Gesetzbücher vollständig statt Auszüge: BGB und ZPO | [rechtsdatenbank.md](rechtsdatenbank.md), Abschnitt Bestand | gesammelt | – | – |
 | AP-4 | Rechtsdatenbank | Oberlandes- und Landgerichte in Bayern und Baden-Württemberg anbinden, Betreiber und `robots.txt` klären | [rechtsdatenbank.md](rechtsdatenbank.md), Geprüfte Quellen | Entscheidung offen | – | – |
 | AP-5 | Rechtsdatenbank | Oberlandes- und Landgerichte der übrigen Länder prüfen | [rechtsdatenbank.md](rechtsdatenbank.md), Geprüfte Quellen | gesammelt | – | – |
@@ -39,7 +39,7 @@ Bewertung, Reihenfolge und Abnahme stehen in [Bewertung und Umsetzung](umsetzung
 | AP-20 | Post | Schreiben an vertretene Kunden, Vollmacht | [einsprueche-rechtsstreitigkeiten.md](einsprueche-rechtsstreitigkeiten.md) | gesammelt | – | – |
 | AP-21 | Recht | Fristen, Texte und Reserven juristisch prüfen lassen (Verfahren, Abwehr, eigene Klagen) | [verfahren.md](verfahren.md), [abwehr-fuer-kunden.md](abwehr-fuer-kunden.md), [eigene-klagen.md](eigene-klagen.md) | gesammelt | – | – |
 | AP-22 | Datenschutz | Interne Bewertungen, Notizen und Fristen in der Datenauskunft: zulässig? | [auskunft-loeschung.md](auskunft-loeschung.md) | gesammelt | – | – |
-| AP-23 | Tests | Fehlschläge in `test_beitragsanpassung` für den 28. und 29. Februar 2028 | Testlauf | gesammelt | 27 | – |
+| AP-23 | Tests | Fehlschläge in `test_beitragsanpassung` für den 28. und 29. Februar 2028 | Testlauf | umgesetzt | 27 | – |
 | AP-24 | Eigene Klagen | Verjährung, Zinsen, Kosten und Vollstreckung berechnen, bisher nur von Hand | [eigene-klagen.md](eigene-klagen.md), Grenzen | gesammelt | – | – |
 | AP-25 | Eigene Klagen | Zu viel ausgezahlte Guthaben im Beitragskonto einklagen, dafür braucht es einen Verzicht | [eigene-klagen.md](eigene-klagen.md), Grenzen | gesammelt | – | – |
 | AP-26 | Eigene Klagen | Auslandswohnsitz und Gerichtsstandsvereinbarungen | [eigene-klagen.md](eigene-klagen.md), Grenzen | gesammelt | – | – |
@@ -47,10 +47,10 @@ Bewertung, Reihenfolge und Abnahme stehen in [Bewertung und Umsetzung](umsetzung
 | AP-28 | Portal, Website | KI-Beratung per Chatbot auf Website und im Portal, Selbstbedienung mit lokalen Modellen, Sprache als Perspektive | Vorgabe vom 26. Dezember 2026 | Entwurf | 33 | [ki-beratung-chatbot.md](ki-beratung-chatbot.md) |
 | AP-29 | Schaden | Zuordnung von Schäden zu mehreren Leistungen, Schadendialog mit Transkript, As-if-Auswertung, Vorbereitung für Preise je Leistung | Vorgabe vom 26. Dezember 2026 | Entwurf | 30, 35 | [leistungszuordnung-schaden.md](leistungszuordnung-schaden.md) |
 | AP-30 | Produkte, Markt | Produktkatalog des Versicherungsmarktes, Leistungsvergleich in der Webapp, Marktpreise, Nachbau von Tarifen, Zuordnung von Preisen zu Leistungen (Webscraping) | Vorgabe vom 26. Dezember 2026 | Entwurf | 31, 34 | [produktkatalog-markt.md](produktkatalog-markt.md) |
-| AP-31 | Rechtsdatenbank, Aktuariat | Deckungsrückstellungsverordnung (DeckRV) und Rechnungslegungsverordnung (RechVersV) als eigene Rechtsakte aufnehmen | Prüfung vom 26. Dezember 2026, [rechtsdatenbank.md](rechtsdatenbank.md), Bestand | gesammelt | 27 | – |
+| AP-31 | Rechtsdatenbank, Aktuariat | Deckungsrückstellungsverordnung (DeckRV) und Rechnungslegungsverordnung (RechVersV) als eigene Rechtsakte aufnehmen | Prüfung vom 26. Dezember 2026, [rechtsdatenbank.md](rechtsdatenbank.md), Bestand | umgesetzt | 27 | – |
 | AP-32 | Rechtsdatenbank, Aktuariat | Fachpraxis erfassen: DAV-Standards und EIOPA-Leitlinien zu Schadenreserven und Rentenfällen. Sterbetafeln und Storno betreffen vor allem Leben und Kranken | Prüfung vom 26. Dezember 2026, [rechtsdatenbank.md](rechtsdatenbank.md), Aufsicht | gesammelt | – | – |
 | AP-33 | Rechtsdatenbank, Aktuariat | Entscheidungen zu Beitragserhöhungen in der Schadenversicherung gezielt suchen (§ 40 VVG). §§ 163 und 203 VVG betreffen Leben und Kranken | Prüfung vom 26. Dezember 2026, [rechtsdatenbank.md](rechtsdatenbank.md), Entscheidungen | gesammelt | – | – |
-| AP-34 | Webapp, Navigation | Mitarbeiterbeteiligung vom internen Bereich in den technischen Arbeitsplatz verschieben. Der technische Bereich bleibt lesend, das Anlegen von Prüfaufträgen wandert zur Rechtsdatenbank | Vorgabe vom 26. Dezember 2026 | Entwurf | 27 | [umsetzung-aenderungen.md](umsetzung-aenderungen.md#27-kleine-änderungen) |
+| AP-34 | Webapp, Navigation | Mitarbeiterbeteiligung vom internen Bereich in den technischen Arbeitsplatz verschieben. Der technische Bereich bleibt lesend, das Anlegen von Prüfaufträgen wandert zur Rechtsdatenbank | Vorgabe vom 26. Dezember 2026 | umgesetzt | 27 | [umsetzung-aenderungen.md](umsetzung-aenderungen.md#27-kleine-änderungen) |
 | AP-35 | Öffentlicher Auftritt | Öffentlichen Auftritt gestalterisch überarbeiten; „Antrag bestätigen“ als gleichwertiger Einstieg in die Antragsstrecke neben der Tarifeingabe | Vorgabe vom 26. Dezember 2026 | Entwurf | 28 | [oeffentlicher-auftritt.md](oeffentlicher-auftritt.md) |
-| AP-36 | Produkte, Angebote | Gültigkeit von Angeboten je Produkt in der Produktversion festlegen statt fest 30 Tage (`offer-demo-v1`) | Vorgabe vom 26. Dezember 2026 | Entwurf | 27 | [angebotsgueltigkeit.md](angebotsgueltigkeit.md) |
-| AP-37 | Rechtsdatenbank | EIOPA-Bestand vervollständigen: 19 Positionen gespeichert, 145 Dokumente offen, weil der Anbieter Abrufe begrenzt | Abruflauf vom 26. Dezember 2026 | Entwurf | 27 | [umsetzung-aenderungen.md](umsetzung-aenderungen.md#27-kleine-änderungen) |
+| AP-36 | Produkte, Angebote | Gültigkeit von Angeboten je Produkt in der Produktversion festlegen statt fest 30 Tage (`offer-demo-v1`) | Vorgabe vom 26. Dezember 2026 | umgesetzt | 27 | [angebotsgueltigkeit.md](angebotsgueltigkeit.md) |
+| AP-37 | Rechtsdatenbank | EIOPA-Bestand vervollständigen: 19 Positionen gespeichert, 145 Dokumente offen, weil der Anbieter Abrufe begrenzt | Abruflauf vom 26. Dezember 2026 | umgesetzt | 27 | [umsetzung-aenderungen.md](umsetzung-aenderungen.md#27-kleine-änderungen) |

@@ -1,14 +1,13 @@
 # Abrufe der Rechtsdatenbank aus der Webapp
 
-Stand 26. Dezember 2026. **Status: Entwurf, noch nicht freigegeben.** Eintrag `AP-1` in der [Änderungsplanung](aenderungsplanung.md), Umsetzung in Schritt 27.
+Stand 26. Dezember 2026. **Status: umgesetzt** mit Schritt 27, Einträge `AP-1`, `AP-2` und `AP-37` in der [Änderungsplanung](aenderungsplanung.md).
 
 ## Ausgangslage
 
 - Der Server prüft stündlich, welche Abrufe am Kalendertag fehlen, und startet sie. Jede Quelle läuft so einmal am Tag. Von Hand geht `python3 -m backend.jobs.legal_daily`.
-- Die Webapp zeigt Stand, Ausfälle und Änderungen, kann aber keinen Abruf starten.
-- Ein Abruf von Hand und der Lauf des Servers können sich heute überschneiden. `legal_daily.py` hat keine Sperre. Der KI-Agent hat eine (`legal_agent.alone`, Sperrdatei je Prozess).
+- Vorher zeigte die Webapp nur Stand, Ausfälle und Änderungen. Ein Abruf von Hand und der Lauf des Servers konnten sich überschneiden.
 
-**Vollständigkeit am 26. Dezember 2026:** Acht von neun Abrufen sind für ihre Auswahl vollständig. Bei der **EIOPA** sind nur 19 Positionen gespeichert, 145 Dokumente sind offen, weil der Anbieter weitere Abrufe mit Status 429 ablehnt. Der letzte Lauf brachte drei neue. Ein Startknopf beschleunigt das kaum, siehe `AP-37`.
+**Vollständigkeit am 26. Dezember 2026:** Acht von neun Abrufen sind für ihre Auswahl vollständig. Bei der **EIOPA** sind nur 19 Positionen gespeichert, 145 Dokumente sind offen, weil der Anbieter weitere Abrufe mit Status 429 ablehnt. Der letzte Lauf brachte drei neue. Ein Startknopf beschleunigt das kaum. Deshalb kommen wichtige Themen jetzt zuerst.
 
 ## Abnahmekriterien
 
@@ -22,11 +21,16 @@ Stand 26. Dezember 2026. **Status: Entwurf, noch nicht freigegeben.** Eintrag `A
 
 ## Umsetzung
 
-- Sperrdatei je Anbieter nach dem Muster von `legal_agent.alone`. Das Betriebssystem gibt sie beim Absturz frei, eine Zeitgrenze ist nicht nötig. Der erste Abruf aus Nordrhein-Westfalen dauerte 20 Minuten, eine feste Grenze wäre deshalb riskant.
-- Neue Tabelle `legal_run_orders` in `legal.db`. `legal_runs` bleibt das unveränderliche Protokoll der Läufe.
+- `backend/jobs/locks.py`: Sperrdatei je Anbieter (`legal-provider-<Anbieter>.lock` neben `legal.db`). Sie gilt für Webapp, Server und alle Befehle. Das Betriebssystem gibt sie beim Absturz frei, eine Zeitgrenze ist nicht nötig. Der erste Abruf aus Nordrhein-Westfalen dauerte 20 Minuten, eine feste Grenze wäre deshalb riskant.
+- `legal_run_orders`, `legal_run_order_feeds` und `legal_run_order_results` in `legal.db` (Migration 10), alle unveränderlich. `legal_runs` bleibt das Protokoll der Läufe.
+- `legal_daily.start_order` prüft und reserviert die Anbieter im eigenen Prozess, speichert den Auftrag und startet einen Hintergrund-Thread. Läuft einer der gewählten Anbieter dort schon, startet keiner.
+- Hält ein anderer Prozess die Sperre, endet der Abruf mit „Nicht gestartet, beim Anbieter lief schon ein Abruf“.
+- „Wartet“, „läuft“ und „abgebrochen“ sind abgeleitet: ohne Ergebnis und ohne laufende Arbeit in diesem Prozess gilt ein Abruf als abgebrochen.
 - `POST /api/internal/legal/updates` mit `feeds`. Der Stand kommt weiter aus `GET /api/internal/legal/updates`.
+- EIOPA (`legal_positions._EIOPA_FIRST`): zuerst Dokumente zu Rückstellungen, Vertragsgrenzen, Beschwerden, Vertrieb, Governance, IT und KI, dann noch nie abgerufene, dann der Rest. Alle bisherigen Fehlschläge waren Ablehnungen wegen zu vieler Abrufe (Status 429), einzelne Dokumente sind nicht dauerhaft defekt.
 - Tests in `tests/test_rechtsaktualisierung.py` und `tests/legal-updates.test.mjs` ohne Netzzugriff.
 
 ## Grenzen
 
-Der Knopf aktualisiert angebundene Quellen. Neue Gerichte, Gesetze oder Suchbegriffe brauchen weiter einen Eintrag im Register und eine Quellenprüfung.
+- Mehrere Serverprozesse sehen gegenseitig nur die Sperre, nicht den Stand „läuft“. Ein Auftrag erschiene im anderen Prozess als abgebrochen, bis sein Ergebnis gespeichert ist. Heute läuft genau ein Prozess. Mit dem Wechsel auf mehrere gehört der Stand in die Datenbank.
+- Der Knopf aktualisiert angebundene Quellen. Neue Gerichte, Gesetze oder Suchbegriffe brauchen weiter einen Eintrag im Register und eine Quellenprüfung.

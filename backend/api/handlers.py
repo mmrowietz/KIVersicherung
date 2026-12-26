@@ -1109,7 +1109,20 @@ def legal_acts(request):
 
 
 def legal_updates(request):
-    return {"feeds": legal_store.update_status(clock.utc_now()), "days": legal_store.change_days(), "automatic": legal_daily.enabled()}
+    active = legal_daily.active()
+    feeds = [feed | {"activity": active[feed["id"]][0] if feed["id"] in active else None} for feed in legal_store.update_status(clock.utc_now())]
+    return {"feeds": feeds, "days": legal_store.change_days(), "automatic": legal_daily.enabled(), "orders": legal_daily.orders(),
+            "can_start": "legal" in request.user["roles"]}
+
+
+def start_legal_updates(request):
+    if "legal" not in request.user["roles"]:
+        raise Forbidden("Abrufe startet nur die Rolle legal.")
+    _fields(request, ("feeds",))
+    feeds = request.body["feeds"]
+    if not isinstance(feeds, list) or not feeds or any(not isinstance(feed, str) or feed not in updates.FEEDS for feed in feeds) or len(set(feeds)) != len(feeds):
+        raise ValueError("Bitte mindestens eine bekannte Quelle wählen, jede nur einmal.")
+    return {"id": legal_daily.start_order(feeds, request.user["username"])}
 
 
 def legal_changes(request):
@@ -1301,7 +1314,7 @@ def _review_id(request):
 
 def legal_reviews(request):
     data = legal_store.review_overview(review_subjects.catalog(), clock.today())
-    return data | {"terminations": termination_reviews.overview(data["reviews"])}
+    return data | {"terminations": termination_reviews.overview(data["reviews"]), "automations": staff_reviews.review_states(data["reviews"])}
 
 
 def staff_overview(_):

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { actPage, legalHref, overviewPage, provisionList, provisionPage, validity, wordingText } from '../webapp/internal-workspace/legal.mjs';
 import { evidenceFields, headnoteList, interpretationsPage, proposalBody, threadCard } from '../webapp/internal-workspace/legal-interpretations.mjs';
 import { agentPage, agentPanel, authorText, benchmarkSection, predictionPage } from '../webapp/internal-workspace/legal-agent.mjs';
-import { terminationPanel, findingBody, findingCard, quoteFields, reviewPage, reviewsPage, subjectOptions } from '../webapp/internal-workspace/legal-reviews.mjs';
+import { automationPanel, terminationPanel, findingBody, findingCard, quoteFields, reviewPage, reviewsPage, subjectOptions } from '../webapp/internal-workspace/legal-reviews.mjs';
 import { changeList, outageSection, statusSection, updateOverview } from '../webapp/internal-workspace/legal-updates.mjs';
 import { decisionCard, decisionHref, decisionList, decisionOverview, decisionPage } from '../webapp/internal-workspace/legal-decisions.mjs';
 import { adoptionsPage, classificationBody, classificationSection, positionCard, positionHref, positionList, positionOverview, positionPage } from '../webapp/internal-workspace/legal-positions.mjs';
@@ -316,5 +316,6 @@ test('zeigt den Stand der Rechtsprüfung je Beendigung und bietet nur fehlende A
   assert.match(terminationPanel([item]), /Tod &lt;b&gt;[^]*§ 80 VVG[^]*Einen Prüfauftrag anlegen/);
   const done = terminationPanel([{ ...item, state_label: 'Befund offen', review_id: 7, orderable: false }]);
   assert.match(done, /pruefungen\/7">Befund offen/);
-  assert.doesNotMatch(done, /data-terminations/);
+  assert.doesNotMatch(done, /data-orders/);
+  assert.match(automationPanel([item]), /Automatisierungen[^]*\/technik#\/staff-tasks[^]*data-orders="automation-reviews">Einen Prüfauftrag/);
 });

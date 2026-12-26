@@ -4,19 +4,18 @@
 Ablauf im Hintergrund. Der Agent speichert nur Entwürfe. Freigeben können nur Menschen.
 """
 import argparse
-import sqlite3
 import threading
-from contextlib import closing, contextmanager
 from dataclasses import replace
 
 from ..database import clock, legal_store
-from ..database.paths import legal_path
 from ..modules.law_compliance_reporting.legal import agent, benchmark, model_cases, reviews
 from ..processes import review_subjects
 from . import legal_model
+from .locks import alone
 from .legal_model import ModelSettings, ModelUnavailable
 
 PAUSE_SECONDS = 60
+LOCK = "legal-agent.lock"
 ATTEMPTS = model_cases.ATTEMPTS
 _WAKE, _HALT = threading.Event(), threading.Event()
 RESULTS = {"complete": "abgeschlossen", "partial": "mit offenen Punkten", "interrupted": "unterbrochen"}
@@ -38,20 +37,6 @@ def status():
 def wake():
     """Ein neuer Auftrag wartet nicht bis zum nächsten Durchgang."""
     _WAKE.set()
-
-
-@contextmanager
-def alone(name="legal-agent.lock"):
-    """Nur ein Prozess arbeitet unter diesem Namen. Die Sperre endet auch mit einem Absturz. Liefert, ob sie frei war."""
-    path = legal_path().with_name(name)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with closing(sqlite3.connect(path, timeout=0, isolation_level=None)) as db:
-        try:
-            db.execute("BEGIN EXCLUSIVE")
-        except sqlite3.OperationalError:
-            yield False
-            return
-        yield True
 
 
 class _Work:
@@ -154,7 +139,7 @@ def run_pending(report=lambda text: None):
     if not status()["ready"] or legal_store.next_agent_order() is None:
         return results
     model = legal_model.configured()
-    with alone() as free:
+    with alone(LOCK) as free:
         while free and not _HALT.is_set() and (order := legal_store.next_agent_order()):
             legal_model.check(model)  # Ohne Modellserver bleibt der Auftrag ohne vermerkten Lauf liegen.
             result, detail = _Work(order, model).run()

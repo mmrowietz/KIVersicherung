@@ -1,10 +1,10 @@
 # Gültigkeit von Angeboten je Produkt
 
-Stand 26. Dezember 2026. **Status: Entwurf, noch nicht freigegeben.** Eintrag `AP-36` in der [Änderungsplanung](aenderungsplanung.md), Umsetzung in Schritt 27.
+Stand 26. Dezember 2026. **Status: umgesetzt** mit Schritt 27, Eintrag `AP-36` in der [Änderungsplanung](aenderungsplanung.md).
 
 ## Ausgangslage
 
-Alle Angebote gelten 30 Tage, längstens bis zum gewünschten Beginn. Die Zahl steht zentral in `backend/modules/offers/service.py` (`offer-demo-v1`) und nicht beim Produkt. Jedes Angebot speichert sein Ende und seine Regelversion.
+Vorher galten alle Angebote 30 Tage, längstens bis zum gewünschten Beginn. Die Zahl stand zentral in `backend/modules/offers/service.py` (`offer-demo-v1`) und nicht beim Produkt.
 
 ## Abnahmekriterien
 
@@ -16,10 +16,11 @@ Alle Angebote gelten 30 Tage, längstens bis zum gewünschten Beginn. Die Zahl s
 
 ## Umsetzung
 
-- `ProductVersion` erhält `offer_rules`, wie die übrigen Regeln (`renewal_rules`, `termination_terms`). Die drei Demoversionen erhalten 30 Tage, das Verhalten bleibt zunächst gleich.
+- `ProductVersion.offer_rules` (`backend/modules/products/offer_rules.py`) enthält Version und Tage, wie die übrigen Regeln (`renewal_rules`, `termination_terms`). Die drei Demoversionen tragen 30 Tage unter `phv-offer-demo-v1`.
 - Produktversionen stehen im Code, nicht in der Datenbank. Eine Migration ist nicht nötig.
-- `offer_store.py` liest die Regel der angebotenen Version. Die zentrale Konstante entfällt.
-- Anzupassen: `operations.py`, `docs/angebote.md`, `knowledge/project.json`, `tests/test_angebote.py`.
+- `offer_store.py` liest die Regel der angebotenen Version. Die zentrale Konstante ist entfallen. Jedes Angebot speichert sein Ende und seine Regelversion.
+- Die Regel gehört zu den Prüfgegenständen der [Rechtsdatenbank](rechtsdatenbank.md). Ändert sie sich, gilt ein Befund zu ihr als veraltet.
+- Tests: `tests/test_angebote.py`, `tests/product-catalog.test.mjs`.
 
 ## Grenzen
 

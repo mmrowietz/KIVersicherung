@@ -365,7 +365,7 @@ class OperationTests(AgentCase):
     def test_only_one_process_works(self):
         self.passed()
         self.order_agent(f"reviews/{self.small()}/agent")
-        with legal_agent.alone() as first:
+        with legal_agent.alone(legal_agent.LOCK) as first:
             self.assertTrue(first)
             self.assertEqual(legal_agent.run_pending(), [])
         self.assertEqual(legal_agent.run_pending(), ["complete"])

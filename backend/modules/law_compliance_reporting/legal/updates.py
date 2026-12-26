@@ -13,7 +13,7 @@ RULESET = "rechtsabruf-v1"  # Fälligkeit und Wiederholung
 ATTEMPTS = 3  # Höchstens so viele gescheiterte Läufe je Abruf und Tag
 RETRY_AFTER = timedelta(minutes=50)  # Der Zeitgeber prüft stündlich.
 PAGE = 25
-DAYS, OUTAGES = 14, 5  # Umfang der Übersicht
+DAYS, OUTAGES, ORDERS = 14, 5, 10  # Umfang der Übersicht
 
 
 @dataclass(frozen=True)
@@ -54,6 +54,33 @@ def record_run(db, source, *, started, now, result, detail="", found=0, added=0,
                (source, started, now, result, detail, found, added, changed, withdrawn, failed, open_documents, RULESET))
 
 
+def order_runs(db, feeds, actor, now):
+    number = db.execute("INSERT INTO legal_run_orders (actor, recorded_at) VALUES (?, ?)", (actor, now)).lastrowid
+    db.executemany("INSERT INTO legal_run_order_feeds (order_id, source) VALUES (?, ?)", [(number, feed) for feed in feeds])
+    return number
+
+
+def finish_run_order(db, order_id, feed, now, *, busy=False):
+    """Verknüpft den Auftrag mit seinem Lauf. Je Anbieter läuft nur ein Abruf, der neueste Lauf gehört deshalb zum Auftrag."""
+    run_id = None if busy else db.execute("SELECT MAX(id) FROM legal_runs WHERE source = ?", (feed,)).fetchone()[0]
+    db.execute("INSERT INTO legal_run_order_results (order_id, source, outcome, run_id, recorded_at) VALUES (?, ?, ?, ?, ?)",
+               (order_id, feed, "busy" if busy else "run", run_id, now))
+
+
+def run_orders(db):
+    """Die neuesten Aufträge mit dem Ergebnis je Abruf. ``result`` fehlt, solange der Abruf wartet, läuft oder abgebrochen ist."""
+    result = []
+    for order in [] if db is None else db.execute("SELECT * FROM legal_run_orders ORDER BY id DESC LIMIT ?", (ORDERS,)).fetchall():
+        rows = db.execute("SELECT f.source, r.outcome, l.result, l.added, l.changed, l.withdrawn, l.open_documents FROM legal_run_order_feeds f "
+                          "LEFT JOIN legal_run_order_results r ON r.order_id = f.order_id AND r.source = f.source LEFT JOIN legal_runs l ON l.id = r.run_id "
+                          "WHERE f.order_id = ?", (order["id"],)).fetchall()
+        found = {row["source"]: dict(row) for row in rows}
+        result.append({"id": order["id"], "actor": order["actor"], "recorded_at": order["recorded_at"],
+                       "feeds": [{"id": feed.id, "label": feed.label} | {key: value for key, value in found[feed.id].items() if key != "source"}
+                                 for feed in FEEDS.values() if feed.id in found]})
+    return result
+
+
 def due(db, now):
     """Abrufe ohne brauchbaren Lauf an diesem Tag. Ein gescheiterter Lauf wird frühestens nach ``RETRY_AFTER`` wiederholt."""
     if db is None:
@@ -90,7 +117,7 @@ def status(db, now):
                  "late" if date.fromisoformat(business_day(last["recorded_at"])) < yesterday else "partial" if last["result"] == "partial" else "ok")
         result.append({"id": feed.id, "label": feed.label, "provider": SOURCES[feed.source].name, "catch_up": feed.catch_up,
                        "state": {"code": state, "label": STATES[state]}, "last": last, "succeeded_at": succeeded[-1] if succeeded else None,
-                       "completed_at": complete, "outages": _outages(succeeded, now)})
+                       "completed_at": complete, "ran_today": bool(last) and business_day(last["recorded_at"]) == business_day(now), "outages": _outages(succeeded, now)})
     return result
 
 

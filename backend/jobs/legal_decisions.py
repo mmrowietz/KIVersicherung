@@ -16,6 +16,7 @@ from datetime import datetime, timedelta
 from ..database import clock, legal_store
 from ..modules.law_compliance_reporting.legal import decisions, formats
 from ..modules.law_compliance_reporting.legal.register import ACTS, DECISION_SEARCHES, STATE_SEARCHES, STATE_SINCE
+from . import locks
 from .legal_run import Run
 from .legal_web import ERRORS, fetch
 
@@ -234,7 +235,13 @@ def main(argv=None):
         print(f"{analysed} gespeicherte Entscheidungen neu ausgewertet")
     for source in chosen:
         print(f"{names[source]}:", flush=True)
-        run = import_decisions(source)
+        try:
+            with locks.provider(source):
+                run = import_decisions(source)
+        except locks.Busy as error:
+            ok = False
+            print(f"  {error}", flush=True)
+            continue
         ok &= run.result == "complete"
         print(f"  {labels[run.result]}, {run.found} gefunden, {run.counts['new']} neu, {run.counts['changed']} geändert, {run.counts['withdrawn']} zurückgezogen, "
               f"{len(run.errors)} Fehler", flush=True)

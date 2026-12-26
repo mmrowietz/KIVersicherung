@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { areaLocation } from '../webapp/shared/areas.mjs';
-import { staffChart, staffPage, taskPage, taskTable } from '../webapp/internal-workspace/staff-tasks.mjs';
+import { internalLinks } from '../webapp/internal-workspace/navigation.mjs';
+import { technicalLinks } from '../webapp/technical-workspace/index.mjs';
+import { staffChart, staffPage, taskPage, taskTable } from '../webapp/technical-workspace/staff-tasks.mjs';
 
 const choice = (id, label) => ({ id, label, description: `Heißt ${label}` });
 const review = { state_label: 'Kein Prüfauftrag', review_id: null, orderable: true };
@@ -13,9 +15,12 @@ const data = { notice: 'Vorläufig', as_of: '2026-12-25', tasks: [task, own], ro
   areas: [{ id: 'claim', label: 'Schaden', counts: { required: 3, exception: 0, channel: 1, none: 0 } }, { id: 'term', label: 'Laufzeit', counts: { required: 0, exception: 0, channel: 0, none: 2 } }],
   principles: [{ title: 'Regel', text: 'Text', provisions: task.provisions, sources: [{ label: 'EuGH', href: '#/legal/entscheidungen/1' }] }] };
 
-test('die Übersicht hat eigene Adressen in der internen Steuerung', () => {
-  assert.deepEqual(areaLocation('/intern', '#/staff-tasks'), { area: 'internal', page: 'staff-tasks', id: undefined });
-  assert.equal(areaLocation('/intern', '#/staff-tasks/claim-decision').id, 'claim-decision');
+test('die Übersicht gehört zum technischen Arbeitsplatz, alte Adressen führen dorthin', () => {
+  assert.deepEqual(areaLocation('/technik', '#/staff-tasks'), { area: 'technical', page: 'staff-tasks', id: undefined });
+  assert.equal(areaLocation('/technik', '#/staff-tasks/claim-decision').id, 'claim-decision');
+  assert.equal(areaLocation('/intern', '#/staff-tasks/claim-decision').redirect, '/technik#/staff-tasks/claim-decision');
+  assert.equal(areaLocation('/', '#/staff-tasks').redirect, '/technik#/staff-tasks');
+  assert.ok(technicalLinks.some(([id]) => id === 'staff-tasks') && !internalLinks.some(([id]) => id === 'staff-tasks'));
   assert.notEqual(areaLocation('/', '#/staff-tasks').page, 'staff-tasks');
 });
 
@@ -33,16 +38,16 @@ test('Aufgaben lassen sich filtern und zeigen den Stand der Rechtsprüfung', () 
   assert.match(taskTable(data, { role: 'channel', verdict: 'partly' }), /Keine Aufgabe/);
   const ordered = { ...data, tasks: [{ ...task, review: { state_label: 'Befund offen', review_id: 7, orderable: false } }] };
   assert.match(taskTable(ordered), /pruefungen\/7">Befund offen/);
-  assert.doesNotMatch(staffPage(ordered), /data-order/);
+  assert.doesNotMatch(staffPage(ordered), /veraltet/);
 });
 
 test('die Seite nennt Zahlen, Empfehlung, Leitplanken und offene Prüfaufträge', () => {
   const page = staffPage(data);
-  assert.match(page, /Bei 1 von 2 Aufgaben[^]*2 von 6 laufen ohne[^]*Als Nächstes sinnvoll[^]*Kleine Fälle[^]*#\/legal\/dsgvo\/art22[^]*EuGH[^]*Einen Prüfauftrag anlegen/);
+  assert.match(page, /Bei 1 von 2 Aufgaben[^]*2 von 6 laufen ohne[^]*Als Nächstes sinnvoll[^]*Kleine Fälle[^]*\/intern#\/legal\/dsgvo\/art22[^]*\/intern#\/legal\/entscheidungen\/1">EuGH[^]*Ein Prüfauftrag fehlt[^]*\/intern#\/legal\/pruefungen/);
 });
 
 test('die Einzelansicht trennt Vorschlag, Rest und Rechtseinschätzung', () => {
   const page = taskPage(data, 'claim-decision');
-  assert.match(page, /Von Hand[^]*Kleine Fälle[^]*Ablehnung[^]*Grenze[^]*Noch zu &lt;klären&gt;[^]*Vorläufig[^]*\/technik#\/processes\/vorgaenge\/claim_decision[^]*Später<\/a> \(geplant\)/);
+  assert.match(page, /Von Hand[^]*Kleine Fälle[^]*Ablehnung[^]*Grenze[^]*Noch zu &lt;klären&gt;[^]*Vorläufig[^]*"#\/processes\/vorgaenge\/claim_decision[^]*Später<\/a> \(geplant\)/);
   assert.equal(taskPage(data, 'fehlt'), null);
 });

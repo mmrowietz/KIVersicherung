@@ -35,9 +35,11 @@ Die Schritte 27 bis 31 brauchen weder ein KI-Modell noch Ausgaben. Schritt 29 ka
 
 ### 27. Kleine Änderungen
 
+**Umgesetzt** am 26. Dezember 2026.
+
 - **Angebotsgültigkeit** je Produktversion, siehe [Entwurf](angebotsgueltigkeit.md).
 - **Rechtsabrufe** aus der Webapp starten, siehe [Entwurf](rechtsdatenbank-abrufe.md).
-- **EIOPA:** Offene Dokumente nach Bedeutung für das Projekt ordnen und bekannte Fehlschläge zurückstellen, damit die wenigen Abrufe am Tag die wichtigen Dokumente holen. Die Seite nennt die Zahl offener Dokumente.
+- **EIOPA:** Offene Dokumente nach Bedeutung für das Projekt ordnen, damit die wenigen Abrufe am Tag die wichtigen Dokumente holen. Die Seite nennt die Zahl offener Dokumente.
 - **Mitarbeiterbeteiligung** unter „Technischer Arbeitsplatz“. Der technische Bereich bleibt lesend. Das Anlegen fehlender Prüfaufträge wandert deshalb zur Rechtsdatenbank im internen Bereich. Alte Adressen leiten weiter.
 - **DeckRV und RechVersV** ins Register aufnehmen.
 - **Testfehler** zum 28. und 29. Februar 2028: Ursache klären und beheben, ohne den Test abzuschwächen.
@@ -114,7 +116,7 @@ Die Schritte 27 bis 31 brauchen weder ein KI-Modell noch Ausgaben. Schritt 29 ka
 
 | Nr. | Frage | Vorschlag | Vor Schritt |
 | --- | --- | --- | --- |
-| E21 | Wer startet Rechtsabrufe, wer sieht die Mitarbeiterbeteiligung? | Abrufe: `legal`. Beteiligung: `technical`, nur lesend | 27 |
+| E21 | Wer startet Rechtsabrufe, wer sieht die Mitarbeiterbeteiligung? | **Entschieden:** Abrufe: `legal`. Beteiligung: `technical`, nur lesend | 27 |
 | E22 | Welche Leistungen erhält die neue Produktversion? | Fiktiv: Sach-, Personen- und Vermögensschäden, Mietsachschäden, geliehene Sachen, Gefälligkeiten, private und berufliche Schlüssel, Schäden durch kleine Kinder, Forderungsausfall | 29 |
 | E23 | Welche Leistung führt, wenn mehrere decken? Ist der Dialog Pflicht? | Die speziellere Leistung führt. Der Dialog ist freiwillig, ohne ihn prüft eine Person | 30 |
 | E24 | Welche Marktquellen und Produkte zuerst? | Privathaftpflicht in Deutschland, Bedingungen und IPID weniger Anbieter. Tarifrechner erst in Schritt 34 | 31 |

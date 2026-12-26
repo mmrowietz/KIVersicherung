@@ -3,14 +3,15 @@ import { escapeHtml, request } from '../shared/claims.mjs';
 import { dayOf } from '../shared/dates.mjs';
 import { eventHref } from '../navigation.mjs';
 
-const API = '/api/internal/staff-tasks';
+const API = '/api/technical/staff-tasks';
+const LEGAL = '/intern#/legal';  // Die Rechtsdatenbank gehört zur internen Steuerung.
 const PAGE = '#/staff-tasks';
 const SERIES = [['required', 'Nötig'], ['exception', 'Ausnahme'], ['channel', 'Ersatzweg'], ['none', 'Ohne Mitarbeitende']];
 const href = (code) => `${PAGE}/${encodeURIComponent(code)}`;
 const badge = (choice, kind) => `<span class="badge staff-${kind}-${escapeHtml(choice.id)}" title="${escapeHtml(choice.description)}">${escapeHtml(choice.label)}</span>`;
 const total = (counts) => SERIES.reduce((sum, [code]) => sum + counts[code], 0);
-const provisionLinks = (items) => items.map((item) => `<a href="#/legal/${encodeURIComponent(item.act)}/${encodeURIComponent(item.key)}">${escapeHtml(item.label)}</a>`).join(', ');
-const sourceLinks = (items) => items.map((item) => `<a href="${escapeHtml(item.href)}">${escapeHtml(item.label)}</a>`).join(', ');
+const provisionLinks = (items) => items.map((item) => `<a href="${LEGAL}/${encodeURIComponent(item.act)}/${encodeURIComponent(item.key)}">${escapeHtml(item.label)}</a>`).join(', ');
+const sourceLinks = (items) => items.map((item) => `<a href="${escapeHtml(item.href.replace(/^#\/legal/, LEGAL))}">${escapeHtml(item.label)}</a>`).join(', ');
 
 /** Gestapelte Balken: Vorgänge je Bereich nach Beteiligung. Die Tabelle darunter nennt dieselben Zahlen. */
 export function staffChart(areas) {
@@ -30,7 +31,7 @@ export function staffChart(areas) {
 }
 
 const reviewCell = (review) => (!review ? 'Nicht nötig' : review.review_id
-  ? `<a href="#/legal/pruefungen/${Number(review.review_id)}">${escapeHtml(review.state_label)}</a>` : escapeHtml(review.state_label));
+  ? `<a href="${LEGAL}/pruefungen/${Number(review.review_id)}">${escapeHtml(review.state_label)}</a>` : escapeHtml(review.state_label));
 
 export function taskTable(data, { role = '', verdict = '' } = {}) {
   const shown = data.tasks.filter((task) => (!role || task.role.id === role) && (!verdict || task.verdict.id === verdict));
@@ -60,8 +61,7 @@ export function staffPage(data) {
       <div data-table>${taskTable(data)}</div><details><summary>Bedeutung der Einstufungen</summary><dl class="profile-properties">${meanings(data.roles)}${meanings(data.verdicts)}</dl></details></section>
     <section class="detail-panel"><h2>Rechtliche Leitplanken</h2><p class="panel-copy">${escapeHtml(data.notice)} Stand ${escapeHtml(dayOf(data.as_of))}.</p>${data.principles.map((item) =>
       `<h3 class="step-subtitle">${escapeHtml(item.title)}</h3><p>${escapeHtml(item.text)}</p><p class="panel-copy">${provisionLinks(item.provisions)}${item.sources.length ? `, ${sourceLinks(item.sources)}` : ''}</p>`).join('')}</section>
-    ${missing ? `<section class="detail-panel"><h2>Rechtsprüfung beauftragen</h2><p>Für jede vorgeschlagene Automatisierung entsteht ein Prüfauftrag in der Rechtsdatenbank. Befunde gibt die Rolle „legal“ frei.</p>
-      <button class="primary-button" type="button" data-order>${missing === 1 ? 'Einen Prüfauftrag' : `${missing} Prüfaufträge`} anlegen</button></section>` : ''}<p role="status" aria-live="polite"></p>`;
+    ${missing ? `<section class="detail-panel"><h2>Rechtsprüfung</h2><p>${missing === 1 ? 'Ein Prüfauftrag fehlt oder ist' : `${missing} Prüfaufträge fehlen oder sind`} veraltet. Anlegen lassen sie sich in der internen Steuerung unter <a href="${LEGAL}/pruefungen">Prüfaufträge</a>.</p></section>` : ''}`;
 }
 
 export function taskPage(data, code) {
@@ -75,7 +75,7 @@ export function taskPage(data, code) {
     <section class="detail-panel"><h2>Rechtseinschätzung</h2><p>${escapeHtml(task.legal_text)}</p><dl class="profile-properties"><dt>Vorschriften</dt><dd>${provisionLinks(task.provisions)}</dd>
       <dt>Rechtsprüfung</dt><dd>${reviewCell(task.review)}</dd></dl><p class="panel-copy">${escapeHtml(data.notice)}</p></section>
     <section class="detail-panel"><h2>Vorgänge</h2><ul class="responsibilities">${task.events.map((event) =>
-      `<li><a href="/technik${escapeHtml(eventHref(event.code))}">${escapeHtml(event.label)}</a>${event.state === 'planned' ? ' (geplant)' : ''}</li>`).join('')}</ul></section>`;
+      `<li><a href="${escapeHtml(eventHref(event.code))}">${escapeHtml(event.label)}</a>${event.state === 'planned' ? ' (geplant)' : ''}</li>`).join('')}</ul></section>`;
 }
 
 export async function mountStaffTasks(root, id, setTitle) {
@@ -91,18 +91,6 @@ export async function mountStaffTasks(root, id, setTitle) {
     root.innerHTML = staffPage(data);
     const filter = root.querySelector('[data-filter]');
     filter.addEventListener('change', () => { root.querySelector('[data-table]').innerHTML = taskTable(data, Object.fromEntries(new FormData(filter))); });
-    root.querySelector('[data-order]')?.addEventListener('click', async ({ target }) => {
-      target.disabled = true;
-      try {
-        const { created } = await request(`${API}/reviews`, {});
-        await mountStaffTasks(root, id, setTitle);
-        root.querySelector('[role="status"]').textContent = `${created.length} ${created.length === 1 ? 'Prüfauftrag' : 'Prüfaufträge'} angelegt.`;
-      } catch (error) {
-        root.querySelector('[role="status"]').textContent = error.message;
-        target.disabled = false;
-      }
-      root.querySelector('[role="status"]').scrollIntoView({ block: 'nearest' });
-    });
   } catch (error) {
     if (root.isConnected) root.innerHTML = `<div class="notice">${escapeHtml(error.message)}</div>`;
   }

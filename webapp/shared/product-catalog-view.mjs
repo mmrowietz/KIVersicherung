@@ -30,7 +30,8 @@ export function productCatalogView(lines, selection = [], technical = false) {
     cards = '<section class="detail-panel"><h2>Leistungsinhalte</h2>' + version.contents.map(c =>
       '<h3>' + escapeText(c.title) + '</h3><p>' + escapeText(c.description) +
       (c.limit ? ' · Grenze ' + escapeText(c.limit) : '') + '</p>').join('') +
-      '<p>Gültig ab ' + escapeText(version.valid_from) + ' · Ende ' + escapeText(version.valid_until || 'offen') + '</p></section>';
+      '<p>Gültig ab ' + escapeText(version.valid_from) + ' · Ende ' + escapeText(version.valid_until || 'offen') + '</p>' + (version.offer_valid_days ?
+        '<p>Ein Angebot gilt ' + Number(version.offer_valid_days) + (Number(version.offer_valid_days) === 1 ? ' Tag' : ' Tage') + ', längstens bis zum Versicherungsbeginn.</p>' : '') + '</section>';
     if (!technical && version.new_business && product.id === 'phv-demo') {
       cards += '<a class="primary-button" href="' + productPath(selection, true) + '">Antrag stellen</a>' +
         '<section class="detail-panel" id="tariff"></section>';

@@ -5,7 +5,7 @@ Teil von Schritt 18 im [Umsetzungsplan](umsetzungsplan.md). Eine Beitragsberechn
 ## Abnahmekriterien
 
 1. Ein Angebot hält Produktversion, Tarifangaben, Beginn, Zahlweise, Beitrag und Leistungen unveränderlich fest.
-2. Es gilt 30 Tage, längstens bis zum gewünschten Versicherungsbeginn.
+2. Wie lange es gilt, legt die [Produktversion](angebotsgueltigkeit.md) fest, längstens bis zum gewünschten Versicherungsbeginn. Die Demoprodukte geben 30 Tage vor. Ohne Regel gibt es kein Angebot.
 3. Bei der Annahme fehlen nur noch Name, Anschrift, E-Mail und die [Zustimmungen zu den Unterlagen](vorvertragliche-unterlagen.md). Der Antrag übernimmt Angaben und Beitrag unverändert, auch wenn der Tarif inzwischen nicht mehr angeboten wird.
 4. Aus einem Angebot entsteht höchstens ein Antrag, auch bei gleichzeitiger Annahme. Antrag und Annahme entstehen gemeinsam oder gar nicht.
 5. Ein abgelaufenes Angebot bleibt gespeichert und lässt sich nicht annehmen.
@@ -25,7 +25,7 @@ Teil von Schritt 18 im [Umsetzungsplan](umsetzungsplan.md). Eine Beitragsberechn
 
 ## Umsetzung
 
-- `backend/modules/offers/service.py` (Regeln und Stand), `repository.py` (Zugriff), `backend/database/offer_store.py` (Transaktionen). `backend/processes/policy_issuance/service.py` berechnet den Beitrag wie im Antrag.
+- `backend/modules/products/offer_rules.py` (Gültigkeit je Produktversion), `backend/modules/offers/service.py` (Stand), `repository.py` (Zugriff), `backend/database/offer_store.py` (Transaktionen). `backend/processes/policy_issuance/service.py` berechnet den Beitrag wie im Antrag.
 - Migration v025: `offers` und `offer_acceptances`. Trigger halten Konditionen und Annahme fest.
 - Die Annahme läuft in der Transaktion von `application_store.submit`. Der Antrag speichert seine eigene Berechnung in `application_calculations`.
 
