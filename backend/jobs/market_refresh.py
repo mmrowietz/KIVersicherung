@@ -1,4 +1,4 @@
-"""Regelmäßiger Abruf freigegebener Marktquellen im Server: Verzeichnis wöchentlich, Seiten der Tarife monatlich.
+"""Regelmäßiger Abruf freigegebener Marktquellen im Server: Verzeichnis wöchentlich, Produktseiten monatlich.
 
 Je Durchgang holt er höchstens eine Adresse je Quelle. ``KIV_MARKET_UPDATES=0`` schaltet ihn ab. Ohne freigegebene Quelle geschieht nichts.
 """
@@ -31,6 +31,7 @@ def run_due(load=market_fetch.load, load_register=market_register.load):
 def _loop(stop):
     while not stop.is_set():
         try:
+            market_store.scan_tariffs()  # Nach einer Regeländerung auch gespeicherte Inhalte
             for result in run_due():
                 print(f"Marktquelle {result['source_id']}: {result['outcome']}", flush=True)
         except Exception as error:  # Der Server bleibt erreichbar, der nächste Versuch folgt nach der Pause.

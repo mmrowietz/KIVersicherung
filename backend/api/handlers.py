@@ -1325,6 +1325,35 @@ def import_market_captures(request):
     return {"added": market_store.import_captures(request.user["username"])}
 
 
+def add_market_place_sources(request):
+    _fields(request, ())
+    return {"added": market_store.add_place_sources(request.user["username"])}
+
+
+def fetch_market_source(request):
+    _fields(request, ())
+    source = _number(request, "Diese Quelle ist nicht bekannt.")
+    url = _market(market_store.next_address, source)
+    return {"url": url, "outcome": market_fetch.fetch(source, url, request.user["username"])}
+
+
+def market_suggestions(request):
+    return market_store.tariff_suggestions()
+
+
+def decide_market_tariff(request):
+    return {"product_id": _market(market_store.decide_tariff, _number(request, "Dieser Vorschlag ist nicht bekannt."), request.body, request.user["username"])}
+
+
+def add_market_values(request):
+    return {"added": _market(market_store.add_values, _number(request, "Dieser Tarif ist nicht bekannt."), request.body, request.user["username"])}
+
+
+def link_market_provider(request):
+    _fields(request, ("entry",))
+    return {"id": _market(market_store.link_product, _number(request, "Dieser Tarif ist nicht bekannt."), request.body["entry"], request.user["username"])}
+
+
 def add_market_product(request):
     return {"id": market_store.add_product(request.body, request.user["username"])}
 

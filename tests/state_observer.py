@@ -245,6 +245,10 @@ def snapshot(today):
             result["market_provider", row[0]] = "listed" if row[1] else "unlisted"
         for row in db.execute(f"SELECT id, state FROM ({directory._PAGE_STATES})").fetchall() if db else ():
             result["market_page", row[0]] = row[1]
+        for row in db.execute("SELECT s.id, COALESCE(d.decision, 'proposed') FROM market_tariff_suggestions s LEFT JOIN market_tariff_decisions d ON d.suggestion_id = s.id") if db else ():
+            result["market_tariff", row[0]] = row[1]
+        for row in db.execute("SELECT DISTINCT product_id FROM market_product_providers") if db else ():
+            result["market_link", row[0]] = "linked"
         for row in db.execute("SELECT id, id = MAX(id) OVER (PARTITION BY product_id, topic) FROM market_values") if db else ():
             result["market_value", row[0]] = "current" if row[1] else "superseded"
     return result

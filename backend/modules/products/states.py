@@ -355,6 +355,17 @@ SUBJECTS = {item.code: item for item in (
         State("to_check", "Zu prüfen", "Der neueste Text ist noch nicht mit den Angaben verglichen."),
         State("checked", "Geprüft", "Eine Person hat den neuesten Text geprüft."),
     )),
+    Subject("market_tariff", "Tarifvorschlag", (
+        State("none", "Nicht erkannt", "Der Name wurde auf dieser Seite noch nie erkannt."),
+        State("proposed", "Vorgeschlagen", "Eine Regel hat den Tarif erkannt. Er zählt noch nicht als Angabe."),
+        State("accepted", "Übernommen", "Eine Person hat daraus einen Tarif angelegt."),
+        State("assigned", "Zugeordnet", "Der Vorschlag gehört zu einem schon eingetragenen Tarif."),
+        State("rejected", "Abgelehnt", "Kein Tarif. Derselbe Name wird auf dieser Seite nicht erneut vorgeschlagen."),
+    )),
+    Subject("market_link", "Verknüpfung mit dem Anbieter", (
+        State("none", "Nicht verknüpft", "Der Tarif trägt nur den eingetragenen Anbieternamen."),
+        State("linked", "Verknüpft", "Der Tarif gehört zu einem Anbieter aus dem Verzeichnis."),
+    )),
     Subject("market_value", "Angabe zu einem Marktprodukt", (
         State("none", "Nicht erfasst", "Zum Thema ist nichts gespeichert. Der Vergleich zeigt „nicht bekannt“."),
         State("current", "Geltend", "Neueste Angabe mit Quelle, Lesetag und Fundstelle."),

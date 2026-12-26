@@ -8,6 +8,8 @@ const options = (values) => Object.entries(values).map(([key, label]) => `<optio
 const field = (label, input) => `<label>${label} ${input}</label>`;
 const line = (label, name, attributes = 'required') => field(label, `<input name="${name}" ${attributes}>`);
 
+const FETCHED = { new: 'Neuer Inhalt gespeichert. Erkannte Tarife stehen unter Marktprodukte.', unchanged: 'Der Inhalt ist unverändert.', failed: 'Die Seite war nicht erreichbar.', blocked: 'Die Quelle hat den Abruf abgewiesen. Sie braucht eine neue Prüfung.' };
+
 const amounts = (value) => [value.limit && `bis ${money(value.limit)}`, value.deductible && `Selbstbeteiligung ${money(value.deductible)}`].filter(Boolean).map((text) => `<br>${escapeHtml(text)}`).join('');
 
 /** Ohne Angabe gilt „Nicht bekannt“, nie „Nicht versichert“. */
@@ -43,7 +45,7 @@ export function sourceCard(source, { options: choices, limits, can_review: canRe
     <p><a href="${escapeHtml(source.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(source.url)}</a><br>${escapeHtml(source.kind_label)}</p>
     <p><strong>${escapeHtml(source.blocked ? 'Abgewiesen, neue Prüfung nötig' : review ? review.decision_label : 'Noch nicht geprüft')}</strong>${review ? `<br>${escapeHtml(review.reason)}<br>${escapeHtml(
     `robots.txt: ${review.robots}. Nutzungsbedingungen: ${review.terms}.`)}<br>${escapeHtml(`Geprüft am ${dayOf(review.recorded_at)} von ${review.recorded_by}`)}` : ''}${
-    review?.max_per_day ? `<br>Höchstens ${Number(review.max_per_day)} Abrufe je Tag, Abstand ${Number(review.min_interval)} Sekunden` : ''}<br>Abrufe bisher: ${Number(source.fetches)}</p>${canReview ? reviewForm(source, choices, limits) : ''}</article>`;
+    review?.max_per_day ? `<br>Höchstens ${Number(review.max_per_day)} Abrufe je Tag, Abstand ${Number(review.min_interval)} Sekunden` : ''}<br>Abrufe bisher: ${Number(source.fetches)}</p>${review?.decision === 'approved' && !source.blocked && source.kind !== 'register' ? `<form data-claim="sources/${Number(source.id)}/fetches"><button class="filter">Produktseite jetzt abrufen</button></form>` : ''}${canReview ? reviewForm(source, choices, limits) : ''}</article>`;
 }
 
 function captureForms(state) {
@@ -64,9 +66,18 @@ function captureForms(state) {
 
 /** Leere optionale Felder entfallen, Nummern werden Zahlen. */
 export function marketBody(form) {
-  const numbers = new Set(['source_id', 'max_per_day', 'min_interval']);
+  const numbers = new Set(['source_id', 'product_id', 'max_per_day', 'min_interval']);
   return Object.fromEntries([...form].filter(([name, value]) => name !== 'product' && value.trim() !== '').map(([name, value]) =>
     [name, numbers.has(name) ? Number(value) : ['limit', 'deductible'].includes(name) ? value.trim().replace(',', '.') : value.trim()]));
+}
+
+/** Offene Prüfungen stehen vorn, denn ohne Entscheidung geschieht nichts. */
+export function sourceGroups(state) {
+  const kind = (source) => !source.review || source.blocked ? 'open' : source.review.decision === 'approved' ? 'approved' : 'closed';
+  return Object.entries({ open: 'Prüfung offen', approved: 'Freigegeben', closed: 'Nur von Hand oder abgelehnt' }).map(([key, label]) => {
+    const found = state.sources.filter((source) => kind(source) === key);
+    return found.length ? `<details${key === 'approved' || found.length < 6 ? ' open' : ''}><summary>${label} (${found.length})</summary>${found.map((source) => sourceCard(source, state)).join('')}</details>` : '';
+  }).join('') || '<p>Noch keine Quelle eingetragen.</p>';
 }
 
 export function marketView(state) {
@@ -75,8 +86,9 @@ export function marketView(state) {
       ${state.products.length ? comparisonTable(state) : '<p>Noch keine Tarife anderer Anbieter erfasst.</p>'}
       <form class="application-form" data-claim="captures"><button class="filter">Mitgelieferte Angaben übernehmen</button></form></section>
     <section class="detail-panel"><h2>Erfassen</h2>${captureForms(state)}</section>
-    <section class="detail-panel"><h2>Quellen (${state.sources.length})</h2><p class="scope-note">Abrufe sind nur bei freigegebenen Quellen möglich. Sie starten unter <a href="#/market-products">Marktprodukte</a> oder regelmäßig im Server. Über eine Quelle entscheidet die Rolle „legal“.</p>
-      ${state.sources.map((source) => sourceCard(source, state)).join('') || '<p>Noch keine Quelle eingetragen.</p>'}</section>`;
+    <section class="detail-panel"><h2>Quellen (${state.sources.length})</h2><p class="scope-note">Abrufe sind nur bei freigegebenen Quellen möglich. Sie starten hier, unter <a href="#/market-products">Marktprodukte</a> oder regelmäßig im Server. Über eine Quelle entscheidet die Rolle „legal“, jede einzeln.</p>
+      <form data-claim="place-sources"><button class="filter">Quellen aus den Fundstellen der Privathaftpflicht eintragen</button></form>
+      ${sourceGroups(state)}</section>`;
 }
 
 export async function mountMarket(root) {
@@ -90,7 +102,8 @@ export async function mountMarket(root) {
     const path = action === 'values' ? `products/${Number(form.get('product'))}/values` : action;
     const result = await request(`${BASE}/${path}`, marketBody(form));
     await load();
-    status.textContent = action === 'captures' ? result.added ? `${result.added} Einträge übernommen.` : 'Alle mitgelieferten Angaben sind schon gespeichert.' : 'Gespeichert.';
+    status.textContent = action.endsWith('/fetches') ? `${FETCHED[result.outcome] || 'Abruf beendet.'} ${result.url}` : action === 'place-sources' ? result.added ? `${result.added} Quellen eingetragen. Jede braucht eine eigene Prüfung.` : 'Alle Websites mit Produktseite sind schon eingetragen.'
+      : action === 'captures' ? result.added ? `${result.added} Einträge übernommen.` : 'Alle mitgelieferten Angaben sind schon gespeichert.' : 'Gespeichert.';
   });
   try { await load(); } catch (error) { status.textContent = error.message; }
 }

@@ -36,13 +36,13 @@ Die Erfassung hat die Merkmale geprüft: Alle elf Fälle ließen sich ausdrücke
 
 ## Bedienung
 
-Die Seite steht unter `/intern#/market`. Sie zeigt den Vergleich, die Formulare zum Erfassen und das Quellenregister. Versicherer, Tarife aller Sparten und Abrufe je Seite stehen unter [Marktprodukte](marktprodukte.md). Einen einzelnen Abruf startet auch die Kommandozeile:
+Die Seite steht unter `/intern#/market`. Sie zeigt den Vergleich, die Formulare zum Erfassen und das Quellenregister, geordnet nach offenen, freigegebenen und übrigen Quellen. Versicherer, Tarife aller Sparten und Abrufe je Seite stehen unter [Marktprodukte](marktprodukte.md). Einen einzelnen Abruf startet auch die Kommandozeile:
 
 ```bash
 python3 -m backend.jobs.market_fetch NUMMER
 ```
 
-`NUMMER` steht im Quellenregister. Optional folgt eine Adresse beim selben Anbieter. Ein Abruf speichert den Originalinhalt mit Prüfsumme und Zeitpunkt. Angaben daraus trägt eine Person ein, feste Regeln schlagen Textstellen vor.
+`NUMMER` steht im Quellenregister. Optional folgt eine Adresse beim selben Anbieter. Ein Abruf speichert den Originalinhalt mit Prüfsumme und Zeitpunkt. Feste Regeln schlagen Tarife, Leistungen und Textstellen vor, eine Person entscheidet, siehe [Tarife automatisch vorschlagen](tarifvorschlaege.md).
 
 ## Aufbau
 

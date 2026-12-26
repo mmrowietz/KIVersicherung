@@ -3,7 +3,8 @@ import json
 from datetime import datetime, timedelta
 from pathlib import Path
 
-from ..modules.market import directory, landscape, models, providers, register_file, repository
+from ..modules.market import directory, landscape, models, providers, register_file, repository, tariffs
+from ..modules.market.lines import COMPARED
 from ..modules.market.repository import UnknownEntry  # noqa: F401 - Teil der Schnittstelle
 from . import clock
 from .own_files import OwnDatabase, immutable
@@ -13,6 +14,7 @@ CAPTURES = Path(__file__).resolve().parents[1] / "modules" / "market" / "capture
 _TABLES = ("market_sources", "market_source_reviews", "market_products", "market_values", "market_snapshots", "market_fetches", "market_fetch_results")
 _TABLES_V2 = ("market_register_imports", "market_insurers", "market_pages", "market_page_checks")
 _TABLES_V3 = ("market_provider_imports", "market_providers", "market_places")
+_TABLES_V4 = ("market_tariff_scans", "market_tariff_suggestions", "market_tariff_decisions", "market_product_providers")
 REGISTER_DAYS, PAGE_DAYS, RETRY_DAYS = 7, 30, 1  # Abstände der regelmäßigen Abrufe
 
 _V1 = """
@@ -100,7 +102,29 @@ CREATE TABLE market_places (
 CREATE INDEX market_places_address ON market_places(site, url, line, id);
 """ + immutable(_TABLES_V3, "Einträge des Marktkatalogs werden nicht geändert.")
 
-_DATABASE = OwnDatabase(market_path, (_V1, _V2, _V3), "Der Marktkatalog")
+_V4 = """
+CREATE TABLE market_tariff_scans (
+    id INTEGER PRIMARY KEY, source_id INTEGER NOT NULL REFERENCES market_sources(id), url TEXT NOT NULL, snapshot_id INTEGER NOT NULL REFERENCES market_snapshots(id),
+    rules TEXT NOT NULL, found TEXT NOT NULL CHECK (json_valid(found)), recorded_at TEXT NOT NULL, UNIQUE (url, snapshot_id, rules)
+);
+CREATE TABLE market_tariff_suggestions (
+    id INTEGER PRIMARY KEY, scan_id INTEGER NOT NULL REFERENCES market_tariff_scans(id), url TEXT NOT NULL, name TEXT NOT NULL, name_key TEXT NOT NULL,
+    recorded_at TEXT NOT NULL, UNIQUE (url, name_key)
+);
+CREATE TABLE market_tariff_decisions (
+    id INTEGER PRIMARY KEY, suggestion_id INTEGER NOT NULL UNIQUE REFERENCES market_tariff_suggestions(id), decision TEXT NOT NULL CHECK (decision IN ('accepted', 'assigned', 'rejected')),
+    product_id INTEGER REFERENCES market_products(id), reason TEXT, recorded_by TEXT NOT NULL, recorded_at TEXT NOT NULL,
+    CHECK ((decision = 'rejected') = (product_id IS NULL)), CHECK ((decision = 'rejected') = (reason IS NOT NULL))
+);
+CREATE INDEX market_tariff_decisions_product ON market_tariff_decisions(product_id, id);
+CREATE TABLE market_product_providers (
+    id INTEGER PRIMARY KEY, product_id INTEGER NOT NULL REFERENCES market_products(id), entry TEXT NOT NULL, recorded_by TEXT NOT NULL, recorded_at TEXT NOT NULL
+);
+CREATE INDEX market_fetches_address ON market_fetches(url, id);
+CREATE INDEX market_product_providers_product ON market_product_providers(product_id, id);
+""" + immutable(_TABLES_V4, "Einträge des Marktkatalogs werden nicht geändert.")
+
+_DATABASE = OwnDatabase(market_path, (_V1, _V2, _V3, _V4), "Der Marktkatalog")
 writing, reading = _DATABASE.writing, _DATABASE.reading
 
 
@@ -118,7 +142,13 @@ def product_history(product_id):
     with reading() as db:
         if db is None:
             raise UnknownEntry("Dieser Tarif ist nicht bekannt.")
-        return directory.details(db, product_id)
+        item = directory.details(db, product_id)
+        if not item["compared"]:
+            return item | {"provider_link": None, "candidates": [], "suggested": None}
+        pages = [page["url"] for page in item["pages"]] + [value["url"] for value in item["history"]]
+        found = tariffs.suggested(db, product_id)
+        return item | {"provider_link": tariffs.linked(db, product_id), "candidates": tariffs.candidates(db, pages),
+                       "suggested": found and {**found, "read_on": clock.business_day(found["fetched_at"])}}
 
 
 def add_source(data, actor):
@@ -149,6 +179,64 @@ def add_value(product_id, data, actor):
         found = repository.add_value(db, product_id, source["id"], models.value(data, clock.today(), source["host"], repository.find_product(db, product_id)["line"]), actor, clock.utc_now())
         if found is None:
             raise ValueError("Diese Angabe ist bereits gespeichert.")
+        return found
+
+
+def add_values(product_id, data, actor):
+    """Mehrere Angaben derselben Seite in einem Schritt. Stammen sie aus dem gezeigten Inhalt, gilt dieser als geprüft."""
+    data = tariffs.value_list(data)
+    source_id, snapshot_id, now = data["source_id"], data.get("snapshot_id"), clock.utc_now()
+    with writing() as db:
+        product, source = repository.find_product(db, product_id), repository.find_source(db, source_id if type(source_id) is int else -1)
+        if product["line"] != COMPARED:
+            raise ValueError("Leistungen gesammelt zu erfassen geht nur in der Sparte mit Vergleichsthemen.")
+        added = 0
+        for item in data["values"]:
+            values = models.value({**item, "url": data["url"], "read_on": data["read_on"]}, clock.today(), source["host"], product["line"])
+            added += repository.add_value(db, product_id, source["id"], values, actor, now) is not None
+        if snapshot_id is not None:
+            for page in directory.open_pages(db, product_id, data["url"], snapshot_id):
+                directory.check_page(db, page, snapshot_id, actor, now)
+    return added
+
+
+def add_place_sources(actor):
+    with writing() as db:
+        return tariffs.add_place_sources(db, actor, clock.utc_now())
+
+
+def next_address(source_id):
+    with reading() as db:
+        if db is None:
+            raise UnknownEntry("Diese Quelle ist nicht bekannt.")
+        repository.find_source(db, source_id)
+        return tariffs.next_address(db, source_id)
+
+
+def scan_tariffs():
+    """Wertet neue Inhalte aus, nach einer Regeländerung auch die gespeicherten. Liefert die Zahl neuer Vorschläge."""
+    with reading() as db:
+        if db is None or not tariffs.pending(db):
+            return 0
+    with writing() as db:
+        return tariffs.scan(db, clock.utc_now())
+
+
+def tariff_suggestions():
+    with reading() as db:
+        return tariffs.suggestions(db) if db else {"open": [], "gone": [], "products": []}
+
+
+def decide_tariff(suggestion_id, data, actor):
+    with writing() as db:
+        return tariffs.decide(db, suggestion_id, data, actor, clock.utc_now())
+
+
+def link_product(product_id, entry, actor):
+    with writing() as db:
+        found = tariffs.link(db, product_id, entry, actor, clock.utc_now())
+        if found is None:
+            raise ValueError("Der Tarif ist schon mit diesem Anbieter verknüpft.")
         return found
 
 
@@ -250,7 +338,7 @@ def import_register_file(content, actor):
 def due():
     now = datetime.fromisoformat(clock.utc_now())
     with reading() as db:
-        return directory.due(db, *(clock.recorded_cutoff((now - timedelta(days=days)).isoformat()) for days in (REGISTER_DAYS, PAGE_DAYS, RETRY_DAYS))) if db else []
+        return directory.due(db, *(clock.recorded_cutoff((now - timedelta(days=days)).isoformat()) for days in (REGISTER_DAYS, PAGE_DAYS, RETRY_DAYS)), tariffs.watched(db)) if db else []
 
 
 def begin_fetch(source_id, url, actor):

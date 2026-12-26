@@ -60,13 +60,16 @@ def is_html(media_type):
     return media_type in ("text/html", "application/xhtml+xml")
 
 
+def decode(content):
+    try:
+        return content.decode("utf-8")
+    except UnicodeError:
+        return content.decode("cp1252", "replace")
+
+
 def _read(content):
     reader = _Reader()
-    try:
-        text = content.decode("utf-8")
-    except UnicodeError:
-        text = content.decode("cp1252", "replace")
-    reader.feed(text)
+    reader.feed(decode(content))
     reader.close()
     reader._close()
     return reader

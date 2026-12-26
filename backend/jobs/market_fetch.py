@@ -69,7 +69,9 @@ def fetch(source_id, url, actor, load_=load):
         return market_store.finish_fetch(fetch_id, "failed", type(error).__name__)
     if challenged(content):
         return market_store.finish_fetch(fetch_id, "blocked", "Schutzseite statt Inhalt")
-    return market_store.finish_fetch(fetch_id, "new", "", content, media_type, page_text.digest(content, media_type))
+    outcome = market_store.finish_fetch(fetch_id, "new", "", content, media_type, page_text.digest(content, media_type))
+    market_store.scan_tariffs()
+    return outcome
 
 
 def main():

@@ -26,6 +26,8 @@ Stand 26. Dezember 2026. **Status: Vorschlag, noch nicht freigegeben.** Grundlag
 | 32 | Kundenverhalten messen, A/B-Tests im Portal | AP-27 | L | 28 | E25 |
 | 36 | Marktprodukte erkunden und abrufen | AP-39 | L | 31 | – |
 | 37 | Anbieter mit Website und Fundstellen | AP-40 | M | 36 | – |
+| 38 | Übersicht der Anbieter in der Privathaftpflicht | AP-42 | S | 37 | – |
+| 39 | Tarife automatisch vorschlagen | AP-43 | L | 37, 38 | E28, E29 |
 | 26 | Schadenauswertung mit KI, gemeinsamer Modellzugang | AP-11, 14 | L | 30 | E10d, E13 |
 | 33 | Chatbot: Website, dann Portal | AP-28 | L | 26, 29 | E10d, E12, E26 |
 | 34 | Marktpreise, Tarifnachbau, Preis je Leistung | AP-30 (Teil 2) | L | 31 | E24 |
@@ -111,6 +113,20 @@ Die Schritte 27 bis 31 brauchen weder ein KI-Modell noch Ausgaben. Schritt 29 ka
 - 456 Anbieter mit Website und Sparten aus den Listen von GDV und PKV-Verband, dazu Dokumentseiten und Produktseiten.
 - Suche nach Anbieter, Sparte und Art der Fundstelle, Eintragen eines Tarifs aus der Liste.
 
+### 38. Übersicht der Anbieter in der Privathaftpflicht
+
+**Umgesetzt** am 26. Dezember 2026, siehe [Marktprodukte](marktprodukte.md#privathaftpflicht-im-überblick-internmarket-landscape).
+
+### 39. Tarife automatisch vorschlagen
+
+**Umgesetzt** am 26. Dezember 2026, siehe [Tarife automatisch vorschlagen](tarifvorschlaege.md) mit Akzeptanzkriterien.
+
+- Quellen aus den Fundstellen anlegen, Freigabe je Website durch die Rolle `legal`.
+- Tarifnamen und Leistungen nach festen Regeln erkennen, eine Person bestätigt.
+- Offen: Probelauf mit fünf bis zehn Websites.
+
+**Abnahme:** Kriterien des Entwurfs. Auf nachgebauten Seiten findet die Erkennung alle eingebauten Tarife und auf einer Seite ohne Tarif keinen.
+
 ### 26. Schadenauswertung mit KI
 
 - Modellzugang aus dem Rechtsmodul lösen und gemeinsam nutzen. Das Rechtsmodul verhält sich danach unverändert.
@@ -153,6 +169,8 @@ Die Schritte 27 bis 31 brauchen weder ein KI-Modell noch Ausgaben. Schritt 29 ka
 | E25 | Rechtsgrundlage, Schutzstufen und Speicherdauer der Messung | Schutzstufen und Einzelereignisse 12 Monate nach Vorschlag umgesetzt. Die Rechtsprüfung ist vor dem ersten Start nötig | 32 |
 | E26 | Umfang der ersten Chatbot-Fassung | Nur Auskunft mit Quelle, keine Empfehlung | 33 |
 | E27 | Dürfen Schadendaten für die Produktentwicklung ausgewertet werden? | Rechtsprüfung nötig, bis dahin nur erzeugte Schäden | 35 |
+| E28 | Wer übernimmt Tarifvorschläge? | Entschieden: Rolle `internal`, eine Person genügt | 39 |
+| E29 | Welche Websites zuerst abrufen? | Entschieden: HUK-COBURG und ADAC zum Vergleich mit den vorhandenen Angaben, dazu drei bis acht weitere nach Wahl der Rolle `legal` | Probelauf nach 39 |
 
 Weiter offen sind E10d (Rechner für Modelle), E12 (Nutzerzahl und Betrieb) und E13 (Schadenauswertung mit KI).
 

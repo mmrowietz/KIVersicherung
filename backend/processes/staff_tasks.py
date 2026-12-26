@@ -5,7 +5,7 @@ Welche Vorgänge Mitarbeitende auslösen, folgt aus den freigegebenen Routen. Je
 """
 from dataclasses import dataclass
 
-VERSION, AS_OF = "mitarbeit-v12", "2026-12-26"
+VERSION, AS_OF = "mitarbeit-v13", "2026-12-26"
 NOTICE = ("Vorläufige Einschätzung anhand der gespeicherten Rechtstexte, nicht juristisch geprüft. "
           "Verbindlich wird sie erst mit einem Befund, den die Rolle „legal“ freigibt.")
 AREAS = {"application": "Angebot, Antrag und Abschluss", "customer": "Kunde und Datenschutz", "change": "Änderung am Vertrag", "term": "Laufzeit",
@@ -29,6 +29,7 @@ BY_RULE = {
     "refund_order": "Folge einer gebuchten Zahlung", "payment_default_cure": "Folge einer gebuchten Zahlung",
     **dict.fromkeys(("legal_source_update", "legal_decision_withdrawal"), "Läuft täglich von selbst, ein Start in der Webapp zieht den Abruf nur vor"),
     **dict.fromkeys(("market_fetch", "market_register_import"), "Läuft regelmäßig von selbst, ein Start in der Webapp zieht den Abruf nur vor"),
+    "market_tariff_recognition": "Folge eines Abrufs mit neuem Inhalt",
     "customer_message": "Entsteht nur im Kundenportal, die Route ist gemeinsam",
 }
 
@@ -284,9 +285,10 @@ TASKS = (
          "Offen sind Rechtsgrundlage, Folgenabschätzung, Information der Kunden und die Frage, ob die Messung im Browser eine Einwilligung braucht (§ 25 TDDDG). Das Gesetz fehlt in der Rechtsdatenbank.",
          "Art. 6, 21 und 35 DSGVO", ("Rechtsprüfung E25",)),
     # Markt
-    Task("market-catalog", "market", "Marktprodukte erfassen und Quellen prüfen", ("market_source_registration", "market_source_review", "market_capture", "market_provider_import", "market_page_registration", "market_page_check"), "required", "partly",
-         "Versichererverzeichnis und Seiten freigegebener Quellen ruft der Server ab und markiert neuen Text. Mitarbeitende tragen Tarife und Angaben ein und prüfen neuen Text. Die Rolle legal entscheidet, ob eine Quelle abgerufen werden darf.",
-         "Feste Regeln schlagen Textstellen vor. Später schlägt ein Modell auch Angaben vor, die eine Person gegenprüft.", "Freigabe jeder Quelle und Prüfung der Angaben.", "open",
+    Task("market-catalog", "market", "Marktprodukte erfassen und Quellen prüfen", ("market_source_registration", "market_source_review", "market_capture", "market_provider_import", "market_page_registration", "market_page_check",
+                                                                                              "market_place_registration", "market_tariff_decision", "market_provider_link"), "required", "partly",
+         "Versichererverzeichnis und Seiten freigegebener Quellen ruft der Server ab, markiert neuen Text und schlägt erkannte Tarife vor. Mitarbeitende entscheiden über Vorschläge, bestätigen Angaben und prüfen neuen Text. Die Rolle legal entscheidet, ob eine Quelle abgerufen werden darf.",
+         "Feste Regeln schlagen Tarife, Leistungen und Textstellen vor. Später liest ein Modell auch Fließtext und Dokumente, eine Person prüft gegen.", "Freigabe jeder Quelle und Prüfung der Angaben.", "open",
          "Offen sind Schutz von Datenbanken, Vorbehalte gegen Text und Data Mining (§§ 44b, 87a UrhG) und Nutzungsbedingungen je Quelle. Das Urheberrecht fehlt in der Rechtsdatenbank.",
          "§ 23 VAG", ("Rechtsprüfung je Quelle", "Urheberrechtsgesetz in die Rechtsdatenbank aufnehmen")),
     # Produktentwicklung
