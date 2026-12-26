@@ -4,10 +4,12 @@ from datetime import date
 from decimal import Decimal, InvalidOperation
 from urllib.parse import urlsplit
 
+from .lines import COMPARED, LINES
 from .topics import STATES, TOPICS
 
 KINDS = {"product_page": "Produktseite des Anbieters", "terms": "Bedingungen des Anbieters", "ipid": "Produktinformationsblatt",
-         "portal": "Vergleichsportal", "calculator": "Tarifrechner"}
+         "portal": "Vergleichsportal", "calculator": "Tarifrechner", "register": "Amtliches Verzeichnis der Versicherer"}
+PAGE_KINDS = ("product_page", "terms", "ipid")  # Seiten, die ein Tarif haben kann
 ROBOTS = {"allowed": "Lässt den Abruf zu", "disallowed": "Nennt die Seiten als nicht erwünscht", "missing": "Nicht vorhanden", "unread": "Nicht gelesen"}
 TERMS = {"permitted": "Erlauben den Abruf", "silent": "Sagen nichts dazu", "forbidden": "Untersagen den Abruf", "unread": "Nicht gelesen"}
 DECISIONS = {"approved": "Für Abrufe freigegeben", "manual": "Nur von Hand lesen", "rejected": "Abgelehnt"}
@@ -94,18 +96,29 @@ def review(data):
 
 
 def product(data):
-    data = fields(data, ("provider", "name"))
-    return {"provider": text(data["provider"], "Ein Anbieter", 120), "name": text(data["name"], "Ein Tarifname", 120)}
+    data = fields(data, ("provider", "name"), ("line", "insurer"))
+    return {"provider": text(data["provider"], "Ein Anbieter", 300), "name": text(data["name"], "Ein Tarifname", 120),
+            "line": choice(data.get("line", COMPARED), LINES, "Sparte"), "insurer": text(data.get("insurer"), "Eine Kennung", 100, required=False)}
 
 
-def value(data, today, host=None):
+def page(data, host_of):
+    """``host_of(quelle)`` liefert den Anbieter, zu dem die Adresse gehören muss."""
+    data = fields(data, ("source_id", "url", "kind"))
+    if type(data["source_id"]) is not int:
+        raise ValueError("Bitte eine Quelle auswählen.")
+    if data["kind"] not in PAGE_KINDS:
+        raise ValueError("Bitte eine Art der Seite auswählen.")
+    return {"source_id": data["source_id"], "url": address(data["url"], host_of(data["source_id"])), "kind": data["kind"]}
+
+
+def value(data, today, host=None, line=COMPARED):
     """``unknown`` heißt, dass die Quelle nichts Eindeutiges sagt. Es ist nie dasselbe wie „nicht versichert“."""
     data = fields(data, ("topic", "state", "url", "location", "read_on"), ("limit", "deductible", "note", "edition"))
     state = choice(data["state"], STATES, "Angabe")
     limit, deductible = amount(data.get("limit"), "Die Grenze"), amount(data.get("deductible"), "Die Selbstbeteiligung")
     if state != "insured" and (limit or deductible):
         raise ValueError("Grenze und Selbstbeteiligung gehören nur zu einer versicherten Leistung.")
-    return {"topic": choice(data["topic"], TOPICS, "Thema"), "state": state, "limit_amount": limit, "deductible": deductible, "currency": "EUR",
+    return {"topic": choice(data["topic"], TOPICS, "Thema") if line == COMPARED else " ".join(text(data["topic"], "Eine Leistung", 80).split()), "state": state, "limit_amount": limit, "deductible": deductible, "currency": "EUR",
             "note": text(data.get("note"), "Eine Anmerkung", 300, required=False), "url": address(data["url"], host),
             "location": text(data["location"], "Eine Fundstelle", 200), "edition": text(data.get("edition"), "Der Stand laut Quelle", 60, required=False),
             "read_on": day(data["read_on"], today)}

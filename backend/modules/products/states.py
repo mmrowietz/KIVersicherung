@@ -330,6 +330,17 @@ SUBJECTS = {item.code: item for item in (
         State("rejected", "Abgelehnt", "Die Quelle wird nicht abgerufen."),
         State("blocked", "Abgewiesen", "Die Quelle hat einen Abruf abgewiesen. Weitere brauchen eine neue Prüfung."),
     )),
+    Subject("market_insurer", "Versicherer im Verzeichnis", (
+        State("none", "Nicht bekannt", "Der Versicherer stand noch nie im übernommenen Verzeichnis."),
+        State("listed", "Verzeichnet", "Laut Verzeichnis in Deutschland tätig."),
+        State("unlisted", "Nicht mehr verzeichnet", "Das neueste Verzeichnis nennt ihn nicht mehr. Frühere Einträge bleiben gespeichert."),
+    )),
+    Subject("market_page", "Seite eines Marktprodukts", (
+        State("none", "Nicht eingetragen", "Die Adresse ist bei diesem Tarif nicht gespeichert."),
+        State("registered", "Ohne Inhalt", "Die Seite ist eingetragen und noch nicht abgerufen."),
+        State("to_check", "Zu prüfen", "Der neueste Text ist noch nicht mit den Angaben verglichen."),
+        State("checked", "Geprüft", "Eine Person hat den neuesten Text geprüft."),
+    )),
     Subject("market_value", "Angabe zu einem Marktprodukt", (
         State("none", "Nicht erfasst", "Zum Thema ist nichts gespeichert. Der Vergleich zeigt „nicht bekannt“."),
         State("current", "Geltend", "Neueste Angabe mit Quelle, Lesetag und Fundstelle."),

@@ -3,7 +3,7 @@ import json
 from datetime import datetime, timedelta
 from pathlib import Path
 
-from ..modules.market import models, repository
+from ..modules.market import directory, models, register_file, repository
 from ..modules.market.repository import UnknownEntry  # noqa: F401 - Teil der Schnittstelle
 from . import clock
 from .own_files import OwnDatabase, immutable
@@ -11,6 +11,8 @@ from .paths import market_path
 
 CAPTURES = Path(__file__).resolve().parents[1] / "modules" / "market" / "captures"
 _TABLES = ("market_sources", "market_source_reviews", "market_products", "market_values", "market_snapshots", "market_fetches", "market_fetch_results")
+_TABLES_V2 = ("market_register_imports", "market_insurers", "market_pages", "market_page_checks")
+REGISTER_DAYS, PAGE_DAYS, RETRY_DAYS = 7, 30, 1  # Abstände der regelmäßigen Abrufe
 
 _V1 = """
 CREATE TABLE market_sources (
@@ -56,7 +58,34 @@ CREATE TABLE market_fetch_results (
 );
 """ + immutable(_TABLES, "Einträge des Marktkatalogs werden nicht geändert.")
 
-_DATABASE = OwnDatabase(market_path, (_V1,), "Der Marktkatalog")
+_V2 = """
+ALTER TABLE market_products ADD COLUMN insurer TEXT;
+ALTER TABLE market_snapshots ADD COLUMN text_sha256 TEXT;
+CREATE INDEX market_products_insurer ON market_products(insurer);
+CREATE INDEX market_fetches_url ON market_fetches(source_id, url, id);
+CREATE TABLE market_register_imports (
+    id INTEGER PRIMARY KEY, source_id INTEGER NOT NULL REFERENCES market_sources(id), snapshot_id INTEGER NOT NULL REFERENCES market_snapshots(id),
+    origin TEXT NOT NULL CHECK (origin IN ('fetch', 'file')), rules TEXT NOT NULL, entries INTEGER NOT NULL CHECK (entries > 0),
+    added INTEGER NOT NULL, changed INTEGER NOT NULL, ended INTEGER NOT NULL, recorded_by TEXT NOT NULL, recorded_at TEXT NOT NULL
+);
+CREATE TABLE market_insurers (
+    id INTEGER PRIMARY KEY, import_id INTEGER NOT NULL REFERENCES market_register_imports(id), entry TEXT NOT NULL, name TEXT NOT NULL, home_country TEXT NOT NULL,
+    identifier TEXT NOT NULL, lei TEXT, access TEXT NOT NULL, commercial_name TEXT, website TEXT, started TEXT, present INTEGER NOT NULL CHECK (present IN (0, 1))
+);
+CREATE INDEX market_insurers_entry ON market_insurers(entry, id);
+CREATE TABLE market_pages (
+    id INTEGER PRIMARY KEY, product_id INTEGER NOT NULL REFERENCES market_products(id), source_id INTEGER NOT NULL REFERENCES market_sources(id),
+    url TEXT NOT NULL, kind TEXT NOT NULL, recorded_by TEXT NOT NULL, recorded_at TEXT NOT NULL, UNIQUE (product_id, url)
+);
+CREATE INDEX market_pages_source ON market_pages(source_id, url);
+CREATE TABLE market_page_checks (
+    id INTEGER PRIMARY KEY, page_id INTEGER NOT NULL REFERENCES market_pages(id), snapshot_id INTEGER NOT NULL REFERENCES market_snapshots(id),
+    recorded_by TEXT NOT NULL, recorded_at TEXT NOT NULL
+);
+CREATE INDEX market_page_checks_page ON market_page_checks(page_id, id);
+""" + immutable(_TABLES_V2, "Einträge des Marktkatalogs werden nicht geändert.")
+
+_DATABASE = OwnDatabase(market_path, (_V1, _V2), "Der Marktkatalog")
 writing, reading = _DATABASE.writing, _DATABASE.reading
 
 
@@ -69,7 +98,7 @@ def product_history(product_id):
     with reading() as db:
         if db is None:
             raise UnknownEntry("Dieser Tarif ist nicht bekannt.")
-        return repository.history(db, product_id)
+        return directory.details(db, product_id)
 
 
 def add_source(data, actor):
@@ -87,6 +116,8 @@ def review_source(source_id, data, actor):
 def add_product(data, actor):
     values = models.product(data)
     with writing() as db:
+        if values["insurer"]:
+            directory.insurer(db, values["insurer"])
         return repository.add_product(db, values, actor, clock.utc_now())
 
 
@@ -95,7 +126,7 @@ def add_value(product_id, data, actor):
     source_id = data.pop("source_id")
     with writing() as db:
         source = repository.find_source(db, source_id if type(source_id) is int else -1)
-        found = repository.add_value(db, product_id, source["id"], models.value(data, clock.today(), source["host"]), actor, clock.utc_now())
+        found = repository.add_value(db, product_id, source["id"], models.value(data, clock.today(), source["host"], repository.find_product(db, product_id)["line"]), actor, clock.utc_now())
         if found is None:
             raise ValueError("Diese Angabe ist bereits gespeichert.")
         return found
@@ -119,7 +150,7 @@ def import_captures(actor):
                     added += 1
             for item in data["products"]:
                 values = models.product({"provider": item["provider"], "name": item["name"]})
-                known = db.execute("SELECT id FROM market_products WHERE provider = ? AND name = ?", tuple(values.values())).fetchone()
+                known = db.execute("SELECT id FROM market_products WHERE provider = ? AND name = ? AND line = ?", (values["provider"], values["name"], values["line"])).fetchone()
                 product_id = known["id"] if known else repository.add_product(db, values, actor, now)
                 for topic, value in item["values"].items():
                     if db.execute("SELECT 1 FROM market_values WHERE product_id = ? AND topic = ?", (product_id, topic)).fetchone():
@@ -132,6 +163,69 @@ def import_captures(actor):
     return added
 
 
+_EMPTY = {"total": 0, "page": 1, "pages": 1}
+
+
+def insurers(text, access, page):
+    with reading() as db:
+        if db is None:
+            return _EMPTY | {"insurers": [], "import": None, "register": {"source": None, "fetchable": False}}
+        return directory.insurers(db, text, access, page) | {"import": directory.last_import(db), "register": directory.register_status(db)}
+
+
+def catalogue(text, line, benefit, to_check, page):
+    with reading() as db:
+        return directory.catalogue(db, text, line, benefit, to_check, page) if db else _EMPTY | {"products": []}
+
+
+def add_page(product_id, data, actor):
+    with writing() as db:
+        values = models.page(data, lambda source_id: repository.find_source(db, source_id)["host"])
+        return directory.add_page(db, product_id, values["source_id"], values["url"], values["kind"], actor, clock.utc_now())
+
+
+def check_page(page_id, snapshot_id, actor):
+    with writing() as db:
+        return directory.check_page(db, page_id, snapshot_id, actor, clock.utc_now())
+
+
+def page_content(page_id):
+    """Seite und ihr neuester gespeicherter Inhalt oder ``None``."""
+    with reading() as db:
+        if db is None:
+            raise UnknownEntry("Diese Seite ist nicht bekannt.")
+        return directory.content(db, page_id)
+
+
+def register_source():
+    with reading() as db:
+        source = db and directory.register_source(db)
+        if not source:
+            raise UnknownEntry("Es ist kein Verzeichnis der Versicherer eingetragen. Bitte zuerst die mitgelieferten Angaben übernehmen.")
+        return dict(source)
+
+
+def import_register_snapshot(source_id, actor):
+    """Übernimmt den zuletzt abgerufenen Inhalt der Quelle."""
+    with writing() as db:
+        row = db.execute("""SELECT s.id, s.content FROM market_fetches f JOIN market_fetch_results r ON r.fetch_id = f.id JOIN market_snapshots s ON s.id = r.snapshot_id
+                            WHERE f.source_id = ? ORDER BY f.id DESC LIMIT 1""", (source_id,)).fetchone()
+        return directory.import_insurers(db, source_id, row["id"], register_file.insurers(row["content"], clock.today()), "fetch", actor, clock.utc_now())
+
+
+def import_register_file(content, actor):
+    found, source, now = register_file.insurers(content, clock.today()), register_source(), clock.utc_now()
+    with writing() as db:
+        snapshot_id, _ = repository.add_snapshot(db, source["id"], content, "text/csv", now)
+        return directory.import_insurers(db, source["id"], snapshot_id, found, "file", actor, now)
+
+
+def due():
+    now = datetime.fromisoformat(clock.utc_now())
+    with reading() as db:
+        return directory.due(db, *(clock.recorded_cutoff((now - timedelta(days=days)).isoformat()) for days in (REGISTER_DAYS, PAGE_DAYS, RETRY_DAYS))) if db else []
+
+
 def begin_fetch(source_id, url, actor):
     with writing() as db:
         source, now = repository.find_source(db, source_id), clock.utc_now()
@@ -139,6 +233,6 @@ def begin_fetch(source_id, url, actor):
                                       lambda seconds: clock.recorded_cutoff((datetime.fromisoformat(now) - timedelta(seconds=seconds)).isoformat()))
 
 
-def finish_fetch(fetch_id, outcome, detail="", content=None, media_type=None):
+def finish_fetch(fetch_id, outcome, detail="", content=None, media_type=None, text_digest=None):
     with writing() as db:
-        return repository.finish_fetch(db, fetch_id, outcome, detail, clock.utc_now(), content, media_type)
+        return repository.finish_fetch(db, fetch_id, outcome, detail, clock.utc_now(), content, media_type, text_digest)

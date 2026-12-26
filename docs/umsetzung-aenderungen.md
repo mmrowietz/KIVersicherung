@@ -24,6 +24,7 @@ Stand 26. Dezember 2026. **Status: Vorschlag, noch nicht freigegeben.** Grundlag
 | 30 | Schadendialog und Zuordnung zu Leistungen, ohne KI | AP-29 (Teil 1), AP-17 | L | 29 | E23 |
 | 31 | Marktkatalog und Leistungsvergleich | AP-30 (Teil 1) | L | 29 | E24 |
 | 32 | Kundenverhalten messen, A/B-Tests im Portal | AP-27 | L | 28 | E25 |
+| 36 | Marktprodukte erkunden und abrufen | AP-39 | L | 31 | – |
 | 26 | Schadenauswertung mit KI, gemeinsamer Modellzugang | AP-11, 14 | L | 30 | E10d, E13 |
 | 33 | Chatbot: Website, dann Portal | AP-28 | L | 26, 29 | E10d, E12, E26 |
 | 34 | Marktpreise, Tarifnachbau, Preis je Leistung | AP-30 (Teil 2) | L | 31 | E24 |
@@ -94,6 +95,13 @@ Die Schritte 27 bis 31 brauchen weder ein KI-Modell noch Ausgaben. Schritt 29 ka
 - Erstes Experiment zur Prüfung der Technik an einem unkritischen Element, danach der Button „Einspruch erheben“ an der Entscheidung.
 
 **Abnahme:** Kriterien des Entwurfs. Mit erzeugten Daten findet die Auswertung einen eingebauten Effekt und meldet ohne Effekt keinen.
+
+### 36. Marktprodukte erkunden und abrufen
+
+**Umgesetzt** am 26. Dezember 2026, siehe [Marktprodukte](marktprodukte.md) mit Akzeptanzkriterien. Keine Quelle ist freigegeben.
+
+- Versicherer aus dem amtlichen Register, ohne Agenten. Ein Verzeichnis aller Tarife wurde nicht gefunden.
+- Suche nach Versicherern, Tarifen und Leistungen, Abruf je Seite aus der Webapp, regelmäßiger Abruf und Vorschläge nach festen Regeln.
 
 ### 26. Schadenauswertung mit KI
 

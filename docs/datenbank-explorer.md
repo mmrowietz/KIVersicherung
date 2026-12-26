@@ -30,7 +30,7 @@ Der Explorer zeigt die Datenbanken als Karte. 75 Tabellen der Vertragsdatenbank 
 | Dokumente und Versand | Dokumente und Zustellung | 4 |
 | Datenschutz | Auskunft, Sperre, Löschläufe | 7 |
 | Ereignisse und Tageslauf | Vertragsereignisse, Auswertung, Läufe | 8 |
-| Marktkatalog | [Quellen, Tarife anderer Versicherer und Abrufe](marktkatalog.md) | 7 in `market.db` |
+| Marktkatalog | [Quellen, Tarife anderer Versicherer und Abrufe](marktkatalog.md) | 11 in `market.db` |
 | Aufsicht und Recht | [Rechtsakte](rechtsdatenbank.md), Fassungen, Abrufe, Entscheidungen mit Zitaten und Rückrufen, Aufsichtspositionen mit eigener Einordnung, Interpretationen mit Belegstellen, Prüfaufträge und Befunde, Aufträge und Messungen des [KI-Agenten](ki-agent.md) | 39 in `legal.db` |
 
 Innerhalb eines Bereichs sind die Tabellen nach Datenbestand gruppiert. Die Zuordnung steht in `backend/database/specifications/areas.py`. Ein Bereich nennt Datenbestände aus `datasets.py`, keine einzelnen Tabellen. Konten, geplante Bestände und Produkte im Programmcode haben ebenfalls einen Bereich, erscheinen im Explorer aber nicht als Tabellen.
