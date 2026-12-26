@@ -26,6 +26,7 @@ export function parseRoute(hash) {
   if (path === 'product-development') return { page: 'product-development' };
   const marketProduct = /^market-products(?:\/(\d+))?$/.exec(path);
   if (marketProduct) return { page: 'market-products', id: marketProduct[1] };
+  if (path === 'market-landscape') return { page: 'market-landscape' };
   if (path === 'claims') return { page: 'claims' };
   if (path === 'legal/aktualisierung') return { page: 'legal', updates: true };
   if (path === 'legal/ki-agent') return { page: 'legal', agent: true };

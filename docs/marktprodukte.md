@@ -65,6 +65,17 @@ Zeigt eine Quelle Preise oder Leistungen erst nach einer Eingabe oder per JavaSc
 
 `/intern#/market-products` zeigt Tarife, Anbieter mit Fundstellen und das amtliche Register, jeweils mit Suche. Ein Klick auf einen Tarif öffnet Leistungen, Verlauf, Seiten und das Formular zum Erfassen.
 
+### Privathaftpflicht im Überblick (`/intern#/market-landscape`)
+
+Schritt 38. Reine Auswertung des Marktkatalogs, sie speichert nichts. Erreichbar über den Link auf der Seite Marktprodukte.
+
+- **Teilnehmer:** Anbieter, die Privathaftpflicht im Verzeichnis des GDV angeben (`lines` enthält `privathaftpflicht`), und Anbieter mit einem eingetragenen Tarif. Ein Tarif ohne exakt passenden Anbieternamen steht als eigener Teilnehmer ohne Verzeichnisbezug.
+- **Produktinformationen** je Teilnehmer, bestes Ergebnis: Bedingungen oder Informationsblätter (Fundstelle des Verzeichnisses, Sparte leer) > Produktseite (Fundstelle je Sparte Privathaftpflicht, oder Quelle eines erfassten Tarifs) > keine Fundstelle.
+- **Leistungen** je Tarif: vollständig, wenn alle elf Vergleichsthemen mit „versichert“ oder „nicht versichert“ erfasst sind; teilweise bei weiteren Angaben, auch bei „nicht bekannt“; sonst nicht erfasst. Ein Teilnehmer gilt mit seinem besten Tarif.
+- Schnittstelle: `GET /api/internal/market/landscape`, Auswertung in `backend/modules/market/landscape.py`.
+
+Grenze: Die Zuordnung von Tarif zu Anbieter ist nur ein Namensvergleich. Erst wenn das amtliche Register importiert und Tarife mit einem Versicherer verknüpft sind, ist sie belastbar. Anbieter ohne Privathaftpflicht-Angabe erscheinen nicht. Die Zahl der Anbieter mit Angabe steht als `declared`.
+
 Erste Schritte:
 
 1. Unter **Marktvergleich** die mitgelieferten Angaben übernehmen. Damit steht das Register der EIOPA als Quelle bereit.
