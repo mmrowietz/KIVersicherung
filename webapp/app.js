@@ -25,6 +25,8 @@ import { moduleProfileView } from './technical-workspace/module-profile.mjs';
 import { mountBusinessEvents } from './technical-workspace/business-events.mjs';
 import { mountProductCatalog } from './technical-workspace/product-catalog.mjs';
 import { renderPublic } from './public-site/index.mjs';
+import { menuEntry, publicLinks, publicTitle } from './public-site/navigation.mjs';
+import { customerLinks } from './customer-portal/navigation.mjs';
 import { renderCustomerPortal } from './customer-portal/index.mjs';
 import { showUnread } from './customer-portal/mailbox.mjs';
 import { currentUser, hasRole, logout, renderLogin, renderPasswordChange } from './shared/auth.mjs';
@@ -91,14 +93,13 @@ function renderNavigation(route) {
   document.body.dataset.area = area;
   const links = area === 'internal' ? internalLinks : area === 'technical' ? technicalLinks :
     area === 'admin' ? [['accounts', 'Konten', 'lock'], ['erasure', 'Löschläufe', 'shield']] :
-    area === 'customer' ? [['policies', 'Meine Policen', 'file'], ['claims', 'Meine Schäden', 'shield'], ['disputes', 'Einsprüche', 'scale'], ['mailbox', 'Postfach', 'mail'], ['profile', 'Meine Daten', 'people']] :
-      [['start', 'Start', 'grid'], ['produkte', 'Produkte', 'layers'], ['antrag', 'Antrag stellen', 'file'], ['nachweis', 'Antrag bestätigen', 'file'], ['widerruf', 'Vertrag widerrufen', 'file'], ['zugang', 'Zugang einrichten', 'lock']];
+    area === 'customer' ? customerLinks : publicLinks;
   document.querySelector('#area-heading').textContent = AREAS[area]?.title || 'Bereich';
   document.querySelector('#area-navigation').innerHTML = links.map(([id, title, symbol]) =>
-    '<a class="nav-link" data-route="' + id + '" href="#/' + id + '"><span class="nav-icon">' +
+    '<a class="nav-link"' + (area === 'customer' ? ' data-element="portal.nav.' + id + '"' : '') + ' data-route="' + id + '" href="#/' + id + '"><span class="nav-icon">' +
     icon(symbol) + '</span>' + escapeHtml(title) + '</a>').join('');
   document.querySelector('#public-navigation').innerHTML = area === 'public' ? links.map(([id, title]) =>
-    '<a href="#/' + id + '"' + (route.page === id ? ' aria-current="page"' : '') + '>' + escapeHtml(title) + '</a>').join('') : '';
+    '<a data-element="public.nav.' + id + '" href="#/' + id + '"' + (menuEntry(route.page) === id ? ' aria-current="page"' : '') + '>' + escapeHtml(title) + '</a>').join('') : '';
   document.querySelector('#area-switch-links').innerHTML = Object.entries(AREAS).map(([key, item]) =>
     '<a href="' + item.path + '"' + (key === area ? ' aria-current="true"' : '') + '>' + escapeHtml(item.title) + '</a>').join('');
   document.querySelector('.brand').href = AREAS[area]?.path || '/';
@@ -260,7 +261,7 @@ function renderRoute() {
     return;
   }
   if (route.area === 'public' || route.area === 'customer') {
-    const title = route.area === 'public' ? 'KI Versicherung' : 'Kundenportal';
+    const title = route.area === 'public' ? publicTitle(route.page) : 'Kundenportal';
     document.querySelector('#current-page').textContent = title;
     document.title = title + ' | KI Versicherung';
     if (route.area === 'public') renderPublic(content, route.page, route.selection);

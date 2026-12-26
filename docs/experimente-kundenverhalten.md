@@ -1,6 +1,6 @@
 # Messbarkeit kundengerichteter Elemente und Experimente
 
-Stand 26. Dezember 2026. **Status: Entwurf, noch nicht freigegeben.** Eintrag `AP-27` in der [Änderungsplanung](aenderungsplanung.md).
+Stand 26. Dezember 2026. **Status: Entwurf, noch nicht freigegeben.** Nur der [Elementkatalog](elementkatalog.md) ist mit Schritt 28 umgesetzt. Eintrag `AP-27` in der [Änderungsplanung](aenderungsplanung.md).
 
 ## Ziel
 

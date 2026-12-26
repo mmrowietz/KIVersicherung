@@ -5,9 +5,9 @@ const contractField = (value) => `<label>Vertragsnummer <input name="contract_nu
 const codeField = '<label>Code aus unserem Schreiben <input name="code" maxlength="40" autocomplete="off" autocapitalize="characters" spellcheck="false" required></label>';
 
 export const codeForm = (values = {}, button = 'Weiter') =>
-  `<form class="application-form" data-step="code">${contractField(values.contract_number)}${codeField}<button class="primary-button">${button}</button></form>`;
+  `<form data-element="public.access.code_form" class="application-form" data-step="code">${contractField(values.contract_number)}${codeField}<button class="primary-button">${button}</button></form>`;
 
-export const requestForm = () => `<form class="application-form" data-step="request">${contractField()}
+export const requestForm = () => `<form data-element="public.access.request_form" class="application-form" data-step="request">${contractField()}
   <label>Nachname <input name="last_name" maxlength="160" autocomplete="family-name" required></label>
   <button class="primary-button">Code per Post anfordern</button></form>`;
 
@@ -18,10 +18,10 @@ export function accountForm({ account, usernames }) {
     : `<label>Ihr Konto <select name="username" autocomplete="username">${usernames.map((item) => `<option>${escapeHtml(item)}</option>`).join('')}</select></label>`;
   return `<h3>${account === 'new' ? 'Benutzername und Passwort wählen' : 'Neues Passwort wählen'}</h3>
     ${account === 'new' ? '' : '<p>Alle bisherigen Anmeldungen enden.</p>'}
-    <form class="application-form" data-step="account">${name}
+    <form data-element="public.access.account_form" class="application-form" data-step="account">${name}
       <label>Passwort (mindestens 12 Zeichen) <input name="password" type="password" autocomplete="new-password" minlength="12" maxlength="200" required></label>
       <label>Passwort wiederholen <input name="repeat" type="password" autocomplete="new-password" required></label>
-      <button class="primary-button">Speichern</button> <button type="button" class="filter" data-back>Zurück</button></form>`;
+      <button class="primary-button">Speichern</button> <button data-element="public.access.back" type="button" class="filter" data-back>Zurück</button></form>`;
 }
 
 export function mountAccess(root) {
@@ -48,7 +48,7 @@ export function mountAccess(root) {
         { ...values, ...(event.target.dataset.step === 'account' && { username: form.get('username').trim(), password: form.get('password') }) });
       if (answer.status === 'choose') { place.innerHTML = accountForm(answer); return; }
       values = {};
-      place.innerHTML = '<p><a class="primary-button" href="/kundenportal">Zur Anmeldung</a></p>';
+      place.innerHTML = '<p><a data-element="public.access.login" class="primary-button" href="/kundenportal">Zur Anmeldung</a></p>';
       status.textContent = answer.account === 'new' ? 'Ihr Zugang ist eingerichtet. Auf neue Post weisen wir Sie per E-Mail hin. Das können Sie unter „Meine Daten“ abschalten.' : 'Ihr neues Passwort ist gespeichert.';
     } catch (error) { status.textContent = error.message; button.disabled = false; }
   });

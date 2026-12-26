@@ -6,7 +6,7 @@ const labels = { accepted: 'Wechsel verbindlich erfassen', rejected: 'Wechsel be
 
 export function compareForm(today) {
   return `
-    <form class="application-form" data-tariff="compare">
+    <form data-element="portal.policy.tariff_compare_form" class="application-form" data-tariff="compare">
       <label>Wechsel wirksam ab <input name="effective_at" type="date" value="${escapeHtml(today)}" min="${escapeHtml(today)}" required></label>
       <button class="primary-button">Tarife vergleichen</button></form>
     <div data-tariff-options></div>`;
@@ -19,7 +19,7 @@ function option(item, current) {
     ? `<p>Unterschiede bei den Leistungen:</p><ul>${item.differences.map((text) => `<li>${escapeHtml(text)}</li>`).join('')}</ul>`
     : '<p>Die Leistungen sind gleich.</p>'}
     ${item.outcome === 'accepted' ? '' : `<p>Der Wechsel ist nicht möglich: ${escapeHtml(item.decision_reason)}</p>`}
-    ${labels[item.outcome] ? `<form class="application-form" data-tariff="change">
+    ${labels[item.outcome] ? `<form data-element="portal.policy.tariff_change_form" class="application-form" data-tariff="change">
       <input type="hidden" name="version" value="${escapeHtml(item.version)}">
       <input type="hidden" name="effective_at" value="${escapeHtml(current.effective_at)}">
       <input type="hidden" name="expected_premium" value="${escapeHtml(item.premium)}">

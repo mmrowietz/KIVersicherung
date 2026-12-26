@@ -50,7 +50,8 @@ test('version view shows contents and offers the application only for public new
   const publicView = productCatalogView(lines, selection, false);
   assert.match(publicView, /Gesetzliche Haftpflicht · Grenze 10 Mio\. €/);
   assert.match(publicView, /href="#\/antrag\/privat\/phv-demo\/demo-2"/);
-  assert.match(publicView, /id="tariff"/);
+  assert.match(publicView, /Beitrag berechnen und Antrag stellen/);
+  assert.doesNotMatch(publicView, /<form/, 'Tarifangaben stehen nur in der Antragsstrecke');
 
   const technicalView = productCatalogView(lines, selection, true);
   assert.doesNotMatch(technicalView, /Antrag stellen/);
@@ -58,7 +59,7 @@ test('version view shows contents and offers the application only for public new
 
   const oldVersion = productCatalogView(lines, ['privat', 'phv-demo', 'demo-1'], false);
   assert.doesNotMatch(oldVersion, /Antrag stellen/, 'Altbestand bekommt keinen Antrag');
-  assert.match(productCatalogView(lines, ['privat', 'phv-demo']), /demo-1<\/h3><p>Gültig ab 2025-01-01 · Altbestand/);
+  assert.match(productCatalogView(lines, ['privat', 'phv-demo']), /demo-1<\/h2><p>Gültig ab 2025-01-01 · Altbestand/);
 });
 
 test('user supplied text is escaped in every view', () => {

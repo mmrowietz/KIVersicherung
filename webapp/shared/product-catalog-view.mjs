@@ -4,8 +4,8 @@ export const escapeText = value => String(value ?? '').replace(/[&<>"']/g, c =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
 function tile(title, text, selection) {
-  return '<a class="tile core" href="' + productPath(selection) + '"><h3>' + escapeText(title) +
-    '</h3><p>' + escapeText(text) + '</p></a>';
+  return '<a class="tile core" href="' + productPath(selection) + '"><h2>' + escapeText(title) +
+    '</h2><p>' + escapeText(text) + '</p></a>';
 }
 
 export function productCatalogView(lines, selection = [], technical = false) {
@@ -17,7 +17,7 @@ export function productCatalogView(lines, selection = [], technical = false) {
   if (version) crumbs.push(escapeText(version.version));
   let title = 'Versicherungssparten', cards = '';
   if (!line) {
-    cards = lines.map(l => tile(l.name, l.products.length + ' Produkte', [l.id])).join('');
+    cards = lines.map(l => tile(l.name, l.products.length + (l.products.length === 1 ? ' Produkt' : ' Produkte'), [l.id])).join('');
   } else if (!product) {
     title = line.name;
     cards = line.products.map(p => tile(p.name, p.versions.length + ' Versionen', [line.id, p.id])).join('');
@@ -33,8 +33,7 @@ export function productCatalogView(lines, selection = [], technical = false) {
       '<p>Gültig ab ' + escapeText(version.valid_from) + ' · Ende ' + escapeText(version.valid_until || 'offen') + '</p>' + (version.offer_valid_days ?
         '<p>Ein Angebot gilt ' + Number(version.offer_valid_days) + (Number(version.offer_valid_days) === 1 ? ' Tag' : ' Tage') + ', längstens bis zum Versicherungsbeginn.</p>' : '') + '</section>';
     if (!technical && version.new_business && product.id === 'phv-demo') {
-      cards += '<a class="primary-button" href="' + productPath(selection, true) + '">Antrag stellen</a>' +
-        '<section class="detail-panel" id="tariff"></section>';
+      cards += '<a class="primary-button" data-element="public.product.apply" href="' + productPath(selection, true) + '">Beitrag berechnen und Antrag stellen</a>';
     }
     if (technical) cards += '<section class="detail-panel" id="product-details"><p>Details werden geladen …</p></section>';
   }

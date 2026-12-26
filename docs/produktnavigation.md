@@ -39,7 +39,7 @@ Der Antragslink erscheint nur, wenn die Version für Neuanträge offen ist und d
 | GET | `/api/technical/product-catalog` | Alle Versionen mit Historie |
 | GET | `/api/internal/product-catalog` | Alle Versionen für die interne Produktverwaltung |
 | GET | `/api/technical/product-catalog/{sparte}/{produkt}/{version}` | Details einer Version (Rolle `technical`) |
-| POST | `/api/public/products/quote` | Beitragsberechnung für `product`, `version` und `inputs`; die Berechnung wird gespeichert |
+| POST | `/api/public/products/quote` | Beitragsberechnung für `product`, `version` und `inputs`, optional `effective_at`. Mit Beginn zählt das Alter an diesem Tag, sonst das heutige. Die Berechnung wird gespeichert |
 | POST | `/api/public/applications` | Antrag mit `product`, `version`, `customer`, `effective_at` und `inputs` |
 
 Die Berechnung prüft, dass die Version für Neuanträge offen ist, und speichert Eingaben, Version und Ergebnis in der Berechnungshistorie. Der Antrag verwendet dieselbe Produktversion wie die Auswahl.

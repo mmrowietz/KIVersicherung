@@ -54,6 +54,30 @@ class OfferCase(unittest.TestCase):
         return patch("backend.database.clock.utc_now", return_value=f"{day}T10:00:00.000000+00:00")
 
 
+class QuoteTests(OfferCase):
+    """Der Beitrag vor dem Antrag ist derselbe wie im Antrag."""
+    def quote(self, **changes):
+        body = {"product": DEMO_VERSION.product.id, "version": DEMO_VERSION.version, "inputs": INPUTS, **changes}
+        answer = request("/api/public/products/quote", body)
+        return answer.status, answer.json()
+
+    def test_premium_uses_the_age_at_the_start(self):
+        born = TODAY.replace(year=TODAY.year - 40, day=min(TODAY.day, 28)) + timedelta(days=20)  # Der Geburtstag liegt vor dem Beginn.
+        inputs = dict(INPUTS, birth_date=str(born))
+        status, found = self.quote(inputs=inputs, effective_at=START)
+        documents = issuance.information({"inputs": inputs, "effective_at": START})
+        self.assertEqual((status, found["premium"]), (200, documents["premium"]))
+        self.assertEqual(found["premium"], self.offer(inputs=inputs)["quote"]["premium"])
+        with closing(sqlite3.connect(os.path.join(os.environ["KIV_DATA_DIR"], "calculations.db"))) as db:
+            self.assertEqual(db.execute("SELECT age FROM premium_calculations WHERE id = ?", (found["calculation_id"],)).fetchone()[0], 40)
+
+    def test_start_is_optional_but_checked(self):
+        self.assertEqual(self.quote()[0], 200)
+        for changes in ({"effective_at": str(TODAY - timedelta(days=1))}, {"effective_at": ""}, {"extra": 1}, {"version": "demo-0"}):
+            with self.subTest(changes):
+                self.assertEqual(self.quote(**changes)[0], 400)
+
+
 class RuleTests(unittest.TestCase):
     def test_validity_ends_after_thirty_days_or_at_the_start(self):
         self.assertEqual(DEMO_VERSION.offer_rules.valid_until("2027-01-01", "2027-06-01"), "2027-01-31")

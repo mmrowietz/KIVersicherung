@@ -59,5 +59,6 @@ test('Die interne Übersicht nennt Eingang und Ergebnis', () => {
 });
 
 test('Jede öffentliche Seite verlinkt den Widerruf', () => {
-  assert.match(readFileSync(new URL('../webapp/app.js', import.meta.url), 'utf8'), /\['widerruf', 'Vertrag widerrufen'/);
+  assert.match(readFileSync(new URL('../webapp/public-site/navigation.mjs', import.meta.url), 'utf8'), /\['widerruf', 'Vertrag widerrufen'/);
+  assert.match(readFileSync(new URL('../webapp/index.html', import.meta.url), 'utf8'), /<footer class="public-footer">[^]*href="\/#\/widerruf"[^>]*>Vertrag widerrufen</);
 });

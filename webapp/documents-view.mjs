@@ -10,7 +10,7 @@ export function deliveryText(delivery) {
 }
 
 export function documentButtons(documents) {
-  return documents.length ? `<h4>Dokumente als PDF</h4>${documents.map((d) => `<button type="button" class="filter"
+  return documents.length ? `<h4>Dokumente als PDF</h4>${documents.map((d) => `<button data-element="portal.policy.document" type="button" class="filter"
     data-pdf="${escapeHtml(d.id)}">${escapeHtml([dayOf(d.recorded_at), d.title, deliveryText(d.delivery)].filter(Boolean).join(' · '))}</button>`).join(' ')}` : '';
 }
 

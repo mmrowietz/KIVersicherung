@@ -1,10 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { areaLocation } from '../webapp/shared/areas.mjs';
+import { menuEntry, publicLinks } from '../webapp/public-site/navigation.mjs';
 
 test('Bereiche haben eigene Einstiege und bestehende Links bleiben erreichbar', () => {
   assert.deepEqual(areaLocation('/'), { area: 'public', page: 'start' });
   assert.deepEqual(areaLocation('/', '#/nachweis'), { area: 'public', page: 'nachweis' });
+  assert.equal(menuEntry('nachweis'), 'antrag');
+  assert.ok(!publicLinks.some(([id]) => id === 'nachweis'), 'Die Bestätigung gehört zum Menüpunkt Antrag');
   assert.deepEqual(areaLocation('/', '#/widerruf'), { area: 'public', page: 'widerruf' });
   assert.deepEqual(areaLocation('/', '#/zugang'), { area: 'public', page: 'zugang' });
   assert.deepEqual(areaLocation('/kundenportal', '#/policies'), { area: 'customer', page: 'policies' });

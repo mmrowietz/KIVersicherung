@@ -9,7 +9,7 @@ const inputs = (values, names) => names.map((name) => `<label>${FIELDS[name]}<in
   ${name === 'email' ? 'type="email" autocomplete="email"' : 'maxlength="160"'} required></label>`).join('');
 
 export function declarationForm(values = {}) {
-  return `<form class="application-form" data-step="enter">${inputs(values, Object.keys(FIELDS))}
+  return `<form data-element="public.withdrawal.form" class="application-form" data-step="enter">${inputs(values, Object.keys(FIELDS))}
     <button class="primary-button">Weiter zur Bestätigung</button></form>
     <p class="scope-note">Die Nummer steht auf Ihrem Versicherungsschein oder in der Eingangsbestätigung Ihres Antrags. Einen Grund müssen Sie nicht nennen.</p>`;
 }
@@ -17,18 +17,18 @@ export function declarationForm(values = {}) {
 export function confirmForm(values) {
   return `<p>Sie erklären den Widerruf mit diesen Angaben:</p>
     <dl>${Object.entries(FIELDS).map(([name, label]) => `<dt>${label}</dt><dd>${escapeHtml(values[name])}</dd>`).join('')}</dl>
-    <form class="application-form" data-step="confirm"><button class="primary-button">Widerruf bestätigen</button>
-      <button type="button" class="primary-button" data-back>Angaben ändern</button></form>`;
+    <form data-element="public.withdrawal.confirm_form" class="application-form" data-step="confirm"><button class="primary-button">Widerruf bestätigen</button>
+      <button data-element="public.withdrawal.edit" type="button" class="primary-button" data-back>Angaben ändern</button></form>`;
 }
 
 /** Die Bestätigung ist sofort speicherbar, die Demo versendet keine E-Mail. */
 export function receipt(answer, { supplement = true, values = {} } = {}) {
   return `<h2>Ihr Widerruf ist eingegangen</h2><p>${escapeHtml(answer.message)}</p>
     <pre class="application-result">${escapeHtml(answer.confirmation)}</pre>
-    <p><a class="primary-button" download="widerruf-${escapeHtml(answer.reference)}.txt"
+    <p><a data-element="public.withdrawal.save_receipt" class="primary-button" download="widerruf-${escapeHtml(answer.reference)}.txt"
       href="data:text/plain;charset=utf-8,${encodeURIComponent(answer.confirmation)}">Bestätigung speichern</a></p>
     <p class="scope-note">In dieser Demo wird keine E-Mail versendet. Bitte speichern Sie die Bestätigung.</p>
-    ${supplement ? `<details><summary>Name oder Nummer berichtigen</summary><form class="application-form" data-step="supplement">
+    ${supplement ? `<details><summary>Name oder Nummer berichtigen</summary><form data-element="public.withdrawal.supplement_form" class="application-form" data-step="supplement">
       <p>Bitte berichtigen Sie nur den Namen oder nur die Nummer.</p>${inputs(values, ['first_name', 'last_name', 'contract_number'])}
       <button class="primary-button">Angaben berichtigen</button></form></details>` : ''}`;
 }
@@ -48,12 +48,12 @@ export function portalSection(view) {
     return view.possible ? `<p>${view.deadline ? `Ein Widerruf ist bis zum ${escapeHtml(view.deadline)} möglich.` : 'Ein Widerruf ist derzeit ohne Enddatum möglich.'}
       ${view.early_start_agreed ? 'Hat der Schutz schon begonnen, besteht er bis zum Ende des heutigen Tages. Den Beitrag bis dahin behalten wir, weil Sie dem frühen Beginn zugestimmt haben.'
     : 'Der Vertrag entfällt dann. Ist ein Schaden gemeldet, besteht der Schutz bis zum Ende des heutigen Tages.'}</p>
-      <form class="application-form" data-withdrawal="declare"><button class="primary-button">Widerruf bestätigen</button></form>`
+      <form data-element="portal.withdrawal.form" class="application-form" data-withdrawal="declare"><button class="primary-button">Widerruf bestätigen</button></form>`
       : `<p>${view.deadline ? `Die Widerrufsfrist endete am ${escapeHtml(view.deadline)}.` : 'Ein Widerruf ist für diesen Vertrag nicht möglich.'}</p>`;
   }
   return `<p>Der Vertrag ist widerrufen.${view.covered_until ? ` Versicherungsschutz bestand bis zum ${escapeHtml(view.covered_until)} (ausschließlich).` : ''}</p>
     ${refund ? `<p>${escapeHtml(refundText(refund))}</p>` : '<p>Es ist nichts zu erstatten.</p>'}
-    ${open ? `<form class="application-form" data-withdrawal="account" autocomplete="off">
+    ${open ? `<form data-element="portal.withdrawal.account_form" class="application-form" data-withdrawal="account" autocomplete="off">
       <p>Die Auszahlung ist in dieser Demo simuliert. Bitte nur Beispiel-IBANs verwenden.</p>
       <label>Kontoinhaber <input name="account_holder" required maxlength="200"></label>
       <label>IBAN <input name="iban" required maxlength="42" spellcheck="false"></label>

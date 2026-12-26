@@ -43,7 +43,7 @@ export function increaseNotice(right) {
   return `<p>Der Jahresbeitrag steigt zum ${escapeHtml(right.effective_at)} von ${escapeHtml(right.previous_premium)} auf ${escapeHtml(right.premium)} ${escapeHtml(right.currency)}.
     Eine Kündigung zu diesem Tag ist bis einschließlich ${escapeHtml(right.terminable_until)} möglich.</p>
     <details><summary>Wegen der Beitragserhöhung kündigen</summary>
-      <form class="application-form" data-action="special-cancellation">
+      <form data-element="portal.policy.increase_termination_form" class="application-form" data-action="special-cancellation">
         <label><input type="checkbox" required> Der Vertrag soll zum ${escapeHtml(right.effective_at)} enden</label>
         <button class="primary-button">Sonderkündigung erfassen</button></form></details>`;
 }
@@ -52,7 +52,7 @@ export function claimNotice(right) {
   if (!right) return '';
   return `<details><summary>Nach einem Schaden kündigen</summary>
       <p>Am ${escapeHtml(right.decided_on)} wurde über einen Schaden entschieden. Bis einschließlich ${escapeHtml(right.terminable_until)} ist deshalb eine Kündigung ohne die übliche Frist möglich.</p>
-      <form class="application-form" data-action="claim-cancellation">
+      <form data-element="portal.policy.claim_termination_form" class="application-form" data-action="claim-cancellation">
         <label>Vertrag endet am <input name="effective_at" type="date" min="${escapeHtml(right.earliest)}" max="${escapeHtml(right.latest)}" value="${escapeHtml(right.earliest)}" required></label>
         <p class="scope-note">Möglich vom ${escapeHtml(right.earliest)} bis zum ${escapeHtml(right.latest)}. Ab dem gewählten Tag besteht kein Versicherungsschutz mehr.</p>
         <button class="primary-button">Kündigung bestätigen</button></form></details>`;
@@ -62,7 +62,7 @@ export function withdrawalNotice(policy) {
   if (!policy.cancellation_withdrawable_until) return '';
   return `<details><summary>Kündigung zurücknehmen</summary>
       <p>Der Vertrag ist zum ${escapeHtml(policy.cancelled_to)} gekündigt. Bis einschließlich ${escapeHtml(policy.cancellation_withdrawable_until)} kann die Kündigung zurückgenommen werden. Der Vertrag läuft dann unverändert weiter.</p>
-      <form class="application-form" data-action="withdraw-cancellation"><button class="primary-button">Kündigung zurücknehmen</button></form></details>`;
+      <form data-element="portal.policy.termination_withdrawal_form" class="application-form" data-action="withdraw-cancellation"><button class="primary-button">Kündigung zurücknehmen</button></form></details>`;
 }
 
 export function mountPolicies(root, { customerOnly = false } = {}) {
@@ -121,12 +121,12 @@ export function mountPolicies(root, { customerOnly = false } = {}) {
         ${increaseNotice(p.special_termination)}
         ${claimNotice(p.claim_termination)}
         ${withdrawalNotice(p)}
-        <button type="button" class="primary-button" data-history>Historie</button>
-        <button type="button" class="primary-button" data-changes>Änderungen und Preisentscheidungen</button>
-        <button type="button" class="primary-button" data-billing>Rechnungen und Dokumente</button>
+        <button data-element="portal.policy.history" type="button" class="primary-button" data-history>Historie</button>
+        <button data-element="portal.policy.changes" type="button" class="primary-button" data-changes>Änderungen und Preisentscheidungen</button>
+        <button data-element="portal.policy.billing" type="button" class="primary-button" data-billing>Rechnungen und Dokumente</button>
         ${editable ? `
         <details><summary>Familienstand oder Kinderzahl ändern</summary>
-          <form class="application-form" data-action="family">
+          <form data-element="portal.policy.family_form" class="application-form" data-action="family">
             <label>Familienstand <select name="family"><option value="">Unverändert</option>
               <option value="Single">Single</option><option value="Couple">Paar</option></select></label>
             <label>Kinderzahl <input name="children" type="number" min="0" max="10"></label>
@@ -137,7 +137,7 @@ export function mountPolicies(root, { customerOnly = false } = {}) {
         <details><summary>Tarif wechseln</summary>
           ${compareForm(p.effective_at > today() ? p.effective_at : today())}</details>
         <details><summary>Storno erfassen</summary>
-          <form class="application-form" data-action="cancel">
+          <form data-element="portal.policy.termination_form" class="application-form" data-action="cancel">
             <label>Wirksam ab <input name="effective_at" type="date"
               value="${escapeHtml(p.earliest_cancellation)}" required></label>
             <p class="scope-note">Kündigungsfrist ${escapeHtml(product?.termination_terms?.cancellation_notice_days)} Tage. Zulässig: ${escapeHtml(product?.cancellation_rule)}.</p>
@@ -145,7 +145,7 @@ export function mountPolicies(root, { customerOnly = false } = {}) {
             <button class="primary-button">Storno prüfen und erfassen</button>
           </form></details>` : ''}
         ${editable && c ? `<details><summary>Umzug melden</summary>
-          <form class="application-form" data-action="address" data-customer="${escapeHtml(c.id)}">
+          <form data-element="portal.policy.address_form" class="application-form" data-action="address" data-customer="${escapeHtml(c.id)}">
             <p>Die Anschrift wird für alle betroffenen Verträge dieses Kunden berücksichtigt.</p>
             ${Object.entries(addressFields).map(([field, label]) => `<label>${label}
               <input name="${field}" value="${escapeHtml(c[field])}" required maxlength="160"></label>`).join('')}
@@ -162,7 +162,7 @@ export function mountPolicies(root, { customerOnly = false } = {}) {
         <details data-holders><summary>Versicherungsnehmer wechseln</summary>
           <div data-holder-forms></div></details>`}
         <details><summary>Vertragsstand zu einem Datum</summary>
-          <form class="application-form" data-action="view">
+          <form data-element="portal.policy.state_form" class="application-form" data-action="view">
             <label>Wirksam am <input name="effective_at" type="date" value="${escapeHtml(date.value)}" required></label>
             <label>Kenntniszeitpunkt (optional) <input name="known_at" placeholder="2026-01-01T12:00:00Z"></label>
             <button class="primary-button">Stand anzeigen</button>

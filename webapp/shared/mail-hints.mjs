@@ -5,7 +5,7 @@ const OWN = '/api/customer/mail-hints';
 
 export function ownMail({ enabled, email, note }) {
   return `<p>${escapeHtml(note)}</p>${enabled ? `<p>Adresse: ${escapeHtml(email)}. Eine neue Adresse tragen Sie oben ein.</p>` : ''}
-    <button type="button" class="${enabled ? 'filter' : 'primary-button'}" data-enabled="${!enabled}">Hinweise ${enabled ? 'abschalten' : 'anschalten'}</button>`;
+    <button data-element="portal.profile.mail_hints" type="button" class="${enabled ? 'filter' : 'primary-button'}" data-enabled="${!enabled}">Hinweise ${enabled ? 'abschalten' : 'anschalten'}</button>`;
 }
 
 export function mountOwnMail(root) {

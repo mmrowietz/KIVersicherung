@@ -1,4 +1,4 @@
-export function mountDemoTariff(panel, { publicChannel = false, product, version, onResult } = {}) {
+export function mountDemoTariff(panel) {
   panel.innerHTML = '<div class="eyebrow">Fiktiver Tarif</div><h2>Beitrag berechnen</h2>' +
     '<p class="panel-copy">Beispiel für die Antragsstrecke. Alle Faktoren und Leistungen sind fiktiv.</p>' +
     '<form class="assessment-form"><div class="form-grid">' +
@@ -17,17 +17,15 @@ export function mountDemoTariff(panel, { publicChannel = false, product, version
     try {
       const inputs = { postal_code: data.get('postal_code'), birth_date: data.get('birth_date'),
         family: data.get('family'), children: Number(data.get('children')) };
-      const response = await fetch(publicChannel && product && version ? '/api/public/products/quote' :
-        publicChannel ? '/api/public/products/demo/premium' : '/api/internal/products/demo/premium', {
+      const response = await fetch('/api/internal/products/demo/premium', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(publicChannel && product && version ? { product, version, inputs } : inputs),
+        body: JSON.stringify(inputs),
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error);
       const amount = new Intl.NumberFormat('de-DE', { style: 'currency', currency: result.currency }).format(Number(result.premium));
       message.textContent = amount + ' pro Jahr · Tarif ' + result.version;
-      onResult?.(inputs);
     } catch (error) {
       message.textContent = error.message || 'Berechnung fehlgeschlagen.';
     }

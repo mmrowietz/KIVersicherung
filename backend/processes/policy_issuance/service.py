@@ -44,6 +44,19 @@ def _consents(consents, channel):
     return consents
 
 
+def quote(payload):
+    """Beitrag vor dem Antrag. Mit Beginn zählt das Alter an diesem Tag, wie im Antrag, sonst das heutige."""
+    required = {"product", "version", "inputs"}
+    if not isinstance(payload, dict) or not required <= set(payload) <= {*required, "effective_at"}:
+        raise ValueError("Produkt, Version und Tarifeingaben werden benötigt.")
+    if "effective_at" in payload:
+        selected, start, _ = _terms(payload)
+    else:
+        selected, start = new_business_version(payload["product"], payload["version"]), applications.clock.today()
+    inputs, report = price(selected.product.id, selected.version, payload["inputs"], start)
+    return dict(report, calculation_id=record_calculation(inputs, report))
+
+
 def information(payload):
     """Unterlagen zum gewünschten Tarif, Beginn und Beitrag, bevor der Kunde den Antrag stellt."""
     fields = {"product", "version", "inputs", "effective_at", "payment_frequency"}

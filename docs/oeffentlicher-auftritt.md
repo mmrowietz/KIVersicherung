@@ -1,12 +1,25 @@
 # Öffentlicher Auftritt: Gestaltung und Antragsstrecke
 
-Stand 26. Dezember 2026. **Status: Entwurf, noch nicht freigegeben.** Eintrag `AP-35` in der [Änderungsplanung](aenderungsplanung.md). Umgesetzt wird nichts.
+Stand 26. Dezember 2026. **Status: umgesetzt** mit [Schritt 28](umsetzung-aenderungen.md). Eintrag `AP-35` in der [Änderungsplanung](aenderungsplanung.md).
 
-## Ist-Stand (geprüft im Code)
+## Ablauf
 
-- Der öffentliche Auftritt liegt in `webapp/public-site/`: `index.mjs` (Startseite, Antragsstrecke, Seite „Antrag bestätigen“), `offers.mjs` und `withdrawal.mjs` (öffentlicher Widerruf).
-- „Antrag bestätigen“ ist eine eigene Seite. Sie ist nicht Teil der normalen Antragsstrecke. Der Kunde öffnet sie über den Menüpunkt `#/nachweis` und gibt Antragsnummer und Code aus dem Brief ein ([automatischer Abschluss](automatischer-abschluss.md)).
-- Die Gestaltung teilt Stil und Komponenten mit dem Kundenportal und der internen Webapp, ist aber für den öffentlichen Auftritt nicht eigenständig gepflegt.
+Startseite und `#/antrag` bieten zwei gleichwertige Wege: **Neuen Antrag stellen** und **Antrag bestätigen**. `#/antrag` führt zur neuesten Tarifversion im Neugeschäft.
+
+| Schritt | Inhalt |
+| --- | --- |
+| Angaben | Postleitzahl, Geburtsdatum, Haushalt, Beginn und Zahlweise. Nur hier werden sie eingegeben |
+| Beitrag | Beitrag mit den Angaben, aus denen er folgt. Weiter zum Antrag, als [Angebot](angebote.md) speichern oder Angaben ändern |
+| Person | Name, Anschrift, E-Mail und die Frage nach dem Kundenkonto. Die Postleitzahl kommt aus den Angaben |
+| Unterlagen | [Unterlagen und Zustimmungen](vorvertragliche-unterlagen.md), unverändert |
+| Ergebnis | Antragsnummer und das weitere Vorgehen |
+
+- Die Angaben bleiben beim Vor- und Zurückgehen erhalten. Sie liegen nur im Speicher der Seite und gehen beim Neuladen verloren. Dauerhaft hält sie das Angebot fest.
+- Nach dem Speichern läuft der Antrag über das Angebot. So entsteht daraus höchstens ein Antrag. Werden die Angaben geändert, gilt das gespeicherte Angebot nicht für den neuen Antrag.
+- Ein Angebotslink steigt beim Schritt „Person“ ein.
+- Die Berechnung nutzt das Alter bei Beginn, wie Unterlagen und Antrag. Jede Berechnung wird gespeichert.
+- `#/nachweis` öffnet weiter die Bestätigung. Dort steht auch, was ohne Code gilt. Ein falscher Code führt zu derselben Meldung wie eine unbekannte Nummer.
+- „Vertrag widerrufen“ steht auf jeder Seite im Menü und in der Fußzeile.
 
 ## Ziel 1: Gestaltung
 
@@ -29,30 +42,37 @@ Stand 26. Dezember 2026. **Status: Entwurf, noch nicht freigegeben.** Eintrag `A
 
 ## Architektur
 
-- `webapp/public-site/index.mjs`: Wahl am Anfang der Antragsstrecke, Seite „Antrag bestätigen“ wird ein Schritt dieser Strecke.
-- Die Schnittstellen zur Bestätigung bleiben unverändert (`confirm_start` und die Routen des automatischen Abschlusses).
-- Gestaltung: gemeinsames Stylesheet und Komponenten, geprüft mit einem Gestaltungsbericht je Seite.
+- `webapp/public-site/`: `entry.mjs` (Startseite, Einstieg, Bestätigung), `application.mjs` (Strecke), `offers.mjs` (Angebotslink), `progress.mjs` (Schrittanzeige), `navigation.mjs` (Menü und Seitentitel), `index.mjs` (Verteilung).
+- Die Schnittstellen zur Bestätigung sind unverändert. `POST /api/public/products/quote` nimmt zusätzlich den Beginn entgegen.
+- Die Produktseite zeigt Leistungen und führt zur Strecke. Der eingebettete Rechner dort ist entfallen.
+- Bedienelemente tragen Schlüssel aus dem [Elementkatalog](elementkatalog.md).
+- Symbole und Bild sind eigene Vektorgrafiken im Quelltext.
 
-## Abnahme (Entwurf)
+## Abnahme
 
-- Die Startseite zeigt die Wahl „neuer Antrag“ und „Antrag bestätigen“. Beide Wege erreichen die Zustimmung zum Beginn.
-- Ein Test mit falschem Code führt zu einer klaren Meldung, ohne Daten preiszugeben.
-- Pflichtinhalte und Hinweise sind in jeder Fassung identisch. Ein Test vergleicht sie mit der Vorlage.
-- Alle Seiten bestehen eine automatische Barrierefreiheitsprüfung und eine Tastaturbedienung.
-- Die Seiten sind auf Handy und Desktop geprüft.
-- Die Dokumentation der Antragsstrecke ([Neuantragsstrecke](neuantragsstrecke.md)) und diese Datei sind aktualisiert.
+| Kriterium | Nachweis |
+| --- | --- |
+| Beide Wege auf Startseite und Einstieg, keine doppelte Eingabe | `tests/public-application.test.mjs`, Durchlauf im Browser |
+| Derselbe Beitrag vor dem Antrag und in den Unterlagen | `tests/test_angebote.py` |
+| Falscher Code gibt keine Daten preis | Durchlauf im Browser |
+| Text der Zustimmungen unverändert | Vergleich mit fester Vorlage in `tests/public-application.test.mjs` |
+| Kontrast (4,5:1, große Schrift und Rahmen 3:1), Beschriftung, Überschriften, doppelte Kennungen, Größe der Bedienflächen | Eigenes Prüfskript im Browser über die öffentlichen Seiten |
+| Tastatur | Berechnen und Angebot speichern ohne Maus. Der Fokus springt je Schritt auf die Überschrift |
+| Handy (375 Pixel) und Desktop | Kein seitliches Scrollen, Sichtprüfung |
+
+Das Prüfskript ersetzt keine Prüfung mit einem Screenreader oder nach BFSG. Beides steht aus.
 
 ## Zusammenhang mit anderen Plänen
 
 - **Messbarkeit ([AP-27](experimente-kundenverhalten.md)):** Gestaltungsvarianten des öffentlichen Auftritts sind nur mit dem dort beschriebenen Register zulässig. Pflichtinhalte bleiben geschützt.
 - **Chatbot ([AP-28](ki-beratung-chatbot.md)):** Ein Einstieg in den Chat kann später neben den beiden Wegen stehen. Der Chat ändert keinen Antrag.
 
-## Offene Entscheidungen
+## Entscheidungen
 
 1. **Reihenfolge: entschieden.** Die Wahl steht am Anfang, als Alternative zur Eingabe der Tarifdaten.
-2. **Umfang der Gestaltung:** Nur Startseite und Antragsstrecke zuerst, oder der gesamte öffentliche Auftritt auf einmal? Vorschlag: zuerst Startseite und Antragsstrecke.
-3. **Bildsprache:** Eigene Bilder oder lizenzierte Bilder? Die Lizenz ist zu prüfen.
-4. **Sprache:** Bleibt die Sprache einfach und verständlich, oder wird sie zusätzlich in leichter Sprache angeboten?
+2. **Umfang der Gestaltung:** Nach Vorschlag umgesetzt: Startseite und Antragsstrecke. Kopf- und Fußzeile, Farben und Eingabefelder gelten für alle öffentlichen Seiten. Produktübersicht, Widerruf und Zugang sind sonst unverändert.
+3. **Bildsprache:** Vorerst eigene Vektorgrafiken ohne fremde Lizenz.
+4. **Sprache:** Einfach und verständlich. Offen ist eine zusätzliche Fassung in leichter Sprache.
 
 ## Nicht im Umfang
 

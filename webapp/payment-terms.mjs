@@ -7,9 +7,9 @@ export const frequencyLabels = { yearly: 'jährlich', quarterly: 'vierteljährli
 const label = (option) => (frequencyLabels[option.frequency] || option.frequency)
   + (Number(option.surcharge_percent) ? ` (${option.surcharge_percent} % Zuschlag)` : '');
 
-export function frequencySelect() {
+export function frequencySelect(selected) {
   return `<label>Zahlweise <select name="payment_frequency">${Object.entries(frequencyLabels)
-    .map(([value, text]) => `<option value="${value}">${text}</option>`).join('')}</select></label>`;
+    .map(([value, text]) => `<option value="${value}"${value === selected ? ' selected' : ''}>${text}</option>`).join('')}</select></label>`;
 }
 
 export function termsForms({ payment_terms: terms, mandate }) {
@@ -17,7 +17,7 @@ export function termsForms({ payment_terms: terms, mandate }) {
   const next = terms.next && `Ab ${terms.next.effective_at}: ${frequencyLabels[terms.next.frequency]}`;
   return `
     <p>Zahlweise: ${escapeHtml(frequencyLabels[terms.frequency])}${next ? ` · ${escapeHtml(next)}` : ''}</p>
-    ${terms.next ? `<form class="application-form" data-terms="frequency">
+    ${terms.next ? `<form data-element="portal.policy.frequency_form" class="application-form" data-terms="frequency">
       <label>Neue Zahlweise ab ${escapeHtml(terms.next.effective_at)} <select name="frequency">
         ${terms.options.filter((o) => o.frequency !== terms.next.frequency)
     .map((o) => `<option value="${escapeHtml(o.frequency)}">${escapeHtml(label(o))}</option>`).join('')}</select></label>
@@ -26,12 +26,12 @@ export function termsForms({ payment_terms: terms, mandate }) {
     <p>${active ? `Mandat ${escapeHtml(active.reference)} · ${escapeHtml(active.account_holder)} · ${escapeHtml(active.iban)} · erteilt ${escapeHtml(active.effective_at)}`
     : 'Kein Lastschriftmandat erteilt.'}</p>
     ${ended.length ? `<ul>${ended.map((m) => `<li>${escapeHtml(m.reference)} · ${escapeHtml(m.iban)} · ${{ revoked: 'widerrufen', holder_change: 'durch Wechsel beendet', death: 'ruht wegen Todesfallmeldung seit' }[m.ended_kind] || 'ersetzt'} ${escapeHtml(m.ended_at)}</li>`).join('')}</ul>` : ''}
-    <form class="application-form" data-terms="mandate" autocomplete="off">
+    <form data-element="portal.policy.mandate_form" class="application-form" data-terms="mandate" autocomplete="off">
       <p>In dieser Demo wird nichts eingezogen. Bitte nur Beispiel-IBANs verwenden.</p>
       <label>Kontoinhaber <input name="account_holder" required maxlength="200"></label>
       <label>IBAN <input name="iban" required maxlength="42" spellcheck="false"></label>
       <button class="primary-button">${active ? 'Bankverbindung ändern' : 'Mandat erteilen'}</button></form>
-    ${active ? `<form class="application-form" data-terms="revoke">
+    ${active ? `<form data-element="portal.policy.mandate_revoke_form" class="application-form" data-terms="revoke">
       <label>Begründung (optional) <input name="reason" maxlength="200"></label>
       <button class="primary-button">Mandat widerrufen</button></form>` : ''}`;
 }

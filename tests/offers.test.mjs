@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { offerCard, offerList } from '../webapp/internal-workspace/offers.mjs';
-import { offerLink, offerPage, savedOffer } from '../webapp/public-site/offers.mjs';
+import { offerPage } from '../webapp/public-site/offers.mjs';
+import { offerLink, personStep, savedOffer } from '../webapp/public-site/application.mjs';
 import { areaLocation } from '../webapp/shared/areas.mjs';
 
 const id = '630f244a-e872-44b0-b427-d34289c88d62';
@@ -19,10 +20,11 @@ test('Link eines Angebots führt im öffentlichen Auftritt auf seine Seite', () 
 
 test('Offenes Angebot zeigt Konditionen, Leistungen und fehlende Angaben', () => {
   const html = offerPage(terms);
-  assert.match(html, /50.38 EUR \/ Jahr · Zahlweise monatlich · Beginn 2027-02-01 · PLZ 10115 · Alter 36 · Paar · Kinder 1/);
+  assert.match(html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' '), /Gültig bis einschließlich 23. Januar 2027\. 50,38 € im Jahr Beginn 1. Februar 2027 Zahlweise monatlich Postleitzahl 10115 Alter 36 Jahre Haushalt Paar, 1 Kind/);
   assert.match(html, /Sach &lt;b&gt;: Schäden/);
-  assert.match(html, /name="last_name"/);
-  assert.doesNotMatch(html, /name="(postal_code|birth_date|family)"/);
+  const person = personStep({ terms, fromLink: true });
+  assert.match(person, /name="last_name"/);
+  assert.doesNotMatch(person, /name="(postal_code|birth_date|family)"|data-go/);
 });
 
 test('Angenommenes und abgelaufenes Angebot haben kein Formular', () => {
@@ -33,7 +35,7 @@ test('Angenommenes und abgelaufenes Angebot haben kein Formular', () => {
 });
 
 test('Gespeichertes Angebot nennt Gültigkeit und Link', () => {
-  assert.match(savedOffer(terms), new RegExp(`2027-01-23[^]*#/angebot/${id}`));
+  assert.match(savedOffer(terms), new RegExp(`23. Januar 2027[^]*#/angebot/${id}`));
 });
 
 test('Interne Liste nennt Herkunft und ältere Angebote', () => {

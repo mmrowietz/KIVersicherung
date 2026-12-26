@@ -17,7 +17,7 @@ export const logout = () => call('logout', {});
 
 export function renderPasswordChange(root, forced, onSuccess) {
   root.innerHTML = '<div class="page-heading"><h1>Passwort ändern</h1><p></p></div>' +
-    '<section class="detail-panel"><form class="application-form">' +
+    '<section class="detail-panel"><form data-element="portal.account.password_form" class="application-form">' +
     '<label>Bisheriges Passwort<input name="current" type="password" autocomplete="current-password" required></label>' +
     '<label>Neues Passwort (mindestens 12 Zeichen)<input name="new" type="password" autocomplete="new-password" minlength="12" required></label>' +
     '<label>Neues Passwort wiederholen<input name="repeat" type="password" autocomplete="new-password" required></label>' +
@@ -39,7 +39,7 @@ export function renderPasswordChange(root, forced, onSuccess) {
 
 export function renderLogin(root, user, onSuccess) {
   root.innerHTML = '<div class="page-heading"><h1>Anmelden</h1><p></p></div>' +
-    '<section class="detail-panel"><form class="application-form">' +
+    '<section class="detail-panel"><form data-element="portal.account.login_form" class="application-form">' +
     '<label>Benutzername<input name="username" autocomplete="username" required></label>' +
     '<label>Passwort<input name="password" type="password" autocomplete="current-password" required></label>' +
     '<button class="primary-button">Anmelden</button></form><p role="status"></p>' +

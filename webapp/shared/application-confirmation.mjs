@@ -2,23 +2,25 @@
 import { escapeHtml, request } from './claims.mjs';
 
 /** Frage im Antrag. Beide Antworten führen zur selben Bestätigungsseite. */
-export const customerQuestion = () => `<label>Sind Sie bereits Kunde bei uns? <select name="existing_customer" required>
-  <option value="">Bitte auswählen</option><option value="no">Nein</option><option value="yes">Ja</option></select></label>`;
+export const customerQuestion = (answer) => `<label>Sind Sie bereits Kunde bei uns? <select name="existing_customer" required>
+  <option value="">Bitte auswählen</option>${[['no', 'Nein'], ['yes', 'Ja']].map(([value, label]) =>
+  `<option value="${value}"${value === answer ? ' selected' : ''}>${label}</option>`).join('')}</select></label>`;
 
 export const isCustomer = (form) => form.get('existing_customer') === 'yes';
 
 export function confirmationForm(withCode, values = {}) {
-  return `<form class="application-form" data-step="prove">
+  return `<form data-element="public.confirmation.code_form" class="application-form" data-step="prove">
     <label>Antragsnummer <input name="reference" value="${escapeHtml(values.reference)}" maxlength="60" autocomplete="off" required></label>
     ${withCode ? `<label>Code aus unserem Schreiben <input name="code" value="${escapeHtml(values.code)}" maxlength="40" autocomplete="off" autocapitalize="characters" required></label>` : ''}
     <button class="primary-button">${withCode ? 'Antrag bestätigen' : 'Antrag meinem Konto zuordnen'}</button></form>`;
 }
 
-export function startQuestion(answer) {
-  return `<h3>Beginn und Beitrag bestätigen</h3>
+/** `level` ist die Überschriftenebene, im Portal unter einem Abschnitt eine tiefer. */
+export function startQuestion(answer, level = 3) {
+  return `<h${level} tabindex="-1">Beginn und Beitrag bestätigen</h${level}>
     <p>Ihr Vertrag beginnt am ${escapeHtml(answer.effective_at)}. Der Beitrag beträgt ${escapeHtml(answer.premium)} ${escapeHtml(answer.currency)} im Jahr.</p>
-    <form class="application-form" data-step="start"><button class="primary-button">Beginn und Beitrag zustimmen</button>
-      <button type="button" class="filter" data-back>Zurück</button></form>`;
+    <form data-element="public.confirmation.start_form" class="application-form" data-step="start"><button class="primary-button">Beginn und Beitrag zustimmen</button>
+      <button data-element="public.confirmation.edit" type="button" class="filter" data-back>Zurück</button></form>`;
 }
 
 /** Ergebnis für angemeldete Kunden. Die öffentliche Antwort nennt keinen Stand. */
@@ -29,11 +31,12 @@ export function resultText(answer) {
     ?? 'Ihre Bestätigung ist gespeichert. Den Vertrag erstellen wir in Kürze.';
 }
 
-export function mountConfirmation(root, { base, withCode }) {
+/** `onStep` erfährt den Schritt: 0 Eingabe, 1 Zustimmung, 2 Ergebnis. */
+export function mountConfirmation(root, { base, withCode, onStep = () => {} }) {
   root.innerHTML = '<div data-form></div><p role="status" aria-live="polite"></p>';
   const place = root.querySelector('[data-form]'), status = root.querySelector('[role="status"]');
   let values = {}, start = null;
-  const enter = () => { start = null; place.innerHTML = confirmationForm(withCode, values); };
+  const enter = () => { start = null; place.innerHTML = confirmationForm(withCode, values); onStep(0); };
   enter();
   place.addEventListener('click', (event) => { if (event.target.closest('[data-back]')) { enter(); status.textContent = ''; } });
   place.addEventListener('submit', async (event) => {
@@ -47,11 +50,14 @@ export function mountConfirmation(root, { base, withCode }) {
         { ...(withCode && { code: values.code }), ...(start && { effective_at: start }) });
       if (answer.status === 'confirm_start') {
         start = answer.effective_at;
-        place.innerHTML = startQuestion(answer);
+        place.innerHTML = startQuestion(answer, withCode ? 2 : 3);
+        onStep(1);
+        place.querySelector('[tabindex]').focus(); // Nicht der Knopf: Ein zweites Enter darf nicht zustimmen.
       } else {
         values = {};
         place.innerHTML = '';
         status.textContent = resultText(answer);
+        onStep(2);
       }
     } catch (error) { status.textContent = error.message; button.disabled = false; }
   });
