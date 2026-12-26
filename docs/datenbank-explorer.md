@@ -40,7 +40,7 @@ Innerhalb eines Bereichs sind die Tabellen nach Datenbestand gruppiert. Die Zuor
 - Linien stehen für Fremdschlüssel. In der Karte sind sie je Bereichspaar zusammengefasst, dickere Linien bedeuten mehr verweisende Tabellen.
 - Im Diagramm steht eine Tabelle unter den Tabellen, auf die sie verweist. Verweise in andere Bereiche nennt sie als Text.
 - Beziehungen ohne Fremdschlüssel fehlen, etwa die Vertragskennung in den Ereignissen.
-- `auth.db` erscheint nur mit Namen. Der Explorer öffnet sie nicht.
+- `auth.db` und `experiments.db` erscheinen nur mit Namen. Der Explorer öffnet sie nicht.
 
 ## Nutzung
 

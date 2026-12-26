@@ -28,3 +28,8 @@ def legal_path():
 def market_path():
     """Angaben zu Produkten anderer Versicherer, ohne Kunden- und Vertragsdaten."""
     return data_dir() / "market.db"
+
+
+def experiments_path():
+    """Experimente mit Zuweisungen und Ereignissen unter Pseudonym."""
+    return data_dir() / "experiments.db"

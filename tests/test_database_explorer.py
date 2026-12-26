@@ -68,7 +68,7 @@ class DatabaseExplorerTests(unittest.TestCase):
 
     def test_accounts_are_named_but_never_opened(self):
         response = request("/api/technical/database", user=USERS["technical"]).json()
-        self.assertEqual([item["file"] for item in response["closed"]], ["auth.db"])
+        self.assertEqual([item["file"] for item in response["closed"]], ["auth.db", "experiments.db"])
         self.assertNotIn("accounts", [item["id"] for item in response["databases"]])
         self.assertEqual(request("/api/technical/database/accounts/tables", user=USERS["technical"]).status, 400)
 

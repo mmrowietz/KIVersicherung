@@ -10,7 +10,7 @@ NOTICE = ("Vorläufige Einschätzung anhand der gespeicherten Rechtstexte, nicht
           "Verbindlich wird sie erst mit einem Befund, den die Rolle „legal“ freigibt.")
 AREAS = {"application": "Angebot, Antrag und Abschluss", "customer": "Kunde und Datenschutz", "change": "Änderung am Vertrag", "term": "Laufzeit",
          "billing": "Rechnung, Zahlung und Mahnung", "termination": "Beendigung", "claim": "Schaden", "operation": "Dokumente und Prüflisten",
-         "account": "Konten und Anmeldung", "market": "Marktkatalog", "compliance": "Recht und Aufsicht"}
+         "account": "Konten und Anmeldung", "experiment": "Experimente", "market": "Marktkatalog", "compliance": "Recht und Aufsicht"}
 ROLES = {"required": ("Nötig", "Ohne Mitarbeitende geht es nicht weiter."),
          "exception": ("Ausnahme", "Eine Regel erledigt den Normalfall, Mitarbeitende nur den Rest."),
          "channel": ("Ersatzweg", "Der Kunde erledigt es selbst. Mitarbeitende können es für ihn erfassen.")}
@@ -275,6 +275,13 @@ TASKS = (
          "Admins legen Konten für Mitarbeitende an, vergeben Rollen und setzen Passwörter zurück. Kunden richten ihren Zugang selbst ein.",
          "Ein Anmeldedienst übernimmt Passwörter und sperrt Konten beim Austritt.", "Vergabe von Rollen.", "conditions",
          "Zugriffe sind auf das nötige Maß zu beschränken und zu verwalten. Wer Rechte erhält, bleibt eine verantwortete Entscheidung.", "Art. 9 DORA; Art. 32 DSGVO", ("Anmeldedienst für den öffentlichen Betrieb",)),
+    # Experimente
+    Task("experiments", "experiment", "Experimente freigeben und auswerten",
+         ("element_catalogue_release", "experiment_registration", "experiment_approval", "experiment_start", "experiment_shutdown", "experiment_evaluation"), "required", "human",
+         "Mitarbeitende legen Experimente fest, zwei Personen geben frei. Zuteilung, Ende, Auswertung vor der Löschung und Löschung laufen nach Regeln.",
+         "Die Auswertung entsteht mit dem Ende von selbst.", "Hypothese, Freigabe, Abschaltung und Folgerungen.", "open",
+         "Offen sind Rechtsgrundlage, Folgenabschätzung, Information der Kunden und die Frage, ob die Messung im Browser eine Einwilligung braucht (§ 25 TDDDG). Das Gesetz fehlt in der Rechtsdatenbank.",
+         "Art. 6, 21 und 35 DSGVO", ("Rechtsprüfung E25",)),
     # Markt
     Task("market-catalog", "market", "Marktprodukte erfassen und Quellen prüfen", ("market_source_registration", "market_source_review", "market_capture"), "required", "partly",
          "Mitarbeitende tragen Quellen und Angaben von Hand ein. Die Rolle legal entscheidet, ob eine Quelle abgerufen werden darf.",

@@ -13,7 +13,9 @@ from .specifications.datasets import DATASETS
 MASKED = {"iban": mask_iban}
 # Bekannte Datenbanken, die der Explorer nur nennt und nie öffnet.
 CLOSED = ({"id": "accounts", "name": "Konten und Anmeldung", "file": "auth.db",
-           "reason": "Enthält Zugangsdaten und ist im Explorer nicht einsehbar."},)
+           "reason": "Enthält Zugangsdaten und ist im Explorer nicht einsehbar."},
+          {"id": "experiments", "name": "Experimente", "file": "experiments.db",
+           "reason": "Enthält Zuweisungen einzelner Kunden und ist im Explorer nicht einsehbar."})
 OTHER = {"id": "other", "name": "Ohne Zuordnung", "description": "Tabellen, die noch keinem Datenbestand zugeordnet sind.",
          "datasets": [{"id": "other", "description": "Nicht im Datenbestandskatalog"}]}
 

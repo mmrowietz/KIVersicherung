@@ -305,6 +305,23 @@ SUBJECTS = {item.code: item for item in (
         State("better", "Besser als die Vergleichswerte", "Auch der untere Rand der Trefferquote liegt über dem häufigsten Ausgang und dem Wortzähler."),
         State("not_better", "Kein belegter Vorsprung", "Der Vorsprung vor den Vergleichswerten fehlt oder kann Zufall sein."),
     ), "Das Ergebnis dient dem Vergleich von Modellen. Eine Freigabe folgt daraus nicht."),
+    Subject("element_catalogue", "Schutzstufen der Kundenelemente", (
+        State("none", "Nicht freigegeben", "Jedes Element gilt als unveränderlich. Varianten sind nicht erlaubt."),
+        State("released", "Freigegeben", "Die Rolle legal hat die Schutzstufen dieses Katalogstands freigegeben."),
+    ), "Eine geänderte Schutzliste braucht eine neue Freigabe."),
+    Subject("experiment", "Experiment", (
+        State("none", "Nicht eingetragen", "Das Experiment steht nicht im Register."),
+        State("draft", "Entwurf", "Hypothese, Varianten, Kennzahlen und Laufzeit stehen fest. Es fehlt mindestens eine Freigabe."),
+        State("approved", "Freigegeben", "Zwei Personen haben zugestimmt, eine davon mit der Rolle legal."),
+        State("running", "Läuft", "Kunden im Portal sehen die zugeteilte Variante."),
+        State("ended", "Beendet", "Die Laufzeit ist um. Alle sehen die Standardvariante."),
+        State("shut_down", "Abgeschaltet", "Eine Person hat das Experiment abgeschaltet. Alle sehen die Standardvariante."),
+    ), "Das Ende der Laufzeit wirkt sofort, der Tageslauf trägt es nach."),
+    Subject("experiment_participation", "Teilnahme eines Kunden an Experimenten", (
+        State("none", "Keine Daten", "Zum Kunden sind keine Zuweisungen gespeichert."),
+        State("assigned", "Zugeteilt", "Mindestens eine Variante ist unter einem Pseudonym zugeteilt."),
+        State("objected", "Widersprochen", "Es wird nichts erfasst, bisherige Daten sind gelöscht."),
+    ), "Ein freigegebener Löschlauf entfernt auch diese Daten."),
     Subject("market_source", "Marktquelle", (
         State("none", "Nicht eingetragen", "Die Quelle steht nicht im Register."),
         State("registered", "Eingetragen", "Die Quelle ist noch nicht geprüft."),

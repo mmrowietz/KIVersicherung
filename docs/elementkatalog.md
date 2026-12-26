@@ -1,8 +1,8 @@
 # Elementkatalog der Kundensicht
 
-Umgesetzt mit Schritt 28. Jedes Formular und jeder eigenständige Knopf der Website und des Kundenportals trägt einen festen Schlüssel. Hinzu kommen Menüs, wichtige Links und einzelne Pflichttexte. Der Katalog steht in `webapp/shared/elements.mjs` (Fassung `elemente-v1`), im HTML steht der Schlüssel als `data-element`.
+Umgesetzt mit Schritt 28. Jedes Formular und jeder eigenständige Knopf der Website und des Kundenportals trägt einen festen Schlüssel. Hinzu kommen Menüs, wichtige Links und einzelne Pflichttexte. Der Katalog steht in `webapp/shared/elements.mjs` (Fassung `elemente-v2`), im HTML steht der Schlüssel als `data-element`.
 
-Gemessen wird noch nichts. Zuweisung, Varianten und Ereignisse folgen mit [Schritt 32](experimente-kundenverhalten.md).
+Varianten, Zuweisung und Messung beschreibt [Experimente im Kundenportal](experimente.md). Das Backend liest die Schutzstufen direkt aus dem Katalog, daher steht dort eine Zeile je Element.
 
 ## Regeln
 
@@ -19,7 +19,7 @@ Gemessen wird noch nichts. Zuweisung, Varianten und Ereignisse folgen mit [Schri
 | `rights` | Rechte wie Widerruf, Kündigung und Einspruch. Eine Variante darf den Weg nicht erschweren |
 | `open` | Varianten möglich |
 
-Die Einstufung ist ein Vorschlag. Bis zur Freigabe durch die Rolle `legal` gelten alle Elemente als `fixed`.
+Die Einstufung ist ein Vorschlag. Bis zur Freigabe durch die Rolle `legal` unter `/intern#/experiments` gelten alle Elemente als `fixed`. Eine geänderte Liste braucht eine neue Freigabe.
 
 ## Tests
 

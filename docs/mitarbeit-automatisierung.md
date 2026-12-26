@@ -14,18 +14,18 @@ Die Seite `/technik#/staff-tasks` zeigt, an welchen Abläufen Mitarbeitende noch
 
 ## Ergebnis
 
-36 Aufgaben, davon 26 nur mit Mitarbeitenden möglich. 50 von 168 umgesetzten Vorgängen laufen ohne sie, 33 weitere lösen Mitarbeitende nur ersatzweise oder ausnahmsweise aus.
+37 Aufgaben, davon 27 nur mit Mitarbeitenden möglich. 55 von 179 umgesetzten Vorgängen laufen ohne sie, 33 weitere lösen Mitarbeitende nur ersatzweise oder ausnahmsweise aus.
 
 | Einstufung | Aufgaben |
 | --- | --- |
 | Automatisierbar | Vertrag auf eine andere Person übertragen, Zahlungen und Rücklastschriften buchen, Guthaben auszahlen, Rückzahlungen zu Schäden buchen |
 | Teilweise automatisierbar | 20 Aufgaben, darunter [Verfahren](verfahren.md), [Klagen gegen Kunden](abwehr-fuer-kunden.md), [eigene Klagen](eigene-klagen.md), Datenauskunft, Schadenentscheidung, Schadenzahlung, Todesfall und Kündigung wegen Zahlungsverzugs |
-| Bleibt beim Menschen | Unklare Identität klären, [Einsprüche](einsprueche.md) bearbeiten, Beiträge im Bestand anpassen, ordentliche Kündigung und Kündigung nach einem Schaden, Rollen vergeben, Berichte an die Aufsicht |
+| Bleibt beim Menschen | Unklare Identität klären, [Einsprüche](einsprueche.md) bearbeiten, Beiträge im Bestand anpassen, ordentliche Kündigung und Kündigung nach einem Schaden, Rollen vergeben, [Experimente](experimente.md) freigeben, Berichte an die Aufsicht |
 | Läuft schon ohne | Antrag, Kundendaten, Vertragsänderungen, Kündigung, Schadenmeldung und Eingang von Einsprüchen |
 
 **Als Nächstes sinnvoll:** Zahlungen aus Kontoauszügen buchen, Guthaben auszahlen, strukturierte Datenauskunft im Portal und der automatische Vorschlag für Schadenzahlungen. Sie sparen wiederkehrende Arbeit und haben keine offene Rechtsfrage. Die Umsetzung ist noch nicht beschlossen.
 
-**Offene Rechtsfragen:** Kündigung wegen Zahlungsverzugs ohne menschliche Entscheidung (Art. 22 DSGVO) und Todesfall (Nachweis der Erben, Erbrecht fehlt in der Rechtsdatenbank). Beim [Marktkatalog](marktkatalog.md) fehlt die Rechtsprüfung je Quelle. Vorschläge zur Schadenzahlung berühren außerdem die Entscheidung E8.
+**Offene Rechtsfragen:** Kündigung wegen Zahlungsverzugs ohne menschliche Entscheidung (Art. 22 DSGVO) und Todesfall (Nachweis der Erben, Erbrecht fehlt in der Rechtsdatenbank). Beim [Marktkatalog](marktkatalog.md) fehlt die Rechtsprüfung je Quelle, bei [Experimenten](experimente.md) die Prüfung aus E25. Vorschläge zur Schadenzahlung berühren außerdem die Entscheidung E8.
 
 **Abgelehnte Anträge:** Eine Regel lehnt Anträge automatisch ab. Das Schreiben bietet eine Prüfung durch einen Menschen an. Dafür gibt es den [Einspruch](einsprueche.md). Eine Person [prüft und entscheidet](einspruch-entscheidung.md), annehmen kann sie den Antrag aber nur nach denselben Regeln.
 

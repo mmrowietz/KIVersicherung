@@ -1,6 +1,7 @@
 /** Postfach im Kundenportal: Nachrichten lesen, schreiben und Dateien senden. */
 import { escapeHtml, handleForms, request } from '../shared/claims.mjs';
 import { dayOf } from '../shared/dates.mjs';
+import { experience, watchForm } from '../shared/experiments.mjs';
 import { entryList, messageFields, momentOf, topicOptions, upload, uploadForm, uploadMessage } from '../shared/mailbox.mjs';
 
 const BASE = '/api/customer/conversations';
@@ -33,16 +34,24 @@ export async function showUnread() {
   } catch { /* Das Postfach selbst zeigt den Fehler. */ }
 }
 
+const messages = '<section class="detail-panel"><h2>Nachrichten</h2><div data-list></div></section>';
+const newMessage = `<section class="detail-panel"><h2>Neue Nachricht</h2><form data-element="portal.mailbox.new_form" class="application-form" data-claim="start">
+        <label>Worum geht es? <select name="topic" required></select></label>${messageFields}
+        <button class="primary-button">Nachricht senden</button></form></section>`;
+
+export const overviewSections = (variant) => (variant === 'first' ? [newMessage, messages] : [messages, newMessage]).join('');
+
 export async function mountMailbox(root) {
+  const place = await experience('portal.mailbox.new_form');
   root.innerHTML = `<div class="page-heading"><h1>Postfach</h1><p>Schreiben Sie uns zu einem Vertrag, einem Schaden, einer Rechnung oder allgemein.</p></div>
     <p role="status" aria-live="polite"></p>
     <section class="detail-panel" data-view hidden></section>
-    <div data-overview><section class="detail-panel"><h2>Nachrichten</h2><div data-list></div></section>
-      <section class="detail-panel"><h2>Neue Nachricht</h2><form data-element="portal.mailbox.new_form" class="application-form" data-claim="start">
-        <label>Worum geht es? <select name="topic" required></select></label>${messageFields}
-        <button class="primary-button">Nachricht senden</button></form></section></div>`;
+    <div data-overview>${overviewSections(place.variant)}</div>`;
   const find = (selector) => root.querySelector(selector);
   const status = find('[role="status"]'), view = find('[data-view]'), overview = find('[data-overview]');
+  const started = watchForm(find('[data-claim="start"]'), place);
+  addEventListener('hashchange', () => started.left(), { once: true });
+  place.report('view');
   let current = null;
 
   async function load() {
@@ -80,7 +89,7 @@ export async function mountMailbox(root) {
     }
     const start = action === 'start';
     const { conversation } = await request(start ? BASE : path('messages'), Object.fromEntries(form));
-    if (start) element.reset();
+    if (start) { started.submitted(); element.reset(); }
     show(conversation);
     status.textContent = `Nachricht gesendet. ${stateText(conversation)}`;
   });

@@ -76,6 +76,9 @@ ROUTE_EVENTS = {
     "propose_interpretation": ("legal_interpretation_proposal",), "release_interpretation": ("legal_interpretation_release",),
     "reject_interpretation": ("legal_interpretation_rejection",),
     "start_legal_updates": ("legal_source_update", "legal_decision_withdrawal"),
+    "release_elements": ("element_catalogue_release",), "add_experiment": ("experiment_registration",), "approve_experiment": ("experiment_approval",),
+    "start_experiment": ("experiment_start",), "shut_down_experiment": ("experiment_shutdown",), "evaluate_experiment": ("experiment_evaluation",),
+    "observe_experience": ("experience_observation",), "object_to_experiments": ("experiment_objection",),
     "add_market_source": ("market_source_registration",), "review_market_source": ("market_source_review",),
     "add_market_product": ("market_capture",), "add_market_value": ("market_capture",),
     "import_market_captures": ("market_source_registration", "market_source_review", "market_capture"),
@@ -94,6 +97,7 @@ JOB_EVENTS = {
     daily.REFUND_JOB: ("withdrawal_check", "application_withdrawal", "refund_order", "refund_payout"),
     daily.EVENT_JOB: ("event_evaluation",), daily.DELIVERY_JOB: ("document_delivery", "mail_notice"), daily.MAIL_JOB: ("mail_notice",),
     daily.MAILBOX_JOB: ("conversation_supervision", "file_check"), daily.DISPUTE_JOB: ("dispute_supervision", "proceeding_supervision", "recovery_lapse"),
+    daily.EXPERIMENT_JOB: ("experiment_end", "experiment_evaluation", "experiment_data_deletion"),
 }
 AUTH_EVENTS = {"login": ("login",), "logout": ("logout",), "password": ("password_change",)}  # /api/auth/…
 
@@ -102,6 +106,9 @@ CLI_EVENTS = ("account_creation", "account_role_change", "account_disabling", "a
 
 # Tägliche Aktualisierung im Server und python3 -m backend.jobs.legal_daily, legal_import, legal_decisions und legal_positions
 LEGAL_CLI_EVENTS = ("legal_source_update", "legal_decision_withdrawal")
+
+# Lesende Anfragen des Portals, die beim ersten Mal etwas festhalten
+READ_EVENTS = {"own_experiments": ("experiment_assignment",)}
 
 # python3 -m backend.jobs.market_fetch
 MARKET_CLI_EVENTS = ("market_fetch",)
@@ -141,8 +148,8 @@ def triggers():
                 result[code].append(label)
     for area, routes in ROUTES.items():
         for method, _, name in routes:
-            if method == "POST":
-                add(ROUTE_EVENTS[name], AREAS[area])
+            if method == "POST" or name in READ_EVENTS:
+                add(ROUTE_EVENTS[name] if method == "POST" else READ_EVENTS[name], AREAS[area])
     for codes in AUTH_EVENTS.values():
         add(codes, "Anmeldung")
     for codes in JOB_EVENTS.values():

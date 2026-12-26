@@ -73,6 +73,8 @@ DATASETS = (
     DataSet("job_runs", ("job_runs", "job_run_items"), "history", "Zeitgesteuerte Läufe mit Ergebnis je Vertrag"),
     DataSet("documents", ("documents", "document_deliveries"), "append", "Dokumente mit ihrem Versandauftrag: Versicherungsscheine, Nachträge, Mahnungen, Kündigungsbestätigungen und Rechnungsdokumente"),
     DataSet("reports", (), "planned", "Aufsichtsberichte und Freigaben", True),
+    DataSet("experiment_register", ("element_releases", "experiments", "experiment_log", "experiment_evaluations"), "append", "Freigaben der Schutzliste, Experimente, Protokoll und zusammengefasste Auswertungen in experiments.db"),
+    DataSet("experiment_data", ("experiment_pseudonyms", "experiment_objections", "experiment_assignments", "experiment_observations"), "append", "Pseudonyme, Widersprüche, Zuweisungen und Ereignisse in experiments.db, einzelne Daten werden fristgerecht gelöscht"),
     DataSet("market_sources", ("market_sources", "market_source_reviews"), "append", "Quellen für Marktprodukte mit Prüfung und Freigabe in market.db"),
     DataSet("market_products", ("market_products", "market_values"), "append", "Tarife anderer Versicherer mit Angaben je Vergleichsthema, Quelle und Fundstelle in market.db"),
     DataSet("market_fetches", ("market_fetches", "market_fetch_results", "market_snapshots"), "append", "Abrufe freigegebener Marktquellen mit Ergebnis und Originalinhalt in market.db"),
