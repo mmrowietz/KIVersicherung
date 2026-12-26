@@ -4,7 +4,8 @@ from dataclasses import dataclass
 # Ohne diese Vorgänge lässt sich ein Schaden nicht bearbeiten.
 CLAIM_EVENTS = {"claim_report", "claim_item_report", "claim_reassignment", "claim_review", "claim_decision",
                 "claim_payment_proposal", "claim_payment_approval", "claim_repayment", "claim_payment_rejection",
-                "claim_supplement", "claim_note", "claim_defence", "claim_reclaim_waiver"}
+                "claim_supplement", "claim_note", "claim_defence", "claim_reclaim_waiver",
+                "claim_dialogue_answer", "claim_dialogue_completion", "claim_coverage_assignment"}
 
 
 # Mit gegliederten Leistungen eingeführt: Bezeichnung, allgemeine Art in älteren Versionen (None: dort nicht versichert), eigene Leistung.

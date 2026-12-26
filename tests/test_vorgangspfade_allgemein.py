@@ -21,9 +21,9 @@ from backend.api import handlers
 from backend.auth import __main__ as cli
 from backend.auth import service as auth
 from backend.database import applications as store
-from backend.database import access_store, conclusion_store, withdrawal_store
+from backend.database import access_store, conclusion_store, experiment_store, market_store, withdrawal_store
 from backend.database.paths import contracts_path, data_dir
-from backend.jobs import daily, erasure, legal_agent, legal_decisions, legal_import, legal_positions, legal_prediction
+from backend.jobs import daily, erasure, legal_agent, legal_decisions, legal_import, legal_positions, legal_prediction, market_fetch
 from backend.modules.documents import channels, file_checks, mail
 from backend.modules.law_compliance_reporting.legal.register import act
 from backend.modules.products.demo_tariff import calculate_demo
@@ -1231,6 +1231,98 @@ class AgentTests(ProcessCase):
                 predict(answer)
                 model.status = 200
                 predict(answer, better)
+        self.assert_complete()
+
+
+class ExperimentTests(ProcessCase):
+    codes = ("element_catalogue_release", "experiment_registration", "experiment_approval", "experiment_start", "experiment_shutdown", "experiment_end", "experiment_evaluation",
+             "experiment_assignment", "experience_observation", "experiment_objection", "experiment_data_deletion")
+    WANTED = {"title": "Test", "hypothesis": "Test", "element": "portal.mailbox.new_form", "primary_metric": "interaction", "secondary_metrics": [],
+              "usual_share": 10, "relevant_share": 50, "days": 30, "stop_rule": "Keine"}
+
+    def approved(self, **changes):
+        with self.step("experiment_registration"):
+            number = experiment_store.add({**self.WANTED, **changes}, "anna")
+        for actor, legal in (("anna", False), ("berta", True)):
+            with self.step("experiment_approval"):
+                experiment_store.approve(number, {"reason": "ok", **({"assessment": "Test"} if legal else {})}, actor, legal)
+        return number
+
+    def test_all_paths(self):
+        with self.step("element_catalogue_release"):
+            experiment_store.release_elements("berta")
+        number = self.approved()
+        with self.step("experiment_shutdown"):
+            experiment_store.shut_down(number, "Test", "anna")
+        first, second = self.approved(), self.approved(element="portal.dispute.file_button")
+        for number in (first, second):
+            with self.step("experiment_start"):
+                experiment_store.start(number, "Test", "anna")
+        for objected in (True, False):
+            with self.step("experiment_objection"):
+                experiment_store.object_to(self.ada, objected, "ada")
+        with self.at(ahead(1)):
+            third = self.approved()
+            with self.step("experiment_shutdown"):
+                experiment_store.shut_down(first, "Test", "anna")
+            with self.step("experiment_start"):
+                experiment_store.start(third, "Test", "anna")
+            for _ in range(2):
+                with self.step("experiment_assignment"):
+                    variant = experiment_store.variants_for(self.ada)["portal.mailbox.new_form"]
+            with self.step("experience_observation"):
+                experiment_store.observe(self.ada, {"visit": "a" * 32, "events": [{"element": "portal.mailbox.new_form", "variant": variant, "kind": "view"}]})
+            with self.step("experiment_objection"):
+                experiment_store.object_to(self.ada, True, "ada")
+            experiment_store.object_to(self.ada, False, "ada")
+            fourth = self.approved(element="portal.dispute.file_button")
+            experiment_store.shut_down(second, "Test", "anna")
+            experiment_store.start(fourth, "Test", "anna")
+            experiment_store.variants_for(self.ada)
+        with self.at(ahead(40)):
+            with self.step("experiment_end", today=ahead(40)):
+                daily.run_experiments(ahead(40))
+            for number in (first, third):
+                with self.step("experiment_evaluation", today=ahead(40)):
+                    experiment_store.evaluate(number, "anna")
+        with self.at(ahead(420)), self.step("experiment_data_deletion", today=ahead(420)):
+            daily.run_experiments(ahead(420))
+        self.assert_complete()
+
+
+class MarketTests(ProcessCase):
+    codes = ("market_source_registration", "market_source_review", "market_capture", "market_fetch")
+
+    def source(self, start):
+        """Neue Quelle im gewünschten Zustand."""
+        self.number = getattr(self, "number", 0) + 1
+        url = f"https://markt.example/{self.number}"
+        with self.step("market_source_registration"):
+            source = market_store.add_source({"name": "Beispiel", "kind": "product_page", "url": url}, "anna")
+        if start != "registered":
+            self.review(source, "approved" if start == "blocked" else start)
+        if start == "blocked":
+            self.assertEqual(market_fetch.fetch(source, url, "anna", lambda *_: (b"Captcha", "text/html")), "blocked")
+        return source, url
+
+    def review(self, source, decision):
+        limits = {"max_per_day": 5, "min_interval": 10} if decision == "approved" else {}
+        market_store.review_source(source, {"robots": "allowed", "terms": "silent", "decision": decision, "reason": "Geprüft.", **limits}, "berta")
+
+    def test_all_paths(self):
+        for start in ("registered", "manual", "approved", "rejected", "blocked"):
+            for decision in ("approved", "manual", "rejected"):
+                source, _ = self.source(start)
+                with self.step("market_source_review"):
+                    self.review(source, decision)
+        for content in (b"Inhalt", b"Captcha"):
+            source, url = self.source("approved")
+            with self.step("market_fetch"):
+                market_fetch.fetch(source, url, "anna", lambda *_: (content, "text/html"))
+        product = market_store.add_product({"provider": "Beispiel AG", "name": "Basis"}, "anna")
+        for state in ("unknown", "insured"):
+            with self.step("market_capture"):
+                market_store.add_value(product, {"source_id": source, "topic": "abroad", "state": state, "url": url, "location": "Tabelle", "read_on": str(TODAY)}, "anna")
         self.assert_complete()
 
 

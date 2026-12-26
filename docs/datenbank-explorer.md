@@ -30,6 +30,7 @@ Der Explorer zeigt die Datenbanken als Karte. 75 Tabellen der Vertragsdatenbank 
 | Dokumente und Versand | Dokumente und Zustellung | 4 |
 | Datenschutz | Auskunft, Sperre, Löschläufe | 7 |
 | Ereignisse und Tageslauf | Vertragsereignisse, Auswertung, Läufe | 8 |
+| Marktkatalog | [Quellen, Tarife anderer Versicherer und Abrufe](marktkatalog.md) | 7 in `market.db` |
 | Aufsicht und Recht | [Rechtsakte](rechtsdatenbank.md), Fassungen, Abrufe, Entscheidungen mit Zitaten und Rückrufen, Aufsichtspositionen mit eigener Einordnung, Interpretationen mit Belegstellen, Prüfaufträge und Befunde, Aufträge und Messungen des [KI-Agenten](ki-agent.md) | 39 in `legal.db` |
 
 Innerhalb eines Bereichs sind die Tabellen nach Datenbestand gruppiert. Die Zuordnung steht in `backend/database/specifications/areas.py`. Ein Bereich nennt Datenbestände aus `datasets.py`, keine einzelnen Tabellen. Konten, geplante Bestände und Produkte im Programmcode haben ebenfalls einen Bereich, erscheinen im Explorer aber nicht als Tabellen.
@@ -39,7 +40,7 @@ Innerhalb eines Bereichs sind die Tabellen nach Datenbestand gruppiert. Die Zuor
 - Linien stehen für Fremdschlüssel. In der Karte sind sie je Bereichspaar zusammengefasst, dickere Linien bedeuten mehr verweisende Tabellen.
 - Im Diagramm steht eine Tabelle unter den Tabellen, auf die sie verweist. Verweise in andere Bereiche nennt sie als Text.
 - Beziehungen ohne Fremdschlüssel fehlen, etwa die Vertragskennung in den Ereignissen.
-- `auth.db` erscheint nur mit Namen. Der Explorer öffnet sie nicht.
+- `auth.db` und `experiments.db` erscheinen nur mit Namen. Der Explorer öffnet sie nicht.
 
 ## Nutzung
 
@@ -59,7 +60,7 @@ JSON-Felder lassen sich aufklappen. In `policy_time_intervals` stehen die vier t
 
 ## Lokaler Umfang
 
-Der Explorer kennt `data/automation.db`, `data/calculations.db` und `data/legal.db`. Fehlende Dateien werden nicht erzeugt. Die Datenbanken werden im Lesemodus geöffnet. Änderungen erfolgen weiterhin über die fachlichen Prozesse. Es gibt keine freie SQL-Eingabe.
+Der Explorer kennt `data/automation.db`, `data/calculations.db`, `data/legal.db` und `data/market.db`. Fehlende Dateien werden nicht erzeugt. Die Datenbanken werden im Lesemodus geöffnet. Änderungen erfolgen weiterhin über die fachlichen Prozesse. Es gibt keine freie SQL-Eingabe.
 
 Der lokale Arbeitsplatz kann gespeicherte Fachdaten anzeigen. Für einen Einsatz mit echten Kundendaten sind Berechtigungen und ein geeignetes Betriebskonzept noch zu klären.
 

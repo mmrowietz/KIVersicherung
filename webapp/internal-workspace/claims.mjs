@@ -1,5 +1,6 @@
 /** Schäden in der internen Steuerung: erfassen, Vertragszuordnung prüfen und Notizen führen. */
 import { claimHeading, coverageText, decisionText, escapeHtml, handleForms, handleItems, isPositive, itemBodies, itemForm, itemList, kindOptions, outcomeText, reportBody, reportForm, request, statementList, supplementForm } from '../shared/claims.mjs';
+import { dialogueBody, dialogueSection, showDialogue } from '../shared/claim-dialogue.mjs';
 import { dayOf, today } from '../shared/dates.mjs';
 import { fileSection, upload, uploadMessage } from '../shared/mailbox.mjs';
 import { deadlineBadges, defenceRows, defenceSection, proceedingBody, proceedingMessages } from './proceedings.mjs';
@@ -25,11 +26,40 @@ function assignmentText(item) {
 
 const assessmentText = (item) => `Nr. ${item.position}, ${item.damage_label}, Tarif ${item.product_version}: ${coverageText(item)}`;
 
+/** Befund der Zuordnungsregel oder einer Person mit allen Leistungen, die führende zuerst. */
+export function findingText(item) {
+  const { finding } = item;
+  if (!finding || finding.outcome === 'not_covered' && finding.basis === 'contract') return '';
+  const names = finding.coverages.map((entry) => entry.leading ? `${entry.title} (führend)` : entry.title).join(', ') || 'keine';
+  const by = finding.basis === 'person' ? `festgelegt von ${finding.recorded_by}, Begründung: ${finding.reason}` : `Regel ${finding.ruleset}`;
+  if (finding.outcome !== 'review') return `<br>${escapeHtml(`Leistungen: ${names}, ${by}`)}`;
+  return `<div class="notice">${escapeHtml(`Zuordnung prüfen. Vorläufig: ${names}, ${by}.`)}<ul>${finding.reasons.map((reason) => `<li>${escapeHtml(reason)}</li>`).join('')}</ul></div>`;
+}
+
+/** Die führende Leistung trägt Entscheidung, Grenze und Zahlung. */
+export function coverageForm(item, coverages) {
+  const leading = item.finding?.coverages.find((entry) => entry.leading)?.coverage_id;
+  const others = new Set((item.finding?.coverages || []).filter((entry) => !entry.leading).map((entry) => entry.coverage_id));
+  return `<details${item.finding?.outcome === 'review' ? ' open' : ''}><summary>Leistungen zu Nr. ${Number(item.position)} festlegen</summary>
+    <form class="application-form" data-claim="coverages"><input type="hidden" name="position" value="${Number(item.position)}"><input type="hidden" name="assessment_id" value="${Number(item.assessment_id)}">
+    <label>Führende Leistung <select name="leading">${coverages.map((entry) => `<option value="${escapeHtml(entry.id)}"${entry.id === leading ? ' selected' : ''}>${escapeHtml(entry.title)}</option>`).join('')}
+      <option value="">Keine Leistung deckt den Schaden</option></select></label>
+    ${coverages.length > 1 ? `<fieldset class="choices"><legend>Außerdem gedeckt durch</legend>${coverages.map((entry) =>
+    `<label><input type="checkbox" name="other" value="${escapeHtml(entry.id)}"${others.has(entry.id) ? ' checked' : ''}> ${escapeHtml(entry.title)}</label>`).join('')}</fieldset>` : ''}
+    <label>Begründung <input name="reason" maxlength="1000" required></label><button class="primary-button">Zuordnung bestätigen</button></form></details>`;
+}
+
+export function coverageBody(form) {
+  const leading = form.get('leading');
+  return { position: Number(form.get('position')), assessment_id: Number(form.get('assessment_id')), reason: form.get('reason'),
+    coverages: leading ? [leading, ...form.getAll('other').filter((id) => id !== leading)] : [] };
+}
+
 function internalItem(item) {
-  return (item.reserve ? `<br>${escapeHtml(`Reserve ${item.reserve.amount} ${item.reserve.currency}`)}` : '<br>Reserve entsteht mit dem nächsten Vorgang.')
+  return findingText(item) + (item.reserve ? `<br>${escapeHtml(`Reserve ${item.reserve.amount} ${item.reserve.currency}`)}` : '<br>Reserve entsteht mit dem nächsten Vorgang.')
     + (item.coverage_limit ? `<br>${escapeHtml(`Leistungsgrenze ${item.coverage_limit} ${item.currency}${item.deductible ? `, Selbstbeteiligung ${item.deductible} ${item.currency}` : ''}, Tarif ${item.product_version}`)}` : '')
     + (item.changed ? `<div class="notice">${escapeHtml(`Der Vertragsstand weicht inzwischen ab. Heute gilt: ${coverageText(item.changed)} Tarif ${item.changed.product_version}.`)}
-      Bitte die Zuordnung prüfen und mit Begründung neu speichern.</div>` : '');
+      Bitte die Zuordnung prüfen und mit Begründung neu speichern.</div>` : '') + dialogueSection(item);
 }
 
 const outcomes = [['full', 'Leistung'], ['partial', 'Teilleistung'], ['rejected', 'Ablehnung'], ['closed', 'Ohne Entscheidung schließen']];
@@ -51,6 +81,8 @@ export function reviewSection(claim) {
     <p>${escapeHtml(claim.reviewer ? `Prüfung: ${claim.reviewer} seit ${dayOf(claim.reviewed_at)}` : 'Noch nicht in Prüfung.')}</p>
     <form class="application-form" data-claim="review"><button class="filter">${
     !claim.reviewer ? 'In Prüfung nehmen' : claim.new_information ? 'Neue Angaben geprüft' : 'Prüfung übernehmen'}</button></form>
+    ${claim.first_premium_note ? `<p>${escapeHtml(claim.first_premium_note)}</p>` : ''}
+    ${claim.reviewer && claim.coverages ? claim.items.map((item) => coverageForm(item, claim.coverages)).join('') : ''}
     ${claim.reviewer ? `<form class="application-form" data-claim="decisions"><div data-items>${claim.items.map(decisionFields).join('')}</div>
       <button class="primary-button">Entscheidung speichern</button></form>` : ''}
     ${history.length ? `<h4>Verlauf der Entscheidungen</h4><ul>${history.join('')}</ul>` : ''}`;
@@ -144,6 +176,8 @@ export function claimBody(action, form) {
   if (action === 'report') return reportBody(form);
   if (action === 'items') return itemBodies(form)[0];
   if (action === 'review' || action.endsWith('/approve')) return {};
+  if (action.startsWith('dialogue')) return dialogueBody(form);
+  if (action === 'coverages') return coverageBody(form);
   if (action === 'payments') return paymentBody(form);
   if (action === 'repayments') return { position: Number(form.get('position')), amount: form.get('amount').trim().replace(',', '.') };
   if (action === 'decisions') return { items: decisionBodies(form) };
@@ -154,7 +188,7 @@ export function claimBody(action, form) {
     damage_kinds: Object.fromEntries(entries.filter(([name]) => name.startsWith('kind-')).map(([name, value]) => [name.slice(5), value])) };
 }
 
-const messages = { items: 'Teilschaden gespeichert.', statements: 'Ergänzung gespeichert.', notes: 'Notiz gespeichert.', assignment: 'Zuordnung gespeichert.',
+const messages = { dialogue: 'Antwort gespeichert.', completion: 'Schadendialog abgeschlossen.', coverages: 'Zuordnung bestätigt.', items: 'Teilschaden gespeichert.', statements: 'Ergänzung gespeichert.', notes: 'Notiz gespeichert.', assignment: 'Zuordnung gespeichert.',
   review: 'Prüfung gespeichert.', decisions: 'Entscheidung gespeichert.', payments: 'Zahlung zur Freigabe vorgeschlagen.',
   approve: 'Zahlung freigegeben und gebucht.', reject: 'Zahlung abgelehnt.', repayments: 'Rückzahlung gebucht.' };
 
@@ -210,6 +244,7 @@ export async function mountClaims(root) {
     if (action === 'report') { element.reset(); element.querySelectorAll('[data-item]:not(:first-child)').forEach((item) => item.remove()); }
     show(claim);
     status.textContent = (path ? proceedingMessages[action] : messages[action.split('/').pop()]) || `Schaden ${claim.number} erfasst.`;
+    if (action.startsWith('dialogue')) showDialogue(view, form.get('position'));
   });
   try {
     await load();

@@ -66,9 +66,51 @@ def assign(db, claim_id, policy_id, day, reason, actor, recorded):
                                              **_entry(actor, recorded, day)})
 
 
-def assess(db, item_id, assignment_id, day, damage_kind, assessment, actor, recorded):
+def assess(db, item_id, assignment_id, day, damage_kind, assessment, actor, recorded, finding, source=None):
+    """Deckungsprüfung mit allen Leistungen und dem Befund dazu. ``source`` ist der abgeschlossene Dialog, auf dem er beruht."""
+    entry, finding_id = _entry(actor, recorded, day), str(uuid4())
+    assessment_id = _assessment(db, item_id, assignment_id, damage_kind, dict(assessment, finding_id=finding_id), entry)
+    for item in finding["coverages"]:
+        _insert(db, "claim_item_coverages", {"assessment_id": assessment_id, **item, "recorded_at": recorded, "effective_at": day})
+    by_dialogue = source if finding["basis"] == "dialogue" else None
+    _insert(db, "claim_item_findings", {
+        "id": finding_id, "assessment_id": assessment_id, "reasons": json.dumps(finding["reasons"], ensure_ascii=False),
+        **{key: finding[key] for key in ("outcome", "basis", "reason", "ruleset")},
+        "dialogue_entry_id": by_dialogue and by_dialogue["entry_id"], "features": by_dialogue and by_dialogue["features"], **entry})
+    return assessment_id
+
+
+def _assessment(db, item_id, assignment_id, damage_kind, assessment, entry):
     return _insert(db, "claim_item_assessments", {"item_id": item_id, "assignment_id": assignment_id, "damage_kind": damage_kind,
-                                                  **assessment, **_entry(actor, recorded, day)})
+                                                  **assessment, **entry})
+
+
+def dialogues(db, item_ids):
+    """Transkripte je Teilschaden, älteste Einträge zuerst."""
+    result = {item_id: [] for item_id in item_ids}
+    for row in db.execute("""
+        SELECT d.item_id, e.id, e.kind, e.channel, e.question, e.question_text, e.answer, e.answer_text, e.content, e.tree, e.features,
+               e.product_version, e.recorded_by, e.recorded_at
+        FROM claim_dialogue_entries e JOIN claim_dialogues d ON d.id = e.dialogue_id
+        WHERE d.item_id IN (SELECT value FROM json_each(?)) ORDER BY e.id
+    """, (json.dumps(list(item_ids)),)):
+        entry = dict(row)
+        result[entry.pop("item_id")].append(entry)
+    return result
+
+
+def record_answer(db, item_id, values, channel, actor, recorded):
+    entry = _entry(actor, recorded, business_day(recorded))
+    known = db.execute("SELECT id FROM claim_dialogues WHERE item_id = ?", (item_id,)).fetchone()
+    dialogue_id = known["id"] if known else str(uuid4())
+    if not known:
+        _insert(db, "claim_dialogues", {"id": dialogue_id, "item_id": item_id, **entry})
+    return _insert(db, "claim_dialogue_entries", {"dialogue_id": dialogue_id, "channel": channel, **values, **entry})
+
+
+def reported(db, item_id):
+    """Angaben zum Teilschaden aus der Meldung."""
+    return db.execute("SELECT damage_kind, estimated_amount FROM claim_items WHERE id = ?", (item_id,)).fetchone()
 
 
 def start_review(db, claim_id, actor, recorded):
@@ -119,9 +161,14 @@ def _items(db, claim_ids):
                d.outcome AS decided_outcome, d.amount AS decided_amount, d.currency AS decided_currency,
                d.reason AS decided_reason, d.recorded_at AS decided_at,
                r.amount AS reserve_amount, r.currency AS reserve_currency, r.basis AS reserve_basis,
-               r.method AS reserve_method, r.ruleset AS reserve_ruleset
+               r.method AS reserve_method, r.ruleset AS reserve_ruleset,
+               f.outcome AS finding_outcome, f.basis AS finding_basis, f.reasons AS finding_reasons, f.reason AS finding_reason,
+               f.ruleset AS finding_ruleset, f.recorded_by AS finding_by,
+               (SELECT json_group_array(json_object('coverage_id', v.coverage_id, 'title', v.title, 'coverage_limit', v.coverage_limit, 'leading', v.leading))
+                FROM (SELECT * FROM claim_item_coverages WHERE assessment_id = s.id ORDER BY leading DESC, id) v) AS coverages
         FROM claim_items i JOIN claim_item_assessments s
             ON s.id = (SELECT MAX(id) FROM claim_item_assessments WHERE item_id = i.id)
+        JOIN claim_item_findings f ON f.id = s.finding_id
         LEFT JOIN claim_decisions d ON d.id = (SELECT MAX(id) FROM claim_decisions WHERE assessment_id = s.id)
         LEFT JOIN claim_reserves r ON r.id = (SELECT MAX(id) FROM claim_reserves WHERE item_id = i.id)
         WHERE i.claim_id IN (SELECT value FROM json_each(?)) ORDER BY i.claim_id, i.position
@@ -131,6 +178,9 @@ def _items(db, claim_ids):
                             "reason": row["decided_reason"], "recorded_at": row["decided_at"]} if row["decided_outcome"] else None
         item["reserve"] = {key: row["reserve_" + key] for key in ("amount", "currency", "basis", "method", "ruleset")
                            } if row["reserve_amount"] is not None else None
+        item["finding"] = {"outcome": row["finding_outcome"], "basis": row["finding_basis"], "reasons": json.loads(row["finding_reasons"]),
+                           "reason": row["finding_reason"], "ruleset": row["finding_ruleset"], "recorded_by": row["finding_by"],
+                           "coverages": json.loads(row["coverages"])}
         item["payments"] = paid.get(item["id"], [])
         item["defended"] = item["id"] in defended.get(row["claim_id"], ())
         item.update(payments.summary(item["decision"], item["payments"], repaid.get(item["id"], payments.ZERO), waived.get(item["id"], payments.ZERO)))
@@ -161,7 +211,9 @@ def _rows(db, condition, params, limit=-1):
                (SELECT MAX(d.recorded_at) FROM claim_decisions d JOIN claim_item_assessments s ON s.id = d.assessment_id
                 JOIN claim_items i ON i.id = s.item_id WHERE i.claim_id = c.id) AS decided_at,
                (SELECT MAX(recorded_at) FROM (SELECT recorded_at FROM claim_statements WHERE claim_id = c.id AND kind = 'supplement'
-                UNION ALL SELECT recorded_at FROM attachments WHERE claim_id = c.id AND sender = 'customer')) AS supplemented_at
+                UNION ALL SELECT recorded_at FROM attachments WHERE claim_id = c.id AND sender = 'customer'
+                UNION ALL SELECT e.recorded_at FROM claim_dialogue_entries e JOIN claim_dialogues g ON g.id = e.dialogue_id JOIN claim_items i ON i.id = g.item_id
+                WHERE i.claim_id = c.id AND e.kind = 'completion' AND e.channel = 'customer')) AS supplemented_at
         {_CURRENT} WHERE {condition} ORDER BY c.recorded_at DESC, c.number DESC LIMIT ?
     """, (*params, limit)).fetchall()
     items = _items(db, [row["id"] for row in rows])
@@ -169,7 +221,7 @@ def _rows(db, condition, params, limit=-1):
 
 
 def _claim(row, items):
-    """``new_information``: Seit der letzten Prüfung oder Entscheidung kam eine Ergänzung oder Datei des Kunden hinzu."""
+    """``new_information``: Seit der letzten Prüfung oder Entscheidung kam eine Ergänzung, Datei oder ein Schadendialog des Kunden hinzu."""
     checked = max(row["reviewed_at"] or "", row.pop("decided_at") or "")
     supplemented = row.pop("supplemented_at") or ""
     return dict(row, status=_status(row["reviewer"], items), items=items, outcome=outcome(items), in_defence=any(item["defended"] for item in items),
@@ -319,6 +371,9 @@ def last_record(db, policy_id, members):
         "claim_statements", "claim_items", "claim_assignments", "claim_notes", "claim_reviews", "attachments"))
     parts += """ UNION ALL SELECT MAX(d.recorded_at) FROM claim_decisions d JOIN claim_item_assessments s ON s.id = d.assessment_id
         JOIN claim_items i ON i.id = s.item_id WHERE i.claim_id = c.id
+        UNION ALL SELECT MAX(s.recorded_at) FROM claim_item_assessments s JOIN claim_items i ON i.id = s.item_id WHERE i.claim_id = c.id
+        UNION ALL SELECT MAX(e.recorded_at) FROM claim_dialogue_entries e JOIN claim_dialogues g ON g.id = e.dialogue_id
+        JOIN claim_items i ON i.id = g.item_id WHERE i.claim_id = c.id
         UNION ALL SELECT MAX(p.recorded_at) FROM claim_payments p JOIN claim_items i ON i.id = p.item_id WHERE i.claim_id = c.id
         UNION ALL SELECT MAX(r.recorded_at) FROM claim_payment_decisions r JOIN claim_payments p ON p.id = r.payment_id
         JOIN claim_items i ON i.id = p.item_id WHERE i.claim_id = c.id

@@ -3,7 +3,7 @@ from contextlib import closing
 
 from . import clock, consequences, defence_view
 from .store import open_store
-from ..modules.claims import decisions, models, payments, repository, reserves, service
+from ..modules.claims import coverage, decisions, dialogue, models, payments, repository, reserves, service
 from ..modules.customers import identity
 from ..modules.customers.privacy import erasure_journal, measures
 from ..modules.documents import attachments
@@ -15,7 +15,7 @@ _LABELS = {kind.code: kind.label for version in VERSIONS.values() if version.cla
 # Was der Kunde zu seinem Schaden sieht. Neue Angaben bleiben intern, bis sie hier stehen.
 _CUSTOMER_FIELDS = ("id", "number", "policy_id", "recorded_at", "occurred_on", "status", "status_label", "outcome", "in_defence", "statements", "attachments", "proceedings")
 _CUSTOMER_ITEM_FIELDS = ("position", "damage_kind", "damage_label", "description", "claimant", "estimated_amount", "channel",
-                         "recorded_at", "outcome", "decision_reason", "decision", "paid", "reclaim")
+                         "recorded_at", "outcome", "decision_reason", "decision", "paid", "reclaim", "coverage_check", "dialogue")
 
 
 def damage_kinds():
@@ -35,9 +35,30 @@ def _labelled(claim):
                 status_label=repository.STATUS[claim["status"]])
 
 
+def _coverage_check(item):
+    """Befund für den Kunden, ohne interne Gründe. Leistungen erst, wenn die Zuordnung feststeht."""
+    finding = item["finding"]
+    return {"outcome": finding["outcome"], "label": coverage.OUTCOMES[finding["outcome"]],
+            "coverages": [entry["title"] for entry in finding["coverages"]] if finding["outcome"] == "assigned" else []}
+
+
+def _dialogue_open(version, item):
+    return coverage.is_detailed(version) and item["outcome"] == "insured" and item["decision"] is None and item["finding"]["basis"] != "person"
+
+
+def _dialogue(version, item, entries, internal):
+    """Transkript und nächste Frage. Wer intern geantwortet hat, sieht der Kunde nicht."""
+    available = _dialogue_open(version, item)
+    return {"available": available, "status": dialogue.status(entries), "notice": dialogue.NOTICE if available else None,
+            "next": dialogue.describe(dialogue.next_question(version, dialogue.current(entries))) if available else None,
+            "questions": {key: dialogue.describe(dialogue.QUESTIONS[key]) for key in dialogue.current(entries)} if available else {},
+            "entries": [entry if internal else {key: value for key, value in entry.items() if key != "recorded_by"} for entry in entries]}
+
+
 def _customer_view(claim):
     return {**{key: claim[key] for key in _CUSTOMER_FIELDS if key in claim},
-            "items": [{key: item[key] for key in _CUSTOMER_ITEM_FIELDS} for item in claim["items"]]}
+            "items": [{key: item[key] for key in _CUSTOMER_ITEM_FIELDS if key in item} for item in
+                      (dict(item, coverage_check=_coverage_check(item)) for item in claim["items"])]}
 
 
 def _own(db, claim_id, customer_id):
@@ -53,18 +74,23 @@ def claim_file(db, claim_id, customer_id=None):
     # Dateien des Versicherers zum Schaden sind Arbeitsunterlagen und bleiben intern.
     claim["attachments"] = [attachments.view(item, customer_id is None) for item in attachments.listed(db, "claim_id", claim_id)
                             if customer_id is None or item["sender"] == "customer"]
+    version = tariffs.at(db, claim["policy_id"], claim["occurred_on"])
+    transcripts = repository.dialogues(db, [item["id"] for item in claim["items"]])
+    for item in claim["items"]:
+        item["dialogue"] = _dialogue(version, item, transcripts[item["id"]], customer_id is None)
     if customer_id is not None:
         return _customer_view(claim | defence_view.for_customer(db, claim_id))
     root = identity.canonical(db, claim["customer_id"])
     person = identity.version_at(db, root) or {}
     for item in claim["items"]:
-        current = service.assess(db, claim["policy_id"], claim["customer_id"], claim["occurred_on"], item["damage_kind"])
+        current = service.reassess(db, claim["policy_id"], claim["customer_id"], claim["occurred_on"], item)
         item["payments"] = [dict(entry, state_label=payments.STATES[entry["state"]], recipient_label=payments.RECIPIENTS[entry["recipient"]])
                             for entry in item["payments"]]
         item["deductible"] = service.deductible(item)
         item["changed"] = ({key: current[key] for key in ("outcome", "decision_reason", "product_version", "coverage_limit")}
                            if service.differs(item, current) else None)
-    return dict(claim, customer_id=root, customer_name=" ".join(person.get(f, "") for f in ("first_name", "last_name")).strip(),
+    return dict(claim, customer_id=root, coverages=[{"id": content.id, "title": content.title} for content in version.contents],
+                first_premium_note=service.first_premium_note(db, claim), customer_name=" ".join(person.get(f, "") for f in ("first_name", "last_name")).strip(),
                 policies=holders.ever_held(db, identity.members(db, root)),
                 assignments=[dict(entry, items=_with_labels(entry["items"])) for entry in repository.assignments(db, claim_id)],
                 reviews=repository.reviews(db, claim_id),
@@ -94,7 +120,7 @@ def apply_event(db, code, claim, recorded, change, initiator="insurer"):
 
 
 def require_current_cover(db, claim, item):
-    if service.differs(item, service.assess(db, claim["policy_id"], claim["customer_id"], claim["occurred_on"], item["damage_kind"])):
+    if service.differs(item, service.reassess(db, claim["policy_id"], claim["customer_id"], claim["occurred_on"], item)):
         raise ValueError(f"Die Deckung von Teilschaden Nr. {item['position']} hat sich geändert. "
                          "Bitte zuerst die Zuordnung neu speichern.")
 
@@ -169,8 +195,9 @@ def reassign(db, claim, members, recorded, policy_id, occurred_on, reason, actor
     corrected = {} if damage_kinds is None else damage_kinds
     if not isinstance(corrected, dict) or not set(corrected) <= {str(item["position"]) for item in claim["items"]}:
         raise ValueError("Berichtigte Schadenarten beziehen sich auf Nummern vorhandener Teilschäden.")
+    changed = {item["id"] for item in claim["items"] if corrected.get(str(item["position"]), item["damage_kind"]) != item["damage_kind"]}
     _apply(db, "claim_reassignment", "insurer", policy_id, day, recorded,
-           {"claim_id": claim["id"], "customer_id": claim["customer_id"], "previous": claim, "reason": reason, "actor": actor,
+           {"claim_id": claim["id"], "customer_id": claim["customer_id"], "previous": claim, "reason": reason, "actor": actor, "corrected": changed,
             "kinds": {item["id"]: corrected.get(str(item["position"]), item["damage_kind"]) for item in claim["items"]}})
 
 
@@ -188,11 +215,68 @@ def refresh_cover(db, policy_id, since, reason, actor, recorded):
     """Prüft Schäden ab diesem Tag neu, wenn ein geänderter Vertragsstand ihre Deckung ändert. Liefert ihre Nummern."""
     result = []
     for claim in repository.of_policy(db, policy_id, since):
-        if any(service.differs(item, service.assess(db, policy_id, claim["customer_id"], claim["occurred_on"], item["damage_kind"]))
+        if any(service.differs(item, service.reassess(db, policy_id, claim["customer_id"], claim["occurred_on"], item))
                for item in claim["items"]):
             reassign(db, claim, identity.members(db, claim["customer_id"]), recorded, policy_id, claim["occurred_on"], reason, actor)
             result.append(claim["number"])
     return result
+
+
+def _item(claim, position):
+    found = next((item for item in claim["items"] if type(position) is int and item["position"] == position), None)
+    if found is None:
+        raise ValueError("Diesen Teilschaden gibt es nicht.")
+    return found
+
+
+def _talk(claim_id, code, position, build, actor, customer_id, path):
+    def action(db, claim, members, recorded):
+        item, version = _item(claim, position), tariffs.at(db, claim["policy_id"], claim["occurred_on"])
+        if not _dialogue_open(version, item):
+            raise ValueError("Zu diesem Teilschaden ist kein Dialog möglich. Bitte ergänzen Sie Ihre Angaben als Text.")
+        entries = repository.dialogues(db, [item["id"]])[item["id"]]
+        entry = build(version, entries)
+        known = next((old for old in reversed(entries) if old["kind"] == "answer" and old["question"] == entry.get("question")), None)
+        if known and (known["answer"], known["content"]) == (entry["answer"], entry["content"]):
+            return  # Dieselbe Antwort noch einmal gesendet
+        apply_event(db, code, claim, recorded, {
+            "item_id": item["id"], "entry": entry, "channel": "internal" if customer_id is None else "customer", "actor": actor,
+            "customer_id": claim["customer_id"], "assignment_id": claim["assignment_id"], "kinds": {item["id"]: item["damage_kind"]}, "previous": claim}, "customer")
+    return write_claim(claim_id, action, customer_id, path)
+
+
+def answer_claim_question(claim_id, position, question, answer, actor, text=None, *, customer_id=None, path=None):
+    """Antwort im Schadendialog. Eine Korrektur ist ein weiterer Eintrag."""
+    return _talk(claim_id, "claim_dialogue_answer", position, lambda version, entries: dialogue.answer(version, entries, question, answer, text),
+                 actor, customer_id, path)
+
+
+def complete_claim_dialogue(claim_id, position, actor, text=None, *, customer_id=None, path=None):
+    """Schließt den Dialog ab und ordnet den Teilschaden neu zu."""
+    return _talk(claim_id, "claim_dialogue_completion", position, lambda version, entries: dialogue.complete(version, entries, text), actor, customer_id, path)
+
+
+def confirm_claim_coverage(claim_id, position, assessment_id, coverages, reason, actor, path=None):
+    """Eine Person legt die Leistungen fest, die erste führt. Ohne Leistung ist der Teilschaden nicht gedeckt."""
+    reason = models.text(reason, "Eine Begründung", models.MAX_ITEM, required=True)
+
+    def action(db, claim, members, recorded):
+        item = _item(claim, position)
+        if claim["reviewer"] != actor:
+            raise ValueError("Bitte den Schaden zuerst selbst in Prüfung nehmen.")
+        if item["assessment_id"] != assessment_id:
+            raise ValueError(f"Teilschaden Nr. {position} wurde inzwischen neu geprüft. Bitte den Schaden neu öffnen.")
+        if item["outcome"] == "insured":
+            require_current_cover(db, claim, item)
+        kind, assessment, finding = service.confirm(db, claim, item, coverages, reason)
+        known = item["finding"]
+        if (known["outcome"], known["basis"], known["reason"], [entry["coverage_id"] for entry in known["coverages"]]) == (
+                finding["outcome"], "person", reason, [entry["coverage_id"] for entry in finding["coverages"]]):
+            raise ValueError("Diese Zuordnung ist bereits gespeichert.")
+        apply_event(db, "claim_coverage_assignment", claim, recorded, {
+            "item_id": item["id"], "assignment_id": claim["assignment_id"], "kind": kind, "assessment": assessment, "finding": finding,
+            "actor": actor, "previous": claim})
+    return write_claim(claim_id, action, path=path)
 
 
 def start_claim_review(claim_id, actor, path=None):

@@ -5,7 +5,7 @@ from unittest.mock import patch
 
 from backend.auth import service as auth
 from backend.database import applications as store
-from backend.database import consequences, delivery_store, legal_store
+from backend.database import consequences, delivery_store, experiment_store, legal_store, market_store
 from backend.modules.law_compliance_reporting.legal import agent_repository, classifications, interpretations, prediction_repository, reviews
 from backend.database.cancellation_journal import current_cancellation
 from backend.database.paths import auth_path, calculations_path
@@ -218,10 +218,26 @@ def snapshot(today):
             result |= prediction_repository.states(db)
             result |= {("compliance_review", row[0]): "stored" for row in db.execute("SELECT id FROM legal_reviews")}
             result |= {("process_draft", row[0]): "stored" for row in db.execute("SELECT code FROM legal_review_subjects WHERE kind = 'draft'")}
+    register = experiment_store.overview()
+    if register["catalogue"]["released"]:
+        result["element_catalogue", register["catalogue"]["version"]] = "released"
+    for item in register["experiments"]:
+        result["experiment", item["id"]] = item["state"]
+    with experiment_store.reading() as db:
+        if db:
+            result |= {("experiment_participation", row[0]): "assigned" for row in db.execute(
+                "SELECT DISTINCT p.customer_id FROM experiment_pseudonyms p JOIN experiment_assignments a ON a.pseudonym = p.pseudonym")}
+            result |= {("experiment_participation", row[0]): "objected" for row in db.execute(
+                "SELECT customer_id FROM experiment_objections WHERE id IN (SELECT MAX(id) FROM experiment_objections GROUP BY customer_id) AND objected = 1")}
+    for source in market_store.overview()["sources"]:
+        result["market_source", source["id"]] = "blocked" if source["blocked"] else source["review"]["decision"] if source["review"] else "registered"
+    with market_store.reading() as db:
+        for row in db.execute("SELECT id, id = MAX(id) OVER (PARTITION BY product_id, topic) FROM market_values") if db else ():
+            result["market_value", row[0]] = "current" if row[1] else "superseded"
     return result
 
 
-def compare(before, after, removed=("account", "premium_calculation")):
+def compare(before, after, removed=("account", "premium_calculation", "experiment_participation")):
     """Übergänge zwischen zwei Aufnahmen. Neue Einträge beginnen bei ``none``, sofern der Gegenstand diesen Zustand kennt."""
     for (subject, key), state in after.items():
         start = before.get((subject, key), "none" if "none" in {s.code for s in SUBJECTS[subject].states} else None)

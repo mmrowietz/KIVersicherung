@@ -108,6 +108,11 @@ TRANSITIONS = {
                              Transition("claim_item", ("reclaim",), "reclaim", "Verzicht auf einen Teil")),
     "claim_payment_rejection": (Transition("claim_item", ("payable",), None), Transition("claim_payment", ("pending",), "rejected")),
     "claim_supplement": (Transition("claim_item", ("reported", *_DECIDABLE), None, "Neue Angaben sind vor der nächsten Entscheidung zu bestätigen"),),
+    "claim_dialogue_answer": (Transition("claim_item", ("reported", "in_review"), None),),
+    "claim_dialogue_completion": (Transition("claim_item", ("reported", "in_review"), None, "Neue Angaben sind vor der Entscheidung zu bestätigen"),),
+    "claim_coverage_assignment": (Transition("claim_item", ("in_review",), None),
+                                  Transition("claim_item", ("payable", "reclaim", "closed"), "in_review", "Bisherige Entscheidung entfällt"),
+                                  Transition("claim_payment", ("pending",), "outdated")),
     "claim_note": (Transition("claim_item", ("reported", *_DECIDABLE), None),),
     "claim_defence": (Transition("proceeding", ("none",), "running"),
                       Transition("claim_item", ("reported", *_DECIDABLE), None, "Die Klage ändert die Entscheidung nicht, der Schaden bleibt aber offen")),
@@ -119,7 +124,7 @@ def _event(code, *values, **options):
 
 
 PRIVATE_LIABILITY_EVENTS = LineEventCatalog(
-    "privathaftpflicht", "phv-vorfaelle-v21", (
+    "privathaftpflicht", "phv-vorfaelle-v22", (
         _event("contract_issue", "Vertragsbeginn", "insurer",
                ("issue_contract", "agree_payment_frequency", "policy_letter", "first_invoice", "invite_to_portal"), effective_rule="agreed_start",
                preconditions=("accepted_application",), category="application"),
@@ -210,6 +215,13 @@ PRIVATE_LIABILITY_EVENTS = LineEventCatalog(
                effective_rule="processing_day", category="claim"),
         _event("claim_supplement", "Ergänzung zu einem Schaden", "customer", ("add_claim_statement",),
                effective_rule="processing_day", category="claim"),
+        _event("claim_dialogue_answer", "Antwort im Schadendialog", "customer", ("add_dialogue_entry",),
+               effective_rule="processing_day", preconditions=("open_claim_dialogue",), category="claim"),
+        _event("claim_dialogue_completion", "Abschluss des Schadendialogs", "customer",
+               ("add_dialogue_entry", "assess_claim_items", "update_claim_reserves", "claim_coverage_letter"), effective_rule="event_date",
+               preconditions=("open_claim_dialogue",), category="claim"),
+        _event("claim_coverage_assignment", "Zuordnung zu Leistungen durch eine Person", "insurer",
+               ("confirm_claim_coverage", "update_claim_reserves", "claim_coverage_letter"), effective_rule="event_date", category="claim"),
         _event("claim_note", "Interne Notiz zu einem Schaden", "insurer", ("add_claim_note",),
                effective_rule="processing_day", category="claim"),
         _event("claim_defence", "Klage gegen den Kunden zu einem Schaden", "third_party",

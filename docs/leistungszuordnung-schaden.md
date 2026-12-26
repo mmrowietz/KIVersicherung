@@ -1,8 +1,8 @@
 # Zuordnung von Schäden zu Leistungen, Schadendialog und Transkript
 
-Stand 26. Dezember 2026. **Status: Entwurf, noch nicht freigegeben.** Eintrag `AP-29` in der [Änderungsplanung](aenderungsplanung.md). Umgesetzt wird nichts.
+Stand 26. Dezember 2026. **Status:** Zuordnung, Dialog und Transkript sind [umgesetzt](schadendialog.md). Extraktion, Simulation und Preise je Leistung sind Entwurf. Eintrag `AP-29` in der [Änderungsplanung](aenderungsplanung.md).
 
-## Ausgangslage (geprüft im Code)
+## Ausgangslage vor der Umsetzung
 
 - Ein Produkt besteht aus **Leistungen** (`Coverage` in `backend/modules/products/models.py`). Jede Leistung hat eine Grenze, aber keinen Preis.
 - Eine Schadenart ordnet heute genau **eine** Leistung zu (`ClaimKind.coverage_id` in `backend/modules/products/claim_rules.py`). Die Deckungsprüfung speichert je Teilschaden genau ein `coverage_id` (`backend/database/migrations/v018_claims.py`, Tabelle der Prüfungen).
@@ -88,7 +88,7 @@ Stand 26. Dezember 2026. **Status: Entwurf, noch nicht freigegeben.** Eintrag `A
 
 1. **Granularität:** Vorschlag: je Teilschaden. Eine weitere Ebene ist nicht nötig, weil sich ein Schaden schon in Teilschäden zerlegen lässt.
 2. **Automatik: entschieden am 26. Dezember 2026.** Bei eindeutiger Lage erfolgt die Zuordnung ohne Mitarbeitende, wie bei Abschluss und Widerruf. Bei Unklarheit entscheidet eine Person. Offen bleibt die rechtliche Prüfung, ob Art. 22 DSGVO greift, und die Eindeutigkeitsregel selbst (siehe Anforderung 4).
-3. **Dialogpflicht:** Ist der Dialog verpflichtend, oder freiwillig mit Folgen für die Zuordnung? Vorschlag: freiwillig, mit klaren Hinweisen zu Folgen.
+3. **Dialogpflicht (nach Vorschlag umgesetzt):** Ist der Dialog verpflichtend, oder freiwillig mit Folgen für die Zuordnung? Vorschlag: freiwillig, mit klaren Hinweisen zu Folgen.
 4. **Medium:** Text in v1. Sprache folgt mit [AP-28](ki-beratung-chatbot.md).
 5. **Simulation:** Rechtsgrundlage und Zweck für Produktentwicklung und Preisbildung (Art. 6 Abs. 4 DSGVO, Art. 9).
 6. **Preisbildung je Leistung:** Wann, und welche Grenzen gelten (Gleichbehandlung, Diskriminierungsverbot)? Rechtlich zu prüfen.

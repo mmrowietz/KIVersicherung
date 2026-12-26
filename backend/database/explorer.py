@@ -4,7 +4,7 @@ from contextlib import closing
 from pathlib import Path
 
 from ..modules.billing.mandates import mask_iban
-from .paths import calculations_path, contracts_path, legal_path
+from .paths import calculations_path, contracts_path, legal_path, market_path
 from .specifications.areas import AREAS, table_places
 from .specifications.datasets import DATASETS
 
@@ -13,7 +13,9 @@ from .specifications.datasets import DATASETS
 MASKED = {"iban": mask_iban}
 # Bekannte Datenbanken, die der Explorer nur nennt und nie öffnet.
 CLOSED = ({"id": "accounts", "name": "Konten und Anmeldung", "file": "auth.db",
-           "reason": "Enthält Zugangsdaten und ist im Explorer nicht einsehbar."},)
+           "reason": "Enthält Zugangsdaten und ist im Explorer nicht einsehbar."},
+          {"id": "experiments", "name": "Experimente", "file": "experiments.db",
+           "reason": "Enthält Zuweisungen einzelner Kunden und ist im Explorer nicht einsehbar."})
 OTHER = {"id": "other", "name": "Ohne Zuordnung", "description": "Tabellen, die noch keinem Datenbestand zugeordnet sind.",
          "datasets": [{"id": "other", "description": "Nicht im Datenbestandskatalog"}]}
 
@@ -21,7 +23,8 @@ OTHER = {"id": "other", "name": "Ohne Zuordnung", "description": "Tabellen, die 
 def default_databases():
     return {"contracts": ("Verträge und Automatisierung", contracts_path()),
             "calculations": ("Beitragsberechnungen", calculations_path()),
-            "legal": ("Rechtsdatenbank", legal_path())}
+            "legal": ("Rechtsdatenbank", legal_path()),
+            "market": ("Marktkatalog", market_path())}
 
 
 def catalog(databases=None):

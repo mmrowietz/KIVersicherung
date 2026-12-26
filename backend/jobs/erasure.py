@@ -8,7 +8,7 @@ from datetime import datetime
 
 from ..auth import access_codes
 from ..auth import service as auth
-from ..database import attachment_store, clock, information_store, mail_store
+from ..database import attachment_store, clock, experiment_store, information_store, mail_store
 from ..database.paths import calculations_path, data_dir
 from ..database.store import open_store
 from ..modules.customers import identity
@@ -146,6 +146,7 @@ def approve(run_id, actor, path=None):
         outbox.discard(order_id)
     attachment_store.discard_erased(path)
     mail_store.discard_of(erased, path)
+    experiment_store.erase_customers(erased)
     auth.erase_customers(erased)
     return dict(counts, run_id=run_id)
 

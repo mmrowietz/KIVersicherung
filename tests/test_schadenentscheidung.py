@@ -25,6 +25,13 @@ class DecisionCase(ClaimCase):
                  "reason": reason, **more}
         return entry if amount is None or outcome not in ("full", "partial") else dict(entry, amount=amount)
 
+    def confirmed(self, claim, actor="anna"):
+        """Bestätigt die Leistung, wo die Regel sie offen lässt, etwa bei einem Schaden nach Ablauf der letzten Mahnfrist."""
+        for item in claim["items"]:
+            if item["finding"]["outcome"] == "review":
+                claim = store.confirm_claim_coverage(claim["id"], item["position"], item["assessment_id"], [item["coverage_id"]], "Geprüft", actor)
+        return claim
+
     def decide(self, claim, *entries, actor="anna"):
         return store.decide_claim(claim["id"], list(entries) or [self.entry(claim)], actor)
 

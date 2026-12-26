@@ -5,12 +5,12 @@ Welche Vorgänge Mitarbeitende auslösen, folgt aus den freigegebenen Routen. Je
 """
 from dataclasses import dataclass
 
-VERSION, AS_OF = "mitarbeit-v8", "2026-12-26"
+VERSION, AS_OF = "mitarbeit-v9", "2026-12-26"
 NOTICE = ("Vorläufige Einschätzung anhand der gespeicherten Rechtstexte, nicht juristisch geprüft. "
           "Verbindlich wird sie erst mit einem Befund, den die Rolle „legal“ freigibt.")
 AREAS = {"application": "Angebot, Antrag und Abschluss", "customer": "Kunde und Datenschutz", "change": "Änderung am Vertrag", "term": "Laufzeit",
          "billing": "Rechnung, Zahlung und Mahnung", "termination": "Beendigung", "claim": "Schaden", "operation": "Dokumente und Prüflisten",
-         "account": "Konten und Anmeldung", "compliance": "Recht und Aufsicht"}
+         "account": "Konten und Anmeldung", "experiment": "Experimente", "market": "Marktkatalog", "compliance": "Recht und Aufsicht"}
 ROLES = {"required": ("Nötig", "Ohne Mitarbeitende geht es nicht weiter."),
          "exception": ("Ausnahme", "Eine Regel erledigt den Normalfall, Mitarbeitende nur den Rest."),
          "channel": ("Ersatzweg", "Der Kunde erledigt es selbst. Mitarbeitende können es für ihn erfassen.")}
@@ -230,11 +230,11 @@ TASKS = (
          "Die ganze Entscheidung.", "conditions",
          "Es gibt keinen festen Tatbestand, der die Kündigung vorgibt. Eine Regel, die Kunden nach ihrem Schadenverlauf auswählt, wäre Profiling mit erheblicher Wirkung.", "§§ 11, 111 VVG; Art. 22 DSGVO"),
     # Schaden
-    Task("claim-entry", "claim", "Schäden für Kunden melden und ergänzen", ("claim_report", "claim_item_report", "claim_supplement", "file_upload"), "channel", "done",
+    Task("claim-entry", "claim", "Schäden für Kunden melden und ergänzen", ("claim_report", "claim_item_report", "claim_supplement", "claim_dialogue_answer", "claim_dialogue_completion", "file_upload"), "channel", "done",
          "Mitarbeitende erfassen Meldungen und Unterlagen, die nicht über das Portal kommen.", "Keine weitere Automatisierung.", "Aufnahme am Telefon und per Post.", "clear",
          "Der Kunde muss einen Schaden unverzüglich anzeigen. Jeder Weg sollte offen bleiben.", "§§ 30, 31 VVG"),
-    Task("claim-review", "claim", "Schäden prüfen und zuordnen", ("claim_review", "claim_reassignment", "claim_note", "claim_analysis_review"), "required", "partly",
-         "Mitarbeitende nehmen jeden Schaden in Prüfung, berichtigen die Zuordnung und halten Notizen fest. Ob Schutz bestand, prüft schon eine Regel.",
+    Task("claim-review", "claim", "Schäden prüfen und zuordnen", ("claim_review", "claim_reassignment", "claim_coverage_assignment", "claim_note", "claim_analysis_review"), "required", "partly",
+         "Mitarbeitende nehmen jeden Schaden in Prüfung, berichtigen die Zuordnung und halten Notizen fest. Ob Schutz bestand, prüft schon eine Regel. Eindeutige Fälle ordnet sie nach dem Schadendialog auch einer Leistung zu, unklare bestätigt eine Person.",
          "Eine Regel verteilt neue Schäden, prüft auf fehlende Angaben und fragt sie im Postfach nach. Eine Auswertung bereitet Hergang und Deckung auf.",
          "Bewertung des Hergangs und Änderung der Zuordnung.", "conditions",
          "Einen Monat nach der Anzeige kann der Kunde einen Abschlag verlangen, die Frist sollte überwacht werden. Personenschäden enthalten Gesundheitsdaten. "
@@ -275,6 +275,19 @@ TASKS = (
          "Admins legen Konten für Mitarbeitende an, vergeben Rollen und setzen Passwörter zurück. Kunden richten ihren Zugang selbst ein.",
          "Ein Anmeldedienst übernimmt Passwörter und sperrt Konten beim Austritt.", "Vergabe von Rollen.", "conditions",
          "Zugriffe sind auf das nötige Maß zu beschränken und zu verwalten. Wer Rechte erhält, bleibt eine verantwortete Entscheidung.", "Art. 9 DORA; Art. 32 DSGVO", ("Anmeldedienst für den öffentlichen Betrieb",)),
+    # Experimente
+    Task("experiments", "experiment", "Experimente freigeben und auswerten",
+         ("element_catalogue_release", "experiment_registration", "experiment_approval", "experiment_start", "experiment_shutdown", "experiment_evaluation"), "required", "human",
+         "Mitarbeitende legen Experimente fest, zwei Personen geben frei. Zuteilung, Ende, Auswertung vor der Löschung und Löschung laufen nach Regeln.",
+         "Die Auswertung entsteht mit dem Ende von selbst.", "Hypothese, Freigabe, Abschaltung und Folgerungen.", "open",
+         "Offen sind Rechtsgrundlage, Folgenabschätzung, Information der Kunden und die Frage, ob die Messung im Browser eine Einwilligung braucht (§ 25 TDDDG). Das Gesetz fehlt in der Rechtsdatenbank.",
+         "Art. 6, 21 und 35 DSGVO", ("Rechtsprüfung E25",)),
+    # Markt
+    Task("market-catalog", "market", "Marktprodukte erfassen und Quellen prüfen", ("market_source_registration", "market_source_review", "market_capture"), "required", "partly",
+         "Mitarbeitende tragen Quellen und Angaben von Hand ein. Die Rolle legal entscheidet, ob eine Quelle abgerufen werden darf.",
+         "Abrufe freigegebener Quellen laufen regelmäßig, Merkmale werden vorgeschlagen und gegengeprüft.", "Freigabe jeder Quelle und Prüfung der Angaben.", "open",
+         "Offen sind Schutz von Datenbanken, Vorbehalte gegen Text und Data Mining (§§ 44b, 87a UrhG) und Nutzungsbedingungen je Quelle. Das Urheberrecht fehlt in der Rechtsdatenbank.",
+         "§ 23 VAG", ("Rechtsprüfung je Quelle", "Urheberrechtsgesetz in die Rechtsdatenbank aufnehmen")),
     # Recht
     Task("legal-review", "compliance", "Recht auslegen und Prozesse prüfen",
          ("compliance_assessment", "position_classification", "position_classification_release", "legal_interpretation_proposal", "legal_interpretation_release",

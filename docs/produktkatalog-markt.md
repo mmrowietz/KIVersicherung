@@ -1,6 +1,6 @@
 # Produktkatalog des Versicherungsmarktes, Leistungsvergleich und Preiszuordnung
 
-Stand 26. Dezember 2026. **Status: Entwurf, noch nicht freigegeben.** Eintrag `AP-30` in der [Änderungsplanung](aenderungsplanung.md). Umgesetzt wird nichts, es gibt keinen Scraper und keine Anbindung.
+Stand 26. Dezember 2026. **Status:** Katalog, Quellenregister und Leistungsvergleich sind umgesetzt, siehe [Marktkatalog](marktkatalog.md). Preise, Nachbau und Preiszuordnung bleiben Entwurf. Eintrag `AP-30` in der [Änderungsplanung](aenderungsplanung.md).
 
 ## Ziel
 
@@ -93,8 +93,8 @@ Vorgabe: Tarife werden als Rechenmodell nachgebaut, das aus den Eingaben des Tar
 
 ## Offene Entscheidungen
 
-1. **Märkte:** Nur Deutschland, oder auch andere Länder? Vorschlag: zunächst Deutschland.
-2. **Sparten:** Zuerst Privathaftpflicht, passend zu [E11](umsetzungsplan.md#entscheidungen)?
+1. **Märkte:** Deutschland, nach Vorschlag umgesetzt.
+2. **Sparten:** Privathaftpflicht, nach Vorschlag umgesetzt.
 3. **Quellen:** Welche Quellen werden zuerst geprüft? Vorschlag: IPID und Anbieter-Bedingungen, danach Tarifrechner.
 4. **Nachbau: entschieden.** Tarife werden perspektivisch nachgebaut. Offen ist nur die rechtliche Prüfung.
 5. **Annahmen für Kosten:** Woher stammen Annahmen zu Verwaltungskosten und Provisionen, und wie werden sie gekennzeichnet?

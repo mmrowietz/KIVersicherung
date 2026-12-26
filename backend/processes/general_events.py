@@ -8,8 +8,8 @@ from dataclasses import dataclass
 from ..modules.products.states import Transition as T
 from ..modules.products.states import paths
 
-VERSION = "uebergreifend-vorfaelle-v13"
-CATEGORIES = ("application", "customer", "billing", "termination", "change", "claim", "operation", "account", "compliance")
+VERSION = "uebergreifend-vorfaelle-v15"
+CATEGORIES = ("application", "customer", "billing", "termination", "change", "claim", "operation", "account", "experiment", "market", "compliance")
 INITIATORS = ("customer", "insurer", "third_party", "user")  # user: Inhaber eines Kontos
 NOW = "Sofort mit der Erfassung"
 DAILY = "Am Tag des Tageslaufs"
@@ -72,6 +72,7 @@ _SECOND_PERSON = "Freigabe durch eine zweite Person"
 _REASON = "Begründung"
 _ADMIN = "Nur mit der Rolle admin"
 _LEGAL = "Nur mit der Rolle legal"
+_SOURCES = ("registered", "manual", "approved", "rejected", "blocked")
 _FINDING_AFFECTED = T("compliance_finding", ("released",), "recheck", "Freigegebener Befund ist betroffen")
 
 EVENTS = (
@@ -466,6 +467,45 @@ EVENTS = (
                  (T("account", ("start_password", "active"), "start_password", "Über die Kontenverwaltung"),
                   T("account", ("start_password", "active"), "active", "Über die Kommandozeile"),
                   T("account", ("disabled",), None, "Die Sperre bleibt bestehen"), _SESSIONS_END), preconditions=(_ADMIN,)),
+    # Experimente
+    GeneralEvent("element_catalogue_release", "Freigabe der Schutzstufen", "experiment", "insurer", ("Version und Prüfsumme der Schutzliste speichern.",),
+                 (T("element_catalogue", ("none",), "released"),), preconditions=(_LEGAL,)),
+    GeneralEvent("experiment_registration", "Eintrag eines Experiments", "experiment", "insurer",
+                 ("Hypothese, Element, Varianten, Kennzahlen, nötige Gruppengröße, Laufzeit und Abbruchregel unveränderlich speichern.",),
+                 (T("experiment", ("none",), "draft"),), preconditions=("Schutzstufen sind freigegeben", "Varianten sind an diesem Element erlaubt")),
+    GeneralEvent("experiment_approval", "Freigabe eines Experiments", "experiment", "insurer", ("Freigabe mit Begründung speichern, bei der Rolle legal mit Abwägung und Folgenabschätzung.",),
+                 (T("experiment", ("draft",), None, "Erste Freigabe"), T("experiment", ("draft",), "approved", "Zweite Freigabe")), preconditions=("Zwei verschiedene Personen", "Eine davon mit der Rolle legal")),
+    GeneralEvent("experiment_start", "Start eines Experiments", "experiment", "insurer", ("Beginn und letzten Tag speichern.", "Portal zeigt die zugeteilten Varianten."),
+                 (T("experiment", ("approved",), "running"),), preconditions=("Kein anderes Experiment läuft an diesem Element", _REASON)),
+    GeneralEvent("experiment_shutdown", "Abschaltung eines Experiments", "experiment", "insurer", ("Abschaltung speichern.", "Portal zeigt sofort die Standardvariante."),
+                 (T("experiment", ("approved", "running"), "shut_down"),), preconditions=(_REASON,)),
+    GeneralEvent("experiment_end", "Ende der Laufzeit eines Experiments", "experiment", "insurer", ("Ende speichern.",),
+                 (T("experiment", ("ended",), None),), preconditions=("Letzter Tag ist vorbei",)),
+    GeneralEvent("experiment_evaluation", "Auswertung eines Experiments", "experiment", "insurer", ("Gruppen zählen, Kennzahlen mit fester Regel vergleichen und nur Summen speichern.",),
+                 (T("experiment", ("ended", "shut_down"), None),), preconditions=("Experiment ist beendet oder abgeschaltet", "Einzelne Daten sind noch vorhanden")),
+    GeneralEvent("experiment_assignment", "Zuteilung einer Variante", "experiment", "insurer", ("Pseudonym und Zuweisung mit Regelversion speichern.",),
+                 (T("experiment_participation", ("none", "assigned"), "assigned"),), preconditions=("Experiment läuft", "Kein Widerspruch", "Verarbeitung ist nicht eingeschränkt")),
+    GeneralEvent("experience_observation", "Anzeige oder Bedienung einer Stelle", "experiment", "customer", ("Element, Art und Zeitpunkt unter Pseudonym speichern, ohne Inhalte und Gerätedaten.",),
+                 (T("experiment_participation", ("assigned",), None),), preconditions=("Variante ist zugeteilt",)),
+    GeneralEvent("experiment_objection", "Widerspruch gegen die Messung oder dessen Rücknahme", "experiment", "customer",
+                 ("Widerspruch speichern und bisherige Zuweisungen, Ereignisse und Pseudonym löschen.", "Nach einer Rücknahme gelten erst später gestartete Experimente."),
+                 (T("experiment_participation", ("none", "assigned"), "objected", "Widerspruch"), T("experiment_participation", ("objected",), "none", "Rücknahme"))),
+    GeneralEvent("experiment_data_deletion", "Löschung einzelner Experimentdaten", "experiment", "insurer", ("Fehlende Auswertung nachholen.", "Zuweisungen, Ereignisse und nicht mehr benötigte Pseudonyme löschen."),
+                 (T("experiment_participation", ("assigned",), "none"),), preconditions=("365 Tage seit dem Ende",)),
+    # Marktkatalog
+    GeneralEvent("market_source_registration", "Eintrag einer Marktquelle", "market", "insurer", ("Bezeichnung, Art und Adresse der Quelle speichern.",),
+                 (T("market_source", ("none",), "registered"),), preconditions=("Verschlüsselte Adresse", "Quelle ist noch nicht eingetragen")),
+    GeneralEvent("market_source_review", "Prüfung einer Marktquelle", "market", "insurer",
+                 ("Befund zu robots.txt und Nutzungsbedingungen, Entscheidung, Begründung und Grenzen speichern.",),
+                 (T("market_source", _SOURCES, "approved", "Abruf ist nicht untersagt"), T("market_source", _SOURCES, "manual", "Über Abrufe ist nicht entschieden"), T("market_source", _SOURCES, "rejected", "Quelle wird nicht genutzt")),
+                 preconditions=(_LEGAL, _REASON)),
+    GeneralEvent("market_capture", "Erfassung eines Marktprodukts", "market", "insurer",
+                 ("Tarif eines Anbieters speichern.", "Angabe je Thema mit Quelle, Lesetag und Fundstelle speichern. Frühere Angaben bleiben erhalten."),
+                 (T("market_value", ("none",), "current"), T("market_value", ("current",), "superseded", "Neue Angabe zum selben Thema")), preconditions=("Quelle ist eingetragen",)),
+    GeneralEvent("market_fetch", "Abruf einer Marktquelle", "market", "insurer",
+                 ("Abruf vor dem Netzzugriff festhalten.", "Originalinhalt mit Prüfsumme speichern.", "Ergebnis festhalten, auch wenn die Quelle ihn abweist."),
+                 (T("market_source", ("approved",), None, "Seite geladen oder nicht erreichbar"), T("market_source", ("approved",), "blocked", "Quelle weist den Abruf ab")),
+                 preconditions=("Quelle ist freigegeben", "Tagesgrenze und Mindestabstand sind eingehalten")),
     # Recht und Aufsicht
     GeneralEvent("compliance_assessment", "Beispielprüfung gegen Rechtsregeln", "compliance", "insurer",
                  ("Angaben prüfen und das Ergebnis anzeigen. Es wird nichts gespeichert.",), (T("compliance_finding", ("none",), None),)),

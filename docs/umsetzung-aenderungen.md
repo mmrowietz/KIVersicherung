@@ -68,6 +68,8 @@ Die Schritte 27 bis 31 brauchen weder ein KI-Modell noch Ausgaben. Schritt 29 ka
 
 ### 30. Schadendialog und Zuordnung
 
+**Umgesetzt** am 26. Dezember 2026, siehe [Schadendialog](schadendialog.md).
+
 - Dialog mit festen, versionierten Fragen aus den Deckungsmerkmalen, mit Freitext, Unterbrechung und unverändertem Transkript.
 - Alle deckenden Leistungen zuordnen, eine führt für Entscheidung und Zahlung. Eindeutige Fälle ohne Mitarbeitende, der Rest mit Begründung an eine Person. Siehe [Entwurf](leistungszuordnung-schaden.md).
 - Zahlungsverzug in der Deckungsprüfung (§§ 37, 38 VVG). Möglicher Verlust des Schutzes geht an eine Person.
@@ -76,6 +78,8 @@ Die Schritte 27 bis 31 brauchen weder ein KI-Modell noch Ausgaben. Schritt 29 ka
 
 ### 31. Marktkatalog und Leistungsvergleich
 
+**Umgesetzt** am 26. Dezember 2026, siehe [Marktkatalog](marktkatalog.md). Fünf Tarife sind von Hand erfasst, keine Quelle ist für Abrufe freigegeben.
+
 - Eigene Datenbank `market.db`, Quellenregister mit Prüfung, Katalog mit den Merkmalen aus Schritt 29.
 - Zuerst werden wenige Produkte von Hand erfasst. Das prüft die Merkmale, bevor Abrufe gebaut werden. Danach folgen Abrufe je freigegebener Quelle.
 - Vergleich in der Webapp: eigenes Produkt neben Marktprodukten, mit Quelle und Stand. „Nicht bekannt“ und „nicht versichert“ sind verschiedene Angaben.
@@ -83,6 +87,8 @@ Die Schritte 27 bis 31 brauchen weder ein KI-Modell noch Ausgaben. Schritt 29 ka
 **Abnahme:** Jeder Wert nennt Quelle, Datum und Fundstelle. Ohne freigegebene Quelle startet kein Abruf. Die Abrufregeln der [Marktplanung](produktkatalog-markt.md) gelten.
 
 ### 32. Kundenverhalten messen
+
+**Technik umgesetzt** am 26. Dezember 2026, siehe [Experimente](experimente.md). Es läuft kein Experiment, die Rechtsprüfung aus E25 fehlt.
 
 - Register, Zuweisung, Ereignisse und Abschaltung im Portal nach dem [Entwurf](experimente-kundenverhalten.md). Die Website folgt nach der Prüfung zu § 25 TDDDG.
 - Erstes Experiment zur Prüfung der Technik an einem unkritischen Element, danach der Button „Einspruch erheben“ an der Entscheidung.
@@ -122,9 +128,9 @@ Die Schritte 27 bis 31 brauchen weder ein KI-Modell noch Ausgaben. Schritt 29 ka
 | --- | --- | --- | --- |
 | E21 | Wer startet Rechtsabrufe, wer sieht die Mitarbeiterbeteiligung? | **Entschieden:** Abrufe: `legal`. Beteiligung: `technical`, nur lesend | 27 |
 | E22 | Welche Leistungen erhält die neue Produktversion? | **Nach Vorschlag umgesetzt.** Fiktiv: Sach-, Personen- und Vermögensschäden, Mietsachschäden, geliehene Sachen, Gefälligkeiten, private und berufliche Schlüssel, Schäden durch kleine Kinder, Forderungsausfall | 29 |
-| E23 | Welche Leistung führt, wenn mehrere decken? Ist der Dialog Pflicht? | Die speziellere Leistung führt. Der Dialog ist freiwillig, ohne ihn prüft eine Person | 30 |
-| E24 | Welche Marktquellen und Produkte zuerst? | Privathaftpflicht in Deutschland, Bedingungen und IPID weniger Anbieter. Tarifrechner erst in Schritt 34 | 31 |
-| E25 | Rechtsgrundlage, Schutzstufen und Speicherdauer der Messung | Rechtsprüfung nötig. Schutzstufen nach Entwurf, Einzelereignisse 12 Monate | 32 |
+| E23 | Welche Leistung führt, wenn mehrere decken? Ist der Dialog Pflicht? | **Nach Vorschlag umgesetzt.** Die speziellere Leistung führt. Der Dialog ist freiwillig, ohne ihn prüft eine Person | 30 |
+| E24 | Welche Marktquellen und Produkte zuerst? | Nach Vorschlag umgesetzt: Privathaftpflicht in Deutschland, wenige Anbieter, zuerst deren Produktseiten. Bedingungen, IPID und Freigaben sind offen, Tarifrechner folgen in Schritt 34 | 31 |
+| E25 | Rechtsgrundlage, Schutzstufen und Speicherdauer der Messung | Schutzstufen und Einzelereignisse 12 Monate nach Vorschlag umgesetzt. Die Rechtsprüfung ist vor dem ersten Start nötig | 32 |
 | E26 | Umfang der ersten Chatbot-Fassung | Nur Auskunft mit Quelle, keine Empfehlung | 33 |
 | E27 | Dürfen Schadendaten für die Produktentwicklung ausgewertet werden? | Rechtsprüfung nötig, bis dahin nur erzeugte Schäden | 35 |
 

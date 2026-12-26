@@ -21,6 +21,8 @@ export function parseRoute(hash) {
   const staff = /^staff-tasks(?:\/([a-z-]+))?$/.exec(path);
   if (staff) return { page: 'staff-tasks', id: staff[1] };
   if (path === 'deliveries') return { page: 'deliveries' };
+  if (path === 'experiments') return { page: 'experiments' };
+  if (path === 'market') return { page: 'market' };
   if (path === 'claims') return { page: 'claims' };
   if (path === 'legal/aktualisierung') return { page: 'legal', updates: true };
   if (path === 'legal/ki-agent') return { page: 'legal', agent: true };

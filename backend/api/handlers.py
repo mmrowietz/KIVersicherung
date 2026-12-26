@@ -4,7 +4,7 @@ from urllib.parse import unquote
 
 from ..auth import service as auth
 from ..automation.store import history
-from ..database import applications, clock, explorer, legal_store
+from ..database import applications, clock, experiment_store, explorer, legal_store, market_store
 from ..database.calculation_history import record_calculation
 from ..database.specifications.catalog import specification_catalog
 from ..database.store import open_store
@@ -22,6 +22,7 @@ from ..modules.customers import repository as customer_repository
 from ..modules.documents import pdf
 from ..modules.documents.attachments import DamagedFile, UnknownFile
 from ..modules.documents import service as documents
+from ..modules.market import comparison as market_comparison
 from ..modules.policies import holders
 from ..modules.products.age import with_age
 from ..modules.law_compliance_reporting.legal import classifications, interpretations, position_repository, positions, reviews, updates
@@ -619,6 +620,21 @@ def assign_claim(request):
                   **_fields(request, ("policy_id", "occurred_on", "reason"), ("damage_kinds",)))
 
 
+def answer_claim_question(request):
+    return _claim(applications.answer_claim_question, request.params[0], actor=request.user["username"], customer_id=request.viewer,
+                  **_fields(request, ("position", "question", "answer"), ("text",)))
+
+
+def complete_claim_dialogue(request):
+    return _claim(applications.complete_claim_dialogue, request.params[0], actor=request.user["username"], customer_id=request.viewer,
+                  **_fields(request, ("position",), ("text",)))
+
+
+def confirm_claim_coverage(request):
+    return _claim(applications.confirm_claim_coverage, request.params[0], actor=request.user["username"],
+                  **_fields(request, ("position", "assessment_id", "coverages", "reason")))
+
+
 def start_claim_review(request):
     _fields(request, ())
     return _claim(applications.start_claim_review, request.params[0], request.user["username"])
@@ -945,7 +961,8 @@ def disclose_customer(request):
         ids = customer_identity.members(db, request.params[0])
     result = applications.disclose(request.params[0], payload["reason"], request.user["username"],
                                    auth.customer_usernames(ids))
-    return {"disclosure": dict(result, accounts=auth.customer_accounts(result["customer_ids"]))}
+    return {"disclosure": dict(result, accounts=auth.customer_accounts(result["customer_ids"]),
+                               experiments=experiment_store.disclose(result["customer_ids"]))}
 
 
 def request_erasure(request):
@@ -1098,6 +1115,108 @@ def compliance_rules(request):
 
 def assess(request):
     return run_assessment(request.body)
+
+
+def own_experiments(request):
+    return {"variants": experiment_store.variants_for(request.viewer)}
+
+
+def experiment_participation(request):
+    return {"participation": experiment_store.participation(request.viewer)}
+
+
+def object_to_experiments(request):
+    return {"participation": experiment_store.object_to(request.viewer, _fields(request, ("objected",))["objected"], request.user["username"])}
+
+
+def observe_experience(request):
+    return {"stored": experiment_store.observe(request.viewer, request.body)}
+
+
+def experiments(request):
+    return experiment_store.overview() | {"can_release": _is_legal(request), "username": request.user["username"]}
+
+
+def _is_legal(request):
+    return "legal" in request.user["roles"]
+
+
+def _experiment(action, request, *args):
+    message = "Dieses Experiment ist nicht bekannt."
+    try:
+        return action(_number(request, message), *args)
+    except experiment_store.UnknownExperiment:
+        raise NotFound(message) from None
+
+
+def release_elements(request):
+    if not _is_legal(request):
+        raise Forbidden("Schutzstufen gibt nur die Rolle legal frei.")
+    _fields(request, ())
+    return {"id": experiment_store.release_elements(request.user["username"])}
+
+
+def add_experiment(request):
+    return {"id": experiment_store.add(request.body, request.user["username"])}
+
+
+def approve_experiment(request):
+    _experiment(experiment_store.approve, request, request.body, request.user["username"], _is_legal(request))
+    return experiments(request)
+
+
+def start_experiment(request):
+    _experiment(experiment_store.start, request, _fields(request, ("reason",))["reason"], request.user["username"])
+    return experiments(request)
+
+
+def shut_down_experiment(request):
+    _experiment(experiment_store.shut_down, request, _fields(request, ("reason",))["reason"], request.user["username"])
+    return experiments(request)
+
+
+def evaluate_experiment(request):
+    _fields(request, ())
+    _experiment(experiment_store.evaluate, request, request.user["username"])
+    return experiments(request)
+
+
+def _market(action, *args):
+    try:
+        return action(*args)
+    except market_store.UnknownEntry as error:
+        raise NotFound(str(error)) from None
+
+
+def market_overview(request):
+    return market_comparison.describe() | market_store.overview() | {"can_review": "legal" in request.user["roles"]}
+
+
+def market_product(request):
+    return {"product": _market(market_store.product_history, _number(request, "Dieser Tarif ist nicht bekannt."))}
+
+
+def add_market_source(request):
+    return {"id": market_store.add_source(request.body, request.user["username"])}
+
+
+def review_market_source(request):
+    if "legal" not in request.user["roles"]:
+        raise Forbidden("Über eine Quelle entscheidet nur die Rolle legal.")
+    return {"id": _market(market_store.review_source, _number(request, "Diese Quelle ist nicht bekannt."), request.body, request.user["username"])}
+
+
+def import_market_captures(request):
+    _fields(request, ())
+    return {"added": market_store.import_captures(request.user["username"])}
+
+
+def add_market_product(request):
+    return {"id": market_store.add_product(request.body, request.user["username"])}
+
+
+def add_market_value(request):
+    return {"id": _market(market_store.add_value, _number(request, "Dieser Tarif ist nicht bekannt."), request.body, request.user["username"])}
 
 
 def legal_acts(request):

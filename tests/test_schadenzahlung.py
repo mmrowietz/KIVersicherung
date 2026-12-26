@@ -15,7 +15,7 @@ from backend.modules.customers.privacy import inventory, retention
 
 class PaymentCase(DecisionCase):
     def decided(self, amount="80.50", day=100, **more):
-        claim = self.reviewed(day=day, **more)
+        claim = self.confirmed(self.reviewed(day=day, **more))
         return self.decide(claim, self.entry(claim, amount=amount))
 
     def redecide(self, claim, outcome="partial", amount="50", reason="Neu"):

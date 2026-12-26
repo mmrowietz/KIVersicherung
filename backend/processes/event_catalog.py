@@ -44,6 +44,8 @@ ROUTE_EVENTS = {
     "preview_adjustment": ("adjustment_preview",), "approve_adjustment": ("adjustment_approval",), "reject_adjustment": ("adjustment_rejection",),
     "report_claim": ("claim_report",), "supplement_claim": ("claim_supplement",), "add_claim_item": ("claim_item_report",),
     "add_claim_note": ("claim_note",), "assign_claim": ("claim_reassignment",), "start_claim_review": ("claim_review",),
+    "answer_claim_question": ("claim_dialogue_answer",), "complete_claim_dialogue": ("claim_dialogue_completion",),
+    "confirm_claim_coverage": ("claim_coverage_assignment",),
     "decide_claim": ("claim_decision",), "propose_claim_payment": ("claim_payment_proposal",),
     "approve_claim_payment": ("claim_payment_approval",), "reject_claim_payment": ("claim_payment_rejection",),
     "record_claim_repayment": ("claim_repayment",),
@@ -74,6 +76,12 @@ ROUTE_EVENTS = {
     "propose_interpretation": ("legal_interpretation_proposal",), "release_interpretation": ("legal_interpretation_release",),
     "reject_interpretation": ("legal_interpretation_rejection",),
     "start_legal_updates": ("legal_source_update", "legal_decision_withdrawal"),
+    "release_elements": ("element_catalogue_release",), "add_experiment": ("experiment_registration",), "approve_experiment": ("experiment_approval",),
+    "start_experiment": ("experiment_start",), "shut_down_experiment": ("experiment_shutdown",), "evaluate_experiment": ("experiment_evaluation",),
+    "observe_experience": ("experience_observation",), "object_to_experiments": ("experiment_objection",),
+    "add_market_source": ("market_source_registration",), "review_market_source": ("market_source_review",),
+    "add_market_product": ("market_capture",), "add_market_value": ("market_capture",),
+    "import_market_captures": ("market_source_registration", "market_source_review", "market_capture"),
     "save_process_draft": ("process_draft",), "create_review": ("compliance_review",), "create_termination_reviews": ("compliance_review",), "propose_finding": ("compliance_finding_proposal",),
     "create_automation_reviews": ("compliance_review",), "order_agent_review": ("agent_order",), "order_agent_interpretation": ("agent_order",),
     "release_finding": ("compliance_approval",), "reject_finding": ("compliance_rejection",),
@@ -89,6 +97,7 @@ JOB_EVENTS = {
     daily.REFUND_JOB: ("withdrawal_check", "application_withdrawal", "refund_order", "refund_payout"),
     daily.EVENT_JOB: ("event_evaluation",), daily.DELIVERY_JOB: ("document_delivery", "mail_notice"), daily.MAIL_JOB: ("mail_notice",),
     daily.MAILBOX_JOB: ("conversation_supervision", "file_check"), daily.DISPUTE_JOB: ("dispute_supervision", "proceeding_supervision", "recovery_lapse"),
+    daily.EXPERIMENT_JOB: ("experiment_end", "experiment_evaluation", "experiment_data_deletion"),
 }
 AUTH_EVENTS = {"login": ("login",), "logout": ("logout",), "password": ("password_change",)}  # /api/auth/…
 
@@ -97,6 +106,12 @@ CLI_EVENTS = ("account_creation", "account_role_change", "account_disabling", "a
 
 # Tägliche Aktualisierung im Server und python3 -m backend.jobs.legal_daily, legal_import, legal_decisions und legal_positions
 LEGAL_CLI_EVENTS = ("legal_source_update", "legal_decision_withdrawal")
+
+# Lesende Anfragen des Portals, die beim ersten Mal etwas festhalten
+READ_EVENTS = {"own_experiments": ("experiment_assignment",)}
+
+# python3 -m backend.jobs.market_fetch
+MARKET_CLI_EVENTS = ("market_fetch",)
 
 # Hintergrundlauf im Server und python3 -m backend.jobs.legal_agent. Messung und Urteilsvorhersage (legal_prediction) nur als Befehl
 AGENT_EVENTS = ("agent_run",)
@@ -109,7 +124,7 @@ PROCESS_EVENTS = {
                         "start_confirmation_expiry", "inquiry_closure", "application_refusal",
                         "application_assignment", "application_rejection", "contract_issue", "portal_invitation", "withdrawal_declaration", "withdrawal_supplement", "withdrawal_check",
                         "application_withdrawal", "refund_order", "refund_account", "refund_payout"),
-    "claim-handling": ("claim_report", "claim_item_report", "claim_supplement", "claim_reassignment", "claim_analysis",
+    "claim-handling": ("claim_report", "claim_item_report", "claim_supplement", "claim_dialogue_answer", "claim_dialogue_completion", "claim_coverage_assignment", "claim_reassignment", "claim_analysis",
                        "claim_analysis_review", "claim_review", "claim_note", "claim_decision", "claim_payment_proposal",
                        "claim_payment_approval", "claim_payment_rejection", "claim_repayment", "claim_reclaim_waiver", "claim_defence"),
     "policy-change": ("customer_change", "address_change", "household_change", "birth_date_correction", "tariff_change",
@@ -133,14 +148,14 @@ def triggers():
                 result[code].append(label)
     for area, routes in ROUTES.items():
         for method, _, name in routes:
-            if method == "POST":
-                add(ROUTE_EVENTS[name], AREAS[area])
+            if method == "POST" or name in READ_EVENTS:
+                add(ROUTE_EVENTS[name] if method == "POST" else READ_EVENTS[name], AREAS[area])
     for codes in AUTH_EVENTS.values():
         add(codes, "Anmeldung")
     for codes in JOB_EVENTS.values():
         add(codes, "Tageslauf")
     add(AGENT_EVENTS, "KI-Agent")
-    add(CLI_EVENTS + LEGAL_CLI_EVENTS + AGENT_CLI_EVENTS, "Kommandozeile")
+    add(CLI_EVENTS + LEGAL_CLI_EVENTS + MARKET_CLI_EVENTS + AGENT_CLI_EVENTS, "Kommandozeile")
     return result
 
 

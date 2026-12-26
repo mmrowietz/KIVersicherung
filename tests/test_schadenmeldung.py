@@ -175,8 +175,8 @@ class ItemTests(ClaimCase):
         first, second = self.report(), self.report(text="Anderes Ereignis")
         with closing(store.open_store()) as db, self.assertRaisesRegex(sqlite3.IntegrityError, "another claim"):
             db.execute("""INSERT INTO claim_item_assessments (item_id, assignment_id, damage_kind, outcome, decision_reason, product_id,
-                product_version, currency, ruleset, recorded_by, recorded_at, effective_at)
-                VALUES (?, ?, 'x', 'not_insured', 'x', 'x', 'x', 'EUR', 'x', 'x', 'x', 'x')""",
+                product_version, currency, ruleset, recorded_by, recorded_at, effective_at, finding_id)
+                VALUES (?, ?, 'x', 'not_insured', 'x', 'x', 'x', 'EUR', 'x', 'x', 'x', 'x', 'x')""",
                        (first["items"][0]["id"], second["assignment_id"]))
 
 

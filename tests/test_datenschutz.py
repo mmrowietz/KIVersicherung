@@ -103,7 +103,7 @@ class InventoryTests(PrivacyCase):
                       ("policy_change_evaluations", "reason"), ("dunning_closures", "reason"), ("cancellation_cure_results", "reason"),
                       ("withdrawal_results", "reason"), ("refund_results", "reason"),
                       ("premium_adjustments", "reason"), ("premium_adjustment_decisions", "reason"),
-                      ("claim_item_assessments", "decision_reason"),
+                      ("claim_item_assessments", "decision_reason"), ("claim_item_coverages", "title"),
                       ("customer_privacy_requests", "details"), ("action_decisions", "reason"), ("erasure_results", "reason"),
                       ("erasure_run_decisions", "reason"), ("sepa_mandates", "reference"), ("documents", "title"),
                       ("application_information", "content"), ("portal_letters", "title"), ("attachment_checks", "reason")}

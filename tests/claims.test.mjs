@@ -2,8 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { decisionText, itemList, outcomeText, reportBody, reportForm, statementList } from '../webapp/shared/claims.mjs';
 import { ownClaim, policyChoice } from '../webapp/customer-portal/claims.mjs';
-import { claimBody, claimRows, claimView, paymentSection, pendingRows, reserveText, reviewSection } from '../webapp/internal-workspace/claims.mjs';
+import { claimBody, claimRows, claimView, coverageBody, coverageForm, findingText, paymentSection, pendingRows, reserveText, reviewSection } from '../webapp/internal-workspace/claims.mjs';
 import { defenceRows, defenceSection, proceedingBody } from '../webapp/internal-workspace/proceedings.mjs';
+import { coverageCheckText, dialogueSection } from '../webapp/shared/claim-dialogue.mjs';
 import { areaLocation } from '../webapp/shared/areas.mjs';
 
 const kinds = [{ code: 'property_damage', label: 'Sachschaden' }, { code: 'key_loss', label: 'Schlüsselverlust' }];
@@ -202,4 +203,32 @@ test('Kunden sehen ihre Verteidigung und den Hinweis zu Gerichtspost', () => {
   const html = ownClaim({ ...opened, in_defence: true, proceedings: [{ number: 'VER-1', kind_label: 'Klage gegen Sie, 1. Instanz', body: '<b>Gericht', reference: null, state: 'running', outcome_label: null }] });
   assert.match(html, /Wir verteidigen Sie[^]*<h3>Klage gegen Sie<\/h3>[^]*&lt;b&gt;Gericht · läuft/);
   assert.doesNotMatch(html, /mahnen wir|Mahnbescheid/);
+});
+
+test('dialogue asks one question, keeps corrections visible and escapes free text', () => {
+  const question = { question: 'intent', text: 'Mit Absicht?', options: [{ code: 'yes', label: 'Ja' }, { code: 'no', label: 'Nein' }] };
+  const said = (id, answer, content = null) => ({ id, kind: 'answer', question: 'intent', question_text: 'Mit Absicht?', answer, answer_text: answer, content });
+  const dialogue = { available: true, status: 'open', notice: 'Freiwillig', next: null, questions: { intent: question }, entries: [said(1, 'yes', '<b>x</b>'), said(2, 'no')] };
+  const html = dialogueSection({ position: 1, dialogue });
+  assert.match(html, /&lt;b&gt;x/);
+  assert.equal(html.match(/später geändert/g).length, 1);
+  assert.match(html, /value="no" required checked/);
+  assert.match(html, /Antworten abschicken/);
+  assert.match(dialogueSection({ position: 1, dialogue: { ...dialogue, next: question, entries: [] } }), /Weiter/);
+  assert.equal(dialogueSection({ position: 1, dialogue: { ...dialogue, available: false, entries: [] } }), '');
+});
+
+test('customers see assigned benefits, staff see the reasons', () => {
+  assert.equal(coverageCheckText({ coverage_check: { outcome: 'review', label: 'Eine Person prüft', coverages: [] } }), 'Eine Person prüft.');
+  assert.equal(coverageCheckText({ coverage_check: { outcome: 'not_covered', coverages: [] } }), '');
+  const finding = { outcome: 'review', basis: 'dialogue', ruleset: 'r1', reasons: ['<i>offen'], coverages: [{ coverage_id: 'a', title: 'A', leading: 1 }, { coverage_id: 'b', title: 'B', leading: 0 }] };
+  assert.match(findingText({ finding }), /A \(führend\), B[^]*&lt;i&gt;offen/);
+  const form = coverageForm({ position: 1, assessment_id: 4, finding }, [{ id: 'a', title: 'A' }, { id: 'b', title: 'B' }]);
+  assert.match(form, /value="a" selected/);
+  assert.match(form, /value="b" checked/);
+  const data = new FormData();
+  for (const [name, value] of [['position', '1'], ['assessment_id', '4'], ['leading', 'b'], ['other', 'a'], ['other', 'b'], ['reason', 'x']]) data.append(name, value);
+  assert.deepEqual(coverageBody(data), { position: 1, assessment_id: 4, reason: 'x', coverages: ['b', 'a'] });
+  data.set('leading', '');
+  assert.deepEqual(coverageBody(data).coverages, []);
 });

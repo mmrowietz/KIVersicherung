@@ -1,4 +1,6 @@
 """Deckungsprüfung: Bestand am Schadentag Versicherungsschutz für diese Schadenart?"""
+from . import coverage
+from ..billing import dunning
 from ..policies import holders, tariffs
 from ..products.catalog import product_version
 
@@ -56,6 +58,67 @@ def assess(db, policy_id, customer_id, day, damage_kind):
         "coverage_limit": str(coverage.limit) if coverage and coverage.limit is not None else None,
         "currency": version.premium_model.currency, "ruleset": version.claim_rules.version,
     }
+
+
+def _doubts(db, policy_id, customer_id, day):
+    """Zahlungsverzug, durch den der Schutz entfallen sein kann. Die Regel lehnt deshalb nie selbst ab."""
+    if dunning.lapsed(db, policy_id, holders.holder_at(db, policy_id, day), day):
+        return ["Am Schadentag war ein Beitrag nach Ablauf der letzten Mahnfrist offen. Der Schutz kann nach § 38 Abs. 2 VVG entfallen sein."]
+    return []
+
+
+def examine(db, policy_id, customer_id, day, stated, facts=None, estimated=None, corrected=False):
+    """Schadenart, Deckungsprüfung und Befund. ``stated`` nennt die geltende und die gemeldete Schadenart, ``corrected`` eine Berichtigung durch eine Person."""
+    version, kind = tariffs.at(db, policy_id, day), stated[0]
+    result = assess(db, policy_id, customer_id, day, kind)
+    if result["outcome"] != "insured":
+        return kind, result, coverage.not_covered(result["decision_reason"])
+    doubts = _doubts(db, policy_id, customer_id, day)
+    if corrected:
+        finding = coverage.by_person(version, kind, [result["coverage_id"]], "Schadenart berichtigt")[1]
+        if doubts:
+            finding = dict(finding, outcome="review", basis="kind", reasons=doubts, reason=None)
+    elif facts is not None and coverage.is_detailed(version):
+        kind, finding = coverage.by_facts(version, facts, stated, doubts)
+    else:
+        kind, finding = coverage.by_kind(version, kind, doubts)
+    exceeded = coverage.limit_doubt(finding, estimated, result["currency"])
+    if exceeded and finding["basis"] != "person":
+        finding = dict(finding, outcome="review", reasons=[*(finding["reasons"] if finding["outcome"] == "review" else ()), exceeded])
+    return kind, assess(db, policy_id, customer_id, day, kind), finding
+
+
+def confirm(db, claim, item, coverage_ids, reason):
+    """Zuordnung durch eine Person. Fehlt der Schutz schon nach dem Vertrag, lässt er sich so nicht herstellen."""
+    result = assess(db, claim["policy_id"], claim["customer_id"], claim["occurred_on"], item["damage_kind"])
+    version = tariffs.at(db, claim["policy_id"], claim["occurred_on"])
+    kind, finding = coverage.by_person(version, item["damage_kind"], coverage_ids, reason)
+    if finding["outcome"] == "assigned":
+        result = assess(db, claim["policy_id"], claim["customer_id"], claim["occurred_on"], kind)
+        if result["outcome"] != "insured":
+            raise ValueError(result["decision_reason"])
+        return kind, result, finding
+    return kind, dict(result, **_REFUSED), finding
+
+
+_REFUSED = {"outcome": "not_insured", "decision_reason": "Nach Prüfung durch eine Person deckt keine Leistung diesen Schaden.",
+            "coverage_id": None, "coverage_limit": None}
+
+
+def reassess(db, policy_id, customer_id, day, item):
+    """Deckung nach heutigem Vertragsstand. Hat eine Person die Deckung verneint, zählt nur, ob sich der Vertrag geändert hat."""
+    result = assess(db, policy_id, customer_id, day, item["damage_kind"])
+    if result["outcome"] == "insured" and (item["finding"]["outcome"], item["finding"]["basis"]) == ("not_covered", "person"):
+        return dict(result, **_REFUSED)
+    return result
+
+
+def first_premium_note(db, claim):
+    """Hinweis ohne Folge: Der Schutz entfällt nur, wenn der Versicherer gesondert auf § 37 VVG hingewiesen hat. Das tun die Unterlagen nicht."""
+    holder = holders.holder_at(db, claim["policy_id"], claim["occurred_on"])
+    if not dunning.first_premium_open(db, claim["policy_id"], holder, claim["occurred_on"]):
+        return None
+    return "Der erste Beitrag war am Schadentag fällig und offen. Ohne gesonderten Hinweis nach § 37 Abs. 2 VVG bleibt der Schutz bestehen."
 
 
 def deductible(item):

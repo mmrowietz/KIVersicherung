@@ -1,6 +1,8 @@
 /** Eigene Schäden im Kundenportal: melden, ergänzen und den Stand einsehen. */
 import { claimHeading, escapeHtml, handleForms, handleItems, itemBodies, itemForm, itemList, outcomeText, reportBody, reportForm, request, statementList, supplementForm } from '../shared/claims.mjs';
+import { coverageCheckText, dialogueBody, dialogueSection, showDialogue } from '../shared/claim-dialogue.mjs';
 import { dayOf } from '../shared/dates.mjs';
+import { experience } from '../shared/experiments.mjs';
 import { fileSection, upload, uploadMessage } from '../shared/mailbox.mjs';
 import { proceedingList } from './disputes.mjs';
 
@@ -22,15 +24,21 @@ function promiseNote(claim) {
   return `<p>${claim.items.some((item) => item.decision) ? 'Zu Teilschäden ohne Entscheidung gibt es' : 'Es gibt'} noch keine Zusage einer Leistung.</p>`;
 }
 
-export function ownClaim(claim, kinds = []) {
+const checked = (item) => { const text = coverageCheckText(item); return (text ? `<br>${escapeHtml(text)}` : '') + dialogueSection(item); };
+
+/** Der Link steht in jeder Variante. */
+const objection = (variant) => `<p data-objection>Nicht einverstanden? <a href="#/disputes">Einspruch einlegen</a></p>${variant === 'button'
+  ? '<p data-objection><a class="secondary-button" data-element="portal.dispute.file_button" href="#/disputes">Einspruch erheben</a></p>' : ''}`;
+
+export function ownClaim(claim, kinds = [], variant = 'standard') {
   return `<article class="application-card" data-id="${escapeHtml(claim.id)}"><h3>${escapeHtml(claimHeading(claim))}</h3>
     <p>${escapeHtml(`Gemeldet am ${dayOf(claim.recorded_at)} · Police ${claim.policy_id}`)}</p>
     <p>${escapeHtml(outcomeText(claim))}</p>
     ${promiseNote(claim)}
     ${defenceNote(claim)}${proceedingList({ proceedings: claim.proceedings ?? [] }, 'Klage gegen Sie')}
-    ${claim.items.some((item) => item.outcome !== 'insured' || (item.decision && item.decision.outcome !== 'full')) ? '<p>Nicht einverstanden? <a href="#/disputes">Einspruch einlegen</a></p>' : ''}
+    ${claim.items.some((item) => item.outcome !== 'insured' || (item.decision && item.decision.outcome !== 'full')) ? objection(variant) : ''}
     ${claim.items.some((item) => Number(item.decision?.amount || 0) > Number(item.paid || 0)) ? '<p>Vor einer Auszahlung folgt noch eine interne Freigabe.</p>' : ''}
-    ${claim.statements ? itemList(claim.items) + itemForm(kinds) + statementList(claim.statements) + supplementForm + fileSection(claim.attachments, 'customer') : '<button data-element="portal.claim.open" type="button" class="filter" data-open>Angaben anzeigen</button>'}</article>`;
+    ${claim.statements ? itemList(claim.items, checked) + itemForm(kinds) + statementList(claim.statements) + supplementForm + fileSection(claim.attachments, 'customer') : '<button data-element="portal.claim.open" type="button" class="filter" data-open>Angaben anzeigen</button>'}</article>`;
 }
 
 export async function mountOwnClaims(root) {
@@ -40,17 +48,20 @@ export async function mountOwnClaims(root) {
     <section class="detail-panel"><h2>Schaden melden</h2><div data-report></div></section>`;
   const status = root.querySelector('[role="status"]'), list = root.querySelector('[data-list]');
   const report = root.querySelector('[data-report]');
-  const show = (claim) => { list.querySelector(`[data-id="${CSS.escape(claim.id)}"]`).outerHTML = ownClaim(claim, kinds); };
-  let kinds = [];
+  const show = (claim) => { list.querySelector(`[data-id="${CSS.escape(claim.id)}"]`).outerHTML = ownClaim(claim, kinds, place.variant); seen(); };
+  let kinds = [], place = { variant: 'standard', report() {} };
+  const seen = () => { if (list.querySelector('[data-objection]')) place.report('view'); };
 
   async function load() {
     const [{ claims, damage_kinds: known }, { policies }] = await Promise.all([request(BASE), request('/api/customer/policies')]);
     kinds = known;
-    list.innerHTML = claims.map((claim) => ownClaim(claim)).join('') || '<p>Noch kein Schaden gemeldet.</p>';
+    list.innerHTML = claims.map((claim) => ownClaim(claim, [], place.variant)).join('') || '<p>Noch kein Schaden gemeldet.</p>';
+    seen();
     report.innerHTML = policies.length ? reportForm(kinds, policyChoice(policies)) : '<p>Zu Ihrem Konto gibt es keinen Vertrag.</p>';
   }
 
   list.addEventListener('click', async (event) => {
+    if (event.target.closest('[data-objection] a')) place.report('click');
     if (!event.target.closest('[data-open]')) return;
     try { show((await request(`${BASE}/${event.target.closest('[data-id]').dataset.id}`)).claim); }
     catch (error) { status.textContent = error.message; }
@@ -62,6 +73,12 @@ export async function mountOwnClaims(root) {
       await load();
       show(claim);
       status.textContent = `Ihre Meldung ist unter ${claim.number} gespeichert. ${outcomeText(claim)}.`;
+    } else if (action.startsWith('dialogue')) {
+      const card = element.closest('[data-id]').dataset.id, position = form.get('position');
+      show((await request(`${BASE}/${card}/${action}`, dialogueBody(form))).claim);
+      status.textContent = action === 'dialogue' ? 'Antwort gespeichert.' : 'Ihre Antworten sind gespeichert.';
+      showDialogue(list.querySelector(`[data-id="${CSS.escape(card)}"]`), position);
+      return;
     } else if (action === 'attachments') {
       const path = `${BASE}/${element.closest('[data-id]').dataset.id}`, file = await upload(`${path}/attachments`, form.get('file'));
       show((await request(path)).claim);
@@ -73,5 +90,6 @@ export async function mountOwnClaims(root) {
     }
     window.scrollTo(0, 0);
   });
+  place = await experience('portal.dispute.file_button');
   try { await load(); } catch (error) { status.textContent = error.message; }
 }

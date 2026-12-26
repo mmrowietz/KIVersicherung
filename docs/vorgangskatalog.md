@@ -69,6 +69,9 @@ Geschäftsvorfälle wie Kündigung oder Todesfall werden zentral definiert, zusa
 | `claim_reclaim_waiver` | Versicherer | Auf eine Rückforderung nach einer [eigenen Klage](eigene-klagen.md) verzichten, Reserve anpassen | umgesetzt |
 | `claim_payment_rejection` | Versicherer | Ablehnung des Zahlungsvorschlags festhalten | umgesetzt |
 | `claim_defence` | Dritte, Erfassung intern | [Klage gegen den Kunden](abwehr-fuer-kunden.md) aufnehmen, Zuständigkeit und Kostenreserve festlegen, Schadenreserve anpassen, Kunden informieren | umgesetzt |
+| `claim_dialogue_answer` | Kunde, Erfassung auch intern | Antwort im [Schadendialog](schadendialog.md) unverändert speichern | umgesetzt |
+| `claim_dialogue_completion` | Kunde, Erfassung auch intern | Dialog abschließen, Teilschaden Leistungen zuordnen, Reserve anpassen, bei Änderung Schreiben | umgesetzt |
+| `claim_coverage_assignment` | Versicherer | Leistungen oder „nicht gedeckt“ durch eine Person festlegen, Reserve anpassen, bei Änderung Schreiben | umgesetzt |
 | `claim_supplement` | Kunde, Erfassung auch intern | Ergänzung zum Schaden speichern | umgesetzt |
 | `claim_note` | Versicherer | Interne Notiz speichern | umgesetzt |
 
@@ -193,6 +196,21 @@ Diese Vorgänge gelten für alle Sparten. Ihr Ablauf führt die Folgen selbst au
 | Konten und Anmeldung | `portal_code_expiry` Ablauf eines Codes | Versicherer | umgesetzt |
 | Konten und Anmeldung | `portal_contract_link` Zuordnung eines weiteren Vertrags | Kunde | umgesetzt |
 | Konten und Anmeldung | `password_reset` Zurücksetzen eines Passworts | Versicherer | umgesetzt |
+| Experimente | `element_catalogue_release` Freigabe der Schutzstufen | Versicherer | umgesetzt |
+| Experimente | `experiment_registration` Eintrag eines Experiments | Versicherer | umgesetzt |
+| Experimente | `experiment_approval` Freigabe eines Experiments | Versicherer | umgesetzt |
+| Experimente | `experiment_start` Start eines Experiments | Versicherer | umgesetzt |
+| Experimente | `experiment_shutdown` Abschaltung eines Experiments | Versicherer | umgesetzt |
+| Experimente | `experiment_end` Ende der Laufzeit eines Experiments | Versicherer | umgesetzt |
+| Experimente | `experiment_evaluation` Auswertung eines Experiments | Versicherer | umgesetzt |
+| Experimente | `experiment_assignment` Zuteilung einer Variante | Versicherer | umgesetzt |
+| Experimente | `experience_observation` Anzeige oder Bedienung einer Stelle | Kunde | umgesetzt |
+| Experimente | `experiment_objection` Widerspruch gegen die Messung oder dessen Rücknahme | Kunde | umgesetzt |
+| Experimente | `experiment_data_deletion` Löschung einzelner Experimentdaten | Versicherer | umgesetzt |
+| Marktkatalog | `market_source_registration` Eintrag einer Marktquelle | Versicherer | umgesetzt |
+| Marktkatalog | `market_source_review` Prüfung einer Marktquelle | Versicherer | umgesetzt |
+| Marktkatalog | `market_capture` Erfassung eines Marktprodukts | Versicherer | umgesetzt |
+| Marktkatalog | `market_fetch` Abruf einer Marktquelle | Versicherer | umgesetzt |
 | Recht und Aufsicht | `compliance_assessment` Beispielprüfung gegen Rechtsregeln | Versicherer | umgesetzt |
 | Recht und Aufsicht | `legal_source_update` Abruf einer Rechtsquelle | Versicherer | umgesetzt |
 | Recht und Aufsicht | `legal_decision_withdrawal` Rückruf einer Entscheidung durch die Quelle | Versicherer | umgesetzt |

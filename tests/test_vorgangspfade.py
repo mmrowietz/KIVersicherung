@@ -320,7 +320,8 @@ class CancelledContractTests(ObservedCase, PaymentCase, DeathCase):
                 self.default()
                 claim = store.start_claim_review(self.claim()["id"], "anna") if reason == "insurer_after_claim" else None
                 if claim:
-                    self.decide(claim)
+                    self.assertIn("§ 38", claim["items"][0]["finding"]["reasons"][0])
+                    self.decide(self.confirmed(claim))
                 store.cancel(self.pid, ahead(400), reason="customer_request")
                 store.insurer_cancel(self.pid, reason, day, "tester")
                 self.saw((reason, "cancelled_customer", "cancelled_insurer"))

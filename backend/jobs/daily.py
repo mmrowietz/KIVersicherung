@@ -4,7 +4,7 @@ from contextlib import closing
 
 from ..automation import rules as event_rules
 from ..automation import worker
-from ..database import access_store, adjustment_store, attachment_store, clock, conclusion_store, conversation_store, delivery_store, dispute_store, mail_store, proceeding_store, recovery_store, refund_store, renewal_store, settlement, termination_store, withdrawal_store
+from ..database import access_store, adjustment_store, attachment_store, clock, conclusion_store, conversation_store, delivery_store, dispute_store, experiment_store, mail_store, proceeding_store, recovery_store, refund_store, renewal_store, settlement, termination_store, withdrawal_store
 from ..database.store import open_store
 from ..modules.billing import dunning, refunds
 from ..modules.billing import service as billing
@@ -25,6 +25,7 @@ DELIVERY_JOB = "document-delivery"
 MAIL_JOB = "mail-hints"
 MAILBOX_JOB = "mailbox"
 DISPUTE_JOB = "disputes"
+EXPERIMENT_JOB = "experiments"
 CHECK_SECONDS = 3600
 
 
@@ -211,12 +212,17 @@ def run_mail_hints(today=None, path=None):
     return _supervise(MAIL_JOB, mail_store.RULES.version, (lambda: mail_store.send_due(today, path),), today, path)
 
 
+def run_experiments(today=None, path=None):
+    """Hält das Ende der Laufzeit fest und löscht einzelne Daten nach der Frist."""
+    return _supervise(EXPERIMENT_JOB, experiment_store.RULES.version, (lambda: experiment_store.supervise(today),), today, path)
+
+
 # Verlängerungen zuerst: Danach berechnet die Folgerechnung den neuen Zeitraum nicht noch einmal.
 # Anpassungen vor der Folgerechnung, damit diese den neuen Beitrag verwendet.
 # Versand nach allen Läufen, die Dokumente erstellen. Er sendet den Hinweis dazu, danach folgen Hinweise auf Nachrichten.
 # Abschlüsse vor allen anderen, damit neue Verträge am selben Tag berücksichtigt werden.
 JOBS = ((CONCLUSION_JOB, run_conclusions), (ACCESS_JOB, run_invitations), (RENEWAL_JOB, run_renewals), (ADJUSTMENT_JOB, run_adjustments), (JOB, run), (DUNNING_JOB, run_dunning), (PROPOSAL_JOB, run_proposals),
-        (REFUND_JOB, run_refunds), (EVENT_JOB, run_events), (DELIVERY_JOB, run_deliveries), (MAIL_JOB, run_mail_hints), (MAILBOX_JOB, run_mailbox), (DISPUTE_JOB, run_disputes))
+        (REFUND_JOB, run_refunds), (EVENT_JOB, run_events), (DELIVERY_JOB, run_deliveries), (MAIL_JOB, run_mail_hints), (MAILBOX_JOB, run_mailbox), (DISPUTE_JOB, run_disputes), (EXPERIMENT_JOB, run_experiments))
 
 
 def run_all(today=None, path=None):
@@ -257,6 +263,9 @@ def summary(result):
                 f"{result['failed']} Fehler.")
     if result["job"] == MAIL_JOB:
         return (f"Tageslauf: {result['checked']} Kunden mit neuer Post im Portal geprüft, {result['created']} Hinweise per E-Mail erstellt, "
+                f"{result['failed']} Fehler.")
+    if result["job"] == EXPERIMENT_JOB:
+        return (f"Tageslauf: {result['checked']} Experimente geprüft, {result['created']} Schritte ausgeführt, "
                 f"{result['failed']} Fehler.")
     if result["job"] == DISPUTE_JOB:
         return (f"Tageslauf: {result['checked']} offene Einsprüche geprüft, {result['created']} Schritte ausgeführt, "

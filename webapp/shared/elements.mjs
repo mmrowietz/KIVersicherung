@@ -1,7 +1,8 @@
 /** Katalog der Bedienelemente und Pflichttexte, die Kunden sehen. Die Schlüssel sind fest und werden nie wiederverwendet.
- *  Gemessen wird noch nichts. Der Schutz ist ein Vorschlag: `fixed` erlaubt keine Varianten, `rights` keinen schwereren Weg, `open` freie Varianten.
- *  Bis zur Freigabe gelten alle Elemente als `fixed`. Siehe docs/elementkatalog.md. */
-export const VERSION = 'elemente-v1';
+ *  `fixed` erlaubt keine Varianten, `rights` keinen schwereren Weg, `open` freie Varianten.
+ *  Bis zur Freigabe durch die Rolle legal gelten alle Elemente als `fixed`. Das Backend liest die Stufen aus dieser Datei, eine Zeile je Element.
+ *  Siehe docs/elementkatalog.md und docs/experimente.md. */
+export const VERSION = 'elemente-v2';
 
 export const ELEMENTS = [
   ['public.nav.brand', 'open', 'Logo mit Link zur Startseite'],
@@ -63,6 +64,7 @@ export const ELEMENTS = [
   ['portal.account.password_form', 'open', 'Passwort ändern'],
   ['portal.profile.change_form', 'rights', 'Kundendaten berichtigen'],
   ['portal.profile.mail_hints', 'rights', 'Hinweise per E-Mail an- oder abschalten'],
+  ['portal.profile.measurement', 'rights', 'Messung der Bedienung widersprechen'],
   ['portal.policy.history', 'open', 'Vertrag: Historie'],
   ['portal.policy.changes', 'open', 'Vertrag: Änderungen und Preisentscheidungen'],
   ['portal.policy.billing', 'open', 'Vertrag: Rechnungen und Dokumente'],
@@ -86,6 +88,10 @@ export const ELEMENTS = [
   ['portal.claim.add_item', 'open', 'Schaden: weiterer Teilschaden in der Meldung'],
   ['portal.claim.remove_item', 'open', 'Schaden: Teilschaden aus der Meldung entfernen'],
   ['portal.claim.item_form', 'open', 'Schaden: Teilschaden nachmelden'],
+  ['portal.claim.dialogue_notice', 'fixed', 'Schadendialog: Hinweis zu Zweck, Freiwilligkeit und Folgen'],
+  ['portal.claim.dialogue_question', 'open', 'Schadendialog: nächste Frage'],
+  ['portal.claim.dialogue_correction', 'open', 'Schadendialog: Antwort ändern'],
+  ['portal.claim.dialogue_completion', 'open', 'Schadendialog: Antworten abschicken'],
   ['portal.claim.open', 'open', 'Schaden: Angaben anzeigen'],
   ['portal.claim.supplement_form', 'open', 'Schaden: Angaben ergänzen'],
   ['portal.file.upload_form', 'open', 'Datei hochladen'],
@@ -93,6 +99,7 @@ export const ELEMENTS = [
   ['portal.mailbox.reply_form', 'open', 'Postfach: antworten'],
   ['portal.mailbox.open', 'open', 'Postfach: Nachricht öffnen'],
   ['portal.mailbox.close', 'open', 'Postfach: zur Übersicht'],
+  ['portal.dispute.file_button', 'rights', 'Entscheidung: Einspruch erheben, nur in einer Variante'],
   ['portal.dispute.file_form', 'rights', 'Einspruch einlegen'],
   ['portal.dispute.statement_form', 'rights', 'Einspruch: weitere Angaben'],
   ['portal.dispute.withdrawal_form', 'rights', 'Einspruch zurücknehmen'],
