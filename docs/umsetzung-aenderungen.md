@@ -8,7 +8,7 @@ Stand 26. Dezember 2026. **Status: Vorschlag, noch nicht freigegeben.** Grundlag
 
 **Schwächen der Sammlung:**
 
-1. **Die Grundlage fehlt.** Das Produkt kennt heute zwei Leistungen ohne Bedingungen und vier Schadenarten. Eine Zuordnung zu mehreren Leistungen, ein Marktvergleich oder ein Chatbot hätten damit kaum Inhalt. AP-10 stand als kleiner Nachtrag in der Liste und ist der wichtigste Eintrag.
+1. **Die Grundlage fehlt.** Das Produkt kannte vor Schritt 29 zwei Leistungen ohne Bedingungen und vier Schadenarten. Eine Zuordnung zu mehreren Leistungen, ein Marktvergleich oder ein Chatbot hätten damit kaum Inhalt. AP-10 stand als kleiner Nachtrag in der Liste und ist der wichtigste Eintrag.
 2. **KI ist nicht der erste Schritt.** Dialog, Zuordnung und Vergleich funktionieren zuerst mit festen Fragen und Regeln. Ein Modell verbessert sie später, und die Regeln dienen dann als Prüfmaßstab.
 3. **Mehrere Ziele brauchen echte Daten.** A/B-Tests, As-if-Vorhersagen und Schadenkosten je Leistung lassen sich in der Demo nur technisch prüfen. Fachliche Aussagen entstehen erst mit echten Kunden und Schäden.
 4. **Preise je Leistung bleiben Schätzungen.** Marktpreise enthalten unbekannte Kosten. Belastbar sind vor allem Unterschiede zwischen Tarifen desselben Anbieters.
@@ -57,6 +57,8 @@ Die Schritte 27 bis 31 brauchen weder ein KI-Modell noch Ausgaben. Schritt 29 ka
 **Abnahme:** Ein Antrag gelingt von der Startseite bis zum Ergebnis ohne doppelte Eingabe. Die Bestätigung mit Code gelingt über denselben Einstieg. Pflichttexte sind unverändert. Tastatur, Kontrast, Handy und Desktop sind geprüft. Jeder Schlüssel ist eindeutig und katalogisiert.
 
 ### 29. Leistungen und Bedingungen im Produkt
+
+**Umgesetzt** am 26. Dezember 2026, siehe [Leistungen und Bedingungen](leistungen-bedingungen.md).
 
 - Neue Produktversion mit fein gegliederten Leistungen: Text, Deckungsmerkmale, Ausschlüsse, Grenze und Selbstbeteiligung. Bestehende Versionen und Verträge bleiben unverändert.
 - Gemeinsamer Merkmalskatalog mit festen Schlüsseln für eigene Leistungen, Schäden und Marktprodukte.
@@ -119,7 +121,7 @@ Die Schritte 27 bis 31 brauchen weder ein KI-Modell noch Ausgaben. Schritt 29 ka
 | Nr. | Frage | Vorschlag | Vor Schritt |
 | --- | --- | --- | --- |
 | E21 | Wer startet Rechtsabrufe, wer sieht die Mitarbeiterbeteiligung? | **Entschieden:** Abrufe: `legal`. Beteiligung: `technical`, nur lesend | 27 |
-| E22 | Welche Leistungen erhält die neue Produktversion? | Fiktiv: Sach-, Personen- und Vermögensschäden, Mietsachschäden, geliehene Sachen, Gefälligkeiten, private und berufliche Schlüssel, Schäden durch kleine Kinder, Forderungsausfall | 29 |
+| E22 | Welche Leistungen erhält die neue Produktversion? | **Nach Vorschlag umgesetzt.** Fiktiv: Sach-, Personen- und Vermögensschäden, Mietsachschäden, geliehene Sachen, Gefälligkeiten, private und berufliche Schlüssel, Schäden durch kleine Kinder, Forderungsausfall | 29 |
 | E23 | Welche Leistung führt, wenn mehrere decken? Ist der Dialog Pflicht? | Die speziellere Leistung führt. Der Dialog ist freiwillig, ohne ihn prüft eine Person | 30 |
 | E24 | Welche Marktquellen und Produkte zuerst? | Privathaftpflicht in Deutschland, Bedingungen und IPID weniger Anbieter. Tarifrechner erst in Schritt 34 | 31 |
 | E25 | Rechtsgrundlage, Schutzstufen und Speicherdauer der Messung | Rechtsprüfung nötig. Schutzstufen nach Entwurf, Einzelereignisse 12 Monate | 32 |

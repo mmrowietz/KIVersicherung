@@ -101,7 +101,7 @@ class OfferTests(OfferCase):
             with self.assertRaisesRegex(ValueError, "keine Angebote"):
                 self.offer(version="demo-3")
             versions = {item["version"]: item["offer_valid_days"] for item in request("/api/public/product-catalog").json()["lines"][0]["products"][0]["versions"]}
-            self.assertEqual(versions, {"demo-2": 7, "demo-3": None})
+            self.assertEqual(versions, {"demo-2": 7, "demo-3": None, "demo-4": 30})
             stored = {row["id"]: (row["ruleset"], row["valid_until"]) for row in self.rows("SELECT id, ruleset, valid_until FROM offers")}
         self.assertEqual(stored, {old["id"]: ("phv-offer-demo-v1", str(TODAY + timedelta(days=30))), new["id"]: ("neu-v2", new["valid_until"])})
 

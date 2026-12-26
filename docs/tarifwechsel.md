@@ -16,7 +16,7 @@ Ein Vertrag wechselt zu einem Datum auf eine andere Produktversion desselben Pro
 
 | Regel | Festlegung |
 | --- | --- |
-| Zulässige Wechsel | `tariff_change_rules` der Produktversion. `demo-1` nach `demo-2` oder `demo-3`, `demo-2` und `demo-3` in beide Richtungen. |
+| Zulässige Wechsel | `tariff_change_rules` der Produktversion. `demo-1` nach `demo-2`, `demo-3` oder `demo-4`, die drei neueren untereinander in jede Richtung. |
 | Vereinbarkeit | Beide Versionen haben dasselbe Produkt, dieselbe Sparte, Vertragsgrenze und Zahlweisenregel. Sieht die alte eine Verlängerung vor, muss es auch die neue. Der Katalog prüft das beim Start. |
 | Datum | Ab heute und während eines aktiven Vertrags. |
 | Fristen | Für eine Kündigung gelten die Fristen des Tarifs am Tag ihrer Erfassung. Der Widerruf des Antrags folgt weiter der Version bei Antragstellung. |
@@ -24,7 +24,7 @@ Ein Vertrag wechselt zu einem Datum auf eine andere Produktversion desselben Pro
 | Versicherungsnehmerwechsel | Ist einer für später geplant, kann der Tarif erst ab dessen Datum gewechselt werden, weil die neue Person sonst nicht geprüft wäre. Ein später erfasster Versicherungsnehmerwechsel hebt Tarifwechsel nach seinem Datum auf. Fallen beide auf denselben Tag, wird die neue Person für den neuen Tarif geprüft. |
 | Beitrag | Neuberechnung mit dem Alter am Wechseltag. Ohne Geburtsdatum gilt das bisherige Alter. |
 
-`demo-3` ist fiktiv: 20 statt 10 Millionen EUR Deckung, zusätzlich Schlüsselverlust, höhere Grundbeiträge und sonst dieselben Faktoren und Regeln wie `demo-2`. Er ist auch für Neuanträge verfügbar, Voreinstellung bleibt `demo-2`.
+`demo-3` ist fiktiv: 20 statt 10 Millionen EUR Deckung, zusätzlich Schlüsselverlust, höhere Grundbeiträge und sonst dieselben Faktoren und Regeln wie `demo-2`. Er ist auch für Neuanträge verfügbar, Voreinstellung bleibt `demo-2`. `demo-4` gliedert die [Leistungen](leistungen-bedingungen.md) fein. Aufgeteilte Leistungen nennt der Vergleich als aufgeteilt.
 
 Der Vorgang `tariff_change` mit seinen Folgen steht im [Vorgangskatalog](vorgangskatalog.md).
 

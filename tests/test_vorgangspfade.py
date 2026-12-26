@@ -88,7 +88,7 @@ class CatalogRouteTests(unittest.TestCase):
         answer = request("/api/technical/business-events", user=USERS["technical"])
         self.assertEqual(answer.status, 200)
         entry, = answer.json()["catalogs"]
-        self.assertEqual(entry["versions"], ["demo-1", "demo-2", "demo-3"])
+        self.assertEqual(entry["versions"], ["demo-1", "demo-2", "demo-3", "demo-4"])
         self.assertEqual({e["code"] for e in entry["catalog"]["events"]}, set(EVENTS))
         self.assertEqual(sum(len(e["paths"]) for e in entry["catalog"]["events"]), len(PATHS))
         general = {e["code"]: e for e in answer.json()["general"]["events"]}
@@ -103,7 +103,7 @@ class CatalogRouteTests(unittest.TestCase):
         changed = replace(DEMO_VERSION, business_events=fewer, renewal_rules=None, tariff_change_rules=None,
                           adjustment_rules=None, claim_rules=None, reserve_rules=None)
         with patch.dict(catalog.VERSIONS, {("phv-demo", "demo-2"): changed}):
-            self.assertEqual([c["versions"] for c in presentation.event_catalog()["catalogs"]], [["demo-1", "demo-3"], ["demo-2"]])
+            self.assertEqual([c["versions"] for c in presentation.event_catalog()["catalogs"]], [["demo-1", "demo-3", "demo-4"], ["demo-2"]])
 
 
 class CompletenessTests(unittest.TestCase):

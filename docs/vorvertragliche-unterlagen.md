@@ -13,6 +13,8 @@ Schritt 21, zweiter Teil (Rest von A1, E19). Kunden erhalten Bedingungen und Pfl
 
 ## Regeln `pre-contract-demo-v1`
 
+Für Tarife mit gegliederten Leistungen enthalten die Bedingungen je Leistung Versprechen, Ausschlüsse, Grenze und Selbstbeteiligung, siehe [Leistungen und Bedingungen](leistungen-bedingungen.md).
+
 | Lage | Folge |
 | --- | --- |
 | Beginn nach dem voraussichtlichen Fristende | Nur der Erhalt ist zu bestätigen |

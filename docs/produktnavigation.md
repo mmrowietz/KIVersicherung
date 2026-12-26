@@ -35,7 +35,7 @@ Der Antragslink erscheint nur, wenn die Version für Neuanträge offen ist und d
 
 | Methode | Pfad | Inhalt |
 | --- | --- | --- |
-| GET | `/api/public/product-catalog` | Nur Versionen für Neuanträge |
+| GET | `/api/public/product-catalog` | Nur Versionen für Neuanträge, mit [Leistungen und Bedingungen](leistungen-bedingungen.md) |
 | GET | `/api/technical/product-catalog` | Alle Versionen mit Historie |
 | GET | `/api/internal/product-catalog` | Alle Versionen für die interne Produktverwaltung |
 | GET | `/api/technical/product-catalog/{sparte}/{produkt}/{version}` | Details einer Version (Rolle `technical`) |

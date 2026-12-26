@@ -1,7 +1,11 @@
+import { conditionsView } from './conditions.mjs';
 import { findProductLevel, productPath } from './product-navigation.mjs';
 
 export const escapeText = value => String(value ?? '').replace(/[&<>"']/g, c =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+
+/** Beträge sind Dezimalwerte als Text. Andere Angaben bleiben, wie sie sind. */
+const amount = value => /^\d+(\.\d+)?$/.test(value) ? Number(value).toLocaleString('de-DE') + ' EUR' : value;
 
 function tile(title, text, selection) {
   return '<a class="tile core" href="' + productPath(selection) + '"><h2>' + escapeText(title) +
@@ -27,11 +31,12 @@ export function productCatalogView(lines, selection = [], technical = false) {
       (v.new_business ? ' · Neuanträge' : ' · Altbestand'), [line.id, product.id, v.version])).join('');
   } else {
     title = product.name + ' · ' + version.version;
-    cards = '<section class="detail-panel"><h2>Leistungsinhalte</h2>' + version.contents.map(c =>
+    cards = '<section class="detail-panel benefits"><h2>Leistungsinhalte</h2>' + version.contents.map(c =>
       '<h3>' + escapeText(c.title) + '</h3><p>' + escapeText(c.description) +
-      (c.limit ? ' · Grenze ' + escapeText(c.limit) : '') + '</p>').join('') +
+      '</p><p class="scope-note">' + escapeText([c.limit && 'Bis ' + amount(c.limit) + ' je Schaden', c.deductible && 'Selbstbeteiligung ' + amount(c.deductible)].filter(Boolean).join(' · ')) + '</p>').join('') +
       '<p>Gültig ab ' + escapeText(version.valid_from) + ' · Ende ' + escapeText(version.valid_until || 'offen') + '</p>' + (version.offer_valid_days ?
-        '<p>Ein Angebot gilt ' + Number(version.offer_valid_days) + (Number(version.offer_valid_days) === 1 ? ' Tag' : ' Tage') + ', längstens bis zum Versicherungsbeginn.</p>' : '') + '</section>';
+        '<p>Ein Angebot gilt ' + Number(version.offer_valid_days) + (Number(version.offer_valid_days) === 1 ? ' Tag' : ' Tage') + ', längstens bis zum Versicherungsbeginn.</p>' : '') + '</section>' +
+      (version.conditions ? '<section class="detail-panel"><h2>Bedingungen</h2><details><summary>Bedingungen lesen</summary>' + conditionsView(version.conditions) + '</details></section>' : '');
     if (!technical && version.new_business && product.id === 'phv-demo') {
       cards += '<a class="primary-button" data-element="public.product.apply" href="' + productPath(selection, true) + '">Beitrag berechnen und Antrag stellen</a>';
     }

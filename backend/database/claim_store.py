@@ -61,6 +61,7 @@ def claim_file(db, claim_id, customer_id=None):
         current = service.assess(db, claim["policy_id"], claim["customer_id"], claim["occurred_on"], item["damage_kind"])
         item["payments"] = [dict(entry, state_label=payments.STATES[entry["state"]], recipient_label=payments.RECIPIENTS[entry["recipient"]])
                             for entry in item["payments"]]
+        item["deductible"] = service.deductible(item)
         item["changed"] = ({key: current[key] for key in ("outcome", "decision_reason", "product_version", "coverage_limit")}
                            if service.differs(item, current) else None)
     return dict(claim, customer_id=root, customer_name=" ".join(person.get(f, "") for f in ("first_name", "last_name")).strip(),

@@ -17,12 +17,12 @@ from backend.modules.documents import service as documents
 from backend.modules.policies.change_reviews import HOLDER, RENEWAL, TARIFF, TERMINATION
 from backend.modules.policies.periods import one_year_later
 from backend.modules.products import catalog
-from backend.modules.products.demo_tariff import DEMO_VERSION, EXTENDED_DEMO_VERSION, LEGACY_DEMO_VERSION, calculate_demo
+from backend.modules.products.demo_tariff import DEMO_VERSION, DETAILED_DEMO_VERSION, EXTENDED_DEMO_VERSION, LEGACY_DEMO_VERSION, calculate_demo
 from backend.modules.products.tariff_change import TariffChangeRules, check_targets, differences
 
 CONTACT = {"first_name": "Carla", "last_name": "Kontakt", "street": "Briefweg", "house_number": "9",
            "postal_code": "50667", "city": "Köln"}
-VERSIONS = {v.version: v for v in (LEGACY_DEMO_VERSION, DEMO_VERSION, EXTENDED_DEMO_VERSION)}
+VERSIONS = {v.version: v for v in (LEGACY_DEMO_VERSION, DEMO_VERSION, EXTENDED_DEMO_VERSION, DETAILED_DEMO_VERSION)}
 
 
 def premium(version, **risk):
@@ -67,7 +67,8 @@ class ComparisonTests(TariffCase):
         before = self.rows("SELECT COUNT(*) AS n FROM policy_changes") + self.requests()
         result = store.tariff_options(self.pid)
         self.assertEqual((result["version"], result["premium"], result["effective_at"]), ("demo-2", str(self.premium), self.day(100)))
-        option, = result["options"]
+        option, detailed = result["options"]
+        self.assertEqual((detailed["version"], detailed["outcome"]), ("demo-4", "accepted"))
         self.assertEqual((option["version"], option["outcome"], option["premium"]), ("demo-3", "accepted", str(premium("demo-3"))))
         self.assertEqual(option["differences"], ["Neu: Schlüsselverlust, bis 50000 EUR",
                                                  "Private Haftpflicht: bis 20000000 EUR statt bis 10000000 EUR"])
@@ -96,7 +97,7 @@ class ChangeTests(TariffCase):
         entry, = self.requests()
         self.assertEqual((entry["outcome"], entry["previous_version"], entry["tariff_version"], entry["previous_premium"],
                           entry["premium"], entry["reason"], entry["ruleset"]),
-                         ("accepted", "demo-2", "demo-3", str(self.premium), str(new), "Mehr Deckung", "phv-tariff-change-demo-v1"))
+                         ("accepted", "demo-2", "demo-3", str(self.premium), str(new), "Mehr Deckung", "phv-tariff-change-demo-v2"))
         self.assertEqual(store.list_policies()[0]["quote"]["version"], "demo-3")
         self.assertEqual(len(self.rows("SELECT * FROM domain_events WHERE kind = 'PolicyChanged'")), 1)
 
@@ -192,7 +193,7 @@ class LegacyTests(TariffCase):
     def test_acceptance_rules_of_the_new_tariff_reject_and_are_recorded(self):
         options = store.tariff_options(self.pid)["options"]
         self.assertEqual([(o["version"], o["outcome"], o["premium"]) for o in options],
-                         [("demo-2", "rejected", None), ("demo-3", "rejected", None)])
+                         [("demo-2", "rejected", None), ("demo-3", "rejected", None), ("demo-4", "rejected", None)])
         with self.assertRaisesRegex(ValueError, "Höchstalter"):
             self.switch_to()
         entry, = self.requests()

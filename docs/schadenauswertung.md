@@ -123,7 +123,7 @@ Ein Ergebnis je Prüfsumme, Verfahren und Version ist eindeutig, ein wiederholte
 
 ## Voraussetzung: Leistungstexte im Tarif
 
-Der Tarif enthält heute je Leistung nur Titel, eine kurze Beschreibung und eine Grenze (`Coverage`). Damit lässt sich keine Deckung begründen. Vor der Deckungseinschätzung braucht jede Produktversion einzelne Leistungsversprechen, Ausschlüsse und Bedingungen mit eigener Kennung, Text und Bezug zur Leistung. Sie werden mit der Produktversion versioniert und danach nicht mehr geändert. Die Texte liefert die Produktverantwortung, sie werden nicht von der KI verfasst.
+Umgesetzt für `demo-4`, siehe [Leistungen und Bedingungen](leistungen-bedingungen.md). Ältere Tarife enthalten je Leistung nur Titel, eine kurze Beschreibung und eine Grenze. Für sie lässt sich keine Deckung begründen. Vor der Deckungseinschätzung braucht jede Produktversion einzelne Leistungsversprechen, Ausschlüsse und Bedingungen mit eigener Kennung, Text und Bezug zur Leistung. Sie werden mit der Produktversion versioniert und danach nicht mehr geändert. Die Texte liefert die Produktverantwortung, sie werden nicht von der KI verfasst.
 
 ## Abnahmetests für die Umsetzung
 

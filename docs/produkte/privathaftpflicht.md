@@ -67,7 +67,7 @@ Das Modell ist im Speicher nutzbar. Speicherung, Rundungsregeln, konkrete Deckun
 
 ## Beispieltarif für die Antragsstrecke
 
-Der voreingestellte Tarif `demo-2` und der umfangreichere `demo-3` in `backend/modules/products/demo_tariff.py` verwenden ausschließlich fiktive Faktoren. Die Webapp bietet die Berechnung unter **Produkte & Tarife** an. `POST /api/products/demo/premium` erwartet `postal_code` als fünfstelligen Text, `age` als ganze Zahl von 18 bis 100, `family` als Single oder Couple und `children` als ganze Zahl von 0 bis 10.
+Der voreingestellte Tarif `demo-2`, der umfangreichere `demo-3` und `demo-4` mit [gegliederten Leistungen](../leistungen-bedingungen.md) in `backend/modules/products/demo_tariff.py` verwenden ausschließlich fiktive Faktoren. Die Webapp bietet die Berechnung unter **Produkte & Tarife** an. `POST /api/products/demo/premium` erwartet `postal_code` als fünfstelligen Text, `age` als ganze Zahl von 18 bis 100, `family` als Single oder Couple und `children` als ganze Zahl von 0 bis 10.
 
 Für die Demo bestimmt die erste Postleitziffer die Faktorgruppe. Bei Paaren gilt das Alter der zuerst erfassten Person. Die Ausgabe enthält die beiden Strangwerte und den auf Cent gerundeten Jahresbeitrag. Diese Annahmen dienen der Entwicklung und sind keine freigegebenen Tarifregeln.
 

@@ -521,6 +521,11 @@ def change_policy(request):
                                       payload.get("reason"), customer_id=request.viewer)
 
 
+def policy_conditions(request):
+    _versions(request.params[0])
+    return {"conditions": applications.policy_conditions(request.params[0], request.first("effective_at"), customer_id=request.viewer)}
+
+
 def policy_tariff(request):
     _versions(request.params[0])
     return {"tariff": applications.tariff_options(request.params[0], request.first("effective_at"), customer_id=request.viewer)}

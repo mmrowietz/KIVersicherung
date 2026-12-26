@@ -4,6 +4,7 @@ Alle Angaben folgen aus der Produktversion. Was die Demo nicht festlegt, steht a
 """
 from decimal import Decimal
 
+from ..products import conditions
 from ..products.payment_plan import FREQUENCIES
 
 RULESET = "pre-contract-demo-v1"
@@ -11,8 +12,12 @@ INSURER = "KI Versicherung (Demo), Beispielstraße 1, 12345 Demostadt"
 LABELS = {"yearly": "jährlich", "quarterly": "vierteljährlich", "monthly": "monatlich"}
 
 
+def _deductible(item, quote):
+    return f", Selbstbeteiligung {item['deductible']} {quote['currency']}" if item.get("deductible") else ""
+
+
 def benefits(quote):
-    lines = [f"- {item['title']}: {item['description']}" + (f" (bis {item['limit']} {quote['currency']})" if item.get("limit") else "")
+    lines = [f"- {item['title']}: {item['description']}" + (f" (bis {item['limit']} {quote['currency']}{_deductible(item, quote)})" if item.get("limit") else "")
              for item in quote.get("contents", [])]
     return lines or ["- siehe Produktbeschreibung"]
 
@@ -39,12 +44,6 @@ def _payment(quote, frequency, product):
             + (f" mit {surcharge} % Zuschlag" if surcharge else " ohne Zuschlag") + ".")
 
 
-def _cancellation(product):
-    ordinary = product.business_events.resolve("customer_cancellation", "customer")
-    return (f"Sie können mit einer Frist von {product.termination_terms.cancellation_notice_days} Tagen kündigen"
-            + (", zum Ende eines Versicherungsjahres." if ordinary.effective_rule == "insurance_year_end" else ", zu jedem späteren Tag."))
-
-
 def _term(start, end, product):
     if not end:
         return f"Der Versicherungsschutz beginnt am {start}, frühestens mit dem Abschluss des Vertrags. Der Vertrag läuft unbefristet."
@@ -59,8 +58,7 @@ def terms(product, quote, start, end, frequency):
     covered = {item["id"] for item in (content.describe() for content in product.contents)}
     kinds = product.claim_rules.kinds if product.claim_rules else ()
     insured = [kind.label for kind in kinds if kind.coverage_id in covered]
-    excluded = [kind.label for kind in kinds if kind.coverage_id not in covered]
-    claim_right = product.termination_terms.claim_cancellation_months
+    excluded = [*conditions.exclusions(product), *(kind.label for kind in kinds if kind.coverage_id not in covered)]
     return [
         "1. Produktinformationsblatt", f"Produkt: {product.product.name} ({quote['product']}), Tarif {quote['version']}",
         "Was ist versichert?", *benefits(quote),
@@ -70,10 +68,8 @@ def terms(product, quote, start, end, frequency):
         "", "2. Versicherungsbedingungen (Demo)",
         "Beitrag: " + _payment(quote, frequency, product),
         "Laufzeit: " + _term(start, end, product),
-        "Kündigung: " + _cancellation(product),
-        *([f"Nach einem Schaden können Sie innerhalb von {claim_right} Monat{'en' if claim_right > 1 else ''} nach unserer Entscheidung kündigen."]
-          if claim_right else []),
-        "Zahlungsverzug: Bleibt ein Folgebeitrag trotz Mahnung mit Frist offen, kann der Versicherungsschutz entfallen und der Vertrag gekündigt werden.",
+        *conditions.general(product),
+        *conditions.benefit_lines(product),
         "", "3. Vertragsinformationen",
         f"Versicherer: {INSURER}. Hauptgeschäft ist die Schadenversicherung. Er ist erfunden und steht in keinem Handelsregister.",
         "Zustandekommen: Sie stellen den Antrag. Der Vertrag entsteht, sobald wir ihn nach unseren Annahmeregeln angenommen und den "

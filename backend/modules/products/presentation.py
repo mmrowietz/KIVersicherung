@@ -3,7 +3,7 @@ from dataclasses import asdict
 from datetime import date
 from decimal import Decimal
 
-from . import legal_minimum
+from . import conditions, legal_minimum
 from .catalog import NEW_BUSINESS_VERSIONS, VERSIONS, product_version
 from .states import SUBJECTS
 
@@ -33,7 +33,8 @@ def product_catalog(public=False):
             "valid_until": str(version.valid_until) if version.valid_until else None,
             "new_business": available,
             "offer_valid_days": version.offer_rules.valid_days if version.offer_rules else None,
-            "contents": _serializable([asdict(content) for content in version.contents]),
+            "contents": [content.detail() for content in version.contents],
+            "conditions": conditions.describe(version),
         })
     for line in lines.values():
         line["products"] = list(line["products"].values())
@@ -45,6 +46,8 @@ def product_details(line, product, version):
     if selected.acceptance_rules.line_id != line:
         raise ValueError("Produkt gehört nicht zur angegebenen Sparte.")
     return {**_serializable(asdict(selected)),
+            "contents": [content.detail() for content in selected.contents],
+            "general_exclusions": None if selected.general_exclusions is None else [item.describe() for item in selected.general_exclusions],
             "business_events": selected.business_events.describe() if selected.business_events else None,
             "legal_minimum": legal_minimum.describe(selected),
             "new_business": (product, version) in NEW_BUSINESS_VERSIONS}

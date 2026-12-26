@@ -18,7 +18,7 @@ _SECTIONS = {"contents": "Leistungen", "acceptance_rules": "Annahmeregeln", "cha
              "premium_model": "Beitragsmerkmale", "valid_from": "Gültig ab", "valid_until": "Gültig bis", "new_business": "Neugeschäft",
              "termination_reasons": "Kündigungsgründe", "payment_plan_rules": "Zahlweise", "renewal_rules": "Verlängerung", "claim_rules": "Schadenregeln",
              "adjustment_rules": "Beitragsanpassung", "tariff_change_rules": "Tarifwechsel", "reserve_rules": "Schadenreserven", "tax_rules": "Versicherungsteuer",
-             "offer_rules": "Gültigkeit von Angeboten"}
+             "offer_rules": "Gültigkeit von Angeboten", "general_exclusions": "Allgemeine Ausschlüsse"}
 
 
 def _notice(event):

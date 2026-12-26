@@ -308,12 +308,12 @@ class LaterChangeTests(AdjustmentCase):
     def test_adjustment_belongs_to_the_tariff(self):
         with self.at(self.near(10)):
             plain = tariff(version=EXTENDED_DEMO_VERSION)
-            offer, = store.tariff_options(self.pid, self.near(10))["options"]
+            offer = store.tariff_options(self.pid, self.near(10))["options"][0]
             self.assertEqual(D(offer["premium"]), plain)
             store.change_tariff(self.pid, "demo-3", self.near(10), offer["premium"], "tester")
         self.assertEqual(self.premium_at(self.near(10)), plain)
         with self.at(self.near(20)):
-            back, = store.tariff_options(self.pid, self.near(20))["options"]
+            back = store.tariff_options(self.pid, self.near(20))["options"][0]
             self.assertEqual(D(back["premium"]), tariff("1.05"))
             store.change_tariff(self.pid, "demo-2", self.near(20), back["premium"], "tester")
         self.assertEqual(self.premium_at(self.near(20)), tariff("1.05"))

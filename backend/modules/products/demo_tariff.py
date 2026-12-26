@@ -9,7 +9,9 @@ from .termination_terms import TerminationTerms
 from .termination_reasons import ProductReasonCatalog
 from .line_reasons import PRIVATE_LIABILITY_REASONS
 from .line_events import PRIVATE_LIABILITY_EVENTS
-from .line_claims import PRIVATE_LIABILITY_CLAIM_KINDS, PRIVATE_LIABILITY_RESERVES
+from .line_claims import (PRIVATE_LIABILITY_CLAIM_KINDS, PRIVATE_LIABILITY_DETAILED_KINDS, PRIVATE_LIABILITY_DETAILED_RESERVES,
+                          PRIVATE_LIABILITY_RESERVES)
+from .line_coverages import PRIVATE_LIABILITY_COVERAGES, PRIVATE_LIABILITY_EXCLUSIONS
 from .line_taxes import PRIVATE_LIABILITY_TAX
 from .claim_reserves import ReserveRules
 from .claim_rules import ClaimRules
@@ -74,7 +76,7 @@ LEGACY_DEMO_VERSION = ProductVersion(
     ),
     payment_plan_rules=PaymentPlanRules("phv-payment-demo-v1", (("yearly", D("0")), ("quarterly", D("0")), ("monthly", D("0")))),
     renewal_rules=RenewalRules("phv-renewal-demo-v1"),
-    tariff_change_rules=TariffChangeRules("phv-tariff-change-demo-v1", ("demo-2", "demo-3")),
+    tariff_change_rules=TariffChangeRules("phv-tariff-change-demo-v2", ("demo-2", "demo-3", "demo-4")),
     adjustment_rules=PremiumAdjustmentRules("phv-adjustment-demo-v2", D("20")),
     claim_rules=ClaimRules("phv-claims-demo-v1", PRIVATE_LIABILITY_CLAIM_KINDS),
     reserve_rules=ReserveRules("phv-reserve-demo-v1", PRIVATE_LIABILITY_RESERVES),
@@ -96,7 +98,7 @@ DEMO_VERSION = replace(
                                            ("family", "children", "postal_code", "birth_date", "holder", "renewal", "tariff",
                                             "adjustment"),
                                            ("street", "house_number", "city")),
-    tariff_change_rules=TariffChangeRules("phv-tariff-change-demo-v1", ("demo-3",)),
+    tariff_change_rules=TariffChangeRules("phv-tariff-change-demo-v2", ("demo-3", "demo-4")),
 )
 
 EXTENDED_DEMO_VERSION = replace(
@@ -110,7 +112,20 @@ EXTENDED_DEMO_VERSION = replace(
         damage_cost=replace(DEMO_VERSION.premium_model.damage_cost, base=D("52")),
         fixed_cost=replace(DEMO_VERSION.premium_model.fixed_cost, base=D("14")),
     ),
-    tariff_change_rules=TariffChangeRules("phv-tariff-change-demo-v1", ("demo-2",)),
+    tariff_change_rules=TariffChangeRules("phv-tariff-change-demo-v2", ("demo-2", "demo-4")),
+)
+
+DETAILED_DEMO_VERSION = replace(
+    EXTENDED_DEMO_VERSION, version="demo-4",
+    contents=PRIVATE_LIABILITY_COVERAGES, general_exclusions=PRIVATE_LIABILITY_EXCLUSIONS,
+    premium_model=replace(
+        DEMO_VERSION.premium_model,
+        damage_cost=replace(DEMO_VERSION.premium_model.damage_cost, base=D("60")),
+        fixed_cost=replace(DEMO_VERSION.premium_model.fixed_cost, base=D("14")),
+    ),
+    claim_rules=ClaimRules("phv-claims-demo-v2", PRIVATE_LIABILITY_DETAILED_KINDS),
+    reserve_rules=ReserveRules("phv-reserve-demo-v2", PRIVATE_LIABILITY_DETAILED_RESERVES),
+    tariff_change_rules=TariffChangeRules("phv-tariff-change-demo-v2", ("demo-2", "demo-3")),
 )
 
 

@@ -27,7 +27,7 @@ const assessmentText = (item) => `Nr. ${item.position}, ${item.damage_label}, Ta
 
 function internalItem(item) {
   return (item.reserve ? `<br>${escapeHtml(`Reserve ${item.reserve.amount} ${item.reserve.currency}`)}` : '<br>Reserve entsteht mit dem nächsten Vorgang.')
-    + (item.coverage_limit ? `<br>${escapeHtml(`Leistungsgrenze ${item.coverage_limit} ${item.currency}, Tarif ${item.product_version}`)}` : '')
+    + (item.coverage_limit ? `<br>${escapeHtml(`Leistungsgrenze ${item.coverage_limit} ${item.currency}${item.deductible ? `, Selbstbeteiligung ${item.deductible} ${item.currency}` : ''}, Tarif ${item.product_version}`)}` : '')
     + (item.changed ? `<div class="notice">${escapeHtml(`Der Vertragsstand weicht inzwischen ab. Heute gilt: ${coverageText(item.changed)} Tarif ${item.changed.product_version}.`)}
       Bitte die Zuordnung prüfen und mit Begründung neu speichern.</div>` : '');
 }

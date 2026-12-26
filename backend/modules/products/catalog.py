@@ -1,13 +1,13 @@
 """Auflösung unveränderlicher Produktversionen für historische Anträge."""
-from .demo_tariff import DEMO_VERSION, EXTENDED_DEMO_VERSION, LEGACY_DEMO_VERSION, calculate_demo
+from .demo_tariff import DEMO_VERSION, DETAILED_DEMO_VERSION, EXTENDED_DEMO_VERSION, LEGACY_DEMO_VERSION, calculate_demo
 from .business_events import EFFECTIVE_RULES
 from .tariff_change import check_targets
 from dataclasses import asdict
 
-VERSIONS = {(p.product.id, p.version): p for p in (LEGACY_DEMO_VERSION, DEMO_VERSION, EXTENDED_DEMO_VERSION)}
+VERSIONS = {(p.product.id, p.version): p for p in (LEGACY_DEMO_VERSION, DEMO_VERSION, EXTENDED_DEMO_VERSION, DETAILED_DEMO_VERSION)}
 check_targets(VERSIONS)
 CALCULATORS = {key: calculate_demo for key in VERSIONS}
-NEW_BUSINESS_VERSIONS = {(p.product.id, p.version) for p in (DEMO_VERSION, EXTENDED_DEMO_VERSION)}
+NEW_BUSINESS_VERSIONS = {(p.product.id, p.version) for p in (DEMO_VERSION, EXTENDED_DEMO_VERSION, DETAILED_DEMO_VERSION)}
 
 
 def product_version(product, version):

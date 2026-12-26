@@ -26,7 +26,7 @@ Bewertung, Reihenfolge und Abnahme stehen in [Bewertung und Umsetzung](umsetzung
 | AP-7 | Rechtsdatenbank | Rechtskraft und spätere Überholung von Entscheidungen prüfen | [rechtsdatenbank.md](rechtsdatenbank.md), Grenzen | gesammelt | – | – |
 | AP-8 | Rechtsdatenbank | Entscheidungen vor 2010 beim Bund | [rechtsdatenbank.md](rechtsdatenbank.md), Auswahl | gesammelt | – | – |
 | AP-9 | Rechtsdatenbank | Rückruf für EU-Entscheidungen, sobald das Verzeichnis Löschungen meldet | [rechtsdatenbank.md](rechtsdatenbank.md), Grenzen | gesammelt | – | – |
-| AP-10 | Tarif | Leistungen, Leistungstexte und Deckungsmerkmale im Produkt. Grundlage für AP-28, AP-29, AP-30 und Schritt 26 | [umsetzungsplan.md](umsetzungsplan.md), Schritt 26 | gesammelt | 29 | – |
+| AP-10 | Tarif | Leistungen, Leistungstexte und Deckungsmerkmale im Produkt. Grundlage für AP-28, AP-29, AP-30 und Schritt 26 | [umsetzungsplan.md](umsetzungsplan.md), Schritt 26 | umgesetzt | 29 | [leistungen-bedingungen.md](leistungen-bedingungen.md) |
 | AP-11 | Schaden | Schadenauswertung mit KI, Ziele, Dienst, Datenweitergabe und Budget klären (E13) | [umsetzungsplan.md](umsetzungsplan.md), Entscheidungen | Entscheidung offen | 26 | – |
 | AP-12 | Produkte | Nächstes Produkt und offene Punkte der Privathaftpflicht (E11): mitversicherte Kinder, Alter bei Paaren, maßgeblicher Wohnort | [umsetzungsplan.md](umsetzungsplan.md), Entscheidungen | Entscheidung offen | – | – |
 | AP-13 | Betrieb | Nutzerzahl, Verfügbarkeit, Budget (E12) | [umsetzungsplan.md](umsetzungsplan.md), Entscheidungen | Entscheidung offen | – | – |
