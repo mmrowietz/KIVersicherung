@@ -72,7 +72,7 @@ export const isPositive = (amount) => Number(amount) > 0;
 
 function moneyText(item) {
   const currency = item.decision?.currency || item.currency || 'EUR';
-  return [['Gezahlt', item.paid], ['Rückforderung', item.reclaim]].filter(([, amount]) => isPositive(amount))
+  return [['Gezahlt', item.paid], ['Rückforderung', item.reclaim], ['Auf Rückforderung verzichtet', item.waived]].filter(([, amount]) => isPositive(amount))
     .map(([label, amount]) => `<br>${escapeHtml(`${label}: ${amount} ${currency}`)}`).join('');
 }
 

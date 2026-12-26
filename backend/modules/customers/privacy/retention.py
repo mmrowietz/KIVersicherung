@@ -8,6 +8,7 @@ from .. import conversations, identity
 from ...billing import payments
 from ...claims import repository as claims
 from ...disputes import journal as disputes
+from ...disputes import recoveries
 from ...policies import holders, renewals
 from ....database.clock import business_day
 
@@ -97,7 +98,7 @@ def _contract(db, root, members, policy_id, today, held):
         return [Unit("contract", root, policy_id, erased=True, erasable_from=erasure_journal.contract_due(
             db, policy_id, members))]
     end = _last_day(db, policy_id, members, today)
-    disputed = disputes.is_open(db, policy_id=policy_id, members=members)
+    disputed = disputes.is_open(db, policy_id=policy_id, members=members) or recoveries.is_open(db, policy_id, members)
     balance, overdue = _account(db, policy_id, root, today)
     if end is None:
         units = [Unit("contract", root, policy_id, blocked=RUNNING)]
@@ -107,7 +108,7 @@ def _contract(db, root, members, policy_id, today, held):
                               blocked=held or (OPEN_AMOUNT if overdue > 0 else OPEN_DISPUTE if disputed else None)))
         return units
     trigger = max(end, _last_record(db, policy_id, members), claims.last_record(db, policy_id, members),
-                  conversations.last_record(db, members, policy_id), disputes.last_record(db, policy_id=policy_id, members=members))
+                  conversations.last_record(db, members, policy_id), disputes.last_record(db, policy_id=policy_id, members=members), recoveries.last_record(db, policy_id, members))
     if not trigger:  # Übertragung ohne Unterlagen, etwa eine sofort zurückgenommene.
         trigger = business_day(db.execute("SELECT MAX(recorded_at) FROM policy_changes WHERE policy_id = ?",
                                           (policy_id,)).fetchone()[0])

@@ -1,0 +1,97 @@
+# Eigene Klagen und Mahnbescheide
+
+Schritt 25, dritter Teil (Anforderung A14), Umfang nach E18. Zahlt ein Kunde trotz abgeschlossener Mahnung nicht, kann der Versicherer offene Beiträge und Rückforderungen gerichtlich geltend machen. Baut auf [Mahnung](mahnung.md), [Schadenzahlung](schadenzahlung.md) und [Verfahren](verfahren.md) auf. Die App gibt keine Rechtsberatung und übermittelt nichts an Gerichte. Sie hält fest, was Menschen entschieden und eingereicht haben.
+
+## Abnahmekriterien
+
+1. Geltend gemacht werden nur offene Beiträge aus einem abgeschlossenen Mahnverfahren und offene Rückforderungen aus einem Schaden. Die Beträge ermittelt das System, niemand gibt sie ein.
+2. Ausgeschlossen sind Forderungen mit offenem Einspruch oder Verfahren, mit Mahnsperre oder Todesfallmeldung und solche, die schon geltend gemacht sind.
+3. Ohne Freigabe durch eine zweite Person mit der Rolle `legal` wird nichts eingereicht. Sie darf den Vorschlag nicht gemacht und bei einer Rückforderung nicht über den Schaden entschieden haben. Das prüft auch die Datenbank.
+4. Bei der Einreichung prüft das System alle Voraussetzungen erneut. Der eingereichte Betrag übersteigt nie den freigegebenen. Zwischenzeitliche Zahlungen mindern ihn.
+5. Die Einreichung nennt das Gericht am Wohnsitz des Kunden (§ 215 Abs. 1 VVG). Ändert sich der Wohnsitz nach dem Öffnen der Akte, ist die Angabe neu zu prüfen.
+6. Nach einem Widerspruch gegen den Mahnbescheid klagt der Versicherer nur mit einem neuen Vorschlag und einer neuen Freigabe. Betreibt der Kunde das streitige Verfahren oder legt er Einspruch gegen den Vollstreckungsbescheid ein, geht es ohne Freigabe weiter.
+7. Fristen, Einträge, Kosten, Reserve und Zuständigkeit folgen denselben Regeln wie andere [Verfahren](verfahren.md). Keine Frist wird berechnet.
+8. Wer einen Kunden gegen Geschädigte verteidigt, klagt nicht zugleich gegen ihn, und umgekehrt.
+9. Verliert der Versicherer ganz oder teilweise, verzichtet er mit der Umsetzung auf den Rest. Danach wird dieser Betrag weder gemahnt noch erneut geltend gemacht.
+10. „Bezahlt“ beendet ein Verfahren nur, wenn die Forderung im Konto ausgeglichen ist.
+11. Vorschläge ohne offene Forderung verfallen im Tageslauf. Jeder Schritt bleibt mit Person und Zeitpunkt erhalten.
+12. Der Kunde sieht eingereichte Verfahren mit Gericht, Betrag, Stand und Ergebnis, aber weder Vorschläge noch Begründungen, Fristen, Kosten oder Reserve.
+13. Solange ein Vorschlag oder Verfahren läuft, werden die Daten nicht gelöscht.
+
+## Ablauf
+
+1. Unter **Forderungen** stehen alle durchsetzbaren Forderungen je Kunde und Vertrag oder Schaden. Interne Konten wählen Forderungen und den Weg und begründen den Vorschlag.
+2. Eine zweite Person mit der Rolle `legal` gibt frei oder lehnt ab. Bis zur Einreichung lässt sich ein Vorschlag zurückziehen.
+3. Der Antrag oder die Klage geht außerhalb der App an das Gericht. Danach trägt jemand mit der Rolle `legal` Gericht und Tag ein. Erst damit entsteht das Verfahren mit Zuständigkeit und Kostenreserve.
+4. Fristen, Einträge, Kosten, Ergebnis, Wirksamkeit und Rechtsmittel laufen wie bei jedem [Verfahren](verfahren.md).
+5. Was dem Versicherer nicht zusteht, erlässt die Umsetzung. Zum Ende erhält der Kunde ein Schreiben mit Ergebnis und noch offenem Betrag.
+
+| Zustand der Forderungssache | Bedeutung |
+| --- | --- |
+| `open`, `approved` | wartet auf Freigabe, wartet auf Einreichung |
+| `filed`, `completed` | ein Verfahren läuft, alle Verfahren sind beendet |
+| `rejected`, `withdrawn`, `lapsed` | abgelehnt, zurückgezogen, vor der Einreichung ausgeglichen |
+
+| Ergebnis | Mahnbescheid | Klage |
+| --- | --- | --- |
+| `objected` Widerspruch | bleibt offen, bis geklagt oder das Verfahren beendet wird | – |
+| `upheld` zugesprochen | Vollstreckungsbescheid, endet mit Rechtskraft ohne Umsetzung | endet mit Rechtskraft ohne Umsetzung |
+| `acknowledged` anerkannt | – | endet mit Annahme oder Rechtskraft ohne Umsetzung |
+| `partly_upheld`, `settled` Teilerfolg, Vergleich | – | Betrag nötig, der Rest wird erlassen |
+| `repelled` abgewiesen | – | alles noch Offene wird erlassen |
+| `satisfied` bezahlt | sofort beendet, nur bei ausgeglichenem Konto | ebenso |
+| `withdrawn`, `dismissed` zurückgenommen, ohne Entscheidung beendet | sofort beendet, die Forderung bleibt offen | ebenso |
+
+## Regeln `recovery-demo-v1`
+
+- **Beiträge:** Das [Mahnverfahren](mahnung.md) ist abgeschlossen, also ist die letzte Mahnung zugestellt und jede Frist abgelaufen. Nach einem beendeten Einspruch läuft die Mindestfrist erneut. Auch frühere Versicherungsnehmer schulden ihren Teil.
+- **Rückforderungen:** Sie sind 30 Tage nach der letzten Entscheidung über den Teilschaden durchsetzbar (Demowert). Solange eine Klage gegen den Kunden zu diesem Teilschaden läuft, ruhen sie.
+- **Betrag:** Vorgeschlagen wird der heute offene Betrag, eingereicht der kleinere aus offenem und freigegebenem. Ein Titel verhindert, dass dieselbe Forderung erneut geltend gemacht wird. Nach Rücknahme, Ablehnung oder Verfall geht das.
+- **Gericht:** Einen Mahnbescheid erlässt das zentrale Mahngericht am Sitz des Antragstellers (§ 689 ZPO). Der Antrag nennt das Gericht für den Streitfall (§ 690 ZPO), hier das am Wohnsitz des Kunden. Eine Klage geht unmittelbar dorthin. Die App zeigt den Wohnsitz und bestimmt kein Gericht.
+- **Nach dem Widerspruch:** Klagt der Versicherer, reicht die zuständige Person die Klage mit neuer Freigabe ein. Damit endet der Mahnbescheid. Verlangt der Kunde das streitige Verfahren oder legt er Einspruch gegen den Vollstreckungsbescheid ein (§§ 696, 700 ZPO), wird es als Rechtsmittel des Kunden eingetragen.
+- **Zuständigkeit:** Wer den Kunden in irgendeinem laufenden Verfahren verteidigt, kann weder freigeben noch einreichen oder zuständig sein. Umgekehrt übernimmt die Verteidigung niemand, der gerade gegen ihn klagt.
+- **Reserve:** 150 EUR je Mahnbescheid, 3.000 EUR je Klage und Instanz, beides Demowerte in `proceeding-demo-v3`.
+- **Verzicht:** Bei Beiträgen entsteht eine Buchung `goodwill`, die ab `allocation-demo-v3` die ältesten Raten ausgleicht, siehe [Zahlungen](zahlungen.md). Bei Schäden mindert ein Eintrag `waiver` die Rückforderung. Hat der Kunde mehr gezahlt, als dem Versicherer zusteht, nennt das Schreiben den Betrag. Die Erstattung veranlasst ein Mensch.
+- **Einschränkung der Verarbeitung:** Sie hindert die Geltendmachung nicht (Art. 18 Abs. 2 DSGVO).
+
+## Schnittstellen
+
+| Route unter `/api/internal/` | Inhalt |
+| --- | --- |
+| `GET recoveries` | `receivables`, `running`, `finished`, `total`, `routes` |
+| `POST recoveries` | `policy_id`, `customer_id`, `route` (`payment_order`, `recovery`), `reason`, `items`, optional `claim_id`, `previous_id` |
+| `GET recoveries/{id}` | Akte mit Forderungen, Freigabe, Verfahren und `continuation` nach einem Widerspruch |
+| `POST recoveries/{id}/approval` | ohne Angaben |
+| `POST recoveries/{id}/rejection`, `/withdrawal` | `reason` |
+| `POST recoveries/{id}/filing` | `body`, `residence`, `filed_on`, beim Mahnbescheid `venue`, optional `reference` |
+| `POST proceedings/{id}/implementation` | `amounts` je Forderung bei Teilerfolg oder Vergleich |
+
+Die Routen unter `proceedings/` und `proceeding-deadlines/` gelten unverändert und liefern hier die Forderungssache (`recovery`). Im Kundenbereich nennt das Beitragskonto eingereichte Verfahren unter `recoveries`, auch die zu Schäden desselben Vertrags.
+
+## Daten und Module
+
+Migration v040 legt `recoveries`, `recovery_items`, `recovery_decisions` und `proceeding_recovery_items` an. `proceedings` erhält Forderungssache, Gericht am Wohnsitz und Wohnsitz, `claim_repayments` die Art der Buchung. Wie bei v039 baut SQLite dafür zwei Tabellen neu auf.
+
+- `backend/modules/disputes/recoveries.py`: Regeln, Zustand und Einträge der Forderungssache
+- `backend/modules/disputes/proceedings.py`: Ergebnisse und Trennung der Zuständigkeit
+- `backend/database/receivables.py`: durchsetzbare Forderungen und offene Beträge
+- `backend/database/recovery_store.py`, `recovery_result.py`, `recovery_view.py`: Ablauf, Umsetzung und Ansichten
+- `backend/modules/documents/recoveries.py`: Schreiben an den Kunden
+- `webapp/internal-workspace/recoveries.mjs`: Seite **Forderungen**
+
+Vorgänge `recovery_*` und `claim_reclaim_waiver` im [Vorgangskatalog](vorgangskatalog.md). Der Tageslauf `disputes` lässt ausgeglichene Vorschläge verfallen. Tests: `tests/test_eigene_klagen.py`, Pfade in `tests/test_vorgangspfade.py` und `tests/test_vorgangspfade_allgemein.py`, Anzeige in `tests/recoveries.test.mjs`.
+
+## Architekturentscheidungen
+
+- Die Forderungssache ist ein eigener Gegenstand vor dem Verfahren. So gibt es ohne Freigabe kein Verfahren, und Fristen und Kosten bleiben an einer Stelle.
+- Nichts übermittelt Daten an ein Gericht. **Zielsystem:** elektronischer Antrag über das Mahnverfahren der Länder und das besondere elektronische Postfach. **Auslöser:** echter Betrieb mit regelmäßigen Anträgen. **Schnittstelle:** `recovery_store.file_recovery`. **Datenmigration:** keine. **Abnahme:** jede Freigabe führt zu höchstens einem Antrag, eine Störung bleibt sichtbar.
+
+## Grenzen
+
+- Texte, Fristen und Regeln sind nicht juristisch geprüft, die Beträge der Reserve Demowerte.
+- Verjährung (§§ 195, 199 BGB), Verzugszinsen, Mahn- und Verfahrenskosten berechnet die App nicht. Der eingereichte Betrag ist die reine Forderung. Die Verjährung bestätigt eine Person bei der Einreichung.
+- Vollstreckung, Ratenzahlung, Inkasso, Insolvenz und Erben fehlen. Nach einem Todesfall ist keine neue Geltendmachung möglich.
+- Zu viel ausgezahlte Guthaben im Beitragskonto sind ausgeschlossen, weil es dafür keinen Verzicht gibt.
+- Einen Auslandswohnsitz und eine Gerichtsstandsvereinbarung erkennt die App nicht.
+- Eine neue Schadenentscheidung während einer Klage ändert die Rückforderung, nicht aber die eingereichte Forderung. Das prüft die zuständige Person.
+- Gründe für Vorschlag und Ablehnung fehlen in der Datenauskunft. Ob das zulässig ist, ist rechtlich zu prüfen.

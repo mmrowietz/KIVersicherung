@@ -14,7 +14,7 @@ from backend.modules.billing import dunning, installments, mandates, payments, r
 from backend.modules.claims import repository as claims
 from backend.modules.customers import conversations, deaths, identity, mail_hints
 from backend.modules.disputes import journal as disputes
-from backend.modules.disputes import proceedings
+from backend.modules.disputes import proceedings, recoveries
 from backend.modules.customers.privacy import erasure_journal, measures
 from backend.modules.documents import deliveries
 from backend.modules.policies import holders, renewals
@@ -123,6 +123,8 @@ def _general(db, today):
     for kind, key in rows("SELECT DISTINCT decision_kind, decision_id FROM disputes"):
         last = db.execute("SELECT id FROM disputes WHERE decision_kind = ? AND decision_id = ? ORDER BY number DESC LIMIT 1", (kind, key)).fetchone()[0]
         yield "dispute", (kind, key), disputes.find(db, last)["state"]
+    for (key,) in rows("SELECT id FROM recoveries"):
+        yield "recovery", key, recoveries.find(db, key)["state"]
     for (key,) in rows("SELECT id FROM proceedings"):
         yield "proceeding", key, proceedings.find(db, key)["state"]
         for deadline in proceedings.deadlines(db, key, "0001-01-01"):

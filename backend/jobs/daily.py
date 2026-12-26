@@ -4,10 +4,11 @@ from contextlib import closing
 
 from ..automation import rules as event_rules
 from ..automation import worker
-from ..database import access_store, adjustment_store, attachment_store, clock, conclusion_store, conversation_store, delivery_store, dispute_store, mail_store, proceeding_store, refund_store, renewal_store, settlement, termination_store, withdrawal_store
+from ..database import access_store, adjustment_store, attachment_store, clock, conclusion_store, conversation_store, delivery_store, dispute_store, mail_store, proceeding_store, recovery_store, refund_store, renewal_store, settlement, termination_store, withdrawal_store
 from ..database.store import open_store
 from ..modules.billing import dunning, refunds
 from ..modules.billing import service as billing
+from ..modules.disputes import recoveries
 from ..modules.documents import deliveries
 from ..processes.portal_access import service as portal_access
 
@@ -195,9 +196,9 @@ def run_mailbox(today=None, path=None):
 
 
 def run_disputes(today=None, path=None):
-    """Sichert die Zuständigkeit für Einsprüche und Verfahren, meldet überfällige und erinnert an Fristen."""
-    return _supervise(DISPUTE_JOB, f"{dispute_store.RULES.version}, {proceeding_store.RULES.version}",
-                      (lambda: dispute_store.supervise(today, path), lambda: proceeding_store.supervise(today, path)), today, path)
+    """Sichert die Zuständigkeit für Einsprüche und Verfahren, meldet überfällige, erinnert an Fristen und lässt ausgeglichene Klagevorschläge verfallen."""
+    return _supervise(DISPUTE_JOB, f"{dispute_store.RULES.version}, {proceeding_store.RULES.version}, {recoveries.RULES.version}",
+                      (lambda: dispute_store.supervise(today, path), lambda: proceeding_store.supervise(today, path), lambda: recovery_store.supervise(today, path)), today, path)
 
 
 def run_deliveries(today=None, path=None):

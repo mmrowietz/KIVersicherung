@@ -22,11 +22,11 @@ Eine Gegenbuchung hebt die ursprüngliche Buchung vollständig auf. Bei falschem
 
 ## Verrechnung
 
-Regel `allocation-demo-v2` in `backend/modules/billing/payments.py`:
+Regel `allocation-demo-v3` in `backend/modules/billing/payments.py`:
 
 - Rechnungen und Buchungen werden in der Reihenfolge ihrer Erfassung verrechnet.
 - Eine Zahlung gleicht zuerst die angegebene Rechnung aus, eine Gutschrift zuerst ihren Zeitraum. Der Rest geht an die älteste fällige Forderung.
-- Bei unterjähriger [Zahlweise](zahlweise-mandat.md) nimmt jede Rate einzeln teil. Eine Gutschrift mindert zuerst die letzten Raten ihres Zeitraums.
+- Bei unterjähriger [Zahlweise](zahlweise-mandat.md) nimmt jede Rate einzeln teil. Eine Gutschrift mindert zuerst die letzten Raten ihres Zeitraums, ein Verzicht dagegen die ältesten. Sonst bliebe eine erlassene Rate offen und würde weiter gemahnt.
 - Nach einem [Versicherungsnehmerwechsel](versicherungsnehmerwechsel.md) hat jeder Kunde ein eigenes Konto. Verrechnet wird nur innerhalb eines Kontos.
 - Was übrig bleibt, ist Guthaben. Es wird mit späteren Rechnungen verrechnet oder ausgezahlt.
 - Zurückgebuchte Buchungen zählen nicht. Wird eine Zahlung nach der Auszahlung ihres Überschusses zurückgebucht, ist die Auszahlung zurückzufordern.

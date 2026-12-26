@@ -17,6 +17,7 @@ from test_schadenzahlung import PaymentCase
 from test_todesfall import IBAN, DeathCase
 from backend.api import routes
 from backend.api.channels import ROUTES
+from backend.auth import service as auth
 from backend.database import applications as store
 from backend.jobs import daily
 from backend.modules.products import catalog, presentation
@@ -475,6 +476,22 @@ class ClaimPathTests(ObservedCase, PaymentCase):
         sue(paid, "closed")
         sue(self.redecide(paid), "reclaim")
         self.saw(("claim_defence", "none", "running"), subject="proceeding")
+
+    def test_waived_reclaims(self):
+        """Nach einer verlorenen Klage verzichtet der Versicherer auf den nicht zugesprochenen Teil."""
+        for name in ("lea", "max"):
+            auth.create_user(name, "nur-ein-test-kennwort", ["internal", "legal"])
+        for day, awarded, state in ((100, None, "closed"), (110, "10", "reclaim")):
+            with self.at(self.day(150)):
+                claim = self.redecide(self.paid(day=day))
+            item = store.propose_recovery(self.pid, self.ada, "recovery", "Nicht gezahlt", [f"claim_item:{claim['items'][0]['id']}"], "anna", claim_id=claim["id"])
+            store.approve_recovery(item["id"], "lea")
+            day = store.clock.today()
+            case = store.file_recovery(item["id"], "Amtsgericht", item["residence"], day, "lea")["proceedings"][-1]
+            store.record_proceeding_result(case["id"], "partly_upheld" if awarded else "repelled", "Tenor", day, case["assignee"], amount=awarded)
+            store.record_proceeding_effect(case["id"], "final", "Vermerk", day, case["assignee"])
+            store.implement_proceeding(case["id"], "Verzicht", case["assignee"], amounts=awarded and {"1": awarded})
+            self.saw(("claim_reclaim_waiver", "reclaim", state), subject="claim_item")
 
     def test_payment_from_proposal_to_approval(self):
         self.redecide(self.propose(self.decided()))

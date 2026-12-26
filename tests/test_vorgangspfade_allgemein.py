@@ -12,6 +12,7 @@ from business_time import today
 import legal_samples as samples
 import test_urteilsvorhersage
 from demo_customers import DEMO_CUSTOMER
+from dunning_case import dun
 from file_samples import pdf, png
 from holder_case import RISK, HolderCase
 from state_observer import compare, snapshot
@@ -690,7 +691,7 @@ class DisputeProcessTests(ProcessCase):
             with self.step("dispute_decision", "invoice_waiver"):
                 store.decide_dispute(item, "partly_granted", "Kulanz", details()["assignee"],
                                      remedy={"kind": "waiver", "invoice_id": values["id"], "amount": amount or values["amount"]})
-        self.assert_complete()
+        self.assert_complete(*DUNNED)
 
 
 class ProceedingProcessTests(ProcessCase):
@@ -776,7 +777,7 @@ class ProceedingProcessTests(ProcessCase):
         self.result(key, "partly_granted")
         self.effect(key, "declined")
         self.deadlines(self.open())
-        self.assert_complete()
+        self.assert_complete(("recovery", "filed", "completed"))  # Siehe RecoveryProcessTests.
 
     def deadlines(self, key):
         def enter(label, confirmed=True):
@@ -800,6 +801,98 @@ class ProceedingProcessTests(ProcessCase):
                 self.assertEqual(daily.run_disputes(ahead(offset))["failed"], 0)
         with self.step("deadline_completion"), self.at(ahead(6)):
             store.complete_deadline(missed, "Wiedereinsetzung", ahead(6), "anton")
+
+
+# Verzicht auf eine gemahnte Rechnung, siehe RecoveryProcessTests.
+DUNNED = {("dunning_case", stage, "ended") for stage in ("first_notice", "second_notice")}
+
+
+class RecoveryProcessTests(ProcessCase):
+    codes = ("recovery_proposal", "recovery_approval", "recovery_rejection", "recovery_withdrawal", "recovery_lapse", "recovery_filing")
+    begins_in = -200
+
+    def setUp(self):
+        super().setUp()
+        for name in ("anton", "bea"):
+            auth.create_user(name, PASSWORD, ["internal", "legal"])
+        self.assertEqual(dun(self.day(20), self.day(40)), [1, 1])
+        self.today = str(TODAY)
+
+    def propose(self, route="recovery", approve=True, items=None, previous=None):
+        keys = items or [item["key"] for item in store.list_recoveries()["receivables"][0]["items"]]
+        with self.step("recovery_proposal"):
+            item = store.propose_recovery(self.pid, self.ada, route, "Nicht gezahlt", keys, "anna", previous_id=previous)
+        if approve:
+            with self.step("recovery_approval"):
+                store.approve_recovery(item["id"], "anton")
+        return item
+
+    def file(self, item):
+        order = item["route"] == "payment_order"
+        with self.step("recovery_filing"):
+            return store.file_recovery(item["id"], "Gericht", item["residence"], self.today, "anton", venue="Amtsgericht" if order else None)["proceedings"][-1]["id"]
+
+    def result(self, key, outcome):
+        with self.step("proceeding_result"):
+            store.record_proceeding_result(key, outcome, "Tenor", self.today, "anton")
+
+    def test_every_path(self):
+        item = self.propose(approve=False)
+        with self.step("recovery_rejection"):
+            store.reject_recovery(item["id"], "Nein", "anton")
+        for approve in (False, True):
+            item = self.propose(approve=approve)
+            with self.step("recovery_withdrawal"):
+                store.withdraw_recovery(item["id"], "Doch nicht", "anna")
+        self.result(self.file(self.propose()), "withdrawn")
+        order = self.propose("payment_order")
+        key = self.file(order)
+        self.result(key, "objected")
+        suit = self.file(self.propose(items=[part["key"] for part in order["items"]], previous=key))
+        self.result(suit, "repelled")
+        with self.step("proceeding_effect"):
+            store.record_proceeding_effect(suit, "final", "Vermerk", self.today, "anton")
+        with self.step("proceeding_implementation", "invoice_waiver"):
+            store.implement_proceeding(suit, "Verzicht", "anton")
+        for code in ("proceeding_result", "proceeding_implementation"):
+            self.saw(code, ("recovery", "filed", "completed"))
+        self.saw("invoice_waiver", ("dunning_case", "second_notice", "ended"))
+        self.lapses()
+        self.assert_complete()
+
+    def lapses(self):
+        for approve in (False, True):
+            with self.at(self.start):
+                app = self.apply_for(f"Zoe{approve}", self.begins_in)
+                self.ada, self.pid = app["customer_id"], store.issue(app["id"])["policy_id"]
+            dun(self.day(20), self.day(40))
+            self.propose(approve=approve)
+            store.record_payment(self.pid, str(self.premium), self.today, "anna")
+            with self.step("recovery_lapse"):
+                self.assertEqual(daily.run_disputes(self.today)["failed"], 0)
+
+    def test_a_waiver_ends_a_case_after_the_first_notice(self):
+        with self.at(self.start):
+            app = self.apply_for("Zoe", self.begins_in)
+            customer = app["customer_id"]
+            store.issue(app["id"])
+        dun(self.day(20))
+        invoice = next(item["id"] for item in store.disputable_decisions(customer)["decisions"] if item["id"].startswith("invoice:"))
+        item = store.file_dispute(invoice, "Zu hoch", "zoe", customer_id=customer, by_customer=True)
+        found = store.dispute_details(item["id"])
+        points = {point["code"]: {"result": "met", "evidence": "Akte"} for point in found["checklist"]}
+        store.assess_dispute(item["id"], {"points": points, "summary": "Kurz", "prospects": "open", "amount": None, "recommendation": "rejected"}, found["assignee"])
+        values = found["remedies"][0]["values"]["invoices"][0]
+        with self.step("dispute_decision", "invoice_waiver"):
+            store.decide_dispute(item["id"], "granted", "Kulanz", found["assignee"], remedy={"kind": "waiver", "invoice_id": values["id"], "amount": values["amount"]})
+        self.saw("invoice_waiver", ("dunning_case", "first_notice", "ended"))
+
+    def test_a_final_title_completes_the_matter(self):
+        key = self.file(self.propose("payment_order"))
+        self.result(key, "upheld")
+        with self.step("proceeding_effect"):
+            store.record_proceeding_effect(key, "final", "Vermerk", self.today, "anton")
+        self.saw("proceeding_effect", ("recovery", "filed", "completed"))
 
 
 class MailboxProcessTests(ProcessCase):

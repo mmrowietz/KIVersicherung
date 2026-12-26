@@ -233,11 +233,21 @@ SUBJECTS = {item.code: item for item in (
     Subject("proceeding", "Verfahren außerhalb des Hauses", (
         State("none", "Kein Verfahren", "Es gibt kein Verfahren dieser Art und Instanz."),
         State("running", "Läuft", "Schlichtung, Aufsicht oder Gericht prüft. Bestrittene Beträge werden nicht gemahnt, die Daten nicht gelöscht. Bei einer Klage gegen den Kunden bleibt der Schaden offen."),
-        State("decided", "Entscheidung liegt vor", "Das Ergebnis ist gespeichert, aber noch nicht wirksam."),
+        State("decided", "Entscheidung liegt vor", "Das Ergebnis ist gespeichert, aber noch nicht wirksam. Nach einem Widerspruch gegen einen Mahnbescheid ist noch keine Klage erhoben."),
         State("effective", "Umsetzung nötig", "Das Ergebnis wirkt und ist noch umzusetzen."),
         State("provisional", "Vorläufig umgesetzt", "Ein vorläufig vollstreckbares Urteil ist umgesetzt, die Rechtskraft steht aus."),
         State("ended", "Beendet", "Das Verfahren ist abgeschlossen oder in der nächsten Instanz."),
-    ), "Ein Verfahren gegen den Versicherer gehört zu einem Einspruch und schützt den Kunden auch nach dessen Ende. Eine Klage gegen den Kunden gehört zum Schaden. Eine weitere Instanz ist ein eigenes Verfahren."),
+    ), "Ein Verfahren gegen den Versicherer gehört zu einem Einspruch und schützt den Kunden auch nach dessen Ende. Eine Klage gegen den Kunden gehört zum Schaden, eine Klage des Versicherers zu einer Forderungssache. Eine weitere Instanz ist ein eigenes Verfahren."),
+    Subject("recovery", "Forderungssache", (
+        State("none", "Keine Forderungssache", "Die Forderung wird nicht gerichtlich geltend gemacht."),
+        State("open", "Wartet auf Freigabe", "Der Vorschlag braucht eine zweite Person."),
+        State("approved", "Freigegeben", "Mahnbescheid oder Klage darf eingereicht werden."),
+        State("filed", "Eingereicht", "Ein eigenes Verfahren läuft."),
+        State("completed", "Beendet", "Das eigene Verfahren ist abgeschlossen oder in eine Klage übergegangen."),
+        State("rejected", "Abgelehnt", "Die zweite Person hat nicht freigegeben. Ein neuer Vorschlag ist möglich."),
+        State("withdrawn", "Zurückgezogen", "Der Vorschlag gilt nicht mehr. Ein neuer ist möglich."),
+        State("lapsed", "Verfallen", "Die Forderung wurde vor der Einreichung ausgeglichen."),
+    ), "Offene Beiträge oder Rückforderungen eines Kunden zu einem Vertrag oder Schaden, die der Versicherer gerichtlich geltend machen will."),
     Subject("proceeding_deadline", "Frist in einem Verfahren", (
         State("none", "Keine Frist", "Es ist keine Frist eingetragen."),
         State("unconfirmed", "Nicht bestätigt", "Eine Person hat das Datum eingetragen, die zweite fehlt."),

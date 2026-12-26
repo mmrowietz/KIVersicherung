@@ -6,7 +6,7 @@ ACTOR = "Regel"
 
 
 def eligible(db, item):
-    """Aktive Konten mit der Rolle ``legal``, die nicht für die Gegenseite desselben Schadens zuständig sind."""
+    """Aktive Konten mit der Rolle ``legal``, die nicht für die Gegenseite zuständig sind, siehe ``proceedings.opposing``."""
     involved = proceedings.opposing(db, item)
     return [name for name in auth.staff_names("legal") if name not in involved]
 
@@ -23,13 +23,18 @@ def assign_by_rule(db, proceeding_id, recorded):
     return bool(chosen)
 
 
-def start(db, owner, kind, details, actor, recorded, previous=None, item_ids=()):
-    """``owner`` nennt Einspruch oder Schaden, bei einer Abwehr dazu geschädigte Person, Forderung und in ``item_ids`` die Teilschäden."""
-    known = proceedings.of_claim(db, owner["claim_id"]) if "claim_id" in owner else proceedings.of_dispute(db, owner["dispute_id"])
+def start(db, owner, kind, details, actor, recorded, previous=None, item_ids=(), amounts=None):
+    """``owner`` nennt Einspruch, Schaden oder Forderungssache, bei einer Abwehr dazu geschädigte Person, Forderung und in ``item_ids`` die Teilschäden.
+
+    ``amounts`` nennt bei einem eigenen Verfahren den eingereichten Betrag je Forderung.
+    """
+    known = (proceedings.of_claim(db, owner["claim_id"]) if "claim_id" in owner else proceedings.of_recovery(db, owner["recovery_id"])
+             if "recovery_id" in owner else proceedings.of_dispute(db, owner["dispute_id"]))
     if any(item["state"] != "ended" and (item["kind"], item["body"], item["reference"]) == (kind, details["body"], details["reference"]) for item in known):
         raise ValueError("Dieses Verfahren ist bereits gespeichert.")
     proceeding_id = proceedings.create(db, owner, kind, details, actor, recorded, previous)
     proceedings.link_items(db, proceeding_id, item_ids, actor, recorded)
+    proceedings.link_amounts(db, proceeding_id, amounts or {}, actor, recorded)
     assign_by_rule(db, proceeding_id, recorded)
     proceedings.update_reserve(db, proceeding_id, recorded)
     return proceeding_id

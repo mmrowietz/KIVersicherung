@@ -23,7 +23,7 @@ Teil 3 der Schadenbearbeitung, baut auf der [Schadenentscheidung](schadenentsche
 | Deckung | Vor Vorschlag und Freigabe wird sie erneut geprüft. Eine Abweichung verlangt zuerst eine neue Zuordnung. |
 | Neue Entscheidung | Ein offener Vorschlag zur früheren Entscheidung ist überholt und nicht mehr freigebbar. |
 | Ablehnung | Mit Begründung, auch durch die vorschlagende Person. Danach ist ein neuer Vorschlag möglich. |
-| Rückforderung | Erst wenn der Teilschaden neu entschieden ist. Eine Rückzahlung darf sie nicht übersteigen. |
+| Rückforderung | Erst wenn der Teilschaden neu entschieden ist. Eine Rückzahlung darf sie nicht übersteigen. Nach 30 Tagen lässt sie sich [gerichtlich geltend machen](eigene-klagen.md). |
 | Kündigung nach Schaden | `insurer_after_claim`: bis 30 Tage nach der Entscheidung über eine Leistung an den heutigen Versicherungsnehmer, mit 30 Tagen Frist. Für Kunden gelten [eigene Regeln](kundenkuendigung.md). |
 
 Die Vorgänge `claim_payment_proposal`, `claim_payment_approval`, `claim_repayment` und `insurer_after_claim` stehen mit ihren Folgen im [Vorgangskatalog](vorgangskatalog.md).
@@ -56,6 +56,6 @@ Die Freigabe ist die Buchung. Mit einem echten Zahlungsweg kommen Auftrag, Ausf�
 
 - Kein Zahlungsverkehr und keine Bankverbindung des Empfängers.
 - Die Trennung der Personen beruht auf Konten. Wer mehrere Konten nutzt, kann sie umgehen.
-- Eine Rückzahlung bucht eine Person allein. Auf eine Rückforderung lässt sich nicht verzichten, sie hält den Schaden offen.
+- Eine Rückzahlung bucht eine Person allein. Ein Verzicht auf eine Rückforderung entsteht nur nach einer [eigenen Klage](eigene-klagen.md). Bis dahin hält sie den Schaden offen.
 - Selbstbeteiligung, Vorschüsse, Raten, Renten und Regress fehlen.
 - Fristen und Texte sind fiktiv und rechtlich nicht geprüft. Der [Versand](dokumentenversand.md) ist simuliert.

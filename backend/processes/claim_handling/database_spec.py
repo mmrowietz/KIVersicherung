@@ -34,10 +34,10 @@ SPEC = WorkflowSpec("claim-handling", "6", (
                 "Das Beitragskonto bleibt unberührt.")),
     step("defence", "implemented", "atomic", "Klage gegen den Kunden als Verfahren aufnehmen, zuweisen, Reserven bilden und den Kunden informieren.",
          reads=(*_CONTRACT, "claims", "attachments", "claim_decisions", "claim_reserves", "claim_payments", "customer_versions", "customer_intervals",
-                "disputes", "proceedings", "proceeding_costs"),
+                "disputes", "proceedings", "proceeding_costs", "recoveries"),
          appends=("proceedings", "proceeding_costs", "claim_reserves", "documents"),
          rules=("Vorgang claim_defence der Produktversion am Schadentag, nur für versicherte Teilschäden.",
-                "Zuständig ist niemand, der einen Streit mit dem Kunden zum selben Schaden führt.",
+                "Zuständig ist niemand, der einen Streit mit dem Kunden zum selben Schaden oder eine eigene Klage gegen ihn führt.",
                 "Der Verlauf folgt operations.py, Ablauf proceedings.",
                 "Solange die Klage läuft, ist der Schaden offen und behält mindestens die geschätzte Reserve.")),
 ))

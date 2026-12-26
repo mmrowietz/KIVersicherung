@@ -195,13 +195,13 @@ def _completed(case, delivered, contested, today):
                 and str(next_working_day(date.fromisoformat(day) + timedelta(days=STATUTORY_DAYS))) < today)
 
 
-def expired_final_notices(db, today):
-    """Verträge mit laufendem Verfahren, dessen letzte Frist abgelaufen und das noch nicht vorgeschlagen ist."""
+def expired_final_notices(db, today, *, proposed=False):
+    """Verträge mit laufendem Verfahren, dessen letzte Frist abgelaufen ist, mit ``proposed`` auch schon zur Kündigung vorgeschlagene."""
     stages = [value for rules in _VERSIONS.values() for value in (rules.version, len(rules.deadlines))]
     return [row[0] for row in db.execute(f"""
         SELECT DISTINCT c.policy_id FROM dunning_cases c JOIN dunning_notices n ON n.case_id = c.id
         WHERE NOT EXISTS (SELECT 1 FROM dunning_closures e WHERE e.case_id = c.id)
-          AND NOT EXISTS (SELECT 1 FROM termination_proposals p WHERE p.case_id = c.id)
+          {'' if proposed else 'AND NOT EXISTS (SELECT 1 FROM termination_proposals p WHERE p.case_id = c.id)'}
           AND ({' OR '.join('(c.ruleset = ? AND n.stage = ?)' for _ in _VERSIONS)}) AND n.deadline < ? ORDER BY 1
     """, (*stages, today))]
 
@@ -221,18 +221,30 @@ def completed_cases(db, policy_id, today):
     Schulden eines früheren Kunden berechtigen nicht zur Kündigung des Vertrags. Eine Mahnsperre schließt alle aus,
     ein Einspruch die Verfahren mit bestrittenen Beträgen.
     """
+    return [case_id for case_id, premiums in _completed_premiums(db, policy_id, None, today).items() if premiums]
+
+
+def _completed_premiums(db, policy_id, customer_id, today):
+    """Offene Beiträge je abgeschlossenem Verfahren eines Kunden, ohne Angabe des heutigen Versicherungsnehmers."""
     if active_hold(db, policy_id, today):
-        return []
-    current = payments.account(db, policy_id, today)
+        return {}
+    current = payments.account(db, policy_id, today, customer_id)
     if _paused(db, policy_id, current["customer_id"]):
-        return []
-    charges, delivered = _open_charges(current), deliveries.by_policy(db, policy_id)
-    result, contested = [], _contested(db, policy_id)
-    for case in _cases(db, policy_id, current["customer_id"]):
-        if (not case["ended_at"] and _completed(case, delivered, contested, today)
-                and any(item in charges and "invoice_id" in charges[item]["columns"] for item in case["items"])):
-            result.append(case["id"])
-    return result
+        return {}
+    charges, delivered, contested = _open_charges(current), deliveries.by_policy(db, policy_id), _contested(db, policy_id)
+    return {case["id"]: [charges[item] for item in case["items"] if item in charges and "invoice_id" in charges[item]["columns"]]
+            for case in _cases(db, policy_id, current["customer_id"]) if not case["ended_at"] and _completed(case, delivered, contested, today)}
+
+
+def collectable(db, policy_id, customer_id, today):
+    """Offene Beiträge dieses Kunden, für die jede Mahnfrist abgelaufen ist, die älteste zuerst. Auch frühere Versicherungsnehmer schulden sie."""
+    found = {charge["id"]: charge for premiums in _completed_premiums(db, policy_id, customer_id, today).values() for charge in premiums}
+    return sorted(found.values(), key=lambda charge: (charge["due"], charge["label"]))
+
+
+def open_amounts(db, policy_id, customer_id, today):
+    """Offener Betrag je Rechnung oder Rate dieses Kunden."""
+    return {key: charge["open"] for key, charge in _open_charges(payments.account(db, policy_id, today, customer_id)).items()}
 
 
 def overview(db, policy_id, today, customer_id):

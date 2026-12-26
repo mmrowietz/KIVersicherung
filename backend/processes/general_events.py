@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from ..modules.products.states import Transition as T
 from ..modules.products.states import paths
 
-VERSION = "uebergreifend-vorfaelle-v11"
+VERSION = "uebergreifend-vorfaelle-v12"
 CATEGORIES = ("application", "customer", "billing", "termination", "change", "claim", "operation", "account", "compliance")
 INITIATORS = ("customer", "insurer", "third_party", "user")  # user: Inhaber eines Kontos
 NOW = "Sofort mit der Erfassung"
@@ -61,6 +61,7 @@ _OPEN_DISPUTE = T("dispute", _ACTIVE_DISPUTE, None)
 _DISPUTE_RESULTS = {"granted": "Kunde hat recht", "partly_granted": "Kunde hat teilweise recht", "rejected": "Alle Prüfpunkte sind erfüllt",
                     "settled": "Kunde hat einer Lösung zugestimmt"}
 _PROCEEDING = ("running", "decided", "effective", "provisional")
+_COMPLETED = T("recovery", ("filed",), "completed", "Ein eigenes Verfahren endet")
 _LAWYER = "Nur die zuständige Person mit der Rolle legal"
 _NO_DEADLINES = "Zum Ende sind alle Fristen erledigt oder aufgehoben"
 _RESPONSIBLE = "Nur die zuständige, unbeteiligte Person"
@@ -335,8 +336,9 @@ EVENTS = (
     GeneralEvent("invoice_waiver", "Verzicht auf Beitrag", "billing", "insurer",
                  ("Verzicht mit Steueranteil als eigene Buchung speichern.", "Spätere Abrechnungen fordern den Betrag nicht erneut.",
                   "Ausgeglichene Mahnverfahren schließen.", "Schreiben über den Verzicht erstellen."),
-                 (T("invoice", ("open",), "settled", "Verzicht deckt den offenen Betrag"), T("invoice", ("open",), "open", "Teilverzicht")),
-                 preconditions=("Entscheidung über einen Einspruch gegen diese Rechnung oder ihre Mahnung", "Höchstens der berechnete Beitrag des Zeitraums")),
+                 (T("invoice", ("open",), "settled", "Verzicht deckt den offenen Betrag"), T("invoice", ("open",), "open", "Teilverzicht"),
+                  T("dunning_case", ("first_notice", "second_notice"), "ended", "Gemahnte Forderungen sind ausgeglichen")),
+                 preconditions=("Entscheidung über einen Einspruch gegen diese Rechnung oder ihre Mahnung, oder Ergebnis einer eigenen Klage darüber", "Höchstens der berechnete Beitrag des Zeitraums")),
     # Verfahren außerhalb des Hauses
     GeneralEvent("proceeding_opening", "Verfahren vor Schlichtung, Aufsicht oder Gericht", "customer", "third_party",
                  ("Stelle, Aktenzeichen, Gegenstand und Eingang zur Akte des Einspruchs speichern.", "Zuständige Person mit der Rolle legal nach Regel bestimmen.",
@@ -347,25 +349,25 @@ EVENTS = (
     GeneralEvent("proceeding_assignment", "Zuständigkeit für ein Verfahren", "customer", "insurer", ("Neue zuständige Person speichern.",),
                  (T("proceeding", _PROCEEDING, None),), preconditions=("Aktives internes Konto mit der Rolle legal, nicht zugleich für den Kunden und gegen ihn",)),
     GeneralEvent("proceeding_result", "Ergebnis eines Verfahrens", "customer", "insurer",
-                 ("Ergebnis mit Inhalt und Tag speichern, bei einer Klage gegen den Kunden mit dem festgestellten Betrag. Es ändert noch nichts.", "Ist nichts umzusetzen, das Verfahren beenden und den Kunden informieren."),
-                 (T("proceeding", ("running", "decided"), "decided", "Annahme, Bindung oder Rechtskraft steht aus"),
+                 ("Ergebnis mit Inhalt und Tag speichern, bei einer Klage gegen den Kunden oder des Versicherers mit dem festgestellten Betrag. Es ändert noch nichts.", "Ist nichts umzusetzen, das Verfahren beenden und den Kunden informieren."),
+                 (T("proceeding", ("running", "decided"), "decided", "Annahme, Bindung oder Rechtskraft steht aus, oder der Kunde widerspricht einem Mahnbescheid"),
                   T("proceeding", ("running",), "effective", "Die Aufsicht beanstandet das Vorgehen"),
-                  T("proceeding", ("running", "decided"), "ended", "Rücknahme, Ende ohne Entscheidung, keine Beanstandung oder erfolglose Schlichtung")),
-                 preconditions=(_LAWYER, _NO_DEADLINES)),
+                  T("proceeding", ("running", "decided"), "ended", "Rücknahme, Ende ohne Entscheidung, keine Beanstandung, erfolglose Schlichtung oder bezahlte Forderung"), _COMPLETED),
+                 preconditions=(_LAWYER, _NO_DEADLINES, "„Bezahlt“ nur, wenn die Forderung im Konto ausgeglichen ist")),
     GeneralEvent("proceeding_effect", "Wirksamkeit eines Ergebnisses", "customer", "insurer",
                  ("Grund der Wirksamkeit mit Nachweis und Tag speichern.", "Ist nichts umzusetzen, das Verfahren beenden und den Kunden informieren."),
                  (T("proceeding", ("decided",), "effective", "Angenommen, bindend, vorläufig vollstreckbar oder rechtskräftig mit einer Folge für den Versicherer"),
                   T("proceeding", ("decided",), "ended", "Rechtskräftig ohne Folge oder Vorschlag nicht angenommen"),
-                  T("proceeding", ("effective",), None, "Rechtskraft vor der Umsetzung"), T("proceeding", ("provisional",), "ended", "Rechtskraft nach der Umsetzung")),
+                  T("proceeding", ("effective",), None, "Rechtskraft vor der Umsetzung"), T("proceeding", ("provisional",), "ended", "Rechtskraft nach der Umsetzung"), _COMPLETED),
                  preconditions=(_LAWYER, _NO_DEADLINES)),
     GeneralEvent("proceeding_implementation", "Umsetzung eines Ergebnisses", "customer", "insurer",
-                 ("Folge über den vorhandenen Vorgang ausführen, wie bei einer Abhilfe. Nach einer Klage gegen den Kunden ist das die Schadenentscheidung.", "Umsetzung mit Erläuterung speichern.", "Den Kunden mit einem Schreiben informieren."),
-                 (T("proceeding", ("effective",), "provisional", "Nur vorläufig vollstreckbar"), T("proceeding", ("effective",), "ended", "Endgültig wirksam")),
+                 ("Folge über den vorhandenen Vorgang ausführen, wie bei einer Abhilfe. Nach einer Klage gegen den Kunden ist das die Schadenentscheidung, nach einer eigenen der Verzicht auf den nicht zugesprochenen Teil.", "Umsetzung mit Erläuterung speichern.", "Den Kunden mit einem Schreiben informieren."),
+                 (T("proceeding", ("effective",), "provisional", "Nur vorläufig vollstreckbar"), T("proceeding", ("effective",), "ended", "Endgültig wirksam"), _COMPLETED),
                  preconditions=(_LAWYER, "Ergebnis ist wirksam", "Zahlungen brauchen weiter eine zweite Person", _NO_DEADLINES)),
     GeneralEvent("proceeding_appeal", "Rechtsmittel gegen ein Urteil", "customer", "third_party",
-                 ("Diese Instanz beenden.", "Nächste Instanz als eigenes Verfahren mit eigener Reserve eröffnen."),
+                 ("Diese Instanz beenden.", "Nächste Instanz als eigenes Verfahren mit eigener Reserve eröffnen. Aus einem Mahnbescheid wird auf Betreiben des Kunden eine Klage."),
                  (T("proceeding", ("decided", "effective", "provisional"), "ended"), T("proceeding", ("none",), "running")),
-                 preconditions=(_LAWYER, "Urteil ist nicht rechtskräftig, höchstens drei Instanzen", _NO_DEADLINES)),
+                 preconditions=(_LAWYER, "Urteil oder Vollstreckungsbescheid ist nicht rechtskräftig oder der Kunde hat widersprochen, höchstens drei Instanzen", _NO_DEADLINES)),
     GeneralEvent("proceeding_cost", "Kosten eines Verfahrens", "customer", "insurer",
                  ("Kosten mit Beleg speichern. Gebucht und gezahlt wird dabei nichts.", "Reserve um die Kosten verringern."),
                  (T("proceeding", (*_PROCEEDING, "ended"), None),)),
@@ -382,6 +384,26 @@ EVENTS = (
                   "Eine verstrichene Frist als versäumt speichern."),
                  (T("proceeding_deadline", ("unconfirmed", "confirmed"), None, "Erinnerung vor Ablauf"),
                   T("proceeding_deadline", ("unconfirmed", "confirmed"), "missed", "Tag ist ohne Nachweis verstrichen")), DAILY),
+    # Eigene Klagen und Mahnbescheide
+    GeneralEvent("recovery_proposal", "Vorschlag, eine Forderung gerichtlich geltend zu machen", "billing", "insurer",
+                 ("Forderungen mit heute offenem Betrag, Weg und Begründung speichern.",), (T("recovery", ("none",), "open"),),
+                 preconditions=("Beitrag aus einem abgeschlossenen Mahnverfahren oder Rückforderung nach Ablauf der Zahlungsfrist",
+                                "Kein Einspruch oder Verfahren dagegen, keine Mahnsperre, kein Todesfall, nicht schon geltend gemacht")),
+    GeneralEvent("recovery_approval", "Freigabe einer Klage oder eines Mahnbescheids", "billing", "insurer", ("Freigabe der zweiten Person speichern. Eingereicht wird dabei nichts.",),
+                 (T("recovery", ("open",), "approved"),),
+                 preconditions=("Rolle legal, weder Vorschlag noch Schadenentscheidung stammen von dieser Person", "Forderung ist weiter durchsetzbar")),
+    GeneralEvent("recovery_rejection", "Ablehnung einer Klage oder eines Mahnbescheids", "billing", "insurer", ("Ablehnung mit Begründung speichern.",),
+                 (T("recovery", ("open",), "rejected"),), preconditions=("Zweite Person mit der Rolle legal",)),
+    GeneralEvent("recovery_withdrawal", "Rücknahme eines Klagevorschlags", "billing", "insurer", ("Rücknahme mit Begründung speichern.",),
+                 (T("recovery", ("open", "approved"), "withdrawn"),), preconditions=("Noch nichts eingereicht",)),
+    GeneralEvent("recovery_lapse", "Verfall eines Klagevorschlags", "billing", "insurer", ("Verfall speichern.",),
+                 (T("recovery", ("open", "approved"), "lapsed", "Die Forderung ist ausgeglichen"),), DAILY),
+    GeneralEvent("recovery_filing", "Einreichung einer Klage oder eines Mahnbescheids", "billing", "insurer",
+                 ("Gericht, Gericht am Wohnsitz, Tag und eingereichten Betrag je Forderung speichern. Übermittelt wird nichts.", "Zuständige Person mit der Rolle legal nach Regel bestimmen.",
+                  "Pauschale Reserve bilden.", "Einen Mahnbescheid nach Widerspruch beenden, wenn die Klage ihn fortführt."),
+                 (T("recovery", ("approved",), "filed"), T("proceeding", ("none",), "running"),
+                  T("proceeding", ("decided",), "ended", "Mahnbescheid, dem der Kunde widersprochen hat"), T("recovery", ("filed",), "completed", "Die Klage ersetzt den Mahnbescheid")),
+                 preconditions=("Freigabe liegt vor, der Betrag ist höchstens der freigegebene", "Forderung ist weiter durchsetzbar", "Gericht am heutigen Wohnsitz des Kunden", _NO_DEADLINES)),
     # Postfach und Dateien
     GeneralEvent("customer_message", "Nachricht des Kunden", "customer", "customer",
                  ("Nachricht unveränderlich speichern.", "Zuständige Person nach Regel bestimmen, wenn es keine mit nutzbarem Konto gibt.",

@@ -24,8 +24,8 @@ def _insert(db, table, values, actor, recorded):
 
 
 def by_item(db, claim_ids):
-    """Zahlungen und Summe der Rückzahlungen je Teilschaden."""
-    payments, repaid = {}, {}
+    """Zahlungen sowie Summe der Rückzahlungen und des Verzichts auf Rückforderungen je Teilschaden."""
+    payments, repaid, waived = {}, {}, {}
     chosen = "(SELECT id FROM claim_items WHERE claim_id IN (SELECT value FROM json_each(?)))"
     for row in db.execute(f"""
         SELECT p.item_id, p.id, p.recipient, p.recipient_name, p.amount, p.currency, p.recorded_by AS proposed_by,
@@ -35,17 +35,18 @@ def by_item(db, claim_ids):
         WHERE p.item_id IN {chosen} ORDER BY p.id
     """, (json.dumps(claim_ids),)):
         payments.setdefault(row["item_id"], []).append({key: row[key] for key in row.keys() if key != "item_id"})
-    for row in db.execute(f"SELECT item_id, amount FROM claim_repayments WHERE item_id IN {chosen}", (json.dumps(claim_ids),)):
-        repaid[row["item_id"]] = repaid.get(row["item_id"], ZERO) + Decimal(row["amount"])
-    return payments, repaid
+    for row in db.execute(f"SELECT item_id, amount, kind FROM claim_repayments WHERE item_id IN {chosen}", (json.dumps(claim_ids),)):
+        totals = waived if row["kind"] == "waiver" else repaid
+        totals[row["item_id"]] = totals.get(row["item_id"], ZERO) + Decimal(row["amount"])
+    return payments, repaid, waived
 
 
-def summary(decision, payments, repaid):
-    """Gezahlter Betrag nach Rückzahlungen, dazu was noch zu zahlen oder zurückzufordern ist."""
+def summary(decision, payments, repaid, waived=ZERO):
+    """Gezahlter Betrag nach Rückzahlungen, dazu was noch zu zahlen oder zurückzufordern ist. Ein Verzicht mindert nur die Rückforderung."""
     paid = sum((Decimal(p["amount"]) for p in payments if p["state"] == "approved"), ZERO) - repaid
     difference = Decimal(decision["amount"] or 0) - paid if decision else ZERO
     return {"paid": str(paid), "payable": str(max(difference, ZERO).quantize(ZERO)),
-            "reclaim": str(max(-difference, ZERO).quantize(ZERO))}
+            "reclaim": str(max(-difference - waived, ZERO).quantize(ZERO)), "waived": str(waived)}
 
 
 def settled(item):
@@ -120,5 +121,5 @@ def decide(db, payment_id, outcome, reason, actor, recorded):
     return _insert(db, "claim_payment_decisions", {"payment_id": payment_id, "outcome": outcome, "reason": reason}, actor, recorded)
 
 
-def repay(db, item, amount, actor, recorded):
-    return _insert(db, "claim_repayments", {"item_id": item["id"], "amount": amount, "currency": item["currency"]}, actor, recorded)
+def repay(db, item, amount, actor, recorded, kind="payment"):
+    return _insert(db, "claim_repayments", {"item_id": item["id"], "kind": kind, "amount": amount, "currency": item["currency"]}, actor, recorded)

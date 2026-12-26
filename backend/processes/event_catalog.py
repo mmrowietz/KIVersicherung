@@ -56,7 +56,9 @@ ROUTE_EVENTS = {
     "assess_dispute": ("dispute_assessment",), "decide_dispute": ("dispute_decision", *_REMEDIES),
     "open_proceeding": ("proceeding_opening",), "open_defence": ("claim_defence",), "note_proceeding": ("proceeding_note",), "assign_proceeding": ("proceeding_assignment",),
     "record_proceeding_result": ("proceeding_result",), "record_proceeding_effect": ("proceeding_effect",),
-    "implement_proceeding": ("proceeding_implementation", *_REMEDIES), "appeal_proceeding": ("proceeding_appeal",),
+    "implement_proceeding": ("proceeding_implementation", "claim_reclaim_waiver", *_REMEDIES), "appeal_proceeding": ("proceeding_appeal",),
+    "propose_recovery": ("recovery_proposal",), "approve_recovery": ("recovery_approval",), "reject_recovery": ("recovery_rejection",),
+    "withdraw_recovery": ("recovery_withdrawal",), "file_recovery": ("recovery_filing",),
     "record_proceeding_cost": ("proceeding_cost",), "enter_deadline": ("deadline_entry",), "confirm_deadline": ("deadline_confirmation",),
     "complete_deadline": ("deadline_completion",), "cancel_deadline": ("deadline_cancellation",),
     "attach_to_conversation": ("file_upload",), "attach_to_claim": ("file_upload",),
@@ -85,7 +87,7 @@ JOB_EVENTS = {
     daily.JOB: ("invoice_creation",), daily.DUNNING_JOB: ("dunning_notice",), daily.PROPOSAL_JOB: ("termination_proposal",),
     daily.REFUND_JOB: ("withdrawal_check", "application_withdrawal", "refund_order", "refund_payout"),
     daily.EVENT_JOB: ("event_evaluation",), daily.DELIVERY_JOB: ("document_delivery", "mail_notice"), daily.MAIL_JOB: ("mail_notice",),
-    daily.MAILBOX_JOB: ("conversation_supervision", "file_check"), daily.DISPUTE_JOB: ("dispute_supervision", "proceeding_supervision"),
+    daily.MAILBOX_JOB: ("conversation_supervision", "file_check"), daily.DISPUTE_JOB: ("dispute_supervision", "proceeding_supervision", "recovery_lapse"),
 }
 AUTH_EVENTS = {"login": ("login",), "logout": ("logout",), "password": ("password_change",)}  # /api/auth/…
 
@@ -108,7 +110,7 @@ PROCESS_EVENTS = {
                         "application_withdrawal", "refund_order", "refund_account", "refund_payout"),
     "claim-handling": ("claim_report", "claim_item_report", "claim_supplement", "claim_reassignment", "claim_analysis",
                        "claim_analysis_review", "claim_review", "claim_note", "claim_decision", "claim_payment_proposal",
-                       "claim_payment_approval", "claim_payment_rejection", "claim_repayment", "claim_defence"),
+                       "claim_payment_approval", "claim_payment_rejection", "claim_repayment", "claim_reclaim_waiver", "claim_defence"),
     "policy-change": ("customer_change", "address_change", "household_change", "birth_date_correction", "tariff_change",
                       "payment_frequency_change", "mandate_grant", "mandate_revocation", "policyholder_change",
                       "policyholder_death_continuation", "policyholder_death_retraction", "adjustment_preview", "adjustment_approval",

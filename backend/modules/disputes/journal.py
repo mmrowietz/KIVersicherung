@@ -171,6 +171,12 @@ def contested(db, policy_id, kinds):
     return result
 
 
+def claims_contested(db, claim_ids):
+    """Schäden mit offenem Einspruch oder laufendem Verfahren des Kunden gegen eine Entscheidung dazu."""
+    return {row[0] for row in db.execute(f"SELECT d.claim_id FROM ({_STATE} WHERE {_PROTECTED} AND d.claim_id IN (SELECT value FROM json_each(?))) d",
+                                         (json.dumps(list(claim_ids)),))}
+
+
 def last_record(db, *, policy_id=None, application_id=None, members=()):
     """Tag des letzten Eintrags zu einem Vertrag dieses Kunden oder zu einem Antrag. Leer ohne Eintrag."""
     own = """SELECT id FROM disputes WHERE application_id = :application OR policy_id = :policy

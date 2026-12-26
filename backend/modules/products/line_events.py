@@ -104,6 +104,8 @@ TRANSITIONS = {
     "claim_payment_approval": (Transition("claim_item", ("payable",), "closed"), Transition("claim_payment", ("pending",), "approved")),
     "claim_repayment": (Transition("claim_item", ("reclaim",), "closed", "Rückforderung vollständig beglichen"),
                         Transition("claim_item", ("reclaim",), "reclaim", "Teilbetrag beglichen")),
+    "claim_reclaim_waiver": (Transition("claim_item", ("reclaim",), "closed", "Verzicht auf den Rest"),
+                             Transition("claim_item", ("reclaim",), "reclaim", "Verzicht auf einen Teil")),
     "claim_payment_rejection": (Transition("claim_item", ("payable",), None), Transition("claim_payment", ("pending",), "rejected")),
     "claim_supplement": (Transition("claim_item", ("reported", *_DECIDABLE), None, "Neue Angaben sind vor der nächsten Entscheidung zu bestätigen"),),
     "claim_note": (Transition("claim_item", ("reported", *_DECIDABLE), None),),
@@ -117,7 +119,7 @@ def _event(code, *values, **options):
 
 
 PRIVATE_LIABILITY_EVENTS = LineEventCatalog(
-    "privathaftpflicht", "phv-vorfaelle-v20", (
+    "privathaftpflicht", "phv-vorfaelle-v21", (
         _event("contract_issue", "Vertragsbeginn", "insurer",
                ("issue_contract", "agree_payment_frequency", "policy_letter", "first_invoice", "invite_to_portal"), effective_rule="agreed_start",
                preconditions=("accepted_application",), category="application"),
@@ -202,6 +204,8 @@ PRIVATE_LIABILITY_EVENTS = LineEventCatalog(
                preconditions=("payable_claim_decision", "second_person_approval"), category="claim"),
         _event("claim_repayment", "Rückzahlung zu einem Schaden", "insurer", ("book_claim_repayment", "update_claim_reserves"),
                effective_rule="processing_day", preconditions=("open_claim_reclaim",), category="claim"),
+        _event("claim_reclaim_waiver", "Verzicht auf eine Rückforderung zu einem Schaden", "insurer", ("waive_claim_reclaim", "update_claim_reserves"),
+               effective_rule="processing_day", preconditions=("open_claim_reclaim", "recovery_result"), category="claim"),
         _event("claim_payment_rejection", "Ablehnung einer Schadenzahlung", "insurer", ("reject_claim_payment",),
                effective_rule="processing_day", category="claim"),
         _event("claim_supplement", "Ergänzung zu einem Schaden", "customer", ("add_claim_statement",),

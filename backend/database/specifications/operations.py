@@ -3,8 +3,11 @@ from .types import WorkflowSpec, step
 
 _MAILBOX = ("conversations", "attachments", "accounts", "customers", "customer_versions", "customer_merges", "privacy_requests", "change_cases", "erasure_runs")
 
-_DECISIONS = ("disputes", "dispute_reviews", "proceedings", "proceeding_costs", "policies", "policy_versions", "policy_changes", "change_reviews", "premium_adjustments", "claims", "claim_decisions", "billing", "dunning",
+_DECISIONS = ("disputes", "dispute_reviews", "proceedings", "proceeding_costs", "recoveries", "policies", "policy_versions", "policy_changes", "change_reviews", "premium_adjustments", "claims", "claim_decisions", "billing", "dunning",
               "applications", "application_decisions", "identity_review", "accounts", "customers", "customer_versions", "customer_merges", "change_cases", "erasure_runs")
+
+_RECOVERY = ("recoveries", "proceedings", "disputes", "policies", "policy_intervals", "billing", "payments", "dunning", "deliveries", "claims", "claim_decisions", "claim_payments", "customers",
+             "customer_versions", "customer_intervals", "customer_merges", "change_cases")
 
 OPERATIONS = (
     WorkflowSpec("authentication", "1", (
@@ -92,12 +95,12 @@ OPERATIONS = (
                     "Keine Zurückweisung, wenn ein Prüfpunkt nicht erfüllt ist.", "Scheitert die Abhilfe, entsteht auch keine Entscheidung.",
                     "Die Datenbank prüft Beteiligung, Vollständigkeit und Ergebnis selbst.")),
     ), False),
-    WorkflowSpec("proceedings", "2", (
-        step("open", "implemented", "atomic", "Verfahren zu einer Einspruchsakte aufnehmen, zuweisen und Reserve bilden. Klagen gegen den Kunden nimmt der Ablauf claim-handling auf.", reads=_DECISIONS, appends=("proceedings", "proceeding_costs"),
-             rules=("Regel proceeding-demo-v2: pauschale Reserve 500 EUR je Schlichtung, 3000 EUR je Klage und Instanz, keine bei Aufsichtsbeschwerden.",
+    WorkflowSpec("proceedings", "3", (
+        step("open", "implemented", "atomic", "Verfahren zu einer Einspruchsakte aufnehmen, zuweisen und Reserve bilden. Klagen gegen den Kunden nimmt der Ablauf claim-handling auf, eigene der Ablauf recoveries.", reads=_DECISIONS, appends=("proceedings", "proceeding_costs"),
+             rules=("Regel proceeding-demo-v3: pauschale Reserve 500 EUR je Schlichtung, 3000 EUR je Klage und Instanz, 150 EUR je eigenem Mahnbescheid, keine bei Aufsichtsbeschwerden.",
                     "Ein laufendes Verfahren schützt wie ein offener Einspruch. Der Schutz wird abgeleitet und nicht gespeichert.")),
         step("note", "implemented", "atomic", "Schriftsatz, Mandat, Termin, Beweis oder Aktenzeichen speichern.", reads=_DECISIONS, appends=("proceedings",), rules=("Einträge sind unveränderlich.",)),
-        step("assign", "implemented", "atomic", "Zuständige Person ändern.", reads=_DECISIONS, appends=("proceedings",), rules=("Aktives internes Konto mit der Rolle legal, nie zugleich für den Kunden und gegen ihn zum selben Schaden.",)),
+        step("assign", "implemented", "atomic", "Zuständige Person ändern.", reads=_DECISIONS, appends=("proceedings",), rules=("Aktives internes Konto mit der Rolle legal, nie zugleich für den Kunden und gegen ihn.",)),
         step("deadline", "implemented", "atomic", "Frist eintragen, bestätigen, erledigen oder aufheben.", reads=_DECISIONS, appends=("proceedings",),
              rules=("Die App berechnet keine gerichtliche Frist.", "Eine zweite Person gibt das Datum selbst ein.", "Erledigt nur mit Nachweis. Eine versäumte Frist lässt sich nicht aufheben.")),
         step("result", "implemented", "atomic", "Ergebnis der Stelle speichern, bei Bedarf das Verfahren beenden und den Kunden informieren.", reads=_DECISIONS,
@@ -106,12 +109,25 @@ OPERATIONS = (
              appends=("proceedings", "proceeding_costs", "claim_reserves", "documents", "deliveries", "application_inquiries"), rules=("Umgesetzt wird erst danach.",)),
         step("implement", "implemented", "atomic", "Folge über den vorhandenen Vorgang ausführen und den Kunden informieren.", reads=(*_DECISIONS, "deliveries", "documents"),
              appends=("proceedings", "proceeding_costs", "documents", "deliveries", "policy_versions", "policy_changes", "change_reviews", "claims", "claim_decisions",
-                      "claim_reserves", "billing", "dunning", "policies", "application_decisions", "application_inquiries", "portal_access"),
-             rules=("Es gelten dieselben Abhilfen wie bei einem Einspruch.", "Eine Klage gegen den Kunden wird zur Schadenentscheidung über den festgestellten Betrag.", "Scheitert die Folge, wird nichts gespeichert.")),
+                      "claim_reserves", "claim_payments", "billing", "dunning", "policies", "application_decisions", "application_inquiries", "portal_access"),
+             rules=("Es gelten dieselben Abhilfen wie bei einem Einspruch.", "Eine Klage gegen den Kunden wird zur Schadenentscheidung über den festgestellten Betrag.",
+                    "Nach einer eigenen Klage verzichtet der Versicherer auf den noch offenen Teil, der ihm nicht zusteht.", "Scheitert die Folge, wird nichts gespeichert.")),
         step("appeal", "implemented", "atomic", "Instanz beenden und die nächste eröffnen.", reads=_DECISIONS, appends=("proceedings", "proceeding_costs", "claim_reserves"), rules=("Höchstens drei Instanzen.",)),
         step("cost", "implemented", "atomic", "Kosten speichern und Reserve anpassen.", reads=_DECISIONS, appends=("proceeding_costs",), rules=("Es wird nichts gebucht oder gezahlt.",)),
         step("supervise", "implemented", "separate", "Tageslauf: Zuständigkeit sichern, erinnern und Versäumnisse festhalten.", reads=_DECISIONS, appends=("proceedings", "job_runs"),
              revises=("job_runs",), rules=("Erinnerung 14, 7, 3 und 1 Tag vorher und am Tag selbst.",)),
+    ), False),
+    WorkflowSpec("recoveries", "1", (
+        step("propose", "implemented", "atomic", "Klage oder Mahnbescheid über offene Beiträge oder Rückforderungen vorschlagen.", reads=_RECOVERY, appends=("recoveries",),
+             rules=("Regel recovery-demo-v1: Rückforderungen erst 30 Tage nach der Schadenentscheidung.", "Beiträge nur nach abgeschlossener Mahnung, ohne Einspruch, Mahnsperre oder Todesfall.",
+                    "Den Betrag ermittelt das System. Jede Forderung wird höchstens einmal geltend gemacht.")),
+        step("decide", "implemented", "atomic", "Freigeben, ablehnen oder zurückziehen.", reads=(*_RECOVERY, "accounts"), appends=("recoveries",),
+             rules=("Freigabe durch eine zweite Person mit der Rolle legal, die auch nicht über den Schaden entschieden hat.",)),
+        step("file", "implemented", "atomic", "Einreichung mit Gericht am Wohnsitz festhalten und das Verfahren eröffnen.", reads=(*_RECOVERY, "accounts", "proceeding_costs"),
+             appends=("proceedings", "proceeding_costs"), rules=("Nur mit Freigabe und höchstens über den freigegebenen Betrag.", "Die App übermittelt nichts an ein Gericht.", "Danach gilt der Ablauf proceedings.")),
+        step("lapse", "implemented", "separate", "Tageslauf: Vorschläge ohne offene Forderung verfallen lassen.", reads=_RECOVERY, appends=("recoveries", "job_runs"), revises=("job_runs",)),
+        step("overview", "implemented", "read_only", "Durchsetzbare Forderungen, Vorschläge und eigene Verfahren anzeigen.", reads=(*_RECOVERY, "accounts", "proceeding_costs"),
+             rules=("Kunden sehen nur eingereichte Verfahren im eigenen Konto.",)),
     ), False),
     WorkflowSpec("attachments", "1", (
         step("upload", "implemented", "atomic", "Datei zu Schaden oder Anliegen annehmen und Inhalt ablegen.",
@@ -188,8 +204,8 @@ OPERATIONS = (
              reads=("billing", "payments", "dunning"), appends=("payments", "dunning"),
              rules=("Je Buchung höchstens eine Gegenbuchung in voller Höhe.", "Bestehende Buchungen bleiben unverändert.")),
         step("account", "implemented", "read_only", "Offene Posten und Verrechnung aus Rechnungen und Buchungen ableiten.",
-             reads=("policies", "billing", "payments", "dunning", "cancellation_cures", "deliveries", "refunds"),
-             rules=("Verrechnungsregel allocation-demo-v2. Kunden sehen nur eigene Verträge ohne interne Angaben.",)),
+             reads=("policies", "billing", "payments", "dunning", "cancellation_cures", "deliveries", "refunds", "recoveries", "proceedings"),
+             rules=("Verrechnungsregel allocation-demo-v3. Kunden sehen nur eigene Verträge ohne interne Angaben.",)),
     ), False),
     WorkflowSpec("payment-terms", "1", (
         step("change-frequency", "implemented", "atomic", "Zahlweise für die folgenden Versicherungsjahre vereinbaren und bestätigen.",
@@ -207,7 +223,7 @@ OPERATIONS = (
     WorkflowSpec("dunning", "1", (
         step("start", "implemented", "atomic", "Beginn und Regelversion des Mahnlaufs festhalten.", appends=("job_runs",)),
         step("notice", "implemented", "atomic", "Je Vertrag ausgeglichene Verfahren beenden und fällige Mahnungen erstellen.",
-             reads=("policies", "billing", "payments", "dunning", "customer_intervals", "disputes", "proceedings"), appends=("dunning", "documents", "job_runs"),
+             reads=("policies", "billing", "payments", "dunning", "customer_intervals", "disputes", "proceedings", "recoveries"), appends=("dunning", "documents", "job_runs"),
              rules=("Regel dunning-demo-v2: zwei Stufen mit 14 und 18 Tagen ohne Gebühr, die letzte mit Rechtsfolgen und Zeit für den Zugang.", "Je Verfahren und Stufe genau eine Mahnung.",
                     "Während einer Mahnsperre entsteht keine Mahnung, ebenso für Beträge mit offenem Einspruch.")),
         step("hold", "implemented", "atomic", "Mahnsperre mit Begründung setzen oder aufheben.",
@@ -217,7 +233,7 @@ OPERATIONS = (
     ), False),
     WorkflowSpec("insurer-cancellation", "2", (
         step("propose", "implemented", "atomic", "Nach abgeschlossener Mahnung je Verfahren einmal eine Kündigung vorschlagen.",
-             reads=("products", "policy_versions", "policy_intervals", "billing", "payments", "dunning", "deliveries", "termination_proposals", "disputes", "proceedings"),
+             reads=("products", "policy_versions", "policy_intervals", "billing", "payments", "dunning", "deliveries", "termination_proposals", "disputes", "proceedings", "recoveries"),
              appends=("termination_proposals", "job_runs"), revises=("job_runs",),
              rules=("Der Lauf kündigt nie selbst.", "Kein Vorschlag bei Mahnsperre, offenem Einspruch gegen den Betrag oder bereits erfasster Kündigung.",
                     "Die letzte Mahnung muss zugestellt und die Mindestfrist von zwei Wochen seitdem abgelaufen sein.")),
@@ -226,7 +242,7 @@ OPERATIONS = (
         step("cancel", "implemented", "atomic", "Voraussetzungen erneut prüfen, kündigen und Folgen aus dem Vorgangskatalog ausführen.",
              reads=("products", "policies", "policy_versions", "policy_changes", "policy_intervals", "policy_prices", "application_prices",
                     "customer_intervals", "billing", "payments", "dunning", "termination_proposals", "customer_merges", "claims",
-                    "claim_decisions", "deliveries", "disputes", "proceedings"),
+                    "claim_decisions", "deliveries", "disputes", "proceedings", "recoveries"),
              appends=("change_reviews", "policy_versions", "events", "billing", "documents", "dunning", "termination_proposals",
                       "cancellation_cures"),
              projects=("policy_intervals",),
@@ -266,13 +282,13 @@ OPERATIONS = (
              reads=("customers", "customer_versions", "customer_merges", "change_cases", "identity_review", "offers", "applications", "application_inquiries", "application_prices",
                     "application_decisions", "change_reviews", "policies", "policy_versions", "policy_changes", "policy_prices",
                     "policy_intervals", "termination_proposals", "billing", "payments", "payment_terms", "mandates",
-                    "dunning", "claims", "claim_decisions", "claim_reserves", "claim_payments", "documents", "deliveries", "withdrawals", "refunds", "accounts", "conversations", "mail_hints", "attachments", "disputes", "proceedings"),
+                    "dunning", "claims", "claim_decisions", "claim_reserves", "claim_payments", "documents", "deliveries", "withdrawals", "refunds", "accounts", "conversations", "mail_hints", "attachments", "disputes", "proceedings", "recoveries"),
              appends=("privacy_requests",),
              rules=("Personenbezugskatalog in modules/customers/privacy/inventory.py.", "Angaben zu Dritten und Beschäftigten entfallen, IBAN maskiert.",
                     "Das Protokoll enthält keine Inhalte.")),
         step("erasure-request", "implemented", "atomic", "Löschersuchen prüfen und die Verarbeitung bis zur Löschung einschränken.",
              reads=("customers", "customer_merges", "applications", "application_decisions", "policies", "policy_versions", "policy_changes",
-                    "policy_intervals", "billing", "payments", "claims", "claim_decisions", "claim_reserves", "claim_payments", "documents", "deliveries", "erasure_runs", "disputes", "proceedings"),
+                    "policy_intervals", "billing", "payments", "claims", "claim_decisions", "claim_reserves", "claim_payments", "documents", "deliveries", "erasure_runs", "disputes", "proceedings", "recoveries"),
              appends=("privacy_requests",),
              rules=("Bei laufendem Vertrag gespeichert und abgelehnt.", "Aufbewahrungsregel retention-demo-v4.")),
         step("measure", "implemented", "atomic", "Einschränkung oder Löschsperre setzen oder aufheben.",
@@ -283,14 +299,14 @@ OPERATIONS = (
         step("preview", "implemented", "atomic", "Fällige Einträge ermitteln und speichern, ohne etwas zu löschen.",
              reads=("customers", "customer_merges", "privacy_requests", "offers", "applications", "application_decisions", "application_information", "policies", "policy_versions",
                     "policy_changes", "policy_intervals", "billing", "payments", "mandates", "dunning", "claims", "claim_decisions", "claim_reserves", "claim_payments", "documents", "deliveries", "withdrawals", "refunds", "standalone_prices",
-                    "accounts", "conversations", "mail_hints", "attachments", "disputes", "proceedings"),
+                    "accounts", "conversations", "mail_hints", "attachments", "disputes", "proceedings", "recoveries"),
              appends=("erasure_runs",), rules=("Nur die Rolle admin.", "Aufbewahrungsregel retention-demo-v4.")),
         step("execute", "implemented", "separate", "Nach Freigabe jeden Eintrag erneut prüfen und in eigener Transaktion löschen.",
              reads=("customer_merges", "applications", "policies", "policy_intervals"), appends=("erasure_runs", "accounts"),
              revises=("customers", "customer_versions", "customer_merges", "change_cases", "privacy_requests", "offers", "identity_review",
                       "application_information", "application_inquiries", "portal_access", "application_prices", "change_reviews", "policy_versions", "events", "policy_changes", "policy_prices",
                       "termination_proposals", "payments", "payment_terms", "mandates", "dunning", "claims", "claim_decisions", "claim_reserves", "claim_payments", "documents", "deliveries",
-                      "withdrawals", "refunds", "job_runs", "standalone_prices", "accounts", "conversations", "mail_hints", "attachments", "disputes", "proceedings"),
+                      "withdrawals", "refunds", "job_runs", "standalone_prices", "accounts", "conversations", "mail_hints", "attachments", "disputes", "proceedings", "recoveries"),
              rules=("Nur die neueste Vorschau ist freigebbar.", "Kennungen, Zeiträume und Beträge bleiben.",
                     "Gesperrte und nicht mehr fällige Einträge sowie Verträge mit offenem Schaden werden übersprungen.",
                     "Sitzungen, Anmeldeversuche, Codes, Kundenkonten, Unterlagen ohne Antrag, anonyme Berechnungen und Sicherungsdateien werden entfernt.")),

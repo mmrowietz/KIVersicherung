@@ -1,4 +1,5 @@
-"""Verfahren außerhalb des Hauses: Schlichtung, Aufsicht und Klage zu einem Einspruch sowie die Abwehr einer Klage gegen den Kunden zu einem Schaden.
+"""Verfahren außerhalb des Hauses: Schlichtung, Aufsicht und Klage zu einem Einspruch, die Abwehr einer Klage gegen den Kunden zu einem Schaden
+sowie eigene Mahnbescheide und Klagen zu einer Forderungssache.
 
 Stand und Reserve folgen aus den Einträgen.
 """
@@ -9,12 +10,16 @@ from decimal import Decimal
 from uuid import uuid4
 
 from .journal import _insert
+from ..customers import identity
 from ...database.clock import business_day
 
-KINDS = {"arbitration": "Schlichtung", "supervision": "Aufsichtsbeschwerde", "lawsuit": "Klage des Kunden", "defence": "Klage gegen den Kunden"}
+KINDS = {"arbitration": "Schlichtung", "supervision": "Aufsichtsbeschwerde", "lawsuit": "Klage des Kunden", "defence": "Klage gegen den Kunden",
+         "payment_order": "Mahnbescheid des Versicherers", "recovery": "Klage des Versicherers"}
 DISPUTED = ("arbitration", "supervision", "lawsuit")  # Verfahren gegen den Versicherer, sie gehören zu einem Einspruch
-_LAWSUITS = ("lawsuit", "defence")  # Nur sie haben Instanzen
-TOLD_KINDS = {**KINDS, "supervision": "Ihre Beschwerde bei der Aufsicht", "lawsuit": "Ihre Klage", "defence": "Klage gegen Sie"}  # Dieselben Arten für den Kunden
+OWN = ("payment_order", "recovery")  # Verfahren des Versicherers gegen den Kunden, sie gehören zu einer Forderungssache
+_LAWSUITS = ("lawsuit", "defence", "recovery")  # Nur sie haben Instanzen
+TOLD_KINDS = {**KINDS, "supervision": "Ihre Beschwerde bei der Aufsicht", "lawsuit": "Ihre Klage", "defence": "Klage gegen Sie",
+              "payment_order": "Unser Mahnbescheid gegen Sie", "recovery": "Unsere Klage gegen Sie"}  # Dieselben Arten für den Kunden
 
 
 @dataclass(frozen=True)
@@ -40,7 +45,8 @@ class ProceedingRules:
         return due_on <= str(date.fromisoformat(today) + timedelta(days=self.near_days))
 
 
-RULES = ProceedingRules("proceeding-demo-v2", (("arbitration", "500.00"), ("supervision", "0.00"), ("lawsuit", "3000.00"), ("defence", "3000.00")), (14, 7, 3, 1, 0), 7)
+RULES = ProceedingRules("proceeding-demo-v3", (("arbitration", "500.00"), ("supervision", "0.00"), ("lawsuit", "3000.00"), ("defence", "3000.00"),
+                                                 ("payment_order", "150.00"), ("recovery", "3000.00")), (14, 7, 3, 1, 0), 7)
 CURRENCY = "EUR"
 OUTCOMES = {"granted": "Kunde hat recht", "partly_granted": "Kunde hat teilweise recht", "rejected": "Kunde hat nicht recht", "settled": "Verglichen",
             "objection": "Von der Aufsicht beanstandet", "no_objection": "Von der Aufsicht nicht beanstandet", "withdrawn": "Vom Kunden zurückgenommen",
@@ -54,9 +60,20 @@ _DEFENCE = {"upheld": "Anspruch zugesprochen", "partly_upheld": "Anspruch teilwe
 _TOLD_DEFENCE = {"upheld": "Das Gericht gibt der Gegenseite recht", "partly_upheld": "Das Gericht gibt der Gegenseite teilweise recht",
                  "repelled": "Das Gericht weist den Anspruch gegen Sie ab", "acknowledged": "Der Anspruch ist anerkannt", "settled": "Einigung mit der Gegenseite",
                  "withdrawn": "Die Gegenseite hat ihre Klage zurückgenommen", "dismissed": TOLD["dismissed"]}
-PAYING = ("upheld", "partly_upheld", "acknowledged", "settled")  # Ergebnisse einer Abwehr mit Betrag
-_NOTHING_TO_DO = ("rejected", "repelled")  # Rechtskräftig ist hier nichts umzusetzen
-RESULTS = {"defence": tuple(_DEFENCE), "arbitration": ("granted", "partly_granted", "rejected", "settled", "withdrawn", "dismissed"),
+# Eigene Verfahren: Ergebnis aus Sicht der Forderung des Versicherers
+_RECOVERY = {"upheld": "Forderung zugesprochen", "partly_upheld": "Forderung teilweise zugesprochen", "repelled": "Forderung abgewiesen",
+             "acknowledged": "Forderung vom Kunden anerkannt", "settled": "Verglichen", "satisfied": "Forderung bezahlt", "withdrawn": "Vom Versicherer zurückgenommen",
+             "dismissed": OUTCOMES["dismissed"]}
+_PAYMENT_ORDER = {"objected": "Widerspruch des Kunden", "upheld": "Vollstreckungsbescheid erlassen", **{key: _RECOVERY[key] for key in ("satisfied", "withdrawn", "dismissed")}}
+_TOLD_RECOVERY = {"upheld": "Das Gericht spricht uns die Forderung zu", "partly_upheld": "Das Gericht spricht uns die Forderung teilweise zu",
+                  "repelled": "Das Gericht weist unsere Forderung ab", "acknowledged": "Sie haben die Forderung anerkannt", "settled": "Einigung",
+                  "satisfied": "Sie haben die Forderung bezahlt", "withdrawn": "Wir haben das Verfahren beendet", "dismissed": TOLD["dismissed"],
+                  "objected": "Sie haben Widerspruch eingelegt"}
+_OUTCOMES = {"defence": _DEFENCE, "recovery": _RECOVERY, "payment_order": _PAYMENT_ORDER}
+_TOLD = {"defence": _TOLD_DEFENCE, "recovery": _TOLD_RECOVERY, "payment_order": {**_TOLD_RECOVERY, "upheld": "Es gibt einen Vollstreckungsbescheid gegen Sie"}}
+PAYING = ("upheld", "partly_upheld", "acknowledged", "settled")  # Ergebnisse mit Betrag in einer Abwehr oder einem eigenen Verfahren
+_NOTHING_TO_DO = {"recovery": ("upheld", "acknowledged"), "payment_order": ("upheld",)}  # Wirksam ist hier nichts umzusetzen
+RESULTS = {"defence": tuple(_DEFENCE), "recovery": tuple(_RECOVERY), "payment_order": tuple(_PAYMENT_ORDER), "arbitration": ("granted", "partly_granted", "rejected", "settled", "withdrawn", "dismissed"),
            "supervision": ("objection", "no_objection", "withdrawn", "dismissed"),
            "lawsuit": ("granted", "partly_granted", "rejected", "settled", "withdrawn", "dismissed")}
 BASES = {"accepted": "Von beiden Seiten angenommen", "declined": "Nicht angenommen", "binding": "Für den Versicherer bindend",
@@ -79,35 +96,40 @@ class UnknownProceeding(ValueError):
 
 
 def outcomes(kind):
-    return _DEFENCE if kind == "defence" else OUTCOMES
+    return _OUTCOMES.get(kind, OUTCOMES)
 
 
 def told(kind, outcome):
     """Ergebnis in der Ansprache des Kunden."""
-    return (_TOLD_DEFENCE if kind == "defence" else TOLD).get(outcome)
+    return _TOLD.get(kind, TOLD).get(outcome)
 
 
 def parties(kind):
-    return _DEFENCE_PARTIES if kind == "defence" else PARTIES
+    """Wer ein Rechtsmittel einlegen kann. Nach einem Mahnbescheid klagt der Versicherer nur mit neuer Freigabe."""
+    return _DEFENCE_PARTIES if kind == "defence" else {"customer": PARTIES["customer"]} if kind == "payment_order" else PARTIES
+
+
+def _nothing_to_do(kind, outcome):
+    return outcome in _NOTHING_TO_DO.get(kind, ("rejected", "repelled"))
 
 
 def ends_at_once(kind, outcome):
     """Ergebnisse, die nichts zu ändern verlangen und keiner Rechtskraft bedürfen."""
-    return outcome in ("withdrawn", "dismissed", "no_objection") or kind == "arbitration" and outcome == "rejected"
+    return outcome in ("withdrawn", "dismissed", "no_objection", "satisfied") or kind == "arbitration" and outcome == "rejected"
 
 
 def bases(kind, outcome):
     """Gründe, aus denen ein Ergebnis wirksam wird. Eine Beanstandung der Aufsicht braucht keinen."""
-    if kind == "supervision" or ends_at_once(kind, outcome):
+    if kind == "supervision" or outcome == "objected" or ends_at_once(kind, outcome):
         return ()
     if outcome in ("settled", "acknowledged"):
         return ("accepted",)
-    return ("accepted", "binding", "declined") if kind == "arbitration" else ("final",) if outcome in _NOTHING_TO_DO else ("provisional", "final")
+    return ("accepted", "binding", "declined") if kind == "arbitration" else ("final",) if kind in OWN or _nothing_to_do(kind, outcome) else ("provisional", "final")
 
 
 def ends_with(item, basis):
     """Beendet diese Wirksamkeit das Verfahren, weil nichts mehr umzusetzen ist?"""
-    return basis == "declined" or basis == "final" and (item["outcome"] in _NOTHING_TO_DO or item["state"] == "provisional")
+    return basis == "declined" or basis in ("final", "accepted") and _nothing_to_do(item["kind"], item["outcome"]) or basis == "final" and item["state"] == "provisional"
 
 
 def _entry(actor, recorded):
@@ -115,12 +137,12 @@ def _entry(actor, recorded):
 
 
 def create(db, owner, kind, details, actor, recorded, previous=None):
-    """``owner`` nennt Einspruch oder Schaden. ``details`` nennt Stelle, Aktenzeichen, Gegenstand, Eingangstag und wer das Verfahren begonnen hat."""
+    """``owner`` nennt Einspruch, Schaden oder Forderungssache. ``details`` nennt Stelle, Aktenzeichen, Gegenstand, Eingangstag und wer das Verfahren begonnen hat."""
     proceeding_id, year = str(uuid4()), business_day(recorded)[:4]
     count = db.execute("SELECT COUNT(*) FROM proceedings WHERE number LIKE ?", (f"VER-{year}-%",)).fetchone()[0]
     _insert(db, "proceedings", {
         "id": proceeding_id, "number": f"VER-{year}-{count + 1:06d}", **owner, "kind": kind,
-        "instance": previous["instance"] + 1 if previous else 1, "previous_id": previous and previous["id"], **details,
+        "instance": previous["instance"] + 1 if previous and previous["kind"] == kind else 1, "previous_id": previous and previous["id"], **details,
         "ruleset": RULES.version, **_entry(actor, recorded)})
     return proceeding_id
 
@@ -135,7 +157,7 @@ def _last(column, kind, condition=""):
 
 
 _STATE = f"""
-    SELECT p.id, p.number, p.dispute_id, p.claim_id, p.claimant, p.claimed_amount, p.kind, p.instance, p.previous_id, p.opened_by, p.body, p.subject, p.received_on, p.recorded_by, p.recorded_at,
+    SELECT p.id, p.number, p.dispute_id, p.claim_id, p.recovery_id, p.venue, p.residence, p.claimant, p.claimed_amount, p.kind, p.instance, p.previous_id, p.opened_by, p.body, p.subject, p.received_on, p.recorded_by, p.recorded_at,
         COALESCE({_last('content', 'note', "AND e.topic = 'reference'")}, p.reference) AS reference, {_last('assignee', 'assignment')} AS assignee,
         {_last('outcome', 'result')} AS outcome, {_last('occurred_on', 'result')} AS decided_on, {_last('amount', 'result')} AS amount,
         {_last('basis', 'effect')} AS basis, {_last('occurred_on', 'effect')} AS basis_on,
@@ -152,7 +174,8 @@ def _described(row):
     item = dict(row)
     state = ("ended" if item["ended_by"] else "running" if item["outcome"] is None else "effective" if item["outcome"] == "objection"
              else "decided" if item["basis"] is None else "provisional" if item["implementation_id"] else "effective")
-    return dict(item, state=state, state_label=STATES[state], outcome_label=outcomes(item["kind"]).get(item["outcome"]),
+    label = "Widerspruch eingelegt, streitiges Verfahren möglich" if item["outcome"] == "objected" and state == "decided" else STATES[state]
+    return dict(item, state=state, state_label=label, outcome_label=outcomes(item["kind"]).get(item["outcome"]),
                 kind_label=_label(item, KINDS))
 
 
@@ -170,6 +193,22 @@ def of_dispute(db, dispute_id):
 def of_claim(db, claim_id):
     """Verfahren, in denen der Versicherer den Kunden zu diesem Schaden verteidigt."""
     return [_described(row) for row in db.execute(f"{_STATE} WHERE p.claim_id = ? ORDER BY p.number", (claim_id,))]
+
+
+def of_recovery(db, recovery_id):
+    """Eigene Verfahren zu dieser Forderungssache, das jüngste zuletzt."""
+    return [_described(row) for row in db.execute(f"{_STATE} WHERE p.recovery_id = ? ORDER BY p.number", (recovery_id,))]
+
+
+def link_amounts(db, proceeding_id, amounts, actor, recorded):
+    """``amounts`` nennt je Forderung den eingereichten Betrag."""
+    for item_id, amount in amounts.items():
+        _insert(db, "proceeding_recovery_items", {"proceeding_id": proceeding_id, "item_id": item_id, "amount": amount, **_entry(actor, recorded)})
+
+
+def filed_amounts(db, proceeding_id):
+    return {item_id: amount for item_id, amount in db.execute(
+        "SELECT item_id, amount FROM proceeding_recovery_items WHERE proceeding_id = ? ORDER BY item_id", (proceeding_id,))}
 
 
 def link_items(db, proceeding_id, item_ids, actor, recorded):
@@ -225,15 +264,31 @@ def defenders(db, claim_id):
     return {item["assignee"] for item in of_claim(db, claim_id)} - {None} if claim_id else set()
 
 
+def _running_against(db, customer_id, condition):
+    """Zuständige laufender Verfahren, deren Akte zu diesem Kunden gehört."""
+    members = json.dumps(list(identity.members(db, customer_id)))
+    return {item["assignee"] for item in running(db) if db.execute(condition, (item["id"], members)).fetchone()} - {None}
+
+
+_DEFENDING = "SELECT 1 FROM proceedings p JOIN claims c ON c.id = p.claim_id WHERE p.id = ? AND c.customer_id IN (SELECT value FROM json_each(?))"
+_SUING = "SELECT 1 FROM proceedings p JOIN recoveries r ON r.id = p.recovery_id WHERE p.id = ? AND r.customer_id IN (SELECT value FROM json_each(?))"
+
+
 def opposing(db, item):
-    """Wer für die Gegenseite desselben Schadens zuständig ist: beim Streit mit dem Kunden die Verteidigung und umgekehrt."""
+    """Wer für die Gegenseite zuständig ist: beim Streit mit dem Kunden die Verteidigung zum selben Schaden und umgekehrt.
+
+    Wer den Kunden zurzeit gegen Geschädigte verteidigt, klagt auch zu keiner anderen Sache gegen ihn, und umgekehrt.
+    """
+    if item.get("recovery_id"):
+        return _running_against(db, db.execute("SELECT customer_id FROM recoveries WHERE id = ?", (item["recovery_id"],)).fetchone()[0], _DEFENDING)
     if item["claim_id"] is None:
         return defenders(db, db.execute("SELECT claim_id FROM disputes WHERE id = ?", (item["dispute_id"],)).fetchone()[0])
     last = "(SELECT assignee FROM {table} WHERE {key} = d.id AND kind = 'assignment' ORDER BY id DESC LIMIT 1)"
     disputes = db.execute(f"SELECT {last.format(table='dispute_entries', key='dispute_id')} FROM disputes d WHERE d.claim_id = ?", (item["claim_id"],))
     against = db.execute(f"""SELECT {last.format(table='proceeding_entries', key='proceeding_id')} FROM proceedings d
         WHERE d.dispute_id IN (SELECT id FROM disputes WHERE claim_id = ?)""", (item["claim_id"],))
-    return _assignees(disputes) | _assignees(against)
+    customer = db.execute("SELECT customer_id FROM claims WHERE id = ?", (item["claim_id"],)).fetchone()[0]
+    return _assignees(disputes) | _assignees(against) | _running_against(db, customer, _SUING)
 
 
 def running(db):
@@ -279,6 +334,12 @@ def deadlines(db, proceeding_id, today):
     return [_deadline(db, row, today) for row in db.execute("""
         SELECT id, proceeding_id, label, due_on, source, recorded_by, recorded_at FROM proceeding_deadlines
         WHERE proceeding_id = ? ORDER BY due_on, id""", (proceeding_id,)).fetchall()]
+
+
+def require_ready_to_end(db, proceeding_id, today):
+    pending = [entry["label"] for entry in deadlines(db, proceeding_id, today) if entry["state"] in PENDING]
+    if pending:
+        raise ValueError(f"Bitte zuerst diese Fristen erledigen oder aufheben: {', '.join(pending)}.")
 
 
 def find_deadline(db, deadline_id, today):
@@ -331,17 +392,23 @@ def told_kind(item):
 def for_customer(item):
     """Was der Kunde ohnehin weiß. Notizen, Fristen, Kosten und zuständige Person bleiben intern."""
     return {**{key: item[key] for key in ("number", "body", "reference", "received_on", "state", "decided_on")},
-            "kind_label": told_kind(item), "outcome_label": told(item["kind"], item["outcome"])}
+            "kind_label": told_kind(item), "outcome_label": told(item["kind"], item["outcome"]),
+            **({"claimed_amount": item["claimed_amount"], "amount": item["amount"]} if item["kind"] in OWN else {})}
 
 
 def for_staff(db, item, today):
     spent = costs(db, item["id"])
     actions = {"results": {key: outcomes(item["kind"])[key] for key in RESULTS[item["kind"]]} if item["state"] in ("running", "decided") else {},
                "bases": {key: BASES[key] for key in _next_bases(item)}, "can_implement": item["state"] == "effective",
-               "can_appeal": can_appeal(item), "parties": parties(item["kind"]), "needs_amount": PAYING if item["kind"] == "defence" else (), "indemnify_by": indemnify_by(item)}
+               "can_appeal": can_appeal(item), "parties": parties(item["kind"]), "needs_amount": needs_amount(item["kind"]), "indemnify_by": indemnify_by(item)}
     history = [dict(entry, outcome_label=outcomes(item["kind"]).get(entry["outcome"])) for entry in entries(db, item["id"])]
     return dict(item, entries=history, item_ids=item_ids(db, item["id"]), deadlines=deadlines(db, item["id"], today), costs=spent, cost_total=total(spent),
                 reserves=reserves(db, item["id"]), basis_label=BASES.get(item["basis"]), reversal=_needs_reversal(db, item), **actions)
+
+
+def needs_amount(kind):
+    """Ergebnisse, zu denen jemand den Betrag nennt. Voll zugesprochen ist immer der eingereichte Betrag."""
+    return PAYING if kind == "defence" else ("partly_upheld", "settled") if kind == "recovery" else ()
 
 
 def labels(kinds):
@@ -368,16 +435,20 @@ def may_take_effect(item, basis):
 
 
 def can_appeal(item):
-    """Nur gegen eine Entscheidung des Gerichts, die noch nicht rechtskräftig ist."""
+    """Nur gegen eine Entscheidung des Gerichts, die noch nicht rechtskräftig ist.
+
+    Aus einem Mahnbescheid wird nach Widerspruch oder Einspruch auf Betreiben des Kunden eine Klage.
+    """
     return (item["kind"] in _LAWSUITS and item["instance"] < RULES.instances
             and item["outcome"] in ("granted", "partly_granted", "rejected", "upheld", "partly_upheld", "repelled")
-            and item["state"] in ("decided", "effective", "provisional") and item["basis"] != "final")
+            and item["state"] in ("decided", "effective", "provisional") and item["basis"] != "final"
+            or item["kind"] == "payment_order" and item["state"] == "decided")
 
 
 def _needs_reversal(db, item):
     """Eine frühere Instanz war schon umgesetzt und die spätere entschied anders. Den Ausgleich veranlasst ein Mensch."""
-    if item["kind"] == "defence" and item["outcome"] in PAYING:
-        return False  # Eine neue Schadenentscheidung ersetzt die frühere und gleicht den Betrag aus.
+    if item["kind"] in OWN or item["kind"] == "defence" and item["outcome"] in PAYING:
+        return False  # Eigene Ergebnisse werden erst rechtskräftig umgesetzt. In der Abwehr gilt: Eine neue Schadenentscheidung ersetzt die frühere und gleicht den Betrag aus.
     earlier, seen = item, False
     while earlier["previous_id"]:
         earlier = find(db, earlier["previous_id"])
@@ -386,10 +457,10 @@ def _needs_reversal(db, item):
 
 
 def alerts(db, items, today):
-    """Fristen je Einspruch oder Schaden, die Aufmerksamkeit brauchen, die dringendste zuerst."""
+    """Fristen je Einspruch, Schaden oder Forderungssache, die Aufmerksamkeit brauchen, die dringendste zuerst."""
     result = {}
     for item in items:
-        owner = item["dispute_id"] or item["claim_id"]
+        owner = item["dispute_id"] or item["claim_id"] or item["recovery_id"]
         for deadline in deadlines(db, item["id"], today):
             if deadline["alert"]:
                 result.setdefault(owner, []).append({key: deadline[key] for key in ("label", "due_on", "state", "state_label", "overdue")})
