@@ -3,6 +3,7 @@ export const internalLinks = [
   ['claims', 'Schäden', 'shield'], ['disputes', 'Einsprüche', 'scale'], ['recoveries', 'Forderungen', 'coins'], ['mailbox', 'Postfach', 'mail'], ['premium-adjustments', 'Beitragsanpassung', 'chart'],
   ['deliveries', 'Versand', 'file'], ['event-reviews', 'Prüfliste', 'flow'],
   ['work-customers', 'Kundenverwaltung', 'people'], ['work-products', 'Produktverwaltung', 'coins'],
+  ['market-products', 'Marktprodukte', 'layers'],
   ['market', 'Marktvergleich', 'chart'],
   ['experiments', 'Experimente', 'chart'],
   ['work-law-compliance-reporting', 'Compliance', 'shield'], ['legal', 'Rechtsdatenbank', 'file'],

@@ -1,0 +1,21 @@
+{
+  "read_on": "2026-12-26",
+  "sources": [
+    {
+      "key": "eiopa",
+      "source": {
+        "name": "EIOPA, Register der Versicherungsunternehmen",
+        "kind": "register",
+        "url": "https://register.eiopa.europa.eu/registers/register-of-insurance-undertakings"
+      },
+      "review": {
+        "robots": "missing",
+        "terms": "permitted",
+        "terms_url": "https://www.eiopa.europa.eu/legal-notice_en",
+        "decision": "manual",
+        "reason": "Amtliches Verzeichnis mit CSV-Export, wöchentlich erneuert. Wiedergabe ist mit Quellenangabe erlaubt. Über automatische Abrufe entscheidet die Rolle legal."
+      }
+    }
+  ],
+  "products": []
+}

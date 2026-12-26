@@ -36,13 +36,13 @@ Die Erfassung hat die Merkmale geprüft: Alle elf Fälle ließen sich ausdrücke
 
 ## Bedienung
 
-Die Seite steht unter `/intern#/market`. Sie zeigt den Vergleich, die Formulare zum Erfassen und das Quellenregister. Einen Abruf startet nur die Kommandozeile:
+Die Seite steht unter `/intern#/market`. Sie zeigt den Vergleich, die Formulare zum Erfassen und das Quellenregister. Versicherer, Tarife aller Sparten und Abrufe je Seite stehen unter [Marktprodukte](marktprodukte.md). Einen einzelnen Abruf startet auch die Kommandozeile:
 
 ```bash
 python3 -m backend.jobs.market_fetch NUMMER
 ```
 
-`NUMMER` steht im Quellenregister. Optional folgt eine Adresse beim selben Anbieter. Ein Abruf speichert den Originalinhalt mit Prüfsumme und Zeitpunkt. Angaben daraus trägt eine Person ein.
+`NUMMER` steht im Quellenregister. Optional folgt eine Adresse beim selben Anbieter. Ein Abruf speichert den Originalinhalt mit Prüfsumme und Zeitpunkt. Angaben daraus trägt eine Person ein, feste Regeln schlagen Textstellen vor.
 
 ## Aufbau
 
@@ -71,7 +71,7 @@ python3 -m backend.jobs.market_fetch NUMMER
 
 | Punkt | Festlegung |
 | --- | --- |
-| Heute | SQLite-Datei `market.db`, Originalinhalte in der Datei, Abruf einzeln über die Kommandozeile |
+| Heute | SQLite-Datei `market.db`, Originalinhalte in der Datei, Abrufe über Webapp, Server und Kommandozeile |
 | Ziel | Eigenes Schema in PostgreSQL, Originalinhalte in einem Objektspeicher mit Prüfsumme, Abrufe über den gemeinsamen Auftragsdienst |
 | Auslöser | Regelmäßige Abrufe mehrerer Quellen oder mehr als 1 GB Originalinhalte |
 | Schnittstelle | `market_store`, Fachregeln in `modules/market` kennen die Datenbank nicht |
