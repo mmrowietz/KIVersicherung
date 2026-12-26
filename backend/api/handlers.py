@@ -239,6 +239,19 @@ def change_own_mail_settings(request):
     return {"mail": applications.change_mail_settings(request.viewer, **_wanted(request), actor=request.user["username"])}
 
 
+def request_mail_code(request):
+    _fields(request, ())
+    return {"mail": applications.request_mail_code(request.viewer, request.user["username"])}
+
+
+def confirm_mail_address(request):
+    return {"mail": applications.confirm_mail_address(request.viewer, _fields(request, ("code",))["code"], request.user["username"])}
+
+
+def record_mail_return(request):
+    return {"mail": applications.record_mail_return(_fields(request, ("mail_id",))["mail_id"], request.user["username"], customer_id=request.params[0])}
+
+
 def customer_mail_settings(request):
     return {"mail": applications.mail_settings(request.params[0], internal=True)}
 

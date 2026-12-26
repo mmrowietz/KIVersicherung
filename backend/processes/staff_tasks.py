@@ -262,9 +262,9 @@ TASKS = (
          "Mitarbeitende tragen eingegangene Rückzahlungen ein.", "Eingänge werden wie Beitragszahlungen aus dem Kontoauszug zugeordnet.", "Unklare Eingänge und die Entscheidung, etwas zurückzufordern.",
          "clear", "Buchen ist keine Entscheidung über den Kunden, die Rückforderung schon.", "§ 29 VAG", ("Kontoauszüge einlesen",)),
     # Dokumente und Prüflisten
-    Task("delivery-exceptions", "operation", "Gescheiterten Versand klären", ("delivery_retry", "delivery_closure"), "exception", "partly",
-         "Der Tageslauf versendet und wiederholt. Mitarbeitende geben gescheiterte Schreiben erneut frei oder schließen sie.",
-         "Eine geänderte Anschrift löst einen neuen Versuch aus. Das Portal bittet den Kunden, seine Anschrift zu bestätigen.",
+    Task("delivery-exceptions", "operation", "Gescheiterten Versand klären", ("delivery_retry", "delivery_closure", "mail_return"), "exception", "partly",
+         "Der Tageslauf versendet und wiederholt. Mitarbeitende geben gescheiterte Schreiben erneut frei oder schließen sie. Unzustellbare E-Mails tragen sie ein, solange kein Mailserver sie meldet.",
+         "Der Mailserver meldet unzustellbare E-Mails selbst. Eine geänderte Anschrift löst einen neuen Versuch aus. Das Portal bittet den Kunden, seine Anschrift zu bestätigen.",
          "Suche nach der Anschrift und Abschluss ohne Zustellung.", "conditions",
          "Kündigungen und Mahnfristen wirken erst mit dem Zugang. Ein geschlossener Versand darf keine Frist auslösen.", "§ 130 BGB; § 38 VVG"),
     Task("event-reviews", "operation", "Prüfliste abarbeiten", ("event_review_closure",), "exception", "partly",

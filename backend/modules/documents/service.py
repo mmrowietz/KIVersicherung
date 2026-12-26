@@ -5,10 +5,10 @@ from decimal import Decimal
 from uuid import uuid4
 
 from . import defences, deliveries, pre_contract, recoveries, remedies
+from .deliveries import INFORMATIVE_KINDS  # noqa: F401  Gehört zu den Dokumentarten, die Versandregel braucht es auch.
 from ...database.clock import BUSINESS_ZONE, business_day
 
 # Alle übrigen Arten brauchen einen gesicherten Zugang, weil Rechte oder Fristen an ihnen hängen können. Neue Arten zählen dazu.
-INFORMATIVE_KINDS = ("refund", "payment_terms", "mandate")
 INTERNAL_KINDS = ("death",)  # Schreiben an Dritte, im Kundenportal nicht sichtbar
 
 NOTICE = "Fiktives Demodokument ohne Rechtswirkung."

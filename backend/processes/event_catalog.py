@@ -50,6 +50,7 @@ ROUTE_EVENTS = {
     "approve_claim_payment": ("claim_payment_approval",), "reject_claim_payment": ("claim_payment_rejection",),
     "record_claim_repayment": ("claim_repayment",),
     "start_conversation": ("customer_message", "insurer_message"), "send_message": ("customer_message", "insurer_message"),
+    "request_mail_code": ("mail_code_request",), "confirm_mail_address": ("mail_confirmation",), "record_mail_return": ("mail_return",),
     "change_own_mail_settings": ("mail_preference_change",), "change_customer_mail_settings": ("mail_preference_change",),
     "read_conversation": ("conversation_reading",), "note_conversation": ("conversation_note",),
     "assign_conversation": ("conversation_assignment",), "close_conversation": ("conversation_closure",),

@@ -54,6 +54,17 @@ Schritt 25, dritter Teil (Anforderung A14), Umfang nach E18. Zahlt ein Kunde tro
 - **Verzicht:** Bei Beiträgen entsteht eine Buchung `goodwill`, die ab `allocation-demo-v3` die ältesten Raten ausgleicht, siehe [Zahlungen](zahlungen.md). Bei Schäden mindert ein Eintrag `waiver` die Rückforderung. Hat der Kunde mehr gezahlt, als dem Versicherer zusteht, nennt das Schreiben den Betrag. Die Erstattung veranlasst ein Mensch.
 - **Einschränkung der Verarbeitung:** Sie hindert die Geltendmachung nicht (Art. 18 Abs. 2 DSGVO).
 
+## Zinsen, Gerichtsgebühr und Verjährung
+
+Regel `ancillary-demo-v1` in `backend/modules/disputes/ancillary.py`. Die Akte zeigt die Aufstellung für heute, die Einreichung speichert sie zu ihrem Tag. Sie warnt vor einer verjährten Forderung und hält die Einreichung nicht auf, denn Verjährung wirkt nur, wenn der Kunde sich darauf beruft (§ 214 BGB).
+
+- **Verzugszinsen:** fünf Prozentpunkte über dem Basiszinssatz (§ 288 Abs. 1 BGB), taggenau und nach jeder Zahlung neu. Bei Beiträgen beginnen sie am Tag nach dem Zugang der ersten Mahnung, vier Tage nach dem Versand. Bei Rückforderungen beginnen sie erst mit der Zustellung durch das Gericht (§ 291 BGB), deren Tag die App nicht kennt.
+- **Gerichtsgebühr:** nach § 34 GKG in der Fassung ab 1. Juni 2025. Mahnbescheid 0,5 Gebühr, mindestens 38 EUR (Nr. 1100 KV GKG), Klage 3,0 Gebühren (Nr. 1210). Die Gebühr des Mahnbescheids wird angerechnet. Zinsen erhöhen den Streitwert nicht.
+- **Verjährung:** drei Jahre ab dem Ende des Jahres, in dem die Forderung entstand (§§ 195, 199 BGB). Bei Rückforderungen zählt vorsichtig die erste Auszahlung. Ein Verfahren hemmt ab der Einreichung bis sechs Monate nach seinem Ende (§ 204 BGB). Ein rechtskräftiger Titel verjährt in 30 Jahren (§ 197 BGB). Ab 180 Tagen vor dem Ablauf erscheint ein Hinweis.
+- **Reihenfolge:** Zahlungen gleichen Kosten, dann Zinsen, dann die Hauptforderung aus (§ 367 BGB). Das Beitragskonto kennt nur die Hauptforderung.
+
+**Pflege:** Die Bundesbank gibt den [Basiszinssatz](https://www.bundesbank.de/de/bundesbank/organisation/agb-und-regelungen/basiszinssatz-607820) zum 1. Januar und 1. Juli bekannt. Hinterlegt ist er bis 30. Juni 2027. Danach rechnet die App mit dem letzten Wert und sagt das. Quellen der Gebühren: [§ 34 GKG](https://www.gesetze-im-internet.de/gkg_2004/__34.html), [Kostenverzeichnis](https://www.gesetze-im-internet.de/gkg_2004/anlage_1.html).
+
 ## Schnittstellen
 
 | Route unter `/api/internal/` | Inhalt |
@@ -70,9 +81,10 @@ Die Routen unter `proceedings/` und `proceeding-deadlines/` gelten unverändert 
 
 ## Daten und Module
 
-Migration v040 legt `recoveries`, `recovery_items`, `recovery_decisions` und `proceeding_recovery_items` an. `proceedings` erhält Forderungssache, Gericht am Wohnsitz und Wohnsitz, `claim_repayments` die Art der Buchung. Wie bei v039 baut SQLite dafür zwei Tabellen neu auf.
+Migration v043 ergänzt `recovery_statements` und `recovery_statement_items`. Migration v040 legt `recoveries`, `recovery_items`, `recovery_decisions` und `proceeding_recovery_items` an. `proceedings` erhält Forderungssache, Gericht am Wohnsitz und Wohnsitz, `claim_repayments` die Art der Buchung. Wie bei v039 baut SQLite dafür zwei Tabellen neu auf.
 
 - `backend/modules/disputes/recoveries.py`: Regeln, Zustand und Einträge der Forderungssache
+- `backend/modules/disputes/ancillary.py`, `backend/database/recovery_statement.py`: Zinsen, Gebühr und Verjährung
 - `backend/modules/disputes/proceedings.py`: Ergebnisse und Trennung der Zuständigkeit
 - `backend/database/receivables.py`: durchsetzbare Forderungen und offene Beträge
 - `backend/database/recovery_store.py`, `recovery_result.py`, `recovery_view.py`: Ablauf, Umsetzung und Ansichten
@@ -89,7 +101,8 @@ Vorgänge `recovery_*` und `claim_reclaim_waiver` im [Vorgangskatalog](vorgangsk
 ## Grenzen
 
 - Texte, Fristen und Regeln sind nicht juristisch geprüft, die Beträge der Reserve Demowerte.
-- Verjährung (§§ 195, 199 BGB), Verzugszinsen, Mahn- und Verfahrenskosten berechnet die App nicht. Der eingereichte Betrag ist die reine Forderung. Die Verjährung bestätigt eine Person bei der Einreichung.
+- Der eingereichte Betrag bleibt die reine Forderung. Zinsen und Kosten sind nur berechnet, nicht gebucht. Mahn-, Anwalts- und Auslagenkosten fehlen. Die Verjährung bestätigt eine Person bei der Einreichung.
+- Verhandlungen, Anerkenntnis und andere Gründe, die die Verjährung hinausschieben (etwa §§ 203, 212 BGB), kennt die Berechnung nicht. Sie nennt deshalb eher ein zu frühes Datum. Bei einem Teilerfolg zeigt sie die Titelfrist für die ganze Forderung.
 - Vollstreckung, Ratenzahlung, Inkasso, Insolvenz und Erben fehlen. Nach einem Todesfall ist keine neue Geltendmachung möglich.
 - Zu viel ausgezahlte Guthaben im Beitragskonto sind ausgeschlossen, weil es dafür keinen Verzicht gibt.
 - Einen Auslandswohnsitz und eine Gerichtsstandsvereinbarung erkennt die App nicht.

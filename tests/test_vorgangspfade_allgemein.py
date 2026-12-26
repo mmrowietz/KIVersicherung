@@ -16,6 +16,7 @@ from demo_customers import DEMO_CUSTOMER
 from dunning_case import dun
 from file_samples import pdf, png
 from holder_case import RISK, HolderCase
+from mail_code import requested_code
 from state_observer import compare, snapshot
 from test_todesfall import IBAN
 from backend.api import handlers
@@ -314,7 +315,8 @@ class CustomerProcessTests(ProcessCase):
         run = erasure.preview("chefin")["run_id"]
         with self.step("erasure_approval"):
             erasure.approve(run, "chefin")
-        self.assert_complete(("delivery", "held", "closed"), ("delivery", "failed", "closed"))
+        self.assert_complete(("delivery", "held", "closed"), ("delivery", "failed", "closed"),
+                             ("mail_address", "confirmed", "unconfirmed"), ("mail_address", "undeliverable", "unconfirmed"))
 
     def test_open_deliveries_end_with_the_erasure(self):
         def broken(*_):
@@ -956,13 +958,35 @@ class MailboxProcessTests(ProcessCase):
 
 
 class MailHintProcessTests(ProcessCase):
-    codes = ("mail_preference_change", "mail_notice")
+    codes = ("mail_preference_change", "mail_notice", "mail_code_request", "mail_confirmation", "mail_return")
 
     def test_every_path(self):
         auth.create_user("ada", PASSWORD, ["customer"], self.ada)
         for value in (False, True):
             with self.step("mail_preference_change"):
                 store.change_mail_settings(self.ada, value, "ada")
+        with self.step("mail_code_request"):
+            requested_code(self.ada)
+        with self.step("mail_confirmation"):
+            self.assertFalse(store.confirm_mail_address(self.ada, "falsch", "ada")["confirmed"])
+        with self.step("mail_return"):
+            store.record_mail_return(self.newest("mail_codes"), "bea")
+        with self.step("mail_code_request"):
+            code = requested_code(self.ada)
+        with self.step("mail_confirmation"):
+            self.assertFalse(store.confirm_mail_address(self.ada, "falsch", "ada")["confirmed"])
+        with self.step("mail_confirmation"):
+            store.confirm_mail_address(self.ada, code, "ada")
+        with self.step("customer_change"):
+            store.change_customer(self.ada, {"email": "neu@example.invalid"}, str(TODAY), "Neue Adresse")
+        code = requested_code(self.ada)
+        with self.step("mail_confirmation"):
+            store.confirm_mail_address(self.ada, code, "ada")
+        daily.run_deliveries()
+        with self.step("mail_return"):
+            store.record_mail_return(self.newest("mail_notices"), "bea")
+        with self.step("customer_change"):
+            store.change_customer(self.ada, {"email": "noch.neuer@example.invalid"}, str(TODAY), "Neue Adresse")
         store.start_conversation(self.ada, "general", "Hinweis", "Text", "bea")
 
         def broken(*_):
@@ -972,6 +996,10 @@ class MailHintProcessTests(ProcessCase):
         with self.step("mail_notice"):
             daily.run_mail_hints(ahead(1))
         self.assert_complete()
+        self.saw("customer_change", ("mail_address", "confirmed", "unconfirmed"), ("mail_address", "undeliverable", "unconfirmed"))
+
+    def newest(self, table):
+        return self.rows(f"SELECT id FROM {table} WHERE outcome = 'sent' ORDER BY recorded_at DESC LIMIT 1")[0]["id"]
 
 
 class LegalSourceTests(ProcessCase):

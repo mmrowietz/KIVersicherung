@@ -23,14 +23,28 @@ Möchten Sie diese Hinweise nicht mehr erhalten? Im Kundenportal schalten Sie si
 Bitte antworten Sie nicht auf diese E-Mail. Schreiben Sie uns über das Postfach im Kundenportal.
 """
 
+CODE_TEMPLATE = "mail-code-text-v1"
+CODE_SUBJECT = "Code zur Bestätigung Ihrer E-Mail-Adresse"
+CODE_TEXT = """Guten Tag,
 
-def compose(notice_id, address):
+mit diesem Code bestätigen Sie Ihre E-Mail-Adresse:
+
+{code}
+
+Geben Sie ihn im Kundenportal unter „Meine Daten“ ein. Er gilt {hours} Stunden.
+
+Sie haben keinen Code angefordert? Dann löschen Sie diese E-Mail bitte. Ohne den Code ändert sich nichts.
+Diese E-Mail enthält keinen Link. Geben Sie den Code an niemanden weiter, auch nicht an uns.
+"""
+
+
+def compose(notice_id, address, subject=SUBJECT, text=TEXT):
     """Bewusst ohne Name, Vertrag und Art der Post: Eine falsche Adresse soll nichts verraten."""
     message = EmailMessage(policy=SMTPUTF8)
-    message["Subject"], message["From"], message["To"] = SUBJECT, SENDER, address
+    message["Subject"], message["From"], message["To"] = subject, SENDER, address
     message["Message-ID"] = f"<{notice_id}@versicherung.invalid>"
     message["Auto-Submitted"] = "auto-generated"
-    message.set_content(TEXT)
+    message.set_content(text)
     return message
 
 
@@ -54,6 +68,10 @@ SENDERS = {"mail": _local}
 
 def send(notice_id, address):
     SENDERS["mail"](notice_id, compose(notice_id, address))
+
+
+def send_code(code_id, address, code, hours):
+    SENDERS["mail"](code_id, compose(code_id, address, CODE_SUBJECT, CODE_TEXT.format(code=code, hours=hours)))
 
 
 def stored():

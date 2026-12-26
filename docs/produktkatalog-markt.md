@@ -1,6 +1,6 @@
 # Produktkatalog des Versicherungsmarktes, Leistungsvergleich und Preiszuordnung
 
-Stand 26. Dezember 2026. **Status:** Katalog, Quellenregister und Leistungsvergleich sind umgesetzt, siehe [Marktkatalog](marktkatalog.md). Preise, Nachbau und Preiszuordnung bleiben Entwurf. Eintrag `AP-30` in der [Änderungsplanung](aenderungsplanung.md).
+Stand 26. Dezember 2026. **Status:** Katalog, Quellenregister und Leistungsvergleich sind umgesetzt, siehe [Marktkatalog](marktkatalog.md). Nachbau und Preiszuordnung sind an [künstlichen Tarifen](produktentwicklung.md) erprobt, Marktpreise bleiben Entwurf. Eintrag `AP-30` in der [Änderungsplanung](aenderungsplanung.md).
 
 ## Ziel
 

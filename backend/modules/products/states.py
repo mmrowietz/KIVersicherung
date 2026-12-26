@@ -184,6 +184,11 @@ SUBJECTS = {item.code: item for item in (
         State("on", "Angeschaltet", "Der Kunde erhält eine E-Mail, wenn neue Post im Portal liegt."),
         State("off", "Abgeschaltet", "Es geht keine E-Mail hinaus. Wichtige Schreiben gehen per Post."),
     ), "Voreingestellt sind Hinweise an. Ohne Portalzugang entsteht keine E-Mail."),
+    Subject("mail_address", "E-Mail-Adresse", (
+        State("unconfirmed", "Nicht bestätigt", "Hinweise gehen an die Adresse, wichtige Schreiben trotzdem per Post."),
+        State("confirmed", "Bestätigt", "Der Kunde hat den Code aus der E-Mail im Portal eingegeben. Wichtige Schreiben gehen mit Hinweis ins Portal."),
+        State("undeliverable", "Unzustellbar", "Eine E-Mail kam zurück. Es gehen keine Hinweise mehr hinaus."),
+    ), "Der Stand gilt für genau eine Adresse. Eine geänderte Adresse beginnt unbestätigt."),
     Subject("mail_notice", "E-Mail-Hinweis", (
         State("none", "Kein Hinweis", "Es liegt nichts Neues im Portal, oder ein früherer Hinweis deckt es ab."),
         State("sent", "Übergeben", "Der Versandweg hat die E-Mail angenommen."),
