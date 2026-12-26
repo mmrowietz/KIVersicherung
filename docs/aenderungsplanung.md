@@ -1,0 +1,56 @@
+# Änderungsplanung
+
+Zentrale Sammlung aller geplanten Änderungen und offenen Entscheidungen, die noch nicht im Umsetzungsplan stehen oder dort nur verstreut erwähnt sind. Stand 26. Dezember 2026. Die Liste wird gesammelt, es ist noch nichts freigegeben.
+
+Der [Umsetzungsplan](umsetzungsplan.md) bleibt die Quelle für freigegebene Schritte. Der [Compliance-Entwicklungsplan](compliance-entwicklungsplan.md) bleibt die Quelle für die Rechtsdatenbank. Hier stehen Ideen, Abrufe, Nachträge und Entscheidungen, bis sie dort aufgenommen werden.
+
+## Regeln
+
+- Jeder Eintrag bekommt eine laufende Nummer `AP-n` und nennt den Bereich, die Quelle (Datum, Dokument oder Person) und den Stand.
+- Status: **gesammelt** (aufgeschrieben, nicht bewertet), **Entscheidung offen** (braucht eine Auskunft von dir), **Entwurf** (ausgearbeitet, siehe verlinkte Datei), **freigegeben**, **umgesetzt**, **verworfen** (mit Grund).
+- Ein Eintrag wird erst umgesetzt, wenn er freigegeben ist und einen Umsetzungsplan mit Akzeptanzkriterien hat.
+- Gelöschte Einträge bleiben als „verworfen“ stehen, damit die Historie nachvollziehbar ist.
+
+Bewertung, Reihenfolge und Abnahme stehen in [Bewertung und Umsetzung](umsetzung-aenderungen.md). Die Spalte „Schritt“ verweist darauf.
+
+## Einträge
+
+| Nr | Bereich | Änderung oder Frage | Quelle | Status | Schritt | Verweis |
+| --- | --- | --- | --- | --- | --- | --- |
+| AP-1 | Rechtsdatenbank | Abrufe aus der Webapp starten, mit Sperre je Anbieter und Protokoll | Vorgabe vom 26. Dezember 2026 | Entwurf | 27 | [rechtsdatenbank-abrufe.md](rechtsdatenbank-abrufe.md) |
+| AP-2 | Rechtsdatenbank | Wer darf Abrufe starten (Rolle `legal` oder `internal`)? | AP-1 | Entscheidung offen | 27 | [rechtsdatenbank-abrufe.md](rechtsdatenbank-abrufe.md) |
+| AP-3 | Rechtsdatenbank | Gesetzbücher vollständig statt Auszüge: BGB und ZPO | [rechtsdatenbank.md](rechtsdatenbank.md), Abschnitt Bestand | gesammelt | – | – |
+| AP-4 | Rechtsdatenbank | Oberlandes- und Landgerichte in Bayern und Baden-Württemberg anbinden, Betreiber und `robots.txt` klären | [rechtsdatenbank.md](rechtsdatenbank.md), Geprüfte Quellen | Entscheidung offen | – | – |
+| AP-5 | Rechtsdatenbank | Oberlandes- und Landgerichte der übrigen Länder prüfen | [rechtsdatenbank.md](rechtsdatenbank.md), Geprüfte Quellen | gesammelt | – | – |
+| AP-6 | Rechtsdatenbank | Altersversorgung bei der EIOPA, verbindliche EDSA-Beschlüsse | [rechtsdatenbank.md](rechtsdatenbank.md), Aufsicht | gesammelt | – | – |
+| AP-7 | Rechtsdatenbank | Rechtskraft und spätere Überholung von Entscheidungen prüfen | [rechtsdatenbank.md](rechtsdatenbank.md), Grenzen | gesammelt | – | – |
+| AP-8 | Rechtsdatenbank | Entscheidungen vor 2010 beim Bund | [rechtsdatenbank.md](rechtsdatenbank.md), Auswahl | gesammelt | – | – |
+| AP-9 | Rechtsdatenbank | Rückruf für EU-Entscheidungen, sobald das Verzeichnis Löschungen meldet | [rechtsdatenbank.md](rechtsdatenbank.md), Grenzen | gesammelt | – | – |
+| AP-10 | Tarif | Leistungen, Leistungstexte und Deckungsmerkmale im Produkt. Grundlage für AP-28, AP-29, AP-30 und Schritt 26 | [umsetzungsplan.md](umsetzungsplan.md), Schritt 26 | gesammelt | 29 | – |
+| AP-11 | Schaden | Schadenauswertung mit KI, Ziele, Dienst, Datenweitergabe und Budget klären (E13) | [umsetzungsplan.md](umsetzungsplan.md), Entscheidungen | Entscheidung offen | 26 | – |
+| AP-12 | Produkte | Nächstes Produkt und offene Punkte der Privathaftpflicht (E11): mitversicherte Kinder, Alter bei Paaren, maßgeblicher Wohnort | [umsetzungsplan.md](umsetzungsplan.md), Entscheidungen | Entscheidung offen | – | – |
+| AP-13 | Betrieb | Nutzerzahl, Verfügbarkeit, Budget (E12) | [umsetzungsplan.md](umsetzungsplan.md), Entscheidungen | Entscheidung offen | – | – |
+| AP-14 | KI | Rechner und Budget für offene Modelle, Testlauf mit einem kleinen Modell (E10d) | [compliance-entwicklungsplan.md](compliance-entwicklungsplan.md) | Entscheidung offen | 26 | – |
+| AP-15 | Aufsicht | Umfang des Aufsichtsberichts (E10e) | [compliance-entwicklungsplan.md](compliance-entwicklungsplan.md) | Entscheidung offen | – | – |
+| AP-16 | Schaden | Statistische Modelle für Schadenreserven (E14) | [umsetzungsplan.md](umsetzungsplan.md), Entscheidungen | Entscheidung offen | – | – |
+| AP-17 | Schaden | Erste Prämie nach § 37 VVG und Leistungsverlust nach § 38 Abs. 2 VVG in der Schadenprüfung | Stand Schadenprüfung | gesammelt | 30 | – |
+| AP-18 | Schaden | Demo-Reserven nach Rückmeldung prüfen | [schadenreserven.md](schadenreserven.md) | gesammelt | – | – |
+| AP-19 | Post | E-Mail-Adresse bestätigen lassen und Zustellfehler behandeln | [email-hinweise.md](email-hinweise.md) | gesammelt | – | – |
+| AP-20 | Post | Schreiben an vertretene Kunden, Vollmacht | [einsprueche-rechtsstreitigkeiten.md](einsprueche-rechtsstreitigkeiten.md) | gesammelt | – | – |
+| AP-21 | Recht | Fristen, Texte und Reserven juristisch prüfen lassen (Verfahren, Abwehr, eigene Klagen) | [verfahren.md](verfahren.md), [abwehr-fuer-kunden.md](abwehr-fuer-kunden.md), [eigene-klagen.md](eigene-klagen.md) | gesammelt | – | – |
+| AP-22 | Datenschutz | Interne Bewertungen, Notizen und Fristen in der Datenauskunft: zulässig? | [auskunft-loeschung.md](auskunft-loeschung.md) | gesammelt | – | – |
+| AP-23 | Tests | Fehlschläge in `test_beitragsanpassung` für den 28. und 29. Februar 2028 | Testlauf | gesammelt | 27 | – |
+| AP-24 | Eigene Klagen | Verjährung, Zinsen, Kosten und Vollstreckung berechnen, bisher nur von Hand | [eigene-klagen.md](eigene-klagen.md), Grenzen | gesammelt | – | – |
+| AP-25 | Eigene Klagen | Zu viel ausgezahlte Guthaben im Beitragskonto einklagen, dafür braucht es einen Verzicht | [eigene-klagen.md](eigene-klagen.md), Grenzen | gesammelt | – | – |
+| AP-26 | Eigene Klagen | Auslandswohnsitz und Gerichtsstandsvereinbarungen | [eigene-klagen.md](eigene-klagen.md), Grenzen | gesammelt | – | – |
+| AP-27 | Portal | Kundengerichtete Elemente messbar machen, Varianten für A/B-Tests (Register, Zuweisung, Schutzliste, Ereignisse, eigene Datenbank) | Vorgabe vom 26. Dezember 2026 | Entwurf | 28, 32 | [experimente-kundenverhalten.md](experimente-kundenverhalten.md) |
+| AP-28 | Portal, Website | KI-Beratung per Chatbot auf Website und im Portal, Selbstbedienung mit lokalen Modellen, Sprache als Perspektive | Vorgabe vom 26. Dezember 2026 | Entwurf | 33 | [ki-beratung-chatbot.md](ki-beratung-chatbot.md) |
+| AP-29 | Schaden | Zuordnung von Schäden zu mehreren Leistungen, Schadendialog mit Transkript, As-if-Auswertung, Vorbereitung für Preise je Leistung | Vorgabe vom 26. Dezember 2026 | Entwurf | 30, 35 | [leistungszuordnung-schaden.md](leistungszuordnung-schaden.md) |
+| AP-30 | Produkte, Markt | Produktkatalog des Versicherungsmarktes, Leistungsvergleich in der Webapp, Marktpreise, Nachbau von Tarifen, Zuordnung von Preisen zu Leistungen (Webscraping) | Vorgabe vom 26. Dezember 2026 | Entwurf | 31, 34 | [produktkatalog-markt.md](produktkatalog-markt.md) |
+| AP-31 | Rechtsdatenbank, Aktuariat | Deckungsrückstellungsverordnung (DeckRV) und Rechnungslegungsverordnung (RechVersV) als eigene Rechtsakte aufnehmen | Prüfung vom 26. Dezember 2026, [rechtsdatenbank.md](rechtsdatenbank.md), Bestand | gesammelt | 27 | – |
+| AP-32 | Rechtsdatenbank, Aktuariat | Fachpraxis erfassen: DAV-Standards und EIOPA-Leitlinien zu Schadenreserven und Rentenfällen. Sterbetafeln und Storno betreffen vor allem Leben und Kranken | Prüfung vom 26. Dezember 2026, [rechtsdatenbank.md](rechtsdatenbank.md), Aufsicht | gesammelt | – | – |
+| AP-33 | Rechtsdatenbank, Aktuariat | Entscheidungen zu Beitragserhöhungen in der Schadenversicherung gezielt suchen (§ 40 VVG). §§ 163 und 203 VVG betreffen Leben und Kranken | Prüfung vom 26. Dezember 2026, [rechtsdatenbank.md](rechtsdatenbank.md), Entscheidungen | gesammelt | – | – |
+| AP-34 | Webapp, Navigation | Mitarbeiterbeteiligung vom internen Bereich in den technischen Arbeitsplatz verschieben. Der technische Bereich bleibt lesend, das Anlegen von Prüfaufträgen wandert zur Rechtsdatenbank | Vorgabe vom 26. Dezember 2026 | Entwurf | 27 | [umsetzung-aenderungen.md](umsetzung-aenderungen.md#27-kleine-änderungen) |
+| AP-35 | Öffentlicher Auftritt | Öffentlichen Auftritt gestalterisch überarbeiten; „Antrag bestätigen“ als gleichwertiger Einstieg in die Antragsstrecke neben der Tarifeingabe | Vorgabe vom 26. Dezember 2026 | Entwurf | 28 | [oeffentlicher-auftritt.md](oeffentlicher-auftritt.md) |
+| AP-36 | Produkte, Angebote | Gültigkeit von Angeboten je Produkt in der Produktversion festlegen statt fest 30 Tage (`offer-demo-v1`) | Vorgabe vom 26. Dezember 2026 | Entwurf | 27 | [angebotsgueltigkeit.md](angebotsgueltigkeit.md) |
+| AP-37 | Rechtsdatenbank | EIOPA-Bestand vervollständigen: 19 Positionen gespeichert, 145 Dokumente offen, weil der Anbieter Abrufe begrenzt | Abruflauf vom 26. Dezember 2026 | Entwurf | 27 | [umsetzung-aenderungen.md](umsetzung-aenderungen.md#27-kleine-änderungen) |

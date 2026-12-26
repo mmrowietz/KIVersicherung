@@ -5,6 +5,7 @@ Stand 24. Dezember 2026, Grundlage ist `main` nach Pull Request 5. **Status: fre
 ## Arbeitsweise
 
 - Jeder Schritt erhält einen eigenen Feature-Branch und Pull Request. Der nächste Schritt beginnt nach dem Merge.
+- Geplante, noch nicht freigegebene Änderungen sammelt die [Änderungsplanung](aenderungsplanung.md). Reihenfolge und Abnahme der Schritte ab 27 schlägt [Bewertung und Umsetzung](umsetzung-aenderungen.md) vor.
 - Zu jedem Schritt gehören Tests, Datenbankspezifikation, Dokumentation und Wissensdatei. Neue Tabellen kommen über eine neue Migration.
 - Geschäftsvorfälle und ihre Folgen werden zentral im [Vorgangskatalog](vorgangskatalog.md) je Sparte und Produktversion definiert (Vorgabe vom 24. Dezember 2026). Das betrifft besonders die Schritte 7, 8, 10, 11, 12 und 13. Bestehende Abläufe wechseln in den Katalog, sobald ein Schritt sie berührt.
 - Für alle Schritte gelten die bestehenden Regeln: kein Vertrag ohne Kunden, vollständige Historie, Vertragsstand und Folgen in einer Transaktion.
