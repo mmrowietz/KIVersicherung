@@ -1,0 +1,68 @@
+"""Rechtlicher Zwang je Aufgabe: Schreibt ein Gesetz vor, dass eine Person mitwirkt?
+
+Die Einordnung ist vorläufig. ``none`` heißt nur, dass in den genannten Texten kein Zwang steht. Ist die Lage nicht geprüft oder fehlt
+der Text im Bestand, gilt ``open``. Eigene Festlegungen wie das Vier-Augen-Prinzip der App sind kein gesetzlicher Zwang.
+"""
+from dataclasses import dataclass
+
+DUTIES = {"required": ("Ja", "Das genannte Gesetz verlangt nach dieser Einschätzung, dass eine Person mitwirkt."),
+          "cases": ("In bestimmten Fällen", "Nur für die genannten Fälle verlangt das Gesetz eine Person. Den Rest darf eine Regel erledigen."),
+          "none": ("Keiner erkannt", "In den genannten Vorschriften steht keine Pflicht, eine Person zu beteiligen."),
+          "open": ("Ungeklärt", "Nicht geprüft, juristisch offen oder nicht im Bestand der Rechtsdatenbank.")}
+
+
+@dataclass(frozen=True)
+class Duty:
+    kind: str
+    text: str
+    provisions: str = ""
+
+    def __post_init__(self):
+        if self.kind not in DUTIES or not self.text or self.kind != "open" and not self.provisions:
+            raise ValueError("Ein rechtlicher Zwang braucht Einordnung, Begründung und Vorschrift.")
+
+
+_REFUSAL = "Lehnt eine Regel ab, hat der Kunde Anspruch auf das Eingreifen einer Person."
+BY_TASK = {
+    "application-entry": Duty("none", "Beratung und Widerruf verlangen eine Form und Dokumentation, aber keine Bearbeitung durch eine Person.", "§§ 6, 8 VVG"),
+    "identity-clarification": Duty("cases", _REFUSAL + " Die Klärung einer Identität selbst verlangt keine Person.", "Art. 22 Abs. 3 DSGVO"),
+    "customer-data-entry": Duty("none", "Verlangt ist die unverzügliche Berichtigung, nicht wer sie ausführt.", "Art. 16 DSGVO"),
+    "birth-date-correction": Duty("cases", "Die Berichtigung selbst verlangt keine Person. Entsteht dabei eine nachteilige Entscheidung zum Vertrag, gilt der Anspruch auf eine Person.", "Art. 16, 22 DSGVO"),
+    "customer-merge": Duty("none", "Verlangt sind richtige Daten und angemessener Schutz.", "Art. 5, 32 DSGVO"),
+    "disclosure": Duty("none", "Verlangt ist die fristgerechte Auskunft ohne Nachteil für andere Personen. Die Durchsicht ist ein Mittel dafür, keine eigene Pflicht.", "Art. 12, 15 DSGVO"),
+    "erasure": Duty("none", "Die Freigabe durch einen Admin ist eine eigene Festlegung.", "Art. 17 DSGVO; § 35 BDSG"),
+    "processing-restriction": Duty("none", "Verlangt ist die Unterrichtung vor der Aufhebung, nicht die Bearbeitung durch eine Person.", "Art. 18 DSGVO"),
+    "erasure-hold": Duty("none", "Die Ausnahme für Rechtsansprüche nennt keine Person.", "Art. 17 DSGVO"),
+    "dispute-entry": Duty("none", "Eine Person ist erst bei der Prüfung nötig, nicht beim Eingang.", "Art. 12, 22 DSGVO"),
+    "dispute-handling": Duty("cases", "Ficht der Kunde eine automatische Entscheidung an, muss auf Verlangen eine Person eingreifen. Bei Entscheidungen, die schon eine Person getroffen hat, ist die Bearbeitung durch "
+                             "eine unbeteiligte Person eine eigene Festlegung.", "Art. 22 Abs. 3 DSGVO"),
+    "proceedings": Duty("open", "Ob ein Anwalt auftreten muss, regeln die §§ 78 und 79 der Zivilprozessordnung. Beide fehlen im Bestand. Die Bestätigung jeder Frist durch zwei Personen ist eine eigene Festlegung."),
+    "mailbox": Duty("cases", "Antworten verlangen keine Person. Bittet ein Kunde um die Prüfung einer automatischen Entscheidung, muss eine Person eingreifen.", "Art. 22 Abs. 3 DSGVO"),
+    "contract-change-entry": Duty("none", "Die Pflicht zur Beratung während der Laufzeit nennt keine Person.", "§ 6 VVG"),
+    "holder-change": Duty("cases", "Nötig ist die Zustimmung der Beteiligten. " + _REFUSAL, "§§ 311, 415 BGB; Art. 22 Abs. 3 DSGVO"),
+    "death": Duty("open", "Nicht geprüft ist, welcher Nachweis der Erben genügt und wer ihn beurteilen muss. Das Erbrecht fehlt im Bestand."),
+    "premium-adjustment": Duty("open", "Das Gesetz verlangt eine umsichtige Leitung. Ob daraus eine Entscheidung von Personen je Anpassung folgt, ist nicht geprüft.", "§ 40 VVG; § 23 VAG"),
+    "payment-entry": Duty("none", "Verlangt sind Kontrollen, keine Buchung von Hand.", "§ 29 VAG"),
+    "credit-payout": Duty("none", "Verlangt sind Kontrollen, keine Auszahlung von Hand.", "§ 39 VVG; § 29 VAG"),
+    "recoveries": Duty("open", "Den Mahnantrag darf auch eine Maschine bearbeiten. Ungeklärt sind die Vertretung vor Gericht (§§ 78 und 79 der Zivilprozessordnung, nicht im Bestand) und ob der Entschluss zur Klage unter "
+                       "Art. 22 DSGVO fällt. Die Freigabe durch eine zweite Person ist eine eigene Festlegung.", "§ 689 ZPO; Art. 22 DSGVO"),
+    "dunning-hold": Duty("none", "Eine Sperre begünstigt den Kunden, eine Person ist nicht vorgeschrieben.", "§ 38 VVG"),
+    "cancellation-entry": Duty("none", "Die Kündigung des Kunden wirkt mit dem Zugang, ohne Mitwirkung des Versicherers.", "§ 11 VVG; § 130 BGB"),
+    "default-termination": Duty("open", "Ob eine Regel allein kündigen darf, hängt davon ab, ob das für die Erfüllung des Vertrags erforderlich ist. Auch dann kann der Kunde eine Person verlangen.", "§ 38 VVG; Art. 22 DSGVO"),
+    "discretionary-termination": Duty("required", "Die Kündigung wirkt rechtlich gegen den Kunden. Keine der drei Ausnahmen passt nach dieser Einschätzung: Sie ist für den Vertrag nicht erforderlich, nicht gesetzlich als "
+                                      "automatische Entscheidung zugelassen und nicht ausdrücklich eingewilligt.", "Art. 22 Abs. 1 DSGVO; § 11 VVG"),
+    "claim-entry": Duty("none", "Das Gesetz regelt die Pflicht des Kunden zur Anzeige, nicht die Aufnahme.", "§§ 30, 31 VVG"),
+    "claim-review": Duty("none", "Vorbereitung und Zuordnung sind noch keine Entscheidung. Für die Entscheidung gilt die Aufgabe „Über Schäden entscheiden“.", "Art. 22 DSGVO; § 14 VVG"),
+    "claim-decision": Duty("cases", "Volle Leistungen darf eine Regel zusprechen. Bei Ablehnung und Kürzung greift diese Ausnahme nicht, dort muss der Kunde mindestens eine Person einschalten können.", "§ 37 BDSG; Art. 22 DSGVO"),
+    "claim-defence": Duty("open", "Ob vor Gericht ein Anwalt auftreten muss, regelt § 78 der Zivilprozessordnung. Er fehlt im Bestand. Anerkenntnis und Vergleich sind nicht geprüft.", "§§ 100, 101 VVG"),
+    "claim-payment": Duty("none", "Vorschlag und Freigabe durch zwei Personen sind die eigene Festlegung E8. Das Gesetz verlangt ein wirksames Kontrollsystem und getrennte Zuständigkeiten.", "§§ 23, 29 VAG"),
+    "claim-repayment": Duty("none", "Verlangt sind Kontrollen, keine Buchung von Hand.", "§ 29 VAG"),
+    "delivery-exceptions": Duty("none", "Eine Erklärung muss zugehen. Wer den Versand klärt, ist nicht geregelt.", "§ 130 BGB"),
+    "event-reviews": Duty("none", "Verlangt ist ein internes Kontrollsystem, nicht diese Liste. Sie ist eine eigene Kontrolle.", "§§ 23, 29 VAG"),
+    "staff-accounts": Duty("open", "Zugriffsrechte sind zu beschränken und gründlich zu verwalten. Ob jede Vergabe eine Person verlangt, ist nicht geprüft.", "Art. 9 DORA; Art. 32 DSGVO"),
+    "experiments": Duty("open", "Die Rechtsprüfung aus E25 steht aus. Die Freigabe durch zwei Personen ist eine eigene Festlegung.", "Art. 35 DSGVO"),
+    "market-catalog": Duty("open", "Die Freigabe jeder Quelle durch die Rolle „legal“ ist eine eigene Festlegung. Ob der Abruf selbst zulässig ist, ist offen, das Urheberrecht fehlt im Bestand."),
+    "product-development": Duty("none", "Eine Auswertung ist keine Produktfreigabe. Vor dem Verkauf eines Produkts verlangt das Gesetz ein Freigabeverfahren, das die App nicht abbildet.", "§ 23 VAG"),
+    "legal-review": Duty("required", "Vorgeschrieben ist eine Compliance-Funktion, die berät und Risiken beurteilt. Personen mit Schlüsselaufgaben müssen zuverlässig und fachlich geeignet sein.", "§§ 24, 29 VAG"),
+    "supervisory-report": Duty("cases", "Den Solvabilitäts- und Finanzbericht muss das Geschäftsführungsorgan vor der Veröffentlichung genehmigen. Für andere Berichte ist eine Freigabe nicht geprüft.", "§§ 40, 43 VAG"),
+}

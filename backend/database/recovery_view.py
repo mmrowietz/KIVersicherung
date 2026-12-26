@@ -1,5 +1,7 @@
 """Ansichten der Forderungssachen für interne Konten und den Kunden."""
-from . import clock, proceeding_opening, receivables, settlement
+from decimal import Decimal
+
+from . import clock, proceeding_opening, receivables, recovery_statement, settlement
 from ..modules.customers import identity
 from ..modules.disputes import proceedings, recoveries
 
@@ -44,9 +46,13 @@ def details(db, recovery_id):
     shown = []
     for item in recovery["proceedings"]:
         view = proceedings.for_staff(db, item, today)
-        shown.append(dict(view, filed={str(positions[key]): amount for key, amount in proceedings.filed_amounts(db, item["id"]).items()}))
+        shown.append(dict(view, statement=recovery_statement.saved(db, item["id"]), filed={str(positions[key]): amount for key, amount in proceedings.filed_amounts(db, item["id"]).items()}))
         del shown[-1]["item_ids"]
-    return dict(_summary(db, recovery, today), customer_id=identity.canonical(db, recovery["customer_id"]), route=recovery["route"], reason=recovery["reason"],
+    # Vor der Einreichung zählt höchstens der freigegebene Betrag. Ist alles beendet, bleibt die gespeicherte Aufstellung.
+    statement = None if recovery["state"] not in recoveries.RUNNING else recovery_statement.calculate(
+        db, recovery, {item["id"]: str(min(Decimal(item["open"]), Decimal(item["amount"]))) for item in items}, today)
+    items = [dict(item, limitation=recovery_statement.limitation(db, item, today)) for item in items]
+    return dict(_summary(db, recovery, today), statement=statement, customer_id=identity.canonical(db, recovery["customer_id"]), route=recovery["route"], reason=recovery["reason"],
                 decisions=recovery["decisions"], items=items, open=receivables.total(item["open"] for item in items),
                 residence=residence(db, recovery["customer_id"]), proceedings=shown, continuation=_continuation(db, recovery, today),
                 proceeding_staff=proceeding_opening.eligible(db, {"recovery_id": recovery_id}), proceeding_labels=proceedings.labels(proceedings.OWN))

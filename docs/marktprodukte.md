@@ -121,7 +121,7 @@ Neue Tabellen in `market.db`: `market_register_imports`, `market_insurers`, `mar
 
 - **Rechtsprüfung je Quelle:** unverändert nötig, siehe [Marktplanung](produktkatalog-markt.md#rechtliche-fragen-zu-prüfen). Keine Quelle ist freigegeben.
 - **Erster echter Abruf:** Das Format des CSV-Exports folgt den Spalten der Registerseite. Mit einer echten Datei ist es noch nicht geprüft.
-- **Vergleichsthemen weiterer Sparten** (`AP-38`): je Sparte Merkmale und Fälle festlegen. Die Reihenfolge der Sparten ist offen.
+- **Vergleichsthemen weiterer Sparten** (`AP-38`): je Sparte Merkmale und Fälle festlegen. Zurückgestellt, vorerst beginnt keine weitere Sparte (Entscheidung vom 26. Dezember 2026).
 - **Grenze beim Register:** Beim Blättern auf der Seite der EIOPA hat deren Schutz den Zugriff nach wenigen Seiten abgelehnt (403). Der Abruf aus der App kann daran scheitern, dann bleibt der von Hand geladene Export.
 - **Rechte an den Listen:** Ob die Übernahme der ganzen Anbieterliste das Datenbankrecht berührt (§ 87b UrhG), ist zu prüfen.
 - **Alter der Produktarten:** Stand Mai 2023. Neue oder eingestellte Sparten fehlen.

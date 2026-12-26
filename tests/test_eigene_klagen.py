@@ -21,7 +21,8 @@ from backend.database.paths import contracts_path
 from backend.jobs import daily
 from backend.modules.billing import dunning
 from backend.modules.customers.privacy import inventory, retention
-from backend.modules.disputes import proceedings, recoveries
+from backend.modules.disputes import ancillary, proceedings, recoveries
+from backend.modules.documents import deliveries
 from backend.modules.products.demo_tariff import calculate_demo
 
 HOME = "10115 Teststadt"
@@ -105,6 +106,47 @@ class RuleTests(unittest.TestCase):
         for values in (("", 30), ("v", 0)):
             with self.subTest(values), self.assertRaises(ValueError):
                 recoveries.RecoveryRules(*values)
+
+
+class AncillaryTests(unittest.TestCase):
+    def test_fee_follows_the_official_steps(self):
+        for value, expected in (("0.01", "40"), ("500", "40"), ("500.01", "61"), ("1000", "61"), ("1500", "82"), ("2000", "103"), ("3000", "125.50"), ("5000", "170.50"),
+                                ("10000", "283"), ("13000", "313.50"), ("25000", "435.50"), ("50000", "638"), ("65000", "778"), ("200000", "2038"), ("230000", "2248"), ("500000", "4138")):
+            with self.subTest(value):
+                self.assertEqual(ancillary.fee(value), D(expected))
+        with self.assertRaises(ValueError):
+            ancillary.fee("0")
+
+    def test_order_has_a_minimum_and_is_credited(self):
+        self.assertEqual(ancillary.court_fee("payment_order", "50"), (D("38.00"), D("0.00")))
+        self.assertEqual(ancillary.court_fee("payment_order", "3000"), (D("62.75"), D("0.00")))
+        self.assertEqual(ancillary.court_fee("recovery", "3000"), (D("376.50"), D("0.00")))
+        self.assertEqual(ancillary.court_fee("recovery", "2000", "3000"), (D("309.00"), D("51.50")))
+
+    def test_interest_follows_rates_days_and_payments(self):
+        full = [("2026-01-01", "1000")]
+        self.assertEqual(ancillary.interest(full, "2026-01-01", "2026-12-31"), D("63.96"))  # 181 Tage 6,27 %, 184 Tage 6,52 %
+        self.assertEqual(ancillary.interest(full, "2024-01-01", "2024-06-30"), D("0.00"))  # vorher war nichts offen
+        self.assertEqual(ancillary.interest([("2024-01-01", "1000")], "2024-01-01", "2024-06-30"), D("42.86"))  # Schaltjahr
+        self.assertEqual(ancillary.interest([*full, ("2026-02-01", "0")], "2026-01-01", "2026-12-31"), D("5.33"))
+        self.assertEqual([ancillary.interest(full, start, "2026-03-01") for start in (None, "2026-03-02")], [D("0.00")] * 2)
+        with self.assertRaises(ValueError):
+            ancillary.rate_on("2012-12-31")
+
+    def test_limitation(self):
+        def case(filed, ended=None, title=None):
+            return {"filed_on": filed, "ended_on": ended, "title_on": title}
+        for cases, today, state, last in (
+                ([], "2026-12-26", "running", "2029-12-31"), ([], "2029-12-31", "running", "2029-12-31"), ([], "2030-01-01", "expired", "2029-12-31"),
+                ([case("2028-01-01")], "2031-01-01", "suspended", None), ([case("2030-02-01")], "2031-01-01", "expired", "2029-12-31"),
+                ([case("2028-01-01", "2028-01-31")], "2028-03-01", "running", "2030-07-31"),  # 31.01. bis 31.07. zählt als Nachlauf
+                ([case("2028-01-01", "2028-01-31"), case("2028-01-31", "2028-01-31")], "2028-03-01", "running", "2030-07-31"),  # keine doppelte Hemmung
+                ([case("2026-06-01", "2026-06-30")], "2026-12-26", "running", "2029-12-31"),  # Hemmung vor Beginn der Frist
+                ([case("2028-01-01", "2028-06-01", "2028-05-01")], "2028-07-01", "titled", "2058-05-01")):
+            with self.subTest(cases=cases, today=today):
+                found = ancillary.limitation("2026-05-05", cases, today)
+                self.assertEqual((found["state"], found["on"]), (state, last))
+        self.assertEqual([ancillary.limitation("2026-05-05", [], day)["warn"] for day in ("2029-07-04", "2029-07-05")], [False, True])
 
 
 class ReceivableTests(RecoveryCase):
@@ -621,6 +663,59 @@ class MigrationTests(RecoveryCase):
                 self.assertEqual(tuple(db.execute("SELECT kind, claim_id, recovery_id, venue FROM proceedings").fetchone()), ("defence", claim["id"], None, None))
                 with self.assertRaisesRegex(sqlite3.IntegrityError, "final"):
                     db.execute("UPDATE proceedings SET kind = 'lawsuit'")
+
+
+
+class StatementTests(RecoveryCase):
+    def test_premium_carries_interest_from_the_first_reminder(self):
+        with self.at(self.day(20)):
+            daily.run_dunning()
+            daily.run_deliveries()
+        dun(self.day(40))
+        entry, = self.found()
+        self.assertEqual(entry["items"][0]["limitation"]["state"], "running")
+        item = self.suggest(entry=entry)
+        shown = item["statement"]
+        self.assertEqual(shown["items"][0]["interest_from"], self.day(25))  # vier Tage bis zum Zugang, dann der nächste
+        self.assertGreater(D(shown["interest"]), 0)
+        self.assertEqual((D(shown["court_fee"]), D(shown["total"])), (D("38.00"), self.premium + D(shown["interest"]) + D("38.00")))
+
+    def test_without_delivery_there_is_no_interest(self):
+        self.dunned()
+        item = self.suggest()
+        with patch.object(deliveries, "by_policy", lambda *_: {}):
+            shown = self.file(item)["statement"]
+        self.assertEqual((shown["interest"], shown["items"][0]["interest_from"]), ("0.00", None))
+
+    def test_reclaim_waits_for_service_and_counts_from_the_first_payment(self):
+        self.reclaim()
+        item = self.suggest()
+        self.assertEqual((item["statement"]["interest"], item["statement"]["items"][0]["interest_from"]), ("0.00", None))
+        paid = self.rows("SELECT MIN(effective_at) AS day FROM claim_payments")[0]["day"]
+        self.assertEqual(item["items"][0]["limitation"]["on"], f"{int(paid[:4]) + 3}-12-31")
+
+    def test_filing_stores_the_statement_and_suspends(self):
+        self.dunned()
+        item, case = self.filed()
+        self.assertEqual((case["statement"]["court_fee"], case["statement"]["ruleset"]), ("38.00", ancillary.VERSION))
+        self.assertEqual(item["items"][0]["limitation"]["state"], "suspended")
+        row, = self.rows("SELECT principal, limitation_state FROM recovery_statement_items")
+        self.assertEqual((D(row["principal"]), row["limitation_state"]), (self.premium, "running"))
+        for sql in ("UPDATE recovery_statements SET interest = '1'", "UPDATE recovery_statement_items SET interest = '1'"):
+            with self.subTest(sql), self.assertRaises(sqlite3.IntegrityError):
+                self.execute(sql)
+        self.judged(case, "upheld")
+        done = self.file(item)
+        self.assertEqual((done["items"][0]["limitation"]["state"], done["statement"]), ("titled", None))
+
+    def test_lawsuit_after_objection_credits_the_order(self):
+        self.dunned()
+        item, case = self.filed()
+        self.judged(case, "objected", basis=None)
+        follow = self.file(item)["continuation"]
+        entry = {"policy_id": self.pid, "customer_id": self.ada, "claim_id": None, "items": follow["items"]}
+        shown = self.suggest("recovery", entry=entry, previous_id=follow["previous_id"])["statement"]
+        self.assertEqual((shown["court_fee"], shown["court_fee_credit"], shown["court_fee_due"]), ("120.00", "38.00", "82.00"))
 
 
 if __name__ == "__main__":

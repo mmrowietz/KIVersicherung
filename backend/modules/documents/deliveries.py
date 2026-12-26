@@ -4,8 +4,10 @@ import hashlib
 from . import channels
 from ...database.clock import business_day
 
-RULESET = "delivery-demo-v2"  # v2: ohne wirksamen E-Mail-Hinweis per Post, siehe ``delivery_store``
+RULESET = "delivery-demo-v3"  # v3: Wichtiges geht nur bei bestätigter E-Mail-Adresse ins Portal, siehe ``delivery_store``
+HINTED = ("delivery-demo-v2", RULESET)  # Regeln, nach denen zu jedem Schreiben im Portal ein Hinweis gehört
 MAX_ATTEMPTS = 3
+INFORMATIVE_KINDS = ("refund", "payment_terms", "mandate")
 STATES = {"pending": "Versand steht aus", "held": "Ruht, Empfänger gesperrt", "failed": "Fehlgeschlagen",
           "delivered": "Zugestellt", "closed": "Ohne Zustellung geschlossen"}
 FAILURES = {"checksum": "Text passt nicht zur Prüfsumme", "channel": "Versandweg meldet einen Fehler"}
@@ -39,19 +41,48 @@ def due(db, today, policy_id):
 
 
 def policies_due(db, today):
-    return [row[0] for row in db.execute(f"SELECT x.policy_id {_due()} GROUP BY x.policy_id ORDER BY MIN(x.id)", (today,))]
+    return list(dict.fromkeys([*(row[0] for row in db.execute(f"SELECT x.policy_id {_due()} GROUP BY x.policy_id ORDER BY MIN(x.id)", (today,))),
+                               *(item["policy_id"] for item in to_post(db, today))]))
+
+
+# Der Hinweis zu einem wichtigen Schreiben kam zurück, und es ging noch nicht per Post hinaus.
+_UNPOSTED = f"""
+    FROM mail_returns r JOIN document_delivery_attempts a ON a.notice_id = r.notice_id AND a.outcome = 'delivered'
+    JOIN document_deliveries v ON v.id = a.delivery_id JOIN documents d ON d.id = v.document_id
+    WHERE d.content <> '{ERASED}' AND d.kind NOT IN ({', '.join(f"'{kind}'" for kind in INFORMATIVE_KINDS)})
+      AND NOT EXISTS (SELECT 1 FROM document_postal_attempts WHERE attempt_id = a.id AND outcome = 'delivered')"""
+
+
+def to_post(db, today, policy_id=None):
+    """Schreiben, die heute noch ein Versuch per Post braucht."""
+    more, params = ("AND d.policy_id = ?", (policy_id,)) if policy_id is not None else ("", ())
+    return [dict(row) for row in db.execute(f"""
+        SELECT v.id, a.id AS attempt_id, r.id AS return_id, d.id AS document_id, d.policy_id, d.customer_id, d.kind, d.title, d.content, d.sha256 {_UNPOSTED}
+          AND NOT EXISTS (SELECT 1 FROM document_postal_attempts WHERE attempt_id = a.id AND effective_at >= ?) {more} ORDER BY a.id
+    """, (today, *params))]
+
+
+def post(db, delivery, today, recorded):
+    """Versendet ein Schreiben zusätzlich per Post, weil der Hinweis dazu zurückkam."""
+    failure = _hand_over(delivery, "post")
+    db.execute("INSERT INTO document_postal_attempts (attempt_id, return_id, outcome, ruleset, recorded_at, effective_at) VALUES (?, ?, ?, ?, ?, ?)",
+               (delivery["attempt_id"], delivery["return_id"], "failed" if failure else "delivered", RULESET, recorded, today))
+    return failure
+
+
+def _hand_over(delivery, channel):
+    if hashlib.sha256(delivery["content"].encode()).hexdigest() != delivery["sha256"]:
+        return "checksum"
+    try:
+        channels.SENDERS[channel](delivery["id"], delivery)
+    except Exception:  # Jeder Fehler eines Weges ist ein Fehlversuch und hält andere Dokumente nicht auf.
+        return "channel"
+    return None
 
 
 def attempt(db, delivery, channel, today, recorded, notice_id=None):
     """Ein Zustellversuch. ``notice_id`` ist der Hinweis per E-Mail dazu. Liefert den Grund des Fehlschlags oder ``None``."""
-    failure = None
-    if hashlib.sha256(delivery["content"].encode()).hexdigest() != delivery["sha256"]:
-        failure = "checksum"
-    else:
-        try:
-            channels.SENDERS[channel](delivery["id"], delivery)
-        except Exception:  # Jeder Fehler eines Weges ist ein Fehlversuch und hält andere Dokumente nicht auf.
-            failure = "channel"
+    failure = _hand_over(delivery, channel)
     db.execute("""
         INSERT INTO document_delivery_attempts (delivery_id, number, channel, outcome, failure, ruleset, recorded_at, effective_at, notice_id)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
@@ -84,8 +115,11 @@ def finished_counts(db):
 
 
 def by_policy(db, policy_id):
-    """Stand je Dokument. Dokumente ohne Auftrag fehlen."""
-    result = {}
+    """Stand je Dokument. Dokumente ohne Auftrag fehlen. Kam der Hinweis zu einem wichtigen Schreiben zurück, zählt erst der Versand per Post."""
+    result, posted = {}, {row["document_id"]: row["posted_on"] for row in db.execute("""
+        SELECT v.document_id, p.effective_at AS posted_on FROM document_postal_attempts p JOIN document_delivery_attempts a ON a.id = p.attempt_id
+        JOIN document_deliveries v ON v.id = a.delivery_id JOIN documents d ON d.id = v.document_id WHERE p.outcome = 'delivered' AND d.policy_id = ?""", (policy_id,))}
+    unposted = {row[0] for row in db.execute(f"SELECT d.id {_UNPOSTED} AND d.policy_id = ?", (policy_id,))}
     for row in db.execute("""
         SELECT v.document_id, v.finished_at IS NOT NULL OR d.content = ? AS finished, a.channel, a.effective_at,
                (SELECT COUNT(*) FROM document_delivery_attempts WHERE delivery_id = v.id)
@@ -95,6 +129,11 @@ def by_policy(db, policy_id):
     """, (ERASED, policy_id)):
         state = ("delivered" if row["channel"] else "closed" if row["finished"] else
                  "failed" if row["attempts"] >= MAX_ATTEMPTS else "pending")
-        result[row["document_id"]] = {"state": state, "state_label": STATES[state], "channel": row["channel"],
-                                      "channel_label": channels.LABELS.get(row["channel"]), "delivered_on": row["effective_at"]}
+        channel, day = row["channel"], row["effective_at"]
+        if row["document_id"] in unposted:
+            state, channel, day = "pending", None, None
+        elif row["document_id"] in posted:
+            channel, day = "post", posted[row["document_id"]]
+        result[row["document_id"]] = {"state": state, "state_label": STATES[state], "channel": channel,
+                                      "channel_label": channels.LABELS.get(channel), "delivered_on": day}
     return result

@@ -13,6 +13,7 @@ from business_time import today
 from api_client import USERS, request
 from demo_customers import DEMO_CUSTOMER
 from holder_case import use_empty_store
+from mail_code import confirm
 from backend.auth import service as auth
 from backend.database import applications as store
 from backend.jobs import daily
@@ -92,6 +93,7 @@ class DeliveryTests(DeliveryCase):
         auth.create_user("ada-konto", "nur-ein-test-kennwort", ["customer"], self.ada)
         auth.create_user("berta-konto", "nur-ein-test-kennwort", ["customer"], other)
         auth.disable_user("berta-konto")
+        confirm(self.ada), confirm(other)
         self.deliver()
         found = {row["policy_id"]: row["channel"] for row in self.rows("""
             SELECT d.policy_id, a.channel FROM document_delivery_attempts a JOIN document_deliveries v ON v.id = a.delivery_id

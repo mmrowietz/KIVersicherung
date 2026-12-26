@@ -8,8 +8,8 @@ from dataclasses import dataclass
 from ..modules.products.states import Transition as T
 from ..modules.products.states import paths
 
-VERSION = "uebergreifend-vorfaelle-v17"
-CATEGORIES = ("application", "customer", "billing", "termination", "change", "claim", "operation", "account", "experiment", "market", "compliance")
+VERSION = "uebergreifend-vorfaelle-v18"
+CATEGORIES = ("application", "customer", "billing", "termination", "change", "claim", "operation", "account", "experiment", "market", "development", "compliance")
 INITIATORS = ("customer", "insurer", "third_party", "user")  # user: Inhaber eines Kontos
 NOW = "Sofort mit der Erfassung"
 DAILY = "Am Tag des Tageslaufs"
@@ -74,6 +74,8 @@ _ADMIN = "Nur mit der Rolle admin"
 _LEGAL = "Nur mit der Rolle legal"
 _SOURCES = ("registered", "manual", "approved", "rejected", "blocked")
 _FINDING_AFFECTED = T("compliance_finding", ("released",), "recheck", "Freigegebener Befund ist betroffen")
+
+_ANALYSIS = T("product_analysis", ("none",), "stored")
 
 EVENTS = (
     # Angebot und Antrag
@@ -151,7 +153,7 @@ EVENTS = (
     # Kunde und Datenschutz
     GeneralEvent("customer_change", "Änderung von Kundendaten", "customer", "customer",
                  ("Neue Kundenversion mit Wirksamkeit und Begründung speichern.", "Bei einem Umzug je Vertrag den Vorgang „Umzug“ ausführen."),
-                 (T("customer_record", ("active",), None),), "Ab dem gewählten Tag", (_REASON,)),
+                 (T("customer_record", ("active",), None), T("mail_address", ("confirmed", "undeliverable"), "unconfirmed", "Neue E-Mail-Adresse")), "Ab dem gewählten Tag", (_REASON,)),
     GeneralEvent("customer_merge", "Zusammenführung von Kunden", "customer", "insurer",
                  ("Beide Datensätze verbinden. Es gilt der Zielkunde.",), (T("customer_record", ("active",), "merged"),),
                  preconditions=("Gleiches oder fehlendes Geburtsdatum", "Vertragsgrenze bleibt eingehalten", _REASON)),
@@ -261,13 +263,17 @@ EVENTS = (
                  (T("claim_analysis", ("proposed",), "reviewed"),), state="planned"),
     # Dokumente und Prüflisten
     GeneralEvent("document_delivery", "Zustellversuch", "operation", "insurer",
-                 ("Portal oder Post wählen. Ohne wirksamen Hinweis per E-Mail geht ein Schreiben, dessen Zugang nötig ist, per Post.", "Dokument zustellen und das Ergebnis festhalten."),
+                 ("Portal oder Post wählen. Ohne bestätigte Adresse und Hinweis per E-Mail geht ein Schreiben, dessen Zugang nötig ist, per Post.", "Dokument zustellen und das Ergebnis festhalten."),
                  (T("delivery", ("pending",), "delivered", "Zustellung erfolgreich"), T("delivery", ("pending",), "pending", "Versuch gescheitert, weitere sind möglich"),
                   T("delivery", ("pending",), "failed", "Dritter Versuch gescheitert")), DAILY, ("Empfänger ist nicht gesperrt",)),
     GeneralEvent("mail_notice", "Hinweis per E-Mail auf neue Post", "operation", "insurer",
                  ("E-Mail ohne Einzelheiten an die gespeicherte Adresse übergeben und das Ergebnis festhalten.", "Der Hinweis deckt alles ab, was vor ihm im Portal lag."),
                  (T("mail_notice", ("none",), "sent", "Versandweg nimmt die E-Mail an"), T("mail_notice", ("none",), "failed", "Versandweg meldet einen Fehler")),
                  DAILY, ("Neues Schreiben oder ungelesene Nachricht des Versicherers", "Kunde nutzt das Portal und hat Hinweise nicht abgeschaltet", "Empfänger ist nicht gesperrt")),
+    GeneralEvent("mail_return", "Unzustellbare E-Mail", "operation", "third_party",
+                 ("E-Mail als unzustellbar festhalten.", "Keine weiteren Hinweise an diese Adresse senden.", "Wichtige Schreiben zu diesem Hinweis erneut zum Versand geben, diesmal per Post."),
+                 (T("mail_address", ("unconfirmed", "confirmed"), "undeliverable"), T("delivery", ("delivered",), "pending", "Wichtiges Schreiben stand mit diesem Hinweis im Portal")),
+                 preconditions=("E-Mail war übergeben", "Rückmeldung ist noch nicht erfasst")),
     GeneralEvent("delivery_retry", "Erneute Freigabe des Versands", "operation", "insurer", ("Drei weitere Versuche freigeben.",),
                  (T("delivery", ("failed",), "pending"),), preconditions=(_REASON,)),
     GeneralEvent("delivery_closure", "Versand ohne Zustellung schließen", "operation", "insurer", ("Auftrag mit Begründung schließen.",),
@@ -400,7 +406,7 @@ EVENTS = (
     GeneralEvent("recovery_lapse", "Verfall eines Klagevorschlags", "billing", "insurer", ("Verfall speichern.",),
                  (T("recovery", ("open", "approved"), "lapsed", "Die Forderung ist ausgeglichen"),), DAILY),
     GeneralEvent("recovery_filing", "Einreichung einer Klage oder eines Mahnbescheids", "billing", "insurer",
-                 ("Gericht, Gericht am Wohnsitz, Tag und eingereichten Betrag je Forderung speichern. Übermittelt wird nichts.", "Zuständige Person mit der Rolle legal nach Regel bestimmen.",
+                 ("Gericht, Gericht am Wohnsitz, Tag und eingereichten Betrag je Forderung speichern. Übermittelt wird nichts.", "Zinsen, Gerichtsgebühr und Verjährung zu diesem Tag berechnen und speichern.", "Zuständige Person mit der Rolle legal nach Regel bestimmen.",
                   "Pauschale Reserve bilden.", "Einen Mahnbescheid nach Widerspruch beenden, wenn die Klage ihn fortführt."),
                  (T("recovery", ("approved",), "filed"), T("proceeding", ("none",), "running"),
                   T("proceeding", ("decided",), "ended", "Mahnbescheid, dem der Kunde widersprochen hat"), T("recovery", ("filed",), "completed", "Die Klage ersetzt den Mahnbescheid")),
@@ -419,6 +425,12 @@ EVENTS = (
     GeneralEvent("mail_preference_change", "Hinweise per E-Mail an- oder abschalten", "customer", "customer",
                  ("Einstellung mit Zeitpunkt speichern. Sie gilt ab dem nächsten Versuch.",),
                  (T("mail_hints", ("on",), "off"), T("mail_hints", ("off",), "on")), preconditions=("Verarbeitung nicht eingeschränkt, kein Todesfall gemeldet",)),
+    GeneralEvent("mail_code_request", "Code zur Bestätigung der E-Mail-Adresse", "customer", "customer",
+                 ("Code an die gespeicherte Adresse senden.", "Nur den Prüfwert speichern, ein früherer Code gilt nicht mehr."),
+                 (T("mail_address", ("unconfirmed", "undeliverable"), None),), preconditions=("Adresse ist nicht bestätigt", "Höchstens fünf Codes am Tag")),
+    GeneralEvent("mail_confirmation", "Bestätigung der E-Mail-Adresse", "customer", "customer", ("Eingabe mit dem Prüfwert vergleichen und das Ergebnis festhalten.",),
+                 (T("mail_address", ("unconfirmed", "undeliverable"), "confirmed", "Code stimmt"), T("mail_address", ("unconfirmed", "undeliverable"), None, "Code stimmt nicht")),
+                 preconditions=("Code ist gültig und gehört zur heutigen Adresse",)),
     GeneralEvent("conversation_reading", "Lesen einer Nachricht", "customer", "customer",
                  ("Festhalten, wann der Kunde bis zu welcher Nachricht gelesen hat.",), (_ANY_CONVERSATION,)),
     GeneralEvent("conversation_note", "Notiz zu einem Anliegen", "customer", "insurer", ("Interne Notiz speichern. Der Kunde sieht sie nicht.",),
@@ -520,6 +532,17 @@ EVENTS = (
                  preconditions=("Tarif und Quelle sind eingetragen", "Adresse gehört zur Quelle")),
     GeneralEvent("market_page_check", "Bestätigung einer geprüften Seite", "market", "insurer", ("Festhalten, wer welchen Inhalt geprüft hat.",),
                  (T("market_page", ("to_check",), "checked"),), preconditions=("Der geprüfte Inhalt ist der neueste",)),
+    # Produktentwicklung
+    GeneralEvent("claim_sample_creation", "Erzeugung von Schäden für Auswertungen", "development", "insurer", ("Schäden aus Startwert und Regelversion erzeugen und speichern.",),
+                 (_ANALYSIS,), preconditions=("Gleiche Schäden sind noch nicht erzeugt",)),
+    GeneralEvent("benefit_idea", "Eintrag einer Leistungsidee", "development", "insurer", ("Merkmale, aufgehobene Ausschlüsse, Grenze und Selbstbehalt speichern.",),
+                 (_ANALYSIS,), preconditions=("Merkmale stehen im Katalog",)),
+    GeneralEvent("benefit_simulation", "As-if-Auswertung einer Leistungsidee", "development", "insurer",
+                 ("Jeden erzeugten Schaden mit der Deckungsregel prüfen.", "Fälle, Kosten, Bandbreite und offene Fälle getrennt speichern."), (_ANALYSIS,), preconditions=("Idee und Schäden sind gespeichert",)),
+    GeneralEvent("tariff_sample_creation", "Erzeugung künstlicher Tarife", "development", "insurer", ("Tarife mit vorgegebenen Preisen erzeugen und speichern.",),
+                 (_ANALYSIS,), preconditions=("Gleiche Tarife sind noch nicht erzeugt",)),
+    GeneralEvent("benefit_price_estimation", "Schätzung des Preises je Leistung", "development", "insurer",
+                 ("Preise mit Bandbreite schätzen, nicht Trennbares kennzeichnen.", "Tarife nachbauen und die Abweichung an ungesehenen Profilen messen."), (_ANALYSIS,), preconditions=("Tarife sind gespeichert",)),
     # Recht und Aufsicht
     GeneralEvent("compliance_assessment", "Beispielprüfung gegen Rechtsregeln", "compliance", "insurer",
                  ("Angaben prüfen und das Ergebnis anzeigen. Es wird nichts gespeichert.",), (T("compliance_finding", ("none",), None),)),

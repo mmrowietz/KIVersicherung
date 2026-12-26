@@ -1,6 +1,6 @@
 # Zuordnung von Schäden zu Leistungen, Schadendialog und Transkript
 
-Stand 26. Dezember 2026. **Status:** Zuordnung, Dialog und Transkript sind [umgesetzt](schadendialog.md). Extraktion, Simulation und Preise je Leistung sind Entwurf. Eintrag `AP-29` in der [Änderungsplanung](aenderungsplanung.md).
+Stand 26. Dezember 2026. **Status:** Zuordnung, Dialog und Transkript sind [umgesetzt](schadendialog.md). Simulation und Preise je Leistung gibt es mit [erzeugten Daten](produktentwicklung.md). Die Extraktion ist Entwurf. Eintrag `AP-29` in der [Änderungsplanung](aenderungsplanung.md).
 
 ## Ausgangslage vor der Umsetzung
 

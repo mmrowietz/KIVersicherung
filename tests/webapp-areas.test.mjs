@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { internalLinks } from '../webapp/internal-workspace/navigation.mjs';
 import { areaLocation } from '../webapp/shared/areas.mjs';
 import { menuEntry, publicLinks } from '../webapp/public-site/navigation.mjs';
 
@@ -26,4 +27,8 @@ test('Module gehören in die Technik und operative Einstiege bleiben intern', ()
   assert.equal(areaLocation('/intern', '#/module/customers').redirect, '/technik#/module/customers');
   assert.deepEqual(areaLocation('/intern', '#/work-customers'), { area: 'internal', page: 'work', id: 'customers' });
   assert.equal(areaLocation('/technik', '#/work-customers').page, 'not-found');
+});
+
+test('every link of the internal menu opens a page', () => {
+  for (const [id] of internalLinks) assert.notEqual(areaLocation('/intern', `#/${id}`).page, 'not-found', id);
 });

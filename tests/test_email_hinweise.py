@@ -4,12 +4,12 @@ import threading
 import unittest
 from contextlib import closing
 from datetime import timedelta
-from email import message_from_bytes, policy
 from unittest.mock import patch
 
 from api_client import USERS, request
 from business_time import today
 from demo_customers import DEMO_CUSTOMER
+from mail_code import confirm, mails, requested_code
 from holder_case import BERTA, RISK, HolderCase
 from test_todesfall import CONTACT
 from backend.auth import service as auth
@@ -19,7 +19,7 @@ from backend.database.paths import data_dir
 from backend.jobs import daily, erasure
 from backend.modules.customers import mail_hints
 from backend.modules.customers.privacy import measures, retention
-from backend.modules.documents import mail
+from backend.modules.documents import channels, deliveries, mail
 from backend.modules.documents import service as documents
 from backend.modules.products.demo_tariff import calculate_demo
 
@@ -56,6 +56,8 @@ class MailCase(HolderCase):
         super().setUp()
         auth.create_user("ada", PASSWORD, ["customer"], self.ada)
         auth.create_user("bea", PASSWORD, ["internal"])
+        with self.on(0):
+            self.assertTrue(confirm(self.ada))
 
     def on(self, days):
         return self.at(today() + timedelta(days=days))
@@ -75,7 +77,7 @@ class MailCase(HolderCase):
         return str(today() + timedelta(days=days))
 
     def files(self):
-        return [message_from_bytes(path.read_bytes(), policy=policy.default) for path in sorted((data_dir() / "mailausgang").glob("*.eml"))]
+        return mails(mail.SUBJECT)
 
     def notices(self):
         return self.rows("SELECT * FROM mail_notices ORDER BY recorded_at")
@@ -128,10 +130,9 @@ class DeliveryTests(MailCase):
         self.assertEqual(({item["channel"] for item in self.attempts()}, self.notices(), self.files()), ({"post"}, [], []))
 
     def test_switched_off_important_letters_go_by_post(self):
-        self.switch_mail(False)
         with self.on(0):
             store.change_payment_frequency(self.pid, "monthly", "ada")
-        self.deliver()
+        self.deliver(0, lambda: store.change_mail_settings(self.ada, False, "ada"))
         channels = {item["kind"]: item["channel"] for item in self.attempts()}
         self.assertEqual(channels.pop("payment_terms"), "portal")
         self.assertEqual(set(channels.values()), {"post"})
@@ -284,6 +285,9 @@ class PreferenceTests(MailCase):
 
     def test_new_address_is_used(self):
         self.deliver(0, lambda: store.change_customer(self.ada, {"email": "neu@example.invalid"}, self.day_from_today(0), "Neue Adresse"))
+        self.assertEqual((self.files(), {item["channel"] for item in self.attempts()}), ([], {"post"}))  # Die neue Adresse ist noch nicht bestätigt.
+        self.write(days=1)
+        self.remind(1)
         self.assertEqual([item["To"] for item in self.files()], ["neu@example.invalid"])
 
     def test_database_keeps_choices_and_notices(self):
@@ -314,7 +318,8 @@ class PrivacyTests(MailCase):
         self.deliver()
         data = store.disclose(self.ada, "Auskunft", "tester", ["ada"])
         found = {table["name"]: len(table["records"]) for table in data["tables"]}
-        self.assertEqual((found["mail_preferences"], found["mail_notices"]), (2, 1))
+        self.assertEqual((found["mail_preferences"], found["mail_notices"], found["mail_codes"], found["mail_code_entries"]), (2, 1, 1, 1))
+        self.assertNotIn(self.rows("SELECT code_hash FROM mail_codes")[0]["code_hash"], str(data))
 
     def test_erasure_removes_files_and_reasons(self):
         self.deliver()
@@ -324,7 +329,8 @@ class PrivacyTests(MailCase):
         with patch.object(retention, "_account", lambda *_: (0, 0)), self.at(f"{today().year + 12}-02-01"):
             run = erasure.preview("admin")
             self.assertEqual(erasure.approve(run["run_id"], "admin")["failed"], 0)
-        self.assertEqual(self.files(), [])
+        self.assertEqual(list((data_dir() / "mailausgang").glob("*.eml")), [])
+        self.assertEqual(self.rows("SELECT salt, code_hash FROM mail_codes"), [{"salt": None, "code_hash": None}])
         self.assertNotIn("Privater Grund", str(self.rows("SELECT * FROM mail_preferences")))
 
 
@@ -335,7 +341,7 @@ class RouteTests(MailCase):
     def test_customer_switches_and_sees_only_the_own_setting(self):
         ada = self.user("ada", "customer", self.ada)
         shown = request("/api/customer/mail-hints", user=ada).json()["mail"]
-        self.assertEqual((shown["enabled"], shown["email"], set(shown)), (True, DEMO_CUSTOMER["email"], {"enabled", "email", "note"}))
+        self.assertEqual((shown["enabled"], shown["email"], set(shown)), (True, DEMO_CUSTOMER["email"], {"enabled", "email", "note", "address", "code_open", "code_hours"}))
         self.assertFalse(request("/api/customer/mail-hints", {"enabled": False}, ada).json()["mail"]["enabled"])
         for body in ({}, {"enabled": "nein"}, {"enabled": 0}, {"enabled": True, "customer_id": "x"}):
             with self.subTest(body):
@@ -350,6 +356,131 @@ class RouteTests(MailCase):
         self.assertEqual(request(url, user=bea).json()["mail"], answer)
         self.assertEqual(request(url.replace(self.ada, "fehlt"), user=bea).status, 400)
         self.assertEqual(request(url, user=USERS["technical"]).status, 403)
+
+
+    def test_address_routes(self):
+        ada, bea = self.user("ada", "customer", self.ada), self.user("bea", "internal")
+        code, confirmation = "/api/customer/mail-address/code", "/api/customer/mail-address/confirmation"
+        self.assertEqual(request(code, {}, ada).status, 400)  # schon bestätigt
+        self.deliver()
+        notice = self.notices()[0]["id"]
+        returns = f"/api/internal/customers/{self.ada}/mail-returns"
+        self.assertEqual([request(returns, {"mail_id": value}, bea).status for value in ("fehlt", None, 3)], [400] * 3)
+        self.assertEqual(request(returns, {"mail_id": notice}, ada).status, 403)
+        shown = request(returns, {"mail_id": notice}, bea).json()["mail"]
+        self.assertEqual((shown["address"]["id"], shown["notices"][0]["returned"]), ("undeliverable", 1))
+        answer = request(code, {}, ada)
+        self.assertEqual((answer.status, answer.json()["mail"]["sent"], answer.json()["mail"]["code_open"]), (200, True, True))
+        self.assertEqual(request(confirmation, {"code": "falsch"}, ada).json()["mail"]["confirmed"], False)
+        self.assertEqual([request(confirmation, body, ada).status for body in ({}, {"code": ""}, {"code": 5}, {"code": "x" * 41})], [400] * 4)
+
+
+class AddressTests(MailCase):
+    def state(self):
+        return store.mail_settings(self.ada)["address"]["id"]
+
+    def bounce(self, days=0):
+        with self.on(days):
+            store.record_mail_return(self.notices()[-1]["id"], "bea", self.ada)
+
+    def test_code_mail_names_nobody_and_code_is_not_stored(self):
+        self.bounce_confirmed()
+        code = requested_code(self.ada)
+        text = mails(mail.CODE_SUBJECT)[-1].get_content()
+        for secret in (self.pid, DEMO_CUSTOMER["last_name"], "http"):
+            self.assertNotIn(secret, text)
+        self.assertNotIn(code, str(self.rows("SELECT * FROM mail_codes")))
+
+    def bounce_confirmed(self):
+        """Macht die bestätigte Adresse wieder offen."""
+        store.record_mail_return(self.rows("SELECT id FROM mail_codes")[0]["id"], "bea")
+        self.assertEqual(self.state(), "undeliverable")
+
+    def test_wrong_entries_use_up_the_code(self):
+        self.bounce_confirmed()
+        code = requested_code(self.ada)
+        self.assertEqual([store.confirm_mail_address(self.ada, "AAAA-AAAA", "ada")["confirmed"] for _ in range(5)], [False] * 5)
+        with self.assertRaises(ValueError):
+            store.confirm_mail_address(self.ada, code, "ada")
+        self.assertTrue(confirm(self.ada))
+
+    def test_only_the_newest_code_of_today_counts(self):
+        self.bounce_confirmed()
+        first, second = requested_code(self.ada), requested_code(self.ada)
+        self.assertFalse(store.confirm_mail_address(self.ada, first, "ada")["confirmed"])
+        with self.on(3), self.assertRaises(ValueError):
+            store.confirm_mail_address(self.ada, second, "ada")
+
+    def test_five_codes_a_day(self):
+        self.bounce_confirmed()
+        with self.failing():
+            sent = [store.request_mail_code(self.ada, "ada")["sent"] for _ in range(4)]
+        self.assertEqual(sent, [False] * 4)
+        with self.assertRaises(ValueError):
+            store.request_mail_code(self.ada, "ada")
+
+    def test_new_address_needs_a_new_confirmation_and_an_old_code_fails(self):
+        with self.on(0):
+            store.change_customer(self.ada, {"email": "neu@example.invalid"}, self.day_from_today(0), "Neue Adresse")
+        self.assertEqual(self.state(), "unconfirmed")
+        code = requested_code(self.ada)
+        store.change_customer(self.ada, {"email": "noch.neuer@example.invalid"}, self.day_from_today(0), "Neue Adresse")
+        with self.assertRaises(ValueError):
+            store.confirm_mail_address(self.ada, code, "ada")
+        store.change_customer(self.ada, {"email": DEMO_CUSTOMER["email"]}, self.day_from_today(0), "Alte Adresse")
+        self.assertEqual(self.state(), "confirmed")
+
+    def test_returned_hint_sends_important_letters_by_post(self):
+        with self.on(0):
+            store.change_payment_frequency(self.pid, "monthly", "ada")
+        self.deliver()
+        letters = [item for item in self.attempts() if item["kind"] != "payment_terms"]
+        self.assertEqual({item["channel"] for item in letters}, {"portal"})
+        self.bounce(1)
+        with closing(store.open_store()) as db:
+            before = [item for item in deliveries.by_policy(db, self.pid).values() if item["state"] == "pending"]
+        self.assertEqual((len(before), {item["delivered_on"] for item in before}), (len(letters), {None}))
+        with patch.dict(channels.SENDERS, {"post": broken}):
+            self.deliver(1)
+        self.deliver(2)
+        self.deliver(3)
+        posted = self.rows("SELECT outcome, effective_at FROM document_postal_attempts ORDER BY id")
+        self.assertEqual([item["outcome"] for item in posted], ["failed"] * len(letters) + ["delivered"] * len(letters))
+        with closing(store.open_store()) as db:
+            after = [item for item in deliveries.by_policy(db, self.pid).values() if item["channel"] == "post"]
+        self.assertEqual((len(after), {item["delivered_on"] for item in after}), (len(letters), {self.day_from_today(2)}))
+
+    def test_undeliverable_address_gets_no_more_hints(self):
+        self.deliver()
+        self.bounce(1)
+        self.write(days=2)
+        self.assertEqual(self.remind(2)["created"], 0)
+        with self.on(2):
+            self.assertTrue(confirm(self.ada))
+        self.assertEqual(self.remind(3)["created"], 1)
+
+    def test_return_counts_once_and_only_for_sent_mail(self):
+        with self.failing():
+            self.deliver()
+        with self.assertRaises(ValueError):
+            self.bounce()
+        code = self.rows("SELECT id FROM mail_codes")[0]["id"]
+        for _ in range(2):
+            store.record_mail_return(code, "bea")
+        self.assertEqual(len(self.rows("SELECT 1 FROM mail_returns")), 1)
+
+    def test_code_file_vanishes_after_its_validity(self):
+        self.remind()
+        self.assertEqual(len(mails(mail.CODE_SUBJECT)), 1)
+        self.remind(3)
+        self.assertEqual(mails(mail.CODE_SUBJECT), [])
+
+    def test_database_keeps_codes_and_returns(self):
+        self.bounce_confirmed()
+        for sql in ("UPDATE mail_codes SET outcome = 'failed'", "UPDATE mail_code_entries SET outcome = 'wrong'", "UPDATE mail_returns SET ruleset = 'x'",
+                    "INSERT INTO mail_code_entries (code_id, outcome, recorded_by, recorded_at, effective_at) SELECT id, 'confirmed', 'x', 'x', 'x' FROM mail_codes"):
+            with self.subTest(sql), self.assertRaises(sqlite3.IntegrityError), closing(store.open_store()) as db, db:
+                db.execute(sql)
 
 
 if __name__ == "__main__":

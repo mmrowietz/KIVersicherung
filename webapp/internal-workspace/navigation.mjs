@@ -5,6 +5,7 @@ export const internalLinks = [
   ['work-customers', 'Kundenverwaltung', 'people'], ['work-products', 'Produktverwaltung', 'coins'],
   ['market-products', 'Marktprodukte', 'layers'],
   ['market', 'Marktvergleich', 'chart'],
+  ['product-development', 'Produktentwicklung', 'chart'],
   ['experiments', 'Experimente', 'chart'],
   ['work-law-compliance-reporting', 'Compliance', 'shield'], ['legal', 'Rechtsdatenbank', 'file'],
 ];

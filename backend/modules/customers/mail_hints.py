@@ -50,8 +50,8 @@ def choose(db, customer_id, value, channel, reason, actor, recorded):
 
 
 def last_sent(db, members):
-    """Letzter übergebener Hinweis. Er deckt alles ab, was vor ihm im Portal lag."""
-    return db.execute(f"SELECT id, recorded_at FROM mail_notices WHERE {_MEMBERS} AND outcome = 'sent' ORDER BY recorded_at DESC LIMIT 1",
+    """Letzter übergebener Hinweis, der nicht zurückkam. Er deckt alles ab, was vor ihm im Portal lag."""
+    return db.execute(f"SELECT id, recorded_at FROM mail_notices WHERE {_MEMBERS} AND outcome = 'sent' AND id NOT IN (SELECT notice_id FROM mail_returns WHERE notice_id IS NOT NULL) ORDER BY recorded_at DESC LIMIT 1",
                       (_ids(members),)).fetchone()
 
 
@@ -75,10 +75,11 @@ def record(db, notice_id, customer_id, version_id, occasion, outcome, template, 
 
 def notices(db, members, limit=20):
     return [dict(row) for row in db.execute(
-        f"SELECT occasion, outcome, recorded_at FROM mail_notices WHERE {_MEMBERS} ORDER BY recorded_at DESC, id LIMIT ?", (_ids(members), limit))]
+        f"""SELECT id, occasion, outcome, recorded_at, EXISTS (SELECT 1 FROM mail_returns WHERE notice_id = mail_notices.id) AS returned
+            FROM mail_notices WHERE {_MEMBERS} ORDER BY recorded_at DESC, id LIMIT ?""", (_ids(members), limit))]
 
 
-def news(db, today, delivery_ruleset):
+def news(db, today, delivery_rulesets):
     """Zeitpunkt der neuesten Neuigkeit je Datensatz: ungelesene Nachrichten und im Portal zugestellte Schreiben ohne Hinweis.
 
     Ob ein späterer Hinweis sie schon abdeckt, prüft der Aufrufer. Zustellungen nach älteren Regeln zählen nicht.
@@ -93,9 +94,9 @@ def news(db, today, delivery_ruleset):
         UNION ALL
         SELECT d.customer_id, MAX(d.recorded_at), 'document'
         FROM document_delivery_attempts a JOIN document_deliveries v ON v.id = a.delivery_id JOIN documents d ON d.id = v.document_id
-        WHERE a.outcome = 'delivered' AND a.channel = 'portal' AND a.notice_id IS NULL AND a.ruleset = ? AND a.effective_at >= ?
+        WHERE a.outcome = 'delivered' AND a.channel = 'portal' AND a.notice_id IS NULL AND a.ruleset IN (SELECT value FROM json_each(?)) AND a.effective_at >= ?
         GROUP BY d.customer_id
-    """, (since, delivery_ruleset, since)):
+    """, (since, json.dumps(delivery_rulesets), since)):
         known = result.get(row["customer_id"])
         if known is None or known[0] < row["news_at"]:
             result[row["customer_id"]] = (row["news_at"], row["occasion"])

@@ -16,13 +16,14 @@ from demo_customers import DEMO_CUSTOMER
 from dunning_case import dun
 from file_samples import pdf, png
 from holder_case import RISK, HolderCase
+from mail_code import requested_code
 from state_observer import compare, snapshot
 from test_todesfall import IBAN
 from backend.api import handlers
 from backend.auth import __main__ as cli
 from backend.auth import service as auth
 from backend.database import applications as store
-from backend.database import access_store, conclusion_store, experiment_store, market_store, withdrawal_store
+from backend.database import access_store, analysis_store, conclusion_store, experiment_store, market_store, withdrawal_store
 from backend.database.paths import contracts_path, data_dir
 from backend.jobs import daily, erasure, legal_agent, legal_decisions, legal_import, legal_positions, legal_prediction, market_fetch
 from backend.modules.market import providers
@@ -314,7 +315,8 @@ class CustomerProcessTests(ProcessCase):
         run = erasure.preview("chefin")["run_id"]
         with self.step("erasure_approval"):
             erasure.approve(run, "chefin")
-        self.assert_complete(("delivery", "held", "closed"), ("delivery", "failed", "closed"))
+        self.assert_complete(("delivery", "held", "closed"), ("delivery", "failed", "closed"),
+                             ("mail_address", "confirmed", "unconfirmed"), ("mail_address", "undeliverable", "unconfirmed"))
 
     def test_open_deliveries_end_with_the_erasure(self):
         def broken(*_):
@@ -956,13 +958,35 @@ class MailboxProcessTests(ProcessCase):
 
 
 class MailHintProcessTests(ProcessCase):
-    codes = ("mail_preference_change", "mail_notice")
+    codes = ("mail_preference_change", "mail_notice", "mail_code_request", "mail_confirmation", "mail_return")
 
     def test_every_path(self):
         auth.create_user("ada", PASSWORD, ["customer"], self.ada)
         for value in (False, True):
             with self.step("mail_preference_change"):
                 store.change_mail_settings(self.ada, value, "ada")
+        with self.step("mail_code_request"):
+            requested_code(self.ada)
+        with self.step("mail_confirmation"):
+            self.assertFalse(store.confirm_mail_address(self.ada, "falsch", "ada")["confirmed"])
+        with self.step("mail_return"):
+            store.record_mail_return(self.newest("mail_codes"), "bea")
+        with self.step("mail_code_request"):
+            code = requested_code(self.ada)
+        with self.step("mail_confirmation"):
+            self.assertFalse(store.confirm_mail_address(self.ada, "falsch", "ada")["confirmed"])
+        with self.step("mail_confirmation"):
+            store.confirm_mail_address(self.ada, code, "ada")
+        with self.step("customer_change"):
+            store.change_customer(self.ada, {"email": "neu@example.invalid"}, str(TODAY), "Neue Adresse")
+        code = requested_code(self.ada)
+        with self.step("mail_confirmation"):
+            store.confirm_mail_address(self.ada, code, "ada")
+        daily.run_deliveries()
+        with self.step("mail_return"):
+            store.record_mail_return(self.newest("mail_notices"), "bea")
+        with self.step("customer_change"):
+            store.change_customer(self.ada, {"email": "noch.neuer@example.invalid"}, str(TODAY), "Neue Adresse")
         store.start_conversation(self.ada, "general", "Hinweis", "Text", "bea")
 
         def broken(*_):
@@ -972,6 +996,10 @@ class MailHintProcessTests(ProcessCase):
         with self.step("mail_notice"):
             daily.run_mail_hints(ahead(1))
         self.assert_complete()
+        self.saw("customer_change", ("mail_address", "confirmed", "unconfirmed"), ("mail_address", "undeliverable", "unconfirmed"))
+
+    def newest(self, table):
+        return self.rows(f"SELECT id FROM {table} WHERE outcome = 'sent' ORDER BY recorded_at DESC LIMIT 1")[0]["id"]
 
 
 class LegalSourceTests(ProcessCase):
@@ -1353,6 +1381,23 @@ class MarketTests(ProcessCase):
                 market_store.add_value(product, {"source_id": source, "topic": "abroad", "state": state, "url": url, "location": "Tabelle", "read_on": str(TODAY)}, "anna")
         self.pages(product)
         self.insurers()
+        self.assert_complete()
+
+
+class ProductDevelopmentTests(ProcessCase):
+    codes = ("claim_sample_creation", "benefit_idea", "benefit_simulation", "tariff_sample_creation", "benefit_price_estimation")
+
+    def test_every_path(self):
+        with self.step("claim_sample_creation"):
+            sample = analysis_store.add_claims({"contracts": 200, "years": 1, "seed": 1}, "anna")
+        with self.step("benefit_idea"):
+            idea = analysis_store.add_idea({"title": "Verschleiß", "requires": {"wear": ["yes"]}, "lifts": [], "limit": "1000", "deductible": None}, "anna")
+        with self.step("benefit_simulation"):
+            analysis_store.simulate(idea, sample, "anna")
+        with self.step("tariff_sample_creation"):
+            tariffs = analysis_store.add_tariffs({"providers": 8, "seed": 1}, "anna")
+        with self.step("benefit_price_estimation"):
+            analysis_store.estimate(tariffs, "anna")
         self.assert_complete()
 
 

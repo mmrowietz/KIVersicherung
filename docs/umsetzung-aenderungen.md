@@ -128,11 +128,15 @@ Die Schritte 27 bis 31 brauchen weder ein KI-Modell noch Ausgaben. Schritt 29 ka
 
 ### 34. Marktpreise und Preis je Leistung
 
+**Verfahren umgesetzt** am 26. Dezember 2026, siehe [Produktentwicklung](produktentwicklung.md). Marktpreise fehlen, weil noch keine Quelle freigegeben ist.
+
 - Preise je Profil sammeln, Tarife nachbauen und Preisanteile mit Bandbreite schätzen.
 
 **Abnahme:** An künstlichen Tarifen findet die Methode die vorgegebenen Preise innerhalb ihrer Bandbreite. Der Nachbau nennt seine Abweichung bei ungesehenen Profilen. Nicht trennbare Leistungen erscheinen als Paket.
 
 ### 35. As-if-Auswertung
+
+**Umgesetzt** am 26. Dezember 2026 mit erzeugten Schäden, siehe [Produktentwicklung](produktentwicklung.md). Gemeldete Schäden folgen erst nach der Rechtsprüfung (E27).
 
 - Eine geplante Leistung auf gespeicherte Schäden anwenden: betroffene Fälle, Beträge und Fälle ohne ausreichende Angaben. Schadenkosten je führender Leistung auswerten.
 
@@ -154,6 +158,6 @@ Weiter offen sind E10d (Rechner für Modelle), E12 (Nutzerzahl und Betrieb) und 
 
 ## Nicht eingeplant
 
-- **Vor einem echten Betrieb nötig:** AP-19 (E-Mail bestätigen), AP-20 (Vollmacht), AP-21 und AP-22 (Rechtsprüfung), AP-13 (Betrieb).
-- **Bei Bedarf:** AP-3 bis AP-9 und AP-33 (Rechtsbestand ausbauen), AP-24 bis AP-26 (eigene Klagen), AP-18 und AP-16 (Reserven, brauchen Schadendaten), AP-12 (nächstes Produkt), AP-15 (Aufsichtsbericht).
-- **Zurückgestellt:** AP-32. Sterbetafeln und Stornoannahmen betreffen vor allem Leben und Kranken. Für die Haftpflicht zählen Schadenreserven und Rentenfälle.
+- **Vor einem echten Betrieb nötig:** AP-20 (Vollmacht), AP-21 und AP-22 (Rechtsprüfung), AP-13 (Betrieb).
+- **Bei Bedarf:** AP-3 bis AP-9 und AP-33 (Rechtsbestand ausbauen), AP-24 (nur noch Vollstreckung) bis AP-26 (eigene Klagen), AP-18 und AP-16 (Reserven, brauchen Schadendaten), AP-12 (nächstes Produkt), AP-15 (Aufsichtsbericht).
+- **Zurückgestellt:** AP-38 (weitere Sparten) und AP-32. Sterbetafeln und Stornoannahmen betreffen vor allem Leben und Kranken. Für die Haftpflicht zählen Schadenreserven und Rentenfälle.

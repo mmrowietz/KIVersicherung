@@ -58,6 +58,7 @@ _CHANGE_CASES = f"case_id IN (SELECT id FROM change_cases WHERE {_in('customer_i
 _INVOICES = f"invoice_id IN (SELECT id FROM invoices WHERE {_OWN})"
 # Schreiben zu einem Todesfall gehen an andere Personen und sind nicht Teil der Auskunft.
 _DOCUMENTS = f"document_id IN (SELECT id FROM documents WHERE {_OWN} AND kind <> 'death')"
+_MAIL_CODES = f"code_id IN (SELECT id FROM mail_codes WHERE {_in('customer_id', 'customers')})"
 _DELIVERIES = f"delivery_id IN (SELECT id FROM document_deliveries WHERE {_DOCUMENTS})"
 _CASES = f"case_id IN (SELECT id FROM dunning_cases WHERE {_OWN})"
 # Ein Schaden gehört zum Kunden und zum zuletzt zugeordneten Vertrag.
@@ -199,6 +200,9 @@ TABLES = (
     Table("portal_letters", "customer", "Schreiben zum Portalzugang", _in("customer_id", "customers"), {"content": ERASED}),
     Table("mail_preferences", "customer", "Einstellungen zu Hinweisen per E-Mail", _in("customer_id", "customers"), {"reason": ERASED}),
     Table("mail_notices", "customer", "Hinweise per E-Mail", _in("customer_id", "customers")),
+    Table("mail_codes", "customer", "Codes zur Bestätigung der E-Mail-Adresse", _in("customer_id", "customers"), {"salt": None, "code_hash": None}, withheld=lambda row: ("salt", "code_hash")),
+    Table("mail_code_entries", "customer", "Eingaben zur Bestätigung der E-Mail-Adresse", _MAIL_CODES),
+    Table("mail_returns", "customer", "Unzustellbare E-Mails", f"(notice_id IN (SELECT id FROM mail_notices WHERE {_in('customer_id', 'customers')}) OR {_MAIL_CODES})"),
     *_mailbox("customer", "_general", _GENERAL_CONVERSATIONS, f"conversation_id IN {_GENERAL_CONVERSATIONS}", "allgemein"),
     # Abgelehnte Übertragungen führen zu keinem Vertrag, die Begründung bleibt sonst am Kunden hängen.
     _reviews("policy_holder_requests", "customer", "Übertragungen", HOLDER, _EITHER, {"reason": ERASED}, disclosed=False),
@@ -326,6 +330,8 @@ TABLES = (
     Table("recovery_items", "contract", "Forderungen je Vorschlag oder Klage", f"recovery_id IN (SELECT id FROM recoveries WHERE {_OWN})"),
     Table("recovery_decisions", "contract", "Freigabe eigener Klagen", f"recovery_id IN (SELECT id FROM recoveries WHERE {_OWN})", {"reason": ERASED},
           withheld=lambda row: ("reason",)),
+    Table("recovery_statements", "contract", "Zinsen und Gerichtsgebühr eigener Klagen", f"proceeding_id IN (SELECT id FROM proceedings WHERE recovery_id IN (SELECT id FROM recoveries WHERE {_OWN}))"),
+    Table("recovery_statement_items", "contract", "Zinsen und Verjährung je Forderung", f"statement_id IN (SELECT id FROM recovery_statements WHERE proceeding_id IN (SELECT id FROM proceedings WHERE recovery_id IN (SELECT id FROM recoveries WHERE {_OWN})))"),
     Table("proceeding_recovery_items", "contract", "Eingereichte Beträge", f"proceeding_id IN (SELECT id FROM proceedings WHERE recovery_id IN (SELECT id FROM recoveries WHERE {_OWN}))"),
     *_mailbox("contract", "", _CONTRACT_CONVERSATIONS, f"(claim_id IN {_CLAIMS} OR conversation_id IN {_CONTRACT_CONVERSATIONS})",
               "zu Verträgen und Schäden"),
@@ -335,6 +341,7 @@ TABLES = (
           early="recorded_at < :cutoff_at AND (invoice_id IS NOT NULL OR kind = 'dunning')"),
     Table("document_deliveries", "contract", "Versandaufträge", _DOCUMENTS),
     Table("document_delivery_attempts", "contract", "Zustellversuche", _DELIVERIES),
+    Table("document_postal_attempts", "contract", "Zusätzlicher Versand per Post", f"attempt_id IN (SELECT id FROM document_delivery_attempts WHERE {_DELIVERIES})"),
     Table("document_delivery_decisions", "contract", "Klärung des Versands", _DELIVERIES, {"reason": ERASED},
           withheld=lambda row: ("reason",)),
     # Zum Zeitpunkt eines Wechsels kann die Begründung beide Personen nennen.

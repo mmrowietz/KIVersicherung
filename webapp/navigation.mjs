@@ -23,6 +23,7 @@ export function parseRoute(hash) {
   if (path === 'deliveries') return { page: 'deliveries' };
   if (path === 'experiments') return { page: 'experiments' };
   if (path === 'market') return { page: 'market' };
+  if (path === 'product-development') return { page: 'product-development' };
   const marketProduct = /^market-products(?:\/(\d+))?$/.exec(path);
   if (marketProduct) return { page: 'market-products', id: marketProduct[1] };
   if (path === 'claims') return { page: 'claims' };

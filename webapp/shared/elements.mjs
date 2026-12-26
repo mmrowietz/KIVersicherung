@@ -64,6 +64,8 @@ export const ELEMENTS = [
   ['portal.account.password_form', 'open', 'Passwort ändern'],
   ['portal.profile.change_form', 'rights', 'Kundendaten berichtigen'],
   ['portal.profile.mail_hints', 'rights', 'Hinweise per E-Mail an- oder abschalten'],
+  ['portal.profile.mail_code_request', 'open', 'E-Mail-Adresse: Code anfordern'],
+  ['portal.profile.mail_code_form', 'open', 'E-Mail-Adresse: Code eingeben'],
   ['portal.profile.measurement', 'rights', 'Messung der Bedienung widersprechen'],
   ['portal.policy.history', 'open', 'Vertrag: Historie'],
   ['portal.policy.changes', 'open', 'Vertrag: Änderungen und Preisentscheidungen'],

@@ -1,7 +1,7 @@
 """Forderungen, die der Versicherer heute gerichtlich geltend machen darf: gemahnte Beiträge und Rückforderungen aus Schäden."""
 from decimal import Decimal
 
-from . import clock
+from . import clock, recovery_statement
 from ..modules.billing import dunning, payments
 from ..modules.claims import repository as claims
 from ..modules.customers import deaths, identity
@@ -64,6 +64,7 @@ def available(db, today):
     for owner in owners:
         items = of_owner(db, owner["policy_id"], owner["customer_id"], owner["claim_id"], today)
         if items:
-            result.append({**owner, "items": [{key: item[key] for key in ("key", "label", "due", "open")} for item in items],
+            result.append({**owner, "items": [{key: item[key] for key in ("key", "label", "due", "open")}
+                                               | {"limitation": recovery_statement.limitation(db, {**item["columns"], "due_date": item["due"]}, today)} for item in items],
                            "total": total(item["open"] for item in items), "currency": items[0]["currency"]})
     return sorted(result, key=lambda entry: entry["items"][0]["due"])

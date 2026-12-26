@@ -1,6 +1,6 @@
 # Datenbank-Explorer
 
-Der Explorer zeigt die Datenbanken als Karte. 75 Tabellen der Vertragsdatenbank sind dafür in zehn fachliche Bereiche geteilt.
+Der Explorer zeigt die Datenbanken als Karte. Die Tabellen der Vertragsdatenbank sind dafür in zwölf fachliche Bereiche geteilt.
 
 ## Abnahme
 
@@ -20,18 +20,21 @@ Der Explorer zeigt die Datenbanken als Karte. 75 Tabellen der Vertragsdatenbank 
 
 | Bereich | Inhalt | Tabellen |
 | --- | --- | --- |
-| Kunden | Kunde, Änderungen der Merkmale, Zusammenführung | 6 |
-| Angebote und Anträge | Angebot, Antrag, Berechnung, Zuordnung zum Kunden | 9, dazu 1 in `calculations.db` |
+| Kunden | Kunde, Änderungen der Merkmale, Zusammenführung, Portalzugang | 9 |
+| Angebote und Anträge | Angebot, Antrag, Berechnung, Zuordnung zum Kunden, Rückfragen, Widerruf | 22, dazu 1 in `calculations.db` |
 | Verträge | Police, Versionen, Zeitintervalle, Beiträge, Zahlweise | 5 |
-| Änderung und Beendigung | [Änderungsschlüssel](aenderungsschluessel.md), [Prüfungen](aenderungspruefungen.md), Vertragsänderungen, Beitragsanpassung, Kündigungsvorschläge, Todesfall | 12 |
-| Rechnung und Zahlung | Rechnungen, Raten, Mandate, Zahlungen | 6 |
+| Änderung und Beendigung | [Änderungsschlüssel](aenderungsschluessel.md), [Prüfungen](aenderungspruefungen.md), Vertragsänderungen, Beitragsanpassung, Kündigungsvorschläge, Todesfall | 14 |
+| Rechnung und Zahlung | Rechnungen, Raten, Mandate, Zahlungen, Erstattungen | 9 |
 | Mahnung | Mahnverfahren, Stufen, Sperren | 6 |
-| Schäden | Meldung, Prüfung, Reserve, Zahlung | 12 |
-| Dokumente und Versand | Dokumente und Zustellung | 4 |
+| Schäden | Meldung, Dialog, Prüfung, Reserve, Zahlung | 16 |
+| Einsprüche | [Einsprüche](einsprueche.md), [Verfahren](verfahren.md), [eigene Klagen](eigene-klagen.md) | 18 |
+| Postfach und Dateien | [Nachrichten](postfach.md) und [Dateien](dateianhaenge.md) | 5 |
+| Dokumente und Versand | Dokumente, Zustellung, [Hinweise per E-Mail](email-hinweise.md) | 10 |
 | Datenschutz | Auskunft, Sperre, Löschläufe | 7 |
-| Ereignisse und Tageslauf | Vertragsereignisse, Auswertung, Läufe | 8 |
+| Ereignisse und Tageslauf | Vertragsereignisse, Auswertung, Läufe | 9 |
+| Produktentwicklung | [Erzeugte Schäden, Leistungsideen, künstliche Tarife](produktentwicklung.md) | 7 in `analysis.db` |
 | Marktkatalog | [Quellen, Tarife anderer Versicherer und Abrufe](marktkatalog.md) | 14 in `market.db` |
-| Aufsicht und Recht | [Rechtsakte](rechtsdatenbank.md), Fassungen, Abrufe, Entscheidungen mit Zitaten und Rückrufen, Aufsichtspositionen mit eigener Einordnung, Interpretationen mit Belegstellen, Prüfaufträge und Befunde, Aufträge und Messungen des [KI-Agenten](ki-agent.md) | 39 in `legal.db` |
+| Aufsicht und Recht | [Rechtsakte](rechtsdatenbank.md), Fassungen, Abrufe, Entscheidungen mit Zitaten und Rückrufen, Aufsichtspositionen mit eigener Einordnung, Interpretationen mit Belegstellen, Prüfaufträge und Befunde, Aufträge und Messungen des [KI-Agenten](ki-agent.md) | 49 in `legal.db` |
 
 Innerhalb eines Bereichs sind die Tabellen nach Datenbestand gruppiert. Die Zuordnung steht in `backend/database/specifications/areas.py`. Ein Bereich nennt Datenbestände aus `datasets.py`, keine einzelnen Tabellen. Konten, geplante Bestände und Produkte im Programmcode haben ebenfalls einen Bereich, erscheinen im Explorer aber nicht als Tabellen.
 
@@ -60,7 +63,7 @@ JSON-Felder lassen sich aufklappen. In `policy_time_intervals` stehen die vier t
 
 ## Lokaler Umfang
 
-Der Explorer kennt `data/automation.db`, `data/calculations.db`, `data/legal.db` und `data/market.db`. Fehlende Dateien werden nicht erzeugt. Die Datenbanken werden im Lesemodus geöffnet. Änderungen erfolgen weiterhin über die fachlichen Prozesse. Es gibt keine freie SQL-Eingabe.
+Der Explorer kennt `data/automation.db`, `data/calculations.db`, `data/legal.db`, `data/market.db` und `data/analysis.db`. Fehlende Dateien werden nicht erzeugt. Die Datenbanken werden im Lesemodus geöffnet. Änderungen erfolgen weiterhin über die fachlichen Prozesse. Es gibt keine freie SQL-Eingabe.
 
 Der lokale Arbeitsplatz kann gespeicherte Fachdaten anzeigen. Für einen Einsatz mit echten Kundendaten sind Berechtigungen und ein geeignetes Betriebskonzept noch zu klären.
 

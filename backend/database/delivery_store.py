@@ -5,7 +5,7 @@ from . import clock, mail_store
 from .store import open_store
 from ..auth import service as auth
 from ..modules.billing.payments import text_input
-from ..modules.customers import identity
+from ..modules.customers import identity, mail_addresses
 from ..modules.customers.privacy import measures
 from ..modules.documents import channels, deliveries
 from ..modules.documents.service import INFORMATIVE_KINDS, INTERNAL_KINDS
@@ -23,9 +23,11 @@ def _held(db, delivery):
 
 
 def _route(db, delivery, today):
-    """Weg und Hinweis per E-Mail. Ohne Hinweis geht ein Schreiben, dessen Zugang nötig ist, per Post."""
+    """Weg und Hinweis per E-Mail. Ein Schreiben, dessen Zugang nötig ist, braucht eine bestätigte Adresse und einen Hinweis, sonst geht es per Post."""
     if delivery["kind"] in INTERNAL_KINDS or not auth.has_customer_access(identity.members(db, delivery["customer_id"])):
         return "post", None, ""
+    if delivery["kind"] not in INFORMATIVE_KINDS and mail_addresses.state(db, delivery["customer_id"], today) != "confirmed":
+        return "post", None, ", weil die E-Mail-Adresse nicht bestätigt ist"
     notice_id = mail_store.notify(db, delivery["customer_id"], delivery["recorded_at"], "document", today)
     if notice_id or delivery["kind"] in INFORMATIVE_KINDS:
         return "portal", notice_id, "" if notice_id else " ohne Hinweis per E-Mail"
@@ -42,6 +44,11 @@ def deliver_due(db, policy_id, today, recorded):
         failure = deliveries.attempt(db, delivery, channel, today, recorded, notice_id)
         results.append((f"Dokument {delivery['document_id']}, {channels.LABELS[channel]}{note}: "
                         + (deliveries.FAILURES[failure] if failure else "zugestellt"), None))
+    for delivery in deliveries.to_post(db, today, policy_id):
+        if not _held(db, delivery):
+            failure = deliveries.post(db, delivery, today, recorded)
+            results.append((f"Dokument {delivery['document_id']}, Post, weil der Hinweis per E-Mail zurückkam: "
+                            + (deliveries.FAILURES[failure] if failure else "zugestellt"), None))
     return results
 
 

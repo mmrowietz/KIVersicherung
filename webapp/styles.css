@@ -461,7 +461,10 @@ body[data-area="public"] .content { max-width: 1150px; }
 .staff-role-channel, .staff-verdict-done { background: #eef0ee; color: #4d5a53; }
 .staff-verdict-human { background: #e6eefb; color: #274a86; }
 .staff-legal-conditions { background: #fbf0c4; color: #6b5510; }
-.staff-legal-open { background: #fbe3dc; color: #8a3018; }
+.staff-duty-required { background: #174c39; color: white; }
+.staff-duty-cases { background: #fbf0c4; color: #6b5510; }
+.staff-duty-none { background: #eef0ee; color: #4d5a53; }
+.staff-duty-open, .staff-legal-open { background: #fbe3dc; color: #8a3018; }
 @media (max-width: 600px) { .staff-row { grid-template-columns: 1fr 2.5ch; gap: 4px 12px; } .staff-name { grid-column: 1 / -1; } }
 .dispute-point { flex-basis: 100%; min-width: 0; }
 .application-form .dispute-point { display: grid; padding: .7rem 1rem; }

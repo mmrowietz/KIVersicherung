@@ -5,12 +5,12 @@ Welche Vorgänge Mitarbeitende auslösen, folgt aus den freigegebenen Routen. Je
 """
 from dataclasses import dataclass
 
-VERSION, AS_OF = "mitarbeit-v11", "2026-12-26"
+VERSION, AS_OF = "mitarbeit-v12", "2026-12-26"
 NOTICE = ("Vorläufige Einschätzung anhand der gespeicherten Rechtstexte, nicht juristisch geprüft. "
           "Verbindlich wird sie erst mit einem Befund, den die Rolle „legal“ freigibt.")
 AREAS = {"application": "Angebot, Antrag und Abschluss", "customer": "Kunde und Datenschutz", "change": "Änderung am Vertrag", "term": "Laufzeit",
          "billing": "Rechnung, Zahlung und Mahnung", "termination": "Beendigung", "claim": "Schaden", "operation": "Dokumente und Prüflisten",
-         "account": "Konten und Anmeldung", "experiment": "Experimente", "market": "Marktkatalog", "compliance": "Recht und Aufsicht"}
+         "account": "Konten und Anmeldung", "experiment": "Experimente", "market": "Marktkatalog", "development": "Produktentwicklung", "compliance": "Recht und Aufsicht"}
 ROLES = {"required": ("Nötig", "Ohne Mitarbeitende geht es nicht weiter."),
          "exception": ("Ausnahme", "Eine Regel erledigt den Normalfall, Mitarbeitende nur den Rest."),
          "channel": ("Ersatzweg", "Der Kunde erledigt es selbst. Mitarbeitende können es für ihn erfassen.")}
@@ -262,9 +262,9 @@ TASKS = (
          "Mitarbeitende tragen eingegangene Rückzahlungen ein.", "Eingänge werden wie Beitragszahlungen aus dem Kontoauszug zugeordnet.", "Unklare Eingänge und die Entscheidung, etwas zurückzufordern.",
          "clear", "Buchen ist keine Entscheidung über den Kunden, die Rückforderung schon.", "§ 29 VAG", ("Kontoauszüge einlesen",)),
     # Dokumente und Prüflisten
-    Task("delivery-exceptions", "operation", "Gescheiterten Versand klären", ("delivery_retry", "delivery_closure"), "exception", "partly",
-         "Der Tageslauf versendet und wiederholt. Mitarbeitende geben gescheiterte Schreiben erneut frei oder schließen sie.",
-         "Eine geänderte Anschrift löst einen neuen Versuch aus. Das Portal bittet den Kunden, seine Anschrift zu bestätigen.",
+    Task("delivery-exceptions", "operation", "Gescheiterten Versand klären", ("delivery_retry", "delivery_closure", "mail_return"), "exception", "partly",
+         "Der Tageslauf versendet und wiederholt. Mitarbeitende geben gescheiterte Schreiben erneut frei oder schließen sie. Unzustellbare E-Mails tragen sie ein, solange kein Mailserver sie meldet.",
+         "Der Mailserver meldet unzustellbare E-Mails selbst. Eine geänderte Anschrift löst einen neuen Versuch aus. Das Portal bittet den Kunden, seine Anschrift zu bestätigen.",
          "Suche nach der Anschrift und Abschluss ohne Zustellung.", "conditions",
          "Kündigungen und Mahnfristen wirken erst mit dem Zugang. Ein geschlossener Versand darf keine Frist auslösen.", "§ 130 BGB; § 38 VVG"),
     Task("event-reviews", "operation", "Prüfliste abarbeiten", ("event_review_closure",), "exception", "partly",
@@ -289,6 +289,12 @@ TASKS = (
          "Feste Regeln schlagen Textstellen vor. Später schlägt ein Modell auch Angaben vor, die eine Person gegenprüft.", "Freigabe jeder Quelle und Prüfung der Angaben.", "open",
          "Offen sind Schutz von Datenbanken, Vorbehalte gegen Text und Data Mining (§§ 44b, 87a UrhG) und Nutzungsbedingungen je Quelle. Das Urheberrecht fehlt in der Rechtsdatenbank.",
          "§ 23 VAG", ("Rechtsprüfung je Quelle", "Urheberrechtsgesetz in die Rechtsdatenbank aufnehmen")),
+    # Produktentwicklung
+    Task("product-development", "development", "Leistungsideen und Preise auswerten",
+         ("claim_sample_creation", "benefit_idea", "benefit_simulation", "tariff_sample_creation", "benefit_price_estimation"), "required", "human",
+         "Mitarbeitende beschreiben Leistungsideen und starten Auswertungen. Alle Rechnungen folgen festen Regeln und nutzen nur erzeugte Schäden und künstliche Tarife.",
+         "Rechnungen könnten nach jeder Änderung von selbst laufen.", "Ideen, Deutung der Ergebnisse und jede Entscheidung über ein Produkt.", "open",
+         "Mit erzeugten Daten gibt es keine Hürde. Ob gemeldete Schäden für die Produktentwicklung verwendet werden dürfen, ist offen (E27).", "Art. 5, 6 DSGVO; § 23 VAG", ("Rechtsprüfung E27", "Freigegebene Quelle für Beiträge")),
     # Recht
     Task("legal-review", "compliance", "Recht auslegen und Prozesse prüfen",
          ("compliance_assessment", "position_classification", "position_classification_release", "legal_interpretation_proposal", "legal_interpretation_release",

@@ -94,6 +94,8 @@ export async function mountCustomers(root) {
       } else if (form.dataset.mail) {
         await request('/api/internal/customers/' + form.closest('[data-mail-section]').dataset.mailSection + '/mail-hints',
           { enabled: form.dataset.mail === 'true', reason: data.reason });
+      } else if (form.dataset.mailReturn) {
+        await request('/api/internal/customers/' + form.closest('[data-mail-section]').dataset.mailSection + '/mail-returns', { mail_id: form.dataset.mailReturn });
       } else if (form.dataset.privacy) {
         const path = '/api/internal/customers/' + form.closest('[data-privacy-section]').dataset.privacySection + '/privacy/' + form.dataset.privacy;
         const result = await request(path, privacyBody(form));

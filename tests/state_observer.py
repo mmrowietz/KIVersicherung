@@ -6,14 +6,14 @@ from unittest.mock import patch
 from backend.auth import service as auth
 from backend.database import applications as store
 from backend.modules.market import directory
-from backend.database import consequences, delivery_store, experiment_store, legal_store, market_store
+from backend.database import analysis_store, consequences, delivery_store, experiment_store, legal_store, market_store
 from backend.modules.law_compliance_reporting.legal import agent_repository, classifications, interpretations, prediction_repository, reviews
 from backend.database.cancellation_journal import current_cancellation
 from backend.database.paths import auth_path, calculations_path
 from backend.database.policy_store import _cancelled_by
 from backend.modules.billing import dunning, installments, mandates, payments, refunds
 from backend.modules.claims import repository as claims
-from backend.modules.customers import conversations, deaths, identity, mail_hints
+from backend.modules.customers import conversations, deaths, identity, mail_addresses, mail_hints
 from backend.modules.disputes import journal as disputes
 from backend.modules.disputes import proceedings, recoveries
 from backend.modules.customers.privacy import erasure_journal, measures
@@ -143,6 +143,8 @@ def _general(db, today):
             yield "processing", customer, "restricted" if measures.active(db, customer, "restriction") else "open"
             yield "erasure_hold", customer, "active" if measures.active(db, customer, "hold") else "none"
             yield "mail_hints", customer, "on" if mail_hints.enabled(db, identity.members(db, customer)) else "off"
+            if not erasure_journal.customer_erased(db, customer):
+                yield "mail_address", customer, mail_addresses.state(db, customer, today)
             yield "portal_access", customer, "locked" if measures.portal_locked(db, customer) else "open"
     for number, state in _refunds(db, today):
         yield "refund", number, state
@@ -158,8 +160,9 @@ def _general(db, today):
             for invoice in payments.account(db, policy, today, party)["invoices"]:
                 if float(invoice["amount"]) > 0:
                     yield "invoice", invoice["id"], "open" if float(invoice["open"]) else "settled"
+        ordered = {order["document_id"] for order in deliveries.open_orders(db)}
         for document, state in deliveries.by_policy(db, policy).items():
-            if state["state"] != "pending":
+            if document not in ordered:
                 yield "delivery", document, state["state"]
     for order in deliveries.open_orders(db):
         yield "delivery", order["document_id"], delivery_store._current(db, order)["state"]
@@ -230,6 +233,9 @@ def snapshot(today):
                 "SELECT DISTINCT p.customer_id FROM experiment_pseudonyms p JOIN experiment_assignments a ON a.pseudonym = p.pseudonym")}
             result |= {("experiment_participation", row[0]): "objected" for row in db.execute(
                 "SELECT customer_id FROM experiment_objections WHERE id IN (SELECT MAX(id) FROM experiment_objections GROUP BY customer_id) AND objected = 1")}
+    with analysis_store.reading() as db:
+        for table in ("claim_samples", "benefit_ideas", "benefit_simulations", "tariff_samples", "benefit_price_estimates") if db else ():
+            result |= {("product_analysis", (table, row[0])): "stored" for row in db.execute(f"SELECT id FROM {table}")}
     for source in market_store.overview()["sources"]:
         result["market_source", source["id"]] = "blocked" if source["blocked"] else source["review"]["decision"] if source["review"] else "registered"
     with market_store.reading() as db:

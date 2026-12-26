@@ -12,7 +12,10 @@ Schritt 24 im [Umsetzungsplan](umsetzungsplan.md), Anforderungen A7 und A8 im [A
 6. Ein gescheiterter Hinweis hält weder das Schreiben noch andere Kunden auf. Er wird an höchstens drei Tagen versucht, einmal am Tag.
 7. Verstorbene, gelöschte Kunden und Kunden mit eingeschränkter Verarbeitung erhalten keine E-Mail.
 8. Jeder Versuch ist mit Zeitpunkt, Ergebnis, Textfassung und der verwendeten Fassung der Kundendaten gespeichert. Die Adresse wird nicht kopiert.
-9. Die lokale Ablage wird nach 30 Tagen und mit der Löschung des Kunden geleert.
+9. Die lokale Ablage wird nach 30 Tagen und mit der Löschung des Kunden geleert. Codes verschwinden im ersten Tageslauf nach ihrem Ablauf.
+10. Kunden bestätigen ihre Adresse im Portal mit einem Code aus einer E-Mail. Gespeichert ist nur der Prüfwert. Eine geänderte Adresse ist neu zu bestätigen.
+11. Ein wichtiges Schreiben gilt nur mit einem Hinweis an eine bestätigte Adresse als im Portal zugestellt, sonst geht es per Post. Hinweise gehen trotzdem auch an unbestätigte Adressen.
+12. Kommt eine E-Mail zurück, erhält die Adresse keine Hinweise mehr. Wichtige Schreiben zu diesem Hinweis gehen zusätzlich per Post. Bis dahin gelten sie nicht als zugestellt, und Fristen beginnen erst mit dem Brief.
 
 ## Regeln `mail-hint-demo-v1`
 
@@ -25,12 +28,15 @@ Schritt 24 im [Umsetzungsplan](umsetzungsplan.md), Anforderungen A7 und A8 im [A
 | Adresse | Die am Tag des Versuchs gültige Adresse aus den Kundendaten |
 | Text | Vorlage `mail-hint-text-v1`, für alle Kunden gleich |
 
-Den Versandweg eines Schreibens wählt `delivery-demo-v2`, siehe [Dokumentenversand](dokumentenversand.md):
+Die Bestätigung folgt `mail-address-demo-v1`: Ein Code gilt 24 Stunden und fünf falsche Eingaben lang. Je Tag sind fünf Codes möglich, der neueste ersetzt den vorigen. Es zählt die letzte Bestätigung oder Rückmeldung zur heutigen Adresse.
+
+Den Versandweg eines Schreibens wählt `delivery-demo-v3`, siehe [Dokumentenversand](dokumentenversand.md):
 
 | Lage | Weg |
 | --- | --- |
 | Kein Portalzugang | Post |
-| Hinweis übergeben | Kundenportal |
+| Adresse bestätigt, Hinweis übergeben | Kundenportal |
+| Adresse unbestätigt oder unzustellbar | Post. Ins Portal gehen dann nur Schreiben zu Erstattung, Zahlweise und Mandat |
 | Hinweis abgeschaltet oder gescheitert | Post. Ins Portal gehen dann nur Schreiben zu Erstattung, Zahlweise und Mandat |
 
 Die Ausnahmen stehen in `INFORMATIVE_KINDS`. Jede neue Dokumentart gilt ohne Eintrag als wichtig.
@@ -39,11 +45,13 @@ Die Ausnahmen stehen in `INFORMATIVE_KINDS`. Jede neue Dokumentart gilt ohne Ein
 
 - `backend/modules/customers/mail_hints.py`: Regel, Einstellung, Protokoll und Suche nach Neuigkeiten.
 - `backend/modules/documents/mail.py`: Text und Versandweg. Lokal entsteht je E-Mail eine Datei in `data/mailausgang/`, nur für den Serverbenutzer lesbar.
-- `backend/database/mail_store.py`: Hinweis senden, nachholen, Ablage leeren und Einstellung ändern.
+- `backend/modules/customers/mail_addresses.py`: Regel, Stand der Adresse, Codes und Rückmeldungen.
+- `backend/database/mail_store.py`: Hinweis senden, nachholen, Ablage leeren, Einstellung ändern, Adresse bestätigen und Rückmeldung festhalten.
 - Lauf `mail-hints` nach `document-delivery`. Der Versand sendet den Hinweis zu Schreiben selbst, weil der Weg davon abhängt.
 - Migration v037: `mail_preferences`, `mail_notices` und `notice_id` an `document_delivery_attempts`. Trigger verhindern Änderungen und eine Zustellung mit einem gescheiterten Hinweis.
+- Migration v042: `mail_codes`, `mail_code_entries`, `mail_returns` und `document_postal_attempts` für den zusätzlichen Brief.
 - Oberflächen: **Kundenportal → Meine Daten** und **Interne Steuerung → Kundenverwaltung → Hinweise per E-Mail**.
-- Vorgänge `mail_preference_change` und `mail_notice` im [Vorgangskatalog](vorgangskatalog.md).
+- Vorgänge `mail_preference_change`, `mail_notice`, `mail_code_request`, `mail_confirmation` und `mail_return` im [Vorgangskatalog](vorgangskatalog.md).
 
 ## Schnittstellen
 
@@ -53,6 +61,9 @@ Die Ausnahmen stehen in `INFORMATIVE_KINDS`. Jede neue Dokumentart gilt ohne Ein
 | POST | `/api/customer/mail-hints` | `enabled` |
 | GET | `/api/internal/customers/{id}/mail-hints` | Einstellung, Änderungen und die letzten 20 Versuche |
 | POST | `/api/internal/customers/{id}/mail-hints` | `enabled`, `reason` |
+| POST | `/api/customer/mail-address/code` | leeres Objekt, `sent` nennt den Erfolg |
+| POST | `/api/customer/mail-address/confirmation` | `code`, `confirmed` nennt das Ergebnis |
+| POST | `/api/internal/customers/{id}/mail-returns` | `mail_id` der zurückgekommenen E-Mail |
 
 ## Übergangslösung
 
@@ -61,14 +72,14 @@ Die Ausnahmen stehen in `INFORMATIVE_KINDS`. Jede neue Dokumentart gilt ohne Ein
 | Zielsystem | Mailserver oder Maildienst mit Absenderdomäne, Signatur (SPF, DKIM, DMARC) und Rückmeldung unzustellbarer E-Mails |
 | Auslöser | Öffentlicher Betrieb mit echten Kunden |
 | Schnittstelle | `mail.SENDERS["mail"]` erhält Kennung und fertige E-Mail. Die Kennung ist der Schlüssel gegen doppelte Annahme |
-| Änderung am Ablauf | Übergabe und Rückmeldung trennen, damit kein Netzaufruf die Datenbank sperrt. Kommt eine E-Mail zurück, muss ein damit zugestelltes wichtiges Schreiben zusätzlich per Post gehen |
+| Änderung am Ablauf | Übergabe und Rückmeldung trennen, damit kein Netzaufruf die Datenbank sperrt. Rückmeldungen ruft der Mailserver über `mail_store.record_mail_return` ab. Bis dahin tragen Mitarbeitende sie ein |
 | Datenmigration | Keine. Rückmeldungen kommen als eigene Einträge hinzu, die lokale Ablage wird gelöscht |
 | Abnahme | `tests/test_email_hinweise.py` gegen das neue System, dazu ein Test für unzustellbare E-Mails |
 
 ## Grenzen
 
 - „Übergeben“ heißt nur, dass der Versandweg die E-Mail angenommen hat. Ob sie ankam oder gelesen wurde, weiß das System nicht.
-- Adressen sind nicht bestätigt. Eine falsche Adresse erfährt, dass jemand Kunde ist, sonst nichts. Bis zu einer Bestätigung der Adresse eignet sich E-Mail nicht für Codes oder Unterlagen.
+- Eine falsche unbestätigte Adresse erfährt, dass jemand Kunde ist, sonst nichts. Unterlagen gehen weiter nie per E-Mail.
 - Bricht eine Transaktion nach der Übergabe ab, kann der Kunde den Hinweis doppelt erhalten.
 - Die Voreinstellung, der Zugang von Schreiben im Portal und die Auswahl der wichtigen Schreiben sind nicht rechtlich geprüft.
 - Schreiben vor dem Vertrag und zum Portalzugang gehen weiter nur per Post.

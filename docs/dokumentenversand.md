@@ -16,7 +16,7 @@ Schritt 14 im [Umsetzungsplan](umsetzungsplan.md), Teil 3. Jedes neue Dokument e
 
 | Regel | Festlegung |
 | --- | --- |
-| Versandweg (`delivery-demo-v2`) | Kundenportal, wenn der Kunde ein aktives Konto hat und ein [Hinweis per E-Mail](email-hinweise.md) übergeben ist, sonst Post. Schreiben zu Erstattung, Zahlweise und Mandat gehen auch ohne Hinweis ins Portal. Entschieden wird bei jedem Versuch neu. |
+| Versandweg (`delivery-demo-v3`) | Kundenportal, wenn der Kunde ein aktives Konto und eine bestätigte E-Mail-Adresse hat und ein [Hinweis per E-Mail](email-hinweise.md) übergeben ist, sonst Post. Kommt der Hinweis zurück, geht das Schreiben zusätzlich per Post und gilt erst dann als zugestellt. Schreiben zu Erstattung, Zahlweise und Mandat gehen auch ohne Hinweis ins Portal. Entschieden wird bei jedem Versuch neu. |
 | Interne Schreiben | Immer Post, etwa an den Ansprechpartner im [Todesfall](todesfall.md) |
 | Zeitpunkt | Einmal täglich. Im Portal ist ein Dokument schon vorher sichtbar. |
 | Prüfsumme | Passt der Text nicht zu ihr, gilt der Versuch als fehlgeschlagen. |

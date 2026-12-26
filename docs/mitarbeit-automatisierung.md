@@ -1,6 +1,6 @@
 # Mitarbeiterbeteiligung und Automatisierung
 
-Die Seite `/technik#/staff-tasks` zeigt, an welchen Abläufen Mitarbeitende noch mitwirken, was sich mit festen Regeln automatisieren lässt und welche Rechtsfragen dabei offen sind. Stand der Einschätzungen ist der 25. Dezember 2026.
+Die Seite `/technik#/staff-tasks` zeigt, an welchen Abläufen Mitarbeitende noch mitwirken, was sich mit festen Regeln automatisieren lässt und welche Rechtsfragen dabei offen sind. Stand der Einschätzungen ist der 26. Dezember 2026.
 
 **Die Rechtseinschätzungen sind vorläufig und nicht juristisch geprüft.** Sie stützen sich auf die Texte in der [Rechtsdatenbank](rechtsdatenbank.md). Verbindlich wird eine Einschätzung erst mit einem Befund, den die Rolle `legal` freigibt. Die Übersicht schaltet keine Automatisierung frei.
 
@@ -14,13 +14,13 @@ Die Seite `/technik#/staff-tasks` zeigt, an welchen Abläufen Mitarbeitende noch
 
 ## Ergebnis
 
-37 Aufgaben, davon 27 nur mit Mitarbeitenden möglich. 56 von 183 umgesetzten Vorgängen laufen ohne sie, 33 weitere lösen Mitarbeitende nur ersatzweise oder ausnahmsweise aus.
+38 Aufgaben, davon 28 nur mit Mitarbeitenden möglich. 58 von 191 umgesetzten Vorgängen laufen ohne sie, 34 weitere lösen Mitarbeitende nur ersatzweise oder ausnahmsweise aus.
 
 | Einstufung | Aufgaben |
 | --- | --- |
 | Automatisierbar | Vertrag auf eine andere Person übertragen, Zahlungen und Rücklastschriften buchen, Guthaben auszahlen, Rückzahlungen zu Schäden buchen |
 | Teilweise automatisierbar | 20 Aufgaben, darunter [Verfahren](verfahren.md), [Klagen gegen Kunden](abwehr-fuer-kunden.md), [eigene Klagen](eigene-klagen.md), Datenauskunft, Schadenentscheidung, Schadenzahlung, Todesfall und Kündigung wegen Zahlungsverzugs |
-| Bleibt beim Menschen | Unklare Identität klären, [Einsprüche](einsprueche.md) bearbeiten, Beiträge im Bestand anpassen, ordentliche Kündigung und Kündigung nach einem Schaden, Rollen vergeben, [Experimente](experimente.md) freigeben, Berichte an die Aufsicht |
+| Bleibt beim Menschen | Unklare Identität klären, [Einsprüche](einsprueche.md) bearbeiten, Beiträge im Bestand anpassen, ordentliche Kündigung und Kündigung nach einem Schaden, Rollen vergeben, [Experimente](experimente.md) freigeben, [Produktentwicklung](produktentwicklung.md), Berichte an die Aufsicht |
 | Läuft schon ohne | Antrag, Kundendaten, Vertragsänderungen, Kündigung, Schadenmeldung und Eingang von Einsprüchen |
 
 **Als Nächstes sinnvoll:** Zahlungen aus Kontoauszügen buchen, Guthaben auszahlen, strukturierte Datenauskunft im Portal und der automatische Vorschlag für Schadenzahlungen. Sie sparen wiederkehrende Arbeit und haben keine offene Rechtsfrage. Die Umsetzung ist noch nicht beschlossen.
@@ -28,6 +28,19 @@ Die Seite `/technik#/staff-tasks` zeigt, an welchen Abläufen Mitarbeitende noch
 **Offene Rechtsfragen:** Kündigung wegen Zahlungsverzugs ohne menschliche Entscheidung (Art. 22 DSGVO) und Todesfall (Nachweis der Erben, Erbrecht fehlt in der Rechtsdatenbank). Beim [Marktkatalog](marktkatalog.md) fehlt die Rechtsprüfung je Quelle, bei [Experimenten](experimente.md) die Prüfung aus E25. Vorschläge zur Schadenzahlung berühren außerdem die Entscheidung E8.
 
 **Abgelehnte Anträge:** Eine Regel lehnt Anträge automatisch ab. Das Schreiben bietet eine Prüfung durch einen Menschen an. Dafür gibt es den [Einspruch](einsprueche.md). Eine Person [prüft und entscheidet](einspruch-entscheidung.md), annehmen kann sie den Antrag aber nur nach denselben Regeln.
+
+## Rechtlicher Zwang
+
+Jede Aufgabe trägt ein Kennzeichen, ob eine Vorschrift verlangt, dass ein Mensch mitwirkt. Es ist unabhängig davon, ob Mitarbeitende heute beteiligt sind.
+
+| Kennzeichen | Bedeutung | Aufgaben |
+| --- | --- | --- |
+| Ja | Eine gespeicherte Vorschrift verlangt einen Menschen | 2 |
+| In bestimmten Fällen | Die Pflicht hängt vom Einzelfall ab, etwa bei einer automatisierten Entscheidung nach Art. 22 DSGVO | 7 |
+| Keiner erkannt | Die genannten Vorschriften enthalten keine solche Pflicht | 20 |
+| Ungeklärt | Die Vorschrift fehlt in der Rechtsdatenbank oder die Lage ist offen | 9 |
+
+Die Kennzeichen stehen in `backend/processes/staff_duties.py`. Jede neue Aufgabe braucht eines, sonst schlägt ein Test fehl. „Keiner erkannt“ ist kein Freibrief, denn nur die genannten Vorschriften sind betrachtet.
 
 ## Einstufungen
 
@@ -44,6 +57,7 @@ Das Diagramm zählt umgesetzte Vorgänge je Bereich des Vorgangskatalogs. Es mis
 | Ort | Inhalt |
 | --- | --- |
 | `backend/processes/staff_tasks.py` | Versionierter Katalog der Aufgaben, Einschätzungen und Leitplanken |
+| `backend/processes/staff_duties.py` | Rechtlicher Zwang je Aufgabe mit Begründung und Vorschriften |
 | `backend/processes/staff_reviews.py` | Übersicht, Zählung und Prüfgegenstände `workflow` / `automatisierung:<Aufgabe>` |
 | `backend/processes/review_status.py` | Stand der Rechtsprüfung, gemeinsam mit den Beendigungen genutzt |
 | `webapp/technical-workspace/staff-tasks.mjs` | Übersicht, Filter und Einzelansicht |

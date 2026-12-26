@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { proceedingBody, proceedingView } from '../webapp/internal-workspace/proceedings.mjs';
-import { proposalForm, recoveryBody, recoveryLists, recoveryRow, recoveryView } from '../webapp/internal-workspace/recoveries.mjs';
+import { proposalForm, recoveryBody, recoveryLists, recoveryRow, recoveryView, statementView } from '../webapp/internal-workspace/recoveries.mjs';
 import { accountText } from '../webapp/payments-view.mjs';
 import { areaLocation } from '../webapp/shared/areas.mjs';
 
@@ -71,4 +71,17 @@ test('customers see filed proceedings in their account', () => {
   assert.match(accountText({ ...account, recoveries: [own] }), /Unser Mahnbescheid gegen Sie, Mahngericht · Aktenzeichen M 1\/26 · eingereicht 2026-12-26 · über 50\.38 EUR ohne Zinsen und Kosten · läuft/);
   assert.match(accountText({ ...account, recoveries: [{ ...own, state: 'ended', outcome_label: 'Einigung', decided_on: '2027-01-05', amount: '20.00' }] }), /Ergebnis vom 2027-01-05: Einigung, 20\.00 EUR/);
   assert.doesNotMatch(accountText({ ...account, recoveries: [] }), /Gerichtliche Verfahren/);
+});
+
+test('statement and limitation are shown, an expired claim warns at filing', () => {
+  const statement = { until: '2026-12-26', principal: '50.38', interest: '1.20', court_fee: '120.00', court_fee_credit: '38.00', total: '171.58', rate: '6.52', daily_interest: '0.0090', rate_known: false,
+    items: [{ position: 1, interest_from: '2026-06-01', interest: '1.20' }, { position: 2, interest_from: null, interest: '0.00' }] };
+  const html = statementView({ statement, currency: 'EUR' });
+  for (const text of ['1.20 EUR', 'davon 38.00 EUR schon', 'Zinsen ab 2026-06-01', 'erst ab der Zustellung', '§ 367 BGB', 'letzten bekannten']) assert.ok(html.includes(text), text);
+  assert.equal(statementView(file), '');
+  const items = (state, warn) => [{ ...file.items[0], limitation: { state, warn, label: 'verjährt <x>' } }];
+  const expired = recoveryView({ ...file, state: 'approved', items: items('expired', true) });
+  assert.match(expired, /verjährt &lt;x&gt;[^]*nach der Berechnung verjährt[^]*trotz der berechneten Verjährung/);
+  assert.doesNotMatch(recoveryView({ ...file, state: 'approved', items: items('running', false) }), /trotz der berechneten/);
+  assert.match(proposalForm(entry, [{ ...part, limitation: { warn: false, label: 'verjährt nach dem 2029-12-31' } }], ROUTES), /offen 50\.38 EUR, verjährt nach dem 2029-12-31/);
 });

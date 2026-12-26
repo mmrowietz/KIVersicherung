@@ -5,7 +5,7 @@ Nichts davon erreicht ein Gericht. Den Verlauf danach führt ``proceeding_store`
 from contextlib import closing
 from decimal import Decimal
 
-from . import clock, proceeding_opening, receivables, recovery_view
+from . import clock, proceeding_opening, receivables, recovery_statement, recovery_view
 from .store import open_store
 from ..modules.claims import models
 from ..modules.claims import repository as claims
@@ -159,12 +159,14 @@ def file_recovery(recovery_id, body, residence, filed_on, actor, venue=None, ref
         if not clock.business_day(approved["recorded_at"]) <= filed_on <= today:
             raise ValueError("Der Tag der Einreichung liegt zwischen der Freigabe und heute.")
         amounts = claimable(db, recovery, today)
+        statement = recovery_statement.calculate(db, recovery, amounts, filed_on)
         former = _finish_payment_order(db, recovery, actor, recorded, today)
         labels = [item["label"] for item in recovery["items"] if item["id"] in amounts]
-        proceeding_opening.start(
+        proceeding_id = proceeding_opening.start(
             db, {"recovery_id": recovery_id, "claimed_amount": receivables.total(amounts.values()), "venue": court or body, "residence": current}, recovery["route"],
             {"body": body, "reference": reference, "subject": f"Vertrag {recovery['policy_id']}: {', '.join(labels)}", "received_on": filed_on, "opened_by": "insurer"},
             actor, recorded, former, amounts=amounts)
+        recovery_statement.save(db, proceeding_id, statement, recovery["currency"], recorded)
     return _act(recovery_id, ("approved",), action, path)
 
 
