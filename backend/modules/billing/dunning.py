@@ -3,11 +3,11 @@
 Jeder Kunde wird nur für seine eigenen Forderungen gemahnt. Ein Verfahren umfasst die bei Beginn überfälligen Forderungen. Später überfällige erhalten ein eigenes
 Verfahren, damit jede Forderung alle Stufen durchläuft. Es endet, sobald seine Forderungen ausgeglichen sind.
 """
-from dataclasses import dataclass
 from datetime import date, timedelta
 from decimal import Decimal
 
-from . import payments
+from . import burdens, payments
+from .dunning_rules import RULES, STATUTORY_DAYS, VERSIONS as _VERSIONS
 from ..customers import deaths, identity
 from ..disputes import journal as disputes
 from ..documents import deliveries
@@ -15,18 +15,6 @@ from ..documents import service as documents
 from ..policies import holders
 from ..policies.periods import next_working_day
 from ..products.business_events import DELIVERY_DAYS
-
-
-@dataclass(frozen=True)
-class DunningRules:
-    version: str
-    deadlines: tuple[int, ...]  # Zahlungsfrist in Tagen je Stufe, die letzte einschließlich der Zeit bis zum Zugang
-
-
-STATUTORY_DAYS = 14  # Mindestfrist ab Zugang der letzten Mahnung (§ 38 Abs. 1 VVG)
-RULES = DunningRules("dunning-demo-v2", (14, STATUTORY_DAYS + DELIVERY_DAYS))
-# Die zweite Mahnung nach v1 nennt keine Rechtsfolgen. Begonnene Verfahren erhalten deshalb eine dritte.
-_VERSIONS = {rules.version: rules for rules in (RULES, DunningRules("dunning-demo-v1", (14, *RULES.deadlines)))}
 
 
 def policies_to_check(db, today):
@@ -132,8 +120,10 @@ def _notice(db, policy_id, case_id, stage, charges, currency, customer, today, r
     deadline = day + timedelta(days=rules.deadlines[stage - 1])
     deadline = str(next_working_day(deadline) if final else deadline)
     amount = str(sum((Decimal(c["open"]) for c in charges), payments.ZERO))
+    first = (burdens.first_premium(db, policy_id) or {}).get("id")
     document_id = documents.create_dunning_document(
-        db, policy_id, stage, final and str(day + timedelta(days=DELIVERY_DAYS)), charges, amount, currency, deadline, customer, recorded)
+        db, policy_id, stage, final and str(day + timedelta(days=DELIVERY_DAYS)), [dict(c, initial=c["id"] == first) for c in charges], amount, currency,
+        deadline, customer, recorded)
     db.execute("""
         INSERT INTO dunning_notices (case_id, stage, amount, currency, deadline, document_id, recorded_at, effective_at)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?)
@@ -215,13 +205,17 @@ def open_premium(db, policy_id, today, case_ids):
     return {"customer_id": current["customer_id"], "amount": str(amount), "currency": current["currency"]}
 
 
-def completed_cases(db, policy_id, today):
+def completed_cases(db, policy_id, today, *, initial=False):
     """Verfahren des heutigen Versicherungsnehmers mit abgelaufener letzter Frist und offener Rechnung.
+
+    ``initial``: nur Verfahren mit offenem Erstbeitrag. Er berechtigt zum Rücktritt (§ 37 VVG), ein Folgebeitrag zur Kündigung (§ 38 VVG).
 
     Schulden eines früheren Kunden berechtigen nicht zur Kündigung des Vertrags. Eine Mahnsperre schließt alle aus,
     ein Einspruch die Verfahren mit bestrittenen Beträgen.
     """
-    return [case_id for case_id, premiums in _completed_premiums(db, policy_id, None, today).items() if premiums]
+    first = (burdens.first_premium(db, policy_id) or {}).get("id")
+    return [case_id for case_id, premiums in _completed_premiums(db, policy_id, None, today).items()
+            if premiums and any(charge["id"] == first for charge in premiums) == initial]
 
 
 def _completed_premiums(db, policy_id, customer_id, today):
@@ -246,10 +240,9 @@ def lapsed(db, policy_id, customer_id, day):
 
 
 def first_premium_open(db, policy_id, customer_id, day):
-    """War die erste Rechnung an diesem Tag fällig und noch nicht ausgeglichen (§ 37 VVG)? Zahlungen zählen mit ihrem Tag."""
-    first = db.execute("""SELECT id, amount, due_date FROM invoices WHERE policy_id = ? AND customer_id = ? AND CAST(amount AS REAL) > 0
-        ORDER BY due_date, rowid LIMIT 1""", (policy_id, customer_id)).fetchone()
-    if first is None or first["due_date"] >= day:
+    """War der erste Beitrag dieses Kunden an diesem Tag fällig und noch nicht ausgeglichen (§ 37 VVG)? Zahlungen zählen mit ihrem Tag."""
+    first = burdens.first_premium(db, policy_id)
+    if first is None or first["customer_id"] != customer_id or first["due"] >= day:
         return False
     paid = db.execute("""SELECT COALESCE(SUM(CAST(ROUND(CAST(amount AS REAL) * 100) AS INTEGER)), 0) FROM payments
         WHERE policy_id = ? AND customer_id = ? AND effective_at <= ?""", (policy_id, customer_id, day)).fetchone()[0]

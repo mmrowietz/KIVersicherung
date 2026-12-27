@@ -54,6 +54,7 @@ BY_TASK = {
     "claim-entry": Duty("none", "Das Gesetz regelt die Pflicht des Kunden zur Anzeige, nicht die Aufnahme.", "§§ 30, 31 VVG"),
     "claim-review": Duty("none", "Vorbereitung und Zuordnung sind noch keine Entscheidung. Für die Entscheidung gilt die Aufgabe „Über Schäden entscheiden“.", "Art. 22 DSGVO; § 14 VVG"),
     "claim-decision": Duty("cases", "Volle Leistungen darf eine Regel zusprechen. Bei Ablehnung und Kürzung greift diese Ausnahme nicht, dort muss der Kunde mindestens eine Person einschalten können.", "§ 37 BDSG; Art. 22 DSGVO"),
+    "claim-advance": Duty("cases", "Einen Abschlag darf eine Regel gewähren. Eine Ablehnung wirkt gegen den Kunden, dort muss er mindestens eine Person einschalten können.", "§ 14 VVG; Art. 22 DSGVO"),
     "claim-defence": Duty("open", "Ob vor Gericht ein Anwalt auftreten muss, regelt § 78 der Zivilprozessordnung. Er fehlt im Bestand. Anerkenntnis und Vergleich sind nicht geprüft.", "§§ 100, 101 VVG"),
     "claim-payment": Duty("none", "Vorschlag und Freigabe durch zwei Personen sind die eigene Festlegung E8. Das Gesetz verlangt ein wirksames Kontrollsystem und getrennte Zuständigkeiten.", "§§ 23, 29 VAG"),
     "claim-repayment": Duty("none", "Verlangt sind Kontrollen, keine Buchung von Hand.", "§ 29 VAG"),

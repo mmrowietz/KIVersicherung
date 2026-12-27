@@ -12,7 +12,7 @@ from ..modules.disputes import assessments, journal
 from ..modules.policies import holders
 from ..modules.policies.change_types import LABELS
 
-_INSURER = ("payment_default", "insurer_ordinary", "insurer_after_claim")
+_INSURER = ("payment_default", "first_premium_rescission", "insurer_ordinary", "insurer_after_claim")
 _REFUSED = {
     "customer_cancellation": "Abgelehnte Kündigung", "special_cancellation": "Abgelehnte Sonderkündigung",
     "customer_after_claim": "Abgelehnte Kündigung nach einem Schaden", "application_withdrawal": "Abgelehnter Widerruf",
@@ -159,7 +159,7 @@ def _of_claims(db, policies, members):
     marks, own = ", ".join("?" for _ in members), ", ".join("?" for _ in policies)
     scope = (f"c.customer_id IN ({marks}) AND a.policy_id IN ({own}) AND s.id = (SELECT MAX(id) FROM claim_item_assessments WHERE item_id = i.id)")
     decided = _select(db, "claim_decision", f"{scope} AND d.id = (SELECT MAX(id) FROM claim_decisions WHERE assessment_id = s.id) "
-                      "AND d.outcome <> 'full'", *members, *policies)
+                      "AND d.outcome <> 'full' AND d.advance = 0", *members, *policies)
     return decided + _select(db, "claim_cover", f"{scope} AND s.outcome = 'not_insured' AND NOT EXISTS "
                              "(SELECT 1 FROM claim_decisions WHERE assessment_id = s.id)", *members, *policies)
 

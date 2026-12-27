@@ -3,7 +3,7 @@ from ...database.specifications.types import WorkflowSpec, step
 _CONTRACT = ("customers", "customer_merges", "policies", "policy_versions", "policy_changes", "policy_intervals", "application_prices",
              "products", "privacy_requests", "erasure_runs")
 
-SPEC = WorkflowSpec("claim-handling", "7", (
+SPEC = WorkflowSpec("claim-handling", "8", (
     step("intake", "implemented", "atomic", "Meldung mit Teilschäden und Eingangsbestätigung speichern, später Teilschäden, Ergänzungen und interne Notizen.",
          reads=(*_CONTRACT, "claims", "attachments", "claim_reserves", "customer_versions", "customer_intervals", "billing", "payments", "dunning", "deliveries"), appends=("claims", "claim_reserves", "documents"),
          rules=("Vorgänge claim_report und claim_item_report der Produktversion am Schadentag.",
@@ -35,6 +35,13 @@ SPEC = WorkflowSpec("claim-handling", "7", (
                 "Leistung nur mit Versicherungsschutz und unveränderter Deckung.",
                 "Leistungsgrenze je Schaden und Leistungsart über alle Teilschäden.",
                 "Eine Entscheidung gilt, solange ihre Deckungsprüfung die neueste ist.")),
+    step("advance", "implemented", "atomic", "Verlangen eines Abschlags nach einem Monat speichern, den Mindestbetrag gewähren oder mit Grund ablehnen.",
+         reads=(*_CONTRACT, "claims", "attachments", "claim_decisions", "claim_reserves", "claim_payments", "customer_versions", "customer_intervals"),
+         appends=("claim_decisions", "claim_reserves", "documents"),
+         rules=("Vorgänge claim_advance_request und claim_advance_decision, Regel claim-advance-demo-v1.",
+                "Ob der Kunde einen Abschlag verlangen kann, prüft allein die Regel.",
+                "Gewähren und Ablehnen nur durch die prüfende Person, die Zahlung gibt eine zweite frei.",
+                "Ein Abschlag schließt den Teilschaden nicht ab und zählt bei der Leistungsgrenze mit.")),
     step("payment", "implemented", "atomic", "Zahlung vorschlagen, durch eine zweite Person freigeben und buchen, dazu Rückzahlungen.",
          reads=(*_CONTRACT, "claims", "attachments", "claim_decisions", "claim_reserves", "claim_payments", "customer_versions", "customer_intervals"),
          appends=("claim_payments", "claim_reserves", "documents"),

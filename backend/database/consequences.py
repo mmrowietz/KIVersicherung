@@ -8,7 +8,7 @@ from .rules_store import _decision, _reference_calculation
 from .store import encode
 from ..modules.billing import cures, installments, mandates, payments
 from ..modules.billing import service as billing
-from ..modules.claims import decisions as claim_decisions, dialogue, payments as claim_payments, repository as claims, reserves, service as claim_service
+from ..modules.claims import advances, decisions as claim_decisions, dialogue, payments as claim_payments, repository as claims, reserves, service as claim_service
 from ..modules.customers import deaths, identity, portal_access
 from ..modules.customers.service import ADDRESS_FIELDS
 from ..modules.disputes import proceedings
@@ -16,6 +16,9 @@ from ..modules.documents import service as documents
 from ..modules.policies import adjustments, endorsements, holders, renewals, tariffs, withdrawals
 from ..modules.products.business_events import CONSEQUENCES
 from ..modules.products.catalog import product_version
+
+
+RESCISSION = "first_premium_rescission"
 
 
 @dataclass
@@ -165,17 +168,19 @@ def _confirm_cancellation(db, context):
 def _insurer_cancellation_letter(db, context):
     context.document_id = documents.create_insurer_cancellation_document(
         db, context.policy_id, context.snapshot, settlement.holder(db, context.policy_id), context.recorded,
-        cure=(context.change or {}).get("cure"))
+        cure=(context.change or {}).get("cure"), rescission=context.code == RESCISSION)
 
 
 def _offer_cure(db, context):
-    cures.offer(db, context.policy_id, context.change["request_id"], context.document_id, context.change["cure"], context.recorded)
+    cures.offer(db, context.policy_id, context.change["request_id"], context.document_id, context.change["cure"], context.recorded,
+                rescission=context.code == RESCISSION)
 
 
 def _cure_letter(db, context):
     restored = context.change.get("restored")
-    documents.create_cure_document(db, context.policy_id, context.change["cancellation"]["effective_at"],
-                                   restored and restored["effective_at"], settlement.holder(db, context.policy_id), context.recorded)
+    cancellation = context.change["cancellation"]
+    documents.create_cure_document(db, context.policy_id, cancellation["effective_at"], restored and restored["effective_at"],
+                                   settlement.holder(db, context.policy_id), context.recorded, rescission=cancellation["change_code"] == RESCISSION)
 
 
 def _settle_premium(db, context):
@@ -401,7 +406,7 @@ def _claim_coverage_letter(db, context):
         return next((item["damage_kind"], item["outcome"], item["decision_reason"]) for item in claim["items"] if item["id"] == context.change["item_id"])
 
     previous = context.change["previous"]
-    decided = next(item["decision"] for item in previous["items"] if item["id"] == context.change["item_id"])
+    decided = next(item["decision"] or item["advance"] for item in previous["items"] if item["id"] == context.change["item_id"])
     if decided or told(claims.get(db, context.change["claim_id"])) != told(previous):
         _claim_letter(db, context, "coverage")
 
@@ -426,7 +431,7 @@ def _claim_letter(db, context, occasion):
     items = [dict(item, label=rules.kind(item["damage_kind"]).label) for item in claim["items"]
              if occasion not in ("item", "coverage") or item["id"] in (context.change.get("kinds") or (context.change["item_id"],))]
     concerned = {item["id"] for item in items}
-    revoked = occasion in ("assignment", "coverage") and any(item["decision"] for item in context.change["previous"]["items"] if item["id"] in concerned)
+    revoked = occasion in ("assignment", "coverage") and any(item["decision"] or item["advance"] for item in context.change["previous"]["items"] if item["id"] in concerned)
     documents.create_claim_document(db, claim, items, settlement.recipient(db, claim["customer_id"]), context.recorded, occasion,
                                     revoked=revoked)
 
@@ -462,7 +467,7 @@ def _claim_assignment_letter(db, context):
                 [(item["damage_kind"], item["outcome"], item["decision_reason"]) for item in claim["items"]])
 
     previous = context.change["previous"]
-    if any(item["decision"] for item in previous["items"]) or told(claims.get(db, context.change["claim_id"])) != told(previous):
+    if any(item["decision"] or item["advance"] for item in previous["items"]) or told(claims.get(db, context.change["claim_id"])) != told(previous):
         _claim_letter(db, context, "assignment")
 
 
@@ -475,6 +480,28 @@ def _decide_claim_items(db, context):
     currencies = {item["position"]: item["currency"] for item in change["previous"]["items"]}
     for decision in change["decisions"]:
         claims.decide(db, decision, currencies[decision.position], change["actor"], context.recorded)
+
+
+def _record_advance_request(db, context):
+    change = context.change
+    advances.request(db, change["claim_id"], change["channel"], change["actor"], context.recorded)
+
+
+def _answer_advance_request(db, context):
+    change = context.change
+    currencies = {item["position"]: item["currency"] for item in change["previous"]["items"]}
+    for decision in change["decisions"]:
+        claims.decide(db, decision, currencies[decision.position], change["actor"], context.recorded, advance=True)
+    advances.answer(db, change["request_id"], change["outcome"], change["ground"], change["reason"], change["actor"], context.recorded)
+
+
+def _claim_advance_letter(db, context):
+    change, claim = context.change, claims.get(db, context.change["claim_id"])
+    rules = tariffs.at(db, claim["policy_id"], claim["occurred_on"]).claim_rules
+    positions = {decision.position for decision in change["decisions"]}
+    items = [dict(item, label=rules.kind(item["damage_kind"]).label) for item in claim["items"] if item["position"] in positions]
+    documents.create_claim_advance_document(db, claim, items, advances.GROUNDS.get(change["ground"]), change["reason"],
+                                            settlement.recipient(db, claim["customer_id"]), context.recorded)
 
 
 def _claim_decision_letter(db, context):
@@ -589,6 +616,9 @@ HANDLERS = {
     "claim_assignment_letter": _claim_assignment_letter,
     "start_claim_review": _start_claim_review,
     "decide_claim_items": _decide_claim_items,
+    "record_advance_request": _record_advance_request,
+    "answer_advance_request": _answer_advance_request,
+    "claim_advance_letter": _claim_advance_letter,
     "claim_decision_letter": _claim_decision_letter,
     "propose_claim_payment": _propose_claim_payment,
     "pay_claim_item": _pay_claim_item,

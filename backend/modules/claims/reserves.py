@@ -31,7 +31,8 @@ def _amount_and_basis(rules, item):
         return (estimate, "estimate") if estimate > amount else (amount, basis)
     if item["outcome"] != "insured":
         return Decimal(0), "not_insured"
-    return _estimate(rules, item), "estimate"
+    # Ein gewährter, noch nicht gezahlter Abschlag ist mindestens zu erwarten.
+    return max(_estimate(rules, item), Decimal(item.get("payable") or 0)), "estimate"
 
 
 def required(rules, item):

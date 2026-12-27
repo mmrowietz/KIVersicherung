@@ -26,7 +26,7 @@ Die vorhandene [Mitarbeiterbeteiligung](mitarbeit-automatisierung.md) enthält j
 
 ## Zuschnitt
 
-**60 Gutachten:** 3 Grundlagen, 32 zu vorhandenen und 25 zu fehlenden Prozessen. Ein Gutachten umfasst Vorgänge mit derselben Rechtsfrage und stuft jeden davon einzeln ein. Mit den drei Vorgängen der Gutachten selbst (B31) sind es 202. So viele Einzelgutachten würden sich größtenteils wiederholen.
+**60 Gutachten:** 3 Grundlagen, 32 zu vorhandenen und 25 zu fehlenden Prozessen. Ein Gutachten umfasst Vorgänge mit derselben Rechtsfrage und stuft jeden davon einzeln ein. Mit den drei Vorgängen der Gutachten selbst (B31), dem Rücktritt (B10) und den beiden zum Abschlag (B17) sind es 205. So viele Einzelgutachten würden sich größtenteils wiederholen.
 
 ### Grundlagen
 
@@ -51,14 +51,14 @@ Die übrigen Gutachten verweisen darauf und behandeln nur, was beim jeweiligen P
 | B7 | Beiträge im Bestand anpassen | 5 | `premium_adjustment`, `premium_adjustment_reversal`, `adjustment_preview`, `adjustment_approval`, `adjustment_rejection` |
 | B8 | Verlängerung und Ablauf | 2 | `contract_renewal`, `contract_expiry` |
 | B9 | Kündigung durch den Kunden | 4 | `customer_cancellation`, `customer_after_claim`, `special_cancellation`, `cancellation_withdrawal` |
-| B10 | Kündigung wegen Zahlungsverzugs | 4 | `payment_default`, `payment_default_cure`, `termination_proposal`, `termination_proposal_rejection` |
+| B10 | Kündigung wegen Zahlungsverzugs | 5 | `payment_default`, `first_premium_rescission`, `payment_default_cure`, `termination_proposal`, `termination_proposal_rejection` |
 | B11 | Ordentliche Kündigung und Kündigung nach Schaden durch den Versicherer | 2 | `insurer_ordinary`, `insurer_after_claim` |
 | B12 | Rechnung, Zahlung und Guthaben | 7 | `invoice_creation`, `payment_receipt`, `payment_reversal`, `payment_payout`, `refund_order`, `refund_account`, `refund_payout` |
 | B13 | Mahnung, Mahnsperre und Erlass | 4 | `dunning_notice`, `dunning_hold_placement`, `dunning_hold_release`, `invoice_waiver` |
 | B14 | Offene Forderungen gerichtlich geltend machen | 6 | `recovery_proposal`, `recovery_approval`, `recovery_rejection`, `recovery_withdrawal`, `recovery_lapse`, `recovery_filing` |
 | B15 | Schaden melden und ergänzen | 7 | `claim_report`, `claim_item_report`, `claim_reassignment`, `claim_supplement`, `claim_note`, `claim_dialogue_answer`, `claim_dialogue_completion` |
 | B16 | Schaden prüfen und Deckung bestimmen | 4 | `claim_review`, `claim_coverage_assignment`, `claim_analysis`, `claim_analysis_review` |
-| B17 | Über den Schaden entscheiden | 1 | `claim_decision` |
+| B17 | Über den Schaden entscheiden | 3 | `claim_decision`, `claim_advance_request`, `claim_advance_decision` |
 | B18 | Schaden bezahlen und zurückfordern | 5 | `claim_payment_proposal`, `claim_payment_approval`, `claim_payment_rejection`, `claim_repayment`, `claim_reclaim_waiver` |
 | B19 | Klagen gegen Kunden abwehren | 1 | `claim_defence` |
 | B20 | Einsprüche und Beschwerden | 9 | `dispute_filing`, `dispute_supplement`, `dispute_withdrawal`, `dispute_assignment`, `dispute_question`, `dispute_interim_notice`, `dispute_assessment`, `dispute_decision`, `dispute_supervision` |
@@ -155,11 +155,11 @@ Die laufende Überwachung automatischer Abläufe (G2) gilt für alle Stufen und 
 | B10 Kündigung wegen Zahlungsverzugs | Kündigung: in jedem Fall. Vorschlag, Verzicht und Wiederaufleben: kein Mensch | Vertretbar |
 | B17 Schadenentscheidung | In bestimmten Fällen: Ablehnung, Kürzung, Teilleistung, Gesundheitsdaten | Vertretbar |
 
-Dabei aufgefallene Abweichungen vom Gesetz, noch nicht behoben:
+Dabei aufgefallene Abweichungen vom Gesetz, alle seit dem 27.12.2026 behoben:
 
-- Der erste Beitrag wird wie ein Folgebeitrag gemahnt und gekündigt. § 37 VVG sieht einen Rücktritt vor (B10).
-- Zahlungen ohne Zuordnung gleichen die älteste Forderung aus. § 366 Abs. 2 BGB nennt vorher andere Merkmale (B12).
-- Dauert die Prüfung eines Schadens länger als einen Monat, kann der Kunde Abschläge verlangen (§ 14 Abs. 2 VVG). Die App kennt keine (B17).
+- Der erste Beitrag wurde wie ein Folgebeitrag gekündigt. Jetzt ist nur der [Rücktritt nach § 37 VVG](versichererkuendigung.md#rücktritt-beim-ersten-beitrag) möglich (B10).
+- Zahlungen ohne Zuordnung glichen die älteste Forderung aus. Jetzt gilt die [Reihenfolge des § 366 Abs. 2 BGB](zahlungen.md#verrechnung) (B12).
+- Dauert die Prüfung eines Schadens länger als einen Monat, kann der Kunde jetzt einen [Abschlag nach § 14 Abs. 2 VVG](schadenentscheidung.md#abschlag-bei-langer-prüfung) verlangen (B17).
 
 ## Speicherung
 
@@ -216,12 +216,12 @@ Volltexte brauchen die Rolle `internal`. Die Rolle `technical` sieht Stufe und K
 
 ## Vorgehen
 
-| Schritt | Inhalt | Ergebnis |
-| --- | --- | --- |
-| 40 (umgesetzt) | Speicherung, Webapp und fehlende Gesetze ins Register aufnehmen (HGB, AO, GwG, UWG, HinSchG, Erbrecht im BGB, Sanktionsrecht) | Leere, geprüfte Technik. Danach startet die Rolle `legal` den Abruf in der Webapp |
-| 41 | G1 bis G3 und drei Muster: B12 Zahlungen, B10 Kündigung wegen Zahlungsverzugs, B17 Schadenentscheidung | Umgesetzt. Du prüfst Form und Tiefe, bevor die übrigen folgen |
-| 42 | Übrige 29 Gutachten zu vorhandenen Prozessen | Jeder Vorgang ist eingestuft, dazu eine Rangliste der möglichen Automatisierungen |
-| 43 | 25 Gutachten zu fehlenden Prozessen | Anforderungen für spätere Umsetzung |
+| Schritt | Inhalt | Ergebnis | Modell und Aufwand |
+| --- | --- | --- | --- |
+| 40 (umgesetzt) | Speicherung, Webapp und fehlende Gesetze ins Register aufnehmen (HGB, AO, GwG, UWG, HinSchG, Erbrecht im BGB, Sanktionsrecht) | Leere, geprüfte Technik. Danach startet die Rolle `legal` den Abruf in der Webapp | erledigt |
+| 41 (umgesetzt) | G1 bis G3 und drei Muster: B12 Zahlungen, B10 Kündigung wegen Zahlungsverzugs, B17 Schadenentscheidung | Du prüfst Form und Tiefe, bevor die übrigen folgen | erledigt |
+| 42 | Übrige 29 Gutachten zu vorhandenen Prozessen | Jeder Vorgang ist eingestuft, dazu eine Rangliste der möglichen Automatisierungen | Opus 5.6, hoch: Jede Einstufung wägt Vorschriften und Urteile ab, Fehler wirken in alle späteren Automatisierungen |
+| 43 | 25 Gutachten zu fehlenden Prozessen | Anforderungen für spätere Umsetzung | Opus 5.6, hoch bei Entscheidungen über Kunden. Mittel genügt für rein interne Prozesse. Für die Prüfung der Zitate reicht Haiku 5.5, niedrig, weil ein Programm den Wortlaut vergleicht |
 
 Jeder Schritt ist ein Pull Request, die Schritte 42 und 43 lassen sich teilen. Automatisierungen selbst sind nicht Teil dieses Vorhabens. Sie werden danach einzeln geplant und freigegeben.
 

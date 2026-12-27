@@ -63,7 +63,9 @@ def assess(db, policy_id, customer_id, day, damage_kind):
 def _doubts(db, policy_id, customer_id, day):
     """Zahlungsverzug, durch den der Schutz entfallen sein kann. Die Regel lehnt deshalb nie selbst ab."""
     if dunning.lapsed(db, policy_id, holders.holder_at(db, policy_id, day), day):
-        return ["Am Schadentag war ein Beitrag nach Ablauf der letzten Mahnfrist offen. Der Schutz kann nach § 38 Abs. 2 VVG entfallen sein."]
+        initial = dunning.first_premium_open(db, policy_id, holders.holder_at(db, policy_id, day), day)
+        return [f"Am Schadentag war {'der erste' if initial else 'ein'} Beitrag nach Ablauf der letzten Mahnfrist offen. "
+                f"Der Schutz kann nach {'§ 37' if initial else '§ 38'} Abs. 2 VVG entfallen sein."]
     return []
 
 
@@ -114,11 +116,11 @@ def reassess(db, policy_id, customer_id, day, item):
 
 
 def first_premium_note(db, claim):
-    """Hinweis ohne Folge: Der Schutz entfällt nur, wenn der Versicherer gesondert auf § 37 VVG hingewiesen hat. Das tun die Unterlagen nicht."""
+    """Hinweis ohne Folge: Der Schutz entfällt nur, wenn der Versicherer gesondert auf § 37 VVG hingewiesen hat. Das tut erst die letzte Mahnung."""
     holder = holders.holder_at(db, claim["policy_id"], claim["occurred_on"])
     if not dunning.first_premium_open(db, claim["policy_id"], holder, claim["occurred_on"]):
         return None
-    return "Der erste Beitrag war am Schadentag fällig und offen. Ohne gesonderten Hinweis nach § 37 Abs. 2 VVG bleibt der Schutz bestehen."
+    return "Der erste Beitrag war am Schadentag fällig und offen. Ohne gesonderten Hinweis nach § 37 Abs. 2 VVG bleibt der Schutz bestehen. Den Hinweis enthält erst die letzte Mahnung."
 
 
 def deductible(item):

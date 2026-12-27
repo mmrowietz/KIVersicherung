@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { decisionText, itemList, outcomeText, reportBody, reportForm, statementList } from '../webapp/shared/claims.mjs';
-import { ownClaim, policyChoice } from '../webapp/customer-portal/claims.mjs';
-import { claimBody, claimRows, claimView, coverageBody, coverageForm, findingText, paymentSection, pendingRows, reserveText, reviewSection } from '../webapp/internal-workspace/claims.mjs';
+import { advanceSection as ownAdvance, ownClaim, policyChoice } from '../webapp/customer-portal/claims.mjs';
+import { advanceRows, advanceSection as internalAdvance, claimBody, claimRows, claimView, coverageBody, coverageForm, findingText, paymentSection, pendingRows, reserveText, reviewSection } from '../webapp/internal-workspace/claims.mjs';
 import { defenceRows, defenceSection, proceedingBody } from '../webapp/internal-workspace/proceedings.mjs';
 import { coverageCheckText, dialogueSection } from '../webapp/shared/claim-dialogue.mjs';
 import { areaLocation } from '../webapp/shared/areas.mjs';
@@ -16,7 +16,7 @@ const item = { id: 7, position: 1, damage_kind: 'property_damage', damage_label:
 const refusedItem = { ...item, position: 2, outcome: 'not_insured', decision_reason: 'Nicht im Tarif.' };
 const claim = { id: 'c1', number: 'SCH-2026-000001', policy_id: 'p1', occurred_on: '2026-12-01', items: [item], status: 'reported', status_label: 'Gemeldet',
   outcome: 'insured', recorded_at: statement.recorded_at, attachments: [] };
-const internal = { ...claim, customer_name: 'Ada <i>', channel: 'customer', reviewer: null, reviews: [], decisions: [], reserves: [], statements: [statement], proceedings: [], proceeding_staff: [], proceeding_labels: { notes: {}, costs: {}, bases: {} },
+const internal = { ...claim, customer_name: 'Ada <i>', channel: 'customer', reviewer: null, reviews: [], decisions: [], advance_requests: [], reserves: [], statements: [statement], proceedings: [], proceeding_staff: [], proceeding_labels: { notes: {}, costs: {}, bases: {} },
   policies: ['p1', 'p2'], items: [{ ...item, coverage_limit: '10000000', currency: 'EUR', changed: null }], notes: [{ content: '<script>', recorded_by: 'anna', recorded_at: statement.recorded_at }],
   assignments: [{ ...claim, recorded_by: 'anna', reason: 'Tag <u>' }] };
 
@@ -231,4 +231,32 @@ test('customers see assigned benefits, staff see the reasons', () => {
   assert.deepEqual(coverageBody(data), { position: 1, assessment_id: 4, reason: 'x', coverages: ['b', 'a'] });
   data.set('leading', '');
   assert.deepEqual(coverageBody(data).coverages, []);
+});
+
+const waiting = { from: '2026-02-02', possible: false, request: null };
+const asked = { ...waiting, request: { id: 7, recorded_at: '2026-02-03T10:00:00+00:00' } };
+
+test('Kunden verlangen einen Abschlag erst nach einem Monat und nur einmal', () => {
+  assert.equal(ownAdvance({ advance: { from: null } }), '');
+  assert.match(ownAdvance({ advance: waiting }), /ab dem 2026-02-02/);
+  assert.match(ownAdvance({ advance: { ...waiting, possible: true } }), /data-claim="advance-request"/);
+  assert.doesNotMatch(ownAdvance({ advance: asked }), /<form/);
+});
+
+test('Ein verlangter Abschlag lässt sich nur in Prüfung gewähren oder ablehnen', () => {
+  const claim = { ...internal, advance: asked, advance_grounds: { no_minimum: 'Kein <b>' }, items: [{ ...item, outcome: 'insured', decision: null }] };
+  assert.doesNotMatch(internalAdvance(claim), /<form/);
+  const html = internalAdvance({ ...claim, reviewer: 'anna', advance_requests: [{ outcome: 'refused', recorded_at: '2026-02-01T10:00:00+00:00',
+    answered_at: '2026-02-02T10:00:00+00:00', answered_by: '<u>', ground_label: 'Grund', reason: 'Text' }] });
+  assert.match(html, /advance-decision\/grant[^]*advance-decision\/refuse[^]*Kein &lt;b&gt;[^]*&lt;u&gt; abgelehnt/);
+  assert.match(advanceRows([{ claim_id: 'c1', number: 'SCH-1', recorded_at: '2026-02-03T10:00:00+00:00' }]), /SCH-1/);
+});
+
+test('Ein gewährter Abschlag nennt nur Teilschäden mit Betrag', () => {
+  const form = new FormData();
+  for (const [name, value] of [['request_id', '7'], ['position', '1'], ['assessment_id', '3'], ['amount', '30,5'], ['position', '2'], ['assessment_id', '4'], ['amount', ''], ['reason', 'x']]) form.append(name, value);
+  assert.deepEqual(claimBody('advance-decision/grant', form), { request_id: 7, reason: 'x', outcome: 'granted', items: [{ position: 1, assessment_id: 3, amount: '30.5' }] });
+  const refusal = new FormData();
+  for (const [name, value] of [['request_id', '7'], ['ground', 'no_minimum'], ['reason', 'x']]) refusal.append(name, value);
+  assert.deepEqual(claimBody('advance-decision/refuse', refusal), { request_id: 7, reason: 'x', outcome: 'refused', ground: 'no_minimum' });
 });

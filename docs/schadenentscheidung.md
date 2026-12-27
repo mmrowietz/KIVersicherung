@@ -13,7 +13,8 @@ Teil 2 der Schadenbearbeitung, baut auf der [Schadenmeldung](schadenmeldung.md) 
 7. Entscheidungen und Schreiben an den Kunden entstehen gemeinsam oder gar nicht.
 8. Kunden sehen Ergebnis, Betrag und Begründung, aber nicht, wer entschieden hat.
 9. Jede Entscheidung passt die [Reserve](schadenreserven.md) an.
-10. Abgeschlossene Schäden verhindern die Löschung des Vertrags nicht mehr.
+10. Einen Monat nach der Anzeige kann der Kunde einen [Abschlag](#abschlag-bei-langer-prüfung) verlangen. Er wird beantwortet, ausgezahlt und auf die Leistung angerechnet.
+11. Abgeschlossene Schäden verhindern die Löschung des Vertrags nicht mehr.
 
 ## Regeln
 
@@ -31,6 +32,23 @@ Teil 2 der Schadenbearbeitung, baut auf der [Schadenmeldung](schadenmeldung.md) 
 
 Die Vorgänge `claim_review` und `claim_decision` mit ihren Folgen stehen im [Vorgangskatalog](vorgangskatalog.md).
 
+## Abschlag bei langer Prüfung
+
+Regel `claim-advance-demo-v1`, Vorlage ist § 14 Abs. 2 VVG. Der Kunde kann einen Monat nach der Anzeige verlangen, was der Versicherer voraussichtlich mindestens zahlen muss.
+
+| Schritt | Festlegung |
+| --- | --- |
+| Anspruch | Ab dem Tag nach Ablauf eines Monats seit der Anzeige des Teilschadens, solange er versichert und nicht entschieden ist. Das prüft allein die Regel. |
+| Verlangen | Im Portal unter **Meine Schäden**, sonst erfasst es die Sachbearbeitung. Je Schaden ist höchstens eines offen. Mit der Entscheidung über alle Teilschäden ist es erledigt. |
+| Gewähren | Die prüfende Person nennt je Teilschaden den voraussichtlichen Mindestbetrag. Es ist der Gesamtbetrag aller Abschläge, ein weiterer muss höher sein. Deckung und Leistungsgrenze gelten wie bei einer Entscheidung. |
+| Ablehnen | Nur mit gesetzlichem Grund: Der Kunde hat die Verzögerung verschuldet, oder ein Mindestbetrag steht noch nicht fest. Der Kunde erhält die Begründung und den Hinweis auf Einspruch und Beschwerde. Er kann erneut verlangen. |
+| Auszahlung | Wie jede [Schadenzahlung](schadenzahlung.md) mit Freigabe durch eine zweite Person (E8). |
+| Danach | Der Teilschaden bleibt in Prüfung. Die spätere Entscheidung rechnet den Abschlag an, zu viel Gezahltes wird zur Rückforderung. |
+
+**Warum ein Mensch:** Die Ablehnung wirkt gegen den Kunden (Art. 22 DSGVO) und verlangt eine Bewertung. Das Gewähren dürfte eine Regel übernehmen, sobald Belege maschinell geprüft werden.
+
+Ein Abschlag ist ein Eintrag in `claim_decisions` mit `advance = 1`. So gelten Zahlung, Freigabe und Leistungsgrenze ohne zweite Fassung. Er zählt weder als Entscheidung im [Einspruch](einspruch-entscheidung.md) noch löst er ein Kündigungsrecht nach einem Schaden aus. Verlangen und Antworten stehen unveränderlich in `claim_advance_requests` und `claim_advance_answers` (Migration v044).
+
 ## Umsetzung
 
 - `backend/modules/claims/decisions.py`: Prüfregeln für Entscheidungen und Leistungsgrenze.
@@ -45,6 +63,8 @@ Die Vorgänge `claim_review` und `claim_decision` mit ihren Folgen stehen im [Vo
 | --- | --- | --- |
 | POST | `/api/internal/claims/{id}/review` | leeres Objekt |
 | POST | `/api/internal/claims/{id}/decisions` | `items` mit je `position`, `assessment_id`, `outcome` (`full`, `partial`, `rejected`, `closed`), `reason` und bei Leistung `amount` |
+| POST | `/api/{internal\|customer}/claims/{id}/advance-request` | leeres Objekt |
+| POST | `/api/internal/claims/{id}/advance-decision` | `request_id`, `outcome` (`granted`, `refused`), `reason`, beim Gewähren `items` mit `position`, `assessment_id`, `amount`, beim Ablehnen `ground` (`customer_delay`, `no_minimum`) |
 
 `assessment_id` ist die Deckungsprüfung, die beim Entscheiden angezeigt wurde. Hat jemand die Zuordnung inzwischen geändert, wird die Entscheidung abgelehnt.
 
@@ -60,5 +80,5 @@ Mehrere Teilschäden lassen sich zusammen entscheiden. Der Kunde erhält dann ei
 
 - Ein Urteil gegen den Kunden wird über die [Abwehr](abwehr-fuer-kunden.md) zur Entscheidung.
 - Ändert sich der Vertrag nach der Entscheidung rückwirkend, zeigt die interne Ansicht die Abweichung. Die Entscheidung ändert sich nicht automatisch.
-- Selbstbeteiligung, Mitverschulden, Vorschüsse und eine Jahreshöchstleistung sind nicht abgebildet.
+- Selbstbeteiligung, Mitverschulden und eine Jahreshöchstleistung sind nicht abgebildet.
 - Begründungen und Texte sind fiktiv und rechtlich nicht geprüft. Der [Versand](dokumentenversand.md) ist simuliert.

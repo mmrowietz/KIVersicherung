@@ -7,7 +7,8 @@
 3. Teil-, Über- und Fehlzahlungen, Rücklastschriften und die Auszahlung eines Guthabens sind möglich.
 4. Buchungen werden nie geändert. Korrekturen sind Gegenbuchungen mit Begründung, je Buchung höchstens eine.
 5. Es wird nie mehr Guthaben ausgezahlt als vorhanden, auch nicht bei gleichzeitigen Anfragen.
-6. Kunden sehen nur die Zahlungsstände eigener Verträge, ohne Begründung, Verwendungszweck und erfassendes Konto. Buchen können nur interne Konten.
+6. Ohne Bestimmung des Kunden folgt die Verrechnung der gesetzlichen Reihenfolge (§ 366 Abs. 2 BGB).
+7. Kunden sehen nur die Zahlungsstände eigener Verträge, ohne Begründung, Verwendungszweck und erfassendes Konto. Buchen können nur interne Konten.
 
 ## Buchungsarten
 
@@ -22,10 +23,15 @@ Eine Gegenbuchung hebt die ursprüngliche Buchung vollständig auf. Bei falschem
 
 ## Verrechnung
 
-Regel `allocation-demo-v3` in `backend/modules/billing/payments.py`:
+Regel `allocation-demo-v4` in `backend/modules/billing/payments.py`, Merkmale der Last in `burdens.py`:
 
 - Rechnungen und Buchungen werden in der Reihenfolge ihrer Erfassung verrechnet.
-- Eine Zahlung gleicht zuerst die angegebene Rechnung aus, eine Gutschrift zuerst ihren Zeitraum. Der Rest geht an die älteste fällige Forderung.
+- Eine Zahlung gleicht zuerst die angegebene Rechnung aus, eine Gutschrift zuerst ihren Zeitraum. Für den Rest gilt § 366 Abs. 2 BGB:
+  1. Forderungen, die am Tag der Zahlung fällig sind, vor anderen.
+  2. Unter fälligen die lästigere. Lästiger ist der Erstbeitrag ab dem Tag nach der Fälligkeit, jede Forderung mit letzter Mahnung und jede eingeklagte Forderung.
+  3. Bei gleicher Last die ältere.
+  4. Bei gleichem Alter im Verhältnis der Beträge. Ein Cent, der nicht aufgeht, fällt auf die erste Forderung.
+- Die Sicherheit unterscheidet keine Forderung, weil es keine Sicherheiten gibt. Zinsen und Kosten einer [Klage](eigene-klagen.md) werden nicht auf dem Beitragskonto gebucht, § 367 BGB greift dort deshalb nicht.
 - Bei unterjähriger [Zahlweise](zahlweise-mandat.md) nimmt jede Rate einzeln teil. Eine Gutschrift mindert zuerst die letzten Raten ihres Zeitraums, ein Verzicht dagegen die ältesten. Sonst bliebe eine erlassene Rate offen und würde weiter gemahnt.
 - Nach einem [Versicherungsnehmerwechsel](versicherungsnehmerwechsel.md) hat jeder Kunde ein eigenes Konto. Verrechnet wird nur innerhalb eines Kontos.
 - Was übrig bleibt, ist Guthaben. Es wird mit späteren Rechnungen verrechnet oder ausgezahlt.

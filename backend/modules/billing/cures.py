@@ -1,4 +1,7 @@
-"""Zahlung nach einer Kündigung wegen Zahlungsverzugs: Betrag, Frist und Ergebnis (§ 38 Abs. 3 VVG)."""
+"""Zahlung nach einer Kündigung wegen Zahlungsverzugs: Betrag, Frist und Ergebnis (§ 38 Abs. 3 VVG).
+
+Beim Rücktritt wegen des Erstbeitrags zählt nur eine Zahlung bis zum Zugang des Schreibens, denn erst dann wird er wirksam (§ 37 Abs. 1 VVG).
+"""
 from datetime import date
 from decimal import Decimal
 
@@ -9,15 +12,17 @@ from ..policies.periods import month_after_receipt
 from ...database.clock import business_day
 
 RULESET = "cancellation-cure-demo-v1"
+RESCISSION_RULESET = "rescission-cure-demo-v1"
+EVENTS = ("payment_default", "first_premium_rescission")
 LABELS = {"open": "offen", "expired": "Frist abgelaufen", "reinstated": "Kündigung unwirksam", "blocked": "Klärung nötig"}
 
 
-def offer(db, policy_id, request_id, document_id, cure, recorded):
+def offer(db, policy_id, request_id, document_id, cure, recorded, *, rescission=False):
     """Hält zur Kündigung fest, welche Zahlung sie unwirksam macht."""
     db.execute("""
         INSERT INTO cancellation_cures (policy_id, customer_id, request_id, document_id, amount, currency, ruleset, recorded_at, effective_at)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-    """, (policy_id, cure["customer_id"], request_id, document_id, cure["amount"], cure["currency"], RULESET, recorded, business_day(recorded)))
+    """, (policy_id, cure["customer_id"], request_id, document_id, cure["amount"], cure["currency"], RESCISSION_RULESET if rescission else RULESET, recorded, business_day(recorded)))
 
 
 def latest(db, policy_id):
@@ -29,7 +34,8 @@ def latest(db, policy_id):
     if row is None:
         return None
     received = deliveries.by_policy(db, policy_id).get(row["document_id"], {}).get("delivered_on")
-    return dict(row, deadline=received and str(month_after_receipt(date.fromisoformat(received))))
+    rescission = row["ruleset"] == RESCISSION_RULESET
+    return dict(row, rescission=rescission, deadline=received if rescission or not received else str(month_after_receipt(date.fromisoformat(received))))
 
 
 def paid(db, cure):

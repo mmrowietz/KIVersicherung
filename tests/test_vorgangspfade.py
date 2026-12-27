@@ -10,7 +10,7 @@ from unittest.mock import patch
 from business_time import today
 from api_client import USERS, request
 from demo_customers import DEMO_CUSTOMER
-from dunning_case import dun
+from dunning_case import as_later_premium, dun
 from holder_case import BERTA, RISK
 from state_observer import observe, undeclared
 from test_schadenzahlung import PaymentCase
@@ -140,6 +140,7 @@ class CompletenessTests(unittest.TestCase):
 class ObservedCase:
     """Vergleicht jeden ausgeführten Vorgang mit dem Katalog."""
     def setUp(self):
+        as_later_premium(self)
         super().setUp()
         watch = observe()
         self.seen = watch.__enter__()
@@ -477,6 +478,26 @@ class ClaimPathTests(ObservedCase, PaymentCase):
         sue(paid, "closed")
         sue(self.redecide(paid), "reclaim")
         self.saw(("claim_defence", "none", "running"), subject="proceeding")
+
+    def test_advance_during_a_long_review(self):
+        claim = self.confirmed(self.review(self.report()))
+        with self.at(ahead(40)):
+            claim = store.request_claim_advance(claim["id"], "anna")
+            for amount in ("30", "45"):
+                entry = {"position": 1, "assessment_id": claim["items"][0]["assessment_id"], "amount": amount}
+                claim = store.answer_claim_advance(claim["id"], claim["advance"]["request"]["id"], "granted", "Belegt", "anna", [entry])
+                claim = self.propose(claim)
+                if amount == "30":
+                    self.reject(claim)
+                    claim = store.request_claim_advance(self.propose(claim)["id"], "anna")
+            self.approve(claim)
+        for code in ("claim_advance_request", "claim_advance_decision", "claim_payment_proposal", "claim_payment_rejection", "claim_payment_approval"):
+            self.saw((code, "in_review", "in_review"), subject="claim_item")
+        self.saw(("claim_advance_decision", "pending", "outdated"), subject="claim_payment")
+        other = self.report(day=110)
+        with self.at(ahead(40)):
+            store.request_claim_advance(other["id"], "anna")
+        self.saw(("claim_advance_request", "reported", "reported"), subject="claim_item")
 
     def test_waived_reclaims(self):
         """Nach einer verlorenen Klage verzichtet der Versicherer auf den nicht zugesprochenen Teil."""

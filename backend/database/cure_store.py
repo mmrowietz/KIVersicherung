@@ -1,4 +1,4 @@
-"""Macht eine Kündigung wegen Zahlungsverzugs nach rechtzeitiger Zahlung unwirksam, ohne Einwirkung von Mitarbeitenden."""
+"""Macht eine Kündigung wegen Zahlungsverzugs oder einen Rücktritt nach rechtzeitiger Zahlung unwirksam, ohne Einwirkung von Mitarbeitenden."""
 import json
 from decimal import Decimal
 
@@ -12,7 +12,7 @@ from ..modules.policies import holders, renewals, tariffs
 def _open_offer(db, policy_id):
     """Angebot und Kündigung, solange diese noch gilt."""
     cure, current = cures.latest(db, policy_id), current_cancellation(db, policy_id)
-    if cure is None or current is None or json.loads(current["snapshot"]).get("cancellation_reason_code") != "payment_default":
+    if cure is None or current is None or json.loads(current["snapshot"]).get("cancellation_reason_code") not in cures.EVENTS:
         return None, None
     return cure, current
 
@@ -34,7 +34,8 @@ def apply_payment(db, policy_id, booking, recorded):
         return {"outcome": "blocked", "reason": str(error)}
     consequences.apply(db, event, consequences.Context(
         policy_id, recorded, {"effective_at": current["effective_at"]}, change={"cancellation": current, "restored": restored}))
-    reason = "Der im Kündigungsschreiben genannte Betrag ist rechtzeitig gezahlt."
+    reason = ("Der erste Beitrag war vor Zugang des Rücktritts gezahlt." if cure["rescission"] else
+              "Der im Kündigungsschreiben genannte Betrag ist rechtzeitig gezahlt.")
     cures.record(db, cure, booking["id"], "reinstated", reason, recorded)
     return {"outcome": "reinstated", "reason": reason}
 
@@ -47,6 +48,8 @@ def overview(db, policy_id, today, customer_id):
     result = cures.result(db, cure)
     if result is None and _open_offer(db, policy_id)[0] is None:
         return None  # Die Kündigung ist auf anderem Weg aufgehoben.
+    if result is None and cure["rescission"]:
+        return None  # Nach dem Rücktritt ist nichts mehr zu zahlen.
     status = result["outcome"] if result else "expired" if cure["deadline"] and cure["deadline"] < today else "open"
     return {"amount": cure["amount"], "currency": cure["currency"], "paid": str(cures.paid(db, cure)), "deadline": cure["deadline"],
             "status": status, "status_label": cures.LABELS[status], "reason": result and result["reason"]}

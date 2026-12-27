@@ -24,7 +24,7 @@ Schritt 23 (Anforderung A13), Regeln nach E17. Baut auf [Einsprüche aufnehmen](
 
 | Regel | Wert |
 | --- | --- |
-| Prüfliste | `dispute-check-demo-v1` in `checkpoints.py`, je Art der Entscheidung und bei Kündigungen je Grund |
+| Prüfliste | `dispute-check-demo-v2` in `checkpoints.py`, je Art der Entscheidung und bei Kündigungen je Grund |
 | Ergebnisse | `granted` abgeholfen, `partly_granted` teilweise abgeholfen, `rejected` zurückgewiesen, `settled` verglichen |
 | Vergleich | Nur mit Tag und Weg der Zustimmung, zwischen Eingang und heute |
 | Neuer Termin | Nach dem bisherigen, höchstens 60 Tage ab heute. Danach überwacht der Tageslauf den neuen Termin |

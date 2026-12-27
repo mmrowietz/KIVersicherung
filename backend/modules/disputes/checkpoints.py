@@ -1,7 +1,7 @@
 """Prüfpunkte je angefochtener Entscheidung. „Erfüllt“ heißt immer: In diesem Punkt war die Entscheidung richtig."""
 from dataclasses import dataclass
 
-VERSION = "dispute-check-demo-v1"
+VERSION = "dispute-check-demo-v2"
 RESULTS = {"met": "Erfüllt", "not_met": "Nicht erfüllt", "open": "Offen"}
 
 
@@ -33,6 +33,11 @@ _BY_CODE = {
         Checkpoint("payment_period", "Die Zahlungsfrist betrug mindestens zwei Wochen ab Zugang der Mahnung.", (_vvg(38, " Abs. 1"),)),
         Checkpoint("in_default", "Bei der Kündigung war der Beitrag weiter offen.", (_vvg(38, " Abs. 3"),)),
         Checkpoint("no_late_payment", "Innerhalb eines Monats nach der Kündigung ist nicht gezahlt worden.", (_vvg(38, " Abs. 3"),))),
+    "first_premium_rescission": (
+        Checkpoint("claim_due", "Der erste Beitrag war geschuldet und fällig.", (_vvg(33),)),
+        Checkpoint("reminder", "Die Mahnung nannte Beträge und Rechtsfolgen.", (_vvg(37, " Abs. 2"),)),
+        Checkpoint("in_default", "Bis zum Zugang des Rücktritts ist der erste Beitrag nicht gezahlt worden.", (_vvg(37, " Abs. 1"),)),
+        Checkpoint("responsible", "Der Kunde hat die Nichtzahlung zu vertreten.", (_vvg(37, " Abs. 1"),))),
     "insurer_ordinary": (
         Checkpoint("period_end", "Die Kündigung wirkt zum Ende der Versicherungsperiode.", (_vvg(11, " Abs. 2"),)),),
     "insurer_after_claim": (

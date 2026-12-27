@@ -4,7 +4,10 @@ import { insurerForms, proposalList, submitInsurer } from '../webapp/insurer-ter
 
 test('Kündigungsvorschläge zeigen Betrag und beide Entscheidungen', () => {
   assert.equal(proposalList([]), '');
-  const html = proposalList([{ policy_id: 'p1', customer_name: '<Ada>', overdue: '50.00', currency: 'EUR', proposed_at: '2026-01-01', earliest: '2026-01-02' }]);
+  const html = proposalList([{ policy_id: 'p1', customer_name: '<Ada>', overdue: '50.00', currency: 'EUR', proposed_at: '2026-01-01', earliest: '2026-01-02',
+    code: 'payment_default', label: 'Zahlungsverzug', retroactive: false }]);
+  assert.match(html, /value="payment_default"/);
+  assert.match(html, /Vertrag kündigen/);
   assert.match(html, /&lt;Ada&gt; · Police p1/);
   assert.match(html, /Überfällig: 50\.00 EUR/);
   assert.match(html, /data-insurer-action="cancel"/);
@@ -18,6 +21,15 @@ test('Nur zulässige Kündigungen erhalten ein Formular', () => {
   assert.match(html, /value="insurer_ordinary"/);
   assert.doesNotMatch(html, /value="payment_default"/);
   assert.match(html, /Zahlungsverzug:<\/strong> Mahnung fehlt\./);
+});
+
+test('Ein Rücktritt wirkt ab Beginn und lässt keinen Tag wählen', () => {
+  const event = { code: 'first_premium_rescission', label: 'Rücktritt', earliest: '2026-01-01', allowed: true, retroactive: true };
+  for (const html of [insurerForms([event]), proposalList([{ ...event, policy_id: 'p1', customer_name: 'Ada', overdue: '50.00', currency: 'EUR', proposed_at: '2026-02-10' }])]) {
+    assert.match(html, /Vom Vertrag zurücktreten/);
+    assert.match(html, /type="hidden" name="effective_at" value="2026-01-01"/);
+    assert.doesNotMatch(html, /type="date"|Vertrag kündigen/);
+  }
 });
 
 test('Entscheidungen gehen an die passende Route', () => {

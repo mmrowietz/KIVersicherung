@@ -42,7 +42,7 @@ def by_item(db, claim_ids):
 
 
 def summary(decision, payments, repaid, waived=ZERO):
-    """Gezahlter Betrag nach Rückzahlungen, dazu was noch zu zahlen oder zurückzufordern ist. Ein Verzicht mindert nur die Rückforderung."""
+    """``decision`` ist die geltende Entscheidung oder der Abschlag. Gezahlter Betrag nach Rückzahlungen, dazu was noch zu zahlen oder zurückzufordern ist. Ein Verzicht mindert nur die Rückforderung."""
     paid = sum((Decimal(p["amount"]) for p in payments if p["state"] == "approved"), ZERO) - repaid
     difference = Decimal(decision["amount"] or 0) - paid if decision else ZERO
     return {"paid": str(paid), "payable": str(max(difference, ZERO).quantize(ZERO)),
@@ -71,7 +71,7 @@ def item_at(claim, position):
 
 
 def check_proposal(item, decision_id):
-    if item["decision"] is None or item["decision_id"] != decision_id:
+    if not (item["decision"] or item["advance"]) or item["decision_id"] != decision_id:
         raise ValueError("Die Entscheidung gilt nicht mehr oder fehlt. Bitte den Schaden neu öffnen.")
     if any(payment["state"] == "pending" for payment in item["payments"]):
         raise ValueError("Zu diesem Teilschaden wartet bereits eine Zahlung auf die Freigabe.")

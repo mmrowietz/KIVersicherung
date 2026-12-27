@@ -92,6 +92,8 @@ BASES = {
     "claim_notes": ("{r}.recorded_at", "{r}.effective_at"),
     "claim_reviews": ("{r}.recorded_at", "{r}.effective_at"),
     "claim_decisions": ("{r}.recorded_at", "{r}.effective_at"),
+    "claim_advance_requests": ("{r}.recorded_at", "{r}.effective_at"),
+    "claim_advance_answers": ("{r}.recorded_at", "{r}.effective_at"),
     "claim_reserves": ("{r}.recorded_at", "{r}.effective_at"),
     "claim_payments": ("{r}.recorded_at", "{r}.effective_at"),
     "claim_payment_decisions": ("{r}.recorded_at", "{r}.effective_at"),

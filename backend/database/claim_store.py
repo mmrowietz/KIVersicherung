@@ -3,7 +3,7 @@ from contextlib import closing
 
 from . import clock, consequences, defence_view
 from .store import open_store
-from ..modules.claims import coverage, decisions, dialogue, models, payments, repository, reserves, service
+from ..modules.claims import advances, coverage, decisions, dialogue, models, payments, repository, reserves, service
 from ..modules.customers import identity
 from ..modules.customers.privacy import erasure_journal, measures
 from ..modules.documents import attachments
@@ -13,9 +13,9 @@ from ..modules.products.catalog import VERSIONS
 SHOWN_CLAIMS = 100
 _LABELS = {kind.code: kind.label for version in VERSIONS.values() if version.claim_rules for kind in version.claim_rules.kinds}
 # Was der Kunde zu seinem Schaden sieht. Neue Angaben bleiben intern, bis sie hier stehen.
-_CUSTOMER_FIELDS = ("id", "number", "policy_id", "recorded_at", "occurred_on", "status", "status_label", "outcome", "in_defence", "statements", "attachments", "proceedings")
+_CUSTOMER_FIELDS = ("id", "number", "policy_id", "recorded_at", "occurred_on", "status", "status_label", "outcome", "in_defence", "statements", "attachments", "proceedings", "advance")
 _CUSTOMER_ITEM_FIELDS = ("position", "damage_kind", "damage_label", "description", "claimant", "estimated_amount", "channel",
-                         "recorded_at", "outcome", "decision_reason", "decision", "paid", "reclaim", "coverage_check", "dialogue")
+                         "recorded_at", "outcome", "decision_reason", "decision", "advance", "paid", "reclaim", "coverage_check", "dialogue")
 
 
 def damage_kinds():
@@ -27,12 +27,12 @@ def _with_labels(items):
 
 
 def _with_result(entry):
-    return entry and dict(entry, label=decisions.OUTCOMES[entry["outcome"]])
+    return entry and dict(entry, label="Abschlag" if entry.get("advance") else decisions.OUTCOMES[entry["outcome"]])
 
 
 def _labelled(claim):
     return dict(claim, items=[dict(item, decision=_with_result(item["decision"])) for item in _with_labels(claim["items"])],
-                status_label=repository.STATUS[claim["status"]])
+                advance=advances.state(claim, clock.today()), status_label=repository.STATUS[claim["status"]])
 
 
 def _coverage_check(item):
@@ -96,7 +96,7 @@ def claim_file(db, claim_id, customer_id=None):
                 reviews=repository.reviews(db, claim_id),
                 decisions=[_with_result(entry) for entry in repository.decisions(db, claim_id)],
                 reserves=[dict(entry, basis_label=reserves.BASES[entry["basis"]]) for entry in repository.reserves(db, claim_id)],
-                notes=repository.notes(db, claim_id), **defence_view.of_claim(db, claim, clock.today()))
+                advance_requests=advances.history(db, claim_id), advance_grounds=advances.GROUNDS, notes=repository.notes(db, claim_id), **defence_view.of_claim(db, claim, clock.today()))
 
 
 def _apply(db, code, initiator, policy_id, day, recorded, change):
@@ -310,6 +310,35 @@ def decide(db, claim, decided, actor, recorded):
     apply_event(db, "claim_decision", claim, recorded, {"previous": claim, "decisions": decided, "actor": actor})
 
 
+def request_claim_advance(claim_id, actor, *, customer_id=None, path=None):
+    """Der Kunde verlangt einen Abschlag. Ob er das schon kann, entscheidet die Regel ohne Mitarbeitende."""
+    def action(db, claim, members, recorded):
+        advances.check_request(claim, clock.business_day(recorded))
+        apply_event(db, "claim_advance_request", claim, recorded, {
+            "channel": "internal" if customer_id is None else "customer", "actor": actor}, "customer")
+    return write_claim(claim_id, action, customer_id, path)
+
+
+def answer_claim_advance(claim_id, request_id, outcome, reason, actor, items=None, ground=None, path=None):
+    """Die prüfende Person gewährt den voraussichtlichen Mindestbetrag oder lehnt mit gesetzlichem Grund ab."""
+    granted, reason = advances.read_answer(outcome, items, ground, reason)
+
+    def action(db, claim, members, recorded):
+        known = advances.state(claim, clock.business_day(recorded))["request"]
+        if known is None or known["id"] != request_id:
+            raise ValueError("Dieses Verlangen ist nicht mehr offen. Bitte den Schaden neu öffnen.")
+        if claim["reviewer"] != actor:
+            raise ValueError("Bitte den Schaden zuerst selbst in Prüfung nehmen.")
+        advances.check_amounts(claim, granted, clock.business_day(recorded))
+        chosen = [decisions.Decision(entry["position"], entry["assessment_id"], "partial", reason, entry["amount"]) for entry in granted]
+        decisions.check(claim["items"], chosen)
+        for entry in chosen:
+            require_current_cover(db, claim, _item(claim, entry.position))
+        apply_event(db, "claim_advance_decision", claim, recorded, {
+            "previous": claim, "decisions": chosen, "request_id": request_id, "outcome": outcome, "ground": ground, "reason": reason, "actor": actor})
+    return write_claim(claim_id, action, path=path)
+
+
 def claim_details(claim_id, *, customer_id=None, path=None):
     with closing(open_store(path)) as db:
         return claim_file(db, claim_id, customer_id)
@@ -320,10 +349,17 @@ def own_claims(customer_id, path=None):
         return [_customer_view(_labelled(claim)) for claim in repository.of_customer(db, identity.members(db, customer_id))]
 
 
+def _advance_requests(db):
+    """Offene Verlangen. Sie haben Vorrang, weil der Abschlag sofort geschuldet ist."""
+    found = (repository.get(db, claim_id) for claim_id in advances.pending(db))
+    return [{"claim_id": claim["id"], "number": claim["number"], "recorded_at": claim["advance_request"]["recorded_at"]}
+            for claim in found if advances.undecided(claim)]
+
+
 def list_claims(search=None, path=None):
     search = models.text(search, "Der Suchbegriff", models.MAX_SHORT)
     with closing(open_store(path)) as db:
         claims, total = repository.recent(db, search, SHOWN_CLAIMS)
         return {"claims": [_labelled(claim) for claim in claims], "total": total,
                 "reserve_totals": repository.reserve_totals(db), "pending_payments": payments.pending(db),
-                "defences": defence_view.work_list(db, clock.today())}
+                "advance_requests": _advance_requests(db), "defences": defence_view.work_list(db, clock.today())}

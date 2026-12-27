@@ -36,21 +36,25 @@ EFFECTIVE_RULES = {
     "customer_move": "Ab dem Tag des Umzugs, solange der Kunde Versicherungsnehmer ist",
 }
 PRECONDITIONS = {
-    "completed_dunning": "Abgeschlossenes Mahnverfahren mit offener Rechnung, ohne Mahnsperre und ohne offenen Einspruch",
+    "completed_dunning": "Abgeschlossenes Mahnverfahren mit offenem Folgebeitrag, ohne Mahnsperre und ohne offenen Einspruch",
+    "completed_first_premium_dunning": "Abgeschlossenes Mahnverfahren mit offenem Erstbeitrag, ohne Mahnsperre und ohne offenen Einspruch. "
+                                       "Zu keinem versicherten Schaden steht die Entscheidung aus oder wurde geleistet",
     "second_person_approval": "Freigabe durch eine zweite Person",
     "current_claim_cover": "In Prüfung, mit unveränderter Deckung. Leistung nur mit Versicherungsschutz und innerhalb der Grenze",
     "recent_claim_benefit": f"Entschiedene Leistung an den heutigen Versicherungsnehmer in den letzten {RECENT_CLAIM_DAYS} Tagen, höchstens einem Monat, vor Zugang der Kündigung",
     "open_claim_dialogue": "Der Teilschaden ist versichert und noch nicht entschieden, der Tarif beschreibt seine Leistungen mit Merkmalen",
     "insured_claim_items": "Alle betroffenen Teilschäden sind mit unveränderter Deckung versichert, die Akte ist nicht gelöscht",
-    "payable_claim_decision": "Geltende Entscheidung mit offenem Betrag und unveränderter Deckung",
+    "payable_claim_decision": "Geltende Entscheidung oder geltender Abschlag mit offenem Betrag und unveränderter Deckung",
     "open_claim_reclaim": "Neu entschiedener Teilschaden, für den mehr gezahlt als entschieden ist",
+    "claim_month_elapsed": "Ein Monat seit der Anzeige eines versicherten, noch nicht entschiedenen Teilschadens ist vorbei, kein Abschlag ist bereits verlangt",
+    "open_advance_request": "Offenes Verlangen des Kunden, Schaden in Prüfung durch die entscheidende Person",
     "recovery_result": "Wirksames Ergebnis einer eigenen Klage über diese Rückforderung",
     "granted_dispute": "Einspruch gegen die Anpassung mit Abhilfe entschieden",
     "premium_increase": "Mitgeteilte Beitragsanpassung mit höherem Beitrag",
     "accepted_application": "Angenommener Antrag mit geklärter Identität, Annahmeregeln und Vertragsgrenze erneut geprüft",
     "withdrawal_period": "Vor dem Vertragsschluss jederzeit, danach innerhalb der Widerrufsfrist der Produktversion ab Zugang von "
                          "Versicherungsschein und Belehrung",
-    "cure_payment": "Der im Kündigungsschreiben genannte Betrag ist innerhalb eines Monats nach dessen Zugang gezahlt",
+    "cure_payment": "Der im Kündigungsschreiben genannte Betrag ist innerhalb eines Monats nach dessen Zugang gezahlt, der Erstbeitrag bis zum Zugang des Rücktritts",
     "own_cancellation": "Erfasste Kündigung. Kunden nehmen nur ihre eigene zurück, bis zum Tag vor dem Vertragsende. "
                         "Der Versicherer stimmt dem vorab zu",
     "recent_claim_decision": "Entscheidung über einen Schaden des heutigen Versicherungsnehmers zu diesem Vertrag oder Klage gegen ihn dazu, "
@@ -70,8 +74,8 @@ class Consequence:
 CONSEQUENCES = {item.code: item for item in (
     Consequence("end_contract", "Vertrag endet zum Wirksamkeitsdatum. Spätere Änderungen werden zurückgenommen."),
     Consequence("confirm_cancellation", "Kündigungsbestätigung erstellen."),
-    Consequence("insurer_cancellation_letter", "Kündigungsschreiben des Versicherers erstellen."),
-    Consequence("offer_cure", "Betrag festhalten, dessen Zahlung innerhalb eines Monats die Kündigung unwirksam macht."),
+    Consequence("insurer_cancellation_letter", "Kündigungs- oder Rücktrittsschreiben des Versicherers erstellen."),
+    Consequence("offer_cure", "Betrag festhalten, dessen Zahlung die Kündigung oder den Rücktritt unwirksam macht. Nach einer Kündigung innerhalb eines Monats, beim Rücktritt nur bis zu dessen Zugang."),
     Consequence("settle_premium", "Beitrag taggenau ausgleichen und ausgeglichene Mahnverfahren beenden."),
     Consequence("reprice_birth_date", "Alter und Beitrag aus dem berichtigten Geburtsdatum neu berechnen."),
     Consequence("endorsement_letters", "Nachtrag je neu gespeichertem Vertragsstand erstellen."),
@@ -112,6 +116,9 @@ CONSEQUENCES = {item.code: item for item in (
                 "oder eine Entscheidung entfällt."),
     Consequence("start_claim_review", "Prüfung mit der zuständigen Person festhalten."),
     Consequence("decide_claim_items", "Entscheidung je Teilschaden mit Betrag, Begründung und Deckungsprüfung festhalten."),
+    Consequence("record_advance_request", "Verlangen eines Abschlags mit Zeitpunkt und Weg festhalten."),
+    Consequence("answer_advance_request", "Abschlag je Teilschaden oder Ablehnung mit gesetzlichem Grund und Begründung festhalten. Der Teilschaden bleibt offen."),
+    Consequence("claim_advance_letter", "Kunden über Abschlag und Anrechnung oder über die Ablehnung informieren."),
     Consequence("propose_claim_payment", "Zahlung des offenen Betrags mit Empfänger zur Freigabe vorschlagen."),
     Consequence("pay_claim_item", "Freigabe festhalten und die Zahlung buchen."),
     Consequence("claim_payment_letter", "Kunden über Betrag und Art des Empfängers informieren."),

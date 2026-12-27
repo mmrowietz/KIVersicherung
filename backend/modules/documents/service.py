@@ -88,7 +88,16 @@ def create_cancellation_document(db, policy_id, snapshot, customer, recorded, *,
     ], recorded)
 
 
-def create_insurer_cancellation_document(db, policy_id, snapshot, customer, recorded, cure=None):
+def create_insurer_cancellation_document(db, policy_id, snapshot, customer, recorded, cure=None, *, rescission=False):
+    if rescission:
+        return _store(db, policy_id, "cancellation", "Rücktritt vom Vertrag " + policy_id, customer, [
+            "Der erste Beitrag zu Ihrem Vertrag ist trotz unserer Mahnungen nicht gezahlt. Wir treten deshalb vom Vertrag zurück.",
+            f"Damit entfällt der Vertrag ab Beginn, dem {snapshot['effective_at']}. Es besteht kein Versicherungsschutz.",
+            "Einen Beitrag schulden Sie nicht. Eine Geschäftsgebühr erheben wir nicht. Bereits gezahlte Teilbeträge sind Ihr Guthaben.",
+            f"Der Rücktritt ist unwirksam, wenn Sie {cure['amount']} {cure['currency']} schon gezahlt hatten, bevor Sie dieses Schreiben erhalten haben, "
+            "oder wenn Sie die Nichtzahlung nicht zu vertreten haben. Bitte teilen Sie uns das mit.",
+            *remedies.notice(),
+        ], recorded)
     return _store(db, policy_id, "cancellation", "Kündigung durch den Versicherer " + policy_id, customer, [
         f"Wir kündigen den Vertrag zum {snapshot['effective_at']}. Ab diesem Tag besteht kein Versicherungsschutz mehr.",
         f"Grund: {snapshot['cancellation_reason']}",
@@ -98,9 +107,10 @@ def create_insurer_cancellation_document(db, policy_id, snapshot, customer, reco
     ], recorded)
 
 
-def create_cure_document(db, policy_id, effective, restored_end, customer, recorded):
+def create_cure_document(db, policy_id, effective, restored_end, customer, recorded, *, rescission=False):
     """Der Betrag aus dem Kündigungsschreiben ist rechtzeitig gezahlt. ``restored_end`` ist ein früher gekündigtes Ende."""
-    _store(db, policy_id, "reinstatement", "Unwirksame Kündigung " + policy_id, customer, [
+    _store(db, policy_id, "reinstatement", ("Unwirksamer Rücktritt " if rescission else "Unwirksame Kündigung ") + policy_id, customer, [
+        "Sie haben den ersten Beitrag gezahlt, bevor Sie unseren Rücktritt erhalten haben. Der Rücktritt ist damit unwirksam." if rescission else
         f"Ihre Zahlung ist rechtzeitig eingegangen. Unsere Kündigung zum {effective} ist damit unwirksam.",
         f"Ihre eigene Kündigung zum {restored_end} gilt weiter." if restored_end else "Der Vertrag besteht unverändert fort.",
     ], recorded)
@@ -196,6 +206,21 @@ def create_claim_decision_document(db, claim, items, customer, recorded):
     _store(db, claim["policy_id"], "claim", f"Entscheidung zum Schaden {claim['number']}", customer, lines, recorded, claim_id=claim["id"])
 
 
+def create_claim_advance_document(db, claim, items, ground, reason, customer, recorded):
+    """Abschlag nach § 14 Abs. 2 VVG. ``items`` sind die Teilschäden mit Abschlag, ``ground`` der gesetzliche Grund einer Ablehnung."""
+    lines = ["Sie haben einen Abschlag auf Ihren Schaden verlangt.", f"Schadentag: {claim['occurred_on']}", f"Police: {claim['policy_id']}", ""]
+    if ground:
+        lines += [f"Derzeit können wir keinen Abschlag zahlen. {ground}.", f"Begründung: {reason}",
+                  "Sie können erneut einen Abschlag verlangen, sobald sich daran etwas ändert.", *remedies.notice()]
+    else:
+        for item in items:
+            lines += [f"Teilschaden Nr. {item['position']}, {item['label']}: Abschlag, insgesamt {item['advance']['amount']} {item['currency']}"]
+        lines += [f"Begründung: {reason}", "Vor der Auszahlung folgt noch eine interne Freigabe.", "",
+                  "Der Abschlag ist der Betrag, den wir nach heutigem Stand voraussichtlich mindestens zahlen müssen. Über den Schaden entscheiden wir danach. "
+                  "Den Abschlag rechnen wir auf die Leistung an. Ist die Leistung am Ende niedriger, können wir den Unterschied zurückfordern.", *remedies.notice()]
+    _store(db, claim["policy_id"], "claim", f"Abschlag zum Schaden {claim['number']}", customer, lines, recorded, claim_id=claim["id"])
+
+
 def create_defence_opening(db, claim, item, positions, excess, customer, recorded, *, internal=False):
     """``internal``: an eine Kontaktperson nach einem Todesfall, im Portal nicht sichtbar."""
     _store(db, claim["policy_id"], "death" if internal else "claim", f"{defences.TITLES['opening']} {claim['number']}", customer,
@@ -217,6 +242,7 @@ def create_claim_payment_document(db, claim, item, payment, customer, recorded):
     target = "an Sie" if payment["recipient"] == "customer" else "an die geschädigte Person"
     _store(db, claim["policy_id"], "claim", f"Zahlung zum Schaden {claim['number']}", customer, [
         f"Wir haben zu Teilschaden Nr. {item['position']} {payment['amount']} {payment['currency']} {target} gezahlt.",
+        *(["Das ist ein Abschlag. Die Entscheidung über den Schaden folgt."] if item["advance"] else []),
         f"Schadentag: {claim['occurred_on']}", f"Police: {claim['policy_id']}",
         *(["", "Damit ist der Schaden abgeschlossen."] if claim["status"] == "closed" else []),
     ], recorded, claim_id=claim["id"])
@@ -369,8 +395,10 @@ def create_mandate_document(db, policy_id, mandate, customer, recorded, *, revok
 def create_dunning_document(db, policy_id, stage, expected, charges, amount, currency, deadline, customer, recorded):
     """Mahnung mit den noch offenen Forderungen. Gebühren werden nicht erhoben.
 
-    ``expected`` ist nur in der letzten Mahnung gesetzt: der angenommene letzte Tag des Zugangs.
+    ``expected`` ist nur in der letzten Mahnung gesetzt: der angenommene letzte Tag des Zugangs. ``initial`` kennzeichnet den Erstbeitrag,
+    für den § 37 VVG statt § 38 VVG gilt.
     """
+    initial, later = any(c["initial"] for c in charges), not all(c["initial"] for c in charges)
     return _store(db, policy_id, "dunning", f"{stage}. Mahnung zu Police {policy_id}", customer, [
         "Folgende Beträge sind überfällig:",
         *(f"- {c['label']}, fällig am {c['due']}: noch offen {c['open']} {currency}" for c in charges),
@@ -379,9 +407,13 @@ def create_dunning_document(db, policy_id, stage, expected, charges, amount, cur
         *([f"Erhalten Sie dieses Schreiben nach dem {expected}, haben Sie ab Zugang zwei Wochen Zeit.",
            "", "Dies ist die letzte Mahnung. Zahlen Sie einen Beitrag nicht innerhalb der Frist, hat das folgende Folgen:",
            "- Tritt danach ein Schaden ein und sind Sie dann noch mit der Zahlung im Verzug, besteht dafür kein Versicherungsschutz.",
-           "- Sind Sie nach Ablauf der Frist noch im Verzug, können wir den Vertrag ohne weitere Frist kündigen.",
-           "- Zahlen Sie innerhalb eines Monats nach einer Kündigung, wird diese unwirksam. "
-           "Für Schäden, die nach Fristablauf und vor der Zahlung eintreten, besteht weiter kein Versicherungsschutz."] if expected else []),
+           *(["- Der erste Beitrag Ihres Vertrags ist noch offen. Solange er nicht gezahlt ist, können wir vom Vertrag zurücktreten. "
+              "Der Vertrag entfällt dann ab Beginn.",
+              "- Beides gilt nicht, wenn Sie nicht zu vertreten haben, dass der erste Beitrag nicht gezahlt ist."] if initial else []),
+           *(["- Sind Sie nach Ablauf der Frist mit einem späteren Beitrag noch im Verzug, können wir den Vertrag ohne weitere Frist kündigen." if initial else
+              "- Sind Sie nach Ablauf der Frist noch im Verzug, können wir den Vertrag ohne weitere Frist kündigen.",
+              "- Zahlen Sie innerhalb eines Monats nach einer Kündigung, wird diese unwirksam. "
+              "Für Schäden, die nach Fristablauf und vor der Zahlung eintreten, besteht weiter kein Versicherungsschutz."] if later else [])] if expected else []),
         *remedies.notice(),
     ], recorded)
 

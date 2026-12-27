@@ -36,6 +36,7 @@ Die Bewertung prüft jede Voraussetzung einzeln und verlangt je Punkt „erfüll
 | --- | --- |
 | Alle | Richtiger Empfänger, Textform, Zugang und Tag, Grund genannt, Frist eingehalten, Vertragsende richtig, Vollmacht |
 | `payment_default` | Forderung bestand und war fällig, Mahnung mit Einzelbeträgen und Rechtsfolgen, Frist von mindestens zwei Wochen ab Zugang, Verzug bei Kündigung, **keine Zahlung innerhalb eines Monats danach** (§ 38 VVG) |
+| `first_premium_rescission` | Erster Beitrag war fällig und bei Zugang des Rücktritts nicht gezahlt, Kunde hat die Nichtzahlung zu vertreten, kein Beitrag verlangt (§§ 37, 39 VVG) |
 | `insurer_ordinary` | Ende der Versicherungsperiode, Frist nach § 11 VVG und Vertrag |
 | `insurer_after_claim` | Anerkennung oder Ablehnung im Sinne von § 111 VVG, Monatsfrist, ein Monat Kündigungsfrist |
 

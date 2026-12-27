@@ -15,7 +15,7 @@ Zwei Vorgänge laufen heute nur von Hand, weil keine Bank angebunden ist und die
 '''
 
 facts = '''
-Der Tageslauf erstellt Rechnungen 30 Tage vor dem neuen Versicherungsjahr. Zahlungseingänge und Rücklastschriften tragen Mitarbeitende von Hand ein, weil keine Bankverbindung besteht. Eine Zahlung lässt sich einer Rechnung zuordnen. Ohne Zuordnung gleicht sie die älteste Forderung aus. Sind alle gemahnten Forderungen beglichen, endet das Mahnverfahren.
+Der Tageslauf erstellt Rechnungen 30 Tage vor dem neuen Versicherungsjahr. Zahlungseingänge und Rücklastschriften tragen Mitarbeitende von Hand ein, weil keine Bankverbindung besteht. Eine Zahlung lässt sich einer Rechnung zuordnen. Ohne Zuordnung gilt die Reihenfolge des § 366 Abs. 2 BGB: fällige vor anderen, dann lästigere, dann ältere Forderungen und bei gleichem Alter anteilig. Sind alle gemahnten Forderungen beglichen, endet das Mahnverfahren.
 Guthaben zahlen Mitarbeitende einzeln mit Begründung aus, höchstens bis zur Höhe des Guthabens. Erstattungen nach einem Widerruf laufen ohne sie: Die Regel stellt das Guthaben fest, der angemeldete Kunde nennt bei Bedarf ein Konto, und der Tageslauf zahlt aus.
 Bankverkehr und Versand sind simuliert.
 '''
@@ -44,7 +44,7 @@ changes = '''
 '''
 
 open_points = '''
-- Die Reihenfolge ohne Angabe des Zahlers weicht vom Gesetz ab, siehe erster Abschnitt. In der Praxis führt sie meist zum selben Ergebnis, sollte aber fachlich geprüft werden.
+- Welche Forderung lästiger ist, bestimmt das Gesetz nicht näher. Die App wertet den ersten Beitrag im Verzug, eine letzte Mahnung und eine Klage so. Das ist juristisch zu prüfen.
 - Vorschriften zum Zahlungsverkehr, zum Lastschriftverfahren und zur Buchführung sind hier nicht geprüft. Die Buchführung behandelt das Gutachten N15.
 - Den Abgleich mit Sanktionslisten vor Auszahlungen behandelt das Gutachten N11.
 '''
@@ -53,7 +53,7 @@ open_points = '''
 title = "Ist das Buchen einer Zahlung eine Entscheidung über den Kunden?"
 text = '''
 Art. 22 DSGVO betrifft Entscheidungen mit rechtlicher Wirkung oder ähnlich erheblicher Beeinträchtigung [4]. Dass eine Forderung durch Zahlung erlischt, ordnet das Gesetz an [1]. Die Buchung hält das nur fest. Sie nimmt dem Kunden kein Recht und gibt ihm keines.
-Einen Spielraum gibt es bei der Zuordnung. Auch ihn füllt das Gesetz: Zuerst zählt, was der Kunde bei der Zahlung bestimmt [2]. Fehlt eine Angabe, gilt die gesetzliche Reihenfolge, in der das Alter erst nach Fälligkeit, Sicherheit und Lästigkeit kommt [5]. Die App nimmt ohne Zuordnung sofort die älteste Forderung. Eine Mahnung mit drohendem Verlust des Schutzes macht eine Forderung lästiger, und das ist meist zugleich die älteste. Zwingend ist das nicht.
+Einen Spielraum gibt es bei der Zuordnung. Auch ihn füllt das Gesetz: Zuerst zählt, was der Kunde bei der Zahlung bestimmt [2]. Fehlt eine Angabe, gilt die gesetzliche Reihenfolge, in der das Alter erst nach Fälligkeit, Sicherheit und Lästigkeit kommt [5]. Die App folgt dieser Reihenfolge. Droht nach einer Mahnung der Verlust des Schutzes, ist die Forderung lästiger als eine andere. Sicherheiten gibt es nicht, deshalb unterscheidet dieses Merkmal hier nichts.
 '''
 result = '''
 Buchen und Zuordnen sind keine Entscheidungen im Sinne des Art. 22 DSGVO. Eine Regel darf beides vollständig erledigen, wenn sie die gesetzliche Reihenfolge einhält.

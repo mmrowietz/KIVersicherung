@@ -80,9 +80,12 @@ def _cancellation(db, item, today):
              "authority": [f"Erfasst von {row['recorded_by'] or 'unbekannt'} am {day}. Eine Vollmacht ist nicht gespeichert."],
              "contract_end": [f"Gekündigt am {day} zum {row['effective_at']}, spätester Tag nach Regel {row['ruleset']}: {row['deadline']}."],
              "period_end": [f"Vertragsbeginn: {_start(db, policy_id)}, Vertragsende: {row['effective_at']}."]}
-    if row["change_code"] == "payment_default":
+    if row["change_code"] in cures.EVENTS:
         facts |= _payment_default(db, item, row, today)
-    elif row["change_code"] == "insurer_after_claim":
+    if row["change_code"] == "first_premium_rescission":
+        facts["in_default"] += facts["no_late_payment"]
+        facts["responsible"] = ["Gründe des Kunden für die Nichtzahlung stehen in seinem Einspruch."]
+    if row["change_code"] == "insurer_after_claim":
         last = claims.last_decision(db, policy_id, identity.members(db, item["customer_id"]))
         facts["claim_ground"] = facts["claim_period"] = [f"Letzte Entscheidung zu einem Schaden: {clock.business_day(last)}." if last else
                                                          "Keine Entscheidung zu einem Schaden gespeichert."]

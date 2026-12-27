@@ -13,6 +13,7 @@ DEFINITION = Process(
         Step("analysis", "Angaben auswerten", "Geplant: Angaben automatisch auswerten und Vorschläge für die Sachbearbeitung aufbereiten.", ("claims",), ("policy",)),
         Step("review", "Fall prüfen", "Prüfung übernehmen und den Sachverhalt je Teilschaden klären.", ("claims",), ("policy",)),
         Step("decision", "Entscheidung dokumentieren", "Je Teilschaden Leistung, Teilleistung, Ablehnung oder Schließen begründen.", ("claims", "documents"), ("review",)),
+        Step("advance", "Abschlag klären", "Verlangt der Kunde nach einem Monat einen Abschlag, den voraussichtlichen Mindestbetrag gewähren oder mit Grund ablehnen.", ("claims", "documents"), ("review",)),
         Step("payment", "Zahlung freigeben", "Entschiedene Leistungen vorschlagen und durch eine zweite Person freigeben.", ("claims", "documents"), ("decision",)),
         Step("defence", "Klage gegen den Kunden abwehren", "Klage der geschädigten Person aufnehmen, den Kunden verteidigen und das Ergebnis als Entscheidung umsetzen.", ("claims", "documents"), ("policy",)),
     ),

@@ -14,7 +14,7 @@ export function claimRows(claims, total) {
   if (!claims.length) return '<p>Kein Schaden gefunden.</p>';
   return claims.map((claim) => `<article class="application-card"><h3>${escapeHtml(claimHeading(claim))}</h3>
     <p>${escapeHtml([`Police ${claim.policy_id}`, outcomeText(claim), claim.reviewer && `Prüfung: ${claim.reviewer}`,
-    claim.in_defence && 'Klage gegen den Kunden', claim.new_information && 'Neue Angaben'].filter(Boolean).join(' · '))}</p>
+    claim.in_defence && 'Klage gegen den Kunden', claim.advance?.request && 'Abschlag verlangt', claim.new_information && 'Neue Angaben'].filter(Boolean).join(' · '))}</p>
     <button type="button" class="filter" data-open="${escapeHtml(claim.id)}">Schaden öffnen</button></article>`).join('')
     + (total > claims.length ? `<p>${total - claims.length} weitere Schäden. Bitte die Suche eingrenzen.</p>` : '');
 }
@@ -88,6 +88,37 @@ export function reviewSection(claim) {
     ${history.length ? `<h4>Verlauf der Entscheidungen</h4><ul>${history.join('')}</ul>` : ''}`;
 }
 
+/** Verlangen eines Abschlags nach § 14 Abs. 2 VVG: gewähren, ablehnen oder für den Kunden erfassen. */
+export function advanceSection(claim) {
+  const { advance } = claim;
+  const history = claim.advance_requests.filter((entry) => entry.outcome).map((entry) => `<li>${escapeHtml(
+    `${dayOf(entry.recorded_at)} verlangt, ${dayOf(entry.answered_at)} von ${entry.answered_by} ${entry.outcome === 'granted' ? 'gewährt' : `abgelehnt, ${entry.ground_label}`}: ${entry.reason}`)}</li>`);
+  const past = history.length ? `<h4>Beantwortete Verlangen</h4><ul>${history.join('')}</ul>` : '';
+  if (!advance?.from) return past && `<h3>Abschlag</h3>${past}`;
+  const open = claim.items.filter((item) => item.outcome === 'insured' && !item.decision);
+  const reason = '<label>Begründung für den Kunden <input name="reason" maxlength="1000" required></label>';
+  const id = `<input type="hidden" name="request_id" value="${Number(advance.request?.id)}">`;
+  const state = advance.request ? `<div class="notice">Der Kunde hat am ${escapeHtml(dayOf(advance.request.recorded_at))} einen Abschlag verlangt. Er ist jetzt geschuldet, soweit ein Mindestbetrag feststeht und der Kunde die Verzögerung nicht verschuldet hat.</div>${
+    claim.reviewer ? `<form class="application-form" data-claim="advance-decision/grant">${id}${open.map((item) => `<fieldset><legend>Nr. ${Number(item.position)}, ${escapeHtml(item.damage_label)}</legend>
+      <input type="hidden" name="position" value="${Number(item.position)}"><input type="hidden" name="assessment_id" value="${Number(item.assessment_id)}">
+      <label>Voraussichtlicher Mindestbetrag in EUR, gesamt <input name="amount" inputmode="decimal" pattern="[0-9]{1,9}([.,][0-9]{1,2})?"></label></fieldset>`).join('')}${reason}
+      <button class="primary-button">Abschlag gewähren</button></form>
+    <form class="application-form" data-claim="advance-decision/refuse">${id}<label>Grund <select name="ground" required>${
+    Object.entries(claim.advance_grounds).map(([code, label]) => `<option value="${escapeHtml(code)}">${escapeHtml(label)}</option>`).join('')}</select></label>${reason}
+      <button class="filter">Abschlag ablehnen</button></form>` : '<p>Bitte den Schaden zuerst in Prüfung nehmen.</p>'}`
+    : advance.possible ? '<form class="application-form" data-claim="advance-request"><p>Die Prüfung dauert länger als einen Monat. Der Kunde kann einen Abschlag verlangen.</p><button class="filter">Verlangen des Kunden erfassen</button></form>'
+      : `<p>Der Kunde kann ab dem ${escapeHtml(advance.from)} einen Abschlag verlangen.</p>`;
+  return `<h3>Abschlag</h3>${state}${past}`;
+}
+
+function advanceBody(action, form) {
+  const answer = { request_id: Number(form.get('request_id')), reason: form.get('reason') };
+  if (action.endsWith('/refuse')) return { ...answer, outcome: 'refused', ground: form.get('ground') };
+  const [assessments, amounts] = ['assessment_id', 'amount'].map((name) => form.getAll(name));
+  return { ...answer, outcome: 'granted', items: form.getAll('position').map((position, index) => ({ position: Number(position),
+    assessment_id: Number(assessments[index]), amount: amounts[index].trim().replace(',', '.') })).filter((item) => item.amount) };
+}
+
 export function claimView(claim, kinds) {
   const list = (items, empty) => items.length ? `<ul>${items.join('')}</ul>` : `<p>${empty}</p>`;
   return `<button type="button" class="filter" data-close>Zur Liste</button>
@@ -98,6 +129,7 @@ export function claimView(claim, kinds) {
     <h3>Angaben des Kunden</h3>${statementList(claim.statements)}${supplementForm}
     ${fileSection(claim.attachments, 'internal')}
     ${reviewSection(claim)}
+    ${advanceSection(claim)}
     ${paymentSection(claim)}
     ${defenceSection(claim)}
     <h3>Verlauf der Reserven</h3><p>Für Kunden nicht sichtbar.</p>${list(claim.reserves.map((entry) => `<li>${escapeHtml(
@@ -152,6 +184,11 @@ export function paymentSection(claim) {
     parts.length ? `<ul>${parts.join('')}</ul>` : '<p>Keine Zahlung offen oder gebucht.</p>'}`;
 }
 
+export function advanceRows(requests) {
+  return requests.length ? `<h3>Verlangte Abschläge</h3>${requests.map((entry) => `<p>${escapeHtml(`${entry.number}, verlangt am ${dayOf(entry.recorded_at)}`)}
+    <button type="button" class="filter" data-open="${escapeHtml(entry.claim_id)}">Schaden öffnen</button></p>`).join('')}` : '';
+}
+
 export function pendingRows(payments) {
   return payments.length ? `<h3>Zahlungen zur Freigabe</h3>${payments.map((entry) => `<p>${escapeHtml(
     `${entry.number}, Teilschaden Nr. ${entry.position}: ${entry.amount} ${entry.currency}, vorgeschlagen von ${entry.proposed_by}`)}
@@ -175,7 +212,8 @@ function paymentBody(form) {
 export function claimBody(action, form) {
   if (action === 'report') return reportBody(form);
   if (action === 'items') return itemBodies(form)[0];
-  if (action === 'review' || action.endsWith('/approve')) return {};
+  if (action.startsWith('advance-decision')) return advanceBody(action, form);
+  if (action === 'review' || action === 'advance-request' || action.endsWith('/approve')) return {};
   if (action.startsWith('dialogue')) return dialogueBody(form);
   if (action === 'coverages') return coverageBody(form);
   if (action === 'payments') return paymentBody(form);
@@ -190,6 +228,7 @@ export function claimBody(action, form) {
 
 const messages = { dialogue: 'Antwort gespeichert.', completion: 'Schadendialog abgeschlossen.', coverages: 'Zuordnung bestätigt.', items: 'Teilschaden gespeichert.', statements: 'Ergänzung gespeichert.', notes: 'Notiz gespeichert.', assignment: 'Zuordnung gespeichert.',
   review: 'Prüfung gespeichert.', decisions: 'Entscheidung gespeichert.', payments: 'Zahlung zur Freigabe vorgeschlagen.',
+  'advance-request': 'Verlangen gespeichert.', grant: 'Abschlag gewährt. Bitte die Zahlung vorschlagen.', refuse: 'Ablehnung gespeichert.',
   approve: 'Zahlung freigegeben und gebucht.', reject: 'Zahlung abgelehnt.', repayments: 'Rückzahlung gebucht.' };
 
 export async function mountClaims(root) {
@@ -198,7 +237,7 @@ export async function mountClaims(root) {
     <section class="detail-panel" data-claim-view hidden></section>
     <div data-overview><section class="detail-panel"><h2>Gemeldete Schäden</h2>
       <form class="application-form" data-claim="search"><label>Schadennummer oder Policen-ID <input name="search" maxlength="200"></label>
-        <button class="filter">Suchen</button></form><p data-reserves></p><div data-defences></div><div data-pending></div><div data-list></div></section>
+        <button class="filter">Suchen</button></form><p data-reserves></p><div data-advances></div><div data-defences></div><div data-pending></div><div data-list></div></section>
       <section class="detail-panel"><h2>Schaden erfassen</h2><p>Der Schaden gehört dem Versicherungsnehmer am Schadentag.</p><div data-report></div></section></div>`;
   const find = (selector) => root.querySelector(selector);
   const status = find('[role="status"]'), view = find('[data-claim-view]'), overview = find('[data-overview]');
@@ -208,6 +247,7 @@ export async function mountClaims(root) {
     const result = await request(BASE + (search ? '?search=' + encodeURIComponent(search) : ''));
     kinds = result.damage_kinds;
     find('[data-pending]').innerHTML = pendingRows(result.pending_payments);
+    find('[data-advances]').innerHTML = advanceRows(result.advance_requests);
     find('[data-defences]').innerHTML = defenceRows(result.defences);
     find('[data-reserves]').textContent = reserveText(result.reserve_totals);
     find('[data-list]').innerHTML = claimRows(result.claims, result.total);
@@ -240,7 +280,7 @@ export async function mountClaims(root) {
     }
     const { path } = element.dataset;
     const { claim } = path ? await request(`/api/internal/${path}`, proceedingBody(action, Object.fromEntries(form)))
-      : await request(action === 'report' ? BASE : `${BASE}/${current.id}/${action}`, claimBody(action, form));
+      : await request(action === 'report' ? BASE : `${BASE}/${current.id}/${action.startsWith('advance-decision') ? 'advance-decision' : action}`, claimBody(action, form));
     if (action === 'report') { element.reset(); element.querySelectorAll('[data-item]:not(:first-child)').forEach((item) => item.remove()); }
     show(claim);
     status.textContent = (path ? proceedingMessages[action] : messages[action.split('/').pop()]) || `Schaden ${claim.number} erfasst.`;

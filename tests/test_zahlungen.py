@@ -128,9 +128,32 @@ class PaymentTests(unittest.TestCase):
         def allocate(target, amount):
             payment = {"id": "p", "amount": amount, "recorded_at": "2026-02-01", "effective_at": "2026-02-01",
                        "invoice_id": target, "related_payment_id": None}
-            return [(a["charge_id"], a["amount"]) for a in payments._allocate(payments._entries(invoices, [payment]))]
+            return [(a["charge_id"], a["amount"]) for a in payments._allocate(payments._entries(invoices, [payment]), {})]
         self.assertEqual(allocate(None, "60.00"), [("1", "50.00"), ("2", "10.00")])
         self.assertEqual(allocate("3", "60.00"), [("3", "50.00"), ("1", "10.00")])
+
+    def allocate(self, charges, amount, day="2026-03-10", burdened=None):
+        """``charges``: Kennung, Fälligkeit und Betrag. Liefert den ausgeglichenen Betrag je Forderung."""
+        invoices = [{"id": key, "kind": "premium", "amount": value, "due_date": due, "recorded_at": f"2026-01-01T{n:02}", "period_from": due}
+                    for n, (key, due, value) in enumerate(charges)]
+        payment = {"id": "z", "amount": amount, "effective_at": day, "recorded_at": "2026-05-01", "invoice_id": None, "related_payment_id": None}
+        return [(a["charge_id"], a["amount"]) for a in payments._allocate(payments._entries(invoices, [payment]), burdened or {})]
+
+    def test_payment_without_target_follows_the_civil_code(self):
+        a, b, c = ("a", "2026-01-01", "50.00"), ("b", "2026-02-01", "50.00"), ("c", "2026-04-01", "50.00")
+        self.assertEqual(self.allocate([c, b, a], "120.00"), [("a", "50.00"), ("b", "50.00"), ("c", "20.00")])
+        # Belastender, sobald etwa die letzte Mahnung ergangen ist, aber nicht schon vorher.
+        self.assertEqual(self.allocate([a, b], "60.00", burdened={"b": "2026-03-01"}), [("b", "50.00"), ("a", "10.00")])
+        self.assertEqual(self.allocate([a, b], "60.00", burdened={"b": "2026-03-11"}), [("a", "50.00"), ("b", "10.00")])
+        # Eine noch nicht fällige Forderung kommt auch dann zuletzt, wenn sie belastender ist.
+        self.assertEqual(self.allocate([c, a], "60.00", burdened={"c": "2026-01-01"}), [("a", "50.00"), ("c", "10.00")])
+
+    def test_equal_claims_share_a_payment_by_amount(self):
+        due = "2026-01-01"
+        self.assertEqual(self.allocate([("a", due, "100.00"), ("b", due, "50.00")], "30.00"), [("a", "20.00"), ("b", "10.00")])
+        self.assertEqual(self.allocate([("a", due, "10.00"), ("b", due, "10.00"), ("c", due, "10.00")], "10.00"),
+                         [("a", "3.34"), ("b", "3.33"), ("c", "3.33")])
+        self.assertEqual(self.allocate([("a", due, "0.01"), ("b", due, "0.01"), ("c", due, "0.01")], "0.02"), [("a", "0.01"), ("b", "0.01")])
 
     def test_invalid_input_is_rejected_without_a_booking(self):
         for amount in ("0", "0.00", "-5", "1.234", "1,50", "NaN", "1e3", 5, None, "٥"):

@@ -117,9 +117,9 @@ def start_review(db, claim_id, actor, recorded):
     return _insert(db, "claim_reviews", {"claim_id": claim_id, **_entry(actor, recorded, business_day(recorded))})
 
 
-def decide(db, decision, currency, actor, recorded):
+def decide(db, decision, currency, actor, recorded, *, advance=False):
     return _insert(db, "claim_decisions", {"assessment_id": decision.assessment_id, "outcome": decision.outcome,
-                                           "amount": decision.amount, "currency": currency, "reason": decision.reason,
+                                           "amount": decision.amount, "currency": currency, "reason": decision.reason, "advance": int(advance),
                                            **_entry(actor, recorded, business_day(recorded))})
 
 
@@ -148,7 +148,7 @@ def _items(db, claim_ids):
     """Teilschäden je Schaden mit geltender Deckungsprüfung und Entscheidung. ``reported_kind`` ist die gemeldete Schadenart,
     ``defended``: Zum Teilschaden läuft eine Klage gegen den Kunden.
 
-    Eine Entscheidung gilt nur, solange ihre Deckungsprüfung die neueste ist.
+    Eine Entscheidung und ein Abschlag gelten nur, solange ihre Deckungsprüfung die neueste ist.
     """
     result = {claim_id: [] for claim_id in claim_ids}
     paid, repaid, waived = payments.by_item(db, claim_ids)
@@ -159,7 +159,7 @@ def _items(db, claim_ids):
                s.coverage_id, s.coverage_limit, s.currency, s.ruleset, s.id AS assessment_id,
                d.id AS decision_id, d.recorded_by AS decided_by,
                d.outcome AS decided_outcome, d.amount AS decided_amount, d.currency AS decided_currency,
-               d.reason AS decided_reason, d.recorded_at AS decided_at,
+               d.reason AS decided_reason, d.recorded_at AS decided_at, d.advance,
                r.amount AS reserve_amount, r.currency AS reserve_currency, r.basis AS reserve_basis,
                r.method AS reserve_method, r.ruleset AS reserve_ruleset,
                f.outcome AS finding_outcome, f.basis AS finding_basis, f.reasons AS finding_reasons, f.reason AS finding_reason,
@@ -174,8 +174,10 @@ def _items(db, claim_ids):
         WHERE i.claim_id IN (SELECT value FROM json_each(?)) ORDER BY i.claim_id, i.position
     """, (json.dumps(claim_ids),)):
         item = {key: row[key] for key in row.keys() if key in _ITEM_COLUMNS}
-        item["decision"] = {"outcome": row["decided_outcome"], "amount": row["decided_amount"], "currency": row["decided_currency"],
-                            "reason": row["decided_reason"], "recorded_at": row["decided_at"]} if row["decided_outcome"] else None
+        granted = {"outcome": row["decided_outcome"], "amount": row["decided_amount"], "currency": row["decided_currency"],
+                   "reason": row["decided_reason"], "recorded_at": row["decided_at"]} if row["decided_outcome"] else None
+        # Ein Abschlag entscheidet nicht über den Teilschaden, lässt sich aber auszahlen.
+        item["decision"], item["advance"] = (None, granted) if row["advance"] else (granted, None)
         item["reserve"] = {key: row["reserve_" + key] for key in ("amount", "currency", "basis", "method", "ruleset")
                            } if row["reserve_amount"] is not None else None
         item["finding"] = {"outcome": row["finding_outcome"], "basis": row["finding_basis"], "reasons": json.loads(row["finding_reasons"]),
@@ -183,7 +185,7 @@ def _items(db, claim_ids):
                            "coverages": json.loads(row["coverages"])}
         item["payments"] = paid.get(item["id"], [])
         item["defended"] = item["id"] in defended.get(row["claim_id"], ())
-        item.update(payments.summary(item["decision"], item["payments"], repaid.get(item["id"], payments.ZERO), waived.get(item["id"], payments.ZERO)))
+        item.update(payments.summary(granted, item["payments"], repaid.get(item["id"], payments.ZERO), waived.get(item["id"], payments.ZERO)))
         result[row["claim_id"]].append(item)
     return result
 
@@ -213,7 +215,9 @@ def _rows(db, condition, params, limit=-1):
                (SELECT MAX(recorded_at) FROM (SELECT recorded_at FROM claim_statements WHERE claim_id = c.id AND kind = 'supplement'
                 UNION ALL SELECT recorded_at FROM attachments WHERE claim_id = c.id AND sender = 'customer'
                 UNION ALL SELECT e.recorded_at FROM claim_dialogue_entries e JOIN claim_dialogues g ON g.id = e.dialogue_id JOIN claim_items i ON i.id = g.item_id
-                WHERE i.claim_id = c.id AND e.kind = 'completion' AND e.channel = 'customer')) AS supplemented_at
+                WHERE i.claim_id = c.id AND e.kind = 'completion' AND e.channel = 'customer')) AS supplemented_at,
+               (SELECT json_object('id', q.id, 'recorded_at', q.recorded_at) FROM claim_advance_requests q WHERE q.claim_id = c.id
+                AND NOT EXISTS (SELECT 1 FROM claim_advance_answers WHERE request_id = q.id)) AS advance_request
         {_CURRENT} WHERE {condition} ORDER BY c.recorded_at DESC, c.number DESC LIMIT ?
     """, (*params, limit)).fetchall()
     items = _items(db, [row["id"] for row in rows])
@@ -224,6 +228,7 @@ def _claim(row, items):
     """``new_information``: Seit der letzten Prüfung oder Entscheidung kam eine Ergänzung, Datei oder ein Schadendialog des Kunden hinzu."""
     checked = max(row["reviewed_at"] or "", row.pop("decided_at") or "")
     supplemented = row.pop("supplemented_at") or ""
+    row["advance_request"] = json.loads(row["advance_request"]) if row["advance_request"] else None
     return dict(row, status=_status(row["reviewer"], items), items=items, outcome=outcome(items), in_defence=any(item["defended"] for item in items),
                 new_information=bool(checked) and supplemented > checked)
 
@@ -295,8 +300,8 @@ def reviews(db, claim_id):
 
 def decisions(db, claim_id):
     """Alle Entscheidungen, auch ersetzte und aufgehobene."""
-    return [dict(row) for row in db.execute("""
-        SELECT d.id, i.position, d.assessment_id, d.outcome, d.amount, d.currency, d.reason, d.recorded_by, d.recorded_at
+    return [dict(row, advance=bool(row["advance"])) for row in db.execute("""
+        SELECT d.id, i.position, d.assessment_id, d.outcome, d.amount, d.currency, d.reason, d.advance, d.recorded_by, d.recorded_at
         FROM claim_decisions d JOIN claim_item_assessments s ON s.id = d.assessment_id JOIN claim_items i ON i.id = s.item_id
         WHERE i.claim_id = ? ORDER BY d.id
     """, (claim_id,))]
@@ -357,11 +362,11 @@ def benefit_since(db, policy_id, members, day):
 
 
 def last_decision(db, policy_id, members):
-    """Zeitpunkt der letzten Entscheidung über einen Schaden dieser Kunden zum Vertrag, auch wenn sie inzwischen ersetzt ist."""
+    """Zeitpunkt der letzten Entscheidung über einen Schaden dieser Kunden zum Vertrag, auch wenn sie inzwischen ersetzt ist. Ein Abschlag zählt nicht."""
     return db.execute(f"""
         SELECT MAX(d.recorded_at) FROM claim_decisions d JOIN claim_item_assessments s ON s.id = d.assessment_id
         JOIN claim_assignments a ON a.id = s.assignment_id JOIN claims c ON c.id = a.claim_id
-        WHERE a.policy_id = ? AND d.outcome <> 'closed' AND c.customer_id IN ({', '.join('?' for _ in members)})
+        WHERE a.policy_id = ? AND d.outcome <> 'closed' AND d.advance = 0 AND c.customer_id IN ({', '.join('?' for _ in members)})
     """, (policy_id, *members)).fetchone()[0]
 
 
@@ -377,6 +382,8 @@ def last_record(db, policy_id, members):
         UNION ALL SELECT MAX(p.recorded_at) FROM claim_payments p JOIN claim_items i ON i.id = p.item_id WHERE i.claim_id = c.id
         UNION ALL SELECT MAX(r.recorded_at) FROM claim_payment_decisions r JOIN claim_payments p ON p.id = r.payment_id
         JOIN claim_items i ON i.id = p.item_id WHERE i.claim_id = c.id
+        UNION ALL SELECT MAX(recorded_at) FROM claim_advance_requests WHERE claim_id = c.id
+        UNION ALL SELECT MAX(w.recorded_at) FROM claim_advance_answers w JOIN claim_advance_requests q ON q.id = w.request_id WHERE q.claim_id = c.id
         UNION ALL SELECT MAX(b.recorded_at) FROM claim_repayments b JOIN claim_items i ON i.id = b.item_id WHERE i.claim_id = c.id"""
     last = db.execute(f"""
         SELECT MAX((SELECT MAX(recorded_at) FROM ({parts}))) {_CURRENT}

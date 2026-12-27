@@ -1,23 +1,23 @@
 written_on = "2026-12-27"
 model = "claude-opus-5-6"
-subject = "296f4c38c7bc48de"
+subject = "eb802f8421517b67"
 certainty = "medium"
 builds_on = ["G1", "G2"]
 
 question = '''
-Darf eine Regel einen Vertrag wegen Zahlungsverzugs ohne einen Menschen kündigen?
+Darf eine Regel einen Vertrag wegen Zahlungsverzugs ohne einen Menschen kündigen oder von ihm zurücktreten?
 '''
 
 short_answer = '''
-Nach dem heutigen Stand nein. Die Kündigung beendet den Vertrag und hat damit rechtliche Wirkung. Keine Ausnahme vom Verbot automatisierter Entscheidungen greift verlässlich [1]. Eine Person muss jede Kündigung entscheiden.
-Ihr Beitrag kann aber klein sein. Mahnung, Fristen, Vorschlag und Schreiben erledigt die Regel. Die Person sieht den Fall vollständig vor sich und entscheidet über genau eine Frage: kündigen oder nicht.
+Nach dem heutigen Stand nein. Die Kündigung beendet den Vertrag und hat damit rechtliche Wirkung. Keine Ausnahme vom Verbot automatisierter Entscheidungen greift verlässlich [1]. Eine Person muss jede Kündigung entscheiden. Für den Rücktritt beim ersten Beitrag gilt dasselbe.
+Ihr Beitrag kann aber klein sein. Mahnung, Fristen, Vorschlag und Schreiben erledigt die Regel. Die Person sieht den Fall vollständig vor sich und entscheidet über genau eine Frage: den Vertrag beenden oder nicht.
 Vorschlag, Verzicht auf die Kündigung und das Wiederaufleben nach Zahlung brauchen keine Person.
 '''
 
 facts = '''
 Der Tageslauf mahnt zweimal. Die letzte Mahnung nennt Betrag, Frist und Rechtsfolgen. Ist sie zugestellt, ihre Frist abgelaufen und der Beitrag weiter offen, schlägt der Lauf einmal je Mahnverfahren die Kündigung vor. Eine Mahnsperre, ein offener Einspruch oder ein laufendes Verfahren verhindern das.
 Mitarbeitende kündigen oder lehnen den Vorschlag mit Begründung ab. Das Schreiben nennt den Betrag, dessen Zahlung innerhalb eines Monats die Kündigung unwirksam macht. Geht er rechtzeitig ein, besteht der Vertrag automatisch fort.
-Der Zugang der Schreiben ist nur angenommen, der Versand simuliert. Die App behandelt den ersten Beitrag wie alle folgenden.
+Der Zugang der Schreiben ist nur angenommen, der Versand simuliert. Ist der erste Beitrag offen, schlägt der Lauf statt der Kündigung den Rücktritt vor. Er wirkt ab Vertragsbeginn, und der Kunde schuldet keinen Beitrag. Ein versicherter Schaden, der noch offen ist oder zu einer Leistung führt, schließt ihn aus. Bei Raten ist nur die erste Rate der erste Beitrag.
 '''
 
 counter = '''
@@ -43,15 +43,14 @@ Eine zweite Person verlangt die App hier nicht und das Gesetz ebenso wenig.
 changes = '''
 1. Die Entscheidungsansicht um Nachrichten, nicht zugeordnete Zahlungen und offene Schäden ergänzen.
 2. Den Zugang nachweisen, etwa durch Zustellung im Portal mit Abruf oder einen Zustellnachweis. Ohne Nachweis keinen Vorschlag erzeugen.
-3. Den ersten Beitrag getrennt behandeln. Dafür sieht § 37 VVG den Rücktritt vor und nicht die Kündigung nach § 38 VVG.
-4. In der letzten Mahnung anbieten, mit einer Person zu sprechen.
-5. Den Anteil abgelehnter Vorschläge je Monat ausweisen.
+3. In der letzten Mahnung anbieten, mit einer Person zu sprechen.
+4. Den Anteil abgelehnter Vorschläge je Monat ausweisen.
 '''
 
 open_points = '''
 - Kann eine Kündigung nach § 38 VVG für die Erfüllung des Vertrags „erforderlich“ sein? Zur automatischen Kündigung enthält die Rechtsdatenbank keine Entscheidung. Hält eine juristische Prüfung das für vertretbar, genügt eine Person auf Verlangen des Kunden.
 - Der Zugang ist in der App nur angenommen. Im Streit müsste der Versicherer ihn beweisen.
-- Für den ersten Beitrag passt der heutige Ablauf nicht zu § 37 VVG [9].
+- Reicht die letzte Mahnung als gesonderter Hinweis nach § 37 Abs. 2 VVG? Davon hängt ab, ob der Schutz vor dem Rücktritt entfällt.
 '''
 
 [[sections]]
@@ -63,6 +62,17 @@ All das lässt sich durch Regeln prüfen, wenn der Zugang belegt ist. § 38 VVG 
 '''
 result = '''
 Das Versicherungsvertragsrecht steht einer Automatik nicht entgegen. Die Grenze kann nur aus dem Datenschutzrecht kommen.
+'''
+
+[[sections]]
+title = "Was gilt beim ersten Beitrag?"
+text = '''
+Hier darf der Versicherer zurücktreten, solange nicht gezahlt ist [9]. Eine Mahnung verlangt § 37 VVG nicht. Die App mahnt trotzdem und stellt den Kunden damit besser.
+Der Rücktritt ist ausgeschlossen, wenn der Kunde die Nichtzahlung nicht zu vertreten hat [9]. Das kennt keine Regel aus den eigenen Daten. Eine Person kann Hinweise in Nachrichten erkennen und nachfragen.
+Der Rücktritt nimmt dem Kunden den Vertrag von Anfang an. Er wiegt damit nicht leichter als die Kündigung.
+'''
+result = '''
+Der Rücktritt braucht wie die Kündigung eine Person. Fristen, Vorschlag und Schreiben erledigt die Regel.
 '''
 
 [[sections]]
@@ -115,11 +125,18 @@ reason = "Die Beendigung des Vertrags hat rechtliche Wirkung [10], und keine Aus
 provisions = "Art. 22 DSGVO; § 38 VVG"
 
 [[ratings]]
+event = "first_premium_rescission"
+title = ""
+level = "3"
+reason = "Der Rücktritt beendet den Vertrag ab Beginn und hat rechtliche Wirkung [10]. Ob der Kunde die Nichtzahlung zu vertreten hat [9], muss jemand bewerten. Alles andere erledigt die Regel."
+provisions = "Art. 22 DSGVO; § 37 VVG"
+
+[[ratings]]
 event = "payment_default_cure"
 title = ""
 level = "0"
-reason = "Die Kündigung wird durch rechtzeitige Zahlung kraft Gesetzes unwirksam [2]. Die Folge ist günstig und lässt keinen Spielraum. Grenze der Prüfung: Steht ein neuer Vertrag oder ein Todesfall entgegen, meldet die App Klärungsbedarf."
-provisions = "§ 38 VVG; Art. 22 DSGVO"
+reason = "Die Kündigung wird durch rechtzeitige Zahlung kraft Gesetzes unwirksam [2]. Die Folge ist günstig und lässt keinen Spielraum. Beim Rücktritt zählt nur eine Zahlung vor dem Zugang [9]. Grenze der Prüfung: Steht ein neuer Vertrag oder ein Todesfall entgegen, meldet die App Klärungsbedarf."
+provisions = "§ 37 VVG; § 38 VVG; Art. 22 DSGVO"
 
 [[ratings]]
 event = "termination_proposal"

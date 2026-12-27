@@ -28,7 +28,7 @@ class LegalMinimum:
 
 
 LINES = {item.line_id: item for item in (
-    LegalMinimum("privathaftpflicht", "phv-gesetz-v2", date(2026, 12, 25), "§§ 92, 111 VVG"),
+    LegalMinimum("privathaftpflicht", "phv-gesetz-v3", date(2026, 12, 25), "§§ 92, 111 VVG"),
 )}
 
 
@@ -142,6 +142,11 @@ def checks(version):
         met = "completed_dunning" in default.preconditions and "offer_cure" in default.consequences and default.delivery_days > 0 \
             and "payment_default_cure" in events
         add("payment_default", "Kündigung wegen Zahlungsverzugs", "§ 38 VVG", "nur nach Mahnung mit Zahlungsfrist, unwirksam bei Zahlung innerhalb eines Monats",
+            "eingehalten" if met else "abweichend", met)
+        rescission = events.get("first_premium_rescission")
+        met = (rescission is not None and rescission.preconditions == ("completed_first_premium_dunning",)
+               and rescission.effective_rule == "contract_start" and "settle_premium" in rescission.consequences)
+        add("first_premium", "Nicht gezahlter Erstbeitrag", "§§ 37, 39 VVG", "Rücktritt statt Kündigung, ohne Anspruch auf den Beitrag",
             "eingehalten" if met else "abweichend", met)
     rules = version.adjustment_rules
     if rules:

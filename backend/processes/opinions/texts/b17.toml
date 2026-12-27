@@ -1,6 +1,6 @@
 written_on = "2026-12-27"
 model = "claude-opus-5-6"
-subject = "ede4c2f9d57b6420"
+subject = "063bc6b433425acc"
 certainty = "medium"
 builds_on = ["G1", "G2", "G3"]
 
@@ -11,13 +11,15 @@ Welche Entscheidungen über einen Haftpflichtschaden darf eine Regel allein tref
 short_answer = '''
 Volle Leistungen darf eine Regel allein zusprechen. Dafür gibt es eine ausdrückliche gesetzliche Erlaubnis für Versicherungsverträge [1].
 Jede Ablehnung, Kürzung oder Schließung gegen den Willen des Kunden braucht eine Person. Das gilt auch, wenn die Ablehnung einfach zu begründen ist, etwa weil der Vertrag schon beendet war. Dasselbe gilt, wenn Gesundheitsdaten die Entscheidung tragen.
+Einen Abschlag darf eine Regel gewähren. Ihn abzulehnen, ist Sache einer Person.
 In der Haftpflicht gibt es zwei Betroffene: den Kunden und den Geschädigten. Automatisch entschieden werden sollte nur, wenn beide voll bekommen, was sie verlangen.
 '''
 
 facts = '''
 Ein Schaden besteht aus Teilschäden. Nach der Prüfung der Deckung entscheidet eine Person je Teilschaden: Leistung, Teilleistung, Ablehnung oder Schließen ohne Entscheidung. Sie begründet das und nennt den Betrag. Ohne Versicherungsschutz und über der Leistungsgrenze sperrt die App eine Leistung.
 Der Kunde erfährt Ergebnis, Betrag und Grund. Die Zahlung ist ein eigener Vorgang mit einer zweiten Person (Gutachten B18).
-Mitverschulden, Selbstbeteiligung und Vorschüsse bildet die App nicht ab. Es geht nur um die Privathaftpflicht.
+Dauert die Prüfung länger als einen Monat, kann der Kunde im Portal einen Abschlag verlangen. Ob das schon möglich ist, prüft die Regel. Eine Person nennt den voraussichtlichen Mindestbetrag oder lehnt mit gesetzlichem Grund ab. Der Schaden bleibt danach offen.
+Mitverschulden und Selbstbeteiligung bildet die App nicht ab. Es geht nur um die Privathaftpflicht.
 '''
 
 counter = '''
@@ -31,7 +33,7 @@ Auslöser: Die Regel kann nicht voll zusagen, Gesundheitsdaten sind maßgeblich,
 Person: Schadenbearbeitung mit der Befugnis zu leisten, zu kürzen und abzulehnen.
 Angaben: Schadenschilderung und Belege im Original, Forderung des Geschädigten, Ergebnis der Deckungsprüfung mit Bedingungen, Grund, warum die Regel nicht zusagt, und bisherige Nachrichten.
 Handlung: je Teilschaden entscheiden und begründen. Bei einer Kürzung die Schwere des Verschuldens im Einzelfall abwägen.
-Frist: zügig, denn nach einem Monat kann der Kunde Abschläge verlangen.
+Frist: zügig, denn nach einem Monat kann der Kunde Abschläge verlangen [11].
 Nachweis: Person, Zeitpunkt, Grundlage und Begründung wie heute schon.
 '''
 
@@ -46,7 +48,7 @@ changes = '''
 3. Vor dem Start mit erfundenen und später mit abgeschlossenen Fällen testen, wie oft Regel und Person übereinstimmen.
 4. Eine Stichprobe der automatischen Zusagen nachträglich prüfen lassen.
 5. Prüfen, ob die zweite Person bei der Zahlung für automatisch zugesagte Kleinschäden entfallen kann (Gutachten B18). Sonst bleibt der Ablauf insgesamt von Menschen abhängig.
-6. Abschlagszahlungen vorsehen, wenn die Prüfung länger als einen Monat dauert.
+6. Abschläge bei belegten Sachschäden durch eine Regel gewähren, sobald Belege maschinell geprüft werden.
 '''
 
 open_points = '''
@@ -101,6 +103,17 @@ Es kommt auf die Wirkung an, nicht auf die Bezeichnung des Ergebnisses.
 '''
 
 [[sections]]
+title = "Wer entscheidet über einen Abschlag?"
+text = '''
+Nach einem Monat kann der Kunde verlangen, was der Versicherer voraussichtlich mindestens zu zahlen hat [11]. Wann der Monat vorbei ist, lässt sich berechnen. Dafür braucht es niemanden.
+Gewährt der Versicherer den verlangten Abschlag, gibt er dem Begehren statt. Eine Regel darf das, wenn der Mindestbetrag belegt ist.
+Eine Ablehnung verweigert eine fällige Zahlung. Sie setzt voraus, dass der Kunde die Verzögerung verschuldet hat [12] oder dass noch kein Mindestbetrag feststeht. Beides verlangt eine Bewertung. Eine Ausnahme vom Verbot automatisierter Entscheidungen greift wie bei der Ablehnung des Schadens nicht.
+'''
+result = '''
+Fristprüfung und Zusage darf eine Regel übernehmen. Die Ablehnung und die Schätzung ohne Belege bleiben bei einer Person.
+'''
+
+[[sections]]
 title = "Welche Rolle darf KI spielen?"
 text = '''
 KI darf Angaben aus Schilderung und Belegen auslesen. Die Entscheidung trifft danach die feste Regel oder eine Person (Gutachten G3). Schadenbearbeitung in der Haftpflicht steht nicht auf der Liste der Hochrisiko-Systeme.
@@ -116,6 +129,20 @@ title = ""
 level = "2"
 reason = "Volle Zusagen darf eine Regel allein treffen [1]. Eine Person ist nötig bei Ablehnung, Kürzung, Teilleistung und Schließung gegen den Willen des Kunden [7] sowie bei Entscheidungen aufgrund von Gesundheitsdaten [10]."
 provisions = "Art. 22 DSGVO; § 37 BDSG; § 28 VVG; § 100 VVG"
+
+[[ratings]]
+event = "claim_advance_request"
+title = ""
+level = "0"
+reason = "Der Kunde verlangt den Abschlag selbst, die Regel prüft nur die Monatsfrist [11]. Wer zu früh fragt, erfährt den ersten möglichen Tag."
+provisions = "§ 14 VVG; Art. 22 DSGVO"
+
+[[ratings]]
+event = "claim_advance_decision"
+title = ""
+level = "2"
+reason = "Einen belegten Mindestbetrag darf eine Regel zusagen [1]. Eine Person ist nötig, wenn der Abschlag abgelehnt wird [7], etwa wegen einer vom Kunden verschuldeten Verzögerung [12], oder wenn der Mindestbetrag geschätzt werden muss."
+provisions = "§ 14 VVG; Art. 22 DSGVO; § 37 BDSG"
 
 [[sources]]
 kind = "provision"
@@ -187,3 +214,17 @@ act = "bdsg"
 key = "p37"
 direction = "limits"
 quote = '''Entscheidungen nach Absatz 1 dürfen auf der Verarbeitung von Gesundheitsdaten im Sinne des Artikels 4 Nummer 15 der Verordnung (EU) 2016/679 beruhen.'''
+
+[[sources]]
+kind = "provision"
+act = "vvg"
+key = "p14"
+direction = "supports"
+quote = '''kann der Versicherungsnehmer Abschlagszahlungen in Höhe des Betrags verlangen, den der Versicherer voraussichtlich mindestens zu zahlen hat'''
+
+[[sources]]
+kind = "provision"
+act = "vvg"
+key = "p14"
+direction = "limits"
+quote = '''infolge eines Verschuldens des Versicherungsnehmers nicht beendet werden können'''
