@@ -11,13 +11,16 @@ Wann darf eine Regel ohne einen Menschen über einen Kunden entscheiden, und was
 
 short_answer = '''
 Eine Entscheidung mit rechtlicher Wirkung darf grundsätzlich nicht allein von einer Maschine kommen [1]. Das ist ein Verbot, auf das sich der Kunde nicht erst berufen muss [3].
-Für die Schaden- und Haftpflichtversicherung zählt vor allem eine Ausnahme: Gibt der Versicherer dem Begehren im Rahmen der Leistung statt, darf eine Regel allein entscheiden [11]. Für Ablehnungen, Kürzungen und Kündigungen gibt es keine vergleichbare gesetzliche Erlaubnis. Dort sollte eine Person entscheiden, solange die Rechtslage nicht geklärt ist. Das gilt für jeden solchen Fall, nicht nur für schwierige.
+Für die Schaden- und Haftpflichtversicherung zählt vor allem eine Ausnahme: Gibt der Versicherer dem Begehren im Rahmen der Leistung statt, darf eine Regel allein entscheiden [11]. Lehnt der Versicherer Leistungen ab, kürzt er sie oder kündigt er, gibt es keine vergleichbare gesetzliche Erlaubnis. Dort sollte eine Person entscheiden, solange die Rechtslage nicht geklärt ist. Das gilt für jeden solchen Fall, nicht nur für schwierige.
 Eine Prüfung erst nach Anfechtung ersetzt die Erlaubnis nicht. Sie genügt nur, wenn für die automatische Entscheidung schon eine Ausnahme gilt, etwa eine ausdrückliche und freiwillige Einwilligung [18].
-Diese Person muss alle maßgeblichen Angaben prüfen und das Ergebnis ändern können. Bloßes Bestätigen genügt nicht [7].
+Dass die Versicherungsaufsicht automatische Schadenentscheidungen zulässt (Gutachten G2), ändert daran nichts. Beide Anforderungen gelten nebeneinander.
+Die Person muss alle maßgeblichen Angaben prüfen und das Ergebnis ändern können. Bloßes Bestätigen genügt nicht [7].
 '''
 
 facts = '''
-Die App entscheidet mit versionierten Regeln, nicht mit Wahrscheinlichkeiten. Ein Teil der Vorgänge läuft allein, etwa Abschluss, Widerruf und Erstattung. Bei anderen schlägt eine Regel etwas vor und eine Person entscheidet, etwa bei der Kündigung wegen Zahlungsverzugs. Schäden entscheidet immer eine Person.
+Die App entscheidet mit versionierten Regeln, nicht mit Wahrscheinlichkeiten. Ein Teil der Vorgänge läuft allein, etwa Abschluss, Widerruf und Erstattung. Bei anderen schlägt eine Regel etwas vor und eine Person entscheidet, etwa bei der Kündigung wegen Zahlungsverzugs. Schäden entscheidet immer eine Person. Ihr zeigt die App den Fall aufbereitet und schlägt Begründungen vor.
+Zwei Abläufe können Kunden schon heute ohne Person belasten: Der Tageslauf mahnt, und er lehnt Anträge ab, etwa bei widersprüchlichem Geburtsdatum oder fehlendem Nachweis der Identität.
+Kunden können im Portal in eine sofortige Entscheidung durch KI einwilligen. Gespeichert wird bisher nur die Einwilligung.
 Dieses Gutachten behandelt die gemeinsame Frage. Die Gutachten zu den Prozessen verweisen darauf und prüfen nur, was dort anders ist. Es betrifft natürliche Personen. Ist der Kunde ein Unternehmen, gilt Art. 22 DSGVO für ihn nicht.
 '''
 
@@ -44,15 +47,18 @@ changes = '''
 2. In der Datenschutzinformation beschreiben, welche Entscheidungen Regeln treffen und nach welchen Kriterien.
 3. Im Bescheid an den Kunden die ausschlaggebenden Gründe nennen und, wo Schutzrechte gelten, einen einfachen Weg zu einer Person anbieten.
 4. Messen, wie oft Personen von Vorschlägen abweichen. Weicht nie jemand ab, ist zu prüfen, ob die Entscheidung in Wahrheit automatisch fällt.
-5. Vor der ersten belastenden automatischen Entscheidung eine Datenschutz-Folgenabschätzung prüfen.
-6. Die Einwilligung für Weg 2 getrennt je Kunde und je Schaden erfassen, beide zunächst ausgeschaltet, mit Fassung des Textes und Widerruf.
-7. Die Sofortentscheidung selbst erst nach einer anwaltlichen oder datenschutzrechtlichen Prüfung bauen und dann mit neuem Text erneut fragen.
+5. Die Datenschutz-Folgenabschätzung für alle Abläufe prüfen, die Entscheidungen über Kunden treffen oder vorbereiten, auch für die schon laufenden.
+6. Umgesetzt: Die Einwilligung für Weg 2 wird getrennt je Kunde und je Schaden erfasst, beide zunächst ausgeschaltet, mit Fassung des Textes und Widerruf.
+7. Die Sofortentscheidung selbst erst nach einer anwaltlichen oder datenschutzrechtlichen Prüfung bauen und dann mit neuem Text erneut fragen. Der Text muss sagen, dass Fälle mit Kindern und die Abwehr fremder Forderungen bei einer Person bleiben.
 '''
 
 open_points = '''
 - Gilt Art. 22 DSGVO auch für einfache Regeln ohne Bewertung einer Person?
 - Reicht die Menge der Fälle, damit eine automatische Entscheidung für den Vertrag „erforderlich“ ist?
 - Unter welchen Bedingungen ist die Wahl einer automatischen Sofortentscheidung im Schadenfall freiwillig?
+- Die EU berät eine Änderung des Art. 22 DSGVO (Verfahren 2025/0360). Die Kommission will klarstellen, dass eine automatische Entscheidung für einen Vertrag auch dann erforderlich sein kann, wenn eine Person sie ebenso treffen könnte. Der Rat will das nach Fachberichten vom Herbst 2026 nur in einem Erwägungsgrund regeln und das mildeste Mittel verlangen. Beschlossen ist nichts. Die Entwürfe liegen nicht in der Rechtsdatenbank und sind hier nicht als Beleg verwendet.
+- Beeinträchtigt eine Ablehnung den Geschädigten im Sinne des Art. 22 DSGVO, obwohl er seinen Anspruch gegen den Kunden behält?
+- Ist die letzte Mahnung schon eine Entscheidung, weil nach Fristablauf der Schutz entfallen kann? Das behandelt das Gutachten B13.
 - Die Gesetzesbegründung zu § 37 BDSG liegt nicht in der Rechtsdatenbank und ist nicht ausgewertet.
 - Zu § 37 BDSG in der Schadenversicherung enthält die Rechtsdatenbank keine Entscheidung und keine Position einer Aufsicht.
 '''
@@ -109,6 +115,18 @@ Die Prüfung nach Anfechtung ist eine zusätzliche Pflicht und keine eigene Erla
 '''
 
 [[sections]]
+title = "Wer ist außer dem Kunden betroffen?"
+text = '''
+Das Recht aus Art. 22 DSGVO steht jeder betroffenen Person zu, nicht nur dem Kunden. In der Haftpflicht sind das auch der Geschädigte und mitversicherte Personen.
+Die Ausnahme verlangt die Einwilligung der betroffenen Person selbst [28]. Der Kunde kann also nicht für den Geschädigten einwilligen. Weist der Versicherer dessen Forderung zurück, trägt die Einwilligung des Kunden allein diese Entscheidung nicht sicher.
+Dagegen lässt sich sagen: Der Geschädigte hat in der Privathaftpflicht meist keinen eigenen Anspruch gegen den Versicherer. Das Gesetz gibt ihn nur in besonderen Fällen, etwa bei Pflichtversicherungen oder Insolvenz des Kunden [29]. Sein Anspruch gegen den Kunden bleibt bestehen. Ob ihn die Ablehnung trotzdem erheblich beeinträchtigt, ist offen.
+Kinder sind besonders geschützt. Die Datenschutzbehörden sehen kein absolutes Verbot, empfehlen aber, sich bei ihnen generell nicht auf die Ausnahmen zu berufen [30]. In der Privathaftpflicht ist das häufig wichtig, weil Kinder Schäden verursachen oder erleiden.
+'''
+result = '''
+Eine Einwilligung wirkt nur für den, der sie erteilt. Die Abwehr fremder Forderungen und belastende Entscheidungen mit Kindern bleiben bei einer Person.
+'''
+
+[[sections]]
 title = "Was gilt, wenn das Ergebnis dem Kunden nützt?"
 text = '''
 Außerhalb der Leistung aus dem Versicherungsvertrag gibt es keine ausdrückliche Regel für günstige Entscheidungen. Nach der Leitlinie deckt Art. 22 DSGVO nur schwerwiegende Auswirkungen ab [16]. Wer genau das erhält, was er verlangt oder was ihm ohnehin zusteht, wird nicht beeinträchtigt. Dazu passt der Zweck, den der EuGH nennt: Schutz vor den besonderen Risiken automatisierter Verarbeitung [17].
@@ -116,6 +134,18 @@ Anders ist es, wenn ein günstiges Ergebnis hinter dem Begehren zurückbleibt. E
 '''
 result = '''
 Volle Erfüllung, Erstattung und Aufhebung einer Belastung brauchen keine Person. Eine Teilablehnung schon.
+'''
+
+[[sections]]
+title = "Was gilt für Anträge und Mahnungen, die heute automatisch laufen?"
+text = '''
+Die Ablehnung eines Antrags belastet den Kunden. § 37 BDSG hilft nicht, weil noch kein Versicherungsvertrag besteht. In Betracht kommt die Erforderlichkeit für den Abschluss. Die Leitlinie hält eine automatische Vorauswahl vor einem Vertrag bei sehr vielen Bewerbungen für möglich [31].
+Wer online sofort abschließen will, braucht eine sofortige Antwort. Bei der Ablehnung ist das weniger klar, denn sie könnte auch einer Person vorgelegt werden. Stützt sich der Versicherer auf die Erforderlichkeit, muss er die Schutzrechte einräumen [18]. Das Schreiben der App sagt schon heute, dass eine Regel entschieden hat, und bietet die Prüfung durch einen Menschen und den Einspruch an.
+Die Mahnung fordert, was schon geschuldet ist. Der Verlust des Schutzes folgt aus dem Gesetz und lässt sich durch Zahlung abwenden. Das spricht gegen eine Entscheidung im Sinne des Art. 22 DSGVO.
+Beides ist hier nur eingeordnet. Die Einstufung treffen die Gutachten B1 und B13.
+'''
+result = '''
+Die automatische Ablehnung eines Antrags ist nur mit Schutzrechten vertretbar, die das Schreiben heute nennt. Bei der Mahnung spricht mehr dafür, dass keine Entscheidung vorliegt.
 '''
 
 [[sections]]
@@ -145,6 +175,17 @@ Auf Gesundheitsdaten dürfen automatische Entscheidungen grundsätzlich nur mit 
 '''
 result = '''
 Entscheidungen, die auf Gesundheitsdaten beruhen, sollten vorerst bei einer Person bleiben, auch wenn sie günstig ausfallen.
+'''
+
+[[sections]]
+title = "Braucht es eine Datenschutz-Folgenabschätzung?"
+text = '''
+Sie ist nötig, wenn eine Verarbeitung voraussichtlich ein hohes Risiko mit sich bringt, vor allem bei neuen Technologien [32]. Das Gesetz nennt als Beispiel die systematische und umfassende Bewertung persönlicher Aspekte als Grundlage für Entscheidungen mit Rechtswirkung.
+Nach der Leitlinie zählt dafür auch eine Entscheidung, die nicht vollständig automatisiert fällt [33]. Eine Person am Ende befreit also nicht von der Prüfung. Betroffen sein können schon die Vorschläge zur Kündigung und die Aufbereitung von Schäden.
+Ob feste Regeln über Fristen und Beträge eine umfassende Bewertung einer Person sind, ist zweifelhaft. Das Ergebnis der Vorprüfung ist in jedem Fall festzuhalten. Für die Sofortentscheidung durch KI ist von einer Pflicht auszugehen.
+'''
+result = '''
+Die Prüfung ist schon für Vorschläge nötig, nicht erst für vollautomatische Entscheidungen.
 '''
 
 [[sources]]
@@ -338,3 +379,45 @@ id = "edsa-automated-decision-making-and-profiling"
 place = ""
 direction = "supports"
 quote = '''Diese Person sollte alle relevanten Daten einschließlich etwaiger zusätzlicher von der betroffenen Person übermittelter Informationen gründlich prüfen.'''
+
+[[sources]]
+kind = "provision"
+act = "dsgvo"
+key = "art22"
+direction = "limits"
+quote = '''mit ausdrücklicher Einwilligung der betroffenen Person erfolgt'''
+
+[[sources]]
+kind = "provision"
+act = "vvg"
+key = "p115"
+direction = "limits"
+quote = '''Der Dritte kann seinen Anspruch auf Schadensersatz auch gegen den Versicherer geltend machen'''
+
+[[sources]]
+kind = "position"
+id = "edsa-automated-decision-making-and-profiling"
+place = ""
+direction = "limits"
+quote = '''empfiehlt die G29 den Verantwortlichen jedoch, sich generell nicht zur Rechtfertigung auf die Ausnahmen in Artikel 22 Absatz 2 zu berufen'''
+
+[[sources]]
+kind = "position"
+id = "edsa-automated-decision-making-and-profiling"
+place = ""
+direction = "supports"
+quote = '''In diesem Fall kann eine automatisierte Entscheidungsfindung erforderlich sein'''
+
+[[sources]]
+kind = "provision"
+act = "dsgvo"
+key = "art35"
+direction = "limits"
+quote = '''voraussichtlich ein hohes Risiko für die Rechte und Freiheiten natürlicher Personen zur Folge'''
+
+[[sources]]
+kind = "position"
+id = "edsa-automated-decision-making-and-profiling"
+place = ""
+direction = "limits"
+quote = '''die nicht vollständig automatisiert erfolgen, sowie auf ausschließlich automatisierte Entscheidungen nach Artikel 22 Absatz 1'''

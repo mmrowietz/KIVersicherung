@@ -12,10 +12,11 @@ Verlangt der Einsatz von KI mehr menschliche Beteiligung als der Einsatz fester 
 short_answer = '''
 Für einen Schaden- und Haftpflichtversicherer in der Regel nicht. Die Pflicht zur menschlichen Aufsicht nach der KI-Verordnung gilt nur für Hochrisiko-Systeme [1]. Im Versicherungsbereich sind das Risikobewertung und Preisbildung in der Lebens- und Krankenversicherung [2] sowie allgemein die Bonitätsbewertung natürlicher Personen [3].
 Ob ein Mensch entscheiden muss, richtet sich deshalb nach Art. 22 DSGVO (Gutachten G1) und nach den Regeln zur Überwachung (Gutachten G2). KI bringt zusätzliche Pflichten: Schulung [6], Hinweise im Chat [7] und strengere Prüfung der Ergebnisse. Eine Person je Fall verlangt das nicht.
+Die europäische Versicherungsaufsicht erwartet auch bei KI ohne hohes Risiko ein Kontrollsystem über die gesamte Nutzungsdauer [11]. Wie viel menschliche Aufsicht nötig ist, richtet sich nach dem Risiko.
 '''
 
 facts = '''
-Entscheidungen über Kunden trifft in der App heute keine KI. Feste Regeln prüfen Voraussetzungen und berechnen Ergebnisse. Im Rechtsmodul kann ein KI-Agent Quellen auswerten, seine Ergebnisse gibt eine Person frei. Für die Auswertung von Schäden sind Schnittstellen vorbereitet. Geplant ist außerdem eine Beratung per Chat. Vorgesehen sind Modelle mit offenen Gewichten auf eigenen oder gemieteten Rechnern.
+Entscheidungen über Kunden trifft in der App heute keine KI. Feste Regeln prüfen Voraussetzungen und berechnen Ergebnisse. Im Rechtsmodul kann ein KI-Agent Quellen auswerten, seine Ergebnisse gibt eine Person frei. Für die Auswertung von Schäden sind Schnittstellen vorbereitet. Kunden können in eine Sofortentscheidung durch KI einwilligen, eine solche Entscheidung gibt es aber noch nicht. Geplant ist außerdem eine Beratung per Chat. Vorgesehen sind Modelle mit offenen Gewichten auf eigenen oder gemieteten Rechnern.
 Das Gutachten gilt für den Versicherer als Betreiber eines KI-Systems. Entwickelt er selbst ein System und nutzt es unter eigenem Namen, treffen ihn auch Pflichten als Anbieter.
 '''
 
@@ -28,7 +29,7 @@ Dass das Aufsichtsrecht keine Person je Fall verlangt, heißt nicht, dass ein Mo
 minimum = '''
 Vor dem Einsatz: eine fachkundige Person stuft das System ein (KI oder nicht, Hochrisiko oder nicht), hält die Gründe fest und gibt es nach Tests frei.
 Im Betrieb: eine benannte Person beobachtet Fehlerquote und Abweichungen und kann das System abschalten.
-Bei belastenden Ergebnissen: eine Person entscheidet selbst und nicht maßgeblich aufgrund des KI-Vorschlags (Gutachten G1).
+Bei belastenden Ergebnissen: eine Person entscheidet selbst und nicht maßgeblich aufgrund des KI-Vorschlags. Hat der Kunde wirksam in die automatische Entscheidung eingewilligt, genügt eine Person auf sein Verlangen (Gutachten G1).
 Beschäftigte: kennen Fähigkeiten, Grenzen und typische Fehler des Systems.
 '''
 
@@ -42,12 +43,15 @@ changes = '''
 3. KI-Ergebnisse nur als Vorschlag oder als Eingabe einer festen Regel verwenden. Die Regel entscheidet, die KI liest Angaben aus.
 4. Bei jedem Ergebnis Modell, Fassung, Eingabe und Ausgabe speichern.
 5. Keine Bonitätsbewertung durch KI einführen, ohne die Hochrisiko-Pflichten vorab umzusetzen.
+6. Vor dem Start und im Betrieb prüfen, ob ein System Gruppen benachteiligt, auch mittelbar.
+7. Kunden auf Nachfrage einfach erklären, welchen Einfluss die KI auf eine wichtige Entscheidung hatte.
 '''
 
 open_points = '''
 - Die Leitlinien der Kommission zur Einstufung als Hochrisiko-System liegen nicht in der Rechtsdatenbank.
 - Die Erwägungsgründe der KI-Verordnung sind nicht gespeichert. Sie erläutern, was KI von einfacher Software unterscheidet.
-- Eine Position von EIOPA oder BaFin speziell zu KI in der Schadenbearbeitung enthält die Rechtsdatenbank nicht.
+- Die Stellungnahme der EIOPA nennt die Schadenbearbeitung nur als einen Einsatzbereich. Eine Position der BaFin speziell zu KI bei Schäden enthält die Rechtsdatenbank nicht.
+- Wie die Stellungnahme der EIOPA in Deutschland angewandt wird, ist in der Rechtsdatenbank noch nicht eingeordnet.
 '''
 
 [[sections]]
@@ -88,10 +92,32 @@ title = "Darf KI eine Entscheidung vorbereiten?"
 text = '''
 Ja, mit einer Grenze. Bei Vorschlägen mit Rechtswirkung muss der entscheidende Mensch einen tatsächlichen Spielraum haben und darf nicht maßgeblich aufgrund des KI-Vorschlags entscheiden [10]. Das ist strenger als bei einer festen Regel, deren Voraussetzungen sich nachrechnen lassen.
 Daraus folgt eine einfache Bauweise: Die KI liest Angaben aus Texten und Bildern. Eine feste Regel prüft diese Angaben. Fällt das Ergebnis voll zugunsten des Kunden aus, entscheidet die Regel. Sonst entscheidet eine Person, die die Angaben im Original sieht.
-Fehler der KI wirken dann nur in eine Richtung: Der Versicherer zahlt zu viel oder ein Mensch prüft unnötig. Der Kunde verliert nichts.
+Fehler der KI treffen dann vor allem den Versicherer: Er zahlt zu viel, oder ein Mensch prüft unnötig. Ganz ohne Folgen für den Kunden ist das nicht. Nach einem Anerkenntnis dürfen beide Seiten den Vertrag kündigen (Gutachten B17).
+Willigt der Kunde wirksam in eine Sofortentscheidung ein, darf auch ein belastendes Ergebnis automatisch ergehen (Gutachten G1). Auch dann sollte die KI nur Angaben auslesen und eine feste Regel entscheiden. Nur so lassen sich die Gründe verlässlich nennen.
 '''
 result = '''
-KI darf Angaben auslesen und vorschlagen. Belastende Ergebnisse darf sie nicht bestimmen.
+KI darf Angaben auslesen und vorschlagen. Belastende Ergebnisse darf sie ohne wirksame Einwilligung des Betroffenen nicht bestimmen.
+'''
+
+[[sections]]
+title = "Was erwartet die Versicherungsaufsicht?"
+text = '''
+Die EIOPA hat im August 2025 eine Stellungnahme zu KI veröffentlicht. Sie gilt gerade für Systeme, die nicht als Hochrisiko eingestuft sind, und richtet sich an die nationalen Aufsichtsbehörden. Neue Pflichten schafft sie nach eigenem Bekunden nicht. Sie legt aus, was das Versicherungsrecht bei KI bedeutet.
+Erwartet werden wirksame Kontrollen über die gesamte Nutzungsdauer [11] und Wege zur Beschwerde. Die üblichen Beschwerdewege des Versicherers genügen dafür in der Regel. Lässt sich ein System schlecht erklären, kann mehr menschliche Aufsicht der Ausgleich sein [12]. Auf Nachfrage soll der Kunde verständlich erfahren, wie die KI eine wichtige Entscheidung beeinflusst hat [13].
+Eine Person je Fall verlangt die Stellungnahme nicht. Sie macht das Maß der Aufsicht vom Risiko abhängig und passt damit zu Gutachten G2.
+'''
+result = '''
+Auch KI ohne hohes Risiko braucht Kontrolle, Erklärbarkeit und einen Beschwerdeweg. Je schlechter sie erklärbar ist, desto mehr Aufsicht durch Menschen ist nötig.
+'''
+
+[[sections]]
+title = "Darf KI zu Benachteiligungen führen?"
+text = '''
+Bei privaten Versicherungen sind Benachteiligungen etwa wegen ethnischer Herkunft, Geschlecht, Behinderung oder Alter verboten [14]. Das gilt auch für die Durchführung des Vertrags, also für Schäden. Ausnahmen gibt es nur in engen Grenzen.
+Ein Modell kann solche Merkmale mittelbar nutzen, etwa über Wohnort, Namen oder Sprachstil einer Schadenschilderung. Feste Regeln zeigen ihre Kriterien offen, ein Sprachmodell nicht. Dass eine Person den Fall abschließt, beseitigt das Risiko nicht, wenn sie einer verzerrten Vorauswahl folgt.
+'''
+result = '''
+Das Verbot gilt mit und ohne Mensch. KI ist vor dem Start und im Betrieb auf Benachteiligung zu testen.
 '''
 
 [[sources]]
@@ -163,3 +189,31 @@ id = "dsk-20240506-dsk-orientierungshilfe-ki-und-datenschutz"
 place = ""
 direction = "limits"
 quote = '''muss das Verfahren so gestaltet werden, dass dem entscheidenden Menschen ein tatsächlicher Entscheidungsspielraum zukommt und nicht maßgeblich aufgrund des KIVorschlags entschieden wird'''
+
+[[sources]]
+kind = "position"
+id = "eiopa-opinion-artificial-intelligence-governance-and-risk-management"
+place = ""
+direction = "limits"
+quote = '''undertakings should put in place effective internal control systems during the entire lifecycle of the AI system'''
+
+[[sources]]
+kind = "position"
+id = "eiopa-opinion-artificial-intelligence-governance-and-risk-management"
+place = ""
+direction = "limits"
+quote = '''complementary risk management measures such as stronger guardrails and increased human oversight'''
+
+[[sources]]
+kind = "position"
+id = "eiopa-opinion-artificial-intelligence-governance-and-risk-management"
+place = ""
+direction = "limits"
+quote = '''the influence of the AI system on the decision that has a material impact on them should be clarified'''
+
+[[sources]]
+kind = "provision"
+act = "agg"
+key = "p19"
+direction = "limits"
+quote = '''eine privatrechtliche Versicherung zum Gegenstand haben'''

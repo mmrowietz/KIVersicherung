@@ -2,7 +2,7 @@ written_on = "2026-12-27"
 model = "claude-opus-5-6"
 subject = "39ebc63d6857fd4b"
 certainty = "high"
-builds_on = []
+builds_on = ["G1"]
 ratings = []
 
 question = '''
@@ -11,6 +11,7 @@ Welche Menschen verlangt das Aufsichtsrecht, damit ein Versicherer Abläufe ohne
 
 short_answer = '''
 Das Aufsichtsrecht verlangt keinen Menschen je Geschäftsvorfall. Die BaFin nennt automatische Einzelfallentscheidungen bei Schäden, automatische Risikozeichnung und automatische Bestandsverwaltung ausdrücklich als mögliche Abläufe [1].
+Das ist nur die Sicht der Versicherungsaufsicht. Daneben gilt das Datenschutzrecht: Belastende Entscheidungen über Kunden dürfen grundsätzlich nicht allein automatisch fallen [14]. Für sie braucht es eine Person je Fall, solange keine Ausnahme greift (Gutachten G1). Es gilt immer die strengere Anforderung.
 Es verlangt Menschen auf der Ebene darüber: eine Geschäftsleitung aus mindestens zwei Personen [6], vier Schlüsselfunktionen [9], je Ablauf eine verantwortliche Person, die eingreifen kann [2], sowie Tests vor dem Start und Kontrollen im Betrieb [3].
 Eine zweite Person bei jeder Zahlung schreibt das ausgewertete Recht nicht vor. Diese Regel hat sich die App selbst gegeben.
 '''
@@ -42,12 +43,13 @@ changes = '''
 1. Je automatischem Ablauf eine verantwortliche Person und eine Stellvertretung speichern.
 2. Einen Schalter zum Anhalten je Ablauf vorsehen, mit Begründung und Protokoll.
 3. Einen Bericht für die Geschäftsleitung erzeugen: Abläufe, Fallzahlen, Abweichungen, Störungen, Änderungen der Regeln.
-4. Stichproben automatisch ziehen und ihr Ergebnis speichern.
+4. Stichproben automatisch ziehen und ihr Ergebnis speichern. Abweichungen je Ablauf auswerten, nicht je Mitarbeitenden.
 5. Neue oder geänderte Regeln erst nach dokumentiertem Test und Freigabe einsetzen.
 '''
 
 open_points = '''
 - Wie groß muss eine Stichprobe sein? Das Rundschreiben nennt keine Zahl.
+- Auswertungen über Entscheidungen von Beschäftigten berühren deren Datenschutz und die Mitbestimmung eines Betriebsrats. Das Betriebsverfassungsgesetz liegt nicht in der Rechtsdatenbank und ist nicht geprüft.
 - Erleichterungen für kleine und nicht komplexe Unternehmen sind nicht geprüft.
 - Anforderungen an die IT aus der Verordnung (EU) 2022/2554 behandelt das Gutachten N20.
 '''
@@ -59,7 +61,7 @@ text = '''
 Das Rundschreiben 09/2025 der BaFin enthält einen eigenen Abschnitt zu automatisierten Geschäftsabläufen. Er zählt Risikozeichnung, Einzelfallentscheidungen bei Schäden und Bestandsverwaltung auf [1]. Solche Abläufe müssen angemessen gesteuert und überwacht werden. Verboten sind sie nicht.
 '''
 result = '''
-Vollautomatische Vorgänge sind aufsichtsrechtlich zulässig, wenn ihre Steuerung funktioniert.
+Vollautomatische Vorgänge sind aufsichtsrechtlich zulässig, wenn ihre Steuerung funktioniert. Ob sie auch datenschutzrechtlich zulässig sind, ist getrennt zu prüfen.
 '''
 
 [[sections]]
@@ -70,7 +72,19 @@ Umfangreiche Kontrollen nach jedem einzelnen Schritt sind in der Regel nicht nö
 Der Vorgangskatalog, die versionierten Regeln und die Protokolle der App erfüllen die Dokumentation weitgehend. Es fehlen die benannte Person, die Möglichkeit zum Anhalten und die Stichprobe.
 '''
 result = '''
-Der Mensch überwacht den Ablauf, nicht den Einzelfall. Dafür muss er benannt, informiert und handlungsfähig sein.
+Nach dem Aufsichtsrecht überwacht der Mensch den Ablauf und nicht den Einzelfall. Dafür muss er benannt, informiert und handlungsfähig sein. Eine Entscheidung im Einzelfall kann das Datenschutzrecht zusätzlich verlangen.
+'''
+
+[[sections]]
+title = "Wie passt das zum Verbot automatisierter Entscheidungen?"
+text = '''
+Beide Regelwerke haben verschiedene Ziele. Das Aufsichtsrecht schützt die ordentliche Führung des Unternehmens. Es fragt, ob ein Ablauf beherrscht wird. Art. 22 DSGVO schützt die einzelne Person und fragt, wer über sie entscheidet [14].
+Eine Erlaubnis der Aufsicht ist deshalb keine Ausnahme vom Verbot. Das Rundschreiben ist auch keine Rechtsvorschrift, die eine solche Entscheidung nach Art. 22 Abs. 2 DSGVO zulassen könnte.
+Eine Stichprobe oder ein Schalter zum Anhalten ersetzt die Person im Einzelfall nicht. Umgekehrt ersetzt eine Person je Fall nicht die Überwachung des Ablaufs.
+Für Schäden heißt das: Die volle Zusage darf ohne Person laufen und braucht nur die Überwachung. Ablehnung und Kürzung brauchen zusätzlich eine Person, außer der Kunde hat wirksam eingewilligt (Gutachten B17).
+'''
+result = '''
+Aufsichtsrecht und Datenschutzrecht gelten nebeneinander. Für belastende Entscheidungen ist das Datenschutzrecht strenger.
 '''
 
 [[sections]]
@@ -193,3 +207,10 @@ act = "vag"
 key = "p32"
 direction = "limits"
 quote = '''Ein Versicherungsunternehmen, das Funktionen oder Versicherungstätigkeiten ausgliedert, bleibt für die Erfüllung aller aufsichtsrechtlichen Vorschriften und Anforderungen verantwortlich.'''
+
+[[sources]]
+kind = "provision"
+act = "dsgvo"
+key = "art22"
+direction = "limits"
+quote = '''nicht einer ausschließlich auf einer automatisierten Verarbeitung — einschließlich Profiling — beruhenden Entscheidung unterworfen zu werden'''
