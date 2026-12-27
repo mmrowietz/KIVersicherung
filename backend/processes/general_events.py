@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from ..modules.products.states import Transition as T
 from ..modules.products.states import paths
 
-VERSION = "uebergreifend-vorfaelle-v18"
+VERSION = "uebergreifend-vorfaelle-v19"
 CATEGORIES = ("application", "customer", "billing", "termination", "change", "claim", "operation", "account", "experiment", "market", "development", "compliance")
 INITIATORS = ("customer", "insurer", "third_party", "user")  # user: Inhaber eines Kontos
 NOW = "Sofort mit der Erfassung"
@@ -74,6 +74,7 @@ _ADMIN = "Nur mit der Rolle admin"
 _LEGAL = "Nur mit der Rolle legal"
 _SOURCES = ("registered", "manual", "approved", "rejected", "blocked")
 _FINDING_AFFECTED = T("compliance_finding", ("released",), "recheck", "Freigegebener Befund ist betroffen")
+_OPINION_AFFECTED = T("legal_opinion", ("released",), "recheck", "Freigegebenes Gutachten ist betroffen")
 
 _ANALYSIS = T("product_analysis", ("none",), "stored")
 
@@ -562,11 +563,12 @@ EVENTS = (
                   "Ergebnis des Abrufs festhalten, auch wenn er scheitert.", "Bei einem Start in der Webapp Person und Quellen festhalten."),
                  (T("legal_source", ("none",), "current"), T("legal_source", ("current",), "current", "Neue Fassung"),
                   T("legal_source", ("withdrawn",), "current", "Quelle veröffentlicht die Entscheidung erneut"),
-                  T("legal_interpretation", ("released",), "recheck", "Freigegebene Interpretation ist betroffen"), _FINDING_AFFECTED),
+                  T("legal_interpretation", ("released",), "recheck", "Freigegebene Interpretation ist betroffen"), _FINDING_AFFECTED, _OPINION_AFFECTED),
                  preconditions=("Rechtsakt, Suchbegriff oder Aufsicht steht im Quellenregister",)),
     GeneralEvent("legal_decision_withdrawal", "Rückruf einer Entscheidung durch die Quelle", "compliance", "insurer",
                  ("Text aller Fassungen löschen.", "Kennung, Prüfsumme und Zeitpunkt als Nachweis behalten.", "Entscheidung nicht mehr an Vorschriften anzeigen."),
-                 (T("legal_source", ("current",), "withdrawn"), T("legal_interpretation", ("released",), "recheck", "Freigegebene Interpretation ist betroffen"), _FINDING_AFFECTED),
+                 (T("legal_source", ("current",), "withdrawn"), T("legal_interpretation", ("released",), "recheck", "Freigegebene Interpretation ist betroffen"), _FINDING_AFFECTED,
+                  _OPINION_AFFECTED),
                  preconditions=("Das Änderungsprotokoll der Quelle nennt die Entscheidung als gelöscht",)),
     GeneralEvent("position_classification", "Einordnung einer Aufsichtsposition", "compliance", "insurer",
                  ("Übernahme, Verhältnis zum Recht, Betroffenheit und Haltung mit Begründung zur neuesten Fassung speichern.",
@@ -609,6 +611,19 @@ EVENTS = (
                  preconditions=(_LEGAL, "Zitate und Interpretationen tragen den Befund noch", "Angezeigte Anlässe sind aktuell")),
     GeneralEvent("compliance_rejection", "Zurückweisung eines Prüfbefunds", "compliance", "insurer", ("Zurückweisung mit Begründung speichern.",),
                  (T("compliance_finding", ("proposed", "released", "recheck"), "rejected"),), preconditions=(_LEGAL, _REASON)),
+    GeneralEvent("legal_opinion_proposal", "Übernahme eines Gutachtens zur Automatisierung", "compliance", "insurer",
+                 ("Jeden Beleg wörtlich gegen die gespeicherte Quelle prüfen. Ein falsches Zitat oder eine fehlende Quelle verhindert die Übernahme.",
+                  "Text, Einstufung je Vorgang, Belegstellen, Verfasser und Regelversion als neue Fassung speichern.", "Kennzeichnung „KI-erstellt, nicht juristisch geprüft“ setzen.",
+                  "Eine freigegebene Fassung gilt bis zur nächsten Freigabe weiter."),
+                 (T("legal_opinion", ("none",), "proposed"), T("legal_opinion", ("proposed",), "superseded", "Neuere Fassung")),
+                 preconditions=("Text liegt im Repository und stuft genau die Vorgänge seines Zuschnitts ein", "Alle genannten Vorschriften sind gespeichert")),
+    GeneralEvent("legal_opinion_release", "Freigabe eines Gutachtens", "compliance", "insurer",
+                 ("Freigabe oder erneute Bestätigung mit Person und Zeitpunkt speichern.", "Kein Ablauf ändert sich dadurch.", "Kennzeichnung „nicht juristisch geprüft“ beibehalten."),
+                 (T("legal_opinion", ("proposed",), "released"), T("legal_opinion", ("recheck",), "released", "Erneut bestätigt"),
+                  T("legal_opinion", ("released", "recheck"), "superseded", "Neuere Fassung freigegeben")),
+                 preconditions=(_LEGAL, "Belege und eingestufte Vorgänge sind unverändert", "Angezeigte Anlässe sind aktuell")),
+    GeneralEvent("legal_opinion_rejection", "Ablehnung eines Gutachtens", "compliance", "insurer", ("Ablehnung mit Begründung speichern.",),
+                 (T("legal_opinion", ("proposed", "released", "recheck"), "rejected"),), preconditions=(_LEGAL, _REASON)),
     GeneralEvent("agent_order", "Auftrag an den KI-Agenten", "compliance", "insurer",
                  ("Prüfauftrag oder Vorschrift für den Agenten vormerken.", "Ein wartender Auftrag zum selben Ziel wird nicht doppelt angelegt."),
                  (T("agent_order", ("none",), "waiting"),), preconditions=("Das eingestellte Modell hat die Prüffälle bestanden", "Prüfgegenstand und Vorschriften sind unverändert")),

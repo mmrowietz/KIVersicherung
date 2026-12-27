@@ -8,7 +8,7 @@ from ..database import analysis_store, applications, clock, experiment_store, ex
 from ..database.calculation_history import record_calculation
 from ..database.specifications.catalog import specification_catalog
 from ..database.store import open_store
-from ..jobs import erasure, legal_agent, legal_daily, market_fetch, market_register
+from ..jobs import erasure, legal_agent, legal_daily, legal_opinions, market_fetch, market_register
 from ..modules.billing import dunning, payments
 from ..modules.billing import service as billing
 from ..modules.catalog import module_catalog
@@ -36,7 +36,7 @@ from ..modules.law_compliance_reporting.assessment import RULES, RULESET_ID, ass
 from ..modules.products.catalog import version_rules
 from ..modules.products.demo_tariff import calculate_demo
 from ..modules.products.presentation import product_catalog, product_details as details_of
-from ..processes import review_subjects, staff_reviews, termination_reviews
+from ..processes import opinions, review_subjects, staff_reviews, termination_reviews
 from ..processes.catalog import process_catalog
 from ..processes.event_catalog import event_catalog
 from ..processes.policy_issuance import service as issuance
@@ -1365,6 +1365,7 @@ def add_market_value(request):
 def legal_acts(request):
     return legal_store.overview(clock.today()) | {"decisions": legal_store.decision_overview(), "positions": legal_store.position_overview(),
                                                    "updates": legal_store.update_status(clock.utc_now()), "interpretations": legal_store.interpretation_overview(clock.today())["counts"], "reviews": legal_store.review_counts(),
+                                                   "opinions": legal_store.opinion_counts() | {"planned": len(opinions.SCOPES)},
                                                    "agent": legal_agent.status()}
 
 
@@ -1681,6 +1682,46 @@ def release_finding(request):
 
 def reject_finding(request):
     return _decide_finding(request, "rejected", _rejection(request))
+
+
+def _opinions():
+    return opinions.overview(legal_store.opinion_threads(opinions.subjects(), clock.today()), legal_opinions.obstacles())
+
+
+def legal_opinions_overview(request):
+    return _opinions() | {"can_decide": "legal" in request.user["roles"]}
+
+
+def legal_opinion(request):
+    code = request.params[0]
+    if code not in opinions.SCOPES:
+        raise NotFound("Gutachten nicht gefunden.")
+    threads = legal_store.opinion_threads(opinions.subjects(), clock.today())
+    return opinions.details(code, threads, legal_opinions.obstacles([code]).get(code, "")) | {"can_decide": "legal" in request.user["roles"]}
+
+
+def technical_opinions(_):
+    """Stufe und Kurzantwort je Gutachten. Volltexte und Belege gehören zur internen Steuerung."""
+    data = _opinions()
+    return {"notice": data["notice"], "levels": data["levels"], "opinions": [
+        {name: item[name] for name in ("code", "title", "kind", "state", "short_answer", "levels", "events")} for item in data["opinions"]]}
+
+
+def _decide_opinion(request, outcome, reason="", seen=()):
+    number = _legal_number(request, request.params[0], "Gutachten nicht gefunden.")
+    try:
+        legal_store.decide_opinion(number, outcome, opinions.subjects(), reason=reason, seen=seen, actor=request.user["username"], now=clock.utc_now(), today=clock.today())
+    except LookupError as error:
+        raise NotFound(str(error)) from None
+    return {"id": number}
+
+
+def release_opinion(request):
+    return _decide_opinion(request, "released", seen=_seen(request))
+
+
+def reject_opinion(request):
+    return _decide_opinion(request, "rejected", _rejection(request))
 
 
 def accounts(request):

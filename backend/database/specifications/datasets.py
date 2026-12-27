@@ -109,5 +109,7 @@ DATASETS = (
             "Fallsammlungen aus echten Urteilen, Vorhersagen von Sprachmodellen und Kennzahlen in legal.db. Begründungen entfallen mit einem zurückgezogenen Urteil"),
     DataSet("legal_findings", ("legal_findings", "legal_finding_versions", "legal_finding_provisions", "legal_finding_interpretations", "legal_finding_decisions"), "append",
             "Prüfbefunde mit Fassungen, Zitaten, Interpretationen, Freigaben und Zurückweisungen in legal.db"),
+    DataSet("legal_opinions", ("legal_opinion_versions", "legal_opinion_ratings", "legal_opinion_sources", "legal_opinion_decisions"), "append",
+            "Gutachten zur Automatisierung mit Fassungen, Einstufung je Vorgang, Belegstellen, Freigaben und Ablehnungen in legal.db"),
     DataSet("products", (), "code", "Produktversionen und Regeln im Produktkatalog"),
 )

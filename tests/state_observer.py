@@ -7,7 +7,7 @@ from backend.auth import service as auth
 from backend.database import applications as store
 from backend.modules.market import directory
 from backend.database import analysis_store, consequences, delivery_store, experiment_store, legal_store, market_store
-from backend.modules.law_compliance_reporting.legal import agent_repository, classifications, interpretations, prediction_repository, reviews
+from backend.modules.law_compliance_reporting.legal import agent_repository, classifications, interpretations, opinions, prediction_repository, reviews
 from backend.database.cancellation_journal import current_cancellation
 from backend.database.paths import auth_path, calculations_path
 from backend.database.policy_store import _cancelled_by
@@ -20,6 +20,7 @@ from backend.modules.customers.privacy import erasure_journal, measures
 from backend.modules.documents import deliveries
 from backend.modules.policies import holders, renewals
 from backend.modules.products.states import SUBJECTS
+from backend.processes import opinions as opinion_texts
 from backend.processes import review_subjects
 
 _ENDS = {"customer": "cancelled_customer", "insurer": "cancelled_insurer", "death": "ended_death"}
@@ -214,6 +215,9 @@ def snapshot(today):
         for thread in interpretations.everything(db, today):
             for version in thread["versions"]:
                 result["legal_interpretation", version["id"]] = version["state"]["id"]
+        for thread in opinions.threads(db, opinion_texts.subjects(), today).values():
+            for version in thread:
+                result["legal_opinion", version["id"]] = version["state"]["id"]
         if db:
             for number, state in reviews.states(db, review_subjects.catalog(), today).items():
                 result["compliance_finding", number] = state

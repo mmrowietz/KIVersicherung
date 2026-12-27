@@ -240,6 +240,9 @@ Diese Vorgänge gelten für alle Sparten. Ihr Ablauf führt die Folgen selbst au
 | Recht und Aufsicht | `compliance_finding_proposal` Vorschlag eines Prüfbefunds | Versicherer | umgesetzt |
 | Recht und Aufsicht | `compliance_approval` Freigabe eines Prüfbefunds | Versicherer | umgesetzt |
 | Recht und Aufsicht | `compliance_rejection` Zurückweisung eines Prüfbefunds | Versicherer | umgesetzt |
+| Recht und Aufsicht | `legal_opinion_proposal` Übernahme eines Gutachtens zur Automatisierung | Versicherer | umgesetzt |
+| Recht und Aufsicht | `legal_opinion_release` Freigabe eines Gutachtens | Versicherer | umgesetzt |
+| Recht und Aufsicht | `legal_opinion_rejection` Ablehnung eines Gutachtens | Versicherer | umgesetzt |
 | Recht und Aufsicht | `agent_order` Auftrag an den KI-Agenten | Versicherer | umgesetzt |
 | Recht und Aufsicht | `agent_run` Lauf des KI-Agenten | Versicherer | umgesetzt |
 | Recht und Aufsicht | `model_check` Messung eines Sprachmodells | Versicherer | umgesetzt |

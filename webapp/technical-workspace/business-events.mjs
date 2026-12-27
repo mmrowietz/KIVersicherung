@@ -1,6 +1,7 @@
 /** Vorgangskatalog: Übersicht aller Vorgänge und Einzelansicht mit Pfaden, Voraussetzungen und Folgen. */
 import { escapeHtml, request } from '../shared/claims.mjs';
 import { eventHref, processHref, stateHref } from '../navigation.mjs';
+import { loadOpinions, ratingText } from '../shared/opinions.mjs';
 import { bindPaths, eventSteps, pathDiagram, pathTable } from './event-paths.mjs';
 
 const CATEGORIES = [['application', 'Angebot, Antrag und Abschluss'], ['customer', 'Kunde und Datenschutz'], ['change', 'Änderung am Vertrag'],
@@ -70,7 +71,7 @@ export function catalogPage({ subjects, catalogs, general }, selected = 0) {
 }
 
 /** Fristen und Folgen können je Produktversion abweichen, dann steht der Vorgang einmal je Katalog. */
-export function eventPage({ subjects, catalogs, general }, code) {
+export function eventPage({ subjects, catalogs, general }, code, opinions = null) {
   const found = [...catalogs, { catalog: general }].map((entry) => ({ entry, event: entry.catalog.events.find((event) => event.code === code) })).filter((item) => item.event);
   if (!found.length) return null;
   const back = `<a class="back-link" href="${eventHref()}">← Vorgangskatalog</a>`;
@@ -79,6 +80,7 @@ export function eventPage({ subjects, catalogs, general }, code) {
       <dl class="profile-properties"><dt>Auslöser</dt><dd>${escapeHtml(INITIATORS[event.initiator] || event.initiator)}</dd>
       <dt>Ausgelöst über</dt><dd>${event.triggers.length ? event.triggers.map(escapeHtml).join(', ') : 'Noch nicht auslösbar'}</dd>
       <dt>Mitarbeitende</dt><dd>${event.staff ? `${escapeHtml(event.staff.role)}: ${escapeHtml(event.staff.description)} <a href="#/staff-tasks/${encodeURIComponent(event.staff.task)}">${escapeHtml(event.staff.title)}</a>` : 'Nicht beteiligt'}</dd>
+      <dt>Beteiligung laut Gutachten</dt><dd>${ratingText(opinions, code)}</dd>
       <dt>Wirksam</dt><dd>${escapeHtml(event.effective_rule)}</dd>
       <dt>Vorfrist</dt><dd>${event.notice_days === null ? 'Keine eigene Vorfrist im Katalog' : `${event.notice_days} Tage${
         event.notice_months ? `, mindestens ${event.notice_months} ${event.notice_months === 1 ? 'Monat' : 'Monate'}` : ''}${event.delivery_days ? `, ab dem angenommenen Zugang nach ${event.delivery_days} Tagen` : ''}`}</dd>
@@ -155,11 +157,11 @@ export function statePage({ subjects, catalogs, general }, id) {
 export async function mountBusinessEvents(root, { page, id }, setTitle) {
   root.innerHTML = '<div class="notice">Vorgänge werden geladen …</div>';
   try {
-    const data = await loadEvents();
+    const [data, opinions] = await Promise.all([loadEvents(), id && page !== 'event-state' ? loadOpinions() : null]);
     if (!root.isConnected) return;
     if (id) {
       const [view, name] = page === 'event-state' ? [statePage, 'Zustand'] : [eventPage, 'Vorgang'];
-      root.innerHTML = view(data, id) || `<div class="notice">${name} nicht gefunden. <a href="${eventHref()}">Zum Vorgangskatalog</a></div>`;
+      root.innerHTML = view(data, id, opinions) || `<div class="notice">${name} nicht gefunden. <a href="${eventHref()}">Zum Vorgangskatalog</a></div>`;
       const title = root.querySelector('h1');
       if (title) setTitle(title.textContent);
     } else {

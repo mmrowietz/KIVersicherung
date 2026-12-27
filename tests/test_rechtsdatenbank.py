@@ -8,6 +8,7 @@ import threading
 import unittest
 import urllib.error
 from contextlib import closing
+from dataclasses import replace
 from email.message import Message
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -102,6 +103,20 @@ class LegalCase(unittest.TestCase):
 
 
 class ImportTests(LegalCase):
+    def test_annexes_with_names_are_never_stored(self):
+        item = act("sanktionen-ukraine")
+        for content in (samples.european(("2", "", "<p>Gelder werden eingefroren.</p>"), annex="<p>Erika Muster</p>"), samples.european_flat()):
+            self.web.european(item, {"2026-10-01": content})
+            self.assertEqual(self.load(item), ["new"])
+        with closing(sqlite3.connect(legal_path())) as db:
+            self.assertEqual({row[0] for row in db.execute("SELECT key FROM legal_provision_versions")}, {"art2", "art1", "art8a"})
+
+    def test_changed_excerpt_is_read_again_although_the_source_is_unchanged(self):
+        self.web.german(VVG, samples.german(P1, P2), etag="gleich")
+        self.load(replace(VVG, sections=((1, 1),)))
+        self.assertEqual(self.load(VVG, "2026-12-25"), ["new"])
+        self.assertEqual(self.load(VVG, "2026-12-26"), ["unchanged"])
+
     def test_unchanged_content_creates_no_version(self):
         self.web.german(VVG, samples.german(P1, P2))
         self.assertEqual(self.load(VVG), ["new"])

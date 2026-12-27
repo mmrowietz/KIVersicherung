@@ -34,7 +34,7 @@ Der Explorer zeigt die Datenbanken als Karte. Die Tabellen der Vertragsdatenbank
 | Ereignisse und Tageslauf | Vertragsereignisse, Auswertung, Läufe | 9 |
 | Produktentwicklung | [Erzeugte Schäden, Leistungsideen, künstliche Tarife](produktentwicklung.md) | 7 in `analysis.db` |
 | Marktkatalog | [Quellen, Tarife anderer Versicherer und Abrufe](marktkatalog.md) | 18 in `market.db` |
-| Aufsicht und Recht | [Rechtsakte](rechtsdatenbank.md), Fassungen, Abrufe, Entscheidungen mit Zitaten und Rückrufen, Aufsichtspositionen mit eigener Einordnung, Interpretationen mit Belegstellen, Prüfaufträge und Befunde, Aufträge und Messungen des [KI-Agenten](ki-agent.md) | 49 in `legal.db` |
+| Aufsicht und Recht | [Rechtsakte](rechtsdatenbank.md), Fassungen, Abrufe, Entscheidungen mit Zitaten und Rückrufen, Aufsichtspositionen mit eigener Einordnung, Interpretationen mit Belegstellen, [Gutachten](automatisierungsgutachten.md), Prüfaufträge und Befunde, Aufträge und Messungen des [KI-Agenten](ki-agent.md) | 49 in `legal.db` |
 
 Innerhalb eines Bereichs sind die Tabellen nach Datenbestand gruppiert. Die Zuordnung steht in `backend/database/specifications/areas.py`. Ein Bereich nennt Datenbestände aus `datasets.py`, keine einzelnen Tabellen. Konten, geplante Bestände und Produkte im Programmcode haben ebenfalls einen Bereich, erscheinen im Explorer aber nicht als Tabellen.
 

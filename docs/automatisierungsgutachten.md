@@ -1,6 +1,6 @@
 # Gutachten zur Automatisierung
 
-Stand 27. Dezember 2026. **Status: Plan, noch nicht freigegeben. Es ist noch kein Gutachten geschrieben.** Eintrag `AP-44` der [Änderungsplanung](aenderungsplanung.md), Schritte 40 bis 43.
+Stand 27. Dezember 2026. **Status: Plan freigegeben, Schritt 40 umgesetzt (Technik und Gesetze). Es ist noch kein Gutachten geschrieben.** Eintrag `AP-44` der [Änderungsplanung](aenderungsplanung.md), Schritte 40 bis 43.
 
 ## Ziel
 
@@ -16,17 +16,17 @@ Die Gutachten schreibt Claude. **Sie sind keine Rechtsberatung und tragen den Ve
 
 | Befund | Zahl |
 | --- | ---: |
-| Vorgänge im Katalog, davon 4 geplant | 199 |
+| Vorgänge im Katalog bei der Planung, davon 4 geplant | 199 |
 | Aufgaben mit Mitarbeitenden, mit kurzer Einschätzung | 38 |
 | Davon rechtlicher Zwang ungeklärt | 9 |
-| Rechtsakte in der lokalen Rechtsdatenbank | 19 |
+| Rechtsakte in der lokalen Rechtsdatenbank bei der Planung | 19 |
 | Freigegebene Interpretationen und Befunde | 0 |
 
 Die vorhandene [Mitarbeiterbeteiligung](mitarbeit-automatisierung.md) enthält je Aufgabe nur wenige Sätze ohne Herleitung. Vorgänge ohne Mitarbeitende hat sie nicht bewertet, obwohl gerade dort ein Mensch fehlen könnte.
 
 ## Zuschnitt
 
-**60 Gutachten:** 3 Grundlagen, 32 zu vorhandenen und 25 zu fehlenden Prozessen. Ein Gutachten umfasst Vorgänge mit derselben Rechtsfrage und stuft jeden davon einzeln ein. 199 Einzelgutachten würden sich größtenteils wiederholen.
+**60 Gutachten:** 3 Grundlagen, 32 zu vorhandenen und 25 zu fehlenden Prozessen. Ein Gutachten umfasst Vorgänge mit derselben Rechtsfrage und stuft jeden davon einzeln ein. Mit den drei Vorgängen der Gutachten selbst (B31) sind es 202. So viele Einzelgutachten würden sich größtenteils wiederholen.
 
 ### Grundlagen
 
@@ -72,12 +72,12 @@ Die übrigen Gutachten verweisen darauf und behandeln nur, was beim jeweiligen P
 | B28 | Marktbeobachtung und Abruf fremder Seiten | 12 | `market_source_registration`, `market_source_review`, `market_capture`, `market_fetch`, `market_register_import`, `market_provider_import`, `market_page_registration`, `market_page_check`, `market_place_registration`, `market_tariff_recognition`, `market_tariff_decision`, `market_provider_link` |
 | B29 | Produktentwicklung und Preisermittlung | 5 | `claim_sample_creation`, `benefit_idea`, `benefit_simulation`, `tariff_sample_creation`, `benefit_price_estimation` |
 | B30 | Recht beobachten und auslegen | 7 | `legal_source_update`, `legal_decision_withdrawal`, `position_classification`, `position_classification_release`, `legal_interpretation_proposal`, `legal_interpretation_release`, `legal_interpretation_rejection` |
-| B31 | Prozesse rechtlich prüfen, auch mit KI | 11 | `compliance_assessment`, `process_draft`, `compliance_review`, `compliance_finding_proposal`, `compliance_approval`, `compliance_rejection`, `agent_order`, `agent_run`, `model_check`, `prediction_set_creation`, `model_prediction` |
+| B31 | Prozesse rechtlich prüfen, auch mit KI | 14 | `compliance_assessment`, `process_draft`, `compliance_review`, `compliance_finding_proposal`, `compliance_approval`, `compliance_rejection`, `agent_order`, `agent_run`, `model_check`, `prediction_set_creation`, `model_prediction`, `legal_opinion_proposal`, `legal_opinion_release`, `legal_opinion_rejection` |
 | B32 | Berichte an die Aufsicht | 2 | `supervisory_report_draft`, `supervisory_report_approval` |
 
 ### Fehlende versicherungstypische Prozesse
 
-Umfang: Schaden- und Unfallversicherer mit Privathaftpflicht. Leben, Kranken und Kfz fehlen, weil vorerst keine weitere Sparte geplant ist. Die Vorschriften sind Startpunkte und noch nicht geprüft. Mit `*` markierte fehlen in der Rechtsdatenbank.
+Umfang: Schaden- und Unfallversicherer mit Privathaftpflicht. Leben, Kranken und Kfz fehlen, weil vorerst keine weitere Sparte geplant ist. Die Vorschriften sind Startpunkte und noch nicht geprüft. Mit `*` markierte fehlten bei der Planung in der Rechtsdatenbank. Was Schritt 40 ergänzt hat, steht unter [Neue Gesetze](#neue-gesetze).
 
 | Nr. | Prozess | Startpunkt |
 | --- | --- | --- |
@@ -151,25 +151,57 @@ Die laufende Überwachung automatischer Abläufe (G2) gilt für alle Stufen und 
 | `backend/processes/opinions/` | Ausgangstext je Gutachten im Repository, damit er versioniert und gesichert ist |
 | `data/legal.db` | Unveränderliche Fassungen mit Belegen, Verfasser, Stand, Freigabe und Ablehnung |
 
-Der Server übernimmt neue Fassungen beim Start als Vorschlag, dieselbe Fassung nur einmal. Er prüft dabei jedes Zitat gegen die Rechtsdatenbank. Fehlt die Quelle, wird die Fassung nicht übernommen, und die Webapp nennt den Grund. Freigeben und ablehnen kann nur die Rolle `legal`, einzeln je Gutachten.
+Der Server übernimmt neue Fassungen beim Start und nach jedem Abruf der Rechtsquellen als Vorschlag, dieselbe Fassung nur einmal. Er prüft dabei jedes Zitat gegen die Rechtsdatenbank. Fehlt die Quelle, wird die Fassung nicht übernommen, und die Webapp nennt den Grund. Freigeben und ablehnen kann nur die Rolle `legal`, einzeln je Gutachten.
 
 Ändern sich Vorgang, Vorschrift oder Rechtsprechung, gilt ein Gutachten als **erneut zu prüfen**. Dafür gelten die Regeln der [Prüfaufträge](rechtsdatenbank.md#prüfaufträge).
+
+Belege aus Entscheidungen und Aufsichtspositionen speichern Fundstelle und Prüfsumme statt des Wortlauts. Zieht das Gericht eine Entscheidung zurück, verschwindet der Wortlaut also auch hier.
+
+### Datei je Gutachten
+
+`backend/processes/opinions/texts/<kennung>.toml`, etwa `b12.toml`. Alle Angaben sind Pflicht, einzelne dürfen leer sein:
+
+| Angabe | Inhalt |
+| --- | --- |
+| `written_on`, `model` | Rechtsstand und Modell, das den Text geschrieben hat |
+| `subject` | Prüfsumme der Vorgänge. Ändern sich Voraussetzungen, Folgen oder Zustände, passt sie nicht mehr |
+| `certainty` | `high`, `medium` oder `low` |
+| `builds_on` | Grundlagen wie `["G1"]`. Solange eine davon nicht freigegeben ist, steht das Gutachten unter Vorbehalt |
+| `question`, `short_answer`, `facts`, `counter` | Frage, Kurzantwort, Sachverhalt, Gegenargumente |
+| `minimum`, `own_rules`, `changes`, `open_points` | Mindestbeitrag (Pflicht ab Stufe 1), eigene Regeln, Umsetzung, offene Punkte (Pflicht bei „Ungeklärt“) |
+| `[[sections]]` | Würdigung: `title`, `text`, `result` |
+| `[[ratings]]` | `event` oder bei fehlenden Prozessen `title`, dazu `level` (`0` bis `4`, `open`), `reason`, `provisions` wie `§ 38 VVG; Art. 22 DSGVO` |
+| `[[sources]]` | `kind` (`provision` mit `act` und `key`, `decision` oder `position` mit `id` und `place`), `quote`, `direction` (`supports`, `limits`, `contradicts`) |
+
+Im Text steht jeder Beleg mit seiner Nummer, etwa `[1]`. Prüfen, ohne zu speichern:
+
+```bash
+python3 -m backend.jobs.legal_opinions --check B12
+```
+
+Ohne `--check` übernimmt der Befehl die Texte.
+
+### Neue Gesetze
+
+HGB (§§ 238 bis 342), AO, AktG (Vorstand und Aufsichtsrat), GwG, AWG, UWG, AGG, HinSchG, BFSG, GewO (Auszug mit § 34d), Erbrecht im BGB sowie die EU-Verordnungen 2580/2001 und 269/2014 zu Finanzsanktionen. **Die Anhänge der beiden Verordnungen werden nicht gespeichert**, weil sie Namen von Personen enthalten. Ein echter Sanktionsabgleich braucht eine eigene, aktuelle Quelle.
+
+Beim Probeabruf am 27. Dezember 2026 in einen Testbestand kamen alle zwölf neuen Rechtsakte und der erweiterte Auszug des BGB vollständig an. In den eigenen Bestand holt sie die Rolle `legal` unter „Aktualisierung“ oder der tägliche Lauf.
 
 ## Webapp
 
 | Ort | Anzeige |
 | --- | --- |
 | Interne Steuerung → Rechtsdatenbank → **Gutachten** (`/intern#/legal/gutachten`) | Übersicht mit Stufen je Bereich als Diagramm, Filter nach Bereich, Stufe, Stand und vorhanden oder fehlend, Suche. Einzelansicht mit allen Abschnitten, Belegen, früheren Fassungen und Freigabe |
-| Technik → Mitarbeiterbeteiligung | Stufe, Mindestbeitrag und Link je Aufgabe. Die Stufe ersetzt nach der Freigabe die bisherige Kurzeinschätzung |
-| Technik → Vorgangskatalog und Prozesse | Stufe und Link je Vorgang |
+| Technik → Mitarbeiterbeteiligung | Je Aufgabe Stufe, Stand und Link für jeden Vorgang. Sind alle freigegeben eingestuft, geht das der bisherigen Kurzeinschätzung vor |
+| Technik → Vorgangskatalog | Stufe, Stand und Link je Vorgang |
 
-Volltexte brauchen die Rolle `internal` oder `legal`. Die Rolle `technical` sieht Stufe und Kurzantwort.
+Volltexte brauchen die Rolle `internal`. Die Rolle `technical` sieht Stufe und Kurzantwort.
 
 ## Vorgehen
 
 | Schritt | Inhalt | Ergebnis |
 | --- | --- | --- |
-| 40 | Speicherung, Webapp und fehlende Gesetze ins Register aufnehmen (HGB, AO, GwG, UWG, HinSchG, Erbrecht im BGB, Sanktionsrecht) | Leere, geprüfte Technik. Danach startet die Rolle `legal` den Abruf in der Webapp |
+| 40 (umgesetzt) | Speicherung, Webapp und fehlende Gesetze ins Register aufnehmen (HGB, AO, GwG, UWG, HinSchG, Erbrecht im BGB, Sanktionsrecht) | Leere, geprüfte Technik. Danach startet die Rolle `legal` den Abruf in der Webapp |
 | 41 | G1 bis G3 und drei Muster: B12 Zahlungen, B10 Kündigung wegen Zahlungsverzugs, B17 Schadenentscheidung | Du prüfst Form und Tiefe, bevor die übrigen folgen |
 | 42 | Übrige 29 Gutachten zu vorhandenen Prozessen | Jeder Vorgang ist eingestuft, dazu eine Rangliste der möglichen Automatisierungen |
 | 43 | 25 Gutachten zu fehlenden Prozessen | Anforderungen für spätere Umsetzung |
@@ -186,11 +218,15 @@ Jeder Schritt ist ein Pull Request, die Schritte 42 und 43 lassen sich teilen. A
 6. Vom Vorgang zum Gutachten und zurück führt je ein Link.
 7. Kein Gutachten ändert von sich aus einen Ablauf.
 
-Die Datenbankspezifikation, der Vorgangskatalog und die Wissensdatei werden in Schritt 40 ergänzt.
+Die Technik erfüllt die Punkte 1 und 3 bis 7, geprüft in `tests/test_gutachten.py`, `tests/test_vorgangspfade_allgemein.py` und `tests/legal-opinions.test.mjs`. Punkt 2 prüft jeder Text bei der Übernahme, erfüllt ist er mit Schritt 42.
 
-## Entscheidungen mit Vorschlag
+**Menschliche Beteiligung:** Die Übernahme läuft ohne Menschen. Für die Freigabe verlangt kein Gesetz eine Person. Sie bleibt, weil ein KI-Text sonst ungeprüft Grundlage für neue Automatisierungen würde (E33).
 
-| Nr. | Frage | Vorschlag |
+## Entscheidungen
+
+Mit dem Plan am 27. Dezember 2026 wie vorgeschlagen freigegeben.
+
+| Nr. | Frage | Entscheidung |
 | --- | --- | --- |
 | E30 | Zuschnitt der Gutachten | 60 Gutachten wie oben, jeder Vorgang einzeln eingestuft |
 | E31 | Umfang der fehlenden Prozesse | Privathaftpflicht und Unternehmensprozesse, ohne Leben, Kranken und Kfz |

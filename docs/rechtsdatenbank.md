@@ -78,8 +78,8 @@ Das Quellenregister `legal/register.py` nennt Anbieter, Nutzungsbedingungen, Lü
 
 | Rechtsraum | Rechtsakte | Quelle |
 | --- | --- | --- |
-| Deutschland | VVG, VVG-InfoV, VAG, DeckRV, RechVersV, VersVermV, VersStG, BDSG, TDDDG, KI-MIG, VSBG, BGB in Auszügen (§§ 104 bis 218, 241 bis 432, 823 bis 853), ZPO in Auszügen (Gerichtsstand, Kosten, Fristen, Klage, Rechtsmittel, Mahnverfahren, Vollstreckbarkeit) | Gesetze im Internet |
-| EU | Solvency II und delegierte Verordnung, IDD, Klauselrichtlinie, DSGVO, ePrivacy-Richtlinie, DORA, KI-Verordnung | Amt für Veröffentlichungen der EU |
+| Deutschland | VVG, VVG-InfoV, VAG, DeckRV, RechVersV, VersVermV, VersStG, BDSG, TDDDG, KI-MIG, VSBG, HGB in Auszügen (§§ 238 bis 342), AO in Auszügen, AktG in Auszügen (§§ 76 bis 116), GwG, AWG, UWG, AGG, HinSchG, BFSG, GewO in Auszügen (§§ 11 bis 11d, 34 bis 34l), BGB in Auszügen (§§ 104 bis 218, 241 bis 432, 823 bis 853, 1922 bis 1966, 2032 bis 2063, 2353 bis 2370), ZPO in Auszügen (Gerichtsstand, Kosten, Fristen, Klage, Rechtsmittel, Mahnverfahren, Vollstreckbarkeit) | Gesetze im Internet |
+| EU | Solvency II und delegierte Verordnung, IDD, Klauselrichtlinie, DSGVO, ePrivacy-Richtlinie, DORA, KI-Verordnung, Verordnungen 2580/2001 und 269/2014 zu Finanzsanktionen ohne Anhänge | Amt für Veröffentlichungen der EU |
 
 Der [Rechtshinweis von EUR-Lex](https://eur-lex.europa.eu/content/legal-notice/legal-notice.html?locale=de) erlaubt die Weiterverwendung der Rechtsdokumente, auch kommerziell (geprüft am 24. Dezember 2026). Deutsche Entscheidungen und amtliche Leitsätze sind nach § 5 UrhG nicht geschützt. Einzelne Dokumente können besondere Bedingungen haben.
 
@@ -93,7 +93,7 @@ Der [Rechtshinweis von EUR-Lex](https://eur-lex.europa.eu/content/legal-notice/l
 
 Die Pflichten der KI-Verordnung gelten gestaffelt (Artikel 113). Zitate des TTDSG werden dem heutigen TDDDG zugeordnet. Leitlinien der Datenschutzbehörden stehen unter [Aufsicht](#aufsicht).
 
-Ein weiterer Rechtsakt dieser Anbieter braucht nur einen Eintrag im Register. Die Auswahl der BGB-Abschnitte ist ein Vorschlag und fachlich zu bestätigen.
+Ein weiterer Rechtsakt dieser Anbieter braucht nur einen Eintrag im Register. Ein geänderter Auszug wird beim nächsten Abruf neu gelesen, auch wenn die Quelle unverändert ist. Die Auswahl der BGB-Abschnitte ist ein Vorschlag und fachlich zu bestätigen.
 
 ## Entscheidungen
 
@@ -255,6 +255,8 @@ Erwägungsgründe, Fußnoten der EU-Texte und Bilder fehlen. Formeln stehen als 
 | `jobs/legal_decisions.py` | Abruf der Entscheidungen, Änderungen und Rückrufe |
 | `modules/law_compliance_reporting/legal/interpretations.py` | Interpretationen: Belegprüfung, Zustände, Anlässe, Freigabe, Leitsätze |
 | `modules/law_compliance_reporting/legal/reviews.py` | Prüfaufträge, Entwürfe, Befunde und Schnittstelle für den Agenten |
+| `modules/law_compliance_reporting/legal/opinions.py` | [Gutachten](automatisierungsgutachten.md): Textprüfung, Belege, Fassungen, Zustände, Freigabe |
+| `processes/opinions/`, `jobs/legal_opinions.py` | Zuschnitt und Texte der Gutachten, Übernahme in die Datenbank |
 | `processes/review_subjects.py` | Prüfgegenstände aus Vorgangskatalog, Abläufen und Produkten |
 | `modules/law_compliance_reporting/legal/updates.py` | Abrufe, Fälligkeit, Stand, Ausfälle und Änderungsliste |
 | `jobs/legal_daily.py` | Tägliche Aktualisierung aller Quellen |
@@ -289,6 +291,7 @@ Erwägungsgründe, Fußnoten der EU-Texte und Bilder fehlen. Formeln stehen als 
 | `legal_interpretation_evidence`, `legal_interpretation_decisions` | Belegstellen mit Richtung, Freigaben, Bestätigungen und Ablehnungen |
 | `legal_review_subjects` | Festgehaltene Prüfgegenstände und alle Fassungen der Entwürfe |
 | `legal_reviews`, `legal_review_provisions` | Prüfauftrag und Wortlaut seiner Vorschriften |
+| `legal_opinion_versions`, `legal_opinion_ratings`, `legal_opinion_sources`, `legal_opinion_decisions` | Fassungen der [Gutachten](automatisierungsgutachten.md#speicherung), Stufe je Vorgang, Belegstellen, Freigaben und Ablehnungen |
 | `legal_agent_orders`, `legal_agent_runs`, `legal_agent_answers`, `legal_agent_results`, `legal_model_checks` | Aufträge, Protokoll und Messungen des [KI-Agenten](ki-agent.md#aufbau) |
 | `legal_prediction_*` | Fallsammlungen und Läufe der [Urteilsvorhersage](ki-agent.md#urteilsvorhersage) |
 | `legal_findings`, `legal_finding_versions` | Befund und seine Fassungen mit Urheber, bei einem Agenten mit Modell und Regelversion |
@@ -316,6 +319,9 @@ Für die Rolle `internal`:
 | POST | `/api/internal/legal/findings/{nr}/release` | Freigeben oder bestätigen, mit `reasons` und der Rolle `legal` |
 | POST | `/api/internal/legal/findings/{nr}/reject` | Zurückweisen mit `reason` und der Rolle `legal` |
 | POST | `/api/internal/legal/drafts` | Fassung eines angedachten Prozesses speichern |
+| GET | `/api/internal/legal/opinions`, `…/opinions/{kennung}` | [Gutachten](automatisierungsgutachten.md) mit Stufen, Stand und Hindernissen, einzeln mit allen Fassungen und Belegen |
+| POST | `/api/internal/legal/opinion-versions/{nr}/release` und `/reject` | Freigeben oder bestätigen mit `reasons`, ablehnen mit `reason`, jeweils mit der Rolle `legal` |
+| GET | `/api/technical/opinions` | Stufe, Stand und Kurzantwort je Gutachten, für die Rolle `technical` |
 | GET, POST | `/api/internal/legal/agent`, `…/reviews/{nr}/agent`, `…/provisions/{key}/agent` | Zustand und Aufträge des [KI-Agenten](ki-agent.md#aufbau) |
 | GET | `/api/internal/legal/updates` | Stand je Abruf mit Ausfällen, Änderungen je Tag und die letzten Aufträge |
 | POST | `/api/internal/legal/updates` | Abrufe starten: `feeds`, mit der Rolle `legal` |

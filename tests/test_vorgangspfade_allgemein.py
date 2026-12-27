@@ -2,15 +2,18 @@
 import io
 import json
 import sqlite3
+import tempfile
 import unittest
 from contextlib import closing, contextmanager, nullcontext, redirect_stdout
 from datetime import date, timedelta
+from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
 from api_client import agree
 from business_time import today
 import legal_samples as samples
+import opinion_samples
 import test_urteilsvorhersage
 from demo_customers import DEMO_CUSTOMER
 from dunning_case import dun
@@ -25,13 +28,14 @@ from backend.auth import service as auth
 from backend.database import applications as store
 from backend.database import access_store, analysis_store, conclusion_store, experiment_store, market_store, withdrawal_store
 from backend.database.paths import contracts_path, data_dir
-from backend.jobs import daily, erasure, legal_agent, legal_decisions, legal_import, legal_positions, legal_prediction, market_fetch
+from backend.jobs import daily, erasure, legal_agent, legal_decisions, legal_import, legal_opinions, legal_positions, legal_prediction, market_fetch
 from backend.modules.market import providers
 from backend.modules.documents import channels, file_checks, mail
 from backend.modules.law_compliance_reporting.legal.register import act
 from backend.modules.products.demo_tariff import calculate_demo
 from backend.modules.products.line_events import PRIVATE_LIABILITY_EVENTS
 from backend.processes import general_events
+from backend.processes import opinions as opinion_texts
 from backend.processes.policy_issuance import service as issuance
 from model_server import FakeModel, data, serve
 
@@ -1025,7 +1029,8 @@ class LegalSourceTests(ProcessCase):
                     self.assertEqual(legal_decisions.import_decisions("ris").result, "complete")
         with patch.object(legal_positions, "fetch", samples.Supervisors()), self.step("legal_source_update"):
             self.assertEqual(legal_positions.import_positions("bafin").result, "complete")
-        self.assert_complete(("legal_interpretation", "released", "recheck"), ("compliance_finding", "released", "recheck"))  # siehe InterpretationTests und ReviewTests
+        self.assert_complete(("legal_interpretation", "released", "recheck"), ("compliance_finding", "released", "recheck"),
+                             ("legal_opinion", "released", "recheck"))  # siehe InterpretationTests, ReviewTests und OpinionTests
 
 
 class PositionClassificationTests(ProcessCase):
@@ -1192,6 +1197,67 @@ class ReviewTests(ProcessCase):
         for event in ("legal_source_update", "legal_decision_withdrawal", "legal_interpretation_proposal", "legal_interpretation_rejection"):
             self.saw(event, affected)
         self.saw("legal_interpretation_release", affected, restored)
+
+
+class OpinionTests(ProcessCase):
+    codes = ("legal_opinion_proposal", "legal_opinion_release", "legal_opinion_rejection")
+    USER = {"username": "bernd", "roles": ["internal", "legal"]}
+
+    def decide(self, action, number):
+        shown = handlers.legal_opinion(handlers.Request(["G1"], {}, None, self.USER))["versions"]
+        body = {"reasons": next(item["reasons"] for item in shown if item["id"] == number)} if action == "release" else {"reason": "Die Herleitung ist zu kurz."}
+        with self.step(f"legal_opinion_{'release' if action == 'release' else 'rejection'}"):
+            getattr(handlers, f"{action}_opinion")(handlers.Request([str(number)], {}, body, self.USER))
+
+    def test_all_paths(self):
+        web, courts = samples.Web(), samples.Courts()
+        courts.federal["KORE1"] = samples.judgment()
+        web.german(act("vvg"), samples.german(("§ 28", "Obliegenheit", "<P>Text der Vorschrift.</P>")))
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        written = []
+
+        def propose():
+            written.append(f"Fassung {len(written) + 1} des Sachverhalts.")
+            opinion_samples.write(Path(temp.name), "G1", sources=(opinion_samples.VVG, opinion_samples.DECISION), facts=written[-1])
+            with self.step("legal_opinion_proposal"):
+                self.assertEqual(legal_opinions.take_over(), (["G1"], {}))
+            return len(written)
+
+        def update(event="legal_source_update"):
+            with self.step(event):
+                self.assertEqual(legal_decisions.import_decisions("ris").result, "complete")
+
+        def arrive(number):
+            courts.federal[number], courts.changed = samples.judgment(number, file=number), [number]
+            update()
+
+        with patch.object(legal_import, "fetch", web), patch.object(legal_decisions, "fetch", courts), patch.object(legal_decisions, "PACES", {"ris": 10 ** 6}), \
+                patch.object(opinion_texts, "TEXTS", Path(temp.name)):
+            legal_import.import_act(act("vvg"))
+            update()
+            self.decide("reject", propose())
+            propose()
+            first = propose()
+            self.decide("release", first)
+            second = propose()
+            self.decide("release", second)
+            arrive("KORE2")
+            self.decide("release", second)
+            arrive("KORE3")
+            third = propose()
+            self.decide("release", third)
+            self.decide("reject", third)
+            fourth = propose()
+            self.decide("release", fourth)
+            arrive("KORE4")
+            self.decide("reject", fourth)
+            self.decide("release", propose())
+            courts.deleted = ["KORE1"]
+            update("legal_decision_withdrawal")
+        self.assert_complete()
+        for event in ("legal_source_update", "legal_decision_withdrawal"):
+            self.saw(event, ("legal_opinion", "released", "recheck"))
 
 
 class AgentTests(ProcessCase):

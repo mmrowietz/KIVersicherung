@@ -581,3 +581,20 @@ body[data-area="public"] .help > summary { padding: 4px 0; }
 .landscape-legend { display: flex; flex-wrap: wrap; gap: 8px 18px; list-style: none; padding: 0; margin: 0 0 8px; font-size: 14px; }
 .landscape-key { display: inline-block; width: 12px; height: 12px; margin-right: 6px; border-radius: 3px; vertical-align: -1px; }
 .landscape-key.landscape-part--none { background: #e6ebe8; }
+.opinion-fill-0 { background: #b7d8c4; }
+.opinion-fill-1 { background: #82b698; }
+.opinion-fill-2 { background: #4f9273; }
+.opinion-fill-3 { background: #2a6b50; }
+.opinion-fill-4 { background: #113a2b; }
+.opinion-fill-open { background: #d98b5f; }
+.opinion-fill-none { background: #e3e7e3; }
+.opinion-level-0 { background: #dff0e2; color: #1f5c33; }
+.opinion-level-1, .opinion-level-2 { background: #fbf0c4; color: #6b5510; }
+.opinion-level-3, .opinion-level-4 { background: #174c39; color: white; }
+.opinion-level-open { background: #fbe3dc; color: #8a3018; }
+.opinion-mark { padding: 0 2px; border: 0; background: none; color: var(--accent); font: inherit; cursor: pointer; }
+.opinion-result { margin: 8px 0 18px; padding: 8px 12px; border-left: 3px solid var(--accent); background: #f3f7f3; }
+.opinion-result p:last-child { margin-bottom: 0; }
+.legal-interpretation-blocked { background: #f9dfdc; color: #8a2a1f; }
+.legal-interpretation-missing { background: #eee; color: #555; }
+.staff-filter input { font: inherit; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: white; }

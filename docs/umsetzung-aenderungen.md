@@ -28,7 +28,7 @@ Stand 26. Dezember 2026. **Status: Vorschlag, noch nicht freigegeben.** Grundlag
 | 37 | Anbieter mit Website und Fundstellen | AP-40 | M | 36 | – |
 | 38 | Übersicht der Anbieter in der Privathaftpflicht | AP-42 | S | 37 | – |
 | 39 | Tarife automatisch vorschlagen | AP-43 | L | 37, 38 | E28, E29 |
-| 40–43 | Gutachten zur Automatisierung aller Prozesse | AP-44 | je L, 41 M | – | E30 bis E33 |
+| 40–43 | Gutachten zur Automatisierung aller Prozesse | AP-44 | je L, 41 M | – | – |
 | 26 | Schadenauswertung mit KI, gemeinsamer Modellzugang | AP-11, 14 | L | 30 | E10d, E13 |
 | 33 | Chatbot: Website, dann Portal | AP-28 | L | 26, 29 | E10d, E12, E26 |
 | 34 | Marktpreise, Tarifnachbau, Preis je Leistung | AP-30 (Teil 2) | L | 31 | E24 |
@@ -130,9 +130,9 @@ Die Schritte 27 bis 31 brauchen weder ein KI-Modell noch Ausgaben. Schritt 29 ka
 
 ### 40 bis 43. Gutachten zur Automatisierung
 
-**Entwurf, nicht freigegeben**, siehe [Gutachten zur Automatisierung](automatisierungsgutachten.md) mit Zuschnitt und Akzeptanzkriterien.
+**Freigegeben am 27. Dezember 2026, Schritt 40 umgesetzt**, siehe [Gutachten zur Automatisierung](automatisierungsgutachten.md) mit Zuschnitt und Akzeptanzkriterien.
 
-- 40: Speicherung, Webapp und fehlende Gesetze.
+- 40: Speicherung, Webapp und fehlende Gesetze. Umgesetzt, ohne Texte.
 - 41: Drei Grundlagen und drei Muster zur Durchsicht.
 - 42: Übrige vorhandene Prozesse.
 - 43: Fehlende versicherungstypische Prozesse.
@@ -181,7 +181,7 @@ Die Schritte 27 bis 31 brauchen weder ein KI-Modell noch Ausgaben. Schritt 29 ka
 | E27 | Dürfen Schadendaten für die Produktentwicklung ausgewertet werden? | Rechtsprüfung nötig, bis dahin nur erzeugte Schäden | 35 |
 | E28 | Wer übernimmt Tarifvorschläge? | Entschieden: Rolle `internal`, eine Person genügt | 39 |
 | E29 | Welche Websites zuerst abrufen? | Entschieden: HUK-COBURG und ADAC zum Vergleich mit den vorhandenen Angaben, dazu drei bis acht weitere nach Wahl der Rolle `legal` | Probelauf nach 39 |
-| E30 bis E33 | Zuschnitt, Umfang, eigene Kontrollen und Prüfung der Gutachten | Siehe [Gutachten zur Automatisierung](automatisierungsgutachten.md#entscheidungen-mit-vorschlag) | 40 |
+| E30 bis E33 | Zuschnitt, Umfang, eigene Kontrollen und Prüfung der Gutachten | Siehe [Gutachten zur Automatisierung](automatisierungsgutachten.md#entscheidungen), am 27. Dezember 2026 wie vorgeschlagen entschieden | 40 |
 
 Weiter offen sind E10d (Rechner für Modelle), E12 (Nutzerzahl und Betrieb) und E13 (Schadenauswertung mit KI).
 

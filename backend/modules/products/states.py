@@ -288,6 +288,14 @@ SUBJECTS = {item.code: item for item in (
         State("superseded", "Abgelöst", "Eine neuere Fassung ist an die Stelle getreten."),
         State("rejected", "Zurückgewiesen", "Eine Person hat den Befund mit Begründung zurückgewiesen."),
     ), "„Erneut zu prüfen“ entsteht beim Lesen, auch wenn sich der Katalog mit einer neuen Programmversion ändert."),
+    Subject("legal_opinion", "Fassung eines Gutachtens zur Automatisierung", (
+        State("none", "Kein Gutachten", "Zum Prozess ist kein Gutachten gespeichert."),
+        State("proposed", "Vorschlag", "KI-erstellter Text mit geprüften Zitaten wartet auf Freigabe."),
+        State("released", "Freigegeben", "Eine Person mit der Rolle legal hat das Gutachten freigegeben. Es gilt weiter als nicht juristisch geprüft."),
+        State("recheck", "Erneut zu prüfen", "Seit der Freigabe hat sich ein Vorgang, eine Vorschrift, ein Beleg oder die Rechtsprechung geändert."),
+        State("superseded", "Abgelöst", "Eine neuere Fassung ist an die Stelle getreten."),
+        State("rejected", "Abgelehnt", "Eine Person hat das Gutachten mit Begründung abgelehnt."),
+    ), "„Erneut zu prüfen“ entsteht beim Lesen, auch wenn sich der Katalog mit einer neuen Programmversion ändert."),
     Subject("agent_order", "Auftrag an den KI-Agenten", (
         State("none", "Kein Auftrag", "Der KI-Agent soll nichts prüfen."),
         State("waiting", "Wartet", "Der Auftrag wartet auf den Agenten oder nach einer Störung auf den nächsten Versuch."),
