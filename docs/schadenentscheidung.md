@@ -81,5 +81,5 @@ Mehrere Teilschäden lassen sich zusammen entscheiden. Der Kunde erhält dann ei
 
 - Ein Urteil gegen den Kunden wird über die [Abwehr](abwehr-fuer-kunden.md) zur Entscheidung.
 - Ändert sich der Vertrag nach der Entscheidung rückwirkend, zeigt die interne Ansicht die Abweichung. Die Entscheidung ändert sich nicht automatisch.
-- Selbstbeteiligung, Mitverschulden und eine Jahreshöchstleistung sind nicht abgebildet.
+- Mitverschulden und eine Jahreshöchstleistung sind nicht abgebildet. Eine Selbstbeteiligung zeigt die Aufbereitung an, die App zieht sie nicht selbst ab.
 - Begründungen und Texte sind fiktiv und rechtlich nicht geprüft. Der [Versand](dokumentenversand.md) ist simuliert.

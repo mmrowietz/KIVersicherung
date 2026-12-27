@@ -35,6 +35,7 @@ Personenschäden und Gesundheitsdaten soll auch später immer eine Person entsch
 
 - Anwaltliche oder datenschutzrechtliche Prüfung des Textes und der Freiwilligkeit. Eine allgemeine Einwilligung im Voraus ist schwächer als die Wahl im konkreten Schaden.
 - Datenschutz-Folgenabschätzung.
+- Grenzen aus G1 und B17 im Verfahren und im neuen Text: Fälle mit Kindern und die Abwehr fremder Forderungen entscheidet eine Person. Die Einwilligung des Kunden gilt nicht für den Geschädigten. Der heutige Text nennt beides noch nicht, ein Abschlag ist darin auch nicht erfasst.
 - Neue Textfassung, die das eingesetzte Verfahren beschreibt. Damit enden die bisherigen Einwilligungen, und jeder Kunde wird neu gefragt.
 - Weg zu einer Person für jede automatische Entscheidung, siehe [Schadenauswertung](schadenauswertung.md) und [Einsprüche](einsprueche.md).
 

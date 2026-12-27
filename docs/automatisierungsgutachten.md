@@ -148,18 +148,35 @@ Die laufende Überwachung automatischer Abläufe (G2) gilt für alle Stufen und 
 
 | Gutachten | Ergebnis | Sicherheit |
 | --- | --- | --- |
-| G1 Automatisierte Entscheidungen | Belastende Entscheidungen mit rechtlicher Wirkung brauchen eine Person. Volle Leistungen aus dem Versicherungsvertrag darf eine Regel zusagen (§ 37 Abs. 1 Nr. 1 BDSG). Eine Prüfung erst nach Anfechtung ersetzt diese Erlaubnis nicht. Automatische Ablehnungen im Schadenfall sind am ehesten vertretbar, wenn der Kunde die Sofortentscheidung ausdrücklich und freiwillig wählt und danach eine Person verlangen kann | Vertretbar |
-| G2 Verantwortung und Kontrolle | Das Aufsichtsrecht verlangt keinen Menschen je Fall, aber benannte Verantwortliche, Eingriffsmöglichkeit, Tests und Stichproben. Zwei Personen sind nur bei wesentlichen Unternehmensentscheidungen vorgeschrieben | Gut belegt |
-| G3 Einsatz von KI | In der Schaden- und Haftpflichtversicherung keine zusätzliche Pflicht zu einer Person je Fall, solange KI nicht die Bonität bewertet | Vertretbar |
+| G1 Automatisierte Entscheidungen | Belastende Entscheidungen mit rechtlicher Wirkung brauchen eine Person. Volle Leistungen aus dem Versicherungsvertrag darf eine Regel zusagen (§ 37 Abs. 1 Nr. 1 BDSG). Eine Prüfung erst nach Anfechtung ersetzt diese Erlaubnis nicht. Automatische Ablehnungen im Schadenfall sind am ehesten vertretbar, wenn der Kunde die Sofortentscheidung ausdrücklich und freiwillig wählt und danach eine Person verlangen kann. Seine Einwilligung gilt nicht für den Geschädigten, und bei Kindern sollte eine Person entscheiden | Vertretbar |
+| G2 Verantwortung und Kontrolle | Das Aufsichtsrecht verlangt keinen Menschen je Fall, aber benannte Verantwortliche, Eingriffsmöglichkeit, Tests und Stichproben. Zwei Personen sind nur bei wesentlichen Unternehmensentscheidungen vorgeschrieben. Daneben gilt G1, die strengere Anforderung geht vor | Gut belegt |
+| G3 Einsatz von KI | In der Schaden- und Haftpflichtversicherung keine zusätzliche Pflicht zu einer Person je Fall, solange KI nicht die Bonität bewertet. Die EIOPA erwartet trotzdem Kontrollen, Erklärbarkeit und Beschwerdewege je nach Risiko | Vertretbar |
 | B12 Rechnung, Zahlung, Guthaben | Alle sieben Vorgänge: kein Mensch | Gut belegt |
 | B10 Kündigung wegen Zahlungsverzugs | Kündigung: in jedem Fall. Vorschlag, Verzicht und Wiederaufleben: kein Mensch | Vertretbar |
-| B17 Schadenentscheidung | In bestimmten Fällen: Ablehnung, Kürzung, Teilleistung, Gesundheitsdaten | Vertretbar |
+| B17 Schadenentscheidung | In bestimmten Fällen: Ablehnung, Kürzung und Teilleistung ohne wirksame Einwilligung, Gesundheitsdaten | Vertretbar |
 
 Dabei aufgefallene Abweichungen vom Gesetz, alle seit dem 27.12.2026 behoben:
 
 - Der erste Beitrag wurde wie ein Folgebeitrag gekündigt. Jetzt ist nur der [Rücktritt nach § 37 VVG](versichererkuendigung.md#rücktritt-beim-ersten-beitrag) möglich (B10).
 - Zahlungen ohne Zuordnung glichen die älteste Forderung aus. Jetzt gilt die [Reihenfolge des § 366 Abs. 2 BGB](zahlungen.md#verrechnung) (B12).
 - Dauert die Prüfung eines Schadens länger als einen Monat, kann der Kunde jetzt einen [Abschlag nach § 14 Abs. 2 VVG](schadenentscheidung.md#abschlag-bei-langer-prüfung) verlangen (B17).
+
+### Abgleich der Gutachten
+
+Am 27. Dezember 2026 wurden alle sechs Gutachten gegeneinander und gegen den Stand der App geprüft. Keine Stufe hat sich geändert.
+
+| Auffällig | Gelöst durch |
+| --- | --- |
+| G2 nannte automatische Schadenentscheidungen zulässig, ohne Art. 22 DSGVO zu erwähnen | Vorbehalt in der Kurzantwort und eigener Abschnitt in G2, Verweis in G1 |
+| G1 hält eine automatische Ablehnung mit Einwilligung für vertretbar, B17 und G3 schlossen sie aus | B17 und G3 nennen Einwilligung und Grenzen |
+| G3 vermisste eine Position der EIOPA, sie lag aber in der Rechtsdatenbank | Abschnitt zur Stellungnahme vom August 2025 |
+| Laut G3 verliert der Kunde durch Fehler der KI nichts, B17 nennt das Kündigungsrecht nach einem Anerkenntnis | G3 berichtigt |
+| G1 verlangte die Folgenabschätzung erst vor der ersten belastenden automatischen Entscheidung | Gilt auch für Vorschläge und laufende Abläufe |
+| B10, B17 und G1 beschrieben Umgesetztes als offen | An Fallaufbereitung und Einwilligung angepasst |
+
+Neu behandelt sind Geschädigte, Kinder, Benachteiligung durch KI sowie Anträge und Mahnungen, die heute automatisch laufen. Als offen vermerkt sind die geplante Änderung des Art. 22 DSGVO (Verfahren 2025/0360, noch nicht beschlossen) und die Mitbestimmung bei Auswertungen über Beschäftigte.
+
+**Beim Schreiben weiterer Gutachten** immer beide Ebenen prüfen: Aufsichtsrecht für den Ablauf (G2) und Datenschutzrecht für den Einzelfall (G1). Wird Art. 22 DSGVO geändert, sind G1, B10 und B17 neu zu bewerten.
 
 ## Speicherung
 

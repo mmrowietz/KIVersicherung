@@ -10,16 +10,17 @@ Welche Entscheidungen über einen Haftpflichtschaden darf eine Regel allein tref
 
 short_answer = '''
 Volle Leistungen darf eine Regel allein zusprechen. Dafür gibt es eine ausdrückliche gesetzliche Erlaubnis für Versicherungsverträge [1].
-Jede Ablehnung, Kürzung oder Schließung gegen den Willen des Kunden braucht eine Person. Das gilt auch, wenn die Ablehnung einfach zu begründen ist, etwa weil der Vertrag schon beendet war. Dasselbe gilt, wenn Gesundheitsdaten die Entscheidung tragen.
+Jede Ablehnung, Kürzung oder Schließung gegen den Willen des Kunden braucht eine Person, solange der Kunde nicht wirksam in eine automatische Entscheidung eingewilligt hat. Das gilt auch, wenn die Ablehnung einfach zu begründen ist, etwa weil der Vertrag schon beendet war. Tragen Gesundheitsdaten die Entscheidung, sollte immer eine Person entscheiden, auch mit Einwilligung.
 Einen Abschlag darf eine Regel gewähren. Ihn abzulehnen, ist Sache einer Person.
-In der Haftpflicht gibt es zwei Betroffene: den Kunden und den Geschädigten. Automatisch entschieden werden sollte nur, wenn beide voll bekommen, was sie verlangen.
+In der Haftpflicht gibt es zwei Betroffene: den Kunden und den Geschädigten. Ohne Einwilligung sollte nur automatisch entschieden werden, wenn beide voll bekommen, was sie verlangen.
 '''
 
 facts = '''
 Ein Schaden besteht aus Teilschäden. Nach der Prüfung der Deckung entscheidet eine Person je Teilschaden: Leistung, Teilleistung, Ablehnung oder Schließen ohne Entscheidung. Vorher zeigt die App den Fall aufbereitet nach festen Regeln und schlägt bis zu drei Begründungen vor, keine ist vorausgewählt. Die Person wählt eine Begründung aus einem geprüften Katalog, ergänzt die Tatsachen des Falls und nennt den Betrag. Freitext ist nur möglich, wenn keine Begründung passt. Ohne Versicherungsschutz und über der Leistungsgrenze sperrt die App eine Leistung.
 Der Kunde erfährt Ergebnis, Betrag und Grund. Die Zahlung ist ein eigener Vorgang mit einer zweiten Person (Gutachten B18).
 Dauert die Prüfung länger als einen Monat, kann der Kunde im Portal einen Abschlag verlangen. Ob das schon möglich ist, prüft die Regel. Eine Person nennt den voraussichtlichen Mindestbetrag oder lehnt mit gesetzlichem Grund ab. Der Schaden bleibt danach offen.
-Mitverschulden und Selbstbeteiligung bildet die App nicht ab. Es geht nur um die Privathaftpflicht.
+Kunden können allgemein oder je Schaden einwilligen, dass eine KI sofort entscheidet. Genutzt wird das noch nicht, heute entscheidet immer eine Person.
+Mitverschulden bildet die App nicht ab. Eine vereinbarte Selbstbeteiligung zeigt sie an, abziehen muss sie die Person. Es geht nur um die Privathaftpflicht.
 '''
 
 counter = '''
@@ -29,7 +30,7 @@ Umgekehrt ließe sich vertreten, dass eindeutige Ablehnungen automatisch ergehen
 '''
 
 minimum = '''
-Auslöser: Die Regel kann nicht voll zusagen, Gesundheitsdaten sind maßgeblich, der Kunde bestreitet seine Verantwortung oder Angaben widersprechen sich.
+Auslöser: Die Regel kann nicht voll zusagen und es fehlt eine wirksame Einwilligung, Gesundheitsdaten sind maßgeblich, ein Kind wäre belastet, die Forderung des Geschädigten soll abgewehrt werden, der Kunde verlangt nach einer automatischen Entscheidung eine Person, der Kunde bestreitet seine Verantwortung oder Angaben widersprechen sich.
 Person: Schadenbearbeitung mit der Befugnis zu leisten, zu kürzen und abzulehnen.
 Angaben: Schadenschilderung und Belege im Original, Forderung des Geschädigten, Ergebnis der Deckungsprüfung mit Bedingungen, Grund, warum die Regel nicht zusagt, und bisherige Nachrichten.
 Handlung: je Teilschaden entscheiden und begründen. Bei einer Kürzung die Schwere des Verschuldens im Einzelfall abwägen.
@@ -44,18 +45,21 @@ Eine Betragsgrenze für die Automatik schreibt das Gesetz nicht vor. Sie ergibt 
 
 changes = '''
 1. Eine versionierte Regel einführen, die volle Leistungen zusagt, wenn alles davon erfüllt ist: Vertrag am Schadentag wirksam, Teilschaden eindeutig zugeordnet, Sachschaden, Forderung belegt, Betrag unter einer festen Grenze und innerhalb der Leistungsgrenze, Kunde bestätigt Hergang und Verantwortung, keine Auffälligkeit.
-2. Ist etwas nicht erfüllt, den Fall mit dem genauen Grund an eine Person geben. Die Regel lehnt nie ab.
+2. Ist etwas nicht erfüllt, den Fall mit dem genauen Grund an eine Person geben. Ohne wirksame Einwilligung lehnt die Regel nie ab.
 3. Vor dem Start mit erfundenen und später mit abgeschlossenen Fällen testen, wie oft Regel und Person übereinstimmen.
 4. Eine Stichprobe der automatischen Zusagen nachträglich prüfen lassen.
 5. Prüfen, ob die zweite Person bei der Zahlung für automatisch zugesagte Kleinschäden entfallen kann (Gutachten B18). Sonst bleibt der Ablauf insgesamt von Menschen abhängig.
-6. Abschläge bei belegten Sachschäden durch eine Regel gewähren, sobald Belege maschinell geprüft werden.
+6. Eine automatische Ablehnung oder Kürzung mit Einwilligung erst nach der Rechtsprüfung aus Gutachten G1 bauen und zunächst auf klare Fälle ohne Kinder und Personenschäden begrenzen.
+7. Abschläge bei belegten Sachschäden durch eine Regel gewähren, sobald Belege maschinell geprüft werden.
 '''
 
 open_points = '''
 - Gilt § 37 BDSG auch gegenüber dem Geschädigten, der nicht Vertragspartei ist? Die Gesetzesbegründung liegt nicht in der Rechtsdatenbank.
 - Welche Betragsgrenze passt? Das ist eine Entscheidung des Unternehmens. Echte Schadendaten fehlen dafür.
 - Eine Entscheidung zur automatischen Schadenregulierung enthält die Rechtsdatenbank nicht.
-- Kommt eine automatische Ablehnung in Betracht, wenn der Vertrag am Schadentag unstreitig nicht bestand?
+- Kommt ohne Einwilligung eine automatische Ablehnung in Betracht, wenn der Vertrag am Schadentag unstreitig nicht bestand?
+- Beeinträchtigt eine Ablehnung den Geschädigten so erheblich, dass die Einwilligung des Kunden nicht genügt (Gutachten G1)?
+- Eine geplante Änderung des Art. 22 DSGVO könnte die Erforderlichkeit weiter fassen. Den Stand nennt das Gutachten G1.
 '''
 
 [[sections]]
@@ -84,12 +88,24 @@ Die volle Zusage darf ohne Person ergehen.
 [[sections]]
 title = "Darf eine Regel ablehnen oder kürzen?"
 text = '''
-Eine Ablehnung nimmt dem Kunden einen Anspruch, den er geltend macht. Sie hat rechtliche Wirkung oder beeinträchtigt ihn zumindest erheblich [7]. § 37 BDSG greift nicht, weil dem Begehren nicht stattgegeben wird. Die Erforderlichkeit für den Vertrag scheitert daran, dass eine Person ebenso entscheiden kann.
+Eine Ablehnung nimmt dem Kunden einen Anspruch, den er geltend macht. Sie hat rechtliche Wirkung oder beeinträchtigt ihn zumindest erheblich [7]. § 37 BDSG greift nicht, weil dem Begehren nicht stattgegeben wird. Die Erforderlichkeit für den Vertrag ist kaum zu begründen, weil eine Person ebenso entscheiden kann.
 Bei Kürzungen kommt ein zweiter Grund hinzu. Nach § 28 Abs. 2 VVG richtet sich die Kürzung bei grober Fahrlässigkeit nach der Schwere des Verschuldens [8]. Der BGH verlangt zur gleich formulierten Regel in § 81 VVG immer eine Abwägung der Umstände des Einzelfalls [9]. Feste Prozentsätze würden das verfehlen.
 Eine Teilleistung enthält immer eine Ablehnung des Rests und ist ebenso zu behandeln.
 '''
 result = '''
-Ablehnung, Kürzung und Teilleistung entscheidet eine Person.
+Ablehnung, Kürzung und Teilleistung entscheidet eine Person, wenn keine wirksame Einwilligung vorliegt.
+'''
+
+[[sections]]
+title = "Was ändert eine Einwilligung des Kunden?"
+text = '''
+Mit ausdrücklicher Einwilligung der betroffenen Person darf auch eine belastende Entscheidung automatisch fallen [13]. Sie muss freiwillig und widerrufbar sein, und der Kunde muss danach eine Person verlangen können. Die Bedingungen nennt das Gutachten G1.
+Drei Grenzen bleiben. Bei Gesundheitsdaten entscheidet weiter eine Person. Bei Kindern raten die Datenschutzbehörden davon ab, sich auf die Ausnahmen zu stützen [14]. Und die Einwilligung des Kunden bindet den Geschädigten nicht.
+Deshalb eignen sich zuerst Ablehnungen, die nur den Vertrag betreffen, etwa weil am Schadentag kein Schutz bestand oder die Leistungsgrenze erreicht ist. Muss die Haftung bewertet oder ein Verschulden abgewogen werden, bleibt es bei einer Person.
+Der Hinweistext der App nennt Zusage, Kürzung und Ablehnung. Den Abschlag nennt er nicht. Dafür gilt die heutige Einwilligung also nicht.
+'''
+result = '''
+Eine wirksame Einwilligung erlaubt auch automatische Ablehnungen, aber nicht in jedem Fall. In Betrieb ist das nicht.
 '''
 
 [[sections]]
@@ -127,7 +143,7 @@ KI darf vorbereiten. Personenschäden bleiben bei einer Person.
 event = "claim_decision"
 title = ""
 level = "2"
-reason = "Volle Zusagen darf eine Regel allein treffen [1]. Eine Person ist nötig bei Ablehnung, Kürzung, Teilleistung und Schließung gegen den Willen des Kunden [7] sowie bei Entscheidungen aufgrund von Gesundheitsdaten [10]."
+reason = "Volle Zusagen darf eine Regel allein treffen [1]. Eine Person ist nötig bei Ablehnung, Kürzung, Teilleistung und Schließung gegen den Willen des Kunden [7], solange keine wirksame Einwilligung vorliegt [13], sowie bei Entscheidungen aufgrund von Gesundheitsdaten [10]."
 provisions = "Art. 22 DSGVO; § 37 BDSG; § 28 VVG; § 100 VVG"
 
 [[ratings]]
@@ -228,3 +244,17 @@ act = "vvg"
 key = "p14"
 direction = "limits"
 quote = '''infolge eines Verschuldens des Versicherungsnehmers nicht beendet werden können'''
+
+[[sources]]
+kind = "provision"
+act = "dsgvo"
+key = "art22"
+direction = "supports"
+quote = '''mit ausdrücklicher Einwilligung der betroffenen Person erfolgt'''
+
+[[sources]]
+kind = "position"
+id = "edsa-automated-decision-making-and-profiling"
+place = ""
+direction = "limits"
+quote = '''empfiehlt die G29 den Verantwortlichen jedoch, sich generell nicht zur Rechtfertigung auf die Ausnahmen in Artikel 22 Absatz 2 zu berufen'''

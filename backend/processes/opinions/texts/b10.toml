@@ -29,7 +29,7 @@ Dagegen spricht, dass der Versicherer mit wenig Aufwand eine Person entscheiden 
 minimum = '''
 Auslöser: der Vorschlag des Tageslaufs, nachdem alle Voraussetzungen maschinell geprüft sind.
 Person: Sachbearbeitung mit der Befugnis, zu kündigen oder darauf zu verzichten.
-Angaben auf einen Blick: Rückstand im Einzelnen, Mahnungen mit Zugang, Fristen, Zahlungsverlauf, nicht zugeordnete Zahlungen, Nachrichten und Einsprüche des Kunden, offene Schäden und bekannte Besonderheiten wie ein Todesfall.
+Angaben auf einen Blick: Rückstand im Einzelnen, Mahnungen mit Zugang, Fristen, Zahlungsverlauf, Nachrichten und Einsprüche des Kunden, offene Schäden und bekannte Besonderheiten wie ein Todesfall.
 Handlung: je Vertrag eine eigene Entscheidung. Mehrere Fälle dürfen nacheinander in einer Liste erscheinen, aber nicht gemeinsam per Knopfdruck freigegeben werden.
 Frist: keine gesetzliche. Ein Vorschlag, dessen Voraussetzungen entfallen, verschwindet von selbst.
 Nachweis: Person, Zeitpunkt, gezeigte Angaben und Ergebnis. Dazu eine Auswertung, wie oft auf eine Kündigung verzichtet wird.
@@ -41,14 +41,16 @@ Eine zweite Person verlangt die App hier nicht und das Gesetz ebenso wenig.
 '''
 
 changes = '''
-1. Die Entscheidungsansicht um Nachrichten, nicht zugeordnete Zahlungen und offene Schäden ergänzen.
+1. Die Aufbereitung um den Zahlungsverlauf und einen gemeldeten Todesfall ergänzen. Offene Nachrichten, Einsprüche und Schäden zeigt sie schon.
 2. Den Zugang nachweisen, etwa durch Zustellung im Portal mit Abruf oder einen Zustellnachweis. Ohne Nachweis keinen Vorschlag erzeugen.
 3. In der letzten Mahnung anbieten, mit einer Person zu sprechen.
-4. Den Anteil abgelehnter Vorschläge je Monat ausweisen.
+4. Den Anteil abgelehnter Vorschläge je Monat ausweisen, ohne ihn einzelnen Beschäftigten zuzuordnen.
 '''
 
 open_points = '''
 - Kann eine Kündigung nach § 38 VVG für die Erfüllung des Vertrags „erforderlich“ sein? Zur automatischen Kündigung enthält die Rechtsdatenbank keine Entscheidung. Hält eine juristische Prüfung das für vertretbar, genügt eine Person auf Verlangen des Kunden.
+- Eine geplante Änderung des Art. 22 DSGVO könnte die Erforderlichkeit weiter fassen. Ob das die Beendigung eines Vertrags erfasst, ist offen. Den Stand nennt das Gutachten G1.
+- Ob die automatische letzte Mahnung selbst eine Entscheidung ist, behandelt das Gutachten B13. Sie bereitet den Verlust des Versicherungsschutzes vor, der nach Fristablauf kraft Gesetzes eintreten kann.
 - Der Zugang ist in der App nur angenommen. Im Streit müsste der Versicherer ihn beweisen.
 - Reicht die letzte Mahnung als gesonderter Hinweis nach § 37 Abs. 2 VVG? Davon hängt ab, ob der Schutz vor dem Rücktritt entfällt.
 '''
