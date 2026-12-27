@@ -1,5 +1,6 @@
 /** Schäden in der internen Steuerung: erfassen, Vertragszuordnung prüfen und Notizen führen. */
 import { claimHeading, coverageText, decisionText, escapeHtml, handleForms, handleItems, isPositive, itemBodies, itemForm, itemList, kindOptions, outcomeText, reportBody, reportForm, request, statementList, supplementForm } from '../shared/claims.mjs';
+import { basisText, caseSummary, fingerprintField, handleReasons, readReason, reasonPicker } from '../shared/case-preparation.mjs';
 import { dialogueBody, dialogueSection, showDialogue } from '../shared/claim-dialogue.mjs';
 import { dayOf, today } from '../shared/dates.mjs';
 import { info } from '../shared/info.mjs';
@@ -66,26 +67,27 @@ function internalItem(item) {
 
 const outcomes = [['full', 'Leistung'], ['partial', 'Teilleistung'], ['rejected', 'Ablehnung'], ['closed', 'Ohne Entscheidung schließen']];
 
-function decisionFields(item) {
+function decisionFields(item, preparation) {
   const options = outcomes.filter(([code]) => item.outcome === 'insured' || !['full', 'partial'].includes(code));
   return `<fieldset data-item><legend>Nr. ${Number(item.position)}, ${escapeHtml(item.damage_label)}</legend>
     <input type="hidden" name="position" value="${Number(item.position)}"><input type="hidden" name="assessment_id" value="${Number(item.assessment_id)}">
     <label>Entscheidung <select name="outcome"><option value="">${item.decision ? 'Unverändert' : 'Noch offen'}</option>${
     options.map(([code, label]) => `<option value="${code}">${label}</option>`).join('')}</select></label>
     <label>Betrag in EUR <input name="amount" inputmode="decimal" pattern="[0-9]{1,9}([.,][0-9]{1,2})?"></label>
-    <label>Begründung für den Kunden <input name="reason" maxlength="1000"></label></fieldset>`;
+    ${reasonPicker(preparation, item.position, 'claim_decision')}</fieldset>`;
 }
 
 export function reviewSection(claim) {
-  const history = claim.decisions.map((entry) => `<li>${escapeHtml(`${dayOf(entry.recorded_at)} von ${entry.recorded_by}, Nr. ${entry.position}: ${decisionText(entry)}`)}</li>`);
+  const history = claim.decisions.map((entry) => `<li>${escapeHtml(`${dayOf(entry.recorded_at)} von ${entry.recorded_by}, Nr. ${entry.position}: ${decisionText(entry)}`)}${
+    entry.basis ? `<br><small>${escapeHtml(basisText(entry.basis))}</small>` : ''}</li>`);
   return `<h3>Prüfung und Entscheidung</h3>${info('claim.decision')}
-    ${claim.new_information ? '<div class="notice">Seit der letzten Prüfung gibt es neue Angaben.</div>' : ''}
+    ${caseSummary(claim.preparation)}
     <p>${escapeHtml(claim.reviewer ? `Prüfung: ${claim.reviewer} seit ${dayOf(claim.reviewed_at)}` : 'Noch nicht in Prüfung.')}</p>
     <form class="application-form" data-claim="review"><button class="filter">${
     !claim.reviewer ? 'In Prüfung nehmen' : claim.new_information ? 'Neue Angaben geprüft' : 'Prüfung übernehmen'}</button></form>
-    ${claim.first_premium_note ? `<p>${escapeHtml(claim.first_premium_note)}</p>` : ''}
     ${claim.reviewer && claim.coverages ? claim.items.map((item) => coverageForm(item, claim.coverages)).join('') : ''}
-    ${claim.reviewer ? `<form class="application-form" data-claim="decisions"><div data-items>${claim.items.map(decisionFields).join('')}</div>
+    ${claim.reviewer ? `<form class="application-form" data-claim="decisions">${fingerprintField(claim.preparation)}<div data-items>${
+    claim.items.map((item) => decisionFields(item, claim.preparation)).join('')}</div>
       <button class="primary-button">Entscheidung speichern</button></form>` : ''}
     ${history.length ? `<h4>Verlauf der Entscheidungen</h4><ul>${history.join('')}</ul>` : ''}`;
 }
@@ -98,15 +100,15 @@ export function advanceSection(claim) {
   const past = history.length ? `<h4>Beantwortete Verlangen</h4><ul>${history.join('')}</ul>` : '';
   if (!advance?.from) return past && `<h3>Abschlag</h3>${past}`;
   const open = claim.items.filter((item) => item.outcome === 'insured' && !item.decision);
-  const reason = '<label>Begründung für den Kunden <input name="reason" maxlength="1000" required></label>';
-  const id = `<input type="hidden" name="request_id" value="${Number(advance.request?.id)}">`;
+  const reason = (options) => reasonPicker(claim.preparation, 'advance', 'claim_advance_decision', { ...options, required: true });
+  const id = `${fingerprintField(claim.preparation)}<input type="hidden" name="request_id" value="${Number(advance.request?.id)}">`;
   const state = advance.request ? `<div class="notice">Der Kunde hat am ${escapeHtml(dayOf(advance.request.recorded_at))} einen Abschlag verlangt. Er ist jetzt geschuldet, soweit ein Mindestbetrag feststeht und der Kunde die Verzögerung nicht verschuldet hat.</div>${
     claim.reviewer ? `<form class="application-form" data-claim="advance-decision/grant">${id}${open.map((item) => `<fieldset><legend>Nr. ${Number(item.position)}, ${escapeHtml(item.damage_label)}</legend>
       <input type="hidden" name="position" value="${Number(item.position)}"><input type="hidden" name="assessment_id" value="${Number(item.assessment_id)}">
-      <label>Voraussichtlicher Mindestbetrag in EUR, gesamt <input name="amount" inputmode="decimal" pattern="[0-9]{1,9}([.,][0-9]{1,2})?"></label></fieldset>`).join('')}${reason}
+      <label>Voraussichtlicher Mindestbetrag in EUR, gesamt <input name="amount" inputmode="decimal" pattern="[0-9]{1,9}([.,][0-9]{1,2})?"></label></fieldset>`).join('')}${reason({ outcome: 'granted' })}
       <button class="primary-button">Abschlag gewähren</button></form>
-    <form class="application-form" data-claim="advance-decision/refuse">${id}<label>Grund <select name="ground" required>${
-    Object.entries(claim.advance_grounds).map(([code, label]) => `<option value="${escapeHtml(code)}">${escapeHtml(label)}</option>`).join('')}</select></label>${reason}
+    <form class="application-form" data-claim="advance-decision/refuse">${id}<label>Grund <select name="ground" required><option value="">Bitte wählen</option>${
+    Object.entries(claim.advance_grounds).map(([code, label]) => `<option value="${escapeHtml(code)}">${escapeHtml(label)}</option>`).join('')}</select></label>${reason({ outcomes: Object.keys(claim.advance_grounds) })}
       <button class="filter">Abschlag ablehnen</button></form>` : '<p>Bitte den Schaden zuerst in Prüfung nehmen.</p>'}`
     : advance.possible ? '<form class="application-form" data-claim="advance-request"><p>Die Prüfung dauert länger als einen Monat. Der Kunde kann einen Abschlag verlangen.</p><button class="filter">Verlangen des Kunden erfassen</button></form>'
       : `<p>Der Kunde kann ab dem ${escapeHtml(advance.from)} einen Abschlag verlangen.</p>`;
@@ -114,7 +116,7 @@ export function advanceSection(claim) {
 }
 
 function advanceBody(action, form) {
-  const answer = { request_id: Number(form.get('request_id')), reason: form.get('reason') };
+  const answer = { request_id: Number(form.get('request_id')), preparation: form.get('preparation'), reason: readReason(form, 'advance') };
   if (action.endsWith('/refuse')) return { ...answer, outcome: 'refused', ground: form.get('ground') };
   const [assessments, amounts] = ['assessment_id', 'amount'].map((name) => form.getAll(name));
   return { ...answer, outcome: 'granted', items: form.getAll('position').map((position, index) => ({ position: Number(position),
@@ -200,9 +202,9 @@ export function pendingRows(payments) {
 
 /** Leere Teilschäden entfallen. Angaben ohne gewähltes Ergebnis gehen mit, damit der Server darauf hinweist. */
 function decisionBodies(form) {
-  const [assessments, chosen, amounts, reasons] = ['assessment_id', 'outcome', 'amount', 'reason'].map((name) => form.getAll(name));
+  const [assessments, chosen, amounts] = ['assessment_id', 'outcome', 'amount'].map((name) => form.getAll(name));
   return form.getAll('position').map((position, index) => ({ position: Number(position), assessment_id: Number(assessments[index]),
-    outcome: chosen[index], reason: reasons[index].trim(), ...(amounts[index].trim() && { amount: amounts[index].trim().replace(',', '.') }) }))
+    outcome: chosen[index], reason: readReason(form, position), ...(amounts[index].trim() && { amount: amounts[index].trim().replace(',', '.') }) }))
     .filter((item) => item.outcome || item.amount || item.reason);
 }
 
@@ -221,7 +223,7 @@ export function claimBody(action, form) {
   if (action === 'coverages') return coverageBody(form);
   if (action === 'payments') return paymentBody(form);
   if (action === 'repayments') return { position: Number(form.get('position')), amount: form.get('amount').trim().replace(',', '.') };
-  if (action === 'decisions') return { items: decisionBodies(form) };
+  if (action === 'decisions') return { items: decisionBodies(form), preparation: form.get('preparation') };
   const values = Object.fromEntries(form);
   if (action !== 'assignment') return values;
   const entries = Object.entries(values);
@@ -273,6 +275,7 @@ export async function mountClaims(root) {
     } catch (error) { status.textContent = error.message; }
   });
   handleItems(root, () => kinds);
+  handleReasons(view, () => current.preparation);
   handleForms(root, status, async (action, form, element) => {
     if (action === 'search') { search = form.get('search').trim(); status.textContent = ''; await load(); return; }
     if (action === 'attachments') {

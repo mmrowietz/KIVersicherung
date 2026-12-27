@@ -1,7 +1,8 @@
 """Schadenmeldung, Nachmeldung von Teilschäden, Ergänzung, Vertragszuordnung, Notiz, Prüfung und Entscheidung, je in einer Transaktion."""
 from contextlib import closing
+from dataclasses import replace
 
-from . import clock, consequences, defence_view
+from . import case_store, clock, consequences, defence_view
 from .store import open_store
 from ..modules.claims import advances, consents, coverage, decisions, dialogue, models, payments, repository, reserves, service
 from ..modules.customers import identity
@@ -94,14 +95,16 @@ def claim_file(db, claim_id, customer_id=None):
         item["deductible"] = service.deductible(item)
         item["changed"] = ({key: current[key] for key in ("outcome", "decision_reason", "product_version", "coverage_limit")}
                            if service.differs(item, current) else None)
-    return dict(claim, customer_id=root, coverages=[{"id": content.id, "title": content.title} for content in version.contents],
+    origins = case_store.origins(db, claim_id)
+    result = dict(claim, customer_id=root, coverages=[{"id": content.id, "title": content.title} for content in version.contents],
                 first_premium_note=service.first_premium_note(db, claim), customer_name=" ".join(person.get(f, "") for f in ("first_name", "last_name")).strip(),
                 policies=holders.ever_held(db, identity.members(db, root)),
                 assignments=[dict(entry, items=_with_labels(entry["items"])) for entry in repository.assignments(db, claim_id)],
                 reviews=repository.reviews(db, claim_id),
-                decisions=[_with_result(entry) for entry in repository.decisions(db, claim_id)],
+                decisions=[dict(_with_result(entry), basis=origins.get(entry["id"])) for entry in repository.decisions(db, claim_id)],
                 reserves=[dict(entry, basis_label=reserves.BASES[entry["basis"]]) for entry in repository.reserves(db, claim_id)],
                 advance_requests=advances.history(db, claim_id), advance_grounds=advances.GROUNDS, notes=repository.notes(db, claim_id), **defence_view.of_claim(db, claim, clock.today()))
+    return dict(result, preparation=case_store.of_claim(db, result, version))
 
 
 def _apply(db, code, initiator, policy_id, day, recorded, change):
@@ -308,26 +311,33 @@ def start_claim_review(claim_id, actor, path=None):
     return write_claim(claim_id, action, path=path)
 
 
-def decide_claim(claim_id, items, actor, path=None):
-    """Entscheidet einen oder mehrere Teilschäden. Vorher wird ihre Deckung mit dem heutigen Kenntnisstand verglichen."""
-    decided = decisions.read_all(items)
+def decide_claim(claim_id, items, preparation, actor, path=None):
+    """Entscheidet einen oder mehrere Teilschäden. Vorher wird ihre Deckung mit dem heutigen Kenntnisstand verglichen.
+
+    ``preparation`` ist die Prüfsumme der Aufbereitung, die der Person vorlag.
+    """
+    entries = decisions.read_all(items)
 
     def action(db, claim, members, recorded):
         if claim["reviewer"] != actor:
             raise ValueError("Bitte den Schaden zuerst in Prüfung nehmen." if claim["reviewer"] is None else
                              f"Diesen Schaden prüft {claim['reviewer']}. Bitte zuerst die Prüfung übernehmen.")
-        decide(db, claim, decided, actor, recorded)
+        case = case_store.require(claim_file(db, claim_id)["preparation"], preparation)
+        reasons = {entry.position: case_store.choose(case, str(entry.position), "claim_decision", entry.outcome, entry.choice)
+                   for entry in decisions.known(claim["items"], entries)}
+        decided = [replace(entry, reason=reasons[entry.position]["text"], choice=None) for entry in entries]
+        decide(db, claim, decided, actor, recorded, {"case": case, "reasons": reasons})
     return write_claim(claim_id, action, path=path)
 
 
-def decide(db, claim, decided, actor, recorded):
-    """Prüft und speichert Entscheidungen in der Transaktion des Aufrufers."""
+def decide(db, claim, decided, actor, recorded, basis=None):
+    """Prüft und speichert Entscheidungen in der Transaktion des Aufrufers. ``basis`` fehlt nach Einspruch und Urteil, sie begründen selbst."""
     decisions.check(claim["items"], decided)
     chosen = {decision.position for decision in decided}
     for item in claim["items"]:
         if item["position"] in chosen:
             require_current_cover(db, claim, item)
-    apply_event(db, "claim_decision", claim, recorded, {"previous": claim, "decisions": decided, "actor": actor})
+    apply_event(db, "claim_decision", claim, recorded, {"previous": claim, "decisions": decided, "actor": actor, "basis": basis})
 
 
 def request_claim_advance(claim_id, actor, *, customer_id=None, path=None):
@@ -339,9 +349,9 @@ def request_claim_advance(claim_id, actor, *, customer_id=None, path=None):
     return write_claim(claim_id, action, customer_id, path)
 
 
-def answer_claim_advance(claim_id, request_id, outcome, reason, actor, items=None, ground=None, path=None):
+def answer_claim_advance(claim_id, request_id, outcome, reason, preparation, actor, items=None, ground=None, path=None):
     """Die prüfende Person gewährt den voraussichtlichen Mindestbetrag oder lehnt mit gesetzlichem Grund ab."""
-    granted, reason = advances.read_answer(outcome, items, ground, reason)
+    granted = advances.read_answer(outcome, items, ground)
 
     def action(db, claim, members, recorded):
         known = advances.state(claim, clock.business_day(recorded))["request"]
@@ -349,13 +359,16 @@ def answer_claim_advance(claim_id, request_id, outcome, reason, actor, items=Non
             raise ValueError("Dieses Verlangen ist nicht mehr offen. Bitte den Schaden neu öffnen.")
         if claim["reviewer"] != actor:
             raise ValueError("Bitte den Schaden zuerst selbst in Prüfung nehmen.")
+        case = case_store.require(claim_file(db, claim_id)["preparation"], preparation)
+        chosen_reason = case_store.choose(case, "advance", "claim_advance_decision", ground or "granted", reason)
         advances.check_amounts(claim, granted, clock.business_day(recorded))
-        chosen = [decisions.Decision(entry["position"], entry["assessment_id"], "partial", reason, entry["amount"]) for entry in granted]
+        chosen = [decisions.Decision(entry["position"], entry["assessment_id"], "partial", chosen_reason["text"], entry["amount"]) for entry in granted]
         decisions.check(claim["items"], chosen)
         for entry in chosen:
             require_current_cover(db, claim, _item(claim, entry.position))
         apply_event(db, "claim_advance_decision", claim, recorded, {
-            "previous": claim, "decisions": chosen, "request_id": request_id, "outcome": outcome, "ground": ground, "reason": reason, "actor": actor})
+            "previous": claim, "decisions": chosen, "request_id": request_id, "outcome": outcome, "ground": ground,
+            "reason": chosen_reason["text"], "actor": actor, "basis": {"case": case, "reasons": {None: chosen_reason}}})
     return write_claim(claim_id, action, path=path)
 
 

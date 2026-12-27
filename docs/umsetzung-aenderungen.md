@@ -141,7 +141,7 @@ Die Schritte 27 bis 31 brauchen weder ein KI-Modell noch Ausgaben. Schritt 29 ka
 
 ### 44 und 45. Aufbereitung und Begründungskatalog
 
-Vorgeschlagen am 27. Dezember 2026, siehe [Entwurf](fallaufbereitung-begruendungen.md) mit Akzeptanzkriterien und geeigneten KI-Modellen.
+**Schritt 44 umgesetzt** am 27. Dezember 2026, siehe [Fallaufbereitung und Begründungskatalog](fallaufbereitung-begruendungen.md) mit Akzeptanzkriterien. Schritt 45 ist vorgeschlagen.
 
 - 44: Begründungskatalog in der Datenbank, Auswahl bei jeder Entscheidung, Aufbereitung nach festen Regeln. Braucht kein KI-Modell.
 - 45: Ein KI-Modell ergänzt Zusammenfassung und Vorschläge aus dem Katalog.
@@ -191,8 +191,8 @@ Vorgeschlagen am 27. Dezember 2026, siehe [Entwurf](fallaufbereitung-begruendung
 | E28 | Wer übernimmt Tarifvorschläge? | Entschieden: Rolle `internal`, eine Person genügt | 39 |
 | E29 | Welche Websites zuerst abrufen? | Entschieden: HUK-COBURG und ADAC zum Vergleich mit den vorhandenen Angaben, dazu drei bis acht weitere nach Wahl der Rolle `legal` | Probelauf nach 39 |
 | E30 bis E33 | Zuschnitt, Umfang, eigene Kontrollen und Prüfung der Gutachten | Siehe [Gutachten zur Automatisierung](automatisierungsgutachten.md#entscheidungen), am 27. Dezember 2026 wie vorgeschlagen entschieden | 40 |
-| E34 | Welche Entscheidungen nutzen den Katalog zuerst? | Schadenentscheidung, Abschlag, Kündigung und Rücktritt durch den Versicherer. Danach Einspruch | 44 |
-| E35 | Wer nimmt neue Begründungen auf? | Rolle `internal` schlägt vor, Rolle `legal` gibt frei. Ein Freitext wird nie automatisch zur Vorlage | 44 |
+| E34 | Welche Entscheidungen nutzen den Katalog zuerst? | Schadenentscheidung, Abschlag, Kündigung und Rücktritt durch den Versicherer. Danach Einspruch. **Nach Vorschlag umgesetzt**, Einspruch offen | 44 |
+| E35 | Wer nimmt neue Begründungen auf? | Rolle `internal` schlägt vor, Rolle `legal` gibt frei. Ein Freitext wird nie automatisch zur Vorlage. **Nach Vorschlag umgesetzt** | 44 |
 | E36 | Darf die KI Schäden mit Gesundheitsdaten aufbereiten? | Nein, bis die Rechtsprüfung vorliegt. Diese Fälle erhalten nur die Aufbereitung nach Regeln | 45 |
 
 Weiter offen sind E10d (Rechner für Modelle), E12 (Nutzerzahl und Betrieb) und E13 (Schadenauswertung mit KI).

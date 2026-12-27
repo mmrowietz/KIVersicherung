@@ -5,6 +5,7 @@ from contextlib import closing
 
 from api_client import USERS, request
 from test_schadenzahlung import PaymentCase
+import reasons
 from backend.database import applications as store
 from backend.modules.claims import advances
 from backend.modules.policies.periods import months_later
@@ -23,12 +24,12 @@ class AdvanceCase(PaymentCase):
 
     def grant(self, claim, amount="30.00", position=1, actor="anna", days=40):
         with self.later(days):
-            return store.answer_claim_advance(claim["id"], claim["advance"]["request"]["id"], "granted", "Kostenvoranschlag", actor,
+            return reasons.answer_claim_advance(claim["id"], claim["advance"]["request"]["id"], "granted", "Kostenvoranschlag", actor,
                                               [{"position": position, "assessment_id": claim["items"][position - 1]["assessment_id"], "amount": amount}])
 
     def refuse(self, claim, ground="customer_delay", reason="Belege fehlen", actor="anna"):
         with self.later():
-            return store.answer_claim_advance(claim["id"], claim["advance"]["request"]["id"], "refused", reason, actor, ground=ground)
+            return reasons.answer_claim_advance(claim["id"], claim["advance"]["request"]["id"], "refused", reason, actor, ground=ground)
 
 
 class RequestTests(AdvanceCase):
@@ -61,7 +62,7 @@ class RequestTests(AdvanceCase):
             self.assertIsNone(claim["advance"]["request"])
             self.assertEqual(store.list_claims()["advance_requests"], [])
             with self.assertRaisesRegex(ValueError, "nicht mehr offen"):
-                store.answer_claim_advance(claim["id"], 1, "refused", "x", "anna", ground="no_minimum")
+                reasons.answer_claim_advance(claim["id"], 1, "refused", "x", "anna", ground="no_minimum")
 
 
 class AnswerTests(AdvanceCase):
@@ -120,7 +121,7 @@ class AnswerTests(AdvanceCase):
                     ("refused", "x", None, None, "anna"), ("refused", "x", None, "keine Lust", "anna"), ("refused", "x", [good], "no_minimum", "anna"),
                     ("vielleicht", "x", None, None, "anna")):
                 with self.subTest(outcome=outcome, items=items, ground=ground, actor=actor), self.assertRaises(ValueError):
-                    store.answer_claim_advance(claim["id"], number, outcome, reason, actor, items, ground)
+                    reasons.answer_claim_advance(claim["id"], number, outcome, reason, actor, items, ground)
         self.assertEqual((self.count("claim_decisions"), self.count("claim_advance_answers")), (0, 0))
 
     def test_customer_cannot_object_to_an_advance_as_a_decision(self):
@@ -154,9 +155,11 @@ class StorageTests(AdvanceCase):
             self.assertEqual(request(f"/api/customer/{path}advance-request", {}, dict(customer, customer_id="fremd")).status, 404)
             asked = request(f"/api/customer/{path}advance-request", {}, customer)
             self.assertEqual(asked.status, 200, asked.wfile.getvalue())
-            body = {"request_id": asked.json()["claim"]["advance"]["request"]["id"], "outcome": "refused", "ground": "no_minimum", "reason": "Gutachten fehlt"}
+            body = {"request_id": asked.json()["claim"]["advance"]["request"]["id"], "outcome": "refused", "ground": "no_minimum",
+                    "reason": reasons.free("Gutachten fehlt")}
             self.assertEqual(request(f"/api/customer/{path}advance-decision", body, customer).status, 404)
             store.start_claim_review(claim["id"], "internal")
+            body["preparation"] = reasons.of_claim(claim["id"])["fingerprint"]
             done = request(f"/api/internal/{path}advance-decision", body, USERS["internal"])
             self.assertEqual(done.status, 200, done.wfile.getvalue())
             own = request(f"/api/customer/claims/{claim['id']}", None, customer).json()["claim"]

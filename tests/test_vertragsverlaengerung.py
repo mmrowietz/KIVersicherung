@@ -12,6 +12,7 @@ from business_time import today
 from api_client import USERS, request
 from demo_customers import DEMO_CUSTOMER
 from holder_case import BERTA, RISK, HolderCase
+import reasons
 from backend.database import applications as store
 from backend.jobs import daily
 from backend.modules.documents import service as documents
@@ -235,7 +236,7 @@ class TerminationTests(RenewalCase):
         with self.at(self.near(-100)):
             option = next(o for o in store.insurer_options(self.pid) if o["code"] == "insurer_ordinary")
             self.assertEqual((option["earliest"], option["allowed"]), (self.term_end, True), option)
-            store.insurer_cancel(self.pid, "insurer_ordinary", self.term_end, "tester")
+            reasons.insurer_cancel(self.pid, "insurer_ordinary", self.term_end, "tester")
         self.assertEqual(self.renew()["checked"], 0)
 
     def test_revoked_contract_is_not_renewed(self):

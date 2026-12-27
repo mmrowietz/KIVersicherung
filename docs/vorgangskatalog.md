@@ -146,7 +146,7 @@ Diese Vorgänge gelten für alle Sparten. Ihr Ablauf führt die Folgen selbst au
 | Rechnung, Zahlung und Mahnung | `recovery_lapse` Verfall eines Klagevorschlags | Versicherer | umgesetzt |
 | Rechnung, Zahlung und Mahnung | `recovery_filing` Einreichung einer Klage oder eines Mahnbescheids | Versicherer | umgesetzt |
 | Beendigung | `termination_proposal` Vorschlag einer Kündigung wegen Zahlungsverzugs | Versicherer | umgesetzt |
-| Beendigung | `termination_proposal_rejection` Ablehnung eines Kündigungsvorschlags | Versicherer | umgesetzt |
+| Beendigung | `termination_proposal_rejection` Ablehnung eines Kündigungsvorschlags, mit Begründung aus dem Katalog | Versicherer | umgesetzt |
 | Änderung am Vertrag | `adjustment_preview` Vorschau einer Beitragsanpassung | Versicherer | umgesetzt |
 | Änderung am Vertrag | `adjustment_approval` Freigabe einer Beitragsanpassung | Versicherer | umgesetzt |
 | Änderung am Vertrag | `adjustment_rejection` Verwerfen einer Beitragsanpassung | Versicherer | umgesetzt |
@@ -247,6 +247,11 @@ Diese Vorgänge gelten für alle Sparten. Ihr Ablauf führt die Folgen selbst au
 | Recht und Aufsicht | `legal_opinion_proposal` Übernahme eines Gutachtens zur Automatisierung | Versicherer | umgesetzt |
 | Recht und Aufsicht | `legal_opinion_release` Freigabe eines Gutachtens | Versicherer | umgesetzt |
 | Recht und Aufsicht | `legal_opinion_rejection` Ablehnung eines Gutachtens | Versicherer | umgesetzt |
+| Recht und Aufsicht | `decision_reason_proposal` Vorschlag einer [Begründung](fallaufbereitung-begruendungen.md) | Versicherer | umgesetzt |
+| Recht und Aufsicht | `decision_reason_release` Freigabe einer Begründung | Versicherer | umgesetzt |
+| Recht und Aufsicht | `decision_reason_rejection` Ablehnung einer Begründung | Versicherer | umgesetzt |
+| Recht und Aufsicht | `decision_reason_retirement` Außerkraftsetzen einer Begründung | Versicherer | umgesetzt |
+| Recht und Aufsicht | `reason_gap_dismissal` Abschluss eines Freitexts ohne neuen Eintrag | Versicherer | umgesetzt |
 | Recht und Aufsicht | `agent_order` Auftrag an den KI-Agenten | Versicherer | umgesetzt |
 | Recht und Aufsicht | `agent_run` Lauf des KI-Agenten | Versicherer | umgesetzt |
 | Recht und Aufsicht | `model_check` Messung eines Sprachmodells | Versicherer | umgesetzt |

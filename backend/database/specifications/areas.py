@@ -27,6 +27,7 @@ AREAS = (
     Area("dunning", "Mahnung", "Mahnverfahren mit Stufen, Sperren und Abschluss.", ("dunning",)),
     Area("claims", "Schäden", "Von der Meldung über Prüfung und Reserve bis zur Zahlung.",
          ("claims", "claim_analyses", "claim_decisions", "claim_reserves", "claim_payments", "instant_decision_consents")),
+    Area("reasons", "Begründungen", "Katalog der Begründungen und die Aufbereitung jedes Falls, über den eine Person entschieden hat.", ("decision_reasons", "case_reasons")),
     Area("disputes", "Einsprüche", "Einsprüche gegen Entscheidungen, Beschwerden, eigene Klagen und Verfahren vor Schlichtung, Aufsicht und Gericht.", ("disputes", "dispute_reviews", "recoveries", "proceedings", "proceeding_costs")),
     Area("documents", "Dokumente und Versand", "Erstellte Dokumente, ihre Zustellung und Hinweise per E-Mail.", ("documents", "deliveries", "mail_hints")),
     Area("mailbox", "Postfach und Dateien", "Nachrichten zwischen Kunde und Versicherer und hochgeladene Dateien.", ("conversations", "attachments")),

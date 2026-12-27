@@ -3,7 +3,7 @@ from .business_events import DELIVERY_DAYS, BusinessEvent, LineEventCatalog
 from .states import Transition
 
 _DEATH = ("settle_premium", "pause_dunning", "suspend_mandate", "lock_portal_access", "death_letter")
-_INSURER_CANCELLATION = ("end_contract", "insurer_cancellation_letter", "settle_premium")
+_INSURER_CANCELLATION = ("end_contract", "record_case_reason", "insurer_cancellation_letter", "settle_premium")
 
 # Zustandsübergänge. Ob ein Übergang im Einzelfall möglich ist, entscheiden zusätzlich Fristen und Voraussetzungen.
 _RUNNING = ("active", "expiring", "cancelled_customer")
@@ -27,6 +27,7 @@ def _frequencies(condition):
                  for target, label in _INTERVALS.items())
 
 
+_GAP = Transition("reason_gap", ("none",), "open", "Keine Begründung des Katalogs passte")
 _DECIDABLE = ("in_review", "payable", "reclaim", "closed")
 _NEW_PERSON = Transition("customer_record", ("none",), "active", "Neue Person wird als Kunde angelegt")
 _DECEASED = Transition("customer_record", ("active",), "deceased", "Die Meldung gilt auch für Kunden ohne Vertrag")
@@ -54,11 +55,11 @@ TRANSITIONS = {
     "special_cancellation": _BY_CUSTOMER,
     "customer_after_claim": _BY_CUSTOMER,
     "payment_default": (*_BY_INSURER, Transition("contract", ("expiring",), "cancelled_insurer"),
-                        Transition("termination_proposal", ("open",), "approved")),
+                        Transition("termination_proposal", ("open",), "approved"), _GAP),
     "first_premium_rescission": (*_BY_INSURER, Transition("contract", ("expiring",), "cancelled_insurer"),
-                                 Transition("termination_proposal", ("open",), "approved")),
-    "insurer_ordinary": _BY_INSURER,
-    "insurer_after_claim": _BY_INSURER,
+                                 Transition("termination_proposal", ("open",), "approved"), _GAP),
+    "insurer_ordinary": (*_BY_INSURER, _GAP),
+    "insurer_after_claim": (*_BY_INSURER, _GAP),
     "policyholder_death": (
         Transition("contract", _CONTRACT[:4], "ended_death", "Vertrag läuft nach dem Todestag noch"),
         Transition("contract", _CONTRACT, None, "Vertrag ist für den Kunden schon beendet oder übertragen"), *_RESTRICTIONS,
@@ -101,10 +102,10 @@ TRANSITIONS = {
     "claim_decision": (Transition("claim_item", _DECIDABLE, "payable", "Leistung über dem gezahlten Betrag"),
                        Transition("claim_item", _DECIDABLE, "closed", "Ablehnung, Schließung oder Betrag schon gezahlt"),
                        Transition("claim_item", _DECIDABLE, "reclaim", "Leistung unter dem gezahlten Betrag"),
-                       Transition("claim_payment", ("pending",), "outdated")),
+                       Transition("claim_payment", ("pending",), "outdated"), _GAP),
     "claim_advance_request": (Transition("claim_item", ("reported", "in_review"), None, "Ein Monat seit der Anzeige ist vorbei"),),
     "claim_advance_decision": (Transition("claim_item", ("in_review",), None, "Über den Teilschaden wird weiter entschieden"),
-                               Transition("claim_payment", ("pending",), "outdated", "Höherer Abschlag ersetzt den bisherigen")),
+                               Transition("claim_payment", ("pending",), "outdated", "Höherer Abschlag ersetzt den bisherigen"), _GAP),
     "claim_payment_proposal": (Transition("claim_item", ("payable",), None), Transition("claim_item", ("in_review",), None, "Auszahlung eines Abschlags"),
                                Transition("claim_payment", ("none",), "pending")),
     "claim_payment_approval": (Transition("claim_item", ("payable",), "closed"), Transition("claim_item", ("in_review",), None, "Auszahlung eines Abschlags"),
@@ -131,7 +132,7 @@ def _event(code, *values, **options):
 
 
 PRIVATE_LIABILITY_EVENTS = LineEventCatalog(
-    "privathaftpflicht", "phv-vorfaelle-v23", (
+    "privathaftpflicht", "phv-vorfaelle-v24", (
         _event("contract_issue", "Vertragsbeginn", "insurer",
                ("issue_contract", "agree_payment_frequency", "policy_letter", "first_invoice", "invite_to_portal"), effective_rule="agreed_start",
                preconditions=("accepted_application",), category="application"),
@@ -154,10 +155,10 @@ PRIVATE_LIABILITY_EVENTS = LineEventCatalog(
                ("end_contract", "confirm_cancellation", "settle_premium"), effective_rule="after_claim_decision",
                preconditions=("recent_claim_decision",), legal_basis="§§ 92, 111 VVG"),
         _event("payment_default", "Kündigung wegen Zahlungsverzugs", "insurer",
-               ("end_contract", "insurer_cancellation_letter", "offer_cure", "settle_premium"), notice_days=0,
+               ("end_contract", "record_case_reason", "insurer_cancellation_letter", "offer_cure", "settle_premium"), notice_days=0,
                delivery_days=DELIVERY_DAYS, preconditions=("completed_dunning",), legal_basis="§ 38 VVG"),
         _event("first_premium_rescission", "Rücktritt wegen nicht gezahlten Erstbeitrags", "insurer",
-               ("end_contract", "insurer_cancellation_letter", "offer_cure", "settle_premium"), effective_rule="contract_start",
+               ("end_contract", "record_case_reason", "insurer_cancellation_letter", "offer_cure", "settle_premium"), effective_rule="contract_start",
                preconditions=("completed_first_premium_dunning",), legal_basis="§§ 37, 39 VVG"),
         _event("insurer_ordinary", "Ordentliche Kündigung durch den Versicherer", "insurer",
                _INSURER_CANCELLATION, effective_rule="insurance_year_end", notice_days=90, notice_months=3,
@@ -210,12 +211,12 @@ PRIVATE_LIABILITY_EVENTS = LineEventCatalog(
                ("assign_claim_contract", "assess_claim_items", "update_claim_reserves", "claim_assignment_letter"), effective_rule="event_date", category="claim"),
         _event("claim_review", "Prüfung eines Schadens", "insurer", ("start_claim_review", "update_claim_reserves"),
                effective_rule="processing_day", category="claim"),
-        _event("claim_decision", "Entscheidung über Teilschäden", "insurer", ("decide_claim_items", "update_claim_reserves", "claim_decision_letter"),
+        _event("claim_decision", "Entscheidung über Teilschäden", "insurer", ("decide_claim_items", "record_case_reason", "update_claim_reserves", "claim_decision_letter"),
                effective_rule="processing_day", preconditions=("current_claim_cover",), category="claim"),
         _event("claim_advance_request", "Verlangen eines Abschlags", "customer", ("record_advance_request",), effective_rule="processing_day",
                preconditions=("claim_month_elapsed",), category="claim", legal_basis="§ 14 VVG"),
         _event("claim_advance_decision", "Entscheidung über einen Abschlag", "insurer",
-               ("answer_advance_request", "update_claim_reserves", "claim_advance_letter"), effective_rule="processing_day",
+               ("answer_advance_request", "record_case_reason", "update_claim_reserves", "claim_advance_letter"), effective_rule="processing_day",
                preconditions=("open_advance_request", "current_claim_cover"), category="claim", legal_basis="§ 14 VVG"),
         _event("claim_payment_proposal", "Vorschlag einer Schadenzahlung", "insurer", ("propose_claim_payment",),
                effective_rule="processing_day", preconditions=("payable_claim_decision",), category="claim"),

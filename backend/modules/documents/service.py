@@ -88,10 +88,12 @@ def create_cancellation_document(db, policy_id, snapshot, customer, recorded, *,
     ], recorded)
 
 
-def create_insurer_cancellation_document(db, policy_id, snapshot, customer, recorded, cure=None, *, rescission=False):
+def create_insurer_cancellation_document(db, policy_id, snapshot, customer, recorded, cure=None, *, rescission=False, reason=None):
+    """``reason`` ist der Wortlaut aus dem Begründungskatalog."""
     if rescission:
         return _store(db, policy_id, "cancellation", "Rücktritt vom Vertrag " + policy_id, customer, [
             "Der erste Beitrag zu Ihrem Vertrag ist trotz unserer Mahnungen nicht gezahlt. Wir treten deshalb vom Vertrag zurück.",
+            *([f"Begründung: {reason}"] if reason else []),
             f"Damit entfällt der Vertrag ab Beginn, dem {snapshot['effective_at']}. Es besteht kein Versicherungsschutz.",
             "Einen Beitrag schulden Sie nicht. Eine Geschäftsgebühr erheben wir nicht. Bereits gezahlte Teilbeträge sind Ihr Guthaben.",
             f"Der Rücktritt ist unwirksam, wenn Sie {cure['amount']} {cure['currency']} schon gezahlt hatten, bevor Sie dieses Schreiben erhalten haben, "
@@ -100,7 +102,7 @@ def create_insurer_cancellation_document(db, policy_id, snapshot, customer, reco
         ], recorded)
     return _store(db, policy_id, "cancellation", "Kündigung durch den Versicherer " + policy_id, customer, [
         f"Wir kündigen den Vertrag zum {snapshot['effective_at']}. Ab diesem Tag besteht kein Versicherungsschutz mehr.",
-        f"Grund: {snapshot['cancellation_reason']}",
+        f"Grund: {snapshot['cancellation_reason']}", *([f"Begründung: {reason}"] if reason else []),
         *([f"Die Kündigung wird unwirksam, wenn Sie innerhalb eines Monats nach Zugang dieses Schreibens {cure['amount']} "
            f"{cure['currency']} zahlen. Der Vertrag besteht dann fort."] if cure else []),
         *remedies.notice(),

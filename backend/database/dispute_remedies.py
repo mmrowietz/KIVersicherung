@@ -144,7 +144,7 @@ def _decide_claim(db, item, outcome, given, actor, recorded):
     claim, part = claim_item(db, item)
     measures.require_unrestricted(db, claim["customer_id"])
     decision = claim_decisions.Decision.read({"position": part["position"], "assessment_id": part["assessment_id"], "outcome": given["outcome"],
-                                              "amount": given["amount"], "reason": f"Neue Entscheidung nach Einspruch {item['number']}."})
+                                              "amount": given["amount"]}, f"Neue Entscheidung nach Einspruch {item['number']}.")
     if decision.outcome not in claim_decisions.PAYABLE or Decimal(decision.amount) <= Decimal((part["decision"] or {}).get("amount") or 0):
         raise ValueError("Die neue Entscheidung muss eine höhere Leistung enthalten als die bisherige.")
     if outcome == "granted" and decision.outcome != "full":

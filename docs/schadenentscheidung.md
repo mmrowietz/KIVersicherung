@@ -15,6 +15,7 @@ Teil 2 der Schadenbearbeitung, baut auf der [Schadenmeldung](schadenmeldung.md) 
 9. Jede Entscheidung passt die [Reserve](schadenreserven.md) an.
 10. Einen Monat nach der Anzeige kann der Kunde einen [Abschlag](#abschlag-bei-langer-prüfung) verlangen. Er wird beantwortet, ausgezahlt und auf die Leistung angerechnet.
 11. Abgeschlossene Schäden verhindern die Löschung des Vertrags nicht mehr.
+12. Vor Entscheidung und Abschlag steht die aktuelle Aufbereitung. Die Begründung kommt aus dem Katalog, Freitext gibt es nur ohne passenden Eintrag, siehe [Fallaufbereitung und Begründungskatalog](fallaufbereitung-begruendungen.md).
 
 ## Regeln
 
@@ -62,11 +63,11 @@ Ein Abschlag ist ein Eintrag in `claim_decisions` mit `advance = 1`. So gelten Z
 | Methode | Pfad | Inhalt |
 | --- | --- | --- |
 | POST | `/api/internal/claims/{id}/review` | leeres Objekt |
-| POST | `/api/internal/claims/{id}/decisions` | `items` mit je `position`, `assessment_id`, `outcome` (`full`, `partial`, `rejected`, `closed`), `reason` und bei Leistung `amount` |
+| POST | `/api/internal/claims/{id}/decisions` | `items` mit je `position`, `assessment_id`, `outcome` (`full`, `partial`, `rejected`, `closed`), `reason` und bei Leistung `amount`, dazu `preparation` |
 | POST | `/api/{internal\|customer}/claims/{id}/advance-request` | leeres Objekt |
-| POST | `/api/internal/claims/{id}/advance-decision` | `request_id`, `outcome` (`granted`, `refused`), `reason`, beim Gewähren `items` mit `position`, `assessment_id`, `amount`, beim Ablehnen `ground` (`customer_delay`, `no_minimum`) |
+| POST | `/api/internal/claims/{id}/advance-decision` | `request_id`, `outcome` (`granted`, `refused`), `reason`, `preparation`, beim Gewähren `items` mit `position`, `assessment_id`, `amount`, beim Ablehnen `ground` (`customer_delay`, `no_minimum`) |
 
-`assessment_id` ist die Deckungsprüfung, die beim Entscheiden angezeigt wurde. Hat jemand die Zuordnung inzwischen geändert, wird die Entscheidung abgelehnt.
+`assessment_id` ist die Deckungsprüfung, die beim Entscheiden angezeigt wurde. Hat jemand die Zuordnung inzwischen geändert, wird die Entscheidung abgelehnt. `preparation` ist die Prüfsumme der angezeigten Aufbereitung, `reason` die Wahl aus dem Katalog oder ein Freitext.
 
 `GET /api/internal/claims/{id}` enthält zusätzlich Prüfungen und alle Entscheidungen, der Kundenbereich nur die geltende Entscheidung je Teilschaden.
 

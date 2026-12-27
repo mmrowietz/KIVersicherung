@@ -21,6 +21,7 @@ from backend.modules.customers.privacy import erasure_journal, measures
 from backend.modules.documents import deliveries
 from backend.modules.policies import holders, renewals
 from backend.modules.products.states import SUBJECTS
+from backend.modules.reasons import journal as reason_journal
 from backend.processes import opinions as opinion_texts
 from backend.processes import review_subjects
 
@@ -58,6 +59,14 @@ def _refunds(db, day):
 
 
 def _states(db, event, context, day, customer_id):
+    return _event_states(db, event, context, day, customer_id) | _gaps(db)
+
+
+def _gaps(db):
+    return {("reason_gap", key): state for key, state in reason_journal.gap_states(db).items()}
+
+
+def _event_states(db, event, context, day, customer_id):
     if event.category == "claim":
         claim_id = context.change.get("claim_id")
         claim = claims.get(db, claim_id) if claim_id else {"items": []}
@@ -89,11 +98,11 @@ def observe():
             return original(db, event, context, **options)
         issuing = event.code == "contract_issue"
         customer = None if issuing else holders.holder_at(db, context.policy_id, context.recorded[:10])
-        before = {} if issuing else _states(db, event, context, day, customer)
+        before = _gaps(db) if issuing else _states(db, event, context, day, customer)
         result = original(db, event, context, **options)
         after = _states(db, event, context, day, customer)
         for key, state in after.items():
-            start = before.get(key, "none" if event.category == "claim" or key[0] == "refund" or issuing and key[0] != "mandate" else None)
+            start = before.get(key, "none" if event.category == "claim" or key[0] in ("refund", "reason_gap") or issuing and key[0] != "mandate" else None)
             if event.code == "contract_expiry" and key[0] == "contract":  # Der Tageslauf speichert die Ablehnung vor dem Vorgang.
                 start = "active"
             if start:
@@ -126,6 +135,10 @@ def _general(db, today):
     for kind, key in rows("SELECT DISTINCT decision_kind, decision_id FROM disputes"):
         last = db.execute("SELECT id FROM disputes WHERE decision_kind = ? AND decision_id = ? ORDER BY number DESC LIMIT 1", (kind, key)).fetchone()[0]
         yield "dispute", (kind, key), disputes.find(db, last)["state"]
+    for item in reason_journal.listed(db):
+        yield "decision_reason", item["id"], item["state"]
+    for key, state in reason_journal.gap_states(db).items():
+        yield "reason_gap", key, state
     for (key,) in rows("SELECT id FROM recoveries"):
         yield "recovery", key, recoveries.find(db, key)["state"]
     for (key,) in rows("SELECT id FROM proceedings"):

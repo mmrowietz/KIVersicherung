@@ -3,7 +3,7 @@ import json
 from contextlib import closing
 from datetime import date, timedelta
 
-from . import clock, consequences, settlement
+from . import case_store, clock, consequences, settlement
 from .clock import effective_date
 from .cancellation_journal import current_cancellation
 from .policy_store import open_cancellation
@@ -138,6 +138,26 @@ def propose(db, policy_id, today, recorded):
     return result
 
 
+def _options(db, policy_id, start, catalog, today):
+    options = []
+    for event in catalog.events("insurer", "termination"):
+        earliest, problem = _review(db, policy_id, event, start, today)
+        options.append({"code": event.code, "label": event.label, "earliest": earliest,
+                        "allowed": problem is None, "message": problem, "retroactive": event.effective_rule == "contract_start"})
+    return options
+
+
+def _case(db, policy_id, today, start, catalog, options):
+    """Aufbereitung zur Beendigung, für alle Vorgänge des Versicherers dieselbe."""
+    cases = [case for event in catalog.events("insurer", "termination") for case in _dunned_cases(db, policy_id, event, today)]
+    return case_store.of_termination(db, policy_id, today, start, options, cases, bool(_open_proposals(db, policy_id)))
+
+
+def _current_case(db, policy_id, today):
+    start, _, catalog = contract_terms(db, policy_id)
+    return _case(db, policy_id, today, start, catalog, _options(db, policy_id, start, catalog, today))
+
+
 def list_proposals(today=None, path=None):
     """Offene Vorschläge, deren Voraussetzungen weiterhin erfüllt sind, je Vertrag einer."""
     today = today or clock.today()
@@ -159,23 +179,26 @@ def list_proposals(today=None, path=None):
             result.append({"id": row["id"], "policy_id": row["policy_id"], "proposed_at": row["effective_at"],
                            "code": event.code, "label": event.label, "retroactive": event.effective_rule == "contract_start",
                            "customer_name": f"{customer['first_name']} {customer['last_name']}",
-                           "overdue": current["overdue"], "currency": current["currency"], "earliest": earliest})
+                           "overdue": current["overdue"], "currency": current["currency"], "earliest": earliest,
+                           "preparation": _current_case(db, row["policy_id"], today)})
     return result
 
 
-def insurer_options(policy_id, today=None, path=None):
+def insurer_case(policy_id, today=None, path=None):
+    """Mögliche Vorgänge des Versicherers und die Aufbereitung dazu."""
     today = today or clock.today()
     with closing(open_store(path)) as db:
         start, _, catalog = contract_terms(db, policy_id)
-        options = []
-        for event in catalog.events("insurer", "termination"):
-            earliest, problem = _review(db, policy_id, event, start, today)
-            options.append({"code": event.code, "label": event.label, "earliest": earliest,
-                            "allowed": problem is None, "message": problem, "retroactive": event.effective_rule == "contract_start"})
-        return options
+        options = _options(db, policy_id, start, catalog, today)
+        return {"options": options, "preparation": _case(db, policy_id, today, start, catalog, options)}
 
 
-def insurer_cancel(policy_id, reason, effective, actor, path=None):
+def insurer_options(policy_id, today=None, path=None):
+    return insurer_case(policy_id, today, path)["options"]
+
+
+def insurer_cancel(policy_id, reason, effective, justification, preparation, actor, path=None):
+    """``reason`` ist der Vorgang, ``justification`` die Begründung dazu und ``preparation`` die Prüfsumme der gesehenen Aufbereitung."""
     effective = effective_date(effective)
     with closing(open_store(path)) as db, db:
         db.execute("BEGIN IMMEDIATE")
@@ -184,7 +207,9 @@ def insurer_cancel(policy_id, reason, effective, actor, path=None):
         start, _, catalog = contract_terms(db, policy_id)
         event = catalog.resolve(reason, "insurer")
         issue, customer_id, previous = open_cancellation(db, policy_id, effective)
+        case = case_store.require(_current_case(db, policy_id, today), preparation)
         earliest, problem = _review(db, policy_id, event, start, today, effective)
+        chosen = None if problem else case_store.choose(case, "contract", event.code, "ended", justification)
         application_id = db.execute("SELECT application_id FROM issued_policies WHERE id = ?", (policy_id,)).fetchone()[0]
         request_id = _termination_request(
             db, application_id, policy_id, event.code, recorded, effective, earliest, catalog.version,
@@ -200,28 +225,30 @@ def insurer_cancel(policy_id, reason, effective, actor, path=None):
             effective_at=effective, recorded_at=recorded, cancellation_reason=event.label,
             cancellation_reason_code=event.code, reason_catalog_version=catalog.version,
             termination_ruleset=catalog.version, cancelled_by="insurer"), previous, change={
-                "request_id": request_id, "cure": dunning.open_premium(db, policy_id, today, cases) if cases else None}))
+                "request_id": request_id, "reason": chosen["text"], "actor": actor, "basis": {"case": case, "reasons": {None: chosen}},
+                "cure": dunning.open_premium(db, policy_id, today, cases) if cases else None}))
         for proposal_id in proposals:
             _decide(db, proposal_id, "approved", None, request_id, actor, recorded)
         return result
 
 
 def _decide(db, proposal_id, outcome, reason, request_id, actor, recorded):
-    db.execute("""
+    return db.execute("""
         INSERT INTO termination_proposal_decisions
         (proposal_id, outcome, reason, request_id, recorded_by, recorded_at, effective_at) VALUES (?, ?, ?, ?, ?, ?, ?)
-    """, (proposal_id, outcome, reason, request_id, actor, recorded, clock.business_day(recorded)))
+    """, (proposal_id, outcome, reason, request_id, actor, recorded, clock.business_day(recorded))).lastrowid
 
 
-def reject_proposal(policy_id, reason, actor, path=None):
+def reject_proposal(policy_id, reason, preparation, actor, path=None):
     """Lehnt die offenen Vorschläge des Vertrags ab. Für dasselbe Mahnverfahren entsteht kein neuer."""
-    reason = payments.text_input(reason, "Eine Begründung", required=True)
     with closing(open_store(path)) as db, db:
         db.execute("BEGIN IMMEDIATE")
         proposals = [p["id"] for p in _open_proposals(db, policy_id)]
         if not proposals:
             raise ValueError("Für diesen Vertrag liegt kein offener Kündigungsvorschlag vor.")
         recorded = clock.utc_now()
-        for proposal_id in proposals:
-            _decide(db, proposal_id, "rejected", reason, None, actor, recorded)
+        case = case_store.require(_current_case(db, policy_id, clock.business_day(recorded)), preparation)
+        chosen = case_store.choose(case, "contract", "termination_proposal_rejection", "kept", reason)
+        numbers = [_decide(db, proposal_id, "rejected", chosen["text"], None, actor, recorded) for proposal_id in proposals]
+        case_store.record(db, {"case": case, "reasons": {None: chosen}}, {None: [{"proposal_decision_id": number} for number in numbers]}, actor, recorded)
         return {"ids": proposals, "outcome": "rejected"}

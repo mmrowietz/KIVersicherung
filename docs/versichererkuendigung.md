@@ -13,7 +13,8 @@
 9. Ist der erste Beitrag offen, ist nur der Rücktritt möglich, bei jedem späteren nur die Kündigung.
 10. Der Rücktritt wirkt ab Vertragsbeginn. Danach ist kein Beitrag geschuldet, gezahlte Teilbeträge sind Guthaben.
 11. Solange zu einem versicherten Schaden eine Leistung vorgesehen oder noch zu entscheiden ist, ist kein Rücktritt möglich.
-12. Zu jeder Beendigung nennt der Katalog die Vorschriften. Eine Übersicht zeigt, welche noch keinen freigegebenen Befund hat.
+12. Vor jeder Entscheidung steht die aktuelle Aufbereitung, die Begründung kommt aus dem Katalog, siehe [Fallaufbereitung und Begründungskatalog](fallaufbereitung-begruendungen.md).
+13. Zu jeder Beendigung nennt der Katalog die Vorschriften. Eine Übersicht zeigt, welche noch keinen freigegebenen Befund hat.
 
 ## Gründe
 
@@ -29,7 +30,7 @@ Gründe, Fristen und Folgen stehen im [Vorgangskatalog](vorgangskatalog.md) der 
 ## Ablauf
 
 - Der Lauf `termination-proposals` folgt im [Tageslauf](tageslauf.md) auf die Mahnung und speichert Vorschläge in `termination_proposals`.
-- Die Policenverwaltung zeigt offene Vorschläge oberhalb der Policen. Kündigen oder Ablehnen mit Begründung steht in `termination_proposal_decisions`.
+- Die Policenverwaltung zeigt offene Vorschläge oberhalb der Policen. Kündigen oder Ablehnen mit einer Begründung aus dem Katalog steht in `termination_proposal_decisions`.
 - Jede Prüfung steht mit Ergebnis und Konto in [`change_reviews`](aenderungspruefungen.md), auch eine abgelehnte.
 - Offene Beträge bleiben nach der Kündigung geschuldet. Die Gutschrift für die Zeit nach dem Vertragsende verringert sie.
 - Interne Konten können die Kündigung zurücknehmen.
@@ -63,9 +64,11 @@ Regel `cancellation-cure-demo-v1`, Vorgang `payment_default_cure`, Vorlage ist �
 ## Schnittstellen
 
 - `GET /api/internal/termination-proposals`
-- `GET /api/internal/policies/{id}/insurer-cancellation` liefert je Grund frühestes Datum und Hinderungsgrund.
-- `POST /api/internal/policies/{id}/insurer-cancellation` mit `reason`, `effective_at`
-- `POST /api/internal/policies/{id}/termination-proposal/reject` mit `reason`
+- `GET /api/internal/policies/{id}/insurer-cancellation` liefert je Grund frühestes Datum und Hinderungsgrund, dazu die Aufbereitung (`preparation`).
+- `POST /api/internal/policies/{id}/insurer-cancellation` mit `reason` (Vorgang), `effective_at`, `justification` und `preparation`
+- `POST /api/internal/policies/{id}/termination-proposal/reject` mit `reason` und `preparation`
+
+Aufbau der Begründung: [Fallaufbereitung und Begründungskatalog](fallaufbereitung-begruendungen.md).
 
 ## Grenzen
 

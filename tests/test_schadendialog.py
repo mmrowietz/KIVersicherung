@@ -13,6 +13,7 @@ from test_angebote import INPUTS, OfferCase
 from dunning_case import as_later_premium, dun
 from test_schadenentscheidung import DecisionCase
 from test_vorgangspfade import ahead
+import reasons
 from backend.database import applications as store
 from backend.database.migrations import v041_claim_coverages
 from backend.modules.claims import coverage, dialogue
@@ -100,7 +101,7 @@ class DialogueCase(OfferCase):
         return store.confirm_claim_coverage(claim["id"], 1, claim["items"][0]["assessment_id"], coverages, reason, actor)
 
     def pay(self, claim, amount="80.00"):
-        return store.decide_claim(claim["id"], [{"position": 1, "assessment_id": claim["items"][0]["assessment_id"], "outcome": "full", "amount": amount, "reason": "Belegt"}], "anna")
+        return reasons.decide_claim(claim["id"], [{"position": 1, "assessment_id": claim["items"][0]["assessment_id"], "outcome": "full", "amount": amount, "reason": "Belegt"}], "anna")
 
     def execute(self, sql, *params):
         with closing(store.open_store()) as db, db:

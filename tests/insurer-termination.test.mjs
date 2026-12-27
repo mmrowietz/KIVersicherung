@@ -34,8 +34,9 @@ test('Ein Rücktritt wirkt ab Beginn und lässt keinen Tag wählen', () => {
 
 test('Entscheidungen gehen an die passende Route', () => {
   const calls = [], send = (...args) => calls.push(args);
-  submitInsurer(send, 'p', 'cancel', new Map([['reason', 'payment_default'], ['effective_at', 'd']]));
-  submitInsurer(send, 'p', 'reject', new Map([['reason', 'r']]));
-  assert.deepEqual(calls, [['/api/policies/p/insurer-cancellation', { reason: 'payment_default', effective_at: 'd' }],
-    ['/api/policies/p/termination-proposal/reject', { reason: 'r' }]]);
+  const chosen = [['preparation', 'f1'], ['reason.contract', 'default-unpaid@1']], justification = { code: 'default-unpaid', version: 1, fields: {} };
+  submitInsurer(send, 'p', 'cancel', new Map([['reason', 'payment_default'], ['effective_at', 'd'], ...chosen]));
+  submitInsurer(send, 'p', 'reject', new Map(chosen));
+  assert.deepEqual(calls, [['/api/policies/p/insurer-cancellation', { reason: 'payment_default', effective_at: 'd', justification, preparation: 'f1' }],
+    ['/api/policies/p/termination-proposal/reject', { reason: justification, preparation: 'f1' }]]);
 });

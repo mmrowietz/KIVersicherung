@@ -8,6 +8,7 @@ from unittest.mock import patch
 
 from api_client import USERS, request
 from test_schadenentscheidung import DecisionCase
+import reasons
 from backend.modules.policies.periods import months_later
 from backend.database import applications as store
 from backend.modules.customers.privacy import inventory, retention
@@ -249,8 +250,8 @@ class CancellationTests(PaymentCase):
         self.decided()
         earliest = self.earliest()
         with self.assertRaisesRegex(ValueError, "frühestens"):
-            store.insurer_cancel(self.pid, "insurer_after_claim", str(date.fromisoformat(earliest) - timedelta(days=1)), "tester")
-        store.insurer_cancel(self.pid, "insurer_after_claim", earliest, "tester")
+            reasons.insurer_cancel(self.pid, "insurer_after_claim", str(date.fromisoformat(earliest) - timedelta(days=1)), "tester")
+        reasons.insurer_cancel(self.pid, "insurer_after_claim", earliest, "tester")
         self.assertEqual(store.policy_at(self.pid, earliest)["status"], "cancelled")
         letter = self.rows("SELECT content FROM documents WHERE kind = 'cancellation'")[0]["content"]
         self.assertIn("nach einem Schaden", letter)

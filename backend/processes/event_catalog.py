@@ -39,6 +39,8 @@ ROUTE_EVENTS = {
     "withdraw_cancellation": ("cancellation_withdrawal",), "withdraw_own_cancellation": ("cancellation_withdrawal",),
     "change_holder": ("policyholder_change",), "insurer_cancel": _CANCELLATIONS,
     "reject_termination_proposal": ("termination_proposal_rejection",),
+    "propose_decision_reason": ("decision_reason_proposal",), "release_decision_reason": ("decision_reason_release",),
+    "reject_decision_reason": ("decision_reason_rejection",), "retire_decision_reason": ("decision_reason_retirement",), "dismiss_reason_gap": ("reason_gap_dismissal",),
     "record_payment": ("payment_receipt", "payment_default_cure", "refund_order"), "record_payout": ("payment_payout",), "reverse_payment": ("payment_reversal",),
     "place_dunning_hold": ("dunning_hold_placement",), "release_dunning_hold": ("dunning_hold_release",),
     "preview_adjustment": ("adjustment_preview",), "approve_adjustment": ("adjustment_approval",), "reject_adjustment": ("adjustment_rejection",),

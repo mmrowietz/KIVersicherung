@@ -1,6 +1,7 @@
 import { contractConditions } from './shared/conditions.mjs';
 import { reasonSelect } from './termination-reasons.mjs';
 import { info } from './shared/info.mjs';
+import { handleReasons } from './shared/case-preparation.mjs';
 import { insurerForms, proposalList, submitInsurer } from './insurer-termination.mjs';
 import { accountText, invoiceLabels, paymentForms, submitPayment, taxText } from './payments-view.mjs';
 import { submitTerms, termsForms } from './payment-terms.mjs';
@@ -89,12 +90,16 @@ export function mountPolicies(root, { customerOnly = false } = {}) {
   const list = root.querySelector('#policy-list');
   const message = root.querySelector('#policy-message');
   let customers = [], versions = [];
+  /** Gezeigte Aufbereitungen je Vertrag, getrennt nach Vorschlagsliste und geöffnetem Vertrag. */
+  const proposed = new Map(), preparations = new Map();
 
   const proposals = root.querySelector('#termination-proposals');
 
   async function loadProposals() {
     const internal = !customerOnly && perspective.value === 'insurer';
     const items = internal ? (await request('/api/termination-proposals')).proposals : [];
+    proposed.clear();
+    items.forEach((item) => proposed.set(item.policy_id, item.preparation));
     proposals.innerHTML = proposalList(items);
     proposals.hidden = !items.length;
   }
@@ -214,10 +219,13 @@ export function mountPolicies(root, { customerOnly = false } = {}) {
   }
 
   async function loadInsurerForms(card) {
-    const { options } = await request('/api/policies/' + card.dataset.id + '/insurer-cancellation');
-    card.querySelector('[data-insurer-forms]').innerHTML = insurerForms(options);
+    const { options, preparation } = await request('/api/policies/' + card.dataset.id + '/insurer-cancellation');
+    preparations.set(card.dataset.id, preparation);
+    card.querySelector('[data-insurer-forms]').innerHTML = insurerForms(options, preparation);
   }
 
+  handleReasons(proposals, (element) => proposed.get(element.closest('form').dataset.policy));
+  handleReasons(list, (element) => preparations.get(element.closest('[data-id]').dataset.id));
   proposals.addEventListener('submit', async (event) => {
     event.preventDefault();
     try {
