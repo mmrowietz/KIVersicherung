@@ -1,0 +1,119 @@
+written_on = "2026-12-27"
+model = "claude-opus-5-6"
+subject = "6da730d0c53c0513"
+certainty = "medium"
+builds_on = ["G1", "G2"]
+
+question = '''
+Kann ein Vertrag ohne Menschen von einem Kunden auf einen anderen übergehen?
+'''
+
+short_answer = '''
+Ja, wenn beide Kunden selbst zustimmen und der neue Kunde die Annahmeregeln erfüllt. Nötig sind drei Zustimmungen: die des bisherigen Kunden, die des neuen Kunden und die des Versicherers [1]. Die letzte kann eine Regel erteilen.
+Lehnt die Regel den neuen Kunden ab, muss er eine Person einschalten können [2].
+'''
+
+facts = '''
+Heute erfassen Mitarbeitende den Wechsel, weil zwei Kunden beteiligt sind. Er gilt ab dem Tag der Erfassung, frühestens nach Beginn und Ablauf der Widerrufsfrist. Die App berechnet den Beitrag mit den Merkmalen des neuen Kunden, informiert den bisherigen und stellt dem neuen einen Versicherungsschein aus.
+Der Wechsel nach einem Todesfall ist ein eigener Vorgang (Gutachten B6).
+'''
+
+counter = '''
+Man kann fragen, ob es überhaupt ein Wechsel ist oder eine Kündigung mit neuem Vertrag. Bei der Privathaftpflicht hängt der Schutz an der Person. Ein neuer Abschluss wäre rechtlich klarer, weil Unterlagen und Widerruf eindeutig geregelt sind. Für den Wechsel spricht, dass Laufzeit und Schadenfreiheit erhalten bleiben können.
+'''
+
+minimum = '''
+Auslöser: Die Regel lehnt den neuen Kunden ab und er verlangt eine Person, oder einer der beiden bestreitet seine Zustimmung.
+Person: Vertragsbearbeitung mit der Befugnis, den Wechsel anzunehmen oder rückgängig zu machen.
+Angaben: beide Zustimmungen mit Zeitpunkt, Merkmale des neuen Kunden, Grund der Ablehnung.
+Handlung: neu prüfen und beide Kunden informieren.
+Frist: zügig. Bis zur Entscheidung bleibt der bisherige Kunde versichert.
+Nachweis: Person, Ergebnis und Begründung.
+'''
+
+own_rules = '''
+Dass nur Mitarbeitende den Wechsel erfassen können, ist eine Entscheidung der App und keine gesetzliche Vorgabe.
+'''
+
+changes = '''
+1. Der bisherige Kunde lädt den neuen im Portal per Code ein.
+2. Der neue Kunde weist sich aus, erhält alle Unterlagen, sieht den Beitrag und stimmt zu.
+3. Danach prüfen dieselben Annahmeregeln wie beim Antrag. Eine Ablehnung nennt Grund und Weg zu einer Person (Gutachten B1).
+4. Dem neuen Kunden vorsorglich Unterlagen und Widerrufsrecht wie bei einem Neuabschluss geben.
+5. Klären, wer offene Beiträge und Guthaben trägt, und das beiden vor der Zustimmung zeigen.
+'''
+
+open_points = '''
+- Hat der neue Kunde ein eigenes Widerrufsrecht nach § 8 VVG? Der Wortlaut spricht von der Vertragserklärung. Eine Entscheidung dazu enthält die Rechtsdatenbank nicht.
+- Bleiben Schäden aus der Zeit davor beim bisherigen Kunden? Das sollten die Bedingungen ausdrücklich regeln.
+'''
+
+[[sections]]
+title = "Wer muss zustimmen?"
+text = '''
+Ein Vertrag lässt sich nur durch Vertrag ändern [3]. Übernimmt jemand Pflichten eines anderen, hängt das von der Genehmigung des Gläubigers ab [1]. Für den ganzen Vertrag gilt der Gedanke für beide Richtungen: Niemand bekommt ohne sein Einverständnis einen neuen Vertragspartner.
+Das Gesetz verlangt die Zustimmung und nicht, dass eine Person sie entgegennimmt. Zwei angemeldete Kunden können sie im Portal nachweisbar erklären.
+'''
+result = '''
+Stimmen beide Kunden im Portal zu, darf eine Regel für den Versicherer zustimmen.
+'''
+
+[[sections]]
+title = "Was gilt bei einer Ablehnung?"
+text = '''
+Die Ablehnung nimmt dem neuen Kunden den gewünschten Vertrag. Sie steht der Ablehnung eines Antrags gleich [4]. Wie im Gutachten B1 ist sie vertretbar, wenn er danach eine Person einschalten, sich äußern und die Entscheidung anfechten kann [2].
+'''
+result = '''
+Die Regel darf ablehnen, der Weg zu einer Person muss offen sein.
+'''
+
+[[sections]]
+title = "Welche Unterlagen braucht der neue Kunde?"
+text = '''
+Der Versicherer muss vor der Vertragserklärung alle Bedingungen und Informationen in Textform mitteilen [5]. Der neue Kunde gibt eine solche Erklärung ab. Er kennt den Vertrag nicht, deshalb trifft der Zweck der Vorschrift auch ihn.
+'''
+result = '''
+Der neue Kunde sollte vor seiner Zustimmung dieselben Unterlagen erhalten wie bei einem Antrag.
+'''
+
+[[ratings]]
+event = "policyholder_change"
+title = ""
+level = "1"
+reason = "Mit nachgewiesener Zustimmung beider Kunden genügt eine Regel [1]. Lehnt sie den neuen Kunden ab, kann er eine Person verlangen [2]."
+provisions = "§ 311 BGB; § 415 BGB; Art. 22 DSGVO"
+
+[[sources]]
+kind = "provision"
+act = "bgb"
+key = "p415"
+direction = "limits"
+quote = '''so hängt ihre Wirksamkeit von der Genehmigung des Gläubigers ab'''
+
+[[sources]]
+kind = "provision"
+act = "dsgvo"
+key = "art22"
+direction = "limits"
+quote = '''wozu mindestens das Recht auf Erwirkung des Eingreifens einer Person seitens des Verantwortlichen, auf Darlegung des eigenen Standpunkts und auf Anfechtung der Entscheidung gehört'''
+
+[[sources]]
+kind = "provision"
+act = "bgb"
+key = "p311"
+direction = "limits"
+quote = '''ist ein Vertrag zwischen den Beteiligten erforderlich'''
+
+[[sources]]
+kind = "provision"
+act = "dsgvo"
+key = "art22"
+direction = "limits"
+quote = '''die ihr gegenüber rechtliche Wirkung entfaltet oder sie in ähnlicher Weise erheblich beeinträchtigt'''
+
+[[sources]]
+kind = "provision"
+act = "vvg"
+key = "p7"
+direction = "limits"
+quote = '''rechtzeitig vor Abgabe von dessen Vertragserklärung'''

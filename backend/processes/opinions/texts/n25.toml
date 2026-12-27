@@ -1,0 +1,123 @@
+written_on = "2026-12-27"
+model = "claude-opus-5-6"
+subject = "e6ba1a824688f4b9"
+certainty = "high"
+builds_on = ["G3"]
+
+question = '''
+Darf die App selbst bestimmen, wie lange Unterlagen bleiben und wann sie vernichtet werden?
+'''
+
+short_answer = '''
+Ja, nach beschlossenen Fristen. Das Gesetz nennt feste Zeiträume für Geschäftsunterlagen [1]. Danach sind Personendaten zu löschen [2]. Eine Person im Einzelfall verlangt es nicht.
+Menschen legen den Plan fest und entscheiden Ausnahmen, etwa bei einem Streit. Die Löschung selbst behandelt das Gutachten B23.
+'''
+
+facts = '''
+Die App berechnet Fristen je Vertrag, Antrag, Sicherung und Protokoll nach einer versionierten Regel, zum Beispiel zehn Jahre für Verträge und drei Jahre für Anträge ohne Vertrag. Offene Schäden, Beträge, Streitfälle und Löschsperren verhindern die Löschung. Der Tageslauf bereitet sie vor. Ein getrenntes Archiv mit Nachweis der Unveränderbarkeit gibt es nicht.
+'''
+
+counter = '''
+Man könnte vorsichtshalber alles zehn Jahre behalten. Das wäre bequem, verstößt aber gegen den Grundsatz, Daten nur so lange wie nötig zu speichern [3]. Umgekehrt wäre eine zu frühe Löschung ein Verstoß gegen Handels- und Steuerrecht. Deshalb braucht jede Art von Unterlage eine eigene Frist.
+'''
+
+minimum = '''
+Auslöser: neue Art von Unterlage, geändertes Gesetz, Streit, Prüfung durch eine Behörde.
+Person: Verantwortliche für Datenschutz, Steuern und Recht.
+Angaben: Art der Unterlage, Zweck, gesetzliche Frist, laufende Verfahren.
+Handlung: Frist festlegen, Sperre setzen oder aufheben.
+Frist: vor der ersten Speicherung, bei Streit sofort.
+Nachweis: Aufbewahrungsplan mit Version und Begründung.
+'''
+
+own_rules = '''
+Zehn Jahre für den gesamten Vertrag sind einheitlich gewählt. Das Gesetz sieht für viele Unterlagen kürzere Zeiten vor.
+'''
+
+changes = '''
+1. Je Art von Unterlage Frist, Beginn und Vorschrift im Datenbestandskatalog festhalten.
+2. Die einheitliche Frist von zehn Jahren prüfen und für Briefe und Belege kürzere Fristen begründet einführen.
+3. Buchungsrelevante Unterlagen unveränderbar speichern und das nachweisen.
+4. Nach Ende des aktiven Zwecks den Zugriff einschränken, auch wenn die Frist noch läuft.
+5. Lesbarkeit und Wiederherstellung alter Unterlagen regelmäßig testen.
+6. Bei Gesetzesänderungen den Plan automatisch zur Prüfung vorlegen.
+'''
+
+open_points = '''
+- Längere Zeiten für Schäden mit Spätfolgen und für Ansprüche von Kindern sind nicht einzeln geprüft.
+- Welche Unterlagen genau Handelsbriefe eines Versicherers sind, ist nicht mit Urteilen belegt.
+'''
+
+[[sections]]
+title = "Welche Fristen gelten?"
+text = '''
+Handelsbücher und Abschlüsse sind zehn Jahre aufzubewahren, Buchungsbelege acht und Handelsbriefe sechs Jahre [1]. Das Steuerrecht nennt entsprechende Zeiträume. Die Frist beginnt mit dem Ende des Kalenderjahres. Das kann eine Regel sicher berechnen.
+'''
+result = '''
+Die Berechnung der Frist braucht keinen Menschen.
+'''
+
+[[sections]]
+title = "Was gilt nach Ablauf?"
+text = '''
+Personendaten sind unverzüglich zu löschen, wenn sie nicht mehr nötig sind [2]. Solange eine Aufbewahrungsfrist entgegensteht, tritt an die Stelle der Löschung eine Einschränkung [4]. Laufende Verfahren rechtfertigen eine Sperre.
+'''
+result = '''
+Löschen ist die Regel, Behalten braucht einen Grund.
+'''
+
+[[ratings]]
+event = ""
+title = "Fristen berechnen und Archiv führen"
+level = "0"
+reason = "Beginn und Dauer [1] stehen im Gesetz."
+provisions = "§ 257 HGB; § 147 AO; Art. 5 DSGVO"
+
+[[ratings]]
+event = ""
+title = "Unterlagen nach Ablauf vernichten"
+level = "0"
+reason = "Die Löschung ist Pflicht [2]. Eine Vorschau mit Einspruchszeit genügt als Kontrolle."
+provisions = "Art. 17 DSGVO; § 35 BDSG"
+
+[[ratings]]
+event = ""
+title = "Aufbewahrungsplan festlegen"
+level = "2"
+reason = "Neue Arten von Unterlagen und Gesetzesänderungen muss jemand einordnen."
+provisions = "Art. 5 DSGVO; § 257 HGB; § 147 AO"
+
+[[ratings]]
+event = ""
+title = "Löschung wegen eines Streits aussetzen"
+level = "2"
+reason = "Laufende Verfahren erkennt die Regel. Andere Gründe prüft eine Person."
+provisions = "Art. 17 DSGVO; Art. 18 DSGVO"
+
+[[sources]]
+kind = "provision"
+act = "hgb"
+key = "p257"
+direction = "limits"
+quote = '''die in Absatz 1 Nummer 4 aufgeführten Unterlagen acht Jahre und die sonstigen in Absatz 1 aufgeführten Unterlagen sechs Jahre aufzubewahren'''
+
+[[sources]]
+kind = "provision"
+act = "dsgvo"
+key = "art17"
+direction = "supports"
+quote = '''der Verantwortliche ist verpflichtet, personenbezogene Daten unverzüglich zu löschen'''
+
+[[sources]]
+kind = "provision"
+act = "dsgvo"
+key = "art5"
+direction = "limits"
+quote = '''nur so lange ermöglicht, wie es für die Zwecke, für die sie verarbeitet werden, erforderlich ist'''
+
+[[sources]]
+kind = "provision"
+act = "bdsg"
+key = "p35"
+direction = "supports"
+quote = '''einer Löschung satzungsgemäße oder vertragliche Aufbewahrungsfristen entgegenstehen'''

@@ -4,7 +4,7 @@ Die Seite `/technik#/staff-tasks` zeigt, an welchen Abläufen Mitarbeitende noch
 
 **Die Rechtseinschätzungen sind vorläufig und nicht juristisch geprüft.** Sie stützen sich auf die Texte in der [Rechtsdatenbank](rechtsdatenbank.md). Verbindlich wird eine Einschätzung erst mit einem Befund, den die Rolle `legal` freigibt. Die Übersicht schaltet keine Automatisierung frei.
 
-**Vorgabe vom 27. Dezember 2026:** Alles läuft ohne Menschen, soweit das Gesetz es erlaubt. Die Kurzeinschätzungen hier sollen durch [Gutachten](automatisierungsgutachten.md) ersetzt werden. Geschrieben sind sechs von 60, eines gilt erst nach der Freigabe durch die Rolle `legal`.
+**Vorgabe vom 27. Dezember 2026:** Alles läuft ohne Menschen, soweit das Gesetz es erlaubt. Die Kurzeinschätzungen hier sollen durch [Gutachten](automatisierungsgutachten.md) ersetzt werden. Alle 60 sind geschrieben, jedes gilt erst nach der Freigabe durch die Rolle `legal`. Welche Automatisierungen sich danach anbieten, zeigt die [Rangliste](automatisierungsgutachten.md#rangliste-der-möglichen-automatisierungen).
 
 ## Abnahme
 
@@ -27,7 +27,7 @@ Die Seite `/technik#/staff-tasks` zeigt, an welchen Abläufen Mitarbeitende noch
 
 **Als Nächstes sinnvoll:** Zahlungen aus Kontoauszügen buchen, Guthaben auszahlen, strukturierte Datenauskunft im Portal und der automatische Vorschlag für Schadenzahlungen. Sie sparen wiederkehrende Arbeit und haben keine offene Rechtsfrage. Die Umsetzung ist noch nicht beschlossen.
 
-**Offene Rechtsfragen:** Kündigung wegen Zahlungsverzugs ohne menschliche Entscheidung (Art. 22 DSGVO) und Todesfall (Nachweis der Erben, Erbrecht fehlt in der Rechtsdatenbank). Beim [Marktkatalog](marktkatalog.md) fehlt die Rechtsprüfung je Quelle, bei [Experimenten](experimente.md) die Prüfung aus E25. Vorschläge zur Schadenzahlung berühren außerdem die Entscheidung E8.
+**Offene Rechtsfragen:** Kündigung wegen Zahlungsverzugs ohne menschliche Entscheidung (Art. 22 DSGVO) und Todesfall (Nachweis der Erben). Beide behandeln inzwischen die Gutachten B10 und B6, freigegeben sind sie noch nicht. Beim [Marktkatalog](marktkatalog.md) fehlt die Rechtsprüfung je Quelle, bei [Experimenten](experimente.md) die Prüfung aus E25. Vorschläge zur Schadenzahlung berühren außerdem die Entscheidung E8.
 
 **Abgelehnte Anträge:** Eine Regel lehnt Anträge automatisch ab. Das Schreiben bietet eine Prüfung durch einen Menschen an. Dafür gibt es den [Einspruch](einsprueche.md). Eine Person [prüft und entscheidet](einspruch-entscheidung.md), annehmen kann sie den Antrag aber nur nach denselben Regeln.
 

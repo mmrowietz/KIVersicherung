@@ -1,0 +1,170 @@
+written_on = "2026-12-27"
+model = "claude-opus-5-6"
+subject = "e3a7fbc21d73e5e0"
+certainty = "medium"
+builds_on = ["G1", "G2", "G3"]
+
+question = '''
+Wie viel der Schadenprüfung darf eine Regel oder KI übernehmen, bevor eine Person entscheidet?
+'''
+
+short_answer = '''
+Die Prüfung darf weitgehend automatisch laufen: Vertrag, Leistungsgrenze, eindeutige Zuordnung zu einer Leistung, Auswertung von Text und Belegen.
+Eine Person ist nötig, wenn die Deckung nicht eindeutig ist oder verneint werden soll. Diese Feststellung trägt die spätere Ablehnung und darf nicht allein aus der Maschine kommen [1].
+Eine Auswertung durch KI bleibt ein Vorschlag. Folgt die Entscheidung ihm praktisch immer, ist schon der Vorschlag die Entscheidung [2].
+'''
+
+facts = '''
+Mitarbeitende nehmen jeden Schaden in Prüfung. Ob am Schadentag Schutz bestand, prüft eine Regel. Nach dem Schadendialog ordnet sie eindeutige Fälle einer Leistung zu. In unklaren Fällen legt eine Person die Leistung fest oder stellt fest, dass nichts gedeckt ist, und begründet das.
+Geplant ist eine automatische Auswertung der Angaben und Unterlagen. Sie soll die Deckung einschätzen, passende Leistungsversprechen nennen und begründen. Eine Person übernimmt oder verwirft die Vorschläge.
+'''
+
+counter = '''
+Man kann sagen, die Deckung sei eine reine Rechtsfrage und lasse sich aus den Bedingungen ableiten. Das stimmt für Laufzeit und Grenze. Ob ein Verhalten unter einen Ausschluss fällt, hängt aber von Umständen ab, die der Kunde in eigenen Worten schildert. Auch der BGH zählt die Prüfung der Haftungsfrage zur Leistung des Versicherers [3].
+'''
+
+minimum = '''
+Auslöser: Mehrere oder keine Leistung passen, die Regel verneint die Deckung, die Schilderung widerspricht sich, oder es geht um Personenschäden.
+Person: Schadenbearbeitung mit der Befugnis, die Deckung zu bejahen.
+Angaben: Schilderung im Original, Bedingungen am Schadentag, Ergebnis der Regel oder KI mit Fundstellen und Unsicherheiten.
+Handlung: selbst zuordnen und begründen, nicht nur bestätigen.
+Frist: ohne Verzögerung, weil die Leistung mit dem Ende der nötigen Erhebungen fällig wird [4].
+Nachweis: Zuordnung, Begründung und Abweichung vom Vorschlag.
+'''
+
+own_rules = '''
+Dass jeder Schaden von einer Person in Prüfung genommen wird, verlangt kein Gesetz. Für eindeutige Fälle ist dieser Schritt entbehrlich.
+'''
+
+changes = '''
+1. Neue Schäden nach Regel verteilen. Eindeutige Fälle ohne Person bis zum Vorschlag der Entscheidung führen (Gutachten B17).
+2. Die KI-Auswertung nur als Vorschlag mit wörtlichen Fundstellen in Schilderung und Bedingungen bauen.
+3. Texte und Bilder vor der Auswertung auf Gesundheitsdaten prüfen und solche Fälle ausnehmen, bis die Rechtsgrundlage geklärt ist.
+4. Messen, wie oft Personen vom Vorschlag abweichen, und das Verfahren vor dem Start und laufend prüfen [5].
+5. Kunden vorher darüber informieren, dass eine KI ihre Angaben auswertet.
+'''
+
+open_points = '''
+- Auf welche Grundlage sich die Auswertung von Gesundheitsdaten durch KI stützen lässt, ist offen.
+- Welche Abweichungsquote zeigt, dass eine Person wirklich entscheidet, sagt keine Quelle.
+'''
+
+[[sections]]
+title = "Was darf eine feste Regel prüfen?"
+text = '''
+Die Regel stellt fest, ob am Schadentag ein Vertrag bestand, welche Fassung der Bedingungen galt und wie hoch die Grenze ist. Das sind gespeicherte Tatsachen. Passt genau eine Leistung, nützt das Ergebnis dem Kunden.
+Die BaFin nimmt automatische Entscheidungen bei Schäden ausdrücklich in den Blick und verlangt Steuerung und Überwachung [6]. Eine Person je Prüfung verlangt sie nicht.
+'''
+result = '''
+Eindeutige positive Ergebnisse brauchen keine Person.
+'''
+
+[[sections]]
+title = "Wer stellt fest, dass etwas nicht gedeckt ist?"
+text = '''
+Die Feststellung nimmt dem Kunden den Anspruch, auch wenn die Ablehnung erst später im Schreiben steht. Sie gehört deshalb zur Entscheidung nach Art. 22 DSGVO [1]. Für sie gilt dasselbe wie für die Ablehnung im Gutachten B17: Ohne wirksame Einwilligung entscheidet eine Person.
+'''
+result = '''
+„Nicht gedeckt“ stellt eine Person fest.
+'''
+
+[[sections]]
+title = "Welche Rolle darf KI spielen?"
+text = '''
+Der EuGH hat einen Wert, der die Entscheidung maßgeblich bestimmt, selbst als Entscheidung eingestuft [2]. Die Person muss deshalb einen echten Spielraum haben [7]. Eine bloß förmliche Beteiligung reicht nicht [8].
+Praktisch heißt das: Der Vorschlag zeigt Gründe dafür und dagegen, und die Person sieht die Schilderung im Original. Gesundheitsdaten sind besonders geschützt [9]. Sie kommen auch in Schilderungen vor, die keinen Personenschaden melden.
+'''
+result = '''
+KI darf auswerten und vorschlagen. Die Prüfung des Vorschlags bleibt eine echte Aufgabe.
+'''
+
+[[ratings]]
+event = "claim_review"
+title = ""
+level = "0"
+reason = "Die Aufnahme in die Prüfung ist ein interner Schritt. Verteilung und Beginn kann eine Regel erledigen, damit die Erhebungen zügig enden [4]."
+provisions = "§ 14 VVG; Art. 22 DSGVO"
+
+[[ratings]]
+event = "claim_coverage_assignment"
+title = ""
+level = "2"
+reason = "Eindeutige Zuordnungen erledigt die Regel. Bei mehreren oder keiner passenden Leistung und bei jeder Verneinung entscheidet eine Person [1]."
+provisions = "§ 100 VVG; Art. 22 DSGVO"
+
+[[ratings]]
+event = "claim_analysis"
+title = ""
+level = "0"
+reason = "Die Auswertung ist ein Vorschlag ohne eigene Wirkung. Das gilt nur, solange sie die Entscheidung nicht maßgeblich bestimmt [2] und Gesundheitsdaten ausgenommen sind [9]."
+provisions = "Art. 22 DSGVO; Art. 9 DSGVO"
+
+[[ratings]]
+event = "claim_analysis_review"
+title = ""
+level = "2"
+reason = "Führt der Vorschlag zu einem Nachteil oder ist er unsicher, muss eine Person mit echtem Spielraum prüfen [7]. Eindeutige Vorschläge zugunsten des Kunden darf eine Regel übernehmen."
+provisions = "Art. 22 DSGVO"
+
+[[sources]]
+kind = "provision"
+act = "dsgvo"
+key = "art22"
+direction = "limits"
+quote = '''die ihr gegenüber rechtliche Wirkung entfaltet oder sie in ähnlicher Weise erheblich beeinträchtigt'''
+
+[[sources]]
+kind = "decision"
+id = "62021CJ0634"
+place = "50"
+direction = "limits"
+quote = '''die Ermittlung dieses Wertes als solche als Entscheidung einzustufen'''
+
+[[sources]]
+kind = "decision"
+id = "KORE313692015"
+place = "48"
+direction = "supports"
+quote = '''umfasst die Leistungspflicht des Versicherers unter anderem die Prüfung der Haftpflichtfrage sowie die Abwehr unberechtigter Ansprüche'''
+
+[[sources]]
+kind = "provision"
+act = "vvg"
+key = "p14"
+direction = "supports"
+quote = '''Geldleistungen des Versicherers sind fällig mit der Beendigung der zur Feststellung des Versicherungsfalles und des Umfanges der Leistung des Versicherers notwendigen Erhebungen.'''
+
+[[sources]]
+kind = "position"
+id = "bafin-rs-rundschreiben-09-25-va"
+place = "80"
+direction = "limits"
+quote = '''müssen dem Risikoprofil angemessen auf operativer Ebene qualitätsgesichert werden'''
+
+[[sources]]
+kind = "position"
+id = "bafin-rs-rundschreiben-09-25-va"
+place = "79"
+direction = "supports"
+quote = '''die automatisierten Einzelfallentscheidungen bei der Bearbeitung von Schadens- und Leistungsfällen'''
+
+[[sources]]
+kind = "position"
+id = "dsk-20240506-dsk-orientierungshilfe-ki-und-datenschutz"
+place = ""
+direction = "limits"
+quote = '''muss das Verfahren so gestaltet werden, dass dem entscheidenden Menschen ein tatsächlicher Entscheidungsspielraum zukommt und nicht maßgeblich aufgrund des KIVorschlags entschieden wird'''
+
+[[sources]]
+kind = "position"
+id = "dsk-20240506-dsk-orientierungshilfe-ki-und-datenschutz"
+place = ""
+direction = "limits"
+quote = '''Eine lediglich formelle Beteiligung eines Menschen im Entscheidungsprozess ist nicht ausreichend.'''
+
+[[sources]]
+kind = "provision"
+act = "dsgvo"
+key = "art9"
+direction = "limits"
+quote = '''Gesundheitsdaten oder Daten zum Sexualleben oder der sexuellen Orientierung einer natürlichen Person ist untersagt'''

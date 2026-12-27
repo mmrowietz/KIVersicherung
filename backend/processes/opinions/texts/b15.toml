@@ -1,0 +1,188 @@
+written_on = "2026-12-27"
+model = "claude-opus-5-6"
+subject = "e669e0f46a16b22d"
+certainty = "high"
+builds_on = ["G1", "G2"]
+
+question = '''
+Welche Schritte von der Schadenmeldung bis zur vollständigen Schilderung brauchen einen Menschen?
+'''
+
+short_answer = '''
+Fast keiner. Der Kunde meldet, ergänzt und beantwortet Fragen. Die App speichert, fragt nach und bestätigt.
+Zwei Grenzen gelten. Teilt die App schon mit der Eingangsbestätigung mit, dass kein Schutz besteht, darf das nur ein vorläufiger Hinweis sein. Über die Ablehnung entscheidet eine Person (Gutachten B17). Und wer die Zuordnung eines Schadens zum Nachteil des Kunden ändert, braucht dafür ebenfalls eine Person.
+'''
+
+facts = '''
+Kunden melden im Portal, Mitarbeitende erfassen Meldungen per Telefon und Post. Die App legt Schaden und Teilschäden mit den unveränderten Angaben an, prüft Vertrag und Leistungsgrenze am Schadentag und bestätigt den Eingang. Das Schreiben nennt je Teilschaden den Befund. Ohne Schutz steht darin, dass nach heutigem Stand keine Leistung möglich ist, und der Weg zum Einspruch.
+Danach fragt ein Dialog nach festen Regeln, was genau geschehen ist, und ordnet eindeutige Fälle einer Leistung zu. Kunden können ergänzen und in eine Sofortbearbeitung durch KI einwilligen. Mitarbeitende können Vertrag, Schadentag oder Schadenart ändern und interne Notizen schreiben.
+'''
+
+counter = '''
+Man kann schon den ersten Hinweis „kein Versicherungsschutz“ als automatische Ablehnung ansehen. Viele Kunden geben danach auf. Dafür spricht, dass der Hinweis einen Weg zum Einspruch nennt wie eine Entscheidung. Dagegen spricht, dass der Vorgang offen bleibt und eine Person noch entscheidet. Der Text sollte diesen Zweifel beseitigen.
+'''
+
+minimum = '''
+Auslöser: Eine Änderung der Zuordnung würde den Schutz verringern oder beenden, oder die Schilderung ist so unklar, dass der Dialog nicht weiterkommt.
+Person: Schadenbearbeitung.
+Angaben: ursprüngliche Meldung, bisherige und neue Zuordnung mit Folgen, Nachrichten.
+Handlung: Sachverhalt klären, den Kunden fragen, dann ändern oder lassen.
+Frist: ohne unnötige Verzögerung, weil davon die Fälligkeit abhängt [1].
+Nachweis: Person und Begründung.
+'''
+
+own_rules = '''
+Dass nur Mitarbeitende die Zuordnung ändern können, ist eine eigene Regel. Eine Berichtigung zugunsten des Kunden dürfte eine Regel übernehmen.
+'''
+
+changes = '''
+1. Im Bestätigungsschreiben klar sagen, dass ein fehlender Schutz ein vorläufiger Befund ist und eine Person noch entscheidet. Heute steht dort, dass nach heutigem Stand keine Leistung möglich ist.
+2. Berichtigt der Kunde selbst Schadentag oder Schadenart, neu prüfen, ohne dass Mitarbeitende eingreifen müssen.
+3. Fehlende Angaben automatisch nachfragen und an offene Fragen erinnern.
+4. Auch Meldungen per Telefon und Post annehmen. Das Portal darf nicht der einzige Weg sein.
+'''
+
+open_points = '''
+- Ab wann ein vorläufiger Hinweis auf fehlenden Schutz wie eine Ablehnung wirkt, ist nicht entschieden. Die Rechtsdatenbank enthält dazu nichts.
+'''
+
+[[sections]]
+title = "Wer entscheidet bei der Meldung?"
+text = '''
+Der Kunde muss den Schaden unverzüglich anzeigen [2]. In der Haftpflicht hat er eine Woche Zeit, sobald er Tatsachen kennt, die ihn verantwortlich machen könnten [3]. Der Versicherer nimmt entgegen und bestätigt.
+Auskünfte darf er verlangen, soweit sie für Schaden und Umfang nötig sind [4]. Der Dialog setzt das um. Fragen stellt eine Regel genauso gut wie eine Person, solange Raum für freie Angaben bleibt.
+'''
+result = '''
+Annahme, Bestätigung und Rückfragen brauchen keine Person.
+'''
+
+[[sections]]
+title = "Was ist mit dem automatischen Befund zur Deckung?"
+text = '''
+Ein positiver Befund belastet niemanden. Ein negativer kann eine erhebliche Beeinträchtigung sein [5], wenn er das letzte Wort ist.
+Solange eine Person danach entscheidet, bereitet er nur vor. Das muss auch der Kunde erkennen, sonst wirkt der Hinweis wie eine Ablehnung ohne Mensch.
+'''
+result = '''
+Der Befund ist zulässig, wenn er als vorläufig bezeichnet ist und jeder negative Fall zu einer Person kommt.
+'''
+
+[[sections]]
+title = "Was gilt für die Einwilligung in die Sofortbearbeitung?"
+text = '''
+Der Kunde kann seine Einwilligung jederzeit widerrufen [6]. Der Versicherer muss sie nachweisen können [7]. Speichern von Text, Zeitpunkt und Widerruf erledigt die App zuverlässiger als eine Person. Ob und wie die Einwilligung genutzt werden darf, steht in den Gutachten G1 und B17.
+'''
+result = '''
+Erteilung und Widerruf laufen ohne Person und müssen sofort wirken.
+'''
+
+[[ratings]]
+event = "claim_report"
+title = ""
+level = "0"
+reason = "Der Kunde meldet, die Regel nimmt entgegen [2]. Ein Befund ohne Schutz darf nur vorläufig mitgeteilt werden, über die Ablehnung entscheidet eine Person."
+provisions = "§ 30 VVG; § 104 VVG; Art. 22 DSGVO"
+
+[[ratings]]
+event = "claim_item_report"
+title = ""
+level = "0"
+reason = "Es gilt dasselbe wie bei der Meldung: Aufnahme durch die Regel, keine endgültige Ablehnung."
+provisions = "§ 30 VVG; Art. 22 DSGVO"
+
+[[ratings]]
+event = "claim_reassignment"
+title = ""
+level = "2"
+reason = "Verbessert oder erhält die Änderung den Schutz, genügt eine Regel. Verringert sie ihn, wirkt das wie eine Kürzung [5], und eine Person muss den Sachverhalt klären."
+provisions = "Art. 22 DSGVO; Art. 16 DSGVO"
+
+[[ratings]]
+event = "claim_supplement"
+title = ""
+level = "0"
+reason = "Die Ergänzung gehört zu den Auskünften des Kunden [4] und wird unverändert gespeichert."
+provisions = "§ 31 VVG"
+
+[[ratings]]
+event = "claim_note"
+title = ""
+level = "0"
+reason = "Eine Notiz hat keine Wirkung nach außen. Kein Gesetz verlangt sie. Sie muss sachlich richtig sein [8]."
+provisions = "Art. 5 DSGVO"
+
+[[ratings]]
+event = "claim_dialogue_answer"
+title = ""
+level = "0"
+reason = "Der Kunde antwortet auf Fragen, die der Versicherer stellen darf [4]."
+provisions = "§ 31 VVG"
+
+[[ratings]]
+event = "claim_dialogue_completion"
+title = ""
+level = "0"
+reason = "Eine eindeutige Zuordnung begünstigt den Kunden. Unklare Fälle gibt die Regel schon heute an eine Person."
+provisions = "§ 31 VVG; Art. 22 DSGVO"
+
+[[ratings]]
+event = "instant_decision_change"
+title = ""
+level = "0"
+reason = "Der Kunde entscheidet selbst und kann jederzeit widerrufen [6]."
+provisions = "Art. 7 DSGVO"
+
+[[sources]]
+kind = "provision"
+act = "vvg"
+key = "p14"
+direction = "supports"
+quote = '''Geldleistungen des Versicherers sind fällig mit der Beendigung der zur Feststellung des Versicherungsfalles und des Umfanges der Leistung des Versicherers notwendigen Erhebungen.'''
+
+[[sources]]
+kind = "provision"
+act = "vvg"
+key = "p30"
+direction = "supports"
+quote = '''dem Versicherer unverzüglich anzuzeigen'''
+
+[[sources]]
+kind = "provision"
+act = "vvg"
+key = "p104"
+direction = "supports"
+quote = '''innerhalb einer Woche die Tatsachen anzuzeigen, die seine Verantwortlichkeit gegenüber einem Dritten zur Folge haben könnten'''
+
+[[sources]]
+kind = "provision"
+act = "vvg"
+key = "p31"
+direction = "supports"
+quote = '''dass der Versicherungsnehmer jede Auskunft erteilt, die zur Feststellung des Versicherungsfalles oder des Umfanges der Leistungspflicht des Versicherers erforderlich ist'''
+
+[[sources]]
+kind = "provision"
+act = "dsgvo"
+key = "art22"
+direction = "limits"
+quote = '''die ihr gegenüber rechtliche Wirkung entfaltet oder sie in ähnlicher Weise erheblich beeinträchtigt'''
+
+[[sources]]
+kind = "provision"
+act = "dsgvo"
+key = "art7"
+direction = "limits"
+quote = '''Die betroffene Person hat das Recht, ihre Einwilligung jederzeit zu widerrufen.'''
+
+[[sources]]
+kind = "provision"
+act = "dsgvo"
+key = "art7"
+direction = "limits"
+quote = '''muss der Verantwortliche nachweisen können, dass die betroffene Person in die Verarbeitung ihrer personenbezogenen Daten eingewilligt hat'''
+
+[[sources]]
+kind = "provision"
+act = "dsgvo"
+key = "art5"
+direction = "limits"
+quote = '''sachlich richtig und erforderlichenfalls auf dem neuesten Stand sein'''

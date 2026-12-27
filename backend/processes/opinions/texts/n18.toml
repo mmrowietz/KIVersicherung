@@ -1,0 +1,167 @@
+written_on = "2026-12-27"
+model = "claude-opus-5-6"
+subject = "a50c01d06b4d07e5"
+certainty = "high"
+builds_on = ["G2"]
+
+question = '''
+Welche Funktionen im Unternehmen müssen Menschen ausüben, und wie klein kann diese Mannschaft sein?
+'''
+
+short_answer = '''
+Geschäftsleiter sind nach dem Gesetz natürliche Personen [1]. Wesentliche Entscheidungen brauchen zwei leitende Personen [2]. Für jede der vier Schlüsselfunktionen muss eine natürliche Person Verantwortung tragen [3].
+Eine KI kann keine dieser Aufgaben übernehmen. Sie kann aber vorbereiten, überwachen und dokumentieren.
+'''
+
+facts = '''
+Die App kennt Rollen wie intern, legal, technisch und Verwaltung. Geschäftsleitung, Compliance, Risikocontrolling, versicherungsmathematische Funktion und Revision gibt es nicht als eigene Rollen.
+'''
+
+counter = '''
+Ein kleiner Versicherer könnte mehrere Funktionen einer Person geben oder auslagern. Das ist in Grenzen möglich. Die Revision muss aber unabhängig bleiben [4], und ein Ausgliederungsbeauftragter im eigenen Haus wird dann nötig (Gutachten N19).
+'''
+
+minimum = '''
+Auslöser: dauerhaft, dazu jede wesentliche Entscheidung und jeder Wechsel einer Person.
+Person: mindestens zwei leitende Personen, verantwortliche Personen für Risikocontrolling, Compliance, Versicherungsmathematik und Revision. Dazu kommen die Mitglieder des Aufsichtsrats, soweit die Rechtsform ihn verlangt.
+Angaben: regelmäßige Berichte der Funktionen, Kennzahlen und Verstöße.
+Handlung: leiten, überwachen, entscheiden und Maßnahmen umsetzen.
+Frist: laufend. Personelle Wechsel sind unverzüglich anzuzeigen [5].
+Nachweis: Beschlüsse, Berichte und Anzeigen an die Aufsicht.
+'''
+
+own_rules = '''
+Die Rollen legal und admin sind eigene Einteilungen der App und ersetzen keine Schlüsselfunktion.
+'''
+
+changes = '''
+1. Rollen für Geschäftsleitung und jede Schlüsselfunktion einführen und mit Personen besetzen.
+2. Wesentliche Entscheidungen festlegen und dafür zwei Freigaben aus der Leitung verlangen.
+3. Berichte der Funktionen automatisch vorbereiten und ihre Beratung dokumentieren.
+4. Der Revision lesenden Zugriff auf alle Protokolle geben, ohne eigene Schreibrechte.
+5. Unvereinbare Rollen technisch ausschließen, zum Beispiel Revision und laufende Bearbeitung.
+6. Eignung, Fortbildung und Anzeigen je Person überwachen.
+'''
+
+open_points = '''
+- Welche Funktionen das gedachte Unternehmen selbst besetzt, ist nicht entschieden.
+- Welche Entscheidungen „wesentlich“ sind, muss das Unternehmen festlegen und begründen.
+'''
+
+[[sections]]
+title = "Warum kann keine KI leiten?"
+text = '''
+Geschäftsleiter sind natürliche Personen [1]. In der Aktiengesellschaft kann nur ein Mensch Vorstand sein [6], und er leitet unter eigener Verantwortung [7]. Er muss zuverlässig und fachlich geeignet sein. Diese Merkmale passen nur auf Menschen.
+'''
+result = '''
+Die Leitung ist der feste menschliche Kern jedes Versicherers.
+'''
+
+[[sections]]
+title = "Was verlangen die Schlüsselfunktionen?"
+text = '''
+Vorgeschrieben sind Risikocontrolling, Compliance [8], interne Revision und versicherungsmathematische Funktion. Die Revision muss unabhängig sein [4]. Analyse und Überwachung können sie Systemen überlassen, das Urteil nicht. Ein Bericht der KI mit einer Unterschrift ohne Prüfung wäre keine wirksame Funktion.
+'''
+result = '''
+Vier Funktionen brauchen je eine verantwortliche Person, die prüfen und widersprechen kann.
+'''
+
+[[sections]]
+title = "Wer überwacht die Leitung?"
+text = '''
+In der Aktiengesellschaft überwacht der Aufsichtsrat die Geschäftsführung [9]. Auch diese Aufgabe ist Menschen zugewiesen.
+'''
+result = '''
+Je nach Rechtsform kommt ein weiteres Gremium dazu.
+'''
+
+[[ratings]]
+event = ""
+title = "Unternehmen leiten und wesentlich entscheiden"
+level = "4"
+reason = "Leiten dürfen nur natürliche Personen [1], bei wesentlichen Fragen mindestens zu zweit [2]."
+provisions = "§ 24 VAG; § 23 VAG; § 76 AktG"
+
+[[ratings]]
+event = ""
+title = "Schlüsselfunktionen ausüben"
+level = "4"
+reason = "Jede Funktion braucht eine verantwortliche natürliche Person [3]."
+provisions = "§ 26 VAG; § 29 VAG; § 30 VAG; § 31 VAG"
+
+[[ratings]]
+event = ""
+title = "Berichte vorbereiten und Regeln überwachen"
+level = "0"
+reason = "Daten sammeln und Abweichungen melden kann das System. Die Bewertung bleibt bei der Funktion."
+provisions = "§ 23 VAG; § 29 VAG"
+
+[[ratings]]
+event = ""
+title = "Bestellung und Ausscheiden anzeigen"
+level = "2"
+reason = "Die App erinnert und füllt Formulare aus. Angaben zur Eignung [5] bestätigt eine Person."
+provisions = "§ 47 VAG; § 24 VAG"
+
+[[sources]]
+kind = "provision"
+act = "vag"
+key = "p24"
+direction = "limits"
+quote = '''diejenigen natürlichen Personen'''
+
+[[sources]]
+kind = "position"
+id = "bafin-rs-rundschreiben-09-25-va"
+place = "51"
+direction = "limits"
+quote = '''dass an jeder wesentlichen Entscheidung des Unternehmens mindestens zwei Personen, die das Unternehmen tatsächlich leiten, beteiligt sind, bevor die betreffende Entscheidung umgesetzt wird'''
+
+[[sources]]
+kind = "position"
+id = "bafin-rs-rundschreiben-09-25-va"
+place = "88"
+direction = "limits"
+quote = '''eine natürliche Person geben, die die Verantwortung dafür trägt, dass die jeweilige Schlüsselfunktion ihre Aufgaben ordnungsgemäß erfüllt'''
+
+[[sources]]
+kind = "provision"
+act = "vag"
+key = "p30"
+direction = "limits"
+quote = '''muss objektiv und unabhängig von anderen operativen Tätigkeiten sein'''
+
+[[sources]]
+kind = "provision"
+act = "vag"
+key = "p47"
+direction = "limits"
+quote = '''die vorgesehene Bestellung eines Geschäftsleiters und der weiteren Personen, die für Schlüsselaufgaben verantwortlich sind'''
+
+[[sources]]
+kind = "provision"
+act = "aktg"
+key = "p76"
+direction = "limits"
+quote = '''Mitglied des Vorstands kann nur eine natürliche, unbeschränkt geschäftsfähige Person sein.'''
+
+[[sources]]
+kind = "provision"
+act = "aktg"
+key = "p76"
+direction = "limits"
+quote = '''Der Vorstand hat unter eigener Verantwortung die Gesellschaft zu leiten.'''
+
+[[sources]]
+kind = "provision"
+act = "vag"
+key = "p29"
+direction = "limits"
+quote = '''eine Funktion zur Überwachung der Einhaltung der Anforderungen (Compliance-Funktion)'''
+
+[[sources]]
+kind = "provision"
+act = "aktg"
+key = "p111"
+direction = "limits"
+quote = '''Der Aufsichtsrat hat die Geschäftsführung zu überwachen.'''

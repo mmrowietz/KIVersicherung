@@ -1,0 +1,156 @@
+written_on = "2026-12-27"
+model = "claude-opus-5-6"
+subject = "0b5d751d39242355"
+certainty = "medium"
+builds_on = ["G1", "G2"]
+
+question = '''
+Wie weit darf die Prüfung auf Sanktionen und Geldwäsche automatisch laufen?
+'''
+
+short_answer = '''
+Der Abgleich mit den Listen darf vollständig automatisch laufen, bei Vertragsschluss, bei Änderungen der Listen und vor jeder Zahlung. Gelistete dürfen weder unmittelbar noch mittelbar Geld bekommen [1].
+Einen möglichen Treffer muss eine Person klären. Bis dahin hält die App die Zahlung an.
+Das Geldwäschegesetz gilt für einen reinen Haftpflichtversicherer nach dem geprüften Wortlaut nicht [2].
+'''
+
+facts = '''
+Eine Prüfung auf Sanktionen gibt es weder beim Antrag noch vor Zahlungen. Empfänger einer Schadenzahlung können Kunden, Geschädigte oder Dienstleister sein.
+'''
+
+counter = '''
+Man könnte die Sperre selbst als automatische Entscheidung ansehen, die eine Person verlangt. Das Verbot gilt aber unmittelbar und lässt keinen Spielraum. Wer erst prüft und dann sperrt, riskiert eine Straftat [3]. Die kurze Sperre ist deshalb gerechtfertigt, wenn die Klärung schnell folgt.
+'''
+
+minimum = '''
+Auslöser: Name und weitere Angaben passen zu einem Listeneintrag.
+Person: Compliance oder geschulte Beschäftigte.
+Angaben: Listeneintrag, Geburtsdatum, Anschrift, Staatsangehörigkeit soweit bekannt, Zahlung.
+Handlung: Übereinstimmung bestätigen oder ausschließen, bei Bestätigung einfrieren und melden.
+Frist: am selben Tag. Meldungen sind unverzüglich abzugeben [4].
+Nachweis: Listenstand, Vergleich, Entscheidung und Meldung.
+'''
+
+own_rules = '''
+Keine, weil die Prüfung fehlt.
+'''
+
+changes = '''
+1. Vor jeder Zahlung und bei jedem neuen Vertrag Namen mit den geltenden EU-Listen abgleichen.
+2. Den Bestand bei jeder Änderung der Listen erneut prüfen.
+3. Bei möglichen Treffern Zahlung anhalten und sofort eine Person benachrichtigen.
+4. Ausgeschlossene Treffer mit Begründung merken, damit derselbe Mensch nicht immer wieder gesperrt wird.
+5. Listenstand und Ergebnis jeder Prüfung speichern.
+6. Diese Lücke zuerst schließen, bevor echte Zahlungen möglich werden.
+'''
+
+open_points = '''
+- Welche weiteren Sanktionsverordnungen gelten, ist nicht vollständig erfasst. In der Rechtsdatenbank liegen die zu Terrorismus und Ukraine.
+- Wie genau ein Abgleich sein muss, sagt keine der geprüften Vorschriften.
+- Kommen Sparten wie Unfallversicherung mit Beitragsrückzahlung dazu, muss die Einordnung nach dem Geldwäschegesetz neu geprüft werden.
+'''
+
+[[sections]]
+title = "Was verlangen die Sanktionsverordnungen?"
+text = '''
+Gelder gelisteter Personen sind einzufrieren, und ihnen darf nichts zukommen [1]. Das gilt ebenso nach der Verordnung gegen Terrorismus [5]. Beide wenden sich an alle und nicht nur an Banken. Informationen über eingefrorenes Geld sind unverzüglich zu melden [4]. Vorsätzliche Verstöße gegen bestimmte Verbote sind strafbar [3].
+Einen bestimmten Ablauf schreiben sie nicht vor. Bei vielen Zahlungen ist ein automatischer Abgleich praktisch der einzige Weg.
+'''
+result = '''
+Die Prüfung ist Pflicht im Ergebnis, die Technik ist frei.
+'''
+
+[[sections]]
+title = "Warum muss ein Mensch Treffer klären?"
+text = '''
+Namen sind mehrdeutig. Die meisten Treffer betreffen andere Personen. Bleibt die Zahlung gesperrt, trifft das einen Unbeteiligten erheblich [6]. Wird sie freigegeben, obwohl die Person gelistet ist, liegt ein Verstoß vor.
+'''
+result = '''
+Eine Person muss jeden ernsthaften Treffer am selben Tag klären.
+'''
+
+[[sections]]
+title = "Gilt das Geldwäschegesetz?"
+text = '''
+Der Abschnitt des Versicherungsaufsichtsgesetzes zur Geldwäsche gilt nur für bestimmte Unternehmen [2]. Das Geldwäschegesetz nennt vor allem Lebensversicherungen, Unfallversicherungen mit Beitragsrückzahlung und bestimmte Darlehen. Die Privathaftpflicht gehört nicht dazu.
+'''
+result = '''
+Ein Geldwäschebeauftragter ist für diese App nach heutigem Zuschnitt nicht vorgeschrieben.
+'''
+
+[[ratings]]
+event = ""
+title = "Kunden und Empfänger mit Listen abgleichen"
+level = "0"
+reason = "Der Abgleich ist ein Datenvergleich und sichert das Verbot [1]."
+provisions = "Art. 2 VO (EU) Nr. 269/2014; Art. 2 VO (EG) Nr. 2580/2001"
+
+[[ratings]]
+event = ""
+title = "Zahlung bei möglichem Treffer anhalten"
+level = "0"
+reason = "Das Verbot gilt unmittelbar [1]. Die kurze Sperre muss sofort von einer Person geprüft werden."
+provisions = "Art. 2 VO (EU) Nr. 269/2014; Art. 22 DSGVO"
+
+[[ratings]]
+event = ""
+title = "Treffer klären"
+level = "3"
+reason = "Ob dieselbe Person gemeint ist, entscheidet ein Mensch. Eine falsche Sperre beeinträchtigt erheblich [6]."
+provisions = "Art. 2 VO (EU) Nr. 269/2014; Art. 22 DSGVO"
+
+[[ratings]]
+event = ""
+title = "Eingefrorenes Geld melden"
+level = "2"
+reason = "Die Meldung ist unverzüglich nötig [4]. Die App bereitet sie vor, eine Person bestätigt den Sachverhalt."
+provisions = "Art. 8 VO (EU) Nr. 269/2014; Art. 4 VO (EG) Nr. 2580/2001"
+
+[[ratings]]
+event = ""
+title = "Geldwäscheprüfung"
+level = "0"
+reason = "Für die Privathaftpflicht ist sie nach dem Wortlaut nicht vorgeschrieben [2]."
+provisions = "§ 52 VAG; § 2 GwG"
+
+[[sources]]
+kind = "provision"
+act = "sanktionen-ukraine"
+key = "art2"
+direction = "limits"
+quote = '''dürfen weder unmittelbar noch mittelbar Gelder oder wirtschaftliche Ressourcen zur Verfügung gestellt werden oder zugutekommen'''
+
+[[sources]]
+kind = "provision"
+act = "vag"
+key = "p52"
+direction = "supports"
+quote = '''gelten für alle Versicherungsunternehmen im Sinne von § 2 Absatz 1 Nummer 7 des Geldwäschegesetzes'''
+
+[[sources]]
+kind = "provision"
+act = "awg"
+key = "p18"
+direction = "limits"
+quote = '''Mit Freiheitsstrafe von drei Monaten bis zu fünf Jahren wird bestraft'''
+
+[[sources]]
+kind = "provision"
+act = "sanktionen-ukraine"
+key = "art8"
+direction = "limits"
+quote = '''Informationen, die die Anwendung dieser Verordnung erleichtern, unverzüglich zu übermitteln'''
+
+[[sources]]
+kind = "provision"
+act = "sanktionen-terror"
+key = "art2"
+direction = "limits"
+quote = '''dürfen weder unmittelbar noch mittelbar Gelder oder wirtschaftliche Ressourcen zur Verfügung gestellt werden oder zugutekommen'''
+
+[[sources]]
+kind = "provision"
+act = "dsgvo"
+key = "art22"
+direction = "limits"
+quote = '''die ihr gegenüber rechtliche Wirkung entfaltet oder sie in ähnlicher Weise erheblich beeinträchtigt'''

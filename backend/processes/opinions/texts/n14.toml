@@ -1,0 +1,129 @@
+written_on = "2026-12-27"
+model = "claude-opus-5-6"
+subject = "5d9b1be4f96af4d5"
+certainty = "medium"
+builds_on = ["G2"]
+
+question = '''
+Wie viel der Kapitalanlage und der Steuerung des Geldes darf automatisch laufen?
+'''
+
+short_answer = '''
+Zahlungen planen, Bestände überwachen und Grenzen prüfen darf die App. Auch Käufe innerhalb enger, beschlossener Grenzen sind denkbar.
+Anlagepolitik, Grenzen und ungewöhnliche Anlagen beschließt die Leitung. Jede Anlage muss dem Grundsatz der Vorsicht folgen [1], und die Entscheidungen müssen sich an genehmigte Grundsätze halten [2].
+'''
+
+facts = '''
+Eine Kapitalanlage gibt es nicht, auch keine Verbindung zu einer Bank. Die App kennt Forderungen, Zahlungsaufträge, Reserven und Fälligkeiten. Daraus ließe sich der Geldbedarf ableiten.
+'''
+
+counter = '''
+Vollautomatische Anlage ist technisch üblich. Das Gesetz verbietet sie nicht ausdrücklich. Es verlangt aber, dass das Unternehmen die Risiken seiner Anlagen versteht und steuert. Ein System, dessen Entscheidungen niemand nachvollzieht, erfüllt das nicht.
+'''
+
+minimum = '''
+Auslöser: neue Anlagepolitik, neue Anlageart, verletzte Grenze, drohender Geldmangel.
+Person: Geschäftsleitung, vorbereitet durch die für Anlagen zuständige Stelle.
+Angaben: Risiken, Laufzeiten der Verpflichtungen, Geldbedarf, Wirkung auf das Kapital.
+Handlung: Grenzen beschließen, Ausnahme ablehnen oder genehmigen, Gegenmaßnahme anordnen.
+Frist: vor der Anlage, bei verletzten Grenzen sofort.
+Nachweis: Beschluss und Protokoll der Prüfung.
+'''
+
+own_rules = '''
+Keine, weil der Prozess fehlt.
+'''
+
+changes = '''
+1. Geldbedarf aus Beiträgen, Schäden, Steuern und Erstattungen täglich vorausberechnen.
+2. Beschlossene Grenzen als versionierte Regeln hinterlegen und vor jeder Anlage prüfen.
+3. Bei Verletzung die Ausführung sperren und die zuständige Person benachrichtigen.
+4. Höhe des Sicherungsvermögens laufend mit den Verpflichtungen vergleichen [3].
+5. Anlage, Kontrolle und Abwicklung personell trennen [4].
+'''
+
+open_points = '''
+- Ob die Demo Kapitalanlage überhaupt abbilden soll, ist nicht entschieden.
+- Die Anlageverordnung für kleinere Versicherer ist nicht geprüft.
+'''
+
+[[sections]]
+title = "Was darf ein System entscheiden?"
+text = '''
+Vorhersage und Überwachung sind Rechnen. Auch eine Anlage nach fester Regel ist möglich, wenn Art, Höhe und Partner vorher genehmigt sind. Die BaFin verlangt, dass Entscheidungen die genehmigten Grundsätze beachten [2]. Nicht alltägliche Anlagen mit wesentlichem Risiko sind der Leitung mitzuteilen [5].
+'''
+result = '''
+Innerhalb der Grenzen kann das System handeln, an den Grenzen nicht.
+'''
+
+[[sections]]
+title = "Braucht es einen Treuhänder?"
+text = '''
+Einen Treuhänder für das Sicherungsvermögen verlangt das Gesetz für Lebens- und Krankenversicherung sowie Unfallversicherung mit Beitragsrückzahlung, nicht für die Privathaftpflicht. Das Sicherungsvermögen selbst muss auch hier bestehen, und dafür ist der Vorstand zuständig [3].
+'''
+result = '''
+Eine weitere vorgeschriebene Person gibt es an dieser Stelle nicht.
+'''
+
+[[ratings]]
+event = ""
+title = "Geldbedarf planen und Bestände überwachen"
+level = "0"
+reason = "Das System rechnet und meldet, es legt nichts an."
+provisions = "§ 26 VAG; § 124 VAG"
+
+[[ratings]]
+event = ""
+title = "Anlagepolitik und Grenzen beschließen"
+level = "4"
+reason = "Die Grundsätze genehmigt die Geschäftsleitung [2]."
+provisions = "§ 124 VAG; § 26 VAG; § 23 VAG"
+
+[[ratings]]
+event = ""
+title = "Anlage innerhalb der Grenzen"
+level = "2"
+reason = "Standardfälle prüft die Regel. Neue oder ungewöhnliche Anlagen gehen an Menschen [5]."
+provisions = "§ 124 VAG"
+
+[[ratings]]
+event = ""
+title = "Sicherungsvermögen zuführen"
+level = "2"
+reason = "Die Höhe berechnet das System. Verantwortlich bleibt der Vorstand [3], der bei Fehlbeträgen handelt."
+provisions = "§ 125 VAG"
+
+[[sources]]
+kind = "provision"
+act = "vag"
+key = "p124"
+direction = "limits"
+quote = '''nach dem Grundsatz der unternehmerischen Vorsicht'''
+
+[[sources]]
+kind = "position"
+id = "bafin-rs-05-2025-ppp-va"
+place = ""
+direction = "limits"
+quote = '''dass Anlageentscheidungen immer unter Berücksichtigung der von der Geschäftsleitung genehmigten Anlagegrundsätze und Verfahren getroffen werden'''
+
+[[sources]]
+kind = "provision"
+act = "vag"
+key = "p125"
+direction = "limits"
+quote = '''Der Vorstand eines Erstversicherungsunternehmens hat schon im Laufe des Geschäftsjahres Beträge'''
+
+[[sources]]
+kind = "provision"
+act = "vag"
+key = "p23"
+direction = "limits"
+quote = '''einer klaren Zuweisung und einer angemessenen Trennung der Zuständigkeiten'''
+
+[[sources]]
+kind = "position"
+id = "bafin-rs-05-2025-ppp-va"
+place = ""
+direction = "limits"
+quote = '''ist die Geschäftsleitung zu informieren'''

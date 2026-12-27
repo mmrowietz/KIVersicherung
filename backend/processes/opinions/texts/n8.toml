@@ -1,0 +1,132 @@
+written_on = "2026-12-27"
+model = "claude-opus-5-6"
+subject = "f1a0f38d8737855e"
+certainty = "medium"
+builds_on = ["G1", "G2", "G3"]
+
+question = '''
+Darf die App Sachverständige und andere Dienstleister im Schaden selbst auswählen, beauftragen und ihre Ergebnisse übernehmen?
+'''
+
+short_answer = '''
+Auswählen und beauftragen darf sie nach festen Regeln aus einem geprüften Kreis. Rechnungen darf sie gegen Vereinbarungen prüfen.
+Ein Gutachten darf sie nicht einfach übernehmen, wenn es zu einer Kürzung oder Ablehnung führt. Dann entscheidet eine Person beim Versicherer [1].
+Welche Dienstleister in den Kreis aufgenommen werden, entscheiden Menschen. Der Versicherer bleibt für alles verantwortlich [2].
+'''
+
+facts = '''
+Es gibt keine Anbindung von Sachverständigen, Handwerkern oder Kanzleien. Ein Gutachten kann als Datei zum Schaden hochgeladen werden. Eine Verwaltung von Dienstleistern und Verträgen fehlt.
+'''
+
+counter = '''
+Ein Gutachten stammt von einem Menschen. Man könnte sagen, damit habe ein Mensch entschieden. Der Sachverständige stellt aber nur Tatsachen fest. Ob daraus eine Kürzung folgt, muss der Versicherer beurteilen. Der EuGH sieht schon in einem maßgeblichen fremden Wert die Entscheidung [3].
+'''
+
+minimum = '''
+Auslöser: neuer Dienstleister, auffällige Leistung, Gutachten zum Nachteil des Kunden.
+Person: für die Aufnahme die Verantwortlichen für Dienstleister, für das Ergebnis die Schadenbearbeitung.
+Angaben: Eignung, Unabhängigkeit, Datenschutz, bei Gutachten Fragestellung, Befund und Einwände des Kunden.
+Handlung: aufnehmen oder ausschließen, Gutachten würdigen und entscheiden.
+Frist: vor der ersten Beauftragung, beim Gutachten ohne Verzögerung.
+Nachweis: Prüfung, Vertrag und Begründung.
+'''
+
+own_rules = '''
+Keine, weil der Prozess fehlt.
+'''
+
+changes = '''
+1. Ein Verzeichnis geprüfter Dienstleister mit Fachgebiet, Region, Vertrag und Prüfdatum anlegen.
+2. Aufträge nach Regel vergeben: Fachgebiet, Entfernung, Auslastung. Verbindungen zum Geschädigten oder Kunden ausschließen.
+3. Nur die Daten übermitteln, die für den Auftrag nötig sind, und Fristen überwachen.
+4. Rechnungen mit Auftrag und Preisliste abgleichen, bei Abweichung vorlegen.
+5. Gutachten strukturiert einlesen und mit dem Vorschlag der Regel vergleichen, bei Nachteil einer Person geben.
+6. Qualität je Dienstleister auswerten.
+'''
+
+open_points = '''
+- Ist ein Sachverständiger Auftragsverarbeiter oder selbst verantwortlich? Das hängt vom Auftrag ab und ist nicht abschließend geprüft.
+- Ab wann der Einsatz von Schadenregulierern eine Ausgliederung ist, behandelt das Gutachten N19.
+'''
+
+[[sections]]
+title = "Wer darf auswählen?"
+text = '''
+Die Auswahl aus einem geprüften Kreis nach sachlichen Merkmalen beeinträchtigt niemanden. Der Geschädigte kann in der Regel eigene Sachverständige beauftragen.
+Verarbeitet ein Dienstleister Daten im Auftrag, muss er hinreichende Garantien bieten [4]. Das prüft das Unternehmen vorher. Danach kann eine Regel darauf aufbauen.
+'''
+result = '''
+Den Kreis bestimmen Menschen, die Vergabe eine Regel.
+'''
+
+[[sections]]
+title = "Was geschieht mit dem Ergebnis?"
+text = '''
+Bestätigt das Gutachten den Schaden, kann die Leistung automatisch folgen, soweit das Gutachten B17 es erlaubt. Widerspricht es der Meldung, braucht der Kunde eine Entscheidung durch eine Person mit echtem Spielraum [5].
+'''
+result = '''
+Zugunsten des Kunden automatisch, zu seinen Lasten mit Person.
+'''
+
+[[ratings]]
+event = ""
+title = "Dienstleister prüfen und in den Kreis aufnehmen"
+level = "2"
+reason = "Nachweise liest die Regel. Eignung und Garantien [4] beurteilt eine Person, weil das Unternehmen verantwortlich bleibt [2]."
+provisions = "§ 32 VAG; Art. 28 DSGVO"
+
+[[ratings]]
+event = ""
+title = "Dienstleister auswählen und beauftragen"
+level = "0"
+reason = "Die Vergabe folgt sachlichen Merkmalen innerhalb des geprüften Kreises."
+provisions = "§ 32 VAG; Art. 28 DSGVO"
+
+[[ratings]]
+event = ""
+title = "Rechnungen der Dienstleister prüfen"
+level = "0"
+reason = "Der Abgleich mit Auftrag und Preisen ist eindeutig. Abweichungen gehen an eine Person, das ist eine Frage der Kontrolle."
+provisions = "§ 29 VAG"
+
+[[ratings]]
+event = ""
+title = "Gutachten zum Nachteil des Kunden verwerten"
+level = "3"
+reason = "Der Befund bestimmt die Entscheidung maßgeblich [3]. Deshalb würdigt ihn eine Person."
+provisions = "Art. 22 DSGVO; § 100 VVG"
+
+[[sources]]
+kind = "provision"
+act = "dsgvo"
+key = "art22"
+direction = "limits"
+quote = '''die ihr gegenüber rechtliche Wirkung entfaltet oder sie in ähnlicher Weise erheblich beeinträchtigt'''
+
+[[sources]]
+kind = "provision"
+act = "vag"
+key = "p32"
+direction = "limits"
+quote = '''bleibt für die Erfüllung aller aufsichtsrechtlichen Vorschriften und Anforderungen verantwortlich'''
+
+[[sources]]
+kind = "decision"
+id = "62021CJ0634"
+place = "50"
+direction = "limits"
+quote = '''die Ermittlung dieses Wertes als solche als Entscheidung einzustufen'''
+
+[[sources]]
+kind = "provision"
+act = "dsgvo"
+key = "art28"
+direction = "limits"
+quote = '''arbeitet dieser nur mit Auftragsverarbeitern, die hinreichend Garantien dafür bieten'''
+
+[[sources]]
+kind = "position"
+id = "dsk-20240506-dsk-orientierungshilfe-ki-und-datenschutz"
+place = ""
+direction = "limits"
+quote = '''muss das Verfahren so gestaltet werden, dass dem entscheidenden Menschen ein tatsächlicher Entscheidungsspielraum zukommt und nicht maßgeblich aufgrund des KIVorschlags entschieden wird'''

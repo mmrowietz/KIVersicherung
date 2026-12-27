@@ -1,0 +1,214 @@
+written_on = "2026-12-27"
+model = "claude-opus-5-6"
+subject = "5f9a6a485fd08dc5"
+certainty = "high"
+builds_on = ["G1", "G2"]
+
+question = '''
+Welche Schritte bei Auskunft, Löschung und Einschränkung verlangen einen Menschen?
+'''
+
+short_answer = '''
+Der Normalfall braucht keinen. Der Kunde kann seine Daten im Portal selbst abrufen [1], und nach Ablauf der Fristen muss ohnehin gelöscht werden [2].
+Eine Person ist nötig, wenn ein Antrag ganz oder teilweise abgelehnt wird, wenn die Identität zweifelhaft ist oder wenn Interessen abzuwägen sind. Den Nachweis für eine Ablehnung trägt der Versicherer [3].
+Dass ein Administrator jeden Löschlauf freigibt, verlangt kein Gesetz.
+'''
+
+facts = '''
+Auskunft, Löschersuchen, Sperren und Einschränkungen erfassen Mitarbeitende mit Begründung. Die App stellt die Auskunft zusammen und lässt Angaben zu Dritten weg. Bei einem Löschersuchen berechnet sie, was sofort und was erst nach Ablauf der Aufbewahrung gelöscht werden kann, und schränkt die Verarbeitung ein.
+Einen Löschlauf bereitet ein Administrator als Vorschau vor und gibt ihn frei. Vor jeder Löschung prüft die App den Eintrag erneut.
+'''
+
+counter = '''
+Für eine Freigabe des Löschlaufs spricht, dass Löschen endgültig ist. Ein Fehler in der Regel könnte viele Daten vernichten, die noch gebraucht werden. Dagegen steht die Pflicht, unverzüglich zu löschen. Wird die Freigabe vergessen, ist das selbst ein Verstoß. Technische Grenzen und eine Sicherung schützen besser als ein Klick.
+'''
+
+minimum = '''
+Auslöser: Ablehnung oder Teilablehnung, zweifelhafte Identität, Rechte Dritter in den Unterlagen, Streit über die Richtigkeit, Sperre aus einem Grund im Einzelfall.
+Person: Datenschutzbearbeitung, bei schwierigen Fragen mit Rat des Datenschutzbeauftragten.
+Angaben: Antrag, betroffene Daten, Grund und Dauer der Aufbewahrung, offene Verfahren.
+Handlung: abwägen, entscheiden und die Gründe mitteilen.
+Frist: ein Monat ab Eingang [4].
+Nachweis: Antrag, Entscheidung, Begründung und Zeitpunkt.
+'''
+
+own_rules = '''
+Die Vorschau und die Freigabe durch einen Administrator sind eigene Regeln. Dasselbe gilt für die Begründung, die Mitarbeitende bei jeder Auskunft angeben. Der Kunde muss seinen Antrag nicht begründen.
+'''
+
+changes = '''
+1. Auskunft im Portal anbieten: vollständige Kopie mit allen Pflichtangaben nach der Anmeldung. Das Werkzeug darf den Umfang nicht beschränken.
+2. Löschersuchen und Einschränkung ebenfalls im Portal annehmen und sofort bestätigen.
+3. Löschläufe nach festem Plan ausführen, mit Obergrenze je Lauf, Sicherung und Abbruch bei ungewöhnlichen Mengen. Nur bei einem Abbruch prüft eine Person.
+4. Sperren aus laufenden Verfahren von selbst setzen und aufheben. Andere Sperren mit Grund und Prüftermin versehen.
+5. Vor dem Ende einer Einschränkung den Kunden unterrichten [5].
+6. Unterlagen mit Angaben zu Dritten vor der Herausgabe von einer Person prüfen lassen, soweit die Regel sie nicht sicher trennt.
+'''
+
+open_points = '''
+- Reicht die Anmeldung im Portal immer als Nachweis der Identität, auch kurz nach einer geänderten Anschrift?
+- Welche internen Vermerke gehören in die Kopie? Dazu wurden keine Urteile ausgewertet.
+'''
+
+[[sections]]
+title = "Darf die Auskunft automatisch erfolgen?"
+text = '''
+Der Versicherer muss eine Kopie der Daten geben [6]. Die Leitlinie nennt Werkzeuge zur Selbstbedienung ausdrücklich als Möglichkeit [1]. Sie sind schneller als ein Bearbeiter und prüfen die Identität bei der Anmeldung.
+Die Kopie darf Rechte anderer nicht beeinträchtigen [7]. Bei strukturierten Daten lässt sich das vorab festlegen. In Briefen und Fotos kann es eine Prüfung brauchen.
+'''
+result = '''
+Die Auskunft über gespeicherte Daten darf automatisch sein.
+'''
+
+[[sections]]
+title = "Wer entscheidet über die Löschung?"
+text = '''
+Sind Daten nicht mehr nötig, muss gelöscht werden [2]. Gesetzliche Aufbewahrungsfristen stehen fest und lassen sich berechnen. In diesem Umfang ist auch die Auskunft „noch nicht“ eine Rechenaufgabe.
+Anders ist es, wenn Daten für Rechtsansprüche behalten werden sollen [8]. Ob das nötig ist, muss jemand beurteilen. Die Ablehnung betrifft ein Recht des Kunden und sollte nicht allein von einer Regel stammen.
+'''
+result = '''
+Fristen rechnet die Regel, Ausnahmen beurteilt eine Person.
+'''
+
+[[sections]]
+title = "Was gilt für die Einschränkung?"
+text = '''
+Bestreitet der Kunde die Richtigkeit, ist die Verarbeitung für die Dauer der Prüfung einzuschränken [9]. Das Einschalten schützt und darf sofort geschehen.
+Das Ende setzt eine geklärte Frage voraus. Außerdem muss der Kunde vorher unterrichtet werden [5].
+'''
+result = '''
+Einschalten darf die Regel, beenden in der Regel eine Person.
+'''
+
+[[ratings]]
+event = "customer_disclosure"
+title = ""
+level = "2"
+reason = "Der Abruf im Portal genügt im Normalfall [1]. Bei begründeten Zweifeln an der Identität [10], bei Rechten Dritter [7] und vor einer Ablehnung prüft eine Person."
+provisions = "Art. 15 DSGVO; Art. 12 DSGVO"
+
+[[ratings]]
+event = "erasure_request"
+title = ""
+level = "2"
+reason = "Gesetzliche Fristen berechnet die Regel. Beruft sich der Versicherer auf andere Gründe [8], entscheidet eine Person und teilt die Gründe mit."
+provisions = "Art. 17 DSGVO; Art. 12 DSGVO"
+
+[[ratings]]
+event = "erasure_hold_placement"
+title = ""
+level = "2"
+reason = "Ein offenes Verfahren sperrt nach Regel. Andere Gründe verlangen eine Prüfung, ob die Daten für Rechtsansprüche nötig sind [8]."
+provisions = "Art. 17 DSGVO"
+
+[[ratings]]
+event = "erasure_hold_release"
+title = ""
+level = "0"
+reason = "Fällt der Grund weg, muss gelöscht werden [2]. Ein Prüftermin oder das Ende des Verfahrens löst das aus."
+provisions = "Art. 17 DSGVO"
+
+[[ratings]]
+event = "erasure_preview"
+title = ""
+level = "0"
+reason = "Die Vorschau rechnet nur und kann von selbst entstehen."
+provisions = "Art. 5 DSGVO"
+
+[[ratings]]
+event = "erasure_approval"
+title = ""
+level = "0"
+reason = "Das Gesetz verlangt die Löschung, keine Freigabe [2]. Obergrenzen und Sicherung schützen vor Fehlern. Die Freigabe ist eine eigene Regel."
+provisions = "Art. 17 DSGVO; Art. 32 DSGVO"
+
+[[ratings]]
+event = "erasure_rejection"
+title = ""
+level = "0"
+reason = "Ein Lauf darf bei ungewöhnlichen Mengen von selbst abbrechen. Dauerhaft unterlassen darf ihn niemand."
+provisions = "Art. 17 DSGVO"
+
+[[ratings]]
+event = "processing_restriction"
+title = ""
+level = "0"
+reason = "Die Einschränkung schützt den Kunden, solange etwas geprüft wird [9]. Sie darf sofort und automatisch gelten."
+provisions = "Art. 18 DSGVO"
+
+[[ratings]]
+event = "processing_release"
+title = ""
+level = "2"
+reason = "Ist die Frage geklärt, endet sie nach einem Hinweis an den Kunden [5]. Ob sie geklärt ist, stellt eine Person fest, wenn der Kunde widersprochen hat."
+provisions = "Art. 18 DSGVO"
+
+[[sources]]
+kind = "position"
+id = "edsa-guidelines-012022-on-data-subject-rights-right-of-access"
+place = "137"
+direction = "supports"
+quote = '''Eine Möglichkeit zur Bereitstellung der Informationen gemäß Artikel 15 besteht darin, der betroffenen Person Selbstbedienungstools zur Verfügung zu stellen.'''
+
+[[sources]]
+kind = "provision"
+act = "dsgvo"
+key = "art17"
+direction = "supports"
+quote = '''der Verantwortliche ist verpflichtet, personenbezogene Daten unverzüglich zu löschen'''
+
+[[sources]]
+kind = "provision"
+act = "dsgvo"
+key = "art12"
+direction = "limits"
+quote = '''Der Verantwortliche hat den Nachweis für den offenkundig unbegründeten oder exzessiven Charakter des Antrags zu erbringen.'''
+
+[[sources]]
+kind = "provision"
+act = "dsgvo"
+key = "art12"
+direction = "supports"
+quote = '''in jedem Fall aber innerhalb eines Monats nach Eingang des Antrags'''
+
+[[sources]]
+kind = "provision"
+act = "dsgvo"
+key = "art18"
+direction = "supports"
+quote = '''wird von dem Verantwortlichen unterrichtet, bevor die Einschränkung aufgehoben wird'''
+
+[[sources]]
+kind = "provision"
+act = "dsgvo"
+key = "art15"
+direction = "supports"
+quote = '''Der Verantwortliche stellt eine Kopie der personenbezogenen Daten, die Gegenstand der Verarbeitung sind, zur Verfügung.'''
+
+[[sources]]
+kind = "provision"
+act = "dsgvo"
+key = "art15"
+direction = "limits"
+quote = '''darf die Rechte und Freiheiten anderer Personen nicht beeinträchtigen'''
+
+[[sources]]
+kind = "provision"
+act = "dsgvo"
+key = "art17"
+direction = "limits"
+quote = '''zur Geltendmachung, Ausübung oder Verteidigung von Rechtsansprüchen'''
+
+[[sources]]
+kind = "provision"
+act = "dsgvo"
+key = "art18"
+direction = "supports"
+quote = '''die Richtigkeit der personenbezogenen Daten von der betroffenen Person bestritten wird'''
+
+[[sources]]
+kind = "provision"
+act = "dsgvo"
+key = "art12"
+direction = "limits"
+quote = '''begründete Zweifel an der Identität der natürlichen Person'''

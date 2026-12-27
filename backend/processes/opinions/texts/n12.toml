@@ -1,0 +1,153 @@
+written_on = "2026-12-27"
+model = "claude-opus-5-6"
+subject = "ceb5ffcd87051687"
+certainty = "high"
+builds_on = ["G1", "G2"]
+
+question = '''
+Darf die App Rückstellungen für Schäden ohne Menschen bilden, und wer steht dafür ein?
+'''
+
+short_answer = '''
+Buchen und Berechnen darf sie. Rückstellungen müssen vorsichtig, verlässlich und objektiv berechnet sein [1], und dafür sind feste Regeln und gute Daten besser als Schätzungen aus dem Bauch.
+Drei Dinge brauchen Menschen: die Wahl der Methode, die Beurteilung ungewöhnlicher Einzelschäden und die Verantwortung der versicherungsmathematischen Funktion. Diese muss fachkundig besetzt sein [2].
+'''
+
+facts = '''
+Die App bildet je Teilschaden eine pauschale Reserve nach Schadenart und Produktversion und bucht sie mit Verlauf. Zahlungen und Entscheidungen verändern sie. Bei Klagen kommt eine Reserve für Kosten hinzu. Statistische Modelle sind geplant. Rückstellungen für noch nicht gemeldete Schäden, für künftige Zahlungsströme und eine Risikomarge gibt es nicht.
+'''
+
+counter = '''
+Man könnte jede Reserve von einer Person bestätigen lassen, weil sie das Ergebnis des Unternehmens beeinflusst. Bei kleinen Schäden wäre das Aufwand ohne Gewinn. Das Handelsrecht verlangt für noch nicht gemeldete Schäden sogar eine pauschale Bewertung [3].
+'''
+
+minimum = '''
+Auslöser: neue Methode oder Annahme, jährlicher Abschluss, Einzelschaden über einer Grenze, große Abweichung zwischen Reserve und Zahlung.
+Person: versicherungsmathematische Funktion, bei Einzelschäden die Schadenbearbeitung.
+Angaben: Daten und ihre Lücken, Methode, Annahmen, Vergleich mit früheren Jahren.
+Handlung: Methode bestätigen, Reserve anpassen, Unsicherheit benennen und berichten.
+Frist: mindestens zum jährlichen Bericht und zu jedem Abschluss.
+Nachweis: Bericht, Versionen der Annahmen und Begründung jeder Anpassung.
+'''
+
+own_rules = '''
+Die Höhe der pauschalen Reserven ist eine erfundene Vorgabe der Demo.
+'''
+
+changes = '''
+1. Reserven weiter automatisch buchen. Pauschalen regelmäßig mit den gezahlten Beträgen vergleichen.
+2. Für hohe oder ungewöhnliche Schäden eine Einzelreserve durch eine Person ermöglichen, mit Begründung.
+3. Modelle erst neben der Pauschale rechnen lassen und nach Freigabe einsetzen.
+4. Berechnung und Prüfung trennen [4].
+5. Datenqualität automatisch prüfen und Lücken ausweisen [5].
+6. Rückstellung für noch nicht gemeldete Schäden ergänzen, sobald Daten vorliegen.
+'''
+
+open_points = '''
+- Eine Grenze für Einzelreserven ist nicht festgelegt.
+- Bewertung nach Aufsichtsrecht und Handelsrecht folgt verschiedenen Regeln. Die App bildet bisher keines von beiden vollständig ab.
+'''
+
+[[sections]]
+title = "Welche Anforderungen gelten für die Berechnung?"
+text = '''
+Die Daten müssen genau, vollständig und angemessen sein [5]. Das lässt sich laufend messen. Fehlen genügend Daten, sind Näherungen und Einzelfallanalysen erlaubt. Eine Pauschale ist deshalb zulässig, wenn sie zur Erfahrung passt.
+'''
+result = '''
+Die laufende Berechnung kann eine Regel übernehmen.
+'''
+
+[[sections]]
+title = "Wo ist ein Mensch vorgeschrieben?"
+text = '''
+Die versicherungsmathematische Funktion ist Pflicht und braucht Fachkenntnis [2]. Für jede Schlüsselfunktion muss eine natürliche Person die Verantwortung tragen [6]. Berechnung und Prüfung sollen so getrennt sein, dass keine Interessenkonflikte entstehen [4]. Wie das Unternehmen dies organisiert, ist ihm in Teilen überlassen [7].
+'''
+result = '''
+Mindestens eine fachkundige Person muss Methoden und Ergebnis beurteilen.
+'''
+
+[[sections]]
+title = "Betrifft die Reserve den Kunden?"
+text = '''
+Nein. Sie ist eine interne Größe und keine Entscheidung über seinen Anspruch. Sie darf die Bearbeitung aber nicht beeinflussen, etwa als heimliche Obergrenze.
+'''
+result = '''
+Art. 22 DSGVO steht der automatischen Reserve nicht entgegen.
+'''
+
+[[ratings]]
+event = ""
+title = "Pauschale Reserve bilden und anpassen"
+level = "0"
+reason = "Die Reserve ist eine interne Berechnung ohne Wirkung für den Kunden."
+provisions = "§ 341e HGB; § 341g HGB; Art. 22 DSGVO"
+
+[[ratings]]
+event = ""
+title = "Einzelschaden abweichend bewerten"
+level = "2"
+reason = "Hohe oder ungewöhnliche Schäden bildet die Pauschale nicht verlässlich ab [1]."
+provisions = "§ 341g HGB; § 75 VAG"
+
+[[ratings]]
+event = ""
+title = "Rückstellungen berechnen und Daten prüfen"
+level = "0"
+reason = "Ein System kann Genauigkeit und Vollständigkeit [5] laufend prüfen."
+provisions = "§ 75 VAG; § 77 VAG; § 79 VAG"
+
+[[ratings]]
+event = ""
+title = "Methoden und Angemessenheit beurteilen"
+level = "4"
+reason = "Diese Aufgabe gehört zur versicherungsmathematischen Funktion mit fachkundiger Person [2]."
+provisions = "§ 31 VAG"
+
+[[sources]]
+kind = "provision"
+act = "vag"
+key = "p75"
+direction = "limits"
+quote = '''auf vorsichtige, verlässliche und objektive Art und Weise zu berechnen'''
+
+[[sources]]
+kind = "provision"
+act = "vag"
+key = "p31"
+direction = "limits"
+quote = '''Wer die versicherungsmathematische Funktion ausübt, muss über Kenntnisse der Versicherungs- und der Finanzmathematik verfügen'''
+
+[[sources]]
+kind = "provision"
+act = "hgb"
+key = "p341g"
+direction = "supports"
+quote = '''ist die Rückstellung pauschal zu bewerten'''
+
+[[sources]]
+kind = "position"
+id = "bafin-rs-rundschreiben-09-25-va"
+place = "111"
+direction = "limits"
+quote = '''werden in der Weise getrennt, dass Interessenkonflikte vermieden werden'''
+
+[[sources]]
+kind = "provision"
+act = "vag"
+key = "p79"
+direction = "limits"
+quote = '''um die Genauigkeit, Vollständigkeit und Angemessenheit der bei der Berechnung der versicherungstechnischen Rückstellungen verwendeten Daten zu gewährleisten'''
+
+[[sources]]
+kind = "position"
+id = "bafin-rs-rundschreiben-09-25-va"
+place = "88"
+direction = "limits"
+quote = '''eine natürliche Person geben, die die Verantwortung dafür trägt, dass die jeweilige Schlüsselfunktion ihre Aufgaben ordnungsgemäß erfüllt'''
+
+[[sources]]
+kind = "position"
+id = "bafin-rs-rundschreiben-09-25-va"
+place = "109"
+direction = "supports"
+quote = '''bleibt dem Unternehmen überlassen'''

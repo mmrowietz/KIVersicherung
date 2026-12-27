@@ -1,0 +1,122 @@
+written_on = "2026-12-27"
+model = "claude-opus-5-6"
+subject = "e6ac9ea7b493a637"
+certainty = "medium"
+builds_on = ["G2"]
+
+question = '''
+Welche Schritte der Rückversicherung verlangen eine Entscheidung von Menschen?
+'''
+
+short_answer = '''
+Der Kauf. Ob, wo und wie viel Risiko das Unternehmen abgibt, ist eine wesentliche Entscheidung der Leitung [1]. Die versicherungsmathematische Funktion nimmt dazu Stellung [2].
+Zuordnung der Schäden, Anteile, Abrechnungen, Meldungen und die Überwachung der Rückversicherer kann die App erledigen.
+'''
+
+facts = '''
+Rückversicherung bildet die App nicht ab. Schäden, Zahlungen und Reserven sind je Teilschaden gespeichert, sodass Anteile später berechnet werden können.
+'''
+
+counter = '''
+Einzelne Verlängerungen zu gleichen Bedingungen könnte man als Routine ansehen. Bei einem kleinen Versicherer hängt an der Rückversicherung aber oft die Fähigkeit, einen Großschaden zu bezahlen. Auch eine Verlängerung sollte deshalb bewusst beschlossen werden.
+'''
+
+minimum = '''
+Auslöser: neuer Vertrag, Verlängerung, wesentliche Änderung, schlechtere Bonität eines Rückversicherers, bestrittener Großschaden.
+Person: Geschäftsleitung nach Stellungnahme der versicherungsmathematischen Funktion.
+Angaben: Risikoprofil, Selbstbehalt, Preis, Bonität, Wirkung unter Stress, Alternativen.
+Handlung: beschließen, nachverhandeln oder wechseln.
+Frist: vor Ablauf des bisherigen Schutzes.
+Nachweis: Beschluss, Stellungnahme und Vertrag.
+'''
+
+own_rules = '''
+Keine, weil der Prozess fehlt.
+'''
+
+changes = '''
+1. Verträge mit Laufzeit, Selbstbehalt, Haftstrecke und Meldefristen strukturiert speichern.
+2. Jeden Schaden automatisch zuordnen und den Anteil berechnen.
+3. Großschäden innerhalb der vertraglichen Frist melden, mit so wenig Personendaten wie möglich.
+4. Bonität und offene Forderungen je Rückversicherer überwachen.
+5. Vor der Verlängerung Szenarien rechnen und der Leitung vorlegen.
+'''
+
+open_points = '''
+- Meldefristen und Mitwirkungsrechte stehen in den Verträgen. Die gibt es für die Demo nicht.
+- Unter welchen Bedingungen Personendaten an Rückversicherer gehen dürfen, ist nicht ausgewertet.
+'''
+
+[[sections]]
+title = "Was verlangt die Aufsicht?"
+text = '''
+Das Unternehmen braucht Grundsätze für die Auswahl seiner Vertragspartner [3]. Es muss die Wirksamkeit unter Stress betrachten [4]. Berechnungen dafür kann ein System liefern. Ob das verbleibende Risiko tragbar ist, entscheidet die Leitung.
+'''
+result = '''
+Grundsätze und Kauf sind Aufgaben der Leitung.
+'''
+
+[[sections]]
+title = "Was ist Abwicklung?"
+text = '''
+Nach Vertragsschluss stehen Anteile, Fristen und Abrechnungswege fest. Vertragspartner sind Unternehmen, sodass Art. 22 DSGVO keine Rolle spielt. Nur strittige Schäden brauchen Verhandlung.
+'''
+result = '''
+Die laufende Abwicklung kann automatisch sein.
+'''
+
+[[ratings]]
+event = ""
+title = "Rückversicherung beschließen und verlängern"
+level = "4"
+reason = "An wesentlichen Entscheidungen wirken mindestens zwei leitende Personen mit [1]."
+provisions = "§ 23 VAG; § 26 VAG"
+
+[[ratings]]
+event = ""
+title = "Stellungnahme zur Rückversicherung"
+level = "4"
+reason = "Das Gesetz weist sie der versicherungsmathematischen Funktion zu [2]."
+provisions = "§ 31 VAG"
+
+[[ratings]]
+event = ""
+title = "Schäden zuordnen, melden und abrechnen"
+level = "0"
+reason = "Der Vertrag bestimmt Anteil und Frist, die Regel führt ihn aus."
+provisions = "§ 26 VAG; § 29 VAG"
+
+[[ratings]]
+event = ""
+title = "Rückversicherer überwachen"
+level = "0"
+reason = "Bonität und Außenstände misst das System. Folgen beschließt die Leitung."
+provisions = "§ 26 VAG"
+
+[[sources]]
+kind = "position"
+id = "bafin-rs-rundschreiben-09-25-va"
+place = "51"
+direction = "limits"
+quote = '''dass an jeder wesentlichen Entscheidung des Unternehmens mindestens zwei Personen, die das Unternehmen tatsächlich leiten, beteiligt sind, bevor die betreffende Entscheidung umgesetzt wird'''
+
+[[sources]]
+kind = "provision"
+act = "vag"
+key = "p31"
+direction = "limits"
+quote = '''eine Stellungnahme zur allgemeinen Zeichnungs- und Annahmepolitik und zur Angemessenheit der Rückversicherungsvereinbarungen'''
+
+[[sources]]
+kind = "position"
+id = "bafin-rs-rundschreiben-09-25-va"
+place = "178"
+direction = "limits"
+quote = '''Es sind Grundsätze für die Auswahl der Vertragspartner bei Rückversicherungsverträgen und anderen Risikominderungstechniken zu entwickeln.'''
+
+[[sources]]
+kind = "position"
+id = "bafin-rs-rundschreiben-09-25-va"
+place = "129"
+direction = "limits"
+quote = '''die Wirksamkeit der Rückversicherungsvereinbarungen unter Stressbedingungen'''

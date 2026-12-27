@@ -1,0 +1,224 @@
+written_on = "2026-12-27"
+model = "claude-opus-5-6"
+subject = "792a73a7d4979fd7"
+certainty = "medium"
+builds_on = ["G1", "G2"]
+
+question = '''
+Darf die App verschiedene Darstellungen an Kunden testen, und wo muss ein Mensch vorher entscheiden?
+'''
+
+short_answer = '''
+Der Test selbst darf automatisch laufen: Zuteilung, Messung, Ende, Auswertung und Löschung. Voraussetzung ist, dass niemand benachteiligt wird und der Widerspruch sofort wirkt [1].
+Vorher muss jemand die Interessen von Kunden und Unternehmen abwägen [2]. Bei hohem Risiko kommt eine Folgenabschätzung mit Rat des Datenschutzbeauftragten hinzu [3]. Diese Abwägung trifft eine Person. Für eine Gruppe gleichartiger Tests genügt sie einmal.
+'''
+
+facts = '''
+Eine Liste legt fest, welche Stellen im Portal getestet werden dürfen. Pflichtangaben, Preise und Kündigungswege sind geschützt. Eine Person mit der Rolle legal gibt die Liste frei. Jedes Experiment wird mit Hypothese, Varianten, Kennzahl, Laufzeit und Abbruchregel festgelegt. Zwei Personen geben es frei, eine davon mit der Rolle legal. Mitarbeitende starten und können abschalten.
+Das Portal teilt Varianten unter Pseudonym zu und zählt Anzeige und Bedienung ohne Inhalte und Gerätedaten. Kunden können widersprechen, dann werden ihre Daten gelöscht. Nach 365 Tagen werden Einzeldaten gelöscht. Bisher lief kein echtes Experiment.
+'''
+
+counter = '''
+Man kann schon die Zuteilung als Profiling ansehen und eine Einwilligung verlangen. Die Zuteilung ist aber zufällig und bewertet keine Person. Eine andere Reihenfolge von Hinweisen beeinträchtigt niemanden erheblich. Anders wäre es, wenn Varianten nach Merkmalen des Kunden gewählt würden.
+'''
+
+minimum = '''
+Auslöser: neue Art von Test, Änderung der Schutzliste, Test mit erkennbarem Risiko für Kunden.
+Person: jemand mit rechtlicher Sachkunde, bei einer Folgenabschätzung mit Rat des Datenschutzbeauftragten.
+Angaben: Varianten im Bild, Zweck, Daten, Gruppen, Widerspruchsweg, mögliche Nachteile.
+Handlung: abwägen, freigeben, Grenzen setzen oder ablehnen.
+Frist: vor dem Start.
+Nachweis: Abwägung und Folgenabschätzung mit Datum.
+'''
+
+own_rules = '''
+Die zweite Person bei jedem Experiment, die Freigabe der Schutzliste durch die Rolle legal und die 365 Tage sind eigene Regeln. Das Gesetz verlangt eine Abwägung, nicht zwei Unterschriften je Test.
+'''
+
+changes = '''
+1. Tests innerhalb einer freigegebenen Art ohne erneute Freigabe starten. Eine Regel prüft Element, Laufzeit, Datenumfang und Abbruch.
+2. Bei Nachteilen nach der Abbruchregel von selbst abschalten.
+3. Varianten ausschließen, die Pflichtangaben abschwächen oder eine Kündigung erschweren.
+4. Kunden vor dem ersten Test über Zweck und Widerspruch informieren.
+5. Alle Merkmale der Person aus der Zuteilung heraushalten.
+'''
+
+open_points = '''
+- Genügt das berechtigte Interesse auch für die Messung im Portal? Die Orientierungshilfe der Datenschutzkonferenz gibt darauf keine allgemeine Antwort.
+- Ob eine Folgenabschätzung nötig ist, hängt vom ersten echten Test ab.
+'''
+
+[[sections]]
+title = "Auf welcher Grundlage darf getestet werden?"
+text = '''
+Berechtigte Interessen des Unternehmens tragen die Verarbeitung, wenn die Rechte der Kunden nicht überwiegen [2]. Das verlangt eine Bewertung. Wer widerspricht, darf nur weiter einbezogen werden, wenn zwingende Gründe vorliegen [1]. Bei einem Test gibt es solche Gründe nicht.
+Werden Informationen im Gerät gespeichert oder ausgelesen, ist zusätzlich eine Einwilligung nötig [4], soweit es nicht für den gewünschten Dienst unbedingt erforderlich ist [5]. Die Messung auf dem Server vermeidet das.
+'''
+result = '''
+Die Grundlage ist vertretbar, aber nur mit einer Abwägung, die ein Mensch verantwortet.
+'''
+
+[[sections]]
+title = "Welche Varianten sind unzulässig?"
+text = '''
+Wesentliche Informationen dürfen nicht vorenthalten werden [6]. Eine Variante, die Kosten, Fristen oder Rechte weniger deutlich zeigt, ist deshalb ausgeschlossen. Die Schutzliste setzt das um. Ändert eine Variante den Verkauf eines Produkts wesentlich, ist auch die Produktfreigabe berührt (Gutachten N1).
+'''
+result = '''
+Die Schutzliste ist die wichtigste Kontrolle. Ihre Änderung prüft eine Person.
+'''
+
+[[sections]]
+title = "Was darf danach automatisch laufen?"
+text = '''
+Start, Zuteilung, Ende und Auswertung folgen festen Vorgaben. Abschalten schützt Kunden und darf jederzeit von selbst geschehen. Löschung ist Pflicht, sobald die Daten nicht mehr nötig sind [7].
+'''
+result = '''
+Der laufende Test braucht keine Person.
+'''
+
+[[ratings]]
+event = "element_catalogue_release"
+title = ""
+level = "2"
+reason = "Bestehende Einträge gelten weiter. Wird der Schutz einer Stelle gesenkt, muss eine Person abwägen [2] und Irreführung ausschließen [6]."
+provisions = "Art. 6 DSGVO; § 5a UWG"
+
+[[ratings]]
+event = "experiment_registration"
+title = ""
+level = "0"
+reason = "Der Eintrag legt den Zweck vorab fest [8]. Er kann aus einer Vorlage entstehen."
+provisions = "Art. 5 DSGVO"
+
+[[ratings]]
+event = "experiment_approval"
+title = ""
+level = "2"
+reason = "Eine neue Art von Test braucht eine Abwägung [2] und bei hohem Risiko eine Folgenabschätzung [3]. Gleichartige Tests deckt die frühere Entscheidung."
+provisions = "Art. 6 DSGVO; Art. 35 DSGVO"
+
+[[ratings]]
+event = "experiment_start"
+title = ""
+level = "0"
+reason = "Nach der Freigabe ist der Start nur noch ein Termin."
+provisions = "Art. 6 DSGVO"
+
+[[ratings]]
+event = "experiment_shutdown"
+title = ""
+level = "0"
+reason = "Abschalten schützt Kunden und darf nach fester Abbruchregel erfolgen."
+provisions = "Art. 21 DSGVO"
+
+[[ratings]]
+event = "experiment_end"
+title = ""
+level = "0"
+reason = "Das Ende steht vorher fest."
+provisions = "Art. 5 DSGVO"
+
+[[ratings]]
+event = "experiment_evaluation"
+title = ""
+level = "0"
+reason = "Die Auswertung bildet Summen nach fester Regel und betrifft keine einzelne Person."
+provisions = "Art. 5 DSGVO"
+
+[[ratings]]
+event = "experiment_assignment"
+title = ""
+level = "0"
+reason = "Die Zuteilung ist zufällig, bewertet niemanden und beeinträchtigt nicht schwerwiegend [9]."
+provisions = "Art. 6 DSGVO; Art. 22 DSGVO; § 25 TDDDG"
+
+[[ratings]]
+event = "experience_observation"
+title = ""
+level = "0"
+reason = "Gezählt wird ohne Inhalte und Gerätedaten. Das hält den Umfang klein [10]."
+provisions = "Art. 5 DSGVO; § 25 TDDDG"
+
+[[ratings]]
+event = "experiment_objection"
+title = ""
+level = "0"
+reason = "Der Widerspruch wirkt sofort und ohne Prüfung. Zwingende Gegengründe [1] macht das Unternehmen nicht geltend."
+provisions = "Art. 21 DSGVO"
+
+[[ratings]]
+event = "experiment_data_deletion"
+title = ""
+level = "0"
+reason = "Die Löschung nach Frist ist Pflicht [7]."
+provisions = "Art. 17 DSGVO"
+
+[[sources]]
+kind = "provision"
+act = "dsgvo"
+key = "art21"
+direction = "limits"
+quote = '''es sei denn, er kann zwingende schutzwürdige Gründe für die Verarbeitung nachweisen'''
+
+[[sources]]
+kind = "provision"
+act = "dsgvo"
+key = "art6"
+direction = "supports"
+quote = '''die Verarbeitung ist zur Wahrung der berechtigten Interessen des Verantwortlichen oder eines Dritten erforderlich'''
+
+[[sources]]
+kind = "provision"
+act = "dsgvo"
+key = "art35"
+direction = "limits"
+quote = '''Der Verantwortliche holt bei der Durchführung einer Datenschutz-Folgenabschätzung den Rat des Datenschutzbeauftragten'''
+
+[[sources]]
+kind = "provision"
+act = "tdddg"
+key = "p25"
+direction = "limits"
+quote = '''sind nur zulässig, wenn der Endnutzer auf der Grundlage von klaren und umfassenden Informationen eingewilligt hat'''
+
+[[sources]]
+kind = "provision"
+act = "tdddg"
+key = "p25"
+direction = "supports"
+quote = '''unbedingt erforderlich ist, damit der Anbieter eines digitalen Dienstes einen vom Nutzer ausdrücklich gewünschten digitalen Dienst zur Verfügung stellen kann'''
+
+[[sources]]
+kind = "provision"
+act = "uwg"
+key = "p5a"
+direction = "limits"
+quote = '''indem er ihm eine wesentliche Information vorenthält'''
+
+[[sources]]
+kind = "provision"
+act = "dsgvo"
+key = "art17"
+direction = "supports"
+quote = '''der Verantwortliche ist verpflichtet, personenbezogene Daten unverzüglich zu löschen'''
+
+[[sources]]
+kind = "provision"
+act = "dsgvo"
+key = "art5"
+direction = "limits"
+quote = '''für festgelegte, eindeutige und legitime Zwecke erhoben werden'''
+
+[[sources]]
+kind = "position"
+id = "edsa-automated-decision-making-and-profiling"
+place = ""
+direction = "supports"
+quote = '''dass Artikel 22 nur schwerwiegende Auswirkungen abdeckt'''
+
+[[sources]]
+kind = "provision"
+act = "dsgvo"
+key = "art5"
+direction = "limits"
+quote = '''dem Zweck angemessen und erheblich sowie auf das für die Zwecke der Verarbeitung notwendige Maß beschränkt sein'''

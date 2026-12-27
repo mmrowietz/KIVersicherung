@@ -1,0 +1,154 @@
+written_on = "2026-12-27"
+model = "claude-opus-5-6"
+subject = "4605b3a94bdf22bd"
+certainty = "high"
+builds_on = ["G1", "G2"]
+
+question = '''
+Darf ein Widerruf ohne Menschen angenommen, geprüft, ausgeführt und abgelehnt werden?
+'''
+
+short_answer = '''
+Ja, fast vollständig. Der Widerruf ist ein Recht des Kunden, das mit seiner Erklärung wirkt und keine Begründung braucht [1]. Der Versicherer entscheidet nichts, er rechnet und führt aus.
+Eine Person ist nur auf Verlangen nötig, wenn die App den Widerruf wegen Fristablaufs oder fehlender Zuordnung zurückweist und der Kunde das bestreitet.
+'''
+
+facts = '''
+Kunden widerrufen online über eine eigene Funktion oder im Portal. Die App speichert die Erklärung mit der Eingangszeit, bestätigt sie sofort, ordnet sie über Name und Nummer zu und prüft die Frist. Vor dem Vertragsschluss gilt die Rücknahme jederzeit. Danach zählt die Frist des Produkts ab Zugang von Versicherungsschein und Belehrung.
+Ist der Widerruf wirksam, hebt die App den Vertrag auf, rechnet den Beitrag ab und beauftragt die Erstattung innerhalb von 30 Tagen. Ist die Frist abgelaufen, lehnt sie mit Begründung ab. Findet sie keinen Vertrag, kann der Kunde Name oder Nummer 14 Tage lang berichtigen, und der erste Eingang zählt weiter.
+Widerrufe per Post tragen Mitarbeitende ein.
+'''
+
+counter = '''
+Man kann in der Zurückweisung eine Entscheidung mit rechtlicher Wirkung sehen, für die keine Ausnahme sicher greift. Dagegen spricht, dass die Zurückweisung nichts verändert: Ob der Widerruf wirksam war, folgt aus dem Gesetz und nicht aus der Antwort des Versicherers. Beruht die Zurückweisung auf einem falschen Zugangstag, entsteht dem Kunden trotzdem ein Nachteil. Deshalb muss er eine Person erreichen können.
+'''
+
+minimum = '''
+Auslöser: Die App weist den Widerruf zurück und der Kunde widerspricht, oder eine Nachricht könnte einen Widerruf enthalten.
+Person: Mitarbeitende mit der Befugnis, den Widerruf anzuerkennen.
+Angaben: Erklärung mit Eingang, Nachweis über Versand und Inhalt von Versicherungsschein und Belehrung, Berechnung der Frist.
+Handlung: prüfen, wann die Frist wirklich begonnen hat, und neu entscheiden.
+Frist: so schnell, dass die Erstattung noch innerhalb von 30 Tagen nach dem Zugang möglich ist.
+Nachweis: Person, Zeitpunkt, Ergebnis und Grund.
+'''
+
+own_rules = '''
+Produkte dürfen längere Fristen festlegen als das Gesetz. Dass Mitarbeitende einen Widerruf für den Kunden erfassen können, ist ein zusätzlicher Weg und keine Pflicht zur Kontrolle.
+'''
+
+changes = '''
+1. Der Ablauf kann bleiben.
+2. In der Zurückweisung den angenommenen Beginn der Frist nennen und den Weg zu einer Person anbieten.
+3. Ist der Zugang der Belehrung nicht belegt, darf die Regel nicht wegen Fristablaufs zurückweisen, denn die Frist hat dann womöglich nicht begonnen.
+4. Nachrichten im Postfach, die einen Widerruf enthalten könnten, sofort an eine Person geben (Gutachten B22).
+'''
+
+open_points = '''
+- Wie der Zugang der Unterlagen im Streit bewiesen wird, ist nicht abschließend geklärt. Der Versand im Portal belegt nur die Bereitstellung.
+'''
+
+[[sections]]
+title = "Welche Rolle hat der Versicherer beim Widerruf?"
+text = '''
+Der Kunde erklärt den Widerruf in Textform, ohne Grund. Zur Wahrung der Frist genügt die Absendung [1]. Beim Abschluss im Internet muss es dafür eine eigene Funktion geben [2]. Das Gesetz setzt damit einen technischen Weg voraus und keine Bearbeitung.
+Die Folgen stehen fest: Leistungen sind innerhalb von 30 Tagen zurückzugewähren [3]. Begann der Schutz mit Zustimmung vorher, bekommt der Kunde den Beitrag für die Zeit nach dem Widerruf zurück [4].
+'''
+result = '''
+Annahme, Ausführung und Erstattung sind Rechenschritte. Sie brauchen keine Person.
+'''
+
+[[sections]]
+title = "Darf eine Regel den Widerruf zurückweisen?"
+text = '''
+Die Frist beginnt erst, wenn alle Unterlagen zugegangen sind [5]. Sind Zugang und Datum belegt, lässt sich das Ende berechnen. Fehlt der Beleg, darf die Regel nicht zulasten des Kunden rechnen.
+Die Zurückweisung ist eine Auskunft über die Rechtslage. Sie wirkt aber wie eine Ablehnung, wenn der Kunde ihr glaubt. Ein Weg zu einer Person ist deshalb geboten [6].
+'''
+result = '''
+Die Regel darf bei belegter Frist zurückweisen, der Kunde muss danach eine Person erreichen.
+'''
+
+[[sections]]
+title = "Was ist mit unklaren Erklärungen?"
+text = '''
+Der Kunde muss das Wort Widerruf nicht benutzen. Bei einer Erklärung zählt der wirkliche Wille [7]. Im Formular ist der Wille eindeutig. In einem Brief oder einer Nachricht kann er unklar sein. Dann muss jemand lesen und deuten.
+'''
+result = '''
+Eindeutige Erklärungen verarbeitet die Regel, unklare liest eine Person.
+'''
+
+[[ratings]]
+event = "application_withdrawal"
+title = ""
+level = "0"
+reason = "Der Kunde übt ein Recht aus, das keine Begründung braucht [1]. Aufhebung und Erstattung folgen aus dem Gesetz [3]."
+provisions = "§ 8 VVG; § 9 VVG; § 356a BGB"
+
+[[ratings]]
+event = "withdrawal_declaration"
+title = ""
+level = "1"
+reason = "Eingang, Bestätigung und wirksamer Widerruf brauchen keine Person. Weist die Regel den Widerruf zurück, muss der Kunde eine Person einschalten können [6]."
+provisions = "§ 8 VVG; Art. 22 DSGVO"
+
+[[ratings]]
+event = "withdrawal_supplement"
+title = ""
+level = "0"
+reason = "Die Berichtigung hilft dem Kunden, seine Erklärung zuzuordnen. Der erste Eingang wahrt die Frist [1]."
+provisions = "§ 8 VVG"
+
+[[ratings]]
+event = "withdrawal_check"
+title = ""
+level = "0"
+reason = "Die Wiederholung prüft dieselbe Erklärung mit neuen Daten und kann nur zu einer späteren Anerkennung führen [3]."
+provisions = "§ 8 VVG; § 9 VVG"
+
+[[sources]]
+kind = "provision"
+act = "vvg"
+key = "p8"
+direction = "supports"
+quote = '''Der Widerruf ist in Textform gegenüber dem Versicherer zu erklären und muss keine Begründung enthalten; zur Fristwahrung genügt die rechtzeitige Absendung.'''
+
+[[sources]]
+kind = "provision"
+act = "bgb"
+key = "p356a"
+direction = "supports"
+quote = '''dass der Verbraucher auf der Online-Benutzeroberfläche durch das Nutzen einer Widerrufsfunktion eine Widerrufserklärung abgeben kann'''
+
+[[sources]]
+kind = "provision"
+act = "vvg"
+key = "p9"
+direction = "supports"
+quote = '''sind die empfangenen Leistungen unverzüglich, spätestens innerhalb einer Frist von 30 Tagen zurückzugewähren'''
+
+[[sources]]
+kind = "provision"
+act = "vvg"
+key = "p9"
+direction = "supports"
+quote = '''hat der Versicherer dem Versicherungsnehmer abweichend von Absatz 1 nur den auf die Zeit nach dem Zugang der Widerrufserklärung entfallenden Teil der Prämien zurückzugewähren'''
+
+[[sources]]
+kind = "provision"
+act = "vvg"
+key = "p8"
+direction = "supports"
+quote = '''Die Widerrufsfrist beginnt mit dem Vertragsschluss. Sie beginnt jedoch nicht, bevor folgende Unterlagen dem Versicherungsnehmer in Textform zugegangen sind'''
+
+[[sources]]
+kind = "provision"
+act = "dsgvo"
+key = "art22"
+direction = "limits"
+quote = '''wozu mindestens das Recht auf Erwirkung des Eingreifens einer Person seitens des Verantwortlichen, auf Darlegung des eigenen Standpunkts und auf Anfechtung der Entscheidung gehört'''
+
+[[sources]]
+kind = "provision"
+act = "bgb"
+key = "p133"
+direction = "limits"
+quote = '''der wirkliche Wille zu erforschen und nicht an dem buchstäblichen Sinne des Ausdrucks zu haften'''

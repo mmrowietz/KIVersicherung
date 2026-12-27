@@ -1,0 +1,174 @@
+written_on = "2026-12-27"
+model = "claude-opus-5-6"
+subject = "84151d97af4a3969"
+certainty = "medium"
+builds_on = ["G1", "G2"]
+
+question = '''
+Darf die App selbst mahnen, sperren und auf Beiträge verzichten, und ist die letzte Mahnung schon eine Entscheidung über den Kunden?
+'''
+
+short_answer = '''
+Mahnen darf die App ohne Person. Die Mahnung stellt fest, was offen ist, und setzt eine Frist. Dass der Schutz danach entfallen kann, folgt aus dem Gesetz und aus der ausbleibenden Zahlung [1]. Nach Ansicht dieses Gutachtens ist auch die letzte Mahnung deshalb keine eigene Entscheidung. Sicher ist das nicht.
+Weil so viel an ihr hängt, muss die Mahnung vollständig richtig sein [2]. Widerspricht der Kunde, prüft eine Person.
+Sperren begünstigen den Kunden und dürfen nach Regel entstehen. Wer eine zugesagte Sperre vorzeitig aufhebt, braucht dafür eine Person.
+'''
+
+facts = '''
+Der Tageslauf prüft überfällige Beträge und erstellt Mahnungen mit einer neuen Frist von 14 Tagen. Er mahnt nicht bei Mahnsperre, gemeldetem Todesfall oder offenem Einspruch. Mitarbeitende setzen Sperren mit Begründung und Enddatum und heben sie auf.
+Auf Beiträge verzichtet der Versicherer nur, nachdem eine Person einen Einspruch entschieden hat oder ein Gericht geurteilt hat. Die App bucht den Verzicht, schließt das Mahnverfahren und schreibt dem Kunden.
+Die Kündigung wegen Zahlungsverzugs ist nicht Teil dieses Gutachtens (Gutachten B10).
+'''
+
+counter = '''
+Für eine Entscheidung spricht: Nach Fristablauf ist der Versicherer bei einem Schaden nicht mehr zur Leistung verpflichtet [1]. Die Mahnung schafft dafür die Voraussetzung und kann den Kunden hart treffen. Sieht man das so, fehlt eine sichere Ausnahme, und eine Person müsste die letzte Mahnung freigeben.
+Dagegen spricht: Der Kunde behält den Schutz, wenn er zahlt. Das Gesetz knüpft die Folge an sein Verhalten und lässt dem Versicherer keinen Spielraum. Außerdem gibt es sehr viele gleiche Fälle, bei denen eine Person nichts anderes prüfen könnte als die Regel [3]. Das Risiko trägt vor allem der Versicherer: Ist die Mahnung falsch, bleibt der Schutz bestehen.
+'''
+
+minimum = '''
+Auslöser: Der Kunde bestreitet Forderung, Zugang oder Zahlung, bittet um Aufschub, oder eine zugesagte Sperre soll früher enden.
+Person: Mitarbeitende mit Zugriff auf das Beitragskonto und der Befugnis, das Verfahren anzuhalten.
+Angaben: Rechnungen, Zahlungen, alle Mahnungen mit Inhalt und Zustellung, Nachrichten des Kunden.
+Handlung: prüfen und das Verfahren fortsetzen, anhalten oder neu beginnen.
+Frist: vor Ablauf der Zahlungsfrist. Sonst muss die Frist neu gesetzt werden.
+Nachweis: Entscheidung mit Grund.
+'''
+
+own_rules = '''
+Dass eine Person den Verzicht nur nach Einspruch oder Urteil auslöst, ist eine eigene Regel gegen Missbrauch. Das Gesetz verlangt für einen Erlass eine Vereinbarung [4] und keine bestimmte Person.
+'''
+
+changes = '''
+1. Vor jeder letzten Mahnung prüfen, ob alle Pflichtangaben enthalten sind: Beitrag, Zinsen und Kosten einzeln und beide Folgen.
+2. Den Zugang der letzten Mahnung nachweisbar machen. Heute nimmt die App ihn nach dem Versand an.
+3. In der Mahnung den Weg zu einer Person nennen und auf Zahlungsaufschub hinweisen.
+4. Eine vereinbarte Stundung setzt die Sperre mit Enddatum von selbst. Feste Regeln können kurze Stundungen ohne Person gewähren.
+5. Wird die Ansicht geändert, dass die letzte Mahnung keine Entscheidung ist, genügt eine Freigabe vor dieser Stufe.
+'''
+
+open_points = '''
+- Ist die Mahnung mit Zahlungsfrist nach § 38 VVG eine Entscheidung nach Art. 22 DSGVO? Die Rechtsdatenbank enthält dazu keine Entscheidung und keine Position einer Aufsicht.
+- Genügt die Bereitstellung im Portal mit Hinweis per E-Mail als Zugang der letzten Mahnung?
+'''
+
+[[sections]]
+title = "Was muss die Mahnung leisten?"
+text = '''
+Sie kann in Textform ergehen und muss eine Frist von mindestens zwei Wochen setzen. Wirksam ist sie nur, wenn sie Beitrag, Zinsen und Kosten einzeln nennt und die Folgen angibt [2]. Der BGH verlangt eine unmissverständliche und umfassende Belehrung [5] und bei mehreren Kunden unter derselben Anschrift ein eigenes Schreiben für jeden [6].
+Alles davon lässt sich berechnen und prüfen. Eine Regel macht hier weniger Fehler als eine Person, wenn sie richtig gebaut ist.
+'''
+result = '''
+Der Inhalt der Mahnung verlangt Genauigkeit und keine Person.
+'''
+
+[[sections]]
+title = "Ist die letzte Mahnung eine Entscheidung?"
+text = '''
+Nötig wäre eine rechtliche Wirkung oder eine ähnlich erhebliche Beeinträchtigung [7]. Die einfache Mahnung bringt den Kunden in Verzug [8]. Das ist eine Wirkung, aber keine schwerwiegende, und nur solche erfasst Art. 22 DSGVO nach der Leitlinie [9].
+Die letzte Mahnung wiegt schwerer. Sie wirkt aber nur zusammen mit dem Fristablauf und der fehlenden Zahlung. Der Kunde hat es in der Hand. Erst die Kündigung entzieht ihm den Vertrag, und dort entscheidet eine Person (Gutachten B10).
+'''
+result = '''
+Die Mahnung bereitet Folgen vor, die das Gesetz bestimmt. Eine Person ist vertretbar entbehrlich.
+'''
+
+[[sections]]
+title = "Was gilt für Sperren und Verzicht?"
+text = '''
+Eine Sperre schützt den Kunden vor weiteren Schritten. Er wird dadurch nicht beeinträchtigt. Läuft sie am vereinbarten Tag aus, geschieht nur, was angekündigt war.
+Wird sie früher aufgehoben, nimmt der Versicherer eine Zusage zurück. Das muss jemand begründen.
+Der Verzicht führt eine frühere Entscheidung aus. Er nützt dem Kunden.
+'''
+result = '''
+Begünstigungen laufen nach Regel, die vorzeitige Aufhebung einer Zusage nicht.
+'''
+
+[[ratings]]
+event = "dunning_notice"
+title = ""
+level = "0"
+reason = "Die Mahnung nennt Rückstand und gesetzliche Folgen [2] und entscheidet nach vertretbarer Ansicht nichts. Geprüft ist auch die letzte Stufe, dort bleibt ein Restrisiko. Bestreitet der Kunde etwas, prüft eine Person den Einspruch."
+provisions = "§ 38 VVG; § 286 BGB; Art. 22 DSGVO"
+
+[[ratings]]
+event = "dunning_hold_placement"
+title = ""
+level = "0"
+reason = "Die Sperre nützt dem Kunden, und Art. 22 DSGVO erfasst nur schwerwiegende Nachteile [9]. Eine Regel kann Einsprüche und vereinbarte Stundungen erkennen."
+provisions = "§ 38 VVG; Art. 22 DSGVO"
+
+[[ratings]]
+event = "dunning_hold_release"
+title = ""
+level = "2"
+reason = "Zum vereinbarten Ende genügt die Regel. Eine vorzeitige Aufhebung nimmt eine Zusage zurück und eröffnet den Weg zum Verlust des Schutzes [1]. Darüber entscheidet eine Person."
+provisions = "Art. 22 DSGVO; § 38 VVG"
+
+[[ratings]]
+event = "invoice_waiver"
+title = ""
+level = "0"
+reason = "Der Verzicht führt eine Entscheidung über den Einspruch oder ein Urteil aus und nützt dem Kunden. Rechtlich ist er ein Erlass [4], den eine Regel anbieten kann."
+provisions = "§ 397 BGB; Art. 22 DSGVO"
+
+[[sources]]
+kind = "provision"
+act = "vvg"
+key = "p38"
+direction = "limits"
+quote = '''ist der Versicherer nicht zur Leistung verpflichtet'''
+
+[[sources]]
+kind = "provision"
+act = "vvg"
+key = "p38"
+direction = "limits"
+quote = '''Die Bestimmung ist nur wirksam, wenn sie die rückständigen Beträge der Prämie, Zinsen und Kosten im Einzelnen beziffert und die Rechtsfolgen angibt'''
+
+[[sources]]
+kind = "position"
+id = "edsa-automated-decision-making-and-profiling"
+place = ""
+direction = "supports"
+quote = '''Denn eine routinemäßige Einbeziehung von Personen kann aufgrund der reinen zu verarbeitenden Datenmenge mitunter unpraktisch oder schlicht unmöglich sein.'''
+
+[[sources]]
+kind = "provision"
+act = "bgb"
+key = "p397"
+direction = "limits"
+quote = '''wenn der Gläubiger dem Schuldner durch Vertrag die Schuld erlässt'''
+
+[[sources]]
+kind = "decision"
+id = "KORE302612014"
+place = "13"
+direction = "limits"
+quote = '''Eine solche setzt voraus, dass dem Versicherungsnehmer eine unmissverständliche und umfassende Belehrung zuteil geworden ist über die ihm drohenden Säumnisfolgen und die ihm offenstehenden rechtlichen Möglichkeiten, ihnen zu begegnen und sich Versicherungsschutz zu erhalten'''
+
+[[sources]]
+kind = "decision"
+id = "KORE302612014"
+place = "11"
+direction = "limits"
+quote = '''Vielmehr muss der Versicherer, selbst wenn die Versicherungsnehmer unter derselben Anschrift wohnen, an jeden von ihnen eine gesonderte qualifizierte Mahnung richten.'''
+
+[[sources]]
+kind = "provision"
+act = "dsgvo"
+key = "art22"
+direction = "limits"
+quote = '''die ihr gegenüber rechtliche Wirkung entfaltet oder sie in ähnlicher Weise erheblich beeinträchtigt'''
+
+[[sources]]
+kind = "provision"
+act = "bgb"
+key = "p286"
+direction = "supports"
+quote = '''Leistet der Schuldner auf eine Mahnung des Gläubigers nicht, die nach dem Eintritt der Fälligkeit erfolgt, so kommt er durch die Mahnung in Verzug.'''
+
+[[sources]]
+kind = "position"
+id = "edsa-automated-decision-making-and-profiling"
+place = ""
+direction = "supports"
+quote = '''dass Artikel 22 nur schwerwiegende Auswirkungen abdeckt'''

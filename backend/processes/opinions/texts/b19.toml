@@ -1,0 +1,134 @@
+written_on = "2026-12-27"
+model = "claude-opus-5-6"
+subject = "773195ff16cdf0f4"
+certainty = "high"
+builds_on = ["G1", "G2"]
+
+question = '''
+Was muss ein Mensch tun, wenn ein Kunde verklagt wird und der Versicherer die Abwehr übernimmt?
+'''
+
+short_answer = '''
+Die Abwehr einer Klage ist eine Leistung des Versicherers [1]. Sie verlangt eine Bewertung der Haftung, Schriftsätze und Entscheidungen im Prozess. Das leistet in jedem Fall eine Person.
+Automatisch dürfen Aufnahme, Fristerinnerung, Zuständigkeit, Reserve und das erste Schreiben an den Kunden laufen.
+'''
+
+facts = '''
+Mitarbeitende erfassen eine Klage gegen den Kunden mit Gericht, Forderung und betroffenen Teilschäden. Die App prüft, ob alle versichert sind, bestimmt eine zuständige Person, die an keinem Streit mit diesem Kunden beteiligt war, und bildet eine Reserve für die Kosten. Der Kunde erfährt, dass der Versicherer die Verteidigung und ihre Kosten übernimmt, was er selbst tun muss und ob die Forderung über der Leistungsgrenze liegt.
+Fristen, Ergebnis und Umsetzung laufen wie bei anderen Verfahren (Gutachten B21).
+'''
+
+counter = '''
+Klagen über kleine Beträge ähneln sich, und eine KI könnte Erwiderungen entwerfen. Als Entwurf ist das möglich. Eine Klageerwiderung ohne Prüfung wäre aber für den Kunden gefährlich, weil er an das Urteil gebunden ist.
+'''
+
+minimum = '''
+Auslöser: jede Klage, jeder Mahnbescheid und jeder Antrag auf Prozesskostenhilfe gegen den Kunden zu einem versicherten Schaden.
+Person: rechtlich sachkundige Person ohne Beteiligung an einem Streit mit dem Kunden. Vor Gericht je nach Zuständigkeit ein Anwalt.
+Angaben: Klageschrift mit Tag der Zustellung, Schadenakte, Stellungnahme des Kunden, Leistungsgrenze.
+Handlung: Haftung prüfen, Verteidigung anzeigen, abwehren, anerkennen oder vergleichen.
+Frist: im schriftlichen Vorverfahren zwei Wochen ab Zustellung für die Anzeige der Verteidigung [2].
+Nachweis: Bewertung, Schriftsätze und Abstimmung mit dem Kunden.
+'''
+
+own_rules = '''
+Dass die zuständige Person nie gegen denselben Kunden tätig war, ist eine eigene Regel. Sie vermeidet Interessenkonflikte und ist sinnvoll.
+'''
+
+changes = '''
+1. Hochgeladene Klagen erkennen, sofort zur Aufnahme vorschlagen und auf die Frist hinweisen.
+2. Kunden schon mit der Schadenmeldung erklären, dass sie Post vom Gericht am selben Tag weitergeben.
+3. Entwürfe für Anzeige der Verteidigung und Erwiderung erzeugen, die eine Person prüft.
+4. Weist die Forderung über die Leistungsgrenze hinaus, den Kunden persönlich über sein eigenes Risiko und eigenen Rat informieren.
+'''
+
+open_points = '''
+- Vor welchen Gerichten ein Anwalt nötig ist, regelt § 78 ZPO. Die Vorschrift fehlt in der Rechtsdatenbank.
+- Wie sich der Versicherer verhalten muss, wenn seine Interessen denen des Kunden widersprechen, ist nur teilweise ausgewertet.
+'''
+
+[[sections]]
+title = "Was schuldet der Versicherer?"
+text = '''
+Er wehrt unbegründete Ansprüche ab [1] und trägt die Kosten der Abwehr, soweit sie geboten sind [3]. Zur Leistung gehört nach dem BGH auch die Prüfung der Haftpflichtfrage [4].
+Der Kunde muss die Klage unverzüglich melden [5]. Danach verlässt er sich auf den Versicherer.
+'''
+result = '''
+Der Versicherer schuldet eine fachliche Leistung und nicht nur eine Zahlung.
+'''
+
+[[sections]]
+title = "Warum reicht eine Regel nicht?"
+text = '''
+Ein Anerkenntnis führt ohne weitere Prüfung zur Verurteilung [6]. Eine versäumte Frist kann dasselbe bewirken. Ob ein Vergleich gut ist, hängt von Beweisen, Kosten und Interessen ab.
+Jede dieser Entscheidungen wirkt auf den Kunden und den Kläger rechtlich [7]. Eine Ausnahme, die sie erlaubt, ist nicht erkennbar.
+'''
+result = '''
+Prozessführung bleibt vollständig bei Menschen.
+'''
+
+[[sections]]
+title = "Was darf die App übernehmen?"
+text = '''
+Annahme, Zuordnung, Erinnerung und Information sind Organisation. Gerade Fristen profitieren von einer Regel, die nie vergisst. Die Zusage, den Kunden zu verteidigen, begünstigt ihn und kann bei bestehendem Schutz automatisch erfolgen.
+Will der Versicherer die Abwehr verweigern, ist das eine Ablehnung der Leistung. Darüber entscheidet eine Person (Gutachten B17).
+'''
+result = '''
+Organisation ja, Verteidigung und Verweigerung nein.
+'''
+
+[[ratings]]
+event = "claim_defence"
+title = ""
+level = "3"
+reason = "Jede Klage verlangt Prüfung und Abwehr durch eine sachkundige Person [1]. Aufnahme, Zuständigkeit, Reserve und erstes Schreiben erledigt die Regel, damit die Frist von zwei Wochen [2] gehalten wird."
+provisions = "§ 100 VVG; § 101 VVG; § 276 ZPO"
+
+[[sources]]
+kind = "provision"
+act = "vvg"
+key = "p100"
+direction = "supports"
+quote = '''und unbegründete Ansprüche abzuwehren'''
+
+[[sources]]
+kind = "provision"
+act = "zpo"
+key = "p276"
+direction = "limits"
+quote = '''Notfrist von zwei Wochen'''
+
+[[sources]]
+kind = "provision"
+act = "vvg"
+key = "p101"
+direction = "supports"
+quote = '''die durch die Abwehr der von einem Dritten geltend gemachten Ansprüche entstehen'''
+
+[[sources]]
+kind = "decision"
+id = "KORE313692015"
+place = "48"
+direction = "supports"
+quote = '''umfasst die Leistungspflicht des Versicherers unter anderem die Prüfung der Haftpflichtfrage sowie die Abwehr unberechtigter Ansprüche'''
+
+[[sources]]
+kind = "provision"
+act = "vvg"
+key = "p104"
+direction = "supports"
+quote = '''Wird gegen den Versicherungsnehmer ein Anspruch gerichtlich geltend gemacht'''
+
+[[sources]]
+kind = "provision"
+act = "zpo"
+key = "p307"
+direction = "limits"
+quote = '''so ist sie dem Anerkenntnis gemäß zu verurteilen'''
+
+[[sources]]
+kind = "provision"
+act = "dsgvo"
+key = "art22"
+direction = "limits"
+quote = '''die ihr gegenüber rechtliche Wirkung entfaltet oder sie in ähnlicher Weise erheblich beeinträchtigt'''

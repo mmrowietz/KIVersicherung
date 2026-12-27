@@ -1,0 +1,163 @@
+written_on = "2026-12-27"
+model = "claude-opus-5-6"
+subject = "5331cc567a051b67"
+certainty = "high"
+builds_on = ["G1", "G2", "G3"]
+
+question = '''
+Darf eine Regel entscheiden, welchem Kunden der Versicherer ordentlich oder nach einem Schaden kündigt?
+'''
+
+short_answer = '''
+Nein. Beide Kündigungen stehen im freien Entschluss des Versicherers, belasten den Kunden erheblich und sind von keiner Ausnahme gedeckt [1]. In jedem Fall entscheidet eine Person.
+Eine Regel darf Fristen berechnen, den Fall aufbereiten, das Schreiben erstellen und das Vertragsende ausführen. Sie sollte nicht vorschlagen, wem gekündigt wird.
+'''
+
+facts = '''
+Mitarbeitende wählen Vertrag und Zeitpunkt. Die App zeigt den Fall aufbereitet nach festen Regeln und passende Begründungen aus einem geprüften Katalog. Keine ist vorausgewählt. Freitext ist nur möglich, wenn keine passt.
+Ordentlich kündigen kann der Versicherer nur zum Ende eines Versicherungsjahres. Nach einem Schaden geht es, wenn in den letzten 30 Tagen über eine Leistung an den heutigen Kunden entschieden wurde. Die App prüft die Fristen, erstellt das Schreiben und beendet den Vertrag.
+Das ist die Kündigung nach Ermessen. Die Kündigung wegen Zahlungsverzugs behandelt das Gutachten B10.
+'''
+
+counter = '''
+Der Versicherer muss eine ordentliche Kündigung nicht begründen. Man könnte daraus schließen, dass auch eine Regel sie auslösen darf. Das Datenschutzrecht fragt aber nicht nach der Begründung, sondern danach, ob ein Mensch entschieden hat. Je freier das Ermessen, desto weniger lässt sich sagen, eine automatische Entscheidung sei für den Vertrag erforderlich.
+'''
+
+minimum = '''
+Auslöser: jede Kündigung durch den Versicherer außerhalb des Zahlungsverzugs.
+Person: Mitarbeitende mit der Befugnis zu kündigen und davon abzusehen.
+Angaben: Vertrag, Schäden mit Verlauf, bisherige Kommunikation, Fristen, Folgen für den Kunden.
+Handlung: den einzelnen Vertrag ansehen, abwägen und eine Begründung wählen.
+Frist: Zugang vor Ablauf der Kündigungsfrist, nach einem Schaden innerhalb eines Monats.
+Nachweis: Person, Begründung und Aufbereitung, wie heute.
+'''
+
+own_rules = '''
+Kein geprüftes Gesetz verlangt, dem Kunden bei einer ordentlichen Kündigung einen Grund zu nennen. Dass die App es trotzdem vorsieht, hilft bei Einsprüchen und schützt vor unzulässigen Gründen.
+'''
+
+changes = '''
+1. Der Ablauf kann bleiben.
+2. Vor der Auswahl prüfen lassen, ob Alter, Herkunft, Geschlecht oder Behinderung eine Rolle spielen könnten.
+3. Keine Rangliste „kündigungswürdiger“ Kunden einführen, auch nicht durch KI.
+4. Auswerten, wie oft Mitarbeitende nach Ansicht des Falls nicht kündigen. Eine Quote nahe null wäre ein Hinweis auf bloßes Abnicken.
+'''
+
+open_points = '''
+- Muss die Kündigung eine erkennbare Person als Aussteller nennen oder genügt der Name des Unternehmens? Der Kunde kann ein Schreiben ohne Vollmacht unter Umständen zurückweisen [2].
+'''
+
+[[sections]]
+title = "Welche Rechte hat der Versicherer?"
+text = '''
+Er kann einen unbefristeten Vertrag zum Ende der Versicherungsperiode kündigen [3], mit gleicher Frist für beide Seiten von einem bis drei Monaten [4]. In der Haftpflicht darf nach einem anerkannten oder zu Unrecht abgelehnten Schaden jede Partei kündigen [5]. Hier muss der Versicherer einen Monat Frist einhalten [6].
+Das Gesetz nennt Voraussetzungen, aber keinen Fall, in dem gekündigt werden soll. Das ist der Unterschied zum Zahlungsverzug.
+'''
+result = '''
+Ob gekündigt wird, ist eine Entscheidung und keine Rechnung.
+'''
+
+[[sections]]
+title = "Warum hilft keine Ausnahme?"
+text = '''
+Die Kündigung beendet den Vertrag und wirkt rechtlich [1]. Für seine Erfüllung ist sie nicht erforderlich, denn der Vertrag liefe sonst weiter. § 37 BDSG verlangt, dass dem Begehren des Kunden stattgegeben wurde [7]. Eine freiwillige Einwilligung in die eigene Kündigung ist kaum denkbar (Gutachten G1).
+Das Alter oder andere geschützte Merkmale dürfen auch hier nur nach den Grundsätzen risikogerechter Kalkulation eine Rolle spielen [8].
+'''
+result = '''
+Eine Person muss jede Kündigung entscheiden.
+'''
+
+[[sections]]
+title = "Wie weit darf die Vorbereitung gehen?"
+text = '''
+Aufbereitung ist erlaubt. Der Mensch muss aber wirklich entscheiden können und darf nicht maßgeblich einem Vorschlag folgen [9]. Hängt das Ergebnis maßgeblich von einem berechneten Wert ab, ist schon dieser Wert die Entscheidung [10].
+Eine Liste mit Kunden nach Schadenverlauf wäre eine solche Bewertung. Die heutige Aufbereitung zeigt Tatsachen und Gründe in beide Richtungen und bleibt unbedenklich, solange Personen davon abweichen.
+'''
+result = '''
+Tatsachen zeigen ja, Kunden zur Kündigung vorschlagen nein.
+'''
+
+[[ratings]]
+event = "insurer_ordinary"
+title = ""
+level = "3"
+reason = "Der Versicherer entscheidet frei, und der Kunde verliert seinen Schutz [1]. Keine Ausnahme greift. Frist und Schreiben erledigt die Regel [4]."
+provisions = "§ 11 VVG; Art. 22 DSGVO"
+
+[[ratings]]
+event = "insurer_after_claim"
+title = ""
+level = "3"
+reason = "Das Gesetz gibt das Recht [5], die Ausübung bleibt eine Abwägung im Einzelfall mit rechtlicher Wirkung [1]."
+provisions = "§ 92 VVG; § 111 VVG; Art. 22 DSGVO"
+
+[[sources]]
+kind = "provision"
+act = "dsgvo"
+key = "art22"
+direction = "limits"
+quote = '''die ihr gegenüber rechtliche Wirkung entfaltet oder sie in ähnlicher Weise erheblich beeinträchtigt'''
+
+[[sources]]
+kind = "provision"
+act = "bgb"
+key = "p174"
+direction = "limits"
+quote = '''wenn der Bevollmächtigte eine Vollmachtsurkunde nicht vorlegt und der andere das Rechtsgeschäft aus diesem Grunde unverzüglich zurückweist'''
+
+[[sources]]
+kind = "provision"
+act = "vvg"
+key = "p11"
+direction = "supports"
+quote = '''kann es von beiden Vertragsparteien nur für den Schluss der laufenden Versicherungsperiode gekündigt werden'''
+
+[[sources]]
+kind = "provision"
+act = "vvg"
+key = "p11"
+direction = "supports"
+quote = '''Die Kündigungsfrist muss für beide Vertragsparteien gleich sein; sie darf nicht weniger als einen Monat und nicht mehr als drei Monate betragen.'''
+
+[[sources]]
+kind = "provision"
+act = "vvg"
+key = "p111"
+direction = "supports"
+quote = '''kann jede Vertragspartei das Versicherungsverhältnis kündigen'''
+
+[[sources]]
+kind = "provision"
+act = "vvg"
+key = "p92"
+direction = "supports"
+quote = '''Der Versicherer hat eine Kündigungsfrist von einem Monat einzuhalten.'''
+
+[[sources]]
+kind = "provision"
+act = "bdsg"
+key = "p37"
+direction = "limits"
+quote = '''wenn die Entscheidung im Rahmen der Leistungserbringung nach einem Versicherungsvertrag ergeht und
+1. dem Begehren der betroffenen Person stattgegeben wurde'''
+
+[[sources]]
+kind = "provision"
+act = "agg"
+key = "p20"
+direction = "limits"
+quote = '''auf anerkannten Prinzipien risikoadäquater Kalkulation beruht'''
+
+[[sources]]
+kind = "position"
+id = "dsk-20240506-dsk-orientierungshilfe-ki-und-datenschutz"
+place = ""
+direction = "limits"
+quote = '''muss das Verfahren so gestaltet werden, dass dem entscheidenden Menschen ein tatsächlicher Entscheidungsspielraum zukommt und nicht maßgeblich aufgrund des KIVorschlags entschieden wird'''
+
+[[sources]]
+kind = "decision"
+id = "62021CJ0634"
+place = "50"
+direction = "limits"
+quote = '''die Ermittlung dieses Wertes als solche als Entscheidung einzustufen'''

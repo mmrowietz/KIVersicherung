@@ -1,0 +1,134 @@
+written_on = "2026-12-27"
+model = "claude-opus-5-6"
+subject = "a1fda2fe850b15e8"
+certainty = "medium"
+builds_on = ["G1", "G2"]
+
+question = '''
+Darf die App einen befristeten Vertrag selbst verlängern oder auslaufen lassen?
+'''
+
+short_answer = '''
+Die Verlängerung darf eine Regel ausführen. Sie erfüllt, was vereinbart ist, und ist auf ein Jahr begrenzt [1].
+Verweigert der Versicherer die Verlängerung, verliert der Kunde seinen Schutz, ohne etwas getan zu haben. Das wirkt wie eine Kündigung. Darüber sollte eine Person entscheiden, und zwar rechtzeitig vor dem Ende. Heute entscheidet die App das am letzten Tag allein.
+'''
+
+facts = '''
+Endet die vereinbarte Laufzeit, prüft der Tageslauf Annahmeregeln, Tarif und Zahl der Verträge für den neuen Zeitraum. Passt alles, verlängert er den Vertrag, rechnet den Beitrag mit dem neuen Alter und schickt Mitteilung und Rechnung. Passt etwas nicht, läuft der Vertrag aus, und der Kunde bekommt eine Mitteilung mit dem Grund. Das kann zum Beispiel geschehen, wenn der Kunde das Höchstalter des Tarifs erreicht hat.
+'''
+
+counter = '''
+Man kann einwenden, dass ein befristeter Vertrag ohnehin endet und der Kunde keinen Anspruch auf mehr hat. Dann wäre die abgelehnte Verlängerung wie ein abgelehnter Antrag zu behandeln, und ein Weg zu einer Person danach würde genügen (Gutachten B1). Dagegen spricht: Der Kunde rechnet mit der Verlängerung, weil das Produkt sie vorsieht. Und die Eile, die beim Antrag für eine sofortige Regel spricht, fehlt. Das Ende steht lange vorher fest.
+'''
+
+minimum = '''
+Auslöser: Die Regel findet einen Grund gegen die Verlängerung.
+Person: Vertragsbearbeitung mit der Befugnis, trotzdem zu verlängern.
+Angaben: Vertrag, Grund der Regel, mögliche andere Tarife, Vereinbarung zur Verlängerung.
+Handlung: verlängern, einen anderen Tarif anbieten oder das Ende begründet bestätigen.
+Frist: vor dem Ende mit genug Zeit für einen neuen Abschluss. Ist eine Verlängerung vereinbart, müssen die Kündigungsfristen eingehalten werden [2].
+Nachweis: Person, Grund und Zeitpunkt der Mitteilung.
+'''
+
+own_rules = '''
+Annahmeregeln, die auch bei der Verlängerung gelten, sind eine Entscheidung des Produkts. Kein Gesetz verlangt diese erneute Prüfung.
+'''
+
+changes = '''
+1. Die Prüfung mindestens drei Monate vor dem Ende ausführen statt am letzten Tag.
+2. Spricht etwas gegen die Verlängerung, den Fall einer Person vorlegen und dem Kunden rechtzeitig schreiben.
+3. Sieht der Vertrag eine Verlängerung vor, wenn niemand kündigt, darf er nicht wegen einer Regel auslaufen. Dann ist eine fristgerechte Kündigung nötig (Gutachten B11).
+4. Die Produktregel auf eine Verlängerung um höchstens ein Jahr begrenzen. Heute lässt sie bis zu fünf Jahre zu, auch wenn die Demo ein Jahr nutzt.
+5. Grenzen nach dem Alter statistisch begründen oder streichen [3].
+'''
+
+open_points = '''
+- Ist die Verlängerung in den Bedingungen der Demo im Voraus vereinbart oder ein neues Angebot? Davon hängt ab, ob das Auslaufen ohne Kündigung überhaupt möglich ist.
+- Eine Entscheidung zur automatisch verweigerten Verlängerung enthält die Rechtsdatenbank nicht.
+'''
+
+[[sections]]
+title = "Darf eine Regel verlängern?"
+text = '''
+Die Verlängerung setzt den vereinbarten Schutz fort. Sie ist unwirksam, soweit sie sich auf mehr als ein Jahr erstreckt [1]. Innerhalb dieser Grenze ist sie Erfüllung des Vertrags [4].
+Der Kunde kann vorher kündigen. Dafür muss er rechtzeitig wissen, dass verlängert wird und was es kostet. Diese Mitteilung ist eine Rechenaufgabe.
+'''
+result = '''
+Die Verlängerung braucht keine Person.
+'''
+
+[[sections]]
+title = "Darf eine Regel den Vertrag auslaufen lassen?"
+text = '''
+Der Verlust des Schutzes hat rechtliche Wirkung [5]. Die Gründe stammen vom Versicherer und nicht vom Kunden.
+Ist die Verlängerung für den Fall vereinbart, dass niemand kündigt, braucht der Versicherer eine Kündigung mit einer Frist von mindestens einem Monat [2]. Ein stilles Auslaufen wäre dann unwirksam.
+Ist nichts vereinbart, bleibt die Frage nach der Erforderlichkeit einer automatischen Entscheidung. Eine Person kann die wenigen Fälle ohne Zeitdruck prüfen. Damit gibt es ein milderes Mittel [6].
+'''
+result = '''
+Über das Auslaufen gegen die Erwartung des Kunden entscheidet eine Person.
+'''
+
+[[sections]]
+title = "Was gilt für Altersgrenzen?"
+text = '''
+Eine Behandlung nach dem Alter ist in der Versicherung nur zulässig, wenn sie auf anerkannten Grundsätzen risikogerechter Kalkulation beruht [3]. Das gilt auch für das Ende eines Vertrags. Das Höchstalter der Demo ist erfunden.
+'''
+result = '''
+Ohne statistische Grundlage darf das Alter die Verlängerung nicht verhindern.
+'''
+
+[[ratings]]
+event = "contract_renewal"
+title = ""
+level = "0"
+reason = "Die Verlängerung um höchstens ein Jahr [1] erfüllt den Vertrag und begünstigt den Kunden. Er kann vorher kündigen."
+provisions = "§ 11 VVG; Art. 22 DSGVO"
+
+[[ratings]]
+event = "contract_expiry"
+title = ""
+level = "3"
+reason = "Der Kunde verliert seinen Schutz durch eine Entscheidung des Versicherers [5]. Eine Ausnahme greift nicht sicher, weil eine Person die Fälle rechtzeitig prüfen kann. Fristen der Kündigung können gelten [2]."
+provisions = "§ 11 VVG; Art. 22 DSGVO; § 20 AGG"
+
+[[sources]]
+kind = "provision"
+act = "vvg"
+key = "p11"
+direction = "supports"
+quote = '''ist die Verlängerung unwirksam, soweit sie sich jeweils auf mehr als ein Jahr erstreckt'''
+
+[[sources]]
+kind = "provision"
+act = "vvg"
+key = "p11"
+direction = "supports"
+quote = '''Die Kündigungsfrist muss für beide Vertragsparteien gleich sein; sie darf nicht weniger als einen Monat und nicht mehr als drei Monate betragen.'''
+
+[[sources]]
+kind = "provision"
+act = "agg"
+key = "p20"
+direction = "limits"
+quote = '''auf anerkannten Prinzipien risikoadäquater Kalkulation beruht'''
+
+[[sources]]
+kind = "provision"
+act = "dsgvo"
+key = "art22"
+direction = "supports"
+quote = '''für den Abschluss oder die Erfüllung eines Vertrags zwischen der betroffenen Person und dem Verantwortlichen erforderlich ist'''
+
+[[sources]]
+kind = "provision"
+act = "dsgvo"
+key = "art22"
+direction = "limits"
+quote = '''die ihr gegenüber rechtliche Wirkung entfaltet oder sie in ähnlicher Weise erheblich beeinträchtigt'''
+
+[[sources]]
+kind = "position"
+id = "edsa-automated-decision-making-and-profiling"
+place = ""
+direction = "limits"
+quote = '''Sind für das Erreichen desselben Ziels andere wirksame und weniger eingreifende Mittel verfügbar, wäre diese Art der Verarbeitung nicht „erforderlich“.'''

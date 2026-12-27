@@ -1,0 +1,169 @@
+written_on = "2026-12-27"
+model = "claude-opus-5-6"
+subject = "27d89602380fb4fc"
+certainty = "high"
+builds_on = ["G1", "G3"]
+
+question = '''
+Darf die App selbst entscheiden, wem sie wann welche Werbung schickt?
+'''
+
+short_answer = '''
+Ja, wenn die rechtliche Grundlage je Kontaktweg gespeichert ist und eine Regel sie vor jedem Versand prüft. Eine Person verlangt das Gesetz dafür nicht.
+Für Werbung per E-Mail braucht es grundsätzlich eine ausdrückliche Einwilligung [1]. Für ähnliche eigene Angebote an Bestandskunden gibt es eine enge Ausnahme [2]. Ein Widerspruch gegen Werbung gilt immer und sofort [3].
+Den Inhalt sollte ein Mensch freigeben, weil Werbung nicht irreführen darf [4].
+'''
+
+facts = '''
+Die App verschickt keine Werbung. Einwilligungen gibt es nur für sofortige Entscheidungen, Widersprüche für Experimente im Portal (Gutachten B27). Ein Verzeichnis für Werbeeinwilligungen fehlt.
+'''
+
+counter = '''
+Auch Auswahl und Preis eines Angebots können Menschen benachteiligen, etwa wenn Ältere nie ein gutes Angebot sehen. Man könnte darin eine Entscheidung nach Art. 22 DSGVO sehen. Bei gewöhnlicher Werbung fehlt meist die erhebliche Wirkung. Bei der gezielten Ansprache von Menschen in Not kann das anders sein.
+'''
+
+minimum = '''
+Auslöser: neue Kampagne, neuer Text, neues Auswahlmerkmal, Beschwerde.
+Person: Marketing und eine rechtlich geschulte Person.
+Angaben: Text, Zielgruppe, Kontaktweg, Rechtsgrundlage, Vergleiche mit anderen Anbietern.
+Handlung: Aussagen prüfen, Zielgruppe bestätigen und freigeben.
+Frist: vor dem ersten Versand.
+Nachweis: freigegebene Fassung und Einwilligungen.
+'''
+
+own_rules = '''
+Die Freigabe jeder Kampagne ist im Gesetz nicht ausdrücklich verlangt. Sie begrenzt das Risiko irreführender Aussagen.
+'''
+
+changes = '''
+1. Einwilligungen je Zweck und Kontaktweg mit Wortlaut, Zeitpunkt und Bestätigung speichern.
+2. Vor jedem Versand Einwilligung oder Ausnahme, Widerspruch und Sperrliste prüfen.
+3. Widerruf und Widerspruch mit einem Klick ermöglichen und sofort anwenden.
+4. Werbung und Vertragspost trennen. Pflichtinformationen dürfen keine versteckte Werbung enthalten.
+5. Nachweise für Telefonwerbung fünf Jahre aufbewahren [5].
+6. Keine Gesundheitsdaten, Schäden oder Zahlungsprobleme für die Auswahl nutzen.
+7. Höchstzahl an Kontakten je Kunde festlegen.
+'''
+
+open_points = '''
+- Fragen zur Zufriedenheit nach einem Schaden können selbst Werbung sein. Dazu wurde kein Urteil ausgewertet.
+- Neue Rechtsprechung zu Diensten Dritter auf Websites ist vor dem Einsatz solcher Werkzeuge zu prüfen.
+'''
+
+[[sections]]
+title = "Welche Kontaktwege sind erlaubt?"
+text = '''
+Telefonwerbung und elektronische Post brauchen eine vorherige ausdrückliche Einwilligung [1]. Die Ausnahme für Bestandskunden verlangt, dass die Adresse vom Kunden aus einem Verkauf stammt, eigene ähnliche Angebote beworben werden [2] und jedes Mal auf den Widerspruch hingewiesen wird. Alle Bedingungen kann eine Regel prüfen.
+'''
+result = '''
+Der Versand kann vollständig regelgesteuert sein.
+'''
+
+[[sections]]
+title = "Was gilt für die Daten?"
+text = '''
+Direktwerbung kann ein berechtigtes Interesse sein [6]. Der Kunde darf jederzeit ohne Begründung widersprechen [3] und eine Einwilligung jederzeit widerrufen [7]. Cookies zur Auswahl von Werbung brauchen eine eigene Einwilligung [8].
+'''
+result = '''
+Vor jedem Kontakt zählt der aktuelle Stand.
+'''
+
+[[sections]]
+title = "Wer verantwortet den Inhalt?"
+text = '''
+Wesentliche Informationen dürfen nicht fehlen [4]. Vergleiche mit anderen Anbietern sind nur in Grenzen erlaubt [9]. Ob ein Satz täuscht, kann eine KI vermuten. Das Risiko trägt das Unternehmen.
+'''
+result = '''
+Eine kurze Freigabe je Kampagne ist angemessen.
+'''
+
+[[ratings]]
+event = ""
+title = "Einwilligungen und Widersprüche verwalten"
+level = "0"
+reason = "Der Wille des Kunden muss sofort und ohne Prüfung wirken [3]."
+provisions = "Art. 7 DSGVO; Art. 21 DSGVO; § 7a UWG"
+
+[[ratings]]
+event = ""
+title = "Werbung auswählen und versenden"
+level = "0"
+reason = "Die Bedingungen [1] sind prüfbar. Gewöhnliche Werbung beeinträchtigt nicht erheblich."
+provisions = "§ 7 UWG; Art. 6 DSGVO; Art. 22 DSGVO"
+
+[[ratings]]
+event = ""
+title = "Inhalt einer Kampagne freigeben"
+level = "2"
+reason = "Unveränderte Vorlagen laufen weiter. Neue Aussagen prüft eine Person, damit nichts Wesentliches fehlt [4]."
+provisions = "§ 5a UWG; § 6 UWG"
+
+[[ratings]]
+event = ""
+title = "Nach der Zufriedenheit fragen"
+level = "open"
+reason = "Ob eine solche Frage Werbung ist und eine Einwilligung braucht, ist hier nicht geklärt."
+provisions = ""
+
+[[sources]]
+kind = "provision"
+act = "uwg"
+key = "p7"
+direction = "limits"
+quote = '''ohne dass eine vorherige ausdrückliche Einwilligung des Adressaten vorliegt'''
+
+[[sources]]
+kind = "provision"
+act = "uwg"
+key = "p7"
+direction = "supports"
+quote = '''zur Direktwerbung für eigene ähnliche Waren oder Dienstleistungen verwendet'''
+
+[[sources]]
+kind = "provision"
+act = "dsgvo"
+key = "art21"
+direction = "supports"
+quote = '''jederzeit Widerspruch gegen die Verarbeitung sie betreffender personenbezogener Daten zum Zwecke derartiger Werbung einzulegen'''
+
+[[sources]]
+kind = "provision"
+act = "uwg"
+key = "p5a"
+direction = "limits"
+quote = '''indem er ihm eine wesentliche Information vorenthält'''
+
+[[sources]]
+kind = "provision"
+act = "uwg"
+key = "p7a"
+direction = "limits"
+quote = '''fünf Jahre aufbewahren'''
+
+[[sources]]
+kind = "provision"
+act = "dsgvo"
+key = "art6"
+direction = "supports"
+quote = '''die Verarbeitung ist zur Wahrung der berechtigten Interessen des Verantwortlichen oder eines Dritten erforderlich'''
+
+[[sources]]
+kind = "provision"
+act = "dsgvo"
+key = "art7"
+direction = "limits"
+quote = '''Die betroffene Person hat das Recht, ihre Einwilligung jederzeit zu widerrufen.'''
+
+[[sources]]
+kind = "provision"
+act = "tdddg"
+key = "p25"
+direction = "limits"
+quote = '''sind nur zulässig, wenn der Endnutzer auf der Grundlage von klaren und umfassenden Informationen eingewilligt hat'''
+
+[[sources]]
+kind = "provision"
+act = "uwg"
+key = "p6"
+direction = "limits"
+quote = '''Vergleichende Werbung ist jede Werbung, die unmittelbar oder mittelbar einen Mitbewerber'''

@@ -1,0 +1,99 @@
+written_on = "2026-12-27"
+model = "claude-opus-5-6"
+subject = "67176b207f632b83"
+certainty = "high"
+builds_on = ["G2"]
+
+question = '''
+Braucht die Produktentwicklung mit künstlichen Daten an irgendeiner Stelle einen Menschen?
+'''
+
+short_answer = '''
+Nein. Erzeugen, Simulieren und Schätzen mit künstlichen Daten betrifft keinen Kunden und bindet das Unternehmen nicht.
+Eine Person wird erst nötig, wenn aus einer Idee ein Produkt oder ein Preis wird. Dann gelten Produktfreigabe [1] und Tarifkalkulation (Gutachten N1 und N2).
+'''
+
+facts = '''
+Mitarbeitende erzeugen künstliche Schäden und Tarife aus einem Startwert, beschreiben Leistungsideen und lassen berechnen, welche Fälle gedeckt wären und was sie kosten. Ein weiteres Verfahren schätzt den Preis einzelner Leistungen aus künstlichen Tarifen. Ergebnisse werden mit Regelversion gespeichert und als künstlich gekennzeichnet.
+'''
+
+counter = '''
+Wer Ergebnisse sieht, könnte sie für echt halten und Entscheidungen darauf stützen. Dieses Risiko entsteht aber bei der Nutzung und nicht bei der Berechnung. Die Kennzeichnung muss deshalb überall mitlaufen.
+'''
+
+minimum = '''
+Kein Beitrag. Die Ideen kommen praktisch von Menschen, rechtlich könnte auch ein Verfahren sie vorschlagen.
+'''
+
+own_rules = '''
+Dass Mitarbeitende jeden Lauf starten, ist eine praktische Entscheidung.
+'''
+
+changes = '''
+1. Reihen von Ideen automatisch durchrechnen und nach Kosten und Nutzen ordnen.
+2. Die Kennzeichnung „künstliche Daten“ in jede Ausgabe und jeden Export übernehmen.
+3. Vor der Nutzung echter Schäden die Zwecke und die Pseudonymisierung prüfen und dieses Gutachten erneuern.
+'''
+
+open_points = '''
+- Mit echten Kundendaten stellt sich die Frage nach Zweck und Rechtsgrundlage neu. Sie ist hier nicht beantwortet.
+'''
+
+[[sections]]
+title = "Warum greifen Datenschutz und Aufsicht nicht ein?"
+text = '''
+Die Daten beziehen sich auf niemanden. Grundsätze wie Zweckbindung [2] gelten erst, wenn echte Daten verwendet werden.
+Die Aufsicht verlangt ein Verfahren für die Freigabe jedes Produkts und jeder wesentlichen Änderung [1]. Eine Simulation ist weder das eine noch das andere.
+'''
+result = '''
+Die Entwicklung darf frei automatisiert werden. Die Grenze liegt bei der Freigabe des Produkts.
+'''
+
+[[ratings]]
+event = "claim_sample_creation"
+title = ""
+level = "0"
+reason = "Künstliche Schäden betreffen keine Person."
+provisions = "Art. 5 DSGVO"
+
+[[ratings]]
+event = "benefit_idea"
+title = ""
+level = "0"
+reason = "Eine Idee ist noch kein Produkt. Die Freigabe folgt später [1]."
+provisions = "§ 23 VAG"
+
+[[ratings]]
+event = "benefit_simulation"
+title = ""
+level = "0"
+reason = "Die Rechnung bindet niemanden und ist wiederholbar."
+provisions = "§ 23 VAG"
+
+[[ratings]]
+event = "tariff_sample_creation"
+title = ""
+level = "0"
+reason = "Künstliche Tarife werden nicht verkauft."
+provisions = "§ 23 VAG"
+
+[[ratings]]
+event = "benefit_price_estimation"
+title = ""
+level = "0"
+reason = "Die Schätzung ist kein Tarif. Wird sie zur Grundlage eines Preises, gilt das Gutachten N2."
+provisions = "§ 23 VAG"
+
+[[sources]]
+kind = "provision"
+act = "vag"
+key = "p23"
+direction = "limits"
+quote = '''ein Verfahren für die interne Freigabe zum Vertrieb jedes einzelnen Versicherungsprodukts'''
+
+[[sources]]
+kind = "provision"
+act = "dsgvo"
+key = "art5"
+direction = "limits"
+quote = '''für festgelegte, eindeutige und legitime Zwecke erhoben werden'''

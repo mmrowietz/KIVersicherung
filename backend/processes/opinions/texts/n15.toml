@@ -1,0 +1,160 @@
+written_on = "2026-12-27"
+model = "claude-opus-5-6"
+subject = "35079de13bd38e3d"
+certainty = "high"
+builds_on = ["G2"]
+
+question = '''
+Kann die Buchhaltung bis zum Jahresabschluss ohne Menschen laufen?
+'''
+
+short_answer = '''
+Laufende Buchungen, Abstimmungen und Entwürfe ja. Der Abschluss nicht. Ihn stellen die gesetzlichen Vertreter auf [1], sie unterschreiben ihn [2], und ein Abschlussprüfer prüft ihn unabhängig von der Größe des Versicherers [3].
+Damit sind mehrere Menschen zwingend beteiligt, auch wenn alle Zahlen aus der App kommen.
+'''
+
+facts = '''
+Die App führt Forderungen, Zahlungen, Erstattungen, Versicherungsteuer und Reserven als Buchungen mit Verlauf. Eine Finanzbuchhaltung mit Konten, Abschluss, Lagebericht und Ertragsteuern gibt es nicht.
+'''
+
+counter = '''
+Man könnte die Unterschrift als bloße Form ansehen. Sie bedeutet aber, dass die Vertreter für den Inhalt einstehen. Wer unterschreibt, ohne zu verstehen, verletzt seine Pflicht.
+'''
+
+minimum = '''
+Auslöser: Jahresabschluss, Lagebericht, Steuererklärung, Wahlrecht oder Schätzung mit Gewicht.
+Person: alle gesetzlichen Vertreter, der Abschlussprüfer und je nach Rechtsform der Aufsichtsrat.
+Angaben: Entwurf, Schätzungen, Abweichungen zum Vorjahr, offene Abstimmungen, Prüfungsbericht.
+Handlung: Bewertung festlegen, aufstellen, prüfen, unterschreiben und veröffentlichen.
+Frist: Aufstellung in den ersten vier Monaten des Geschäftsjahres.
+Nachweis: unterschriebener Abschluss und Bestätigungsvermerk.
+'''
+
+own_rules = '''
+Keine, weil es den Prozess noch nicht gibt.
+'''
+
+changes = '''
+1. Aus jedem Geschäftsvorfall eine Buchung mit Konto und Beleg ableiten.
+2. Buchungen nie ändern, sondern durch Gegenbuchung berichtigen [4].
+3. Neben- und Hauptbuch täglich abstimmen und Abweichungen melden.
+4. Entwürfe für Abschluss und Steuererklärung erstellen und jede Schätzung kennzeichnen.
+5. Prüfern einen lesenden Zugang geben.
+'''
+
+open_points = '''
+- Die Rechtsform des Unternehmens steht nicht fest. Davon hängen Aufsichtsrat und Feststellung des Abschlusses ab.
+- Die Vorschriften des Aktiengesetzes zur Feststellung des Abschlusses fehlen in der Rechtsdatenbank.
+- Körperschaft- und Gewerbesteuer sind nicht geprüft.
+'''
+
+[[sections]]
+title = "Darf automatisch gebucht werden?"
+text = '''
+Buchungen müssen einzeln, vollständig, richtig, zeitgerecht und geordnet sein [5]. Eine Eintragung darf nicht so geändert werden, dass der frühere Inhalt verschwindet [4]. Dass ein Mensch buchen muss, steht nirgends. Ein System erfüllt diese Regeln eher besser.
+'''
+result = '''
+Laufende Buchungen brauchen keine Person.
+'''
+
+[[sections]]
+title = "Wer steht für den Abschluss ein?"
+text = '''
+Aufstellen müssen die gesetzlichen Vertreter [1]. Ohne Prüfung kann der Abschluss nicht festgestellt werden [3]. Der Prüfer muss von den Aufstellenden unabhängig sein. Bewertungen wie Rückstellungen oder Abschreibungen enthalten Ermessen.
+'''
+result = '''
+Aufstellung, Unterschrift und Prüfung sind an Menschen gebunden.
+'''
+
+[[sections]]
+title = "Was gilt für Steuern?"
+text = '''
+Die gesetzlichen Vertreter erfüllen die steuerlichen Pflichten des Unternehmens [6]. Erkennen sie später einen Fehler, müssen sie ihn berichtigen [7]. Die Erklärung selbst kann elektronisch erstellt und übermittelt werden.
+'''
+result = '''
+Der Entwurf ist automatisch möglich, die Verantwortung bleibt.
+'''
+
+[[ratings]]
+event = ""
+title = "Laufend buchen und abstimmen"
+level = "0"
+reason = "Vollständigkeit und Unveränderbarkeit [4] sichert das System."
+provisions = "§ 238 HGB; § 239 HGB; § 146 AO"
+
+[[ratings]]
+event = ""
+title = "Jahresabschluss und Lagebericht aufstellen"
+level = "4"
+reason = "Die gesetzlichen Vertreter stellen auf [1] und unterschreiben [2]."
+provisions = "§ 264 HGB; § 341a HGB; § 245 HGB"
+
+[[ratings]]
+event = ""
+title = "Abschluss prüfen"
+level = "4"
+reason = "Vorgeschrieben ist ein Abschlussprüfer [3]."
+provisions = "§ 316 HGB; § 341k HGB"
+
+[[ratings]]
+event = ""
+title = "Ertragsteuern erklären"
+level = "3"
+reason = "Die Erklärung enthält Bewertungen, für die die gesetzlichen Vertreter einstehen [6]."
+provisions = "§ 34 AO; § 150 AO; § 153 AO"
+
+[[ratings]]
+event = ""
+title = "Abschluss veröffentlichen"
+level = "0"
+reason = "Nach der Feststellung ist die elektronische Übermittlung ein fester Schritt mit Frist."
+provisions = "§ 325 HGB"
+
+[[sources]]
+kind = "provision"
+act = "hgb"
+key = "p264"
+direction = "limits"
+quote = '''Die gesetzlichen Vertreter einer Kapitalgesellschaft haben den Jahresabschluß'''
+
+[[sources]]
+kind = "provision"
+act = "hgb"
+key = "p245"
+direction = "limits"
+quote = '''Der Jahresabschluß ist vom Kaufmann unter Angabe des Datums zu unterzeichnen.'''
+
+[[sources]]
+kind = "provision"
+act = "hgb"
+key = "p341k"
+direction = "limits"
+quote = '''Hat keine Prüfung stattgefunden, so kann der Jahresabschluß nicht festgestellt werden.'''
+
+[[sources]]
+kind = "provision"
+act = "hgb"
+key = "p239"
+direction = "limits"
+quote = '''darf nicht in einer Weise verändert werden, daß der ursprüngliche Inhalt nicht mehr feststellbar ist'''
+
+[[sources]]
+kind = "provision"
+act = "ao"
+key = "p146"
+direction = "supports"
+quote = '''einzeln, vollständig, richtig, zeitgerecht und geordnet vorzunehmen'''
+
+[[sources]]
+kind = "provision"
+act = "ao"
+key = "p34"
+direction = "limits"
+quote = '''haben deren steuerliche Pflichten zu erfüllen'''
+
+[[sources]]
+kind = "provision"
+act = "ao"
+key = "p153"
+direction = "limits"
+quote = '''so ist er verpflichtet, dies unverzüglich anzuzeigen und die erforderliche Richtigstellung vorzunehmen'''

@@ -1,0 +1,272 @@
+written_on = "2026-12-27"
+model = "claude-opus-5-6"
+subject = "adb48b849fec2bab"
+certainty = "medium"
+builds_on = ["G1", "G2"]
+
+question = '''
+Darf der Weg vom Angebot bis zum Vertrag ohne Menschen laufen, auch wenn am Ende eine Ablehnung steht?
+'''
+
+short_answer = '''
+Ja. Beitrag, Angebot, Unterlagen, Annahme und Vertragsbeginn brauchen keine Person. Der Kunde will den sofortigen Abschluss, und die Aufsicht rechnet mit automatischer Risikozeichnung [1].
+Die Ablehnung ist die Ausnahme. Sie kann den Antragsteller erheblich beeinträchtigen [2]. Zulässig ist sie als Teil des sofortigen Abschlusses, wenn der Antragsteller danach eine Person einschalten, sich äußern und die Entscheidung anfechten kann [3]. Genau diesen Weg nennt das Schreiben der App schon heute.
+'''
+
+facts = '''
+Der Kunde rechnet online einen Beitrag, erhält auf Wunsch ein Angebot und bekommt vor dem Antrag alle Unterlagen. Nach dem Antrag gleicht die App die Person mit dem Bestand ab und prüft feste Annahmeregeln, in der Demo ein Mindest- und ein Höchstalter, sowie die Zahl der Verträge je Kunde. Sind sie erfüllt, entsteht der Vertrag zum beantragten Beginn von selbst.
+Sind sie nicht erfüllt, lehnt die App ab. Kurz vor dem Vertragsbeginn prüft sie erneut. Das Schreiben nennt den Grund, sagt, dass eine Regel entschieden hat, und erklärt, wie der Kunde eine Prüfung durch einen Menschen verlangt und Einspruch einlegt.
+Ist der gewünschte Beginn schon verstrichen, bittet die App um eine Bestätigung. Bleibt sie 14 Tage aus, endet der Antrag.
+Mitarbeitende erfassen nur, was Kunden per Telefon oder Post mitteilen.
+'''
+
+counter = '''
+Die Erforderlichkeit der automatischen Ablehnung ist der schwächste Punkt. Nach der Leitlinie fehlt sie, wenn es ein milderes wirksames Mittel gibt [4]. Die Ablehnungen ließen sich an eine Person leiten, und nur die Zusagen liefen sofort. Dagegen spricht, dass der Antragsteller auch bei einer Ablehnung schnell Klarheit braucht, um sich anderswo zu versichern. Wer sicher gehen will, lässt Ablehnungen von einer Person bestätigen.
+Zweifeln lässt sich auch an der erheblichen Wirkung: Eine Privathaftpflicht bieten viele Unternehmen an. Darauf sollte sich der Versicherer nicht verlassen.
+'''
+
+minimum = '''
+Auslöser: Der Antragsteller verlangt nach einer Ablehnung eine Person oder legt Einspruch ein.
+Person: jemand mit der Befugnis, den Antrag doch anzunehmen, und ohne Beteiligung an der Regel im Einzelfall.
+Angaben: Antrag, angewandte Regel mit Version, Grund der Ablehnung und alles, was der Antragsteller nachträgt.
+Handlung: den Antrag neu prüfen und annehmen oder die Ablehnung begründet bestätigen.
+Frist: zügig, weil der Antragsteller ohne Schutz ist. Eine feste Frist nennt das Gesetz nicht.
+Nachweis: Person, Zeitpunkt, Ergebnis und Begründung.
+'''
+
+own_rules = '''
+Die Grenzen der Annahme, etwa das Höchstalter, sind Vorgaben des Produkts und kein Gesetz. Auch die Frist von 14 Tagen für die Bestätigung des Beginns ist selbst gewählt.
+'''
+
+changes = '''
+1. Der Ablauf kann bleiben. Je Ablehnung festhalten, dass sie sich auf Art. 22 Abs. 2 Buchst. a DSGVO stützt.
+2. Für jede Annahmeregel, die an das Alter anknüpft, eine statistische Begründung hinterlegen, bevor sie mit echten Kunden verwendet wird.
+3. Im Antrag erkennen, ob ein Anlass zur Beratung besteht, und dann beraten oder an eine Person verweisen (Gutachten N3).
+4. Messen, wie oft Personen eine automatische Ablehnung aufheben. Häufige Aufhebungen zeigen eine falsche Regel.
+'''
+
+open_points = '''
+- Ist die automatische Ablehnung für den Vertragsabschluss erforderlich, wenn nur die Zusage sofort gebraucht wird? Eine Entscheidung dazu zur Privathaftpflicht enthält die Rechtsdatenbank nicht.
+- Das Höchstalter der Demo ist erfunden und nicht statistisch belegt.
+'''
+
+[[sections]]
+title = "Dürfen Angebot und Vertrag automatisch entstehen?"
+text = '''
+Beitrag, Angebot und Unterlagen sind Berechnung und Information. Sie legen für den Kunden nichts fest. Das Gesetz verlangt, dass die Unterlagen rechtzeitig vor der Erklärung des Kunden in Textform vorliegen [5]. Textform braucht keine Unterschrift und keine Person, sondern eine lesbare Erklärung auf einem dauerhaften Datenträger [6].
+Die Annahme entspricht genau dem Antrag. Sie ist für den Abschluss erforderlich [7] und belastet niemanden. Weicht der Versicherungsschein vom Antrag ab, muss der Versicherer auf jede Abweichung auffällig hinweisen [8]. Die App nimmt nur unverändert an oder gar nicht.
+'''
+result = '''
+Angebot, Unterlagen, Antrag, Annahme und Versicherungsschein brauchen keine Person.
+'''
+
+[[sections]]
+title = "Darf eine Regel den Antrag ablehnen?"
+text = '''
+Die Ablehnung beruht allein auf der Regel. Ob sie erheblich beeinträchtigt, hängt vom Einzelfall ab. Ein verweigerter Haftpflichtschutz kann bei einem hohen Schaden die Existenz treffen. Die Leitlinie der Datenschutzbehörden nennt die automatische Ablehnung eines Kreditantrags im Internet als typisches Beispiel [9]. Deshalb behandelt dieses Gutachten die Ablehnung als Entscheidung nach Art. 22 DSGVO [2].
+Erlaubt ist sie, wenn sie für den Abschluss erforderlich ist [7]. Der Kunde beantragt online einen sofortigen Vertrag. Dafür muss das System auch feststellen können, dass die Bedingungen nicht erfüllt sind. Zusätzlich gelten die Rechte auf Eingreifen einer Person, Darlegung des Standpunkts und Anfechtung [3].
+Die Entscheidung muss zudem fachlich richtig begründet sein. Knüpft eine Regel an das Alter an, muss sie auf anerkannten Grundsätzen risikogerechter Kalkulation beruhen [10]. Das prüft niemand im Einzelfall, sondern bei der Freigabe des Produkts (Gutachten N1 und N2).
+'''
+result = '''
+Eine Regel darf ablehnen, wenn der Weg zu einer Person offen und im Schreiben genannt ist.
+'''
+
+[[sections]]
+title = "Was gilt für den Ablauf der Bestätigungsfrist?"
+text = '''
+Der Antragsteller wollte einen Beginn, der schon vergangen ist. Die App darf ihm keinen anderen Beginn aufdrängen und fragt deshalb. Bleibt die Antwort aus, kommt kein Vertrag zustande. Das folgt aus seinem Schweigen und nicht aus einer Bewertung seiner Person. Er kann jederzeit neu beantragen.
+'''
+result = '''
+Der Ablauf der Frist braucht keine Person. Das Schreiben dazu genügt.
+'''
+
+[[sections]]
+title = "Verlangt das Aufsichtsrecht eine Person?"
+text = '''
+Nicht im Einzelfall. Die BaFin nennt die automatisierte Risikozeichnung ausdrücklich [1]. Sie verlangt, dass Verantwortliche bei Bedarf eingreifen können [11] und dass die Abläufe vor und während des Betriebs geprüft werden [12]. Das betrifft die Regel und nicht den einzelnen Antrag (Gutachten G2).
+'''
+result = '''
+Die Aufsicht verlangt Überwachung der Regel, keine Prüfung jedes Antrags.
+'''
+
+[[ratings]]
+event = "premium_calculation"
+title = ""
+level = "0"
+reason = "Eine Berechnung ohne Bezug zur Person legt nichts fest. Geprüft sind Datenschutz und Informationspflichten [5]."
+provisions = "Art. 22 DSGVO; § 7 VVG"
+
+[[ratings]]
+event = "offer_creation"
+title = ""
+level = "0"
+reason = "Das Angebot begünstigt den Kunden und bindet nur den Versicherer für die Gültigkeit."
+provisions = "Art. 22 DSGVO; § 7 VVG"
+
+[[ratings]]
+event = "offer_acceptance"
+title = ""
+level = "0"
+reason = "Der Kunde entscheidet selbst. Die Regel prüft nur, ob das Angebot noch gilt."
+provisions = "Art. 22 DSGVO"
+
+[[ratings]]
+event = "application_information"
+title = ""
+level = "0"
+reason = "Die Unterlagen müssen rechtzeitig in Textform vorliegen [5]. Textform verlangt keine Person [6]."
+provisions = "§ 7 VVG; § 126b BGB"
+
+[[ratings]]
+event = "application_submission"
+title = ""
+level = "0"
+reason = "Der Kunde gibt die Erklärung ab. Der Eingang ist unverzüglich elektronisch zu bestätigen [13], das kann nur ein System sofort."
+provisions = "Art. 22 DSGVO; § 312i BGB"
+
+[[ratings]]
+event = "inquiry_closure"
+title = ""
+level = "0"
+reason = "Das Schließen einer erledigten Anfrage hat keine Wirkung für den Kunden."
+provisions = "Art. 22 DSGVO"
+
+[[ratings]]
+event = "application_refusal"
+title = ""
+level = "0"
+reason = "Das Schreiben teilt ein feststehendes Ergebnis mit und öffnet den Weg zu einer Person [3]."
+provisions = "Art. 12 DSGVO; Art. 22 DSGVO"
+
+[[ratings]]
+event = "application_rejection"
+title = ""
+level = "1"
+reason = "Die Regel darf ablehnen, weil sie zum sofortigen Abschluss gehört [7]. Der Antragsteller kann danach eine Person verlangen [3]."
+provisions = "Art. 22 DSGVO; § 20 AGG"
+
+[[ratings]]
+event = "contract_issue"
+title = ""
+level = "0"
+reason = "Der Vertrag entspricht dem Antrag, die Ausführung ist für den Abschluss erforderlich [7]. Eine Abweichung vom Antrag käme nur mit auffälligem Hinweis in Betracht [8]."
+provisions = "Art. 22 DSGVO; § 7 VVG; § 8 VVG"
+
+[[ratings]]
+event = "start_confirmation_request"
+title = ""
+level = "0"
+reason = "Die Anfrage holt nur die Zustimmung des Antragstellers ein."
+provisions = "Art. 22 DSGVO"
+
+[[ratings]]
+event = "start_confirmation"
+title = ""
+level = "0"
+reason = "Der Antragsteller entscheidet selbst über Beginn und Beitrag."
+provisions = "Art. 22 DSGVO"
+
+[[ratings]]
+event = "start_confirmation_expiry"
+title = ""
+level = "0"
+reason = "Ohne Zustimmung entsteht kein Vertrag, denn dafür müssen beide Seiten zustimmen [14]. Der Antragsteller kann neu beantragen."
+provisions = "Art. 22 DSGVO; § 311 BGB"
+
+[[sources]]
+kind = "position"
+id = "bafin-rs-rundschreiben-09-25-va"
+place = "79"
+direction = "supports"
+quote = '''die automatisierte Risikozeichnung'''
+
+[[sources]]
+kind = "provision"
+act = "dsgvo"
+key = "art22"
+direction = "limits"
+quote = '''die ihr gegenüber rechtliche Wirkung entfaltet oder sie in ähnlicher Weise erheblich beeinträchtigt'''
+
+[[sources]]
+kind = "provision"
+act = "dsgvo"
+key = "art22"
+direction = "limits"
+quote = '''wozu mindestens das Recht auf Erwirkung des Eingreifens einer Person seitens des Verantwortlichen, auf Darlegung des eigenen Standpunkts und auf Anfechtung der Entscheidung gehört'''
+
+[[sources]]
+kind = "position"
+id = "edsa-automated-decision-making-and-profiling"
+place = ""
+direction = "contradicts"
+quote = '''Sind für das Erreichen desselben Ziels andere wirksame und weniger eingreifende Mittel verfügbar, wäre diese Art der Verarbeitung nicht „erforderlich“.'''
+
+[[sources]]
+kind = "provision"
+act = "vvg"
+key = "p7"
+direction = "limits"
+quote = '''rechtzeitig vor Abgabe von dessen Vertragserklärung'''
+
+[[sources]]
+kind = "provision"
+act = "bgb"
+key = "p126b"
+direction = "supports"
+quote = '''eine lesbare Erklärung, in der die Person des Erklärenden genannt ist'''
+
+[[sources]]
+kind = "provision"
+act = "dsgvo"
+key = "art22"
+direction = "supports"
+quote = '''für den Abschluss oder die Erfüllung eines Vertrags zwischen der betroffenen Person und dem Verantwortlichen erforderlich ist'''
+
+[[sources]]
+kind = "provision"
+act = "vvg"
+key = "p5"
+direction = "limits"
+quote = '''Auf jede Abweichung und die hiermit verbundenen Rechtsfolgen ist der Versicherungsnehmer durch einen auffälligen Hinweis im Versicherungsschein aufmerksam zu machen.'''
+
+[[sources]]
+kind = "position"
+id = "edsa-automated-decision-making-and-profiling"
+place = ""
+direction = "limits"
+quote = '''automatische Ablehnung eines Online- Kreditantrags'''
+
+[[sources]]
+kind = "provision"
+act = "agg"
+key = "p20"
+direction = "limits"
+quote = '''auf anerkannten Prinzipien risikoadäquater Kalkulation beruht'''
+
+[[sources]]
+kind = "position"
+id = "bafin-rs-rundschreiben-09-25-va"
+place = "79"
+direction = "limits"
+quote = '''Möglichkeiten für verantwortliche Personen bestehen, bei Bedarf einzugreifen'''
+
+[[sources]]
+kind = "position"
+id = "bafin-rs-rundschreiben-09-25-va"
+place = "80"
+direction = "limits"
+quote = '''müssen dem Risikoprofil angemessen auf operativer Ebene qualitätsgesichert werden'''
+
+[[sources]]
+kind = "provision"
+act = "bgb"
+key = "p312i"
+direction = "supports"
+quote = '''den Zugang von dessen Bestellung unverzüglich auf elektronischem Wege zu bestätigen'''
+
+[[sources]]
+kind = "provision"
+act = "bgb"
+key = "p311"
+direction = "limits"
+quote = '''ist ein Vertrag zwischen den Beteiligten erforderlich'''

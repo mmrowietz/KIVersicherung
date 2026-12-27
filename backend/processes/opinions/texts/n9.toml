@@ -1,0 +1,169 @@
+written_on = "2026-12-27"
+model = "claude-opus-5-6"
+subject = "c19a32740934d9a9"
+certainty = "high"
+builds_on = ["G1", "G2"]
+
+question = '''
+Wie viel darf bei Verletzungen, Renten und sehr hohen Schäden automatisch laufen?
+'''
+
+short_answer = '''
+Nur Vorbereitung und Ausführung. Über Haftung, Schmerzensgeld, Rente und Abfindung entscheidet immer eine Person. Das Ergebnis hängt von allen Umständen des Einzelfalls ab [1], und Gesundheitsdaten sind besonders geschützt [2].
+Für Renten kommt eine zugelassene Fachperson hinzu: Ihre Rückstellung wird nach den Regeln für den Verantwortlichen Aktuar berechnet [3].
+Laufende Renten darf die App auszahlen.
+'''
+
+facts = '''
+Die App kennt Schadenarten für Personen-, Sach- und Vermögensschäden. Eigene Schritte für Verletzte, Ärzte, Rentenzahlung, Teilungen mit Sozialversicherungen oder Großschäden gibt es nicht. Über jeden Schaden entscheidet heute eine Person (Gutachten B17).
+'''
+
+counter = '''
+Bei sehr kleinen Verletzungen könnte eine Tabelle genügen, etwa für ein geprelltes Knie. Eine volle Zahlung des Verlangten würde niemanden belasten. Auch dann bleiben aber die Gesundheitsdaten und die Gefahr, dass Spätfolgen durch eine Abfindung ausgeschlossen werden. Der mögliche Gewinn ist klein.
+'''
+
+minimum = '''
+Auslöser: jede Verletzung, jeder Rentenanspruch, jeder Schaden über einer festgelegten Höhe.
+Person: erfahrene Schadenbearbeitung, bei hohen Beträgen zusätzlich eine leitende Person. Für die Rückstellung der Renten der Verantwortliche Aktuar.
+Angaben: ärztliche Unterlagen mit Einwilligung, Verlauf, Einkommen, Bedarf, Vergleichsfälle, Leistungsgrenze.
+Handlung: mit dem Verletzten sprechen, bewerten, anbieten und begründen.
+Frist: ohne Verzögerung, mit Abschlägen, solange der Umfang offen ist [4].
+Nachweis: Bewertung, Einwilligungen und Vergleich.
+'''
+
+own_rules = '''
+Eine Grenze für Großschäden gibt es noch nicht. Sie wäre eine eigene Regel des Unternehmens und seiner Rückversicherung.
+'''
+
+changes = '''
+1. Personenschäden bei der Meldung erkennen und direkt an erfahrene Personen geben.
+2. Einwilligungen für ärztliche Unterlagen einzeln einholen, mit Widerruf [5].
+3. Gesundheitsdaten getrennt speichern und nur Beteiligten zeigen.
+4. Vergleichsfälle und Berechnungen als Hilfe anbieten, ohne Vorschlag für einen Betrag vorauszuwählen.
+5. Renten nach der Entscheidung automatisch zahlen, Lebensnachweis und Anpassung überwachen.
+6. Großschäden ab einer Grenze an Leitung und Rückversicherer melden.
+'''
+
+open_points = '''
+- Der Übergang von Ansprüchen auf Sozialversicherungen ist im Sozialgesetzbuch geregelt. Es fehlt in der Rechtsdatenbank.
+- Darf eine KI ärztliche Unterlagen zusammenfassen? Die Rechtsgrundlage für Gesundheitsdaten Dritter ist nicht geklärt.
+'''
+
+[[sections]]
+title = "Warum entscheidet immer eine Person?"
+text = '''
+Bei der Bemessung des Schmerzensgeldes sind alle Umstände des Einzelfalls zu berücksichtigen [1]. Bei dauerhaften Folgen ist Ersatz durch eine Rente zu leisten [6]. Eine Abfindung kann der Verletzte nur aus wichtigem Grund verlangen [7].
+Das sind Bewertungen mit Folgen für Jahrzehnte. Der Verletzte ist kein Kunde, sodass Einwilligung und Ausnahmen für Verträge schlecht passen. Entscheidungen mit Gesundheitsdaten sind zusätzlich beschränkt.
+'''
+result = '''
+Die Entscheidung bleibt vollständig bei Menschen.
+'''
+
+[[sections]]
+title = "Was gilt für Gesundheitsdaten?"
+text = '''
+Ihre Verarbeitung ist grundsätzlich untersagt und braucht eine Ausnahme [2]. Auskünfte von Ärzten darf der Versicherer nur mit Einwilligung einholen [5]. Beides verlangt Sorgfalt, aber nicht bei jedem Schritt eine Person.
+'''
+result = '''
+Anforderung und Ablage darf die App steuern, die Auswertung gehört zur Entscheidung.
+'''
+
+[[sections]]
+title = "Wer ist für Renten zuständig?"
+text = '''
+Für Haftpflichtrenten verweist das Gesetz auf Regeln, die einen Verantwortlichen Aktuar vorsehen [3]. Diese Person muss qualifiziert und bestellt sein. Das Rechnen kann ein System übernehmen.
+'''
+result = '''
+Mit der ersten Rente braucht das Unternehmen einen Verantwortlichen Aktuar.
+'''
+
+[[ratings]]
+event = ""
+title = "Personenschaden aufnehmen und Unterlagen anfordern"
+level = "0"
+reason = "Mit Einwilligung [5] ist die Anforderung ein festgelegter Schritt."
+provisions = "§ 213 VVG; Art. 9 DSGVO"
+
+[[ratings]]
+event = ""
+title = "Haftung und Entschädigung festlegen"
+level = "3"
+reason = "Alle Umstände des Einzelfalls [1] muss eine Person würdigen."
+provisions = "§ 253 BGB; § 843 BGB; Art. 22 DSGVO"
+
+[[ratings]]
+event = ""
+title = "Rückstellung für Renten bestätigen"
+level = "4"
+reason = "Die Regeln für den Verantwortlichen Aktuar gelten entsprechend [3]."
+provisions = "§ 162 VAG; § 141 VAG"
+
+[[ratings]]
+event = ""
+title = "Laufende Rente auszahlen"
+level = "0"
+reason = "Betrag und Termin stehen fest. Eine Kürzung oder Einstellung wäre eine neue Entscheidung durch eine Person."
+provisions = "§ 843 BGB"
+
+[[ratings]]
+event = ""
+title = "Großschaden steuern"
+level = "3"
+reason = "Hohe Beträge gefährden Kunden und Unternehmen. Bei Entscheidungen von wesentlichem Gewicht wirken zwei leitende Personen mit [8]."
+provisions = "§ 23 VAG; Art. 22 DSGVO"
+
+[[sources]]
+kind = "decision"
+id = "KORE708802025"
+place = "13"
+direction = "limits"
+quote = '''alle Umstände des Einzelfalls berücksichtigen'''
+
+[[sources]]
+kind = "provision"
+act = "dsgvo"
+key = "art9"
+direction = "limits"
+quote = '''Gesundheitsdaten oder Daten zum Sexualleben oder der sexuellen Orientierung einer natürlichen Person ist untersagt'''
+
+[[sources]]
+kind = "provision"
+act = "vag"
+key = "p162"
+direction = "limits"
+quote = '''Für die Berechnung der Deckungsrückstellung von Renten in der Allgemeinen Haftpflichtversicherung'''
+
+[[sources]]
+kind = "provision"
+act = "vvg"
+key = "p14"
+direction = "supports"
+quote = '''Geldleistungen des Versicherers sind fällig mit der Beendigung der zur Feststellung des Versicherungsfalles und des Umfanges der Leistung des Versicherers notwendigen Erhebungen.'''
+
+[[sources]]
+kind = "provision"
+act = "vvg"
+key = "p213"
+direction = "limits"
+quote = '''und die betroffene Person eine Einwilligung erteilt hat'''
+
+[[sources]]
+kind = "provision"
+act = "bgb"
+key = "p843"
+direction = "limits"
+quote = '''durch Entrichtung einer Geldrente Schadensersatz zu leisten'''
+
+[[sources]]
+kind = "provision"
+act = "bgb"
+key = "p843"
+direction = "limits"
+quote = '''wenn ein wichtiger Grund vorliegt'''
+
+[[sources]]
+kind = "position"
+id = "bafin-rs-rundschreiben-09-25-va"
+place = "51"
+direction = "limits"
+quote = '''dass an jeder wesentlichen Entscheidung des Unternehmens mindestens zwei Personen, die das Unternehmen tatsächlich leiten, beteiligt sind, bevor die betreffende Entscheidung umgesetzt wird'''

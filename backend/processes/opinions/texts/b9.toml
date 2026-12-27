@@ -1,0 +1,152 @@
+written_on = "2026-12-27"
+model = "claude-opus-5-6"
+subject = "59a5a583fecf3553"
+certainty = "high"
+builds_on = ["G1", "G2"]
+
+question = '''
+Braucht eine Kündigung durch den Kunden einen Menschen beim Versicherer?
+'''
+
+short_answer = '''
+Nein. Die Kündigung wirkt mit ihrem Zugang [1]. Der Versicherer muss nicht zustimmen. Er bestätigt und rechnet ab, und das kann eine Regel.
+Eine Person ist nur nötig, wenn unklar ist, was der Kunde erklärt hat. Das betrifft Briefe und freie Nachrichten und nicht das Formular im Portal.
+'''
+
+facts = '''
+Kunden kündigen im Portal zum Ende der Laufzeit oder mit der Frist des Produkts, nach einem Schaden und nach einer Beitragserhöhung. Die App zeigt die möglichen Termine, setzt das Vertragsende, bestätigt und gleicht den Beitrag taggenau aus. Eine eigene Kündigung kann der Kunde bis zum Tag vor dem Ende zurücknehmen. Mitarbeitende erfassen Kündigungen, die per Post oder Nachricht kommen.
+'''
+
+counter = '''
+Man kann verlangen, dass eine Person vor den Folgen einer Kündigung warnt. Der Versicherer berät auch während der Laufzeit, wenn ein Anlass besteht [2]. Ein Hinweis auf den fehlenden Schutz nach dem Ende genügt dafür in der Regel.
+'''
+
+minimum = '''
+Kein Beitrag bei Kündigungen über das Portal. Bei unklaren Briefen und Nachrichten liest eine Person und erfasst den Tag des Zugangs. Das behandelt das Gutachten B22.
+'''
+
+own_rules = '''
+Das Produkt erlaubt Kündigungen mit kürzerer Frist als das Gesetz. Das ist zulässig, weil es den Kunden nur besser stellt. Zu seinem Nachteil darf der Versicherer nicht abweichen [3].
+'''
+
+changes = '''
+1. Der Ablauf kann bleiben.
+2. Briefe und Nachrichten täglich auf Kündigungen prüfen, weil der Zugang zählt und nicht die Erfassung.
+3. Kommt eine Kündigung zu spät für den gewünschten Tag, sie zum nächsten möglichen Tag gelten lassen und das mitteilen.
+'''
+
+open_points = '''
+- Ob eine verspätete Kündigung ohne ausdrücklichen Zusatz zum nächsten Termin gilt, ist eine Frage der Auslegung. Eine Entscheidung dazu wurde nicht ausgewertet.
+'''
+
+[[sections]]
+title = "Entscheidet der Versicherer etwas?"
+text = '''
+Eine Kündigung ist eine einseitige Erklärung. Sie wird wirksam, wenn sie zugeht [1]. Die möglichen Tage folgen aus Gesetz und Vertrag: zum Ende der Versicherungsperiode [4], nach einem Schaden [5] und nach einer Beitragserhöhung [6].
+Eine Regel kann diese Tage berechnen. Für eine Bewertung bleibt kein Raum.
+'''
+result = '''
+Es gibt keine Entscheidung, die ein Mensch treffen müsste.
+'''
+
+[[sections]]
+title = "Was gilt für die Rücknahme?"
+text = '''
+Nach dem Zugang kann der Kunde die Kündigung nicht mehr allein zurücknehmen. Der Versicherer muss der Fortsetzung zustimmen [7]. Diese Zustimmung hat er vorab für alle Fälle erteilt. Die Fortsetzung nützt beiden.
+'''
+result = '''
+Die Rücknahme der eigenen Kündigung braucht keine Person.
+'''
+
+[[sections]]
+title = "Was gilt bei unklaren Erklärungen?"
+text = '''
+Es zählt der wirkliche Wille [8]. Schreibt ein Kunde „Ich will das alles nicht mehr“, kann das eine Kündigung, ein Widerruf oder eine Beschwerde sein. Eine Regel darf das nicht raten.
+'''
+result = '''
+Unklare Erklärungen liest eine Person.
+'''
+
+[[ratings]]
+event = "customer_cancellation"
+title = ""
+level = "0"
+reason = "Die Kündigung wirkt mit dem Zugang [1]. Den nächsten möglichen Tag berechnet die Regel [4]."
+provisions = "§ 11 VVG; § 18 VVG; § 130 BGB"
+
+[[ratings]]
+event = "customer_after_claim"
+title = ""
+level = "0"
+reason = "Das Recht folgt aus dem Schaden [5]. Ob die Frist läuft, ist berechenbar."
+provisions = "§ 92 VVG; § 111 VVG; § 130 BGB"
+
+[[ratings]]
+event = "special_cancellation"
+title = ""
+level = "0"
+reason = "Das Recht besteht nach jeder Erhöhung, auf die der Versicherer hinweisen muss [6]."
+provisions = "§ 40 VVG; § 130 BGB"
+
+[[ratings]]
+event = "cancellation_withdrawal"
+title = ""
+level = "0"
+reason = "Der Kunde will den Vertrag fortsetzen, und der Versicherer hat vorab zugestimmt [7]."
+provisions = "§ 130 BGB; § 311 BGB"
+
+[[sources]]
+kind = "provision"
+act = "bgb"
+key = "p130"
+direction = "supports"
+quote = '''in dem Zeitpunkt wirksam, in welchem sie ihm zugeht'''
+
+[[sources]]
+kind = "provision"
+act = "vvg"
+key = "p6"
+direction = "limits"
+quote = '''soweit nach der Schwierigkeit, die angebotene Versicherung zu beurteilen, oder der Person des Versicherungsnehmers und dessen Situation hierfür Anlass besteht'''
+
+[[sources]]
+kind = "provision"
+act = "vvg"
+key = "p18"
+direction = "limits"
+quote = '''kann nicht zum Nachteil des Versicherungsnehmers abgewichen werden'''
+
+[[sources]]
+kind = "provision"
+act = "vvg"
+key = "p11"
+direction = "supports"
+quote = '''kann es von beiden Vertragsparteien nur für den Schluss der laufenden Versicherungsperiode gekündigt werden'''
+
+[[sources]]
+kind = "provision"
+act = "vvg"
+key = "p111"
+direction = "supports"
+quote = '''kann jede Vertragspartei das Versicherungsverhältnis kündigen'''
+
+[[sources]]
+kind = "provision"
+act = "vvg"
+key = "p40"
+direction = "supports"
+quote = '''Der Versicherer hat den Versicherungsnehmer in der Mitteilung auf das Kündigungsrecht hinzuweisen.'''
+
+[[sources]]
+kind = "provision"
+act = "bgb"
+key = "p311"
+direction = "supports"
+quote = '''ist ein Vertrag zwischen den Beteiligten erforderlich'''
+
+[[sources]]
+kind = "provision"
+act = "bgb"
+key = "p133"
+direction = "limits"
+quote = '''der wirkliche Wille zu erforschen und nicht an dem buchstäblichen Sinne des Ausdrucks zu haften'''

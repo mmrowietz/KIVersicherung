@@ -1,0 +1,181 @@
+written_on = "2026-12-27"
+model = "claude-opus-5-6"
+subject = "e5fb078bd6d65a52"
+certainty = "high"
+builds_on = ["G2"]
+
+question = '''
+Welche Teile von Solvabilität, eigener Risikobeurteilung und Meldungen verlangen die Geschäftsleitung?
+'''
+
+short_answer = '''
+Rechnen, prüfen und überwachen darf die App, sogar dauerhaft [1]. Beurteilen und genehmigen muss die Leitung.
+Am strengsten ist die eigene Risikobeurteilung: Der gesamte Vorstand muss sie aktiv steuern. Ein fertiges Ergebnis nur entgegenzunehmen, genügt nicht [2]. Auch die Unterlagen für die Aufsicht sind vor der Übermittlung zu genehmigen [3].
+'''
+
+facts = '''
+Geplant ist ein Ablauf für Berichtsentwürfe mit Freigabe (Gutachten B32). Berechnungen von Kapitalanforderung, Eigenmitteln und eine eigene Risikobeurteilung gibt es nicht.
+'''
+
+counter = '''
+Man könnte die regelmäßigen Zahlenmeldungen von der Genehmigung ausnehmen, weil sie nur Daten enthalten. Dagegen steht die Erwartung der BaFin, die Unterlagen zu genehmigen [3]. Für die vierteljährlichen Zahlen genügt ihr aber eine einzelne Person, die das Unternehmen effektiv leitet [4]. Das ist der Weg, den Aufwand klein zu halten.
+'''
+
+minimum = '''
+Auslöser: jährliche Beurteilung, jede Meldung, wesentliche Änderung des Risikoprofils, drohende Unterdeckung.
+Person: gesamter Vorstand bei der Risikobeurteilung, für Meldungen die Geschäftsleitung, für vierteljährliche Zahlen eine leitende Person.
+Angaben: Berechnung, Annahmen, Szenarien, Abweichungen und Grenzen der Daten.
+Handlung: Annahmen hinterfragen, Szenarien festlegen, Kapitalbedarf beurteilen, genehmigen und Maßnahmen beschließen.
+Frist: gesetzliche Meldefristen ohne Verlängerung [5], Ergebnis der Risikobeurteilung innerhalb von 14 Tagen [6].
+Nachweis: Beschluss, Diskussion und genehmigte Fassung.
+'''
+
+own_rules = '''
+Keine, weil es den Prozess noch nicht gibt.
+'''
+
+changes = '''
+1. Kapitalanforderung und Eigenmittel aus geprüften Daten berechnen und täglich schätzen.
+2. Warnstufen über der gesetzlichen Grenze festlegen und Annäherungen sofort melden.
+3. Meldungen mit Formatprüfung und Vergleich zum Vorzeitraum vorbereiten.
+4. Für die Risikobeurteilung Szenarien rechnen, die der Vorstand vorgibt, und seine Fragen festhalten.
+5. Die Genehmigung nur Personen der Leitung öffnen.
+6. Fristen überwachen und nach der Genehmigung elektronisch übermitteln.
+'''
+
+open_points = '''
+- Die technischen Vorgaben für Meldeformate sind nicht in der Rechtsdatenbank.
+- Ob das gedachte Unternehmen Erleichterungen für kleine Versicherer nutzen könnte, ist nicht geprüft.
+'''
+
+[[sections]]
+title = "Was darf berechnet werden?"
+text = '''
+Die Kapitalanforderung wird mindestens jährlich berechnet und laufend überwacht [1]. Die Rechenwege sind vorgeschrieben. Ein System ist dafür nicht nur erlaubt, sondern praktisch nötig.
+'''
+result = '''
+Berechnung und Überwachung brauchen keine Person im Einzelfall.
+'''
+
+[[sections]]
+title = "Warum genügt bei der Risikobeurteilung kein Bericht?"
+text = '''
+Sie soll in strategische Entscheidungen einfließen. Die BaFin sagt, dass der Vorstand seine Rolle nicht vollständig übertragen kann [7]. Er muss die Risiken verstehen und sich mit Szenarien beschäftigen.
+'''
+result = '''
+Der Vorstand wirkt von Anfang an mit.
+'''
+
+[[sections]]
+title = "Was gilt bei Meldungen und Unterdeckung?"
+text = '''
+Der veröffentlichte Bericht wird von der Leitung genehmigt [8]. Meldungen müssen vollständig, aktuell und genau sein [9]. Droht eine Unterdeckung, ist die Aufsicht unverzüglich zu unterrichten [10]. Danach ist ein Sanierungsplan nötig.
+'''
+result = '''
+Die App warnt früh, handeln muss die Leitung.
+'''
+
+[[ratings]]
+event = ""
+title = "Kapitalanforderung berechnen und überwachen"
+level = "0"
+reason = "Die laufende Überwachung ist gesetzlich verlangt [1] und gut messbar."
+provisions = "§ 97 VAG; § 98 VAG; § 89 VAG"
+
+[[ratings]]
+event = ""
+title = "Eigene Risiko- und Solvabilitätsbeurteilung"
+level = "4"
+reason = "Der gesamte Vorstand muss aktiv mitwirken [2]."
+provisions = "§ 27 VAG"
+
+[[ratings]]
+event = ""
+title = "Meldungen vorbereiten und prüfen"
+level = "0"
+reason = "Prüfungen auf Vollständigkeit und Genauigkeit [9] leistet das System."
+provisions = "§ 43 VAG"
+
+[[ratings]]
+event = ""
+title = "Berichte und Meldungen genehmigen"
+level = "4"
+reason = "Vor der Übermittlung ist eine Genehmigung vorgesehen [3]."
+provisions = "§ 40 VAG; § 43 VAG"
+
+[[ratings]]
+event = ""
+title = "Drohende Unterdeckung anzeigen und beheben"
+level = "4"
+reason = "Die Anzeige ist unverzüglich nötig [10]. Maßnahmen beschließt die Leitung."
+provisions = "§ 134 VAG"
+
+[[sources]]
+kind = "provision"
+act = "vag"
+key = "p98"
+direction = "supports"
+quote = '''überwachen laufend die Höhe der Solvabilitätskapitalanforderung'''
+
+[[sources]]
+kind = "position"
+id = "bafin-ae-orsa-va"
+place = "29"
+direction = "limits"
+quote = '''Es reicht nicht aus, das Ergebnis des ORSA passiv in Empfang zu nehmen.'''
+
+[[sources]]
+kind = "position"
+id = "bafin-hinweissschreiben-berichtspflichten-solvencyii"
+place = "7"
+direction = "limits"
+quote = '''die im Rahmen des aufsichtlichen Berichtswesen einzureichenden Unterlagen vor der Übermittlung zu genehmigen'''
+
+[[sources]]
+kind = "position"
+id = "bafin-hinweissschreiben-berichtspflichten-solvencyii"
+place = "7"
+direction = "supports"
+quote = '''kann diese Genehmigung auch von einer Person erfolgen, die das'''
+
+[[sources]]
+kind = "position"
+id = "bafin-hinweissschreiben-berichtspflichten-solvencyii"
+place = "9"
+direction = "limits"
+quote = '''Die gesetzlichen Fristen sind daher einzuhalten und keiner Verlängerung zugänglich.'''
+
+[[sources]]
+kind = "provision"
+act = "vag"
+key = "p27"
+direction = "limits"
+quote = '''innerhalb von 14 Tagen nach Abschluss jeder durchgeführten Risiko- und Solvabilitätsbeurteilung'''
+
+[[sources]]
+kind = "position"
+id = "bafin-ae-orsa-va"
+place = "28"
+direction = "limits"
+quote = '''kann nicht auf einzelne Mitglieder des Vorstandes oder einen Ausschuss gänzlich übertragen oder anderweitig delegiert werden'''
+
+[[sources]]
+kind = "provision"
+act = "vag"
+key = "p40"
+direction = "limits"
+quote = '''Der Bericht ist vor der Veröffentlichung von dem Geschäftsführungsorgan zu genehmigen.'''
+
+[[sources]]
+kind = "provision"
+act = "vag"
+key = "p43"
+direction = "limits"
+quote = '''Die Informationen müssen vollständig, aktuell und genau sein.'''
+
+[[sources]]
+kind = "provision"
+act = "vag"
+key = "p134"
+direction = "limits"
+quote = '''hat das Versicherungsunternehmen die Aufsichtsbehörde unverzüglich darüber zu unterrichten'''

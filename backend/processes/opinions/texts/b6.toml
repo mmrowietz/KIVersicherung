@@ -1,0 +1,166 @@
+written_on = "2026-12-27"
+model = "claude-opus-5-6"
+subject = "3d80ce2f7d8de02f"
+certainty = "medium"
+builds_on = ["G1", "G2"]
+
+question = '''
+Welche Folgen eines gemeldeten Todesfalls darf die App selbst auslösen, und was muss eine Person prüfen?
+'''
+
+short_answer = '''
+Schützende Folgen dürfen sofort eintreten: Mahnungen und Lastschriften ruhen, sobald eine Meldung eingeht.
+Das Ende des Vertrags darf nicht allein auf einer ungeprüften Meldung beruhen. Ist sie falsch, verliert ein lebender Kunde seinen Schutz. Dafür gibt es keine Ausnahme vom Verbot automatisierter Entscheidungen [1]. Eine Person prüft deshalb den Nachweis, solange er nicht maschinell eindeutig prüfbar ist.
+Auch ob jemand für die Erben handeln darf, muss geprüft werden, bevor Geld fließt oder Daten herausgehen.
+'''
+
+facts = '''
+Mitarbeitende erfassen die Meldung und den Ansprechpartner. Eine Meldung im Internet gibt es nicht. Danach läuft alles nach Regel: Der Vertrag endet mit Ablauf des Todestags, der Beitrag wird taggenau ausgeglichen, Mahnungen, Mandat und Portalzugang ruhen, und der Ansprechpartner wird informiert.
+Führt jemand den Vertrag fort, etwa der hinterbliebene Partner, rechnet die App mit dessen Merkmalen neu. War die Meldung falsch, stellen Mitarbeitende den früheren Stand wieder her.
+'''
+
+counter = '''
+Gegen die Einstufung lässt sich sagen, dass ein Vertrag mit dem Tod aus dem Gesetz oder den Bedingungen endet und der Versicherer nichts entscheidet. Das stimmt, wenn der Tod feststeht. Die Person wird nicht für die Folge gebraucht, sondern für die Feststellung der Tatsache.
+'''
+
+minimum = '''
+Auslöser: jede Meldung, deren Nachweis nicht maschinell eindeutig ist, jede Auszahlung an Erben und jede bestrittene Meldung.
+Person: Vertragsbearbeitung mit der Befugnis, die Meldung zurückzuweisen oder zurückzunehmen.
+Angaben: Sterbeurkunde, Daten des Kunden, Angaben zum Ansprechpartner und dessen Berechtigung.
+Handlung: Urkunde und Kunde vergleichen, Berechtigung prüfen, Folgen freigeben.
+Frist: keine gesetzliche. Der Schutz des Kontos beginnt sofort mit der Meldung.
+Nachweis: geprüfte Unterlagen, Person und Zeitpunkt. Eine Kopie der Urkunde nur aufbewahren, solange sie nötig ist.
+'''
+
+own_rules = '''
+Der Beitrag endet in der App schon mit dem Todestag. Das Gesetz ließe den Beitrag bis zur Kenntnis des Versicherers zu [2]. Die App ist also günstiger für die Erben. Das ist eine Regel des Produkts.
+'''
+
+changes = '''
+1. Angehörigen eine Meldung im Internet mit Hochladen der Sterbeurkunde anbieten.
+2. Bei jeder Meldung Mahnungen und Lastschriften sofort anhalten, noch vor der Prüfung.
+3. Nach der Prüfung durch eine Person alle Folgen wie heute automatisch ausführen.
+4. Guthaben nur an nachgewiesene Erben auszahlen. Ein Erbschein schützt den Versicherer [3], ist aber nicht in jedem Fall zu verlangen.
+5. Den Kunden selbst über jede Meldung auf dem bekannten Weg informieren. Lebt er, fällt der Irrtum sofort auf.
+'''
+
+open_points = '''
+- Wie lange mitversicherte Angehörige nach dem Tod geschützt bleiben, regeln die Bedingungen. Das Produkt der Demo sollte es ausdrücklich nennen.
+- Wer für Schulden des Verstorbenen haftet, regelt § 1967 BGB. Die Vorschrift fehlt in der Rechtsdatenbank.
+- Welcher Nachweis bei kleinen Guthaben ohne Erbschein genügt, ist zu klären.
+'''
+
+[[sections]]
+title = "Darf eine Meldung allein den Vertrag beenden?"
+text = '''
+Der Datenschutz gilt für lebende Personen. Trotzdem ist er hier wichtig, denn vor der Prüfung steht nicht fest, ob der Kunde tot ist. Daten müssen richtig sein [4], und das Ende des Vertrags hat rechtliche Wirkung [1].
+Eine Verwechslung bei gleichem Namen oder eine böswillige Meldung ist möglich. Den Schaden trägt jemand, der davon nichts weiß.
+'''
+result = '''
+Der Vertrag endet erst nach geprüftem Nachweis. Schützende Maßnahmen gelten sofort.
+'''
+
+[[sections]]
+title = "Wer darf für den Verstorbenen handeln?"
+text = '''
+Das Vermögen geht als Ganzes auf die Erben über [5]. Dazu gehören Guthaben und offene Beiträge. Wer den Tod meldet, muss nicht Erbe sein.
+Mit einem Erbschein ist die Lage klar [6]. Wer an die darin genannte Person leistet, ist geschützt [3]. Ohne Erbschein muss jemand andere Unterlagen bewerten.
+'''
+result = '''
+Auszahlung und Auskunft brauchen eine geprüfte Berechtigung.
+'''
+
+[[sections]]
+title = "Was gilt für die Fortführung?"
+text = '''
+Die Fortführung ist ein Vertrag mit einer neuen Person. Dafür müssen beide Seiten zustimmen [7]. Sind der Tod und die Berechtigung geprüft, kann die Zustimmung wie beim Wechsel des Versicherungsnehmers elektronisch erfolgen (Gutachten B5).
+'''
+result = '''
+Nach der Prüfung des Todesfalls kann die Fortführung nach Regel laufen.
+'''
+
+[[sections]]
+title = "Was gilt bei einer falschen Meldung?"
+text = '''
+Der Kunde hat Anspruch auf unverzügliche Berichtigung [8]. Die Wiederherstellung nützt ihm. Hat inzwischen jemand anderes den Vertrag fortgeführt, verliert diese Person ihren Vertrag. Dann stehen zwei Interessen gegeneinander, und eine Person muss den Sachverhalt klären.
+'''
+result = '''
+Eine Person stellt fest, dass die Meldung falsch war. Die Wiederherstellung führt die Regel aus.
+'''
+
+[[ratings]]
+event = "policyholder_death"
+title = ""
+level = "2"
+reason = "Das Vertragsende hätte bei falscher Meldung rechtliche Wirkung für einen lebenden Kunden [1]. Eine Person prüft den Nachweis, solange er nicht maschinell eindeutig ist. Schützende Folgen gelten sofort."
+provisions = "Art. 5 DSGVO; Art. 22 DSGVO; § 1922 BGB"
+
+[[ratings]]
+event = "policyholder_death_continuation"
+title = ""
+level = "2"
+reason = "Eine Person prüft Tod und Berechtigung, wenn das nicht schon geschehen ist [5]. Die Zustimmung der neuen Person nimmt eine Regel entgegen."
+provisions = "§ 311 BGB; § 1922 BGB; Art. 22 DSGVO"
+
+[[ratings]]
+event = "policyholder_death_retraction"
+title = ""
+level = "2"
+reason = "Eine Person klärt, dass die Meldung falsch war, besonders wenn inzwischen jemand den Vertrag fortführt. Danach ist unverzüglich zu berichtigen [8]."
+provisions = "Art. 16 DSGVO; Art. 22 DSGVO"
+
+[[sources]]
+kind = "provision"
+act = "dsgvo"
+key = "art22"
+direction = "limits"
+quote = '''die ihr gegenüber rechtliche Wirkung entfaltet oder sie in ähnlicher Weise erheblich beeinträchtigt'''
+
+[[sources]]
+kind = "provision"
+act = "vvg"
+key = "p80"
+direction = "supports"
+quote = '''wenn die Versicherung nur bis zu dem Zeitpunkt beantragt worden wäre, zu dem der Versicherer vom Wegfall des Interesses Kenntnis erlangt hat'''
+
+[[sources]]
+kind = "provision"
+act = "bgb"
+key = "p2367"
+direction = "supports"
+quote = '''wenn an denjenigen, welcher in einem Erbschein als Erbe bezeichnet ist, auf Grund eines zur Erbschaft gehörenden Rechts eine Leistung bewirkt'''
+
+[[sources]]
+kind = "provision"
+act = "dsgvo"
+key = "art5"
+direction = "limits"
+quote = '''sachlich richtig und erforderlichenfalls auf dem neuesten Stand sein'''
+
+[[sources]]
+kind = "provision"
+act = "bgb"
+key = "p1922"
+direction = "supports"
+quote = '''geht deren Vermögen (Erbschaft) als Ganzes auf eine oder mehrere andere Personen (Erben) über'''
+
+[[sources]]
+kind = "provision"
+act = "bgb"
+key = "p2353"
+direction = "supports"
+quote = '''ein Zeugnis über sein Erbrecht'''
+
+[[sources]]
+kind = "provision"
+act = "bgb"
+key = "p311"
+direction = "limits"
+quote = '''ist ein Vertrag zwischen den Beteiligten erforderlich'''
+
+[[sources]]
+kind = "provision"
+act = "dsgvo"
+key = "art16"
+direction = "supports"
+quote = '''unverzüglich die Berichtigung sie betreffender unrichtiger personenbezogener Daten zu verlangen'''

@@ -1,0 +1,213 @@
+written_on = "2026-12-27"
+model = "claude-opus-5-6"
+subject = "24c0fdd5c6b16bae"
+certainty = "high"
+builds_on = ["G1", "G2", "G3"]
+
+question = '''
+Welche Teile eines Einspruchs oder einer Beschwerde muss ein Mensch bearbeiten?
+'''
+
+short_answer = '''
+Die Bewertung und die Zurückweisung. Der Einspruch ist der Ort, an dem das Gesetz den Menschen ausdrücklich verlangt: Wer von einer erlaubten automatischen Entscheidung betroffen ist, darf eine Person einschalten, sich äußern und anfechten [1].
+Die Person muss das Ergebnis ändern dürfen und können [2] und alles prüfen, was der Kunde nachträgt [3].
+Annahme, Bestätigung, Zuteilung, Fristen und Schutz während des Verfahrens darf die App erledigen. Ein voller Erfolg des Kunden darf nach Regel eintreten.
+'''
+
+facts = '''
+Kunden legen im Portal Einspruch ein. Mitarbeitende erfassen, was auf anderem Weg kommt. Form und Verspätung hindern den Eingang nicht. Die App bestätigt am selben Tag, setzt eine Antwortfrist von 14 Tagen, hält Mahnung und Kündigung zu bestrittenen Beträgen an und sperrt die Löschung.
+Eine Regel weist den Fall einer Person zu, die an der Entscheidung nicht beteiligt war, bei Kündigungen mit der Rolle legal. Diese Person beurteilt jeden Prüfpunkt, kann nachfragen, einen Zwischenbescheid senden und entscheidet. Die App führt die Abhilfe aus und schreibt eine begründete Antwort. Nach Fristablauf geht der Fall an eine andere Person.
+'''
+
+counter = '''
+Man kann den Schutz enger sehen: Hat schon eine Person entschieden, verlangt Art. 22 DSGVO keinen zweiten Menschen. Eine Regel könnte den Einspruch dann zurückweisen, wenn nichts Neues vorgetragen ist. Die Zurückweisung bestätigt aber einen Nachteil und wäre selbst eine automatische Entscheidung. Außerdem kann nur eine Person beurteilen, ob ein Vortrag neu ist.
+'''
+
+minimum = '''
+Auslöser: jeder Einspruch, dem nicht vollständig entsprochen wird, und jede Beschwerde, die eine Antwort in der Sache braucht.
+Person: jemand mit der Befugnis, die Entscheidung zu ändern, möglichst ohne Beteiligung an ihr.
+Angaben: angefochtene Entscheidung mit allen Daten und Regeln, Vortrag des Kunden, Belege, Rechtsgrundlagen.
+Handlung: den Fall neu prüfen, nicht nur die Regel. Dann abhelfen oder begründet zurückweisen.
+Frist: Für die Rechte aus der DSGVO gilt grundsätzlich ein Monat [4]. Die 14 Tage der App sind strenger.
+Nachweis: Prüfpunkte, Begründung, Person und Zeitpunkt.
+'''
+
+own_rules = '''
+Kein geprüftes Gesetz verlangt, dass die Person unbeteiligt ist, die Frist von 14 Tagen oder die Rolle legal bei Kündigungen. Diese Regeln machen die Prüfung glaubwürdig und sollten bleiben.
+'''
+
+changes = '''
+1. Der Ablauf kann bleiben. Er erfüllt die Anforderungen des Gutachtens G1.
+2. Eindeutige Fälle zugunsten des Kunden nach Regel sofort erledigen, etwa eine doppelt gebuchte Mahnung.
+3. Eine KI darf Belege und Fundstellen vorschlagen. Eine Empfehlung zum Ergebnis erst zeigen, nachdem die Person selbst bewertet hat.
+4. Auswerten, welche Regeln oft erfolgreich angefochten werden, und sie verbessern.
+5. In jeder Zurückweisung die zuständige Schlichtungsstelle und die Bereitschaft zur Teilnahme nennen [5].
+'''
+
+open_points = '''
+- Das Rundschreiben der BaFin zur Beschwerdebearbeitung und die Leitlinien der EIOPA dazu liegen nicht mit Text in der Rechtsdatenbank. Ob sie eine Beschwerdestelle mit einer bestimmten Person verlangen, ist hier nicht geprüft.
+'''
+
+[[sections]]
+title = "Was verlangt das Recht auf eine Person?"
+text = '''
+Der Verantwortliche muss das Eingreifen einer Person, die Darlegung des Standpunkts und die Anfechtung ermöglichen [1]. Das darf keine Geste sein. Die Person muss befugt und befähigt sein, das Ergebnis zu ändern [2], und auch neue Angaben gründlich prüfen [3].
+Der Zugang dazu muss leicht sein. Für den Eingang, die Bestätigung und die Zuteilung sagt das Gesetz nichts über Personen.
+'''
+result = '''
+Der Mensch wird für die Prüfung gebraucht, nicht für die Verwaltung.
+'''
+
+[[sections]]
+title = "Darf eine Regel dem Einspruch stattgeben?"
+text = '''
+Bekommt der Kunde alles, was er verlangt, ist er nicht beschwert. Die Leitlinie sieht Art. 22 DSGVO nur bei schwerwiegenden Nachteilen betroffen [6]. Eine Person ist dann nicht nötig.
+Eine teilweise Abhilfe ist zugleich eine teilweise Zurückweisung und bleibt bei der Person.
+'''
+result = '''
+Volle Abhilfe darf eine Regel gewähren.
+'''
+
+[[sections]]
+title = "Wie weit darf KI helfen?"
+text = '''
+Sie darf Unterlagen ordnen und Stellen heraussuchen. Der Mensch muss einen eigenen Spielraum behalten und darf nicht maßgeblich dem Vorschlag folgen [7]. Gerade hier soll er einen möglichen Fehler der Maschine finden. Ein Vorschlag derselben Maschine wäre dafür der falsche Ausgangspunkt.
+'''
+result = '''
+KI darf Material liefern, aber kein Ergebnis vorgeben.
+'''
+
+[[sections]]
+title = "Was gilt bei Beschwerden ohne angefochtene Entscheidung?"
+text = '''
+Versicherer müssen Beschwerden über Vermittler beantworten [8]. Für andere Beschwerden verweisen Rundschreiben auf Mindestanforderungen, die hier nicht ausgewertet sind. Eine Antwort in der Sache setzt voraus, dass jemand das Anliegen verstanden hat.
+'''
+result = '''
+Beschwerden beantwortet eine Person, bis die Vorgaben geprüft sind.
+'''
+
+[[ratings]]
+event = "dispute_filing"
+title = ""
+level = "0"
+reason = "Der Kunde legt ein, die Regel nimmt an und schützt ihn sofort. Der Weg zu einer Person [1] beginnt damit."
+provisions = "Art. 12 DSGVO; Art. 22 DSGVO"
+
+[[ratings]]
+event = "dispute_supplement"
+title = ""
+level = "0"
+reason = "Die Angaben werden gespeichert und der Person vorgelegt, die sie prüfen muss [3]."
+provisions = "Art. 22 DSGVO"
+
+[[ratings]]
+event = "dispute_withdrawal"
+title = ""
+level = "0"
+reason = "Der Kunde entscheidet selbst. Die Regel bestätigt das Ende und setzt Fristen neu."
+provisions = "Art. 22 DSGVO"
+
+[[ratings]]
+event = "dispute_assignment"
+title = ""
+level = "0"
+reason = "Zuteilung ist Organisation. Klare Zuständigkeiten [9] stellt eine Regel zuverlässig her."
+provisions = "§ 23 VAG"
+
+[[ratings]]
+event = "dispute_question"
+title = ""
+level = "2"
+reason = "Fehlende Standardangaben kann eine Regel anfordern. Was zur Klärung des Einzelfalls nötig ist, weiß nur die Person, die ihn prüft [3]."
+provisions = "Art. 22 DSGVO"
+
+[[ratings]]
+event = "dispute_interim_notice"
+title = ""
+level = "0"
+reason = "Der Bescheid informiert über den Stand und den neuen Termin. Die gesetzliche Frist von einem Monat [4] überwacht die Regel."
+provisions = "Art. 12 DSGVO"
+
+[[ratings]]
+event = "dispute_assessment"
+title = ""
+level = "2"
+reason = "Soll der Einspruch ganz oder teilweise erfolglos bleiben, muss eine befugte Person ihn bewerten [2]. Bei voller Abhilfe genügt die Regel."
+provisions = "Art. 22 DSGVO"
+
+[[ratings]]
+event = "dispute_decision"
+title = ""
+level = "2"
+reason = "Volle Abhilfe darf eine Regel gewähren [6]. Jede Zurückweisung und jede Teilabhilfe entscheidet eine Person, denn genau dieses Eingreifen verlangt das Gesetz [1]."
+provisions = "Art. 22 DSGVO"
+
+[[ratings]]
+event = "dispute_supervision"
+title = ""
+level = "0"
+reason = "Fristen zu überwachen und Fälle weiterzugeben, ist Organisation [9]."
+provisions = "§ 23 VAG"
+
+[[sources]]
+kind = "provision"
+act = "dsgvo"
+key = "art22"
+direction = "limits"
+quote = '''wozu mindestens das Recht auf Erwirkung des Eingreifens einer Person seitens des Verantwortlichen, auf Darlegung des eigenen Standpunkts und auf Anfechtung der Entscheidung gehört'''
+
+[[sources]]
+kind = "position"
+id = "edsa-automated-decision-making-and-profiling"
+place = ""
+direction = "limits"
+quote = '''Daher sollte die Entscheidung von einer Person getroffen werden, die zur Änderung derselben befugt und befähigt ist.'''
+
+[[sources]]
+kind = "position"
+id = "edsa-automated-decision-making-and-profiling"
+place = ""
+direction = "limits"
+quote = '''Diese Person sollte alle relevanten Daten einschließlich etwaiger zusätzlicher von der betroffenen Person übermittelter Informationen gründlich prüfen.'''
+
+[[sources]]
+kind = "provision"
+act = "dsgvo"
+key = "art12"
+direction = "supports"
+quote = '''in jedem Fall aber innerhalb eines Monats nach Eingang des Antrags'''
+
+[[sources]]
+kind = "provision"
+act = "vsbg"
+key = "p37"
+direction = "supports"
+quote = '''wenn die Streitigkeit über einen Verbrauchervertrag durch den Unternehmer und den Verbraucher nicht beigelegt werden konnte'''
+
+[[sources]]
+kind = "position"
+id = "edsa-automated-decision-making-and-profiling"
+place = ""
+direction = "supports"
+quote = '''dass Artikel 22 nur schwerwiegende Auswirkungen abdeckt'''
+
+[[sources]]
+kind = "position"
+id = "dsk-20240506-dsk-orientierungshilfe-ki-und-datenschutz"
+place = ""
+direction = "limits"
+quote = '''muss das Verfahren so gestaltet werden, dass dem entscheidenden Menschen ein tatsächlicher Entscheidungsspielraum zukommt und nicht maßgeblich aufgrund des KIVorschlags entschieden wird'''
+
+[[sources]]
+kind = "provision"
+act = "vag"
+key = "p51"
+direction = "supports"
+quote = '''Versicherungsunternehmen müssen Beschwerden von Kunden über Versicherungsvermittler'''
+
+[[sources]]
+kind = "provision"
+act = "vag"
+key = "p23"
+direction = "limits"
+quote = '''einer klaren Zuweisung und einer angemessenen Trennung der Zuständigkeiten'''

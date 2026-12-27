@@ -1,0 +1,148 @@
+written_on = "2026-12-27"
+model = "claude-opus-5-6"
+subject = "e030ead603fcdea2"
+certainty = "medium"
+builds_on = ["G1", "G2"]
+
+question = '''
+Darf die App nach einer Zahlung selbst bei Dritten Rückgriff nehmen?
+'''
+
+short_answer = '''
+Erkennen, berechnen und zur Zahlung auffordern darf sie, wenn der Dritte ein Unternehmen oder ein Versicherer ist.
+Bei Privatpersonen sollte eine Person jeden Fall prüfen. Ob jemand haftet und in welcher Höhe, ist eine Bewertung. Bestimmte Personen darf der Versicherer gar nicht in Anspruch nehmen, zum Beispiel Mitbewohner des Kunden [1].
+Vor Gericht gilt dasselbe wie bei anderen Forderungen (Gutachten B14).
+'''
+
+facts = '''
+Die App kann mögliche Mithaftung weiterer Beteiligter nicht festhalten. Rückforderungen gibt es nur gegen den eigenen Kunden, wenn zu viel gezahlt wurde. Ein Rückgriff gegen Dritte fehlt.
+'''
+
+counter = '''
+Eine Zahlungsaufforderung ändert die Rechtslage nicht. Man könnte sie deshalb auch gegenüber Privatpersonen automatisch versenden. Sie erzeugt aber Druck, und viele zahlen ohne Prüfung. Bei einer unberechtigten Forderung ist das eine ernste Beeinträchtigung.
+'''
+
+minimum = '''
+Auslöser: möglicher Anspruch gegen eine Privatperson, bestrittene Haftung, Vergleich oder Klage.
+Person: Schadenbearbeitung mit rechtlicher Sachkunde.
+Angaben: Schadenhergang, Zahlungen, Beziehung zum Kunden, Beweise, Verjährung.
+Handlung: Haftung und Ausschlüsse prüfen, fordern, vergleichen oder verzichten.
+Frist: vor der Verjährung.
+Nachweis: Bewertung und Schriftwechsel.
+'''
+
+own_rules = '''
+Keine, weil der Prozess fehlt. Eine Untergrenze für kleine Beträge wäre eine sinnvolle eigene Regel.
+'''
+
+changes = '''
+1. Weitere Beteiligte und mögliche Mitverursacher bei der Schadenaufnahme erfragen und strukturiert speichern.
+2. Nach jeder Zahlung prüfen, ob ein Rückgriff möglich ist, und Beträge unter einer Grenze auslassen.
+3. Haushaltsangehörige und mitversicherte Personen sicher ausschließen.
+4. Forderungen zwischen Versicherern elektronisch austauschen und abgleichen.
+5. Verjährung ab dem richtigen Beginn überwachen.
+6. Betroffene Dritte über die Verarbeitung ihrer Daten informieren [2].
+'''
+
+open_points = '''
+- In der Haftpflicht entsteht der Rückgriff oft aus dem Ausgleich zwischen mehreren Schädigern. Die Vorschriften dazu wurden nicht ausgewertet.
+- Abkommen zwischen Versicherern über Teilungen liegen nicht in der Rechtsdatenbank.
+'''
+
+[[sections]]
+title = "Woraus entsteht der Rückgriff?"
+text = '''
+Ersetzt der Versicherer den Schaden, geht der Anspruch seines Kunden gegen Dritte auf ihn über [3]. Das geschieht kraft Gesetzes und braucht keine Entscheidung. Er darf dabei seinem Kunden nicht schaden [4], zum Beispiel wenn dieser noch eigene Ansprüche hat.
+'''
+result = '''
+Der Übergang ist automatisch, seine Nutzung hat Grenzen.
+'''
+
+[[sections]]
+title = "Wer prüft die Haftung des Dritten?"
+text = '''
+Ob der Dritte schuldhaft gehandelt hat und wie hoch sein Anteil ist, hängt vom Hergang ab. Gegen Personen, die mit dem Kunden zusammenleben, ist der Rückgriff in der Regel gesperrt [1]. Diese Beziehung kennt die App oft nicht.
+Eine Entscheidung, gegen eine Privatperson vorzugehen, kann sie erheblich beeinträchtigen [5]. Der Dritte hat keinen Vertrag mit dem Versicherer, und die üblichen Ausnahmen passen nicht.
+'''
+result = '''
+Bei Privatpersonen prüft ein Mensch vor der Forderung.
+'''
+
+[[sections]]
+title = "Was gilt zwischen Unternehmen?"
+text = '''
+Art. 22 DSGVO schützt nur natürliche Personen. Zwischen Versicherern geht es um Belege und Quoten. Hier ist ein automatischer Austausch sinnvoll und zulässig.
+'''
+result = '''
+Unter Unternehmen genügt eine Regel, solange nichts strittig ist.
+'''
+
+[[ratings]]
+event = ""
+title = "Möglichen Rückgriff erkennen und berechnen"
+level = "0"
+reason = "Der Anspruch geht kraft Gesetzes über [3]. Die Suche danach ist Vorbereitung."
+provisions = "§ 86 VVG"
+
+[[ratings]]
+event = ""
+title = "Forderung an Versicherer und Unternehmen stellen"
+level = "0"
+reason = "Das Verbot automatischer Entscheidungen schützt Menschen und keine Unternehmen [6]."
+provisions = "§ 86 VVG; Art. 22 DSGVO"
+
+[[ratings]]
+event = ""
+title = "Forderung an eine Privatperson stellen"
+level = "3"
+reason = "Haftung und Haushaltsgemeinschaft [1] müssen geprüft werden, bevor jemand unter Druck gesetzt wird."
+provisions = "§ 86 VVG; Art. 22 DSGVO"
+
+[[ratings]]
+event = ""
+title = "Vergleich, Verzicht oder Klage"
+level = "3"
+reason = "Die Entscheidung betrifft Rechte Dritter und darf dem eigenen Kunden nicht schaden [4]."
+provisions = "§ 86 VVG; Art. 22 DSGVO"
+
+[[sources]]
+kind = "provision"
+act = "vvg"
+key = "p86"
+direction = "limits"
+quote = '''mit der er bei Eintritt des Schadens in häuslicher Gemeinschaft lebt, kann der Übergang nach Absatz 1 nicht geltend gemacht werden'''
+
+[[sources]]
+kind = "provision"
+act = "dsgvo"
+key = "art14"
+direction = "limits"
+quote = '''Werden personenbezogene Daten nicht bei der betroffenen Person erhoben, so teilt der Verantwortliche der betroffenen Person Folgendes mit'''
+
+[[sources]]
+kind = "provision"
+act = "vvg"
+key = "p86"
+direction = "supports"
+quote = '''geht dieser Anspruch auf den Versicherer über, soweit der Versicherer den Schaden ersetzt'''
+
+[[sources]]
+kind = "provision"
+act = "vvg"
+key = "p86"
+direction = "limits"
+quote = '''Der Übergang kann nicht zum Nachteil des Versicherungsnehmers geltend gemacht werden.'''
+
+[[sources]]
+kind = "provision"
+act = "dsgvo"
+key = "art22"
+direction = "limits"
+quote = '''die ihr gegenüber rechtliche Wirkung entfaltet oder sie in ähnlicher Weise erheblich beeinträchtigt'''
+
+[[sources]]
+kind = "provision"
+act = "dsgvo"
+key = "art22"
+direction = "supports"
+quote = '''die ihr gegenüber rechtliche Wirkung entfaltet oder sie in ähnlicher Weise erheblich beeinträchtigt'''

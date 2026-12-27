@@ -1,0 +1,196 @@
+written_on = "2026-12-27"
+model = "claude-opus-5-6"
+subject = "e0649cea05f14b7d"
+certainty = "low"
+builds_on = ["G2"]
+
+question = '''
+Darf die Marktbeobachtung samt Abruf fremder Seiten ohne Menschen laufen?
+'''
+
+short_answer = '''
+Für die Auswertung öffentlich zugänglicher Produktangaben verlangt kein geprüftes Gesetz eine Person. Es geht um Produkte und nicht um Menschen.
+Offen ist, ob eine Regel selbst entscheiden darf, dass eine fremde Seite abgerufen werden darf. Die wichtigsten Vorschriften dazu, vor allem das Urheberrecht und der Schutz von Datenbanken, fehlen in der Rechtsdatenbank. Bis zur Klärung sollte eine Person jede Quelle freigeben, wie heute.
+'''
+
+facts = '''
+Mitarbeitende tragen Quellen ein. Eine Person mit der Rolle legal prüft Nutzungsbedingungen und robots.txt und entscheidet mit Grenzen: höchstens 50 Abrufe am Tag, mindestens zehn Sekunden Abstand. Bot-Schutz wird nicht umgangen.
+Freigegebene Quellen ruft die App nach Plan ab. Feste Regeln erkennen Tarife. Bei eindeutigen Angaben entstehen Vorschläge, die eine Person übernimmt oder verwirft. Das Verzeichnis der Versicherer der Aufsicht wird automatisch übernommen. Bisher ist keine Quelle freigegeben.
+'''
+
+counter = '''
+Man kann vertreten, dass frei zugängliche Seiten ohne Weiteres gelesen werden dürfen, auch maschinell. Bedingungen binden vielleicht nur, wer ihnen zugestimmt hat. Dann ließe sich die Freigabe durch eine Regel ersetzen, die technische Vorbehalte beachtet. Ohne Prüfung des Urheberrechts wäre dieses Ergebnis aber geraten.
+'''
+
+minimum = '''
+Auslöser: neue Quelle oder geänderte Nutzungsbedingungen.
+Person: jemand mit rechtlicher Sachkunde.
+Angaben: Art der Inhalte, Bedingungen, technische Vorbehalte, geplante Menge und Nutzung.
+Handlung: Zulässigkeit beurteilen und Grenzen setzen.
+Frist: vor dem ersten Abruf.
+Nachweis: Befund, Entscheidung und Stand der Bedingungen.
+'''
+
+own_rules = '''
+Die Freigabe je Quelle ist eine Entscheidung des Unternehmens und soll bestehen bleiben. Dasselbe gilt für die Bestätigung der erkannten Tarife und die Grenzen beim Abruf.
+'''
+
+changes = '''
+1. Bedingungen und robots.txt je Quelle automatisch lesen und bei Änderungen eine neue Prüfung auslösen.
+2. Eindeutig erkannte Angaben ohne Bestätigung übernehmen, sobald die Fehlerquote gemessen und niedrig ist. Sie bleiben als automatisch erkannt gekennzeichnet.
+3. Personenbezogene Angaben wie Namen von Ansprechpartnern beim Speichern entfernen.
+4. Vor einer Veröffentlichung von Vergleichen mit Mitbewerbern eine rechtliche Prüfung vorsehen.
+'''
+
+open_points = '''
+- Das Urheberrechtsgesetz fehlt in der Rechtsdatenbank. Schutz von Datenbanken, Text und Data Mining und Vorbehalte gegen Maschinen sind deshalb nicht geprüft.
+- Binden Nutzungsbedingungen jemanden, der eine Seite nur aufruft?
+- Welche Fehlerquote reicht, um auf die Bestätigung zu verzichten?
+'''
+
+[[sections]]
+title = "Welche Regeln sind geprüft?"
+text = '''
+Wettbewerber dürfen nicht gezielt behindert werden [1]. Wenige Abrufe mit Abstand stören keinen Betrieb. Wer Ergebnisse in der Werbung nutzt, muss die Regeln für vergleichende Werbung einhalten [2]. Die interne Beobachtung ist keine Werbung.
+Enthalten Seiten personenbezogene Daten, gilt die DSGVO mit Informationspflichten [3]. Ein Entwurf des Europäischen Datenschutzausschusses betont, dass eine fehlende Sperre keine Einwilligung ist [4]. Er betrifft das Sammeln für KI, zeigt aber die Richtung.
+'''
+result = '''
+Nach den geprüften Regeln ist eine sparsame Beobachtung von Produkten zulässig.
+'''
+
+[[sections]]
+title = "Warum bleibt die Freigabe der Quelle offen?"
+text = '''
+Ob ganze Seiten oder Tabellen gespeichert werden dürfen, richtet sich vor allem nach dem Urheberrecht. Dazu liegt kein Text vor. Ohne ihn lässt sich nicht sagen, ob eine Regel die Prüfung ersetzen kann.
+'''
+result = '''
+Die Freigabe durch eine Person bleibt, bis die Rechtsgrundlage geprüft ist.
+'''
+
+[[sections]]
+title = "Was gilt für Erkennung und Übernahme?"
+text = '''
+Ein falsch erkannter Tarif schadet keinem Kunden. Er kann aber interne Entscheidungen verfälschen. Das ist eine Frage der Datenqualität und keine gesetzliche Pflicht zu einer Person.
+'''
+result = '''
+Die Übernahme darf automatisch sein, sobald die Qualität gemessen ist.
+'''
+
+[[ratings]]
+event = "market_source_registration"
+title = ""
+level = "0"
+reason = "Der Eintrag löst noch keinen Abruf aus."
+provisions = "§ 4 UWG"
+
+[[ratings]]
+event = "market_source_review"
+title = ""
+level = "open"
+reason = "Ob eine Regel über die Zulässigkeit entscheiden kann, hängt vom Urheberrecht ab. Es fehlt in der Rechtsdatenbank. Bis dahin entscheidet eine Person."
+provisions = ""
+
+[[ratings]]
+event = "market_capture"
+title = ""
+level = "0"
+reason = "Produktangaben zu speichern, betrifft keine Person. Für Werbung mit Vergleichen gelten eigene Regeln [2]."
+provisions = "§ 4 UWG; § 6 UWG"
+
+[[ratings]]
+event = "market_fetch"
+title = ""
+level = "0"
+reason = "Innerhalb der Freigabe und ihrer Grenzen ist der Abruf Technik. Wenige Abrufe behindern niemanden [1]."
+provisions = "§ 4 UWG"
+
+[[ratings]]
+event = "market_register_import"
+title = ""
+level = "0"
+reason = "Das Verzeichnis ist amtlich veröffentlicht und wird nur gelesen."
+provisions = "§ 4 UWG"
+
+[[ratings]]
+event = "market_provider_import"
+title = ""
+level = "0"
+reason = "Die Datei ist geprüft und Teil der App."
+provisions = "§ 4 UWG"
+
+[[ratings]]
+event = "market_page_registration"
+title = ""
+level = "0"
+reason = "Die Adresse muss zu einer eingetragenen Quelle gehören. Das prüft die Regel."
+provisions = "§ 4 UWG"
+
+[[ratings]]
+event = "market_page_check"
+title = ""
+level = "0"
+reason = "Die Bestätigung sichert Qualität. Ein Gesetz verlangt sie nicht."
+provisions = "§ 23 VAG"
+
+[[ratings]]
+event = "market_place_registration"
+title = ""
+level = "0"
+reason = "Quellen werden nur eingetragen und nicht freigegeben."
+provisions = "§ 4 UWG"
+
+[[ratings]]
+event = "market_tariff_recognition"
+title = ""
+level = "0"
+reason = "Feste Regeln lesen Produktangaben. Personenbezogene Daten sind nicht nötig [5]."
+provisions = "Art. 5 DSGVO"
+
+[[ratings]]
+event = "market_tariff_decision"
+title = ""
+level = "0"
+reason = "Die Übernahme betrifft interne Daten. Die Bestätigung durch eine Person ist eine eigene Regel."
+provisions = "§ 6 UWG; § 23 VAG"
+
+[[ratings]]
+event = "market_provider_link"
+title = ""
+level = "0"
+reason = "Der Anbieter wird im amtlichen Verzeichnis gefunden. Eindeutige Treffer darf die Regel verknüpfen."
+provisions = "§ 23 VAG"
+
+[[sources]]
+kind = "provision"
+act = "uwg"
+key = "p4"
+direction = "limits"
+quote = '''Mitbewerber gezielt behindert'''
+
+[[sources]]
+kind = "provision"
+act = "uwg"
+key = "p6"
+direction = "limits"
+quote = '''Vergleichende Werbung ist jede Werbung, die unmittelbar oder mittelbar einen Mitbewerber'''
+
+[[sources]]
+kind = "provision"
+act = "dsgvo"
+key = "art14"
+direction = "limits"
+quote = '''Werden personenbezogene Daten nicht bei der betroffenen Person erhoben, so teilt der Verantwortliche der betroffenen Person Folgendes mit'''
+
+[[sources]]
+kind = "position"
+id = "edsa-guidelines-032026-on-web-scraping-in-the-context-of-generative-ai"
+place = ""
+direction = "limits"
+quote = '''non-applicability of a robots.txt file on a web site does not amount to consent within the meaning of the GDPR'''
+
+[[sources]]
+kind = "provision"
+act = "dsgvo"
+key = "art5"
+direction = "limits"
+quote = '''dem Zweck angemessen und erheblich sowie auf das für die Zwecke der Verarbeitung notwendige Maß beschränkt sein'''

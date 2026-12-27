@@ -1,0 +1,85 @@
+written_on = "2026-12-27"
+model = "claude-opus-5-6"
+subject = "92b4ead164a4405c"
+certainty = "high"
+builds_on = ["G2"]
+
+question = '''
+Braucht die Kontrolle, ob ein Ereignis alle erwarteten Unterlagen erzeugt hat, einen Menschen?
+'''
+
+short_answer = '''
+Nein. Die Auswertung ist eine technische Kontrolle ohne Wirkung für den Kunden. Auch der Abschluss eines Eintrags darf automatisch erfolgen, sobald das fehlende Dokument vorliegt.
+Das Unternehmen muss die Kontrollen insgesamt wirksam halten und auffällige Muster an eine verantwortliche Person melden [1].
+'''
+
+facts = '''
+Der Tageslauf prüft Vertragsereignisse und vergleicht die erwarteten mit den vorhandenen Dokumenten. Fehlt etwas, entsteht ein Eintrag in der Prüfliste. Mitarbeitende schließen ihn mit einer Begründung. Am Vertrag ändert sich nichts.
+'''
+
+counter = '''
+Man kann verlangen, dass eine Person jede Abweichung ansieht, weil ein fehlendes Dokument dem Kunden schaden kann. Dafür reicht aber, dass ungelöste Fälle bei einer Person landen. Der Blick auf bereits gelöste Fälle bringt nichts.
+'''
+
+minimum = '''
+Kein Gesetz verlangt eine Beteiligung am einzelnen Eintrag. Bleibt eine Abweichung trotz automatischer Korrektur bestehen, sollte die zuständige Stelle sie beheben.
+'''
+
+own_rules = '''
+Die Prüfliste und die Begründung beim Abschluss sind eigene Regeln.
+'''
+
+changes = '''
+1. Fehlende Dokumente von selbst nachholen und den Eintrag danach schließen.
+2. Nur Einträge vorlegen, die sich nicht lösen lassen.
+3. Häufen sich Abweichungen zu einer Regelversion, eine Meldung an die verantwortliche Stelle erzeugen.
+'''
+
+open_points = '''
+- Welche Häufung eine Meldung an die Leitung auslöst, muss das Unternehmen festlegen.
+'''
+
+[[sections]]
+title = "Welche Kontrolle verlangt die Aufsicht?"
+text = '''
+Das Unternehmen braucht ein wirksames Kontrollsystem. Automatische Abläufe müssen gesteuert, überwacht [1] und qualitätsgesichert werden [2]. Nach jedem Schritt umfangreich zu kontrollieren, ist in der Regel nicht nötig [3].
+Die tägliche Auswertung ist selbst eine solche Kontrolle. Sie prüft alle Fälle und nicht nur eine Stichprobe.
+'''
+result = '''
+Die automatische Kontrolle erfüllt den Zweck. Verantwortlich bleibt eine Person für das Verfahren.
+'''
+
+[[ratings]]
+event = "event_evaluation"
+title = ""
+level = "0"
+reason = "Der Vergleich ist eindeutig und dient der Überwachung automatischer Abläufe [1]."
+provisions = "§ 23 VAG; § 29 VAG"
+
+[[ratings]]
+event = "event_review_closure"
+title = ""
+level = "0"
+reason = "Liegt das Dokument vor, ist nichts mehr zu prüfen. Umfangreiche Kontrollen je Schritt sind nicht verlangt [3]."
+provisions = "§ 29 VAG"
+
+[[sources]]
+kind = "position"
+id = "bafin-rs-rundschreiben-09-25-va"
+place = "79"
+direction = "limits"
+quote = '''angemessen gesteuert und überwacht und die Anforderungen an die Geschäftsorganisation erfüllt werden'''
+
+[[sources]]
+kind = "position"
+id = "bafin-rs-rundschreiben-09-25-va"
+place = "80"
+direction = "limits"
+quote = '''müssen dem Risikoprofil angemessen auf operativer Ebene qualitätsgesichert werden'''
+
+[[sources]]
+kind = "position"
+id = "bafin-rs-rundschreiben-09-25-va"
+place = "39"
+direction = "supports"
+quote = '''Im Hinblick auf die Kontrollaktivitäten ist es in der Regel nicht erforderlich, nach jedem einzelnen Prozessschritt umfangreiche Kontrollen durchzuführen.'''

@@ -1,0 +1,227 @@
+written_on = "2026-12-27"
+model = "claude-opus-5-6"
+subject = "9eee88c929069e42"
+certainty = "medium"
+builds_on = ["G1", "G2"]
+
+question = '''
+Welche Schritte in Verfahren vor Schlichtung, Aufsicht und Gericht dürfen ohne Menschen laufen?
+'''
+
+short_answer = '''
+Verwaltung und Überwachung dürfen es: aufnehmen, zuteilen, erinnern, Kosten erfassen und ein eindeutiges Urteil ausführen.
+Eine Person ist nötig, wo etwas bewertet oder erklärt wird: Vergleich, Anerkenntnis, Rechtsmittel und die Umsetzung eines auslegungsbedürftigen Ergebnisses. Eine automatisch gelesene Frist muss eine Person bestätigen. Zwei Personen verlangt das Gesetz dafür nicht.
+'''
+
+facts = '''
+Mitarbeitende erfassen Verfahren mit Stelle, Aktenzeichen, Gegenstand und Eingang. Die App bestimmt eine zuständige Person mit der Rolle legal, schützt den Kunden vor Mahnung und Löschung und bildet eine Reserve. Schriftsätze, Termine und Kosten werden eingetragen.
+Fristen trägt eine Person aus dem Schreiben ein, eine zweite gibt dasselbe Datum unabhängig ein. Die App rechnet Fristen nicht selbst aus. Sie erinnert 14, 7, 3 und 1 Tag vorher und am Tag selbst.
+Die zuständige Person hält Ergebnis und Wirksamkeit fest und setzt es um. Zahlungen brauchen weiter eine zweite Person.
+'''
+
+counter = '''
+Bei den Fristen kann man eine vollautomatische Lösung vertreten, denn ein bestimmtes Verfahren schreibt die Rechtsprechung nicht vor [1]. Eine Regel, die Schreiben zuverlässig liest, könnte sogar sicherer sein als zwei Personen. Solange das nicht nachgewiesen ist, wäre ein Fehler kaum zu entschuldigen.
+Die Rechtsprechung betrifft die Kanzlei eines Anwalts. Für einen Versicherer, der selbst Fristen wahrt, ist der Maßstab nur übertragen.
+'''
+
+minimum = '''
+Auslöser: neue Frist, Vergleichsvorschlag, Schlichterspruch, Urteil mit Auslegungsbedarf, mögliches Rechtsmittel.
+Person: zuständige Person mit rechtlicher Sachkunde, vor Gericht je nach Zuständigkeit ein Anwalt.
+Angaben: Schreiben im Original mit Zustelltag, Akte, Aussichten, Kosten.
+Handlung: Frist bestätigen, Ergebnis bewerten, annehmen oder angreifen.
+Frist: nach dem Schreiben. Bei der Berufung ein Monat ab Zustellung [2].
+Nachweis: Quelle der Frist, Person, Begründung.
+'''
+
+own_rules = '''
+Die zweite Person bei jeder Frist und die Rolle legal für alle Schritte sind eigene Regeln. Sie sind strenger als das, was die ausgewerteten Quellen verlangen.
+'''
+
+changes = '''
+1. Schreiben von Gerichten und Schlichtungsstellen einlesen und Aktenzeichen, Zustelltag und Frist vorschlagen.
+2. Eine Person bestätigt am Original. Eine zweite Eingabe beibehalten, bis die Erkennung über längere Zeit fehlerfrei war.
+3. Eine verstrichene Frist sofort eskalieren, weil Anträge auf Wiedereinsetzung eigene kurze Fristen haben.
+4. Urteile mit festem Betrag nach Eintritt der Rechtskraft automatisch zur Zahlung vorschlagen.
+'''
+
+open_points = '''
+- Die Vorschriften der ZPO zu Anwaltszwang, Prozessvollmacht und elektronischer Einreichung fehlen in der Rechtsdatenbank.
+- Die Verfahrensordnung der Schlichtungsstelle für Versicherungen ist nicht enthalten.
+'''
+
+[[sections]]
+title = "Was ist Verwaltung und was Entscheidung?"
+text = '''
+Ein Verfahren aufzunehmen und einer Person zuzuteilen, ändert für niemanden die Rechtslage. Dasselbe gilt für Notizen und Kosten. Hier hilft eine Regel, weil klare Zuständigkeiten verlangt sind [3].
+Erklärungen gegenüber Gericht und Gegner sind anders. Ein Anerkenntnis führt zur Verurteilung [4]. Ein Vergleich bindet beide Seiten. Dafür muss jemand die Aussichten bewerten.
+'''
+result = '''
+Organisation darf automatisch laufen, Prozesserklärungen nicht.
+'''
+
+[[sections]]
+title = "Wer muss Fristen prüfen?"
+text = '''
+Fristen sind gefährlich, weil sich eine Versäumnis nur heilen lässt, wenn kein Verschulden vorliegt [5]. Der BGH verlangt von Anwälten zuverlässige Vorkehrungen, damit Fristen richtig eingetragen und beachtet werden [6]. Ein bestimmtes Verfahren schreibt er nicht vor [1].
+Der Beginn hängt am Zustelltag, der auf dem Umschlag oder in einem Vermerk steht. Eine falsch gelesene Zahl fällt keiner Regel auf. Eine Person sollte das Original sehen.
+'''
+result = '''
+Eine Person bestätigt die Frist. Die zweite ist eine eigene Vorsichtsmaßnahme.
+'''
+
+[[sections]]
+title = "Wer setzt ein Ergebnis um?"
+text = '''
+Verurteilt das Gericht zu einem festen Betrag, ist nichts mehr zu entscheiden. In der Haftpflicht muss der Versicherer den Kunden innerhalb von zwei Wochen freistellen [7]. Das spricht für eine schnelle Regel.
+Ordnet das Ergebnis etwas anderes an, etwa die Fortführung eines Vertrags zu geänderten Bedingungen, muss jemand es verstehen und den passenden Vorgang wählen.
+'''
+result = '''
+Eindeutige Ergebnisse führt die Regel aus, auslegungsbedürftige eine Person.
+'''
+
+[[ratings]]
+event = "proceeding_opening"
+title = ""
+level = "0"
+reason = "Die Aufnahme ändert keine Rechte. Zuständigkeit [3] und Schutz des Kunden folgen Regeln."
+provisions = "§ 214 VVG; § 23 VAG"
+
+[[ratings]]
+event = "proceeding_note"
+title = ""
+level = "0"
+reason = "Ein Eintrag dokumentiert nur, was geschehen ist."
+provisions = "§ 23 VAG"
+
+[[ratings]]
+event = "proceeding_assignment"
+title = ""
+level = "0"
+reason = "Zuteilung ist Organisation [3]. Die Regel verhindert Interessenkonflikte zuverlässig."
+provisions = "§ 23 VAG"
+
+[[ratings]]
+event = "proceeding_result"
+title = ""
+level = "2"
+reason = "Ein Urteil festzuhalten, braucht keine Entscheidung. Einen Vergleich, ein Anerkenntnis [4] oder einen Schlichterspruch anzunehmen, ist Sache einer Person."
+provisions = "§ 307 ZPO; § 214 VVG"
+
+[[ratings]]
+event = "proceeding_effect"
+title = ""
+level = "0"
+reason = "Wann ein Urteil rechtskräftig wird, folgt aus Zustellung und Frist [2]. Sind beide belegt, genügt eine Regel."
+provisions = "§ 517 ZPO"
+
+[[ratings]]
+event = "proceeding_implementation"
+title = ""
+level = "2"
+reason = "Einen festen Betrag führt die Regel innerhalb von zwei Wochen [7] aus. Muss das Ergebnis ausgelegt werden, entscheidet eine Person über die Folge."
+provisions = "§ 106 VVG; Art. 22 DSGVO"
+
+[[ratings]]
+event = "proceeding_appeal"
+title = ""
+level = "2"
+reason = "Ein Rechtsmittel des Kunden wird nur aufgenommen. Ein eigenes einzulegen oder darauf zu verzichten, muss eine sachkundige Person innerhalb der Notfrist [2] entscheiden."
+provisions = "§ 517 ZPO; § 519 ZPO"
+
+[[ratings]]
+event = "proceeding_cost"
+title = ""
+level = "0"
+reason = "Kosten zu erfassen, entscheidet nichts. In der Haftpflicht trägt der Versicherer die Kosten der Abwehr [8]."
+provisions = "§ 101 VVG"
+
+[[ratings]]
+event = "proceeding_supervision"
+title = ""
+level = "0"
+reason = "Erinnern und Eskalieren ist eine typische Aufgabe für eine Regel und hilft, Verschulden [5] zu vermeiden."
+provisions = "§ 233 ZPO"
+
+[[ratings]]
+event = "deadline_entry"
+title = ""
+level = "0"
+reason = "Ein Datum darf automatisch vorgeschlagen werden, wenn eine Person es danach bestätigt. Ein Verfahren schreibt der BGH nicht vor [1]."
+provisions = "§ 233 ZPO"
+
+[[ratings]]
+event = "deadline_confirmation"
+title = ""
+level = "2"
+reason = "Kommt die Frist aus einem gelesenen Schreiben, bestätigt sie eine Person am Original, damit sie richtig eingetragen ist [6]. Übermittelt das Gericht sie strukturiert, entfällt das."
+provisions = "§ 233 ZPO"
+
+[[ratings]]
+event = "deadline_completion"
+title = ""
+level = "0"
+reason = "Mit einem technischen Nachweis des Eingangs bei Gericht kann die Regel die Frist als erledigt eintragen."
+provisions = "§ 233 ZPO"
+
+[[ratings]]
+event = "deadline_cancellation"
+title = ""
+level = "2"
+reason = "Fällt das Verfahren weg, entfällt die Frist von selbst. In anderen Fällen muss eine Person den Grund prüfen, weil eine falsche Aufhebung zur Versäumnis führt [5]."
+provisions = "§ 233 ZPO"
+
+[[sources]]
+kind = "decision"
+id = "KORE315782010"
+place = "6"
+direction = "supports"
+quote = '''Ein bestimmtes Verfahren ist insoweit zwar weder vorgeschrieben noch allgemein üblich'''
+
+[[sources]]
+kind = "provision"
+act = "zpo"
+key = "p517"
+direction = "limits"
+quote = '''Die Berufungsfrist beträgt einen Monat; sie ist eine Notfrist'''
+
+[[sources]]
+kind = "provision"
+act = "vag"
+key = "p23"
+direction = "limits"
+quote = '''einer klaren Zuweisung und einer angemessenen Trennung der Zuständigkeiten'''
+
+[[sources]]
+kind = "provision"
+act = "zpo"
+key = "p307"
+direction = "limits"
+quote = '''so ist sie dem Anerkenntnis gemäß zu verurteilen'''
+
+[[sources]]
+kind = "provision"
+act = "zpo"
+key = "p233"
+direction = "limits"
+quote = '''War eine Partei ohne ihr Verschulden verhindert'''
+
+[[sources]]
+kind = "decision"
+id = "KORE315782010"
+place = "6"
+direction = "limits"
+quote = '''dafür zu sorgen, dass die Fristen ordnungsgemäß eingetragen und beachtet werden'''
+
+[[sources]]
+kind = "provision"
+act = "vvg"
+key = "p106"
+direction = "supports"
+quote = '''Der Versicherer hat den Versicherungsnehmer innerhalb von zwei Wochen von dem Zeitpunkt an'''
+
+[[sources]]
+kind = "provision"
+act = "vvg"
+key = "p101"
+direction = "supports"
+quote = '''die durch die Abwehr der von einem Dritten geltend gemachten Ansprüche entstehen'''

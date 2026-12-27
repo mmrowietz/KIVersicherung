@@ -1,0 +1,177 @@
+written_on = "2026-12-27"
+model = "claude-opus-5-6"
+subject = "8b077a56745d65a1"
+certainty = "high"
+builds_on = ["G1", "G2", "G3"]
+
+question = '''
+Darf die App Betrug automatisch erkennen und daraus Folgen ziehen?
+'''
+
+short_answer = '''
+Erkennen ja, Folgen ziehen nein. Hinweise nach festen Regeln oder durch KI zu berechnen, kann das berechtigte Interesse des Versicherers tragen [1].
+Ein Verdacht darf aber keinen Kunden automatisch benachteiligen. Hängt die Ablehnung maßgeblich von einem berechneten Wert ab, ist schon dieser Wert die verbotene Entscheidung [2]. Eine Person muss den Verdacht prüfen und den Kunden anhören.
+'''
+
+facts = '''
+Eine Betrugserkennung gibt es nicht. Über jeden Schaden entscheidet heute eine Person, jede Zahlung gibt eine zweite frei. Automatische Zusagen sind noch nicht umgesetzt. Kommen sie, wird die Frage dringender, weil dann niemand mehr auf jeden Fall schaut.
+'''
+
+counter = '''
+Man könnte sagen, eine längere Prüfung sei noch kein Nachteil, also dürfe der Wert allein darüber entscheiden, wer genauer geprüft wird. Das ist richtig, solange die Prüfung kurz ist und offen ausgeht. Wird sie zur Dauerlösung, wirkt sie wie eine Ablehnung.
+'''
+
+minimum = '''
+Auslöser: ein Hinweis mit genügendem Gewicht.
+Person: speziell geschulte Schadenbearbeitung.
+Angaben: die Tatsachen hinter dem Hinweis, nicht nur ein Wert, dazu Meldung, Belege und Gründe, die dagegen sprechen.
+Handlung: aufklären, den Kunden anhören, Verdacht fallen lassen oder begründet entscheiden.
+Frist: kurz und mit Datum. Der Kunde erfährt, dass seine Meldung noch geprüft wird.
+Nachweis: Tatsachen, Anhörung und Ergebnis.
+'''
+
+own_rules = '''
+Die Freigabe jeder Zahlung durch eine zweite Person ist eine eigene Regel. Sie hilft auch gegen Betrug im eigenen Haus.
+'''
+
+changes = '''
+1. Hinweise als einzelne, verständliche Tatsachen anzeigen, etwa gleiche Rechnung in zwei Schäden.
+2. Einen Hinweis nur nutzen, um den Fall von einer späteren automatischen Zusage auszunehmen und einer Person zu geben.
+3. Keine Merkmale wie Herkunft, Name oder Wohngegend verwenden.
+4. Treffer und Fehlalarme messen. Regeln mit vielen Fehlalarmen abschalten.
+5. Bestätigte Hinweise nach fester Frist löschen, unbestätigte früher.
+6. Vor dem Start eine Folgenabschätzung erstellen [3] und die Kunden informieren.
+'''
+
+open_points = '''
+- Der Austausch mit dem Hinweis- und Informationssystem der Versicherer ist nicht geprüft.
+- Dürfen Kunden erfahren, dass ein Betrugsverdacht der Grund der Prüfung ist? Grenzen der Auskunft wurden nicht ausgewertet.
+'''
+
+[[sections]]
+title = "Darf nach Betrug gesucht werden?"
+text = '''
+Der BGH hält die Weitergabe bestimmter Vertragsdaten zur Vorbeugung gegen Betrug für möglicherweise gerechtfertigt [1]. Grundlage ist das berechtigte Interesse [4]. Es verlangt eine Abwägung und Datensparsamkeit.
+Daten über Straftaten sind besonders geschützt [5]. Ein bloßer Verdacht darf nicht wie eine Verurteilung gespeichert werden.
+'''
+result = '''
+Die Suche ist mit Abwägung zulässig.
+'''
+
+[[sections]]
+title = "Warum darf der Wert nicht entscheiden?"
+text = '''
+Der EuGH stuft einen Wahrscheinlichkeitswert als Entscheidung ein, wenn das weitere Vorgehen maßgeblich von ihm abhängt [2]. Die besondere Erlaubnis für Scoring betrifft künftiges Verhalten bei einem Vertrag [6]. Ob ein vergangener Schaden vorgetäuscht ist, fällt nicht erkennbar darunter.
+Arglist muss der Versicherer nachweisen [7]. Ein Wert ist kein Beweis.
+'''
+result = '''
+Folgen setzt nur eine Person, und zwar aufgrund von Tatsachen.
+'''
+
+[[sections]]
+title = "Was gilt für KI?"
+text = '''
+Die Betrugserkennung in der Privathaftpflicht ist im Anhang der KI-Verordnung nicht genannt, dort geht es um Preis und Risiko bei Leben und Kranken [8]. Es bleiben Qualitätssicherung [9] und Kontrolle auf Benachteiligungen.
+Die Person muss wissen, wie oft die Hinweise falsch sind. Sonst folgt sie ihnen zu leicht.
+'''
+result = '''
+KI darf Hinweise liefern, wenn ihre Fehler gemessen und bekannt sind.
+'''
+
+[[ratings]]
+event = ""
+title = "Hinweise auf Betrug erkennen"
+level = "0"
+reason = "Die Suche kann auf berechtigte Interessen gestützt werden [1], wenn sie sparsam bleibt und nichts entscheidet."
+provisions = "Art. 6 DSGVO; Art. 5 DSGVO; § 37a BDSG"
+
+[[ratings]]
+event = ""
+title = "Fall von der automatischen Zusage ausnehmen"
+level = "0"
+reason = "Der Fall geht an eine Person. Eine kurze Prüfung beeinträchtigt nicht schwerwiegend [10]."
+provisions = "Art. 22 DSGVO"
+
+[[ratings]]
+event = ""
+title = "Verdacht bewerten und Leistung ablehnen"
+level = "3"
+reason = "Ein Wert darf nicht maßgeblich entscheiden [2]. Arglist muss mit Tatsachen belegt sein [7]."
+provisions = "Art. 22 DSGVO; § 28 VVG"
+
+[[ratings]]
+event = ""
+title = "Strafanzeige oder Meldung an Dritte"
+level = "3"
+reason = "Der Schritt trifft den Betroffenen schwer und berührt besonders geschützte Daten [5]. Ihn verantwortet eine Person."
+provisions = "Art. 6 DSGVO; Art. 10 DSGVO"
+
+[[sources]]
+kind = "decision"
+id = "KORE310092026"
+place = "22"
+direction = "supports"
+quote = '''zur Übermittlung von Positivdaten zum Zweck der Betrugsprävention'''
+
+[[sources]]
+kind = "decision"
+id = "62021CJ0634"
+place = "50"
+direction = "limits"
+quote = '''die Ermittlung dieses Wertes als solche als Entscheidung einzustufen'''
+
+[[sources]]
+kind = "provision"
+act = "dsgvo"
+key = "art35"
+direction = "limits"
+quote = '''voraussichtlich ein hohes Risiko für die Rechte und Freiheiten natürlicher Personen zur Folge'''
+
+[[sources]]
+kind = "provision"
+act = "dsgvo"
+key = "art6"
+direction = "supports"
+quote = '''die Verarbeitung ist zur Wahrung der berechtigten Interessen des Verantwortlichen oder eines Dritten erforderlich'''
+
+[[sources]]
+kind = "provision"
+act = "dsgvo"
+key = "art10"
+direction = "limits"
+quote = '''über strafrechtliche Verurteilungen und Straftaten'''
+
+[[sources]]
+kind = "provision"
+act = "bdsg"
+key = "p37a"
+direction = "supports"
+quote = '''zum Zweck der Entscheidung über die Begründung, Durchführung oder Beendigung eines Vertragsverhältnisses mit dieser Person'''
+
+[[sources]]
+kind = "decision"
+id = "nrw-lgs-bochum-lg_bochum-j2017-4_O_218_16_Urteil_20170222"
+place = "75"
+direction = "limits"
+quote = '''Der Nachweis der arglistigen Täuschung obliegt dem Versicherer'''
+
+[[sources]]
+kind = "provision"
+act = "ki-verordnung"
+key = "anxiii"
+direction = "supports"
+quote = '''Risikobewertung und Preisbildung in Bezug auf natürliche Personen im Fall von Lebens- und Krankenversicherungen'''
+
+[[sources]]
+kind = "position"
+id = "bafin-rs-rundschreiben-09-25-va"
+place = "80"
+direction = "limits"
+quote = '''müssen dem Risikoprofil angemessen auf operativer Ebene qualitätsgesichert werden'''
+
+[[sources]]
+kind = "position"
+id = "edsa-automated-decision-making-and-profiling"
+place = ""
+direction = "supports"
+quote = '''dass Artikel 22 nur schwerwiegende Auswirkungen abdeckt'''

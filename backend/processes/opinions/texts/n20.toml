@@ -1,0 +1,176 @@
+written_on = "2026-12-27"
+model = "claude-opus-5-6"
+subject = "0ea624b70872e43e"
+certainty = "high"
+builds_on = ["G2"]
+
+question = '''
+Wie weit dürfen Betrieb, Abwehr von Angriffen und Notfälle automatisch laufen?
+'''
+
+short_answer = '''
+Sehr weit. Überwachen, sichern, sperren und wiederherstellen soll schnell gehen, und dafür sind Systeme besser geeignet.
+Die Leitung trägt die letztendliche Verantwortung für Risiken der Informationstechnik [1]. Sie genehmigt Strategie und Notfallpläne. Bei Vorfällen müssen Zuständigkeiten für Menschen festgelegt sein [2], und die Meldung an die Behörde braucht eine Bewertung.
+'''
+
+facts = '''
+Die App protokolliert Anmeldungen und Änderungen, begrenzt Fehlversuche und sichert die Datenbank vor Umstellungen. Mitarbeitende und Kunden melden sich mit Passwort an. Eine laufende Überwachung, einen Notfallplan, geprüfte Wiederherstellung und Meldewege für Vorfälle gibt es nicht. Sie läuft bisher nur lokal zur Entwicklung.
+'''
+
+counter = '''
+Automatisches Sperren kann Kunden ausschließen und selbst Schaden anrichten. Deshalb könnte man vor jeder Sperre eine Person verlangen. Bei Angriffen zählt aber jede Minute. Besser ist eine kurze, umkehrbare Sperre mit sofortiger Prüfung.
+'''
+
+minimum = '''
+Auslöser: möglicher schwerwiegender Vorfall, Ausfall, neue Strategie, jährliche Überprüfung.
+Person: Bereitschaft für Informationstechnik und Sicherheit, eine unabhängige Kontrollfunktion, für Pläne und Strategie die Leitung.
+Angaben: betroffene Dienste, Kunden, Daten, Dauer, Ursache und Maßnahmen.
+Handlung: eindämmen, einstufen, melden, Kunden informieren, Betrieb wiederherstellen und Ursache beheben.
+Frist: sofort. Für Meldungen gelten kurze Fristen aus technischen Standards.
+Nachweis: Protokoll des Vorfalls, Meldungen und Lehren daraus.
+'''
+
+own_rules = '''
+Grenzen für Fehlversuche und Laufzeiten von Codes sind selbst gewählt.
+'''
+
+changes = '''
+1. Verzeichnis aller Systeme, Daten und Abhängigkeiten führen.
+2. Zweiten Faktor für Mitarbeitende einführen und für Kunden anbieten [3].
+3. Rechte auf das Nötige beschränken [4] und regelmäßig vergleichen.
+4. Sicherungen automatisch erstellen, getrennt aufbewahren und die Wiederherstellung regelmäßig testen.
+5. Auffälligkeiten erkennen, betroffene Zugänge kurz sperren und die Bereitschaft benachrichtigen.
+6. Vorfälle nach den gesetzlichen Merkmalen vorläufig einstufen und die Meldung vorbereiten.
+7. Notfallplan für Schäden und Fristen ohne App schreiben, von der Leitung genehmigen lassen und üben.
+'''
+
+open_points = '''
+- Schwellen und Fristen für Meldungen stehen in technischen Standards, die in der Rechtsdatenbank fehlen.
+- Ob für ein kleines Unternehmen Erleichterungen gelten, hängt von seiner Größe ab.
+'''
+
+[[sections]]
+title = "Was verlangt die Verordnung von der Leitung?"
+text = '''
+Das Leitungsorgan ist letztlich verantwortlich [1] und genehmigt die Pläne für den Notfall [5]. Es muss die Risiken verstehen. Diese Aufgabe lässt sich nicht an ein System abgeben.
+'''
+result = '''
+Strategie, Mittel und Pläne beschließt die Leitung.
+'''
+
+[[sections]]
+title = "Was darf das System bei einem Vorfall tun?"
+text = '''
+Vorfälle sind nach festen Merkmalen einzustufen [6]: Zahl der Kunden, Dauer, Verlust von Daten, Kosten. Vieles davon kann die App messen. Schwerwiegende Vorfälle sind der Behörde zu melden [7], betroffene Kunden sind unverzüglich zu unterrichten [8].
+In den ersten Stunden sind die Angaben unvollständig. Eine Person muss sie deuten und die Meldung verantworten.
+'''
+result = '''
+Das System handelt sofort, Menschen bewerten und melden.
+'''
+
+[[sections]]
+title = "Wer prüft die Sicherheit?"
+text = '''
+Tests müssen unabhängige interne oder externe Parteien durchführen [9]. Automatische Prüfungen helfen täglich, ersetzen die unabhängige Prüfung aber nicht.
+'''
+result = '''
+Für Tests ist eine unabhängige Stelle nötig.
+'''
+
+[[ratings]]
+event = ""
+title = "Systeme überwachen, sichern und aktualisieren"
+level = "0"
+reason = "Die Aufgaben sind technisch und kehren ständig wieder."
+provisions = "Art. 9 DORA; Art. 12 DORA; Art. 32 DSGVO"
+
+[[ratings]]
+event = ""
+title = "Zugänge bei Auffälligkeiten sperren"
+level = "0"
+reason = "Eine kurze, umkehrbare Sperre begrenzt den Schaden. Danach prüft eine Person."
+provisions = "Art. 9 DORA; Art. 17 DORA"
+
+[[ratings]]
+event = ""
+title = "Vorfall bewerten und melden"
+level = "3"
+reason = "Zuständige müssen festgelegt sein [2]. Einstufung und Meldung [7] stützen sich anfangs auf unsichere Angaben."
+provisions = "Art. 17 DORA; Art. 18 DORA; Art. 19 DORA"
+
+[[ratings]]
+event = ""
+title = "Strategie und Notfallpläne beschließen"
+level = "4"
+reason = "Das Leitungsorgan genehmigt und überprüft sie [5]."
+provisions = "Art. 5 DORA; Art. 11 DORA"
+
+[[ratings]]
+event = ""
+title = "Widerstandsfähigkeit testen"
+level = "3"
+reason = "Vorgesehen sind Tests durch unabhängige Parteien [9]."
+provisions = "Art. 24 DORA"
+
+[[sources]]
+kind = "provision"
+act = "dora"
+key = "art5"
+direction = "limits"
+quote = '''Das Leitungsorgan trägt die letztendliche Verantwortung für das Management der IKT-Risiken des Finanzunternehmens'''
+
+[[sources]]
+kind = "provision"
+act = "dora"
+key = "art17"
+direction = "limits"
+quote = '''werden Funktionen und Zuständigkeiten zugewiesen, die bei verschiedenen Arten von IKT-bezogenen Vorfällen und -Szenarien aktiviert werden müssen'''
+
+[[sources]]
+kind = "provision"
+act = "dora"
+key = "art9"
+direction = "limits"
+quote = '''Protokolle für starke Authentifizierungsmechanismen'''
+
+[[sources]]
+kind = "provision"
+act = "dora"
+key = "art9"
+direction = "limits"
+quote = '''ausschließlich auf den Umfang beschränken, der für rechtmäßige und zulässige Funktionen und Tätigkeiten erforderlich ist'''
+
+[[sources]]
+kind = "provision"
+act = "dora"
+key = "art5"
+direction = "limits"
+quote = '''genehmigt, überwacht und überprüft regelmäßig die Umsetzung der in Artikel 11 Absatz 1 genannten IKT-Geschäftsfortführungsleitlinie'''
+
+[[sources]]
+kind = "provision"
+act = "dora"
+key = "art18"
+direction = "contradicts"
+quote = '''klassifizieren IKT-bezogene Vorfälle und bestimmen deren Auswirkungen anhand folgender Kriterien'''
+
+[[sources]]
+kind = "provision"
+act = "dora"
+key = "art19"
+direction = "limits"
+quote = '''melden der nach Artikel 46 jeweils zuständigen Behörde gemäß Absatz 4 schwerwiegende IKT-bezogene Vorfälle'''
+
+[[sources]]
+kind = "provision"
+act = "dora"
+key = "art19"
+direction = "limits"
+quote = '''unterrichten die Finanzunternehmen, sobald sie hiervon Kenntnis erlangt haben, ihre Kunden unverzüglich'''
+
+[[sources]]
+kind = "provision"
+act = "dora"
+key = "art24"
+direction = "limits"
+quote = '''Tests von unabhängigen, internen oder externen Parteien'''

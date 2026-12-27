@@ -1,0 +1,268 @@
+written_on = "2026-12-27"
+model = "claude-opus-5-6"
+subject = "f54ac3fc186f332d"
+certainty = "medium"
+builds_on = ["G1", "G2", "G3"]
+
+question = '''
+Welche Nachrichten und Sendungen darf die App ohne Menschen annehmen, beantworten und zustellen?
+'''
+
+short_answer = '''
+Annahme, Verteilung, Dateiprüfung, Versand und Überwachung brauchen keine Person. Auch einfache Fragen darf eine Regel oder KI beantworten, wenn der Kunde weiß, dass er mit einer Maschine schreibt [1].
+Eine Person muss lesen, wenn unklar ist, was der Kunde will. Hinter einer freien Nachricht kann eine Kündigung, ein Widerruf oder ein Einspruch stecken. Es zählt der wirkliche Wille [2] und der Tag des Zugangs [3].
+'''
+
+facts = '''
+Kunden schreiben im Portal und laden Dateien hoch. Mitarbeitende erfassen, was auf anderem Weg kommt. Eine Regel bestimmt die zuständige Person und erwartet eine Antwort bis zum Ende des dritten Werktags. Antworten, Notizen und Abschluss stammen heute von Mitarbeitenden.
+Dateien werden nach Typ, Größe und aktiven Inhalten geprüft. Schreiben gehen ins Portal oder per Post. Ohne bestätigte E-Mail-Adresse und Hinweis geht ein Schreiben, dessen Zugang nötig ist, per Post. Scheitert ein Versuch, entscheiden Mitarbeitende über weitere Versuche oder schließen den Auftrag.
+'''
+
+counter = '''
+Man könnte jede Nachricht einer Person vorlegen, weil sich eine rechtlich wichtige Erklärung nie ganz ausschließen lässt. Eine gut geprüfte Erkennung mit vorsichtiger Schwelle übersieht aber nicht zwingend mehr als eine Person unter Zeitdruck. Entscheidend ist, dass Zweifel immer zu einer Person führen.
+'''
+
+minimum = '''
+Auslöser: Die Nachricht könnte eine rechtliche Erklärung, eine Beschwerde oder einen Einspruch enthalten, die Erkennung ist unsicher, oder der Kunde verlangt eine Person.
+Person: Sachbearbeitung.
+Angaben: Nachricht im Original mit Zeitpunkt des Eingangs, Vertrag, bisherige Nachrichten.
+Handlung: den Willen klären, bei Bedarf nachfragen und den passenden Vorgang auslösen.
+Frist: am selben oder nächsten Werktag, weil Fristen ab Zugang laufen.
+Nachweis: Zuordnung mit Person und Eingangstag.
+'''
+
+own_rules = '''
+Die drei Werktage und eine zuständige Person für jedes Anliegen sind eigene Regeln. Die Grenze von 30 Nachrichten und Dateien am Tag darf nie dazu führen, dass eine Kündigung nicht ankommt.
+'''
+
+changes = '''
+1. Nachrichten nach Inhalt einordnen und Kündigung, Widerruf, Einspruch und Datenschutzanträge als Vorschlag kennzeichnen.
+2. Einfache Fragen zu Beitrag, Vertrag und Unterlagen automatisch beantworten, als KI oder Automat gekennzeichnet und mit einem Weg zu einer Person.
+3. Weitere Versuche beim Versand nach fester Regel auslösen, zuerst per Post an die gespeicherte Anschrift.
+4. Bleibt ein Schreiben unzustellbar, keine Frist daraus ableiten und den Vorgang kennzeichnen, der auf den Zugang angewiesen ist.
+5. Wird die Tagesgrenze erreicht, einen anderen Weg für dringende Erklärungen nennen.
+'''
+
+open_points = '''
+- Ist ein Schreiben im Portal schon mit der Bereitstellung zugegangen oder erst nach dem Hinweis per E-Mail? Eine Entscheidung für Versicherungsportale wurde nicht ausgewertet.
+- Darf eine KI auf Beratungsfragen antworten? Das behandelt das Gutachten N3.
+'''
+
+[[sections]]
+title = "Wer muss eingehende Nachrichten lesen?"
+text = '''
+Eine Erklärung gegenüber dem Versicherer wird mit dem Zugang wirksam [3], nicht erst, wenn jemand sie liest. Bei der Auslegung kommt es auf den wirklichen Willen an [2]. Der Widerruf braucht keine Begründung und nicht einmal das Wort [4].
+Eindeutige Formulierungen erkennt eine Regel. Bei allem anderen wäre ein Irrtum teuer: Der Kunde bliebe gebunden, obwohl er sich gelöst hat.
+'''
+result = '''
+Eindeutiges darf die Regel zuordnen, Zweifel klärt eine Person.
+'''
+
+[[sections]]
+title = "Darf eine Maschine antworten?"
+text = '''
+Eine Auskunft über Beitrag oder Vertragsstand ändert keine Rechte. Art. 22 DSGVO ist nicht berührt. Führt die Antwort dazu, dass ein Anspruch verneint wird, ist das eine Entscheidung und gehört zu einer Person [5].
+Ein KI-System muss erkennen lassen, dass es eines ist [1]. Der Versicherer haftet für falsche Auskünfte und schuldet Beratung, wenn ein Anlass besteht [6].
+'''
+result = '''
+Auskünfte ja, Ablehnungen und Beratung im Einzelfall nicht ohne Weiteres.
+'''
+
+[[sections]]
+title = "Was gilt für Versand und Fehler?"
+text = '''
+Zustellversuche sind Technik. Rechtlich wichtig ist nur, dass niemand einen Zugang annimmt, den es nicht gab. Eine E-Mail, die zurückkommt, beweist das Gegenteil.
+Eine Regel kann den Weg wechseln, erneut senden und den Fall kennzeichnen. Das Schließen eines Auftrags darf dem Kunden nicht schaden.
+'''
+result = '''
+Versand braucht keine Person, wenn ein fehlender Zugang immer zugunsten des Kunden wirkt.
+'''
+
+[[ratings]]
+event = "customer_message"
+title = ""
+level = "2"
+reason = "Eingang und Verteilung laufen nach Regel. Könnte eine unklare Nachricht eine rechtliche Erklärung sein, muss eine Person den wirklichen Willen [2] klären."
+provisions = "§ 130 BGB; § 133 BGB"
+
+[[ratings]]
+event = "insurer_message"
+title = ""
+level = "2"
+reason = "Einfache Auskünfte darf eine gekennzeichnete Maschine geben [1]. Wird etwas abgelehnt oder ist Rat nötig [6], antwortet eine Person."
+provisions = "§ 6 VVG; Art. 22 DSGVO; Art. 50 KI-VO"
+
+[[ratings]]
+event = "mail_preference_change"
+title = ""
+level = "0"
+reason = "Der Kunde wählt selbst. Die Regel speichert die Wahl."
+provisions = "Art. 7 DSGVO"
+
+[[ratings]]
+event = "mail_code_request"
+title = ""
+level = "0"
+reason = "Der Code schützt vor falschen Adressen. Das ist eine technische Maßnahme."
+provisions = "Art. 32 DSGVO"
+
+[[ratings]]
+event = "mail_confirmation"
+title = ""
+level = "0"
+reason = "Der Vergleich mit einem Prüfwert ist eindeutig."
+provisions = "Art. 32 DSGVO"
+
+[[ratings]]
+event = "conversation_reading"
+title = ""
+level = "0"
+reason = "Der Zeitpunkt des Lesens wird nur festgehalten. Er dient dem Nachweis und darf nicht für anderes genutzt werden [7]."
+provisions = "Art. 5 DSGVO"
+
+[[ratings]]
+event = "conversation_note"
+title = ""
+level = "0"
+reason = "Eine Notiz hat keine Wirkung nach außen und muss richtig sein [8]."
+provisions = "Art. 5 DSGVO"
+
+[[ratings]]
+event = "conversation_assignment"
+title = ""
+level = "0"
+reason = "Die Zuteilung ist Organisation [9]."
+provisions = "§ 23 VAG"
+
+[[ratings]]
+event = "conversation_closure"
+title = ""
+level = "0"
+reason = "Ein beantwortetes Anliegen darf nach Zeitablauf schließen. Der Kunde kann es jederzeit wieder öffnen, und kein Recht geht verloren."
+provisions = "§ 130 BGB"
+
+[[ratings]]
+event = "conversation_supervision"
+title = ""
+level = "0"
+reason = "Fristen zu überwachen ist eine Aufgabe für die Regel."
+provisions = "§ 23 VAG"
+
+[[ratings]]
+event = "file_upload"
+title = ""
+level = "0"
+reason = "Typ, Größe und Schadsoftware prüft Technik. Der Zugang der Datei gilt mit dem Eingang."
+provisions = "Art. 32 DSGVO"
+
+[[ratings]]
+event = "file_check"
+title = ""
+level = "0"
+reason = "Eine Wiederholung der Prüfung entscheidet nichts. Der Kunde muss erfahren, wenn eine Datei entfernt wurde."
+provisions = "Art. 32 DSGVO"
+
+[[ratings]]
+event = "document_delivery"
+title = ""
+level = "0"
+reason = "Der Weg folgt festen Regeln. Als zugegangen gilt nur, was angekommen ist [3]."
+provisions = "§ 130 BGB"
+
+[[ratings]]
+event = "mail_notice"
+title = ""
+level = "0"
+reason = "Der Hinweis enthält keine Einzelheiten und entspricht damit der Datensparsamkeit [10]."
+provisions = "Art. 5 DSGVO"
+
+[[ratings]]
+event = "mail_return"
+title = ""
+level = "0"
+reason = "Eine Rückmeldung des Mailservers kann die Regel lesen und auf Post wechseln."
+provisions = "§ 130 BGB"
+
+[[ratings]]
+event = "delivery_retry"
+title = ""
+level = "0"
+reason = "Ein weiterer Versuch schadet niemandem und kann von selbst folgen."
+provisions = "§ 130 BGB"
+
+[[ratings]]
+event = "delivery_closure"
+title = ""
+level = "0"
+reason = "Der Auftrag darf enden, wenn daraus kein Zugang abgeleitet wird [3]. Hängt eine Frist daran, bleibt sie offen."
+provisions = "§ 130 BGB"
+
+[[sources]]
+kind = "provision"
+act = "ki-verordnung"
+key = "art50"
+direction = "limits"
+quote = '''dass die betreffenden natürlichen Personen informiert werden, dass sie mit einem KI-System interagieren'''
+
+[[sources]]
+kind = "provision"
+act = "bgb"
+key = "p133"
+direction = "limits"
+quote = '''der wirkliche Wille zu erforschen und nicht an dem buchstäblichen Sinne des Ausdrucks zu haften'''
+
+[[sources]]
+kind = "provision"
+act = "bgb"
+key = "p130"
+direction = "supports"
+quote = '''in dem Zeitpunkt wirksam, in welchem sie ihm zugeht'''
+
+[[sources]]
+kind = "provision"
+act = "vvg"
+key = "p8"
+direction = "supports"
+quote = '''Der Widerruf ist in Textform gegenüber dem Versicherer zu erklären und muss keine Begründung enthalten; zur Fristwahrung genügt die rechtzeitige Absendung.'''
+
+[[sources]]
+kind = "provision"
+act = "dsgvo"
+key = "art22"
+direction = "limits"
+quote = '''die ihr gegenüber rechtliche Wirkung entfaltet oder sie in ähnlicher Weise erheblich beeinträchtigt'''
+
+[[sources]]
+kind = "provision"
+act = "vvg"
+key = "p6"
+direction = "limits"
+quote = '''soweit nach der Schwierigkeit, die angebotene Versicherung zu beurteilen, oder der Person des Versicherungsnehmers und dessen Situation hierfür Anlass besteht'''
+
+[[sources]]
+kind = "provision"
+act = "dsgvo"
+key = "art5"
+direction = "limits"
+quote = '''für festgelegte, eindeutige und legitime Zwecke erhoben werden'''
+
+[[sources]]
+kind = "provision"
+act = "dsgvo"
+key = "art5"
+direction = "limits"
+quote = '''sachlich richtig und erforderlichenfalls auf dem neuesten Stand sein'''
+
+[[sources]]
+kind = "provision"
+act = "vag"
+key = "p23"
+direction = "limits"
+quote = '''einer klaren Zuweisung und einer angemessenen Trennung der Zuständigkeiten'''
+
+[[sources]]
+kind = "provision"
+act = "dsgvo"
+key = "art5"
+direction = "limits"
+quote = '''dem Zweck angemessen und erheblich sowie auf das für die Zwecke der Verarbeitung notwendige Maß beschränkt sein'''

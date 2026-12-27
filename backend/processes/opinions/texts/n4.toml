@@ -1,0 +1,168 @@
+written_on = "2026-12-27"
+model = "claude-opus-5-6"
+subject = "9833f98505f5ce92"
+certainty = "medium"
+builds_on = ["G2"]
+
+question = '''
+Welche Aufgaben bei Vermittlern verlangen einen Menschen beim Versicherer?
+'''
+
+short_answer = '''
+Prüfen, ob ein Vermittler registriert ist, laufend überwachen und Provision berechnen darf die App. Bei Vermittlern mit Erlaubnis beschränkt sich die Prüfung auf diese Erlaubnis [1].
+Eine Person braucht es, wenn Zuverlässigkeit zu beurteilen ist, wenn Beschwerden aufzuklären sind [2] und wenn das Vergütungsmodell beschlossen wird [3].
+'''
+
+facts = '''
+Die App verkauft nur direkt über Website und Portal. Vermittler, Provisionen und ein Vermittlerregister gibt es nicht. Vermittler sind dabei nicht nur Vertreter und Makler, sondern unter Umständen auch Vergleichsportale.
+'''
+
+counter = '''
+Man könnte schon die Aufnahme jedes Vermittlers als Vertrauensentscheidung ansehen. Bei registrierten Vermittlern mit Erlaubnis hat aber die zuständige Kammer die Zuverlässigkeit bereits geprüft. Eine zweite volle Prüfung verlangt die BaFin nicht.
+'''
+
+minimum = '''
+Auslöser: Vermittler ohne eigene Erlaubnis, Eintrag im Führungszeugnis, Beschwerde, Unregelmäßigkeit.
+Person: Vertriebsverantwortliche, die nicht am Erfolg des Vermittlers beteiligt sind.
+Angaben: Nachweise, Beschwerden, Stornoquoten, Stellungnahme des Vermittlers.
+Handlung: aufklären, beanstanden, die Zusammenarbeit fortsetzen oder beenden.
+Frist: vor Beginn, bei Beschwerden zügig.
+Nachweis: Ermittlungen und Entscheidung.
+'''
+
+own_rules = '''
+Keine, weil es den Prozess noch nicht gibt.
+'''
+
+changes = '''
+1. Vor der Anbindung Registereintrag und Umfang der Erlaubnis automatisch abfragen und speichern.
+2. Die Liste gelöschter Vermittler regelmäßig abgleichen [4] und die Annahme neuer Anträge bei einem Treffer sofort anhalten.
+3. Provision nach Regel berechnen, Rückforderungen bei Storno eingeschlossen, mit Abrechnung zur Prüfung.
+4. Beschwerden und Stornoquoten je Vermittler auswerten und bei Auffälligkeiten einen Fall anlegen.
+5. Erklärungen gegenüber einem Vertreter gelten als beim Versicherer eingegangen. Der Tag muss deshalb übernommen werden.
+'''
+
+open_points = '''
+- Die Vorschriften des HGB zu Provision und Kündigung von Handelsvertretern sind nicht geprüft.
+- Ob ein automatischer Zugriff auf das Vermittlerregister erlaubt ist, muss vorab geklärt werden.
+'''
+
+[[sections]]
+title = "Mit wem darf der Versicherer arbeiten?"
+text = '''
+Nur mit Vermittlern, die eine Erlaubnis haben oder keine brauchen [5]. Ob das weiter stimmt, ist regelmäßig zu prüfen, und dafür gibt es eine Löschliste [4]. Beides ist ein Datenabgleich.
+Bei gebundenen Vertretern ohne eigene Erlaubnis muss der Versicherer selbst Zuverlässigkeit und Qualifikation prüfen. Eine Verurteilung zu bewerten, ist eine Einzelfallentscheidung und berührt besonders geschützte Daten [6].
+'''
+result = '''
+Register prüft die App, Zuverlässigkeit eine Person.
+'''
+
+[[sections]]
+title = "Was gilt für Vergütung und Beschwerden?"
+text = '''
+Die Vergütung darf nicht dazu führen, dass Vermittler gegen das Interesse der Kunden handeln [3]. Das Modell ist eine Entscheidung der Leitung. Die Abrechnung danach ist Rechnen.
+Beschwerden über Vermittler muss das Unternehmen beantworten [7] und den Sachverhalt vollständig aufklären [2]. Dazu gehören Fragen an Beteiligte.
+'''
+result = '''
+Abrechnung automatisch, Aufklärung durch eine Person.
+'''
+
+[[sections]]
+title = "Was ist mit Erklärungen an Vertreter?"
+text = '''
+Der Vertreter gilt als bevollmächtigt, bestimmte Erklärungen des Kunden entgegenzunehmen [8]. Eine Kündigung bei ihm wirkt also gegen den Versicherer.
+'''
+result = '''
+Der Eingang beim Vertreter muss ohne Verzögerung in die App gelangen.
+'''
+
+[[ratings]]
+event = ""
+title = "Registrierung prüfen und laufend überwachen"
+level = "0"
+reason = "Der Abgleich mit Register und Löschliste [4] ist eindeutig."
+provisions = "§ 48 VAG; § 11a GewO"
+
+[[ratings]]
+event = ""
+title = "Zuverlässigkeit gebundener Vermittler beurteilen"
+level = "2"
+reason = "Saubere Nachweise prüft die Regel. Einträge und Zweifel beurteilt eine Person, auch wegen des besonderen Schutzes der Daten [6]."
+provisions = "§ 48 VAG; § 34d GewO; Art. 10 DSGVO"
+
+[[ratings]]
+event = ""
+title = "Vergütungsmodell festlegen"
+level = "4"
+reason = "Die Leitung muss Fehlanreize ausschließen [3]."
+provisions = "§ 48a VAG; § 23 VAG"
+
+[[ratings]]
+event = ""
+title = "Provision berechnen und abrechnen"
+level = "0"
+reason = "Die Abrechnung folgt dem beschlossenen Modell."
+provisions = "§ 48a VAG"
+
+[[ratings]]
+event = ""
+title = "Beschwerden über Vermittler aufklären"
+level = "3"
+reason = "Beschwerden müssen beantwortet werden [7], und das setzt eine vollständige Aufklärung voraus [2]."
+provisions = "§ 51 VAG"
+
+[[sources]]
+kind = "position"
+id = "bafin-rs-18-11-vertriebsrundschreiben-va"
+place = "49"
+direction = "supports"
+quote = '''beschränken sich die Maßnahmen auf die Prüfung, ob eine gewerberechtliche Erlaubnis vorliegt'''
+
+[[sources]]
+kind = "position"
+id = "bafin-rs-18-11-vertriebsrundschreiben-va"
+place = "44"
+direction = "limits"
+quote = '''ohne vollständige Aufklärung des Sachverhalts nicht möglich'''
+
+[[sources]]
+kind = "provision"
+act = "vag"
+key = "p48a"
+direction = "limits"
+quote = '''Die Vertriebsvergütung von Versicherungsunternehmen und deren Angestellten darf nicht mit ihrer Pflicht, im bestmöglichen Interesse der Kunden zu handeln, kollidieren.'''
+
+[[sources]]
+kind = "position"
+id = "bafin-rs-18-11-vertriebsrundschreiben-va"
+place = "41"
+direction = "supports"
+quote = '''haben die Versicherungsunternehmen die von der IHK zur Verfügung gestellte "Löschliste" zu beobachten'''
+
+[[sources]]
+kind = "provision"
+act = "vag"
+key = "p48"
+direction = "limits"
+quote = '''nur mit solchen gewerbsmäßig tätigen Versicherungsvermittlern zusammenzuarbeiten'''
+
+[[sources]]
+kind = "provision"
+act = "dsgvo"
+key = "art10"
+direction = "limits"
+quote = '''über strafrechtliche Verurteilungen und Straftaten'''
+
+[[sources]]
+kind = "provision"
+act = "vag"
+key = "p51"
+direction = "supports"
+quote = '''Versicherungsunternehmen müssen Beschwerden von Kunden über Versicherungsvermittler'''
+
+[[sources]]
+kind = "provision"
+act = "vvg"
+key = "p69"
+direction = "supports"
+quote = '''Der Versicherungsvertreter gilt als bevollmächtigt'''

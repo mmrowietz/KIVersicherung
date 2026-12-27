@@ -1,0 +1,135 @@
+written_on = "2026-12-27"
+model = "claude-opus-5-6"
+subject = "7b729c170753f7fa"
+certainty = "high"
+builds_on = ["G2"]
+
+question = '''
+Wie weit darf die Beobachtung und Auslegung des Rechts automatisch laufen?
+'''
+
+short_answer = '''
+Quellen abrufen, Änderungen erkennen und Auslegungen vorschlagen darf die App ohne Person.
+Die gültige Einschätzung gehört zu einer bestimmten Stelle. Die Compliance-Funktion beurteilt, was Rechtsänderungen für das Unternehmen bedeuten [1]. Für jede solche Funktion muss eine natürliche Person die Verantwortung tragen [2].
+'''
+
+facts = '''
+Gesetze, Urteile und Positionen der Aufsicht werden täglich oder auf Knopfdruck abgerufen und als Fassungen gespeichert. Ruft ein Gericht eine Entscheidung zurück, löscht die App ihren Text. Mitarbeitende schlagen Auslegungen vor und ordnen Positionen ein. Jedes Zitat wird wörtlich mit der Quelle verglichen. Freigeben oder ablehnen darf nur die Rolle legal. Der Hinweis „nicht juristisch geprüft“ bleibt bestehen.
+'''
+
+counter = '''
+Die Aufsicht verlangt eine verantwortliche Person, aber nicht, dass diese jede Auslegung selbst freigibt. Sie könnte Regeln festlegen, nach denen unbedeutende Änderungen von selbst als geprüft gelten. Das ist für rein redaktionelle Änderungen vertretbar und unten berücksichtigt.
+'''
+
+minimum = '''
+Auslöser: eine neue oder geänderte Vorschrift, Entscheidung oder Position, die einen Prozess betreffen kann.
+Person: Compliance-Funktion oder von ihr beauftragte Fachleute.
+Angaben: Wortlaut alt und neu, betroffene Prozesse, Vorschlag mit Zitaten.
+Handlung: Bedeutung beurteilen, freigeben oder ablehnen.
+Frist: vor dem Inkrafttreten.
+Nachweis: Person, Stand der Quelle und Ergebnis.
+'''
+
+own_rules = '''
+Die wörtliche Prüfung der Zitate und die Rolle legal sind eigene Regeln. Sie setzen den Gedanken der Aufsicht um.
+'''
+
+changes = '''
+1. Änderungen nach betroffenen Prozessen vorsortieren und rein redaktionelle Änderungen kennzeichnen.
+2. Vorschläge zu Auslegungen durch eine selbst betriebene KI erzeugen, wie bei den Prüfbefunden.
+3. Die Rolle legal der Compliance-Funktion zuordnen und die verantwortliche Person benennen.
+4. Offene Vorschläge vor dem Inkrafttreten einer Vorschrift anmahnen.
+'''
+
+open_points = '''
+- Ob Auslegungen für andere Unternehmen erlaubt wären, ist nicht geprüft. Hier geht es nur um das eigene.
+'''
+
+[[sections]]
+title = "Was muss die Compliance-Funktion selbst tun?"
+text = '''
+Jeder Versicherer braucht eine Funktion, die die Einhaltung der Anforderungen überwacht [3]. Sie berät den Vorstand und beurteilt Änderungen des Rechts [1]. Diese Beurteilung ist eine eigene Aufgabe und keine Formalität.
+Die BaFin verlangt eine natürliche Person, die für die Funktion verantwortlich ist [2]. Eine KI kann zuarbeiten, aber nicht verantworten.
+'''
+result = '''
+Verbindlich wird eine Auslegung erst durch die zuständige Funktion.
+'''
+
+[[sections]]
+title = "Was darf die App vorbereiten?"
+text = '''
+Abruf, Vergleich und Zitatprüfung sind eindeutig. Ein Vorschlag wirkt nicht, solange er nicht freigegeben ist. Eine Ablehnung lässt die bisherige Fassung bestehen und schadet nicht.
+'''
+result = '''
+Alles vor der Freigabe darf automatisch laufen.
+'''
+
+[[ratings]]
+event = "legal_source_update"
+title = ""
+level = "0"
+reason = "Abruf und Vergleich sind Technik und helfen, Änderungen früh zu erkennen [1]."
+provisions = "§ 29 VAG"
+
+[[ratings]]
+event = "legal_decision_withdrawal"
+title = ""
+level = "0"
+reason = "Der Rückruf der Quelle ist eindeutig. Oft geht es um unzureichend entfernte Namen, deshalb ist schnelles Löschen richtig."
+provisions = "Art. 5 DSGVO"
+
+[[ratings]]
+event = "position_classification"
+title = ""
+level = "0"
+reason = "Die Einordnung ist zunächst ein Entwurf und darf auch von einer KI stammen."
+provisions = "§ 29 VAG"
+
+[[ratings]]
+event = "position_classification_release"
+title = ""
+level = "4"
+reason = "Die Bedeutung für das Unternehmen beurteilt die Compliance-Funktion [1], für die eine Person einsteht [2]."
+provisions = "§ 29 VAG; § 24 VAG"
+
+[[ratings]]
+event = "legal_interpretation_proposal"
+title = ""
+level = "0"
+reason = "Der Vorschlag gilt nicht, solange er nicht freigegeben ist. Zitate prüft die App."
+provisions = "§ 29 VAG"
+
+[[ratings]]
+event = "legal_interpretation_release"
+title = ""
+level = "4"
+reason = "Mit der Freigabe richtet sich das Unternehmen nach der Auslegung. Das verantwortet die zuständige Funktion [1]."
+provisions = "§ 29 VAG; § 24 VAG"
+
+[[ratings]]
+event = "legal_interpretation_rejection"
+title = ""
+level = "0"
+reason = "Die Ablehnung ändert nichts an der geltenden Fassung. Vorschläge mit falschem Zitat darf die Regel selbst abweisen."
+provisions = "§ 29 VAG"
+
+[[sources]]
+kind = "provision"
+act = "vag"
+key = "p29"
+direction = "limits"
+quote = '''die möglichen Auswirkungen von Änderungen des Rechtsumfeldes für das Unternehmen zu beurteilen'''
+
+[[sources]]
+kind = "position"
+id = "bafin-rs-rundschreiben-09-25-va"
+place = "88"
+direction = "limits"
+quote = '''eine natürliche Person geben, die die Verantwortung dafür trägt, dass die jeweilige Schlüsselfunktion ihre Aufgaben ordnungsgemäß erfüllt'''
+
+[[sources]]
+kind = "provision"
+act = "vag"
+key = "p29"
+direction = "limits"
+quote = '''eine Funktion zur Überwachung der Einhaltung der Anforderungen (Compliance-Funktion)'''
