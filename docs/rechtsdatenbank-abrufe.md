@@ -16,7 +16,7 @@ Stand 26. Dezember 2026. **Status: umgesetzt** mit Schritt 27, Einträge `AP-1`,
 3. Je Anbieter läuft höchstens ein Abruf, egal ob Webapp, Server oder Befehlszeile. Andere Anbieter laufen weiter. Ein zweiter Start meldet „läuft bereits“.
 4. Stürzt der Prozess ab, ist die Sperre sofort frei. Der Auftrag erscheint als abgebrochen und startet nicht von selbst neu.
 5. Jeder Auftrag ist mit Person, Zeitpunkt und Quellen gespeichert und mit seinem Lauf verknüpft.
-6. Abrufgrenzen und Wartezeiten der Quellen gelten unverändert. Hat ein Anbieter heute schon weitere Abrufe abgelehnt, weist die Seite vor dem Start darauf hin.
+6. Wartezeiten der Quellen gelten unverändert, die Abfragerate folgt der Einstellung (siehe unten). Hat ein Anbieter heute schon weitere Abrufe abgelehnt, weist die Seite vor dem Start darauf hin.
 7. Mit `KIV_LEGAL_UPDATES=0` bleibt der Start von Hand möglich, nur der automatische Lauf ist aus.
 
 ## Umsetzung
@@ -29,6 +29,25 @@ Stand 26. Dezember 2026. **Status: umgesetzt** mit Schritt 27, Einträge `AP-1`,
 - `POST /api/internal/legal/updates` mit `feeds`. Der Stand kommt weiter aus `GET /api/internal/legal/updates`.
 - EIOPA (`legal_positions._EIOPA_FIRST`): zuerst Dokumente zu Rückstellungen, Vertragsgrenzen, Beschwerden, Vertrieb, Governance, IT und KI, dann noch nie abgerufene, dann der Rest. Alle bisherigen Fehlschläge waren Ablehnungen wegen zu vieler Abrufe (Status 429), einzelne Dokumente sind nicht dauerhaft defekt.
 - Tests in `tests/test_rechtsaktualisierung.py` und `tests/legal-updates.test.mjs` ohne Netzzugriff.
+
+## Abfragerate einstellen
+
+Umgesetzt am 27. Dezember 2026. Die Rolle `legal` stellt unter „Aktualisierung“ je Quelle die Höchstzahl der Abrufe je Minute ein.
+
+| Quelle | Standard | Höchstens |
+| --- | ---: | ---: |
+| Bundesgesetze, EU-Rechtsakte | 240 | 240 |
+| Bundesgerichte, Gerichtshof der EU | 400 | 400 |
+| Gerichte in Nordrhein-Westfalen | 120 | 120 |
+| BaFin | 240 | 240 |
+| EIOPA | 1 | 6 |
+| Datenschutzkonferenz, EDSA | 60 | 60 |
+
+- Die Obergrenze entspricht dem bisher fest eingestellten Wert. Eine höhere Rate braucht eine Änderung im Programm (`legal/updates.py`, `FEEDS`), damit die Grenzen der Anbieter nicht über die Oberfläche überschritten werden.
+- Gespeichert wird in `legal_fetch_rates` (Migration 12) nur ein geänderter Wert, mit Person und Zeitpunkt, unveränderlich. Der neueste gilt.
+- Der nächste Lauf liest den Wert, auch ein Befehl von Hand. Ein laufender Abruf behält seinen Wert.
+- `POST /api/internal/legal/fetch-rates` mit `rates`, etwa `{"eiopa": 2}`. Die aktuellen Werte liefert `GET /api/internal/legal/updates`.
+- Gleichzeitige Abrufe, Wartezeit nach einer Ablehnung und Versuche bleiben fest.
 
 ## Grenzen
 

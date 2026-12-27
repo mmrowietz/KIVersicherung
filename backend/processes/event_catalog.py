@@ -81,6 +81,7 @@ ROUTE_EVENTS = {
     "propose_interpretation": ("legal_interpretation_proposal",), "release_interpretation": ("legal_interpretation_release",),
     "reject_interpretation": ("legal_interpretation_rejection",),
     "start_legal_updates": ("legal_source_update", "legal_decision_withdrawal"),
+    "set_legal_fetch_rates": ("legal_fetch_rate_change",),
     "release_elements": ("element_catalogue_release",), "add_experiment": ("experiment_registration",), "approve_experiment": ("experiment_approval",),
     "start_experiment": ("experiment_start",), "shut_down_experiment": ("experiment_shutdown",), "evaluate_experiment": ("experiment_evaluation",),
     "observe_experience": ("experience_observation",), "object_to_experiments": ("experiment_objection",),

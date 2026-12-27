@@ -356,7 +356,15 @@ CREATE INDEX legal_opinion_decisions_version ON legal_opinion_decisions(version_
 """ + "".join(f"""
 CREATE TRIGGER {table}_no_{action} BEFORE {action.upper()} ON {table}
 BEGIN SELECT RAISE(ABORT, 'Gespeicherte Gutachten werden nicht geändert.'); END;""" for table in _IMMUTABLE_V11 for action in ("update", "delete"))
-MIGRATIONS = (_V1, _V2, _V3, _V4, _V5, _V6, _V7, _V8, _V9, _V10, _V11)
+_V12 = """
+CREATE TABLE legal_fetch_rates (
+    id INTEGER PRIMARY KEY, source TEXT NOT NULL, per_minute INTEGER NOT NULL CHECK (per_minute >= 1), actor TEXT NOT NULL, recorded_at TEXT NOT NULL
+);
+CREATE INDEX legal_fetch_rates_source ON legal_fetch_rates(source, id);
+""" + "".join(f"""
+CREATE TRIGGER legal_fetch_rates_no_{action} BEFORE {action.upper()} ON legal_fetch_rates
+BEGIN SELECT RAISE(ABORT, 'Gespeicherte Abfrageraten werden nicht geändert.'); END;""" for action in ("update", "delete"))
+MIGRATIONS = (_V1, _V2, _V3, _V4, _V5, _V6, _V7, _V8, _V9, _V10, _V11, _V12)
 
 
 def _migrate(db):
@@ -478,6 +486,23 @@ def withdraw_decision(decision_id, now):
 def record_run(source, **run):
     with writing() as db:
         updates.record_run(db, source, **run)
+
+
+def fetch_rate(feed):
+    """Eingestellte Abrufe je Minute, sonst ``None``."""
+    with reading() as db:
+        return updates.stored_rate(db, feed) if db else None
+
+
+def record_rates(rates, actor, now):
+    updates.check_rates(rates)  # Ungültige Angaben legen keine Datenbank an
+    with writing() as db:
+        return updates.record_rates(db, rates, actor, now)
+
+
+def rate_changes():
+    with reading() as db:
+        return updates.rate_changes(db)
 
 
 def order_runs(feeds, actor, now):

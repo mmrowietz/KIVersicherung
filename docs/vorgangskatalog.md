@@ -233,6 +233,7 @@ Diese Vorgänge gelten für alle Sparten. Ihr Ablauf führt die Folgen selbst au
 | Produktentwicklung | `benefit_price_estimation` Schätzung des Preises je Leistung | Versicherer | umgesetzt |
 | Recht und Aufsicht | `compliance_assessment` Beispielprüfung gegen Rechtsregeln | Versicherer | umgesetzt |
 | Recht und Aufsicht | `legal_source_update` Abruf einer Rechtsquelle | Versicherer | umgesetzt |
+| Recht und Aufsicht | `legal_fetch_rate_change` Abfragerate einer Rechtsquelle ändern | Versicherer | umgesetzt |
 | Recht und Aufsicht | `legal_decision_withdrawal` Rückruf einer Entscheidung durch die Quelle | Versicherer | umgesetzt |
 | Recht und Aufsicht | `position_classification` Einordnung einer Aufsichtsposition | Versicherer | umgesetzt |
 | Recht und Aufsicht | `position_classification_release` Freigabe einer Einordnung | Versicherer | umgesetzt |

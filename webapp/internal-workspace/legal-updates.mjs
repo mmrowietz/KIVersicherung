@@ -34,6 +34,21 @@ export function statusSection({ feeds, automatic }) {
     ${table('Stand der Abrufe', ['Abruf', 'Zustand', 'Letzter Lauf', 'Zuletzt vollständig', 'Ergebnis'], rows)}</section>`;
 }
 
+/** Abrufe je Minute je Quelle, nur für die Rolle legal. */
+export function rateSection({ feeds, can_start: allowed, rate_changes: changes = [] }) {
+  if (!allowed) return '';
+  const rows = feeds.map((feed) => `<tr><td>${escapeHtml(feed.label)}</td><td><input type="number" name="${escapeHtml(feed.id)}" min="1" max="${Number(feed.rate.max)}" step="1" required
+    value="${Number(feed.rate.per_minute)}" aria-label="Abrufe je Minute: ${escapeHtml(feed.label)}"></td><td>${Number(feed.rate.default)}</td><td>${Number(feed.rate.max)}</td></tr>`);
+  const history = changes.length ? `<details><summary>Letzte Änderungen</summary>${table('Letzte Änderungen der Abfrageraten', ['Geändert', 'Von', 'Quelle', 'Abrufe je Minute'], changes.map((item) =>
+    `<tr><td>${escapeHtml(momentOf(item.recorded_at))}</td><td>${escapeHtml(item.actor)}</td><td>${escapeHtml(item.label)}</td><td>${Number(item.per_minute)}</td></tr>`))}</details>` : '';
+  return `<section class="detail-panel"><h2>Abfragerate</h2><p class="panel-copy">Höchstzahl der Abrufe je Minute und Quelle. Eine Änderung gilt ab dem nächsten Lauf, ein laufender Abruf behält seinen Wert.</p>
+    <form class="application-form" data-rates>${table('Abfragerate je Quelle', ['Quelle', 'Abrufe je Minute', 'Standard', 'Höchstens'], rows)}
+    <button class="primary-button">Raten speichern</button></form>${history}</section>`;
+}
+
+/** Nur die geänderten Werte der Felder. */
+export const changedRates = (inputs) => Object.fromEntries([...inputs].filter((input) => input.value !== input.defaultValue).map((input) => [input.name, Number(input.value)]));
+
 /** Auswahl und Start, nur für die Rolle legal. */
 export function startSection({ feeds, can_start: allowed }) {
   if (!allowed) return '';
@@ -80,7 +95,7 @@ const select = (name, label, options) => `<label>${label} <select name="${name}"
 
 export function updatesPage(data, filters) {
   return `<a class="back-link" href="#/legal">← Rechtsdatenbank</a><div class="page-heading"><h1>Aktualisierung</h1>
-    <p>Neue und geänderte Rechtsquellen, dazu Ausfälle und Lücken der Abrufe.</p></div><p role="status" aria-live="polite" data-message></p>${statusSection(data)}${startSection(data)}${orderSection(data.orders)}${outageSection(data)}
+    <p>Neue und geänderte Rechtsquellen, dazu Ausfälle und Lücken der Abrufe.</p></div><p role="status" aria-live="polite" data-message></p>${statusSection(data)}${startSection(data)}${rateSection(data)}${orderSection(data.orders)}${outageSection(data)}
     <section class="detail-panel"><h2>Änderungen</h2><p class="panel-copy">Auch der erste Abruf einer Quelle zählt als neu. Als geändert gilt auch ein nachgeladener oder besser zerlegter Wortlaut.</p>
       ${daySection(data.days)}<form class="application-form" data-changes>${select('source', 'Quelle', filters.source)}${select('change', 'Art', filters.change)}
       <label>Tag <input type="date" name="day"></label><button class="primary-button" type="submit">Anzeigen</button></form><div data-list aria-live="polite"></div></section>`;
@@ -104,6 +119,17 @@ export async function mountUpdates(root, setTitle, message = '') {
       if (!feeds.length) throw new Error('Bitte mindestens eine Quelle wählen.');
       await request(`${API}/updates`, { feeds });
       await mountUpdates(root, setTitle, 'Abruf gestartet.');
+    } catch (error) { status.textContent = error.message; button.disabled = false; }
+    root.querySelector('[data-message]')?.scrollIntoView({ block: 'nearest' });
+  });
+  root.querySelector('[data-rates]')?.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const button = event.target.querySelector('button'), rates = changedRates(event.target.querySelectorAll('input'));
+    button.disabled = true;
+    try {
+      if (!Object.keys(rates).length) throw new Error('Es ist nichts geändert.');
+      await request(`${API}/fetch-rates`, { rates });
+      await mountUpdates(root, setTitle, 'Abfrageraten gespeichert.');
     } catch (error) { status.textContent = error.message; button.disabled = false; }
     root.querySelector('[data-message]')?.scrollIntoView({ block: 'nearest' });
   });

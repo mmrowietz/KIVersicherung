@@ -451,6 +451,8 @@ OPERATIONS = (
         step("order", "implemented", "atomic", "Abruf ausgewählter Quellen in der Webapp starten.", appends=("legal_run_orders",),
              rules=("Nur die Rolle legal startet.", "Läuft beim Anbieter schon ein Abruf, startet keiner.",
                     "Ohne Ergebnis und ohne laufende Arbeit gilt der Abruf als abgebrochen und beginnt nicht von selbst neu.")),
+        step("rate", "implemented", "atomic", "Abfragerate je Quelle innerhalb ihrer Obergrenze ändern.", appends=("legal_fetch_rates",),
+             rules=("Nur die Rolle legal ändert.", "Gespeichert werden nur geänderte Werte, der neueste gilt ab dem nächsten Lauf.")),
         step("order-result", "implemented", "atomic", "Auftrag mit seinem Lauf verknüpfen.", reads=("legal_runs",), appends=("legal_run_orders",),
              rules=("Je Anbieter läuft höchstens ein Abruf, eine Sperrdatei gilt für alle Prozesse.",)),
         step("schedule", "implemented", "read_only", "Abrufe bestimmen, die am deutschen Kalendertag noch fehlen.", reads=("legal_runs",),

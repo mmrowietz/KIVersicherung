@@ -13,6 +13,7 @@ from urllib.parse import quote, urljoin
 from ..database import clock, legal_store
 from ..modules.law_compliance_reporting.legal import formats, positions
 from ..modules.law_compliance_reporting.legal.register import SOURCES
+from ..modules.law_compliance_reporting.legal.updates import FEEDS
 from . import legal_pdf, locks
 from .legal_run import Run, rejected
 from .legal_web import ERRORS, fetch
@@ -20,9 +21,10 @@ from .legal_web import ERRORS, fetch
 BAFIN, EIOPA = "https://www.bafin.de", "https://www.eiopa.europa.eu"
 DSK, EDSA = "https://www.datenschutzkonferenz-online.de", "https://www.edpb.europa.eu"
 ADOPTIONS = f"{BAFIN}/SharedDocs/Downloads/DE/Aufsichtsrecht/LeitlinienESA/dl_uebernahme-verwaltungspraxis-esa.html"
-# Abrufe je Minute, gleichzeitige Abrufe, Wartezeit nach einer Ablehnung und Versuche. Die EIOPA lehnt manche Abrufe ab, ein neuer Versuch
+# Abrufe je Minute (in der Webapp einstellbar), gleichzeitige Abrufe, Wartezeit nach einer Ablehnung und Versuche. Die EIOPA lehnt manche Abrufe ab, ein neuer Versuch
 # folgt dort erst im nächsten Lauf.
-LIMITS = {"bafin": (240, 4, 30, 3), "eiopa": (1, 1, 60, 1), "dsk": (60, 2, 30, 3), "edsa": (60, 2, 60, 8)}  # Der EDSA bricht Übertragungen oft ab.
+LIMITS = {source: (FEEDS[source].rate, *rest) for source, rest in
+          (("bafin", (4, 30, 3)), ("eiopa", (1, 60, 1)), ("dsk", (2, 30, 3)), ("edsa", (2, 60, 8)))}  # Der EDSA bricht Übertragungen oft ab.
 SHORT_PAGE = 1500  # Eine Seite mit weniger Zeichen kündigt die Datei nur an.
 
 _TOPICS = re.compile(r"/DE/.*(?:recht-regelungen|versicher|alle-unternehmen)", re.I)
@@ -257,7 +259,7 @@ def import_positions(source):
     def save(result, now):
         return legal_store.record_position(source, **result, now=now, format_version=positions.VERSION)
     per_minute, workers, pause, attempts = LIMITS[source]
-    run, error = Run(source, per_minute, fetch, save, workers, pause, attempts), None
+    run, error = Run(source, legal_store.fetch_rate(source) or per_minute, fetch, save, workers, pause, attempts), None
     run.adoptions = 0
     try:
         IMPORTS[source](run)
