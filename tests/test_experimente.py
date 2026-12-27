@@ -225,9 +225,11 @@ class EvaluationTests(ExperimentCase):
 
     def simulate(self, shares, customers=300):
         """Erzeugte Kunden ohne Vertrag, deren Verhalten nur von der Gruppe abhängt."""
-        dice = random.Random(7)
+        dice, names = random.Random(7), random.Random(8)
         number = self.run_experiment(relevant_share=30, secondary_metrics=[])
-        with patch.object(experiment_store, "_person", lambda customer: customer):
+        # Feste Pseudonyme: Sonst teilt jeder Lauf anders ein und findet gelegentlich einen Scheineffekt.
+        with patch.object(experiment_store, "_person", lambda customer: customer), \
+                patch.object(experiment_store.secrets, "token_hex", lambda size: names.randbytes(size).hex()):
             for index in range(customers):
                 customer = f"erzeugt-{index}"
                 used = dice.random() < shares[experiment_store.variants_for(customer)[MAIL]]
