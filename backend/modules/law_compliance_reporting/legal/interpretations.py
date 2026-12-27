@@ -17,6 +17,7 @@ STATES = {"proposed": "Vorschlag", "released": "Freigegeben", "recheck": "Erneut
 OPEN = ("proposed", "released", "recheck")
 KINDS = ("decision", "position")
 MIN_TEXT, MAX_TEXT, MIN_QUOTE, MAX_QUOTE, MAX_EVIDENCE = 10, 5000, 20, 3000, 20
+MIN_MARGINALS = 25  # so viele nummerierte Absätze hat ein Dokument mit echten Randnummern mindestens
 HEADNOTES = 10
 
 _TABLES = {"decision": ("legal_decision_versions", "decision_id", "legal_decision_passages", "legal_citations"),
@@ -164,11 +165,18 @@ def quoted(db, kind, source_id, position, start, length):
     passage = db.execute(f"SELECT section, number, substr(text, ?, ?) AS quote FROM {passages} WHERE version_id = ? AND position = ?", (start + 1, length, source_id, position)).fetchone()
     name = f"{source['court']} {source['file_numbers']} vom {source['decided_on']}" if kind == "decision" else source["title"]
     return {"source": kind, "id": source[column], "name": name, "language": source["language"], "version_id": source_id,
-            "place": (passage["number"] or passage["section"]) if passage else "", "place_label": _place(passage), "quote": passage["quote"] if passage else None}
+            "place": (passage["number"] or passage["section"]) if passage else "", "place_label": _place(db, kind, source_id, passage), "quote": passage["quote"] if passage else None}
 
 
-def _place(passage):
-    return "" if not passage else f"Rn. {passage['number']}" if passage["number"] else passage["section"]
+def _place(db, kind, source_id, passage):
+    """Fundstelle zum Anzeigen. Wenige Nummern in einer Aufsichtsposition sind Aufzählungen und keine Randnummern, dann bleibt sie leer."""
+    if not passage:
+        return ""
+    if kind == "position":
+        numbered = db.execute("SELECT COUNT(*) FROM legal_position_passages WHERE version_id = ? AND number <> ''", (source_id,)).fetchone()[0]
+        if 0 < numbered < MIN_MARGINALS:
+            return ""
+    return f"Rn. {passage['number']}" if passage["number"] else passage["section"]
 
 
 def broken(db, item):

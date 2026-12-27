@@ -1,0 +1,291 @@
+written_on = "2026-12-27"
+model = "claude-opus-5-6"
+subject = "8d711a7d2e86d93c"
+certainty = "medium"
+builds_on = []
+ratings = []
+
+question = '''
+Wann darf eine Regel ohne einen Menschen über einen Kunden entscheiden, und was muss ein Mensch tun, damit seine Beteiligung rechtlich zählt?
+'''
+
+short_answer = '''
+Eine Entscheidung mit rechtlicher Wirkung darf grundsätzlich nicht allein von einer Maschine kommen [1]. Das ist ein Verbot, auf das sich der Kunde nicht erst berufen muss [3].
+Für die Schaden- und Haftpflichtversicherung zählt vor allem eine Ausnahme: Gibt der Versicherer dem Begehren im Rahmen der Leistung statt, darf eine Regel allein entscheiden [11]. Für Ablehnungen, Kürzungen und Kündigungen gibt es keine vergleichbare gesetzliche Erlaubnis. Dort braucht es im Zweifel eine Person.
+Diese Person muss alle maßgeblichen Angaben prüfen und das Ergebnis ändern können. Bloßes Bestätigen genügt nicht [7].
+'''
+
+facts = '''
+Die App entscheidet mit versionierten Regeln, nicht mit Wahrscheinlichkeiten. Ein Teil der Vorgänge läuft allein, etwa Abschluss, Widerruf und Erstattung. Bei anderen schlägt eine Regel etwas vor und eine Person entscheidet, etwa bei der Kündigung wegen Zahlungsverzugs. Schäden entscheidet immer eine Person.
+Dieses Gutachten behandelt die gemeinsame Frage. Die Gutachten zu den Prozessen verweisen darauf und prüfen nur, was dort anders ist. Es betrifft natürliche Personen. Ist der Kunde ein Unternehmen, gilt Art. 22 DSGVO für ihn nicht.
+'''
+
+counter = '''
+Gegen das weite Verständnis: Die Urteile betreffen Wahrscheinlichkeitswerte von Auskunfteien. Ob eine einfache Regel wie „Frist abgelaufen und Betrag offen“ dieselbe Gefahr birgt, hat der EuGH in den ausgewerteten Entscheidungen nicht entschieden. Dafür spricht der Wortlaut, der Profiling nur als Beispiel nennt [1], und die Leitlinie der Datenschutzbehörden, die auch einfache Regeln erfasst [6].
+Gegen das enge Verständnis von „erforderlich“: Bei großen Mengen gleicher Fälle kann ein Mensch je Fall unzumutbar sein. Die Leitlinie erkennt das im Grundsatz an, lässt es aber nur gelten, wenn kein milderes wirksames Mittel verfügbar ist [9].
+Gegen § 37 BDSG: Nationale Ausnahmen müssen selbst angemessene Schutzmaßnahmen enthalten [12]. § 37 Abs. 1 Nr. 1 BDSG nennt keine. Das lässt sich damit erklären, dass bei voller Stattgabe niemand geschützt werden muss. Gerichtlich geklärt ist es in den ausgewerteten Quellen nicht.
+'''
+
+minimum = '''
+Auslöser: jede Entscheidung mit rechtlicher Wirkung, für die keine Ausnahme gilt, und jedes Verlangen des Kunden nach einer Person, wo eine Ausnahme mit Schutzrechten gilt.
+Person: jemand, der das Ergebnis ändern darf und fachlich kann.
+Angaben: alle Daten, auf denen der Vorschlag beruht, die Gründe der Regel und alles, was der Kunde dazu vorgetragen hat.
+Handlung: den einzelnen Fall ansehen und entscheiden. Eine Sammelfreigabe ohne Blick in die Fälle reicht nicht.
+Nachweis: wer wann mit welcher Begründung entschieden hat und wie oft Personen vom Vorschlag abweichen.
+'''
+
+own_rules = '''
+Die App verlangt heute in vielen Vorgängen eine Person, obwohl dieses Gutachten keine verlangt. Welche das sind, steht im Gutachten zum jeweiligen Prozess.
+'''
+
+changes = '''
+1. Je automatischer Entscheidung festhalten, auf welche Ausnahme sie sich stützt.
+2. In der Datenschutzinformation beschreiben, welche Entscheidungen Regeln treffen und nach welchen Kriterien.
+3. Im Bescheid an den Kunden die ausschlaggebenden Gründe nennen und, wo Schutzrechte gelten, einen einfachen Weg zu einer Person anbieten.
+4. Messen, wie oft Personen von Vorschlägen abweichen. Weicht nie jemand ab, ist zu prüfen, ob die Entscheidung in Wahrheit automatisch fällt.
+5. Vor der ersten belastenden automatischen Entscheidung eine Datenschutz-Folgenabschätzung prüfen.
+'''
+
+open_points = '''
+- Gilt Art. 22 DSGVO auch für einfache Regeln ohne Bewertung einer Person?
+- Reicht die Menge der Fälle, damit eine automatische Entscheidung für den Vertrag „erforderlich“ ist?
+- Die Gesetzesbegründung zu § 37 BDSG liegt nicht in der Rechtsdatenbank und ist nicht ausgewertet.
+- Zu § 37 BDSG in der Schadenversicherung enthält die Rechtsdatenbank keine Entscheidung und keine Position einer Aufsicht.
+'''
+
+[[sections]]
+title = "Wann liegt eine automatisierte Entscheidung vor?"
+text = '''
+Der EuGH nennt drei Voraussetzungen, die zusammen vorliegen müssen: eine Entscheidung, die ausschließlich auf automatisierter Verarbeitung beruht und rechtliche Wirkung hat oder ähnlich erheblich beeinträchtigt [2].
+Rechtliche Wirkung hat alles, was Rechte aus einem Vertrag ändert. Die Leitlinie der europäischen Datenschutzbehörden nennt ausdrücklich die Auflösung eines Vertrags [5].
+Eine Bewertung der Person ist nicht nötig. Als Beispiel ohne Profiling dient der Leitlinie ein Bußgeld, das allein auf Kameraaufnahmen beruht [6]. Damit fallen auch die festen Regeln der App darunter. Dass sie nachvollziehbar sind, hilft bei der Begründung, ändert aber nichts am Anwendungsbereich.
+Keine Entscheidung ist es, wenn ein System nur rechnet, zuordnet, erinnert oder ausführt, was schon feststeht.
+'''
+result = '''
+Feste Regeln sind genauso erfasst wie KI. Entscheidend ist die Wirkung auf den Kunden, nicht die Technik.
+'''
+
+[[sections]]
+title = "Wann ist ein Vorschlag schon die Entscheidung?"
+text = '''
+Ein Vorschlag ist unproblematisch, solange eine Person wirklich entscheidet. Hängt das Ergebnis maßgeblich vom automatisch ermittelten Wert ab, ist nach dem EuGH bereits dieser Wert die Entscheidung [4]. Der BGH hat das im Oktober 2026 bestätigt: Schon die Berechnung zählt, nicht erst die Weitergabe [8]. Er verlangt aber zusätzlich die Feststellung, dass das weitere Handeln tatsächlich maßgeblich davon abhängt [10].
+Die Fälle betreffen Auskunfteien und deren Kunden, also drei Beteiligte. Der Gedanke passt auch auf einen Versicherer, dessen Beschäftigte jeden Vorschlag übernehmen.
+'''
+result = '''
+Vorschläge einer Regel sind zulässig. Übernehmen Personen sie praktisch immer ungeprüft, gilt die Entscheidung als automatisch.
+'''
+
+[[sections]]
+title = "Welche Ausnahmen kommen in Betracht?"
+text = '''
+Erforderlich für den Vertrag. Art. 22 Abs. 2 DSGVO erlaubt automatische Entscheidungen, die für Abschluss oder Erfüllung erforderlich sind [13]. Die Datenschutzbehörden legen das eng aus: Gibt es ein anderes wirksames und weniger eingreifendes Mittel, fehlt die Erforderlichkeit [9]. Ein sofortiger Abschluss im Internet lässt sich so begründen, weil der Kunde ihn gerade sofort möchte. Bei Entscheidungen gegen den Kunden gelingt das schwer, denn eine Person könnte sie ebenso treffen.
+Volle Stattgabe im Versicherungsvertrag. § 37 Abs. 1 Nr. 1 BDSG nimmt Entscheidungen aus, die bei der Leistungserbringung nach einem Versicherungsvertrag ergehen und dem Begehren stattgeben [11]. Die zweite Nummer betrifft nur Entgeltregeln für Heilbehandlungen und hilft einem Sachversicherer nicht.
+Wahrscheinlichkeitswerte. Seit dem 20. November 2026 enthält § 37a BDSG eine weitere Ausnahme für Scoring [14]. Sie ist nur nutzbar, wenn der Versicherer Wahrscheinlichkeitswerte über künftiges Verhalten bildet, und schließt viele Daten aus. Feste Regeln über bereits eingetretene Tatsachen fallen nicht darunter.
+Ausdrückliche Einwilligung. Sie ist möglich, muss aber freiwillig und jederzeit widerrufbar sein [15]. Als Grundlage für einen durchgehend automatischen Ablauf taugt sie nur, wenn es daneben einen Weg mit einer Person gibt.
+'''
+result = '''
+Begünstigende Leistungsentscheidungen dürfen ohne Person ergehen. Für belastende Entscheidungen ist keine der Ausnahmen verlässlich.
+'''
+
+[[sections]]
+title = "Was gilt, wenn das Ergebnis dem Kunden nützt?"
+text = '''
+Außerhalb der Leistung aus dem Versicherungsvertrag gibt es keine ausdrückliche Regel für günstige Entscheidungen. Nach der Leitlinie deckt Art. 22 DSGVO nur schwerwiegende Auswirkungen ab [16]. Wer genau das erhält, was er verlangt oder was ihm ohnehin zusteht, wird nicht beeinträchtigt. Dazu passt der Zweck, den der EuGH nennt: Schutz vor den besonderen Risiken automatisierter Verarbeitung [17].
+Anders ist es, wenn ein günstiges Ergebnis hinter dem Begehren zurückbleibt. Eine Teilleistung ist zugleich eine Teilablehnung.
+'''
+result = '''
+Volle Erfüllung, Erstattung und Aufhebung einer Belastung brauchen keine Person. Eine Teilablehnung schon.
+'''
+
+[[sections]]
+title = "Was ist wirksames Eingreifen eines Menschen?"
+text = '''
+Wo eine Ausnahme nach Vertrag oder Einwilligung greift, hat der Kunde mindestens drei Rechte: Eingreifen einer Person, Darlegung seines Standpunkts und Anfechtung [18]. Die Leitlinie verlangt eine Person, die das Ergebnis ändern darf und kann und alle maßgeblichen Daten berücksichtigt. Eine symbolische Geste reicht nicht [7]. Die deutschen Datenschutzbehörden ergänzen, dass Zeitdruck, zu wenig Personal und undurchsichtige Vorarbeit nicht zur ungeprüften Übernahme führen dürfen [19].
+Das Gesetz verlangt damit Qualität, keine Mindestdauer. Eine gute Aufbereitung darf die Prüfung kurz machen.
+'''
+result = '''
+Der Mensch darf wenig Zeit brauchen, muss aber vollständig informiert und frei in der Entscheidung sein.
+'''
+
+[[sections]]
+title = "Was muss der Kunde erfahren?"
+text = '''
+Der Kunde kann verlangen, dass ihm Verfahren und Grundsätze der Entscheidung verständlich erläutert werden. Eine Formel genügt dafür ebenso wenig wie die Beschreibung jedes einzelnen Schritts [20]. Nach dem BGH setzt dieser Anspruch voraus, dass alle drei Merkmale einer automatisierten Entscheidung vorliegen [21].
+Feste Regeln sind hier ein Vorteil. Die App kann den konkreten Grund nennen, etwa den offenen Betrag und die abgelaufene Frist.
+'''
+result = '''
+Automatische Entscheidungen brauchen eine verständliche Begründung mit den Kriterien des Einzelfalls.
+'''
+
+[[sections]]
+title = "Gesundheitsdaten"
+text = '''
+Auf Gesundheitsdaten dürfen automatische Entscheidungen grundsätzlich nur mit ausdrücklicher Einwilligung oder aufgrund eines Gesetzes im erheblichen öffentlichen Interesse beruhen [22]. § 37 Abs. 2 BDSG öffnet das für die Leistung aus dem Versicherungsvertrag und verlangt dafür besondere Schutzmaßnahmen [23]. Ob das Bundesrecht damit den Rahmen des Art. 22 Abs. 4 DSGVO einhält, ist in den ausgewerteten Quellen nicht entschieden.
+'''
+result = '''
+Entscheidungen, die auf Gesundheitsdaten beruhen, sollten vorerst bei einer Person bleiben, auch wenn sie günstig ausfallen.
+'''
+
+[[sources]]
+kind = "provision"
+act = "dsgvo"
+key = "art22"
+direction = "supports"
+quote = '''Die betroffene Person hat das Recht, nicht einer ausschließlich auf einer automatisierten Verarbeitung — einschließlich Profiling — beruhenden Entscheidung unterworfen zu werden, die ihr gegenüber rechtliche Wirkung entfaltet oder sie in ähnlicher Weise erheblich beeinträchtigt.'''
+
+[[sources]]
+kind = "decision"
+id = "62021CJ0634"
+place = "43"
+direction = "supports"
+quote = '''Die Anwendbarkeit dieser Bestimmung hängt somit von drei kumulativen Voraussetzungen ab'''
+
+[[sources]]
+kind = "decision"
+id = "62021CJ0634"
+place = "52"
+direction = "supports"
+quote = '''Diese Bestimmung stellt ein grundsätzliches Verbot auf, dessen Verletzung von einer solchen Person nicht individuell geltend gemacht zu werden braucht.'''
+
+[[sources]]
+kind = "decision"
+id = "62021CJ0634"
+place = "50"
+direction = "limits"
+quote = '''unter denen der von einer Wirtschaftsauskunftei ermittelte und einer Bank mitgeteilte Wahrscheinlichkeitswert eine maßgebliche Rolle bei der Gewährung eines Kredits spielt, die Ermittlung dieses Wertes als solche als Entscheidung einzustufen'''
+
+[[sources]]
+kind = "position"
+id = "edsa-automated-decision-making-and-profiling"
+place = ""
+direction = "supports"
+quote = '''Beispiele für diese Art der Wirkung sind automatisierte Entscheidungen zu Personen, die zu Folgendem führen:
+• der Auflösung eines Vertrags;'''
+
+[[sources]]
+kind = "position"
+id = "edsa-automated-decision-making-and-profiling"
+place = ""
+direction = "supports"
+quote = '''Wenn Bußgelder für Geschwindigkeitsüberschreitungen nur anhand der Aufnahmen entsprechender Kameras verhängt werden, handelt es sich um eine automatisierte Entscheidungsfindung, bei der es nicht unbedingt auch zu Profiling kommt.'''
+
+[[sources]]
+kind = "position"
+id = "edsa-automated-decision-making-and-profiling"
+place = ""
+direction = "supports"
+quote = '''Um für eine direkte Einbeziehung einer Person zu sorgen, muss der Verantwortliche gewährleisten, dass es sich nicht nur um eine symbolische Geste handelt, sondern dass die Entscheidung einer echten Aufsicht unterliegt. Daher sollte die Entscheidung von einer Person getroffen werden, die zur Änderung derselben befugt und befähigt ist. Bei der entsprechenden Analyse sollten sämtliche maßgeblichen Daten berücksichtigt werden.'''
+
+[[sources]]
+kind = "decision"
+id = "KORE602432026"
+place = "47"
+direction = "supports"
+quote = '''Bereits die Berechnung eines Wahrscheinlichkeitswerts über eine Person und nicht erst die Übermittlung dieses Wahrscheinlichkeitswerts stellt danach eine Entscheidung im Sinn des Art. 22 Abs. 1 DSGVO dar.'''
+
+[[sources]]
+kind = "position"
+id = "edsa-automated-decision-making-and-profiling"
+place = ""
+direction = "limits"
+quote = '''Sind für das Erreichen desselben Ziels andere wirksame und weniger eingreifende Mittel verfügbar, wäre diese Art der Verarbeitung nicht „erforderlich“.'''
+
+[[sources]]
+kind = "decision"
+id = "KORE602432026"
+place = "61"
+direction = "limits"
+quote = '''jeweils feststellen müssen, ob es maßgeblich von ihnen abhängt, dass ein Dritter, dem der jeweilige Wahrscheinlichkeitswert übermittelt wird, ein Vertragsverhältnis mit dem Kläger begründet, durchführt oder beendet'''
+
+[[sources]]
+kind = "provision"
+act = "bdsg"
+key = "p37"
+direction = "supports"
+quote = '''wenn die Entscheidung im Rahmen der Leistungserbringung nach einem Versicherungsvertrag ergeht und
+1. dem Begehren der betroffenen Person stattgegeben wurde'''
+
+[[sources]]
+kind = "decision"
+id = "62021CJ0634"
+place = "65"
+direction = "limits"
+quote = '''dass die nationalen Rechtsvorschriften, die den Erlass einer automatisierten Entscheidung im Einzelfall erlauben, angemessene Maßnahmen zur Wahrung der Rechte und Freiheiten sowie der berechtigten Interessen der betroffenen Person enthalten müssen'''
+
+[[sources]]
+kind = "provision"
+act = "dsgvo"
+key = "art22"
+direction = "supports"
+quote = '''für den Abschluss oder die Erfüllung eines Vertrags zwischen der betroffenen Person und dem Verantwortlichen erforderlich ist'''
+
+[[sources]]
+kind = "provision"
+act = "bdsg"
+key = "p37a"
+direction = "limits"
+quote = '''wenn zu einer natürlichen Person Wahrscheinlichkeitswerte erstellt oder verwendet werden über
+1. ein bestimmtes zukünftiges Verhalten der Person zum Zweck der Entscheidung über die Begründung, Durchführung oder Beendigung eines Vertragsverhältnisses mit dieser Person'''
+
+[[sources]]
+kind = "provision"
+act = "dsgvo"
+key = "art7"
+direction = "limits"
+quote = '''Die betroffene Person hat das Recht, ihre Einwilligung jederzeit zu widerrufen.'''
+
+[[sources]]
+kind = "position"
+id = "edsa-automated-decision-making-and-profiling"
+place = ""
+direction = "supports"
+quote = '''dass Artikel 22 nur schwerwiegende Auswirkungen abdeckt'''
+
+[[sources]]
+kind = "decision"
+id = "62021CJ0634"
+place = "57"
+direction = "supports"
+quote = '''Personen vor den besonderen Risiken für ihre Rechte und Freiheiten zu schützen, die mit der automatisierten Verarbeitung personenbezogener Daten – einschließlich Profiling – verbunden sind'''
+
+[[sources]]
+kind = "provision"
+act = "dsgvo"
+key = "art22"
+direction = "supports"
+quote = '''wozu mindestens das Recht auf Erwirkung des Eingreifens einer Person seitens des Verantwortlichen, auf Darlegung des eigenen Standpunkts und auf Anfechtung der Entscheidung gehört'''
+
+[[sources]]
+kind = "position"
+id = "dsk-20240506-dsk-orientierungshilfe-ki-und-datenschutz"
+place = ""
+direction = "supports"
+quote = '''Unzureichende Personalressourcen, Zeitdruck und fehlende Transparenz über den Entscheidungsweg der KI-gestützten Vorarbeit dürfen nicht dazu führen, dass Ergebnisse ungeprüft übernommen werden. Eine lediglich formelle Beteiligung eines Menschen im Entscheidungsprozess ist nicht ausreichend.'''
+
+[[sources]]
+kind = "decision"
+id = "62022CJ0203"
+place = "59"
+direction = "supports"
+quote = '''Weder die bloße Übermittlung einer komplexen mathematischen Formel (etwa eines Algorithmus), noch die detaillierte Beschreibung jedes Schritts einer automatisierten Entscheidungsfindung genügen diesen Anforderungen'''
+
+[[sources]]
+kind = "decision"
+id = "KORE602432026"
+place = "53"
+direction = "limits"
+quote = '''Dieser Auskunftsanspruch setzt voraus, dass sämtliche Merkmale des Art. 22 Abs. 1 DSGVO erfüllt sind.'''
+
+[[sources]]
+kind = "provision"
+act = "dsgvo"
+key = "art22"
+direction = "limits"
+quote = '''Entscheidungen nach Absatz 2 dürfen nicht auf besonderen Kategorien personenbezogener Daten nach Artikel 9 Absatz 1 beruhen, sofern nicht Artikel 9 Absatz 2 Buchstabe a oder g gilt'''
+
+[[sources]]
+kind = "provision"
+act = "bdsg"
+key = "p37"
+direction = "supports"
+quote = '''Entscheidungen nach Absatz 1 dürfen auf der Verarbeitung von Gesundheitsdaten im Sinne des Artikels 4 Nummer 15 der Verordnung (EU) 2016/679 beruhen.'''

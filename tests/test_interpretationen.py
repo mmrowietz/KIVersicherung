@@ -115,6 +115,13 @@ class QuoteTests(InterpretationCase):
         items = self.version(self.proposed(self.evidence(), quote))["evidence"]
         self.assertEqual([(item["source"], item["direction"]["id"], item["quote"]) for item in items], [("decision", "supports", QUOTE), ("position", "limits", quote["quote"])])
 
+    def test_enumerations_in_supervisory_positions_are_not_shown_as_marginal_numbers(self):
+        self.supervise()
+        number = self.proposed(self.evidence(source="position", id="bafin-rs-09-25-va", place="1", quote="Nach § 28 VVG gilt das Muster ohne Ausnahme."))
+        self.assertEqual(self.version(number)["evidence"][0]["place_label"], "")
+        with patch("backend.modules.law_compliance_reporting.legal.interpretations.MIN_MARGINALS", 1):
+            self.assertEqual(self.version(number)["evidence"][0]["place_label"], "Rn. 1")
+
     def test_invalid_input_is_rejected(self):
         for body in ({"statement": "kurz"}, {"reasoning": None}, {"evidence": "x"}, {"evidence": [None]}, {"evidence": [self.evidence()] * 21}, {"replaces": True}, {"replaces": "1"},
                      {"mehr": 1}):

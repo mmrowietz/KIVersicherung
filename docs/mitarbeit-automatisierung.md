@@ -4,7 +4,7 @@ Die Seite `/technik#/staff-tasks` zeigt, an welchen Abläufen Mitarbeitende noch
 
 **Die Rechtseinschätzungen sind vorläufig und nicht juristisch geprüft.** Sie stützen sich auf die Texte in der [Rechtsdatenbank](rechtsdatenbank.md). Verbindlich wird eine Einschätzung erst mit einem Befund, den die Rolle `legal` freigibt. Die Übersicht schaltet keine Automatisierung frei.
 
-**Vorgabe vom 27. Dezember 2026:** Alles läuft ohne Menschen, soweit das Gesetz es erlaubt. Die Kurzeinschätzungen hier sollen durch [Gutachten](automatisierungsgutachten.md) ersetzt werden, das ist geplant.
+**Vorgabe vom 27. Dezember 2026:** Alles läuft ohne Menschen, soweit das Gesetz es erlaubt. Die Kurzeinschätzungen hier sollen durch [Gutachten](automatisierungsgutachten.md) ersetzt werden. Geschrieben sind sechs von 60, eines gilt erst nach der Freigabe durch die Rolle `legal`.
 
 ## Abnahme
 

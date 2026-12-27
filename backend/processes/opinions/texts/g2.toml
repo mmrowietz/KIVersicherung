@@ -1,0 +1,195 @@
+written_on = "2026-12-27"
+model = "claude-opus-5-6"
+subject = "39ebc63d6857fd4b"
+certainty = "high"
+builds_on = []
+ratings = []
+
+question = '''
+Welche Menschen verlangt das Aufsichtsrecht, damit ein Versicherer Abläufe ohne menschliches Eingreifen betreiben darf?
+'''
+
+short_answer = '''
+Das Aufsichtsrecht verlangt keinen Menschen je Geschäftsvorfall. Die BaFin nennt automatische Einzelfallentscheidungen bei Schäden, automatische Risikozeichnung und automatische Bestandsverwaltung ausdrücklich als mögliche Abläufe [1].
+Es verlangt Menschen auf der Ebene darüber: eine Geschäftsleitung aus mindestens zwei Personen [6], vier Schlüsselfunktionen [9], je Ablauf eine verantwortliche Person, die eingreifen kann [2], sowie Tests vor dem Start und Kontrollen im Betrieb [3].
+Eine zweite Person bei jeder Zahlung schreibt das ausgewertete Recht nicht vor. Diese Regel hat sich die App selbst gegeben.
+'''
+
+facts = '''
+Die App führt je Tag automatische Läufe aus und protokolliert sie. Regeln sind versioniert, Entscheidungen werden mit Regelstand gespeichert. Vorgänge und Folgen stehen im Vorgangskatalog. Rollen trennen Sachbearbeitung, Technik, Recht und Aufsicht.
+Nicht abgebildet sind Geschäftsleitung, Schlüsselfunktionen und eine benannte verantwortliche Person je automatischem Ablauf. Das Gutachten unterstellt ein beaufsichtigtes Erstversicherungsunternehmen für Schaden und Haftpflicht. Reale Erleichterungen für kleine Unternehmen sind nicht geprüft.
+'''
+
+counter = '''
+Das Rundschreiben ist eine Auslegung der BaFin und kein Gesetz. Es bindet Gerichte nicht, prägt aber die Prüfungen der Aufsicht.
+„Möglichkeiten zum Eingreifen“ ließe sich strenger lesen, nämlich als laufende Beobachtung jedes Falls. Dagegen spricht, dass die BaFin nur ein Eingreifen „bei Bedarf“ verlangt [2] und Kontrollen nach jedem Schritt in der Regel für nicht erforderlich hält [4].
+Je größer Menge und Risiko automatischer Entscheidungen sind, desto dichter müssen die Kontrollen sein. Ein kleiner Demobetrieb lässt sich daher nicht einfach hochrechnen.
+'''
+
+minimum = '''
+Geschäftsleitung: Einrichtung, Ausgestaltung und Funktionsfähigkeit der automatischen Abläufe in Grundzügen kennen, Leitlinien vorab genehmigen und mindestens einmal im Jahr überprüfen lassen.
+Verantwortliche Person je Ablauf: Ablauf freigeben, Kennzahlen und Auffälligkeiten ansehen, bei Bedarf anhalten oder einzelne Fälle an sich ziehen.
+Qualitätssicherung: Test vor dem Start und Stichproben im Betrieb. Umfang nach Risiko, mit festgehaltenem Ergebnis.
+Unabhängige Bewertung: in regelmäßigen Abständen durch jemanden, der den Ablauf nicht selbst betreibt.
+Schlüsselfunktionen: Compliance, Risikocontrolling, Revision und Versicherungsmathematik mit benannten Personen.
+'''
+
+own_rules = '''
+Die App verlangt bei Schadenzahlungen eine zweite Person (Entscheidung E8) und trennt weitere Freigaben nach Personen (Entscheidung E28). Beides sind anerkannte Kontrollen. Vorgeschrieben ist das Vier-Augen-Prinzip in den ausgewerteten Quellen nur für wesentliche Entscheidungen der Geschäftsleitung [5]. Ob die eigenen Regeln bleiben, entscheidet der Betreiber je Prozess. Als Ersatz kommen Betragsgrenzen, Abgleiche und Stichproben in Betracht.
+'''
+
+changes = '''
+1. Je automatischem Ablauf eine verantwortliche Person und eine Stellvertretung speichern.
+2. Einen Schalter zum Anhalten je Ablauf vorsehen, mit Begründung und Protokoll.
+3. Einen Bericht für die Geschäftsleitung erzeugen: Abläufe, Fallzahlen, Abweichungen, Störungen, Änderungen der Regeln.
+4. Stichproben automatisch ziehen und ihr Ergebnis speichern.
+5. Neue oder geänderte Regeln erst nach dokumentiertem Test und Freigabe einsetzen.
+'''
+
+open_points = '''
+- Wie groß muss eine Stichprobe sein? Das Rundschreiben nennt keine Zahl.
+- Erleichterungen für kleine und nicht komplexe Unternehmen sind nicht geprüft.
+- Anforderungen an die IT aus der Verordnung (EU) 2022/2554 behandelt das Gutachten N20.
+'''
+
+[[sections]]
+title = "Erlaubt das Aufsichtsrecht Abläufe ohne Menschen?"
+text = '''
+§ 23 VAG verlangt eine wirksame und ordnungsgemäße Geschäftsorganisation, die zu Art, Umfang und Komplexität der Tätigkeit passt [7]. Wie viel davon Menschen erledigen, regelt das Gesetz nicht.
+Das Rundschreiben 09/2025 der BaFin enthält einen eigenen Abschnitt zu automatisierten Geschäftsabläufen. Er zählt Risikozeichnung, Einzelfallentscheidungen bei Schäden und Bestandsverwaltung auf [1]. Solche Abläufe müssen angemessen gesteuert und überwacht werden. Verboten sind sie nicht.
+'''
+result = '''
+Vollautomatische Vorgänge sind aufsichtsrechtlich zulässig, wenn ihre Steuerung funktioniert.
+'''
+
+[[sections]]
+title = "Welche Bedingungen gelten für einen automatischen Ablauf?"
+text = '''
+Die BaFin nennt drei Bedingungen: Die Abläufe sind identifizierbar und nachvollziehbar dokumentiert, verantwortliche Personen können bei Bedarf eingreifen, und die gesamte Geschäftsleitung kennt die Grundzüge [2]. Dazu kommen Qualitätssicherung vor dem Start und im Betrieb [3] sowie eine regelmäßige unabhängige Bewertung [8].
+Umfangreiche Kontrollen nach jedem einzelnen Schritt sind in der Regel nicht nötig. Besonders risikoreiche Schritte müssen aber regelmäßig kontrolliert werden [4].
+Der Vorgangskatalog, die versionierten Regeln und die Protokolle der App erfüllen die Dokumentation weitgehend. Es fehlen die benannte Person, die Möglichkeit zum Anhalten und die Stichprobe.
+'''
+result = '''
+Der Mensch überwacht den Ablauf, nicht den Einzelfall. Dafür muss er benannt, informiert und handlungsfähig sein.
+'''
+
+[[sections]]
+title = "Wo braucht es zwei Personen?"
+text = '''
+Mindestens zwei Personen müssen das Unternehmen tatsächlich leiten [6]. Die BaFin folgert daraus, dass an jeder wesentlichen Entscheidung des Unternehmens zwei leitende Personen beteiligt sind [5]. Was wesentlich ist, legt das Unternehmen fest. Gemeint sind Entscheidungen, die nicht mehr zur gewöhnlichen Geschäftstätigkeit gehören. Eine einzelne Schadenzahlung in der Privathaftpflicht zählt dazu im Regelfall nicht.
+Daneben verlangt § 23 VAG eine angemessene Trennung der Zuständigkeiten [10]. Diese Trennung lässt sich auch technisch erreichen, etwa wenn eine Regel entscheidet und eine unabhängige Kontrolle Auszahlung und Bestand abgleicht.
+'''
+result = '''
+Das Vier-Augen-Prinzip ist nur für wesentliche Unternehmensentscheidungen vorgeschrieben. Im Tagesgeschäft ist es eine von mehreren möglichen Kontrollen.
+'''
+
+[[sections]]
+title = "Welche Aufgaben bleiben immer bei Menschen?"
+text = '''
+Wer das Unternehmen leitet oder Schlüsselaufgaben wahrnimmt, muss zuverlässig und fachlich geeignet sein [11]. Das kann nur eine Person erfüllen.
+Schlüsselfunktionen sind Revision, Compliance, Risikocontrolling und Versicherungsmathematik [9]. Eine Software darf ihnen zuarbeiten, etwa Berichte erstellen und Abweichungen melden. Die Bewertung und die Verantwortung bleiben bei der benannten Person.
+Der Vorstand muss schriftliche Leitlinien vorab genehmigen. Sie sind mindestens einmal im Jahr zu überprüfen [12].
+'''
+result = '''
+Leitung, Schlüsselfunktionen und die Genehmigung der Leitlinien sind nicht automatisierbar.
+'''
+
+[[sections]]
+title = "Ändert ein Dienstleister etwas daran?"
+text = '''
+Überträgt der Versicherer Aufgaben an einen Dienstleister, bleibt er für alle aufsichtsrechtlichen Pflichten verantwortlich [13]. Das gilt auch, wenn ein fremdes System entscheidet. Der Versicherer braucht dann Einblick und Weisungsrechte.
+'''
+result = '''
+Verantwortung lässt sich weder auf eine Software noch auf einen Dienstleister übertragen.
+'''
+
+[[sources]]
+kind = "position"
+id = "bafin-rs-rundschreiben-09-25-va"
+place = "79"
+direction = "supports"
+quote = '''dass mit Risiken einhergehende automatisierte Geschäftsabläufe, zu denen auch die automatisierte Risikozeichnung, die automatisierten Einzelfallentscheidungen bei der Bearbeitung von Schadens- und Leistungsfällen sowie die automatisierte Bestandsverwaltung gehören, angemessen gesteuert und überwacht und die Anforderungen an die Geschäftsorganisation erfüllt werden'''
+
+[[sources]]
+kind = "position"
+id = "bafin-rs-rundschreiben-09-25-va"
+place = "79"
+direction = "limits"
+quote = '''dass alle automatisierten Geschäftsabläufe identifizierbar und nachvollziehbar dokumentiert sind, Möglichkeiten für verantwortliche Personen bestehen, bei Bedarf einzugreifen, und sichergestellt wird, dass die gesamte Geschäftsleitung in Grundzügen über die Einrichtung, die Ausgestaltung und die Funktionsfähigkeit der automatisierten Geschäftsabläufe informiert ist'''
+
+[[sources]]
+kind = "position"
+id = "bafin-rs-rundschreiben-09-25-va"
+place = "80"
+direction = "limits"
+quote = '''Die automatisierten Geschäftsabläufe müssen dem Risikoprofil angemessen auf operativer Ebene qualitätsgesichert werden. Dazu sind Prozesse sowohl vor Inbetriebnahme, als auch im laufenden Betrieb vorzusehen.'''
+
+[[sources]]
+kind = "position"
+id = "bafin-rs-rundschreiben-09-25-va"
+place = "39"
+direction = "supports"
+quote = '''Im Hinblick auf die Kontrollaktivitäten ist es in der Regel nicht erforderlich, nach jedem einzelnen Prozessschritt umfangreiche Kontrollen durchzuführen. In jedem Fall sind jedoch besonders mit Risiken einhergehende Prozessschritte zu identifizieren und regelmäßig zu kontrollieren.'''
+
+[[sources]]
+kind = "position"
+id = "bafin-rs-rundschreiben-09-25-va"
+place = "51"
+direction = "limits"
+quote = '''dass an jeder wesentlichen Entscheidung des Unternehmens mindestens zwei Personen, die das Unternehmen tatsächlich leiten, beteiligt sind, bevor die betreffende Entscheidung umgesetzt wird'''
+
+[[sources]]
+kind = "provision"
+act = "solvency-2-dvo"
+key = "art258"
+direction = "limits"
+quote = '''Versicherungs- und Rückversicherungsunternehmen gewährleisten, dass die tatsächliche Leitung des Unternehmens mindestens zwei Personen obliegt.'''
+
+[[sources]]
+kind = "provision"
+act = "vag"
+key = "p23"
+direction = "supports"
+quote = '''Versicherungsunternehmen müssen über eine Geschäftsorganisation verfügen, die wirksam und ordnungsgemäß ist und die der Art, dem Umfang und der Komplexität ihrer Tätigkeiten angemessen ist.'''
+
+[[sources]]
+kind = "position"
+id = "bafin-rs-rundschreiben-09-25-va"
+place = "81"
+direction = "limits"
+quote = '''Die mit den automatisierten Geschäftsabläufen verbundenen Entwicklungs-, Steuerungs- und Überwachungsprozesse müssen regelmäßig und in einer dem Risikoprofil angemessenen Weise unabhängig bewertet werden.'''
+
+[[sources]]
+kind = "position"
+id = "bafin-rs-rundschreiben-09-25-va"
+place = "82"
+direction = "limits"
+quote = '''Schlüsselfunktionen sind die Funktion der internen Revision, die Compliance-Funktion, die unabhängige Risikocontrollingfunktion (URCF) und die versicherungsmathematische Funktion (VmF).'''
+
+[[sources]]
+kind = "provision"
+act = "vag"
+key = "p23"
+direction = "limits"
+quote = '''eine angemessene, transparente Organisationsstruktur mit einer klaren Zuweisung und einer angemessenen Trennung der Zuständigkeiten'''
+
+[[sources]]
+kind = "provision"
+act = "vag"
+key = "p24"
+direction = "limits"
+quote = '''Personen, die ein Versicherungsunternehmen tatsächlich leiten oder andere Schlüsselaufgaben wahrnehmen, müssen zuverlässig und fachlich geeignet sein.'''
+
+[[sources]]
+kind = "provision"
+act = "vag"
+key = "p23"
+direction = "limits"
+quote = '''Sie sind mindestens einmal jährlich zu überprüfen.'''
+
+[[sources]]
+kind = "provision"
+act = "vag"
+key = "p32"
+direction = "limits"
+quote = '''Ein Versicherungsunternehmen, das Funktionen oder Versicherungstätigkeiten ausgliedert, bleibt für die Erfüllung aller aufsichtsrechtlichen Vorschriften und Anforderungen verantwortlich.'''
