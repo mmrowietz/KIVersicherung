@@ -51,7 +51,7 @@ Schritt 25, dritter Teil (Anforderung A14), Umfang nach E18. Zahlt ein Kunde tro
 - **Nach dem Widerspruch:** Klagt der Versicherer, reicht die zuständige Person die Klage mit neuer Freigabe ein. Damit endet der Mahnbescheid. Verlangt der Kunde das streitige Verfahren oder legt er Einspruch gegen den Vollstreckungsbescheid ein (§§ 696, 700 ZPO), wird es als Rechtsmittel des Kunden eingetragen.
 - **Zuständigkeit:** Wer den Kunden in irgendeinem laufenden Verfahren verteidigt, kann weder freigeben noch einreichen oder zuständig sein. Umgekehrt übernimmt die Verteidigung niemand, der gerade gegen ihn klagt.
 - **Reserve:** 150 EUR je Mahnbescheid, 3.000 EUR je Klage und Instanz, beides Demowerte in `proceeding-demo-v3`.
-- **Verzicht:** Bei Beiträgen entsteht eine Buchung `goodwill`, die ab `allocation-demo-v3` die ältesten Raten ausgleicht, siehe [Zahlungen](zahlungen.md). Bei Schäden mindert ein Eintrag `waiver` die Rückforderung. Hat der Kunde mehr gezahlt, als dem Versicherer zusteht, nennt das Schreiben den Betrag. Die Erstattung veranlasst ein Mensch.
+- **Verzicht:** Bei Beiträgen entsteht eine Buchung `goodwill`, die seit `allocation-demo-v3` die ältesten Raten ausgleicht, siehe [Zahlungen](zahlungen.md). Bei Schäden mindert ein Eintrag `waiver` die Rückforderung. Hat der Kunde mehr gezahlt, als dem Versicherer zusteht, nennt das Schreiben den Betrag. Die Erstattung veranlasst ein Mensch.
 - **Einschränkung der Verarbeitung:** Sie hindert die Geltendmachung nicht (Art. 18 Abs. 2 DSGVO).
 
 ## Zinsen, Gerichtsgebühr und Verjährung

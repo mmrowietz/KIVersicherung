@@ -59,13 +59,18 @@ def check(items, decisions):
         known = item["decision"]
         if known and (known["outcome"], known["amount"], known["reason"]) == (decision.outcome, decision.amount, decision.reason):
             raise ValueError(f"Diese Entscheidung zu Teilschaden Nr. {decision.position} ist bereits gespeichert.")
-    _check_limits(items, {decision.position: decision.amount for decision in decisions})
+    check_limits(items, {decision.position: decision.amount for decision in decisions})
+
+
+def _granted(item):
+    """Betrag der geltenden Entscheidung oder des Abschlags."""
+    return (item["decision"] or item["advance"] or {}).get("amount")
 
 
 def _exhausted(items, concerned, amounts):
     """Ist eine Leistungsgrenze der betroffenen Teilschäden mit diesen Beträgen erreicht? Übrige Teilschäden zählen mit."""
     for part in concerned:
-        used = sum(Decimal(amounts.get(item["position"]) or (item["decision"] or {}).get("amount") or 0)
+        used = sum(Decimal(amounts.get(item["position"]) or _granted(item) or 0)
                    for item in items if item["coverage_id"] == part["coverage_id"])
         if part["coverage_limit"] is not None and used >= Decimal(part["coverage_limit"]):
             return True
@@ -98,11 +103,11 @@ def for_judgment(items, linked, amounts, due, reason, *, partial=False):
     return result
 
 
-def _check_limits(items, new):
+def check_limits(items, new):
     """Die Leistungsgrenze gilt je Schaden und Leistungsart, über alle Teilschäden zusammen."""
     totals, limits = {}, {}
     for item in items:
-        amount = new[item["position"]] if item["position"] in new else (item["decision"] or {}).get("amount")
+        amount = new[item["position"]] if item["position"] in new else _granted(item)
         if amount is not None:
             totals[item["coverage_id"]] = totals.get(item["coverage_id"], Decimal(0)) + Decimal(amount)
             limits[item["coverage_id"]] = (item["coverage_limit"], item["currency"])

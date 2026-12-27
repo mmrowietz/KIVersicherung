@@ -41,6 +41,7 @@ Geschäftsvorfälle wie Kündigung oder Todesfall werden zentral definiert, zusa
 | `household_change` | Kunde, Erfassung intern | Familienstand oder Kinderzahl ändern und neu berechnen, Nachtrag, Beitragsausgleich | umgesetzt |
 | `customer_cancellation` | Kunde | Vertragsende, Kündigungsbestätigung, Beitragsausgleich | umgesetzt |
 | `payment_default` | Versicherer | Vertragsende, Kündigungsschreiben, Betrag für die Unwirksamkeit festhalten, Beitragsausgleich | umgesetzt |
+| `first_premium_rescission` | Versicherer | Vertrag ab Beginn beenden, [Rücktrittsschreiben](versichererkuendigung.md#rücktritt-beim-ersten-beitrag), Betrag für die Unwirksamkeit festhalten, Beitragsausgleich | umgesetzt |
 | `insurer_ordinary` | Versicherer | Vertragsende, Kündigungsschreiben, Beitragsausgleich | umgesetzt |
 | `insurer_after_claim` | Versicherer | Vertragsende, Kündigungsschreiben, Beitragsausgleich | umgesetzt |
 | `policyholder_death` | Dritte | Vertragsende, Beitragsausgleich, Mahnungen anhalten, Mandat ruhen lassen, Portalzugang sperren, Schreiben an den Ansprechpartner | umgesetzt |
@@ -63,6 +64,8 @@ Geschäftsvorfälle wie Kündigung oder Todesfall werden zentral definiert, zusa
 | `claim_reassignment` | Versicherer | Vertrag neu festhalten, Deckung aller Teilschäden prüfen, Reserven anpassen, Kunden bei einer Abweichung oder entfallenen Entscheidung informieren | umgesetzt |
 | `claim_review` | Versicherer | Prüfung mit der zuständigen Person festhalten, fehlende Reserven bilden | umgesetzt |
 | `claim_decision` | Versicherer | Je Teilschaden entscheiden, Reserven anpassen, Kunden informieren | umgesetzt |
+| `claim_advance_request` | Kunde, Erfassung auch intern | Verlangen eines [Abschlags](schadenentscheidung.md#abschlag-bei-langer-prüfung) festhalten | umgesetzt |
+| `claim_advance_decision` | Versicherer | Abschlag oder Ablehnung festhalten, Reserven anpassen, Kunden informieren | umgesetzt |
 | `claim_payment_proposal` | Versicherer | Zahlung zur Freigabe vorschlagen | umgesetzt |
 | `claim_payment_approval` | Versicherer, zweite Person | Zahlung buchen, Reserve anpassen, Kunden informieren | umgesetzt |
 | `claim_repayment` | Versicherer | Rückzahlung buchen, Reserve anpassen | umgesetzt |

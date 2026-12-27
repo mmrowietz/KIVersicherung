@@ -6,15 +6,16 @@ positiv sind Zahlungseingänge, negativ Auszahlungen und zurückgebuchte Eingän
 """
 import re
 from datetime import date
-from decimal import Decimal
+from decimal import ROUND_DOWN, Decimal
+from itertools import groupby
 from uuid import uuid4
 
-from . import installments
+from . import burdens, installments
 from ..customers import identity
 from ..policies import holders
 from ...database.clock import business_day
 
-ALLOCATION_RULESET = "allocation-demo-v3"
+ALLOCATION_RULESET = "allocation-demo-v4"
 DEFAULT_CURRENCY = "EUR"
 REVERSALS = ("chargeback", "correction")
 MAX_TEXT = 200
@@ -101,34 +102,56 @@ def _preferred(credit, charge):
     return credit["period"] is not None and credit["period"] == charge["period"]
 
 
-def _rank(entry, other):
-    """Älteste Fälligkeit zuerst. Eine Gutschrift mindert dagegen zuerst die letzten Raten ihres Zeitraums.
+def _rank(entry, other, burdened):
+    """Vorrang einer Forderung oder eines Guthabens. Gleicher Rang wird verhältnismäßig bedient.
 
-    Ein Verzicht betrifft den bereits geforderten Beitrag und gleicht deshalb die ältesten Raten aus.
+    Ohne Bestimmung gilt § 366 Abs. 2 BGB: erst fällige, dann den Kunden stärker belastende, dann ältere Forderungen. Sicherheiten gibt es nicht.
+    Eine Gutschrift mindert dagegen zuerst die letzten Raten ihres Zeitraums. Ein Verzicht betrifft den bereits
+    geforderten Beitrag und gleicht deshalb die ältesten Raten aus.
     """
-    preferred = _preferred(other, entry) if entry["open"] > 0 else _preferred(entry, other)
     due = date.fromisoformat(other["due"]).toordinal()
-    latest_first = preferred and entry["type"] == "invoice" and entry["open"] < 0 and other["part"] and not entry["waived"]
-    return not preferred, -due if latest_first else due
+    if entry["open"] > 0:
+        return not _preferred(other, entry), False, False, due
+    if _preferred(entry, other):
+        latest_first = entry["type"] == "invoice" and other["part"] and not entry["waived"]
+        return False, False, False, -due if latest_first else due
+    return True, other["due"] > entry["due"], burdened.get(other["id"], entry["due"] + "~") > entry["due"], due
 
 
-def _allocate(entries):
+def _shares(amount, charges):
+    """Teilt einen Betrag nach der Höhe gleichrangiger Forderungen. Restcents gehen an die zuerst erfassten."""
+    total = sum(charge["open"] for charge in charges)
+    if amount >= total:
+        return [charge["open"] for charge in charges]
+    shares = [(amount * charge["open"] / total).quantize(ZERO, ROUND_DOWN) for charge in charges]
+    rest = amount - sum(shares)
+    for n, charge in enumerate(charges):
+        extra = min(rest, charge["open"] - shares[n])
+        shares[n], rest = shares[n] + extra, rest - extra
+    return shares
+
+
+def _allocate(entries, burdened):
     """Verrechnet jeden Eintrag sofort, danach bleiben nie Forderung und Guthaben zugleich offen."""
     allocations, seen = [], []
     for entry in entries:
         is_charge = entry["open"] > 0
         others = [other for other in seen if other["open"] and (other["open"] > 0) != is_charge]
-        others.sort(key=lambda other: _rank(entry, other))
-        for other in others:
-            charge, credit = (entry, other) if is_charge else (other, entry)
-            amount = min(charge["open"], -credit["open"])
-            if not amount:
-                break
-            charge["open"] -= amount
-            credit["open"] += amount
-            allocations.append({"charge_type": charge["type"], "charge_id": charge["source"],
-                                "installment": charge["part"], "credit_type": credit["type"],
-                                "credit_id": credit["source"], "amount": str(amount)})
+        ranks = {id(other): _rank(entry, other, burdened) for other in others}
+        others.sort(key=lambda other: ranks[id(other)])
+        for _, group in groupby(others, key=lambda other: ranks[id(other)]):
+            group = list(group)
+            parts = [-other["open"] for other in group] if is_charge else _shares(-entry["open"], group)
+            for other, amount in zip(group, parts):
+                charge, credit = (entry, other) if is_charge else (other, entry)
+                amount = min(amount, charge["open"], -credit["open"])
+                if not amount:
+                    continue
+                charge["open"] -= amount
+                credit["open"] += amount
+                allocations.append({"charge_type": charge["type"], "charge_id": charge["source"],
+                                    "installment": charge["part"], "credit_type": credit["type"],
+                                    "credit_id": credit["source"], "amount": str(amount)})
         seen.append(entry)
     return allocations
 
@@ -159,7 +182,7 @@ def account(db, policy_id, today, customer_id=None):
     customer_id = party(db, policy_id, customer_id, today)
     invoices, payments = _rows(db, policy_id, customer_id)
     entries = _entries(invoices, payments)
-    allocations = _allocate(entries)
+    allocations = _allocate(entries, burdens.by_charge(db, policy_id))
     open_by_id = {entry["id"]: entry["open"] for entry in entries}
     reversed_ids = {p["related_payment_id"] for p in payments if p["related_payment_id"]}
     billed = sum((Decimal(i["amount"]) for i in invoices), ZERO)

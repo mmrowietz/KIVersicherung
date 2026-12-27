@@ -5,7 +5,7 @@ Welche Vorgänge Mitarbeitende auslösen, folgt aus den freigegebenen Routen. Je
 """
 from dataclasses import dataclass
 
-VERSION, AS_OF = "mitarbeit-v14", "2026-12-26"
+VERSION, AS_OF = "mitarbeit-v15", "2026-12-27"
 NOTICE = ("Vorläufige Einschätzung anhand der gespeicherten Rechtstexte, nicht juristisch geprüft. "
           "Verbindlich wird sie erst mit einem Befund, den die Rolle „legal“ freigibt.")
 AREAS = {"application": "Angebot, Antrag und Abschluss", "customer": "Kunde und Datenschutz", "change": "Änderung am Vertrag", "term": "Laufzeit",
@@ -219,8 +219,8 @@ TASKS = (
          "Mitarbeitende erfassen Kündigungen, die nicht über das Portal kommen, und nehmen Kündigungen des Versicherers zurück.",
          "Keine weitere Automatisierung.", "Briefe und Nachrichten erkennen und erfassen, Rücknahme einer Kündigung des Versicherers.", "conditions",
          "Für Briefe zählt der Tag des Zugangs, nicht der Tag der Erfassung.", "§§ 11, 40, 111 VVG; § 130 BGB"),
-    Task("default-termination", "termination", "Wegen Zahlungsverzugs kündigen", ("payment_default", "termination_proposal_rejection"), "required", "partly",
-         "Der Tageslauf mahnt und schlägt die Kündigung vor. Mitarbeitende kündigen oder lehnen den Vorschlag ab.",
+    Task("default-termination", "termination", "Wegen Zahlungsverzugs kündigen oder zurücktreten", ("payment_default", "first_premium_rescission", "termination_proposal_rejection"), "required", "partly",
+         "Der Tageslauf mahnt und schlägt die Kündigung vor, beim ersten Beitrag den Rücktritt. Mitarbeitende kündigen, treten zurück oder lehnen den Vorschlag ab.",
          "Der Tageslauf kündigt selbst, wenn Mahnung, Zustellung, Frist und Rückstand vollständig belegt sind und keine Sperre, kein Einspruch und kein offenes Anliegen besteht. "
          "Der Kunde kann eine Person einschalten, und seine Zahlung innerhalb eines Monats hebt die Kündigung auf.",
          "Fälle mit Zweifeln und jede Prüfung auf Wunsch des Kunden.", "open",
@@ -232,14 +232,14 @@ TASKS = (
          "Die ganze Entscheidung.", "conditions",
          "Es gibt keinen festen Tatbestand, der die Kündigung vorgibt. Eine Regel, die Kunden nach ihrem Schadenverlauf auswählt, wäre Profiling mit erheblicher Wirkung.", "§§ 11, 111 VVG; Art. 22 DSGVO"),
     # Schaden
-    Task("claim-entry", "claim", "Schäden für Kunden melden und ergänzen", ("claim_report", "claim_item_report", "claim_supplement", "claim_dialogue_answer", "claim_dialogue_completion", "file_upload"), "channel", "done",
+    Task("claim-entry", "claim", "Schäden für Kunden melden und ergänzen", ("claim_report", "claim_item_report", "claim_supplement", "claim_advance_request", "claim_dialogue_answer", "claim_dialogue_completion", "file_upload"), "channel", "done",
          "Mitarbeitende erfassen Meldungen und Unterlagen, die nicht über das Portal kommen.", "Keine weitere Automatisierung.", "Aufnahme am Telefon und per Post.", "clear",
          "Der Kunde muss einen Schaden unverzüglich anzeigen. Jeder Weg sollte offen bleiben.", "§§ 30, 31 VVG"),
     Task("claim-review", "claim", "Schäden prüfen und zuordnen", ("claim_review", "claim_reassignment", "claim_coverage_assignment", "claim_note", "claim_analysis_review"), "required", "partly",
          "Mitarbeitende nehmen jeden Schaden in Prüfung, berichtigen die Zuordnung und halten Notizen fest. Ob Schutz bestand, prüft schon eine Regel. Eindeutige Fälle ordnet sie nach dem Schadendialog auch einer Leistung zu, unklare bestätigt eine Person.",
          "Eine Regel verteilt neue Schäden, prüft auf fehlende Angaben und fragt sie im Postfach nach. Eine Auswertung bereitet Hergang und Deckung auf.",
          "Bewertung des Hergangs und Änderung der Zuordnung.", "conditions",
-         "Einen Monat nach der Anzeige kann der Kunde einen Abschlag verlangen, die Frist sollte überwacht werden. Personenschäden enthalten Gesundheitsdaten. "
+         "Personenschäden enthalten Gesundheitsdaten. "
          "Für eine Auswertung mit KI sind Rechtsgrundlage und Information des Kunden offen.", "§§ 14, 31 VVG; Art. 9 DSGVO; Art. 4 KI-Verordnung", ("Entscheidung E13 zur Schadenauswertung",)),
     Task("claim-decision", "claim", "Über Schäden entscheiden", ("claim_decision",), "required", "partly",
          "Mitarbeitende entscheiden jeden Teilschaden und begründen das.",
@@ -248,6 +248,12 @@ TASKS = (
          "Volle Leistungen darf eine Regel zusprechen. Ablehnungen und Kürzungen nicht ohne Weiteres, Kürzungen hängen zudem vom Verschulden ab. "
          "In der Haftpflicht ist auch der Geschädigte betroffen. Ob § 37 BDSG ihm gegenüber gilt, ist zu prüfen.",
          "§ 37 BDSG; Art. 9, 22 DSGVO; §§ 14, 28 VVG; §§ 23, 29 VAG", ("Betragsgrenze und Stichprobe festlegen", "Regeln gegen Betrug", "Prüfung der Belege")),
+    Task("claim-advance", "claim", "Über Abschläge entscheiden", ("claim_advance_decision",), "required", "partly",
+         "Ob der Kunde schon einen Abschlag verlangen kann, prüft eine Regel. Mitarbeitende schätzen den Mindestbetrag oder lehnen mit gesetzlichem Grund ab.",
+         "Bei Sachschäden mit bestehendem Schutz und belegtem Mindestbetrag gewährt eine Regel den Abschlag.",
+         "Jede Ablehnung und jeder Fall ohne belegten Mindestbetrag.", "conditions",
+         "Ein Abschlag begünstigt den Kunden. Eine Ablehnung stellt fest, dass der Kunde die Verzögerung verschuldet hat oder kein Mindestbetrag feststeht. Beides ist eine Bewertung im Einzelfall.",
+         "§ 14 VVG; Art. 22 DSGVO", ("Prüfung der Belege",)),
     Task("claim-defence", "claim", "Klagen gegen Kunden aufnehmen und abwehren", ("claim_defence",), "required", "partly",
          "Mitarbeitende erfassen eine Klage gegen den Kunden zu versicherten Teilschäden. Zuständigkeit ohne Interessenkonflikt, Reserve und Schreiben an den Kunden folgen Regeln. Fristen, Ergebnis und Umsetzung laufen wie bei anderen Verfahren.",
          "Vom Kunden hochgeladene Klagen erkennen und zur Aufnahme vorschlagen.", "Prozessführung, Anerkenntnis, Vergleich und jede Leistung.", "conditions",

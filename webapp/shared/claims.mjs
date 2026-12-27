@@ -82,7 +82,8 @@ export function itemList(items, extra = () => '') {
     [['Geschädigt', item.claimant], ['Geschätzte Höhe', item.estimated_amount && item.estimated_amount + ' EUR']]
       .filter(([, value]) => value).map(([label, value]) => `<br>${label}: ${escapeHtml(value)}`).join('')}
     <br>${escapeHtml(coverageText(item))}${
-    item.decision ? `<br><strong>Entscheidung vom ${escapeHtml(dayOf(item.decision.recorded_at))}</strong>: <span class="claim-text">${escapeHtml(decisionText(item.decision))}</span>` : ''}${moneyText(item)}${extra(item)}</li>`).join('')}</ol>`;
+    item.decision ? `<br><strong>Entscheidung vom ${escapeHtml(dayOf(item.decision.recorded_at))}</strong>: <span class="claim-text">${escapeHtml(decisionText(item.decision))}</span>` : ''}${
+    item.advance ? `<br>${escapeHtml(`Abschlag vom ${dayOf(item.advance.recorded_at)}: ${item.advance.amount} ${item.advance.currency}. Die Entscheidung folgt.`)}` : ''}${moneyText(item)}${extra(item)}</li>`).join('')}</ol>`;
 }
 
 export function statementList(statements) {

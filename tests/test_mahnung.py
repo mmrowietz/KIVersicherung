@@ -11,11 +11,11 @@ from unittest.mock import patch
 from business_time import today
 from api_client import USERS, request
 from demo_customers import DEMO_CUSTOMER
-from dunning_case import dun
+from dunning_case import as_later_premium, dun
 from holder_case import use_empty_store
 from backend.database import applications as store
 from backend.jobs import daily
-from backend.modules.billing import dunning
+from backend.modules.billing import dunning, dunning_rules
 from backend.modules.documents import service as documents
 from backend.modules.policies.periods import next_working_day
 from backend.modules.products.demo_tariff import calculate_demo
@@ -65,6 +65,7 @@ class DunningTests(unittest.TestCase):
         return next_working_day(self.due + timedelta(days=offset + 18))
 
     def test_two_stages_with_fourteen_days_after_receipt(self):
+        as_later_premium(self)
         self.assertEqual(self.dun(0), 0)
         self.assertEqual(self.dun(1), 1)
         self.assertEqual((self.dun(1), self.dun(15)), (0, 0))
@@ -91,7 +92,8 @@ class DunningTests(unittest.TestCase):
         self.assertEqual([self.cases(day)[0]["status"] for day in (last, last + 1)], ["running", "completed"])
 
     def test_procedures_under_the_former_rule_get_a_letter_with_the_consequences(self):
-        former = dunning.DunningRules("dunning-demo-v1", (14, 14))
+        as_later_premium(self)
+        former = dunning_rules.DunningRules("dunning-demo-v1", (14, 14))
         with patch.object(dunning, "RULES", former), patch.dict(dunning._VERSIONS, {former.version: former}):
             dun(self.day(1), self.day(16))
         self.assertEqual(self.cases(60)[0]["status"], "running")

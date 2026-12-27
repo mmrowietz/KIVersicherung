@@ -662,6 +662,16 @@ def decide_claim(request):
     return _claim(applications.decide_claim, request.params[0], _fields(request, ("items",))["items"], request.user["username"])
 
 
+def request_claim_advance(request):
+    _fields(request, ())
+    return _claim(applications.request_claim_advance, request.params[0], request.user["username"], customer_id=request.viewer)
+
+
+def answer_claim_advance(request):
+    return _claim(applications.answer_claim_advance, request.params[0], actor=request.user["username"],
+                  **_fields(request, ("request_id", "outcome", "reason"), ("items", "ground")))
+
+
 def propose_claim_payment(request):
     return _claim(applications.propose_claim_payment, request.params[0], actor=request.user["username"],
                   **_fields(request, ("position", "decision_id", "recipient"), ("recipient_name",)))

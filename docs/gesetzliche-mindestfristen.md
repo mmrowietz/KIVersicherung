@@ -17,7 +17,7 @@ Vorgabe vom 25. Dezember 2026: Jede Produktversion darf eigene Regeln zu Widerru
 | --- | --- |
 | Widerrufsfrist, längste Widerrufsdauer, Kündigungsfrist und Rückdatierung des Kunden, Dauer des Kündigungsrechts nach einem Schaden | `termination_terms` |
 | Kündigungstermin des Kunden: jeder Tag oder nur das Ende eines Versicherungsjahres | Vorgang `customer_cancellation`, `effective_rule` |
-| Fristen und Termine des Versicherers | Vorgänge `insurer_ordinary`, `insurer_after_claim`, `payment_default` |
+| Fristen und Termine des Versicherers | Vorgänge `insurer_ordinary`, `insurer_after_claim`, `payment_default`, `first_premium_rescission` |
 | Sonderkündigung und Vorlauf bei Beitragserhöhungen | `adjustment_rules` |
 | Automatische Verlängerung | `renewal_rules` |
 
@@ -25,7 +25,7 @@ Abweichende Vorgänge trägt das Produkt als `overrides` im [Vorgangskatalog](vo
 
 Die Demotarife behalten ihre Werte. Sie halten alle Grenzen ein.
 
-## Grenzen für die Privathaftpflicht `phv-gesetz-v2`
+## Grenzen für die Privathaftpflicht `phv-gesetz-v3`
 
 | Regel | Das Produkt darf | Vorschrift |
 | --- | --- | --- |
@@ -38,6 +38,7 @@ Die Demotarife behalten ihre Werte. Sie halten alle Grenzen ein.
 | Kündigung des Versicherers nach einem Schaden | nicht unter einem Monat ab Zugang, nur innerhalb eines Monats nach der Entscheidung | §§ 92, 111 VVG |
 | [Kündigung durch den Kunden nach einem Schaden](kundenkuendigung.md) | nicht fehlen, wenn das Produkt Schäden reguliert, nicht unter einem Monat nach der Entscheidung, mit sofortiger Wirkung möglich | §§ 92, 111 VVG |
 | Kündigung wegen Zahlungsverzugs | nur nach Mahnung, unwirksam bei Zahlung innerhalb eines Monats | § 38 VVG |
+| Nicht gezahlter Erstbeitrag | nur zum Rücktritt führen, nicht zur Kündigung, ohne Anspruch auf den Beitrag | §§ 37, 39 VVG |
 | Sonderkündigung nach Beitragserhöhung | nicht unter einem Monat ab Zugang der Mitteilung | § 40 Abs. 1 VVG |
 | Mitteilung einer Beitragserhöhung | nicht weniger als einen Monat vorher zugehen | § 40 Abs. 1 VVG |
 | Automatische Verlängerung | nicht über ein Jahr | § 11 Abs. 1 VVG |

@@ -8,7 +8,8 @@
 4. Eine Mahnsperre mit Begründung verhindert neue Mahnungen, bis sie aufgehoben wird oder ihr letzter Tag vorbei ist. Ein offener [Einspruch](einsprueche.md) gegen eine Rechnung oder Mahnung und ein laufendes [Verfahren](verfahren.md) dazu wirken ebenso, ohne dass jemand eine Sperre setzt.
 5. Nach der letzten Frist folgt keine automatische Kündigung.
 6. Die letzte Mahnung nennt Betrag, Frist und Rechtsfolgen. Ohne ihre Zustellung und zwei volle Wochen danach ist das Verfahren nicht abgeschlossen.
-7. Kunden sehen Mahnungen und Fristen eigener Verträge, aber keine Angaben zur Sperre.
+7. Beim ersten Beitrag nennt die letzte Mahnung statt der Kündigung den Rücktritt und den fehlenden Versicherungsschutz nach § 37 VVG.
+8. Kunden sehen Mahnungen und Fristen eigener Verträge, aber keine Angaben zur Sperre.
 
 ## Regel `dunning-demo-v2`
 
@@ -23,6 +24,7 @@ Fristen zählen ab dem Tag der Mahnung. Es entstehen keine Gebühren. Geht die l
 Verfahren, die nach `dunning-demo-v1` begonnen haben, erhalten eine dritte Mahnung. Deren zweite Mahnung nannte keine Rechtsfolgen und trägt keine Kündigung.
 
 - Ein Verfahren umfasst die Forderungen, die bei seinem Beginn überfällig sind. Dazu gehören auch zurückzufordernde Auszahlungen. Später überfällige Forderungen erhalten ein eigenes Verfahren.
+- **Erster Beitrag:** Er ist die erste Rechnung des Vertrags, bei Raten die erste Rate. § 37 VVG verlangt dafür keine Mahnung. Die App mahnt trotzdem zweimal, bevor sie einen [Rücktritt](versichererkuendigung.md#rücktritt-beim-ersten-beitrag) vorschlägt. Den gesonderten Hinweis auf den fehlenden Schutz (§ 37 Abs. 2 VVG) enthält erst die letzte Mahnung.
 - Bei unterjähriger [Zahlweise](zahlweise-mandat.md) ist jede Rate eine eigene Forderung.
 - Jeder Kunde wird nur für eigene Forderungen gemahnt. Rückstände eines früheren Versicherungsnehmers berechtigen nicht zur Kündigung.
 - Teilzahlungen verringern den angemahnten Betrag und beenden das Verfahren nicht.
@@ -32,7 +34,7 @@ Verfahren, die nach `dunning-demo-v1` begonnen haben, erhalten eine dritte Mahnu
 
 ## Umsetzung
 
-- `backend/modules/billing/dunning.py` enthält Regel, Verfahren und Sperren, `backend/jobs/daily.py` den Lauf `dunning` nach den Folgerechnungen. Beide Läufe werden getrennt protokolliert.
+- `backend/modules/billing/dunning.py` enthält Verfahren und Sperren, `dunning_rules.py` die Regelversionen, `backend/jobs/daily.py` den Lauf `dunning` nach den Folgerechnungen. Beide Läufe werden getrennt protokolliert.
 - Beginn, Mahnung und Ende sind eigene Zeilen in `dunning_cases`, `dunning_notices` und `dunning_closures`. Sperren und Aufhebungen stehen in `dunning_holds` und `dunning_hold_releases`. Bestehende Zeilen werden nicht geändert.
 - `GET /api/{internal|customer}/policies/{id}/account` enthält unter `dunning` den Mahnstand.
 - `POST /api/internal/policies/{id}/dunning-hold` mit `reason`, optional `last_day`
@@ -46,5 +48,5 @@ Offene Beträge kommen immer aus dem [Zahlungsstand](zahlungen.md). Das Verfahre
 
 - Mahnungen werden erstellt und angezeigt. Der [Versand](dokumentenversand.md) ist simuliert.
 - Nicht erfasste Zahlungen führen zu einer Mahnung. Es gibt keine Karenz und keinen Mindestbetrag.
-- Nach der letzten Frist schlägt der Tageslauf eine [Kündigung](versichererkuendigung.md) vor. Die Entscheidung trifft ein Mensch. Offene Beiträge lassen sich danach auch [gerichtlich geltend machen](eigene-klagen.md).
-- Stufen, Fristen und Texte sind Demoannahmen. Vorlage ist § 38 VVG, eine juristische Prüfung fehlt. Vor einem echten Betrieb sind sie rechtlich zu prüfen.
+- Nach der letzten Frist schlägt der Tageslauf eine [Kündigung oder den Rücktritt](versichererkuendigung.md) vor. Die Entscheidung trifft ein Mensch. Offene Beiträge lassen sich danach auch [gerichtlich geltend machen](eigene-klagen.md).
+- Stufen, Fristen und Texte sind Demoannahmen. Vorlage sind §§ 37 und 38 VVG, eine juristische Prüfung fehlt. Vor einem echten Betrieb sind sie rechtlich zu prüfen.

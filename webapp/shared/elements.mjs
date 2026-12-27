@@ -96,6 +96,7 @@ export const ELEMENTS = [
   ['portal.claim.dialogue_completion', 'open', 'Schadendialog: Antworten abschicken'],
   ['portal.claim.open', 'open', 'Schaden: Angaben anzeigen'],
   ['portal.claim.supplement_form', 'open', 'Schaden: Angaben ergänzen'],
+  ['portal.claim.advance_form', 'fixed', 'Schaden: Abschlag verlangen'],
   ['portal.file.upload_form', 'open', 'Datei hochladen'],
   ['portal.mailbox.new_form', 'open', 'Postfach: neue Nachricht'],
   ['portal.mailbox.reply_form', 'open', 'Postfach: antworten'],

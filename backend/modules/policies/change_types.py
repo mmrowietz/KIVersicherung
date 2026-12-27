@@ -42,6 +42,7 @@ CHANGE_TYPES = tuple(ChangeType(*values) for values in (
     ("payment_default_cure", "Unwirksame Kündigung nach Zahlung", "reversal"),
     ("customer_after_claim", "Kündigung durch den Kunden nach einem Schaden", "termination"),
     ("premium_adjustment_reversal", "Rücknahme einer Beitragsanpassung", "reversal"),
+    ("first_premium_rescission", "Rücktritt wegen nicht gezahlten Erstbeitrags", "termination"),
 ))
 LABELS = {item.code: item.label for item in CHANGE_TYPES}
 # Anlass einer Vertragsänderung, wenn der Vorgang keinen anderen nennt.

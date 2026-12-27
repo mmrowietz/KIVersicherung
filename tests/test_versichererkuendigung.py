@@ -12,7 +12,7 @@ from unittest.mock import patch
 from business_time import today
 from api_client import USERS, request
 from demo_customers import DEMO_CUSTOMER
-from dunning_case import dun
+from dunning_case import as_later_premium, dun
 from holder_case import use_empty_store
 from backend.database import applications as store
 from backend.jobs import daily
@@ -25,7 +25,11 @@ SINGLE = {"postal_code": "10115", "age": 35, "family": "Single", "children": 0}
 
 
 class InsurerCase(unittest.TestCase):
+    later_premium = True
+
     def setUp(self):
+        if self.later_premium:
+            as_later_premium(self)
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         env = patch.dict(os.environ, {"KIV_DATA_DIR": temp.name})
@@ -208,7 +212,7 @@ class InsurerCancellationTests(InsurerCase):
             listed = request("/api/internal/termination-proposals", None, USERS["internal"]).json()["proposals"]
             self.assertEqual([p["policy_id"] for p in listed], [self.pid])
             options = request(f"/api/internal/{base}insurer-cancellation", None, USERS["internal"]).json()["options"]
-            self.assertEqual({o["code"]: o["allowed"] for o in options}, {"payment_default": True, "insurer_ordinary": True,
+            self.assertEqual({o["code"]: o["allowed"] for o in options}, {"payment_default": True, "first_premium_rescission": False, "insurer_ordinary": True,
                                                                               "insurer_after_claim": False})
             done = request(f"/api/internal/{base}insurer-cancellation",
                            {"reason": "payment_default", "effective_at": self.day(44)}, USERS["internal"])

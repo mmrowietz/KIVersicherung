@@ -10,8 +10,9 @@ from api_client import USERS, request
 from business_time import today
 from demo_customers import DEMO_CUSTOMER
 from test_angebote import INPUTS, OfferCase
+from dunning_case import as_later_premium, dun
 from test_schadenentscheidung import DecisionCase
-from test_vorgangspfade import ahead, dun
+from test_vorgangspfade import ahead
 from backend.database import applications as store
 from backend.database.migrations import v041_claim_coverages
 from backend.modules.claims import coverage, dialogue
@@ -264,10 +265,17 @@ class ArrearsTests(DecisionCase):
         before, after = self.report(5), self.report(150, text="Später")
         self.assertEqual(before["items"][0]["finding"]["outcome"], "assigned")
         self.assertEqual((after["items"][0]["outcome"], after["items"][0]["finding"]["outcome"]), ("insured", "review"))
-        self.assertIn("§ 38", after["items"][0]["finding"]["reasons"][0])
+        self.assertIn("§ 37", after["items"][0]["finding"]["reasons"][0])
         self.assertIn("§ 37", after["first_premium_note"])
         self.assertIsNone(before["first_premium_note"])
-        self.assertNotIn("§ 38", str(store.claim_details(after["id"], customer_id=self.ada)))
+        self.assertNotIn("§ 37", str(store.claim_details(after["id"], customer_id=self.ada)))
+
+    def test_later_premium_names_the_other_provision(self):
+        as_later_premium(self)
+        dun(ahead(-180), ahead(-160))
+        claim = self.report(150)
+        self.assertIn("§ 38", claim["items"][0]["finding"]["reasons"][0])
+        self.assertIsNone(claim["first_premium_note"])
 
 
 if __name__ == "__main__":

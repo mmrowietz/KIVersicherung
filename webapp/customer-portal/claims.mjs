@@ -24,6 +24,17 @@ function promiseNote(claim) {
   return `<p>${claim.items.some((item) => item.decision) ? 'Zu Teilschäden ohne Entscheidung gibt es' : 'Es gibt'} noch keine Zusage einer Leistung.</p>`;
 }
 
+/** Der Anspruch besteht einen Monat nach der Anzeige, siehe § 14 Abs. 2 VVG. */
+export function advanceSection(claim) {
+  const { advance } = claim;
+  if (!advance?.from) return '';
+  if (advance.request) return `<p>Sie haben am ${escapeHtml(dayOf(advance.request.recorded_at))} einen Abschlag verlangt. Wir prüfen das und antworten Ihnen schriftlich.</p>`;
+  if (!advance.possible) return `<p>Dauert die Prüfung länger als einen Monat, können Sie ab dem ${escapeHtml(advance.from)} einen Abschlag verlangen.</p>`;
+  return `<form data-element="portal.claim.advance_form" class="application-form" data-claim="advance-request">
+    <p>Die Prüfung dauert länger als einen Monat. Sie können einen Abschlag in Höhe des Betrags verlangen, den wir voraussichtlich mindestens zahlen müssen.</p>
+    <button class="primary-button">Abschlag verlangen</button></form>`;
+}
+
 const checked = (item) => { const text = coverageCheckText(item); return (text ? `<br>${escapeHtml(text)}` : '') + dialogueSection(item); };
 
 /** Der Link steht in jeder Variante. */
@@ -37,7 +48,8 @@ export function ownClaim(claim, kinds = [], variant = 'standard') {
     ${promiseNote(claim)}
     ${defenceNote(claim)}${proceedingList({ proceedings: claim.proceedings ?? [] }, 'Klage gegen Sie')}
     ${claim.items.some((item) => item.outcome !== 'insured' || (item.decision && item.decision.outcome !== 'full')) ? objection(variant) : ''}
-    ${claim.items.some((item) => Number(item.decision?.amount || 0) > Number(item.paid || 0)) ? '<p>Vor einer Auszahlung folgt noch eine interne Freigabe.</p>' : ''}
+    ${advanceSection(claim)}
+    ${claim.items.some((item) => Number((item.decision || item.advance)?.amount || 0) > Number(item.paid || 0)) ? '<p>Vor einer Auszahlung folgt noch eine interne Freigabe.</p>' : ''}
     ${claim.statements ? itemList(claim.items, checked) + itemForm(kinds) + statementList(claim.statements) + supplementForm + fileSection(claim.attachments, 'customer') : '<button data-element="portal.claim.open" type="button" class="filter" data-open>Angaben anzeigen</button>'}</article>`;
 }
 
@@ -85,8 +97,8 @@ export async function mountOwnClaims(root) {
       status.textContent = uploadMessage(file);
     } else {
       show((await request(`${BASE}/${element.closest('[data-id]').dataset.id}/${action}`,
-        action === 'items' ? itemBodies(form)[0] : { description: form.get('description') })).claim);
-      status.textContent = action === 'items' ? 'Teilschaden gespeichert.' : 'Ergänzung gespeichert.';
+        action === 'items' ? itemBodies(form)[0] : action === 'advance-request' ? {} : { description: form.get('description') })).claim);
+      status.textContent = action === 'items' ? 'Teilschaden gespeichert.' : action === 'advance-request' ? 'Ihr Verlangen ist gespeichert. Wir antworten Ihnen schriftlich.' : 'Ergänzung gespeichert.';
     }
     window.scrollTo(0, 0);
   });

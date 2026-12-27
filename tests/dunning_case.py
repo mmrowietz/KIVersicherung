@@ -1,5 +1,8 @@
 """Schließt das Mahnverfahren ab: beide Mahnungen erstellen und zustellen."""
+from unittest.mock import patch
+
 from backend.jobs import daily
+from backend.modules.billing import burdens
 
 
 def dun(*days):
@@ -11,3 +14,10 @@ def dun(*days):
             raise AssertionError("Mahnlauf oder Versand fehlgeschlagen.")
         created.append(result["created"])
     return created
+
+
+def as_later_premium(test):
+    """Die erste Rechnung steht im Test für einen Folgebeitrag. Beim ersten Beitrag gilt § 37 statt § 38 VVG, siehe test_ruecktritt."""
+    later = patch.object(burdens, "first_premium", return_value=None)
+    later.start()
+    test.addCleanup(later.stop)

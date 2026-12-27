@@ -4,7 +4,7 @@ Teil 3 der Schadenbearbeitung, baut auf der [Schadenentscheidung](schadenentsche
 
 ## Abnahmekriterien
 
-1. Gezahlt wird nur auf die geltende Entscheidung über einen Teilschaden.
+1. Gezahlt wird nur auf die geltende Entscheidung über einen Teilschaden oder einen gewährten [Abschlag](schadenentscheidung.md#abschlag-bei-langer-prüfung).
 2. Jede Zahlung braucht unabhängig vom Betrag eine Freigabe. Wer entschieden oder die Zahlung vorgeschlagen hat, kann sie nicht freigeben. Das sichert auch die Datenbank ab.
 3. Zu jeder Entscheidung gibt es höchstens eine offene oder freigegebene Zahlung, auch bei gleichzeitigen Zugriffen.
 4. Steigt der Betrag durch eine neue Entscheidung, wird nur der Unterschied gezahlt.
@@ -57,5 +57,5 @@ Die Freigabe ist die Buchung. Mit einem echten Zahlungsweg kommen Auftrag, Ausf�
 - Kein Zahlungsverkehr und keine Bankverbindung des Empfängers.
 - Die Trennung der Personen beruht auf Konten. Wer mehrere Konten nutzt, kann sie umgehen.
 - Eine Rückzahlung bucht eine Person allein. Ein Verzicht auf eine Rückforderung entsteht nur nach einer [eigenen Klage](eigene-klagen.md). Bis dahin hält sie den Schaden offen.
-- Selbstbeteiligung, Vorschüsse, Raten, Renten und Regress fehlen.
+- Selbstbeteiligung, Raten, Renten und Regress fehlen.
 - Fristen und Texte sind fiktiv und rechtlich nicht geprüft. Der [Versand](dokumentenversand.md) ist simuliert.

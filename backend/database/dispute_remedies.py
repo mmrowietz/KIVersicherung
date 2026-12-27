@@ -112,7 +112,7 @@ def corrections(db, item):
         return result
     if item["claim_id"]:
         _, part = claim_item(db, item)
-        scope = "JOIN claim_item_assessments s ON s.id = d.assessment_id WHERE s.item_id = ? AND d.recorded_at > ? AND d.outcome IN ('full', 'partial')"
+        scope = "JOIN claim_item_assessments s ON s.id = d.assessment_id WHERE s.item_id = ? AND d.recorded_at > ? AND d.outcome IN ('full', 'partial') AND d.advance = 0"
         add("claim_decision", f"SELECT d.id, d.recorded_at, d.outcome, d.amount, d.currency FROM claim_decisions d {scope}", part["id"], since,
             label=lambda row: f"{claim_decisions.OUTCOMES[row['outcome']]} von {row['amount']} {row['currency']}")
         add("claim_cover", "SELECT id, recorded_at FROM claim_item_assessments WHERE item_id = ? AND recorded_at > ? AND outcome = 'insured'",

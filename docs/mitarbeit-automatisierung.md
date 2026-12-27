@@ -16,12 +16,12 @@ Die Seite `/technik#/staff-tasks` zeigt, an welchen Abläufen Mitarbeitende noch
 
 ## Ergebnis
 
-38 Aufgaben, davon 28 nur mit Mitarbeitenden möglich. 60 von 198 umgesetzten Vorgängen laufen ohne sie, 34 weitere lösen Mitarbeitende nur ersatzweise oder ausnahmsweise aus.
+39 Aufgaben, davon 29 nur mit Mitarbeitenden möglich. 60 von 201 umgesetzten Vorgängen laufen ohne sie, 35 weitere lösen Mitarbeitende nur ersatzweise oder ausnahmsweise aus.
 
 | Einstufung | Aufgaben |
 | --- | --- |
 | Automatisierbar | Vertrag auf eine andere Person übertragen, Zahlungen und Rücklastschriften buchen, Guthaben auszahlen, Rückzahlungen zu Schäden buchen |
-| Teilweise automatisierbar | 20 Aufgaben, darunter [Verfahren](verfahren.md), [Klagen gegen Kunden](abwehr-fuer-kunden.md), [eigene Klagen](eigene-klagen.md), Datenauskunft, Schadenentscheidung, Schadenzahlung, Todesfall und Kündigung wegen Zahlungsverzugs |
+| Teilweise automatisierbar | 21 Aufgaben, darunter [Verfahren](verfahren.md), [Klagen gegen Kunden](abwehr-fuer-kunden.md), [eigene Klagen](eigene-klagen.md), Datenauskunft, Schadenentscheidung, Abschläge, Schadenzahlung, Todesfall und Kündigung wegen Zahlungsverzugs |
 | Bleibt beim Menschen | Unklare Identität klären, [Einsprüche](einsprueche.md) bearbeiten, Beiträge im Bestand anpassen, ordentliche Kündigung und Kündigung nach einem Schaden, Rollen vergeben, [Experimente](experimente.md) freigeben, [Produktentwicklung](produktentwicklung.md), Berichte an die Aufsicht |
 | Läuft schon ohne | Antrag, Kundendaten, Vertragsänderungen, Kündigung, Schadenmeldung und Eingang von Einsprüchen |
 
@@ -38,7 +38,7 @@ Jede Aufgabe trägt ein Kennzeichen, ob eine Vorschrift verlangt, dass ein Mensc
 | Kennzeichen | Bedeutung | Aufgaben |
 | --- | --- | --- |
 | Ja | Eine gespeicherte Vorschrift verlangt einen Menschen | 2 |
-| In bestimmten Fällen | Die Pflicht hängt vom Einzelfall ab, etwa bei einer automatisierten Entscheidung nach Art. 22 DSGVO | 7 |
+| In bestimmten Fällen | Die Pflicht hängt vom Einzelfall ab, etwa bei einer automatisierten Entscheidung nach Art. 22 DSGVO | 8 |
 | Keiner erkannt | Die genannten Vorschriften enthalten keine solche Pflicht | 20 |
 | Ungeklärt | Die Vorschrift fehlt in der Rechtsdatenbank oder die Lage ist offen | 9 |
 

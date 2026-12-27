@@ -9,7 +9,7 @@ from . import general_events, staff_tasks
 from .catalog import process_catalog
 
 AREAS = {"public": "Öffentlicher Auftritt", "customer": "Kundenportal", "internal": "Interne Steuerung", "admin": "Kontenverwaltung"}
-_CANCELLATIONS = ("payment_default", "insurer_ordinary", "insurer_after_claim")
+_CANCELLATIONS = ("payment_default", "first_premium_rescission", "insurer_ordinary", "insurer_after_claim")
 _DEATH = ("policyholder_death", "policyholder_death_continuation")
 _AFTER = ("contract_issue", "application_rejection", "start_confirmation_request", "application_refusal", "portal_invitation")  # Schritte des automatischen Abschlusses
 _SUBMISSION = ("application_submission", "identity_proof_request", "identity_proof_expiry", *_AFTER)
@@ -46,6 +46,7 @@ ROUTE_EVENTS = {
     "add_claim_note": ("claim_note",), "assign_claim": ("claim_reassignment",), "start_claim_review": ("claim_review",),
     "answer_claim_question": ("claim_dialogue_answer",), "complete_claim_dialogue": ("claim_dialogue_completion",),
     "confirm_claim_coverage": ("claim_coverage_assignment",),
+    "request_claim_advance": ("claim_advance_request",), "answer_claim_advance": ("claim_advance_decision",),
     "decide_claim": ("claim_decision",), "propose_claim_payment": ("claim_payment_proposal",),
     "approve_claim_payment": ("claim_payment_approval",), "reject_claim_payment": ("claim_payment_rejection",),
     "record_claim_repayment": ("claim_repayment",),
@@ -135,7 +136,7 @@ PROCESS_EVENTS = {
                         "application_assignment", "application_rejection", "contract_issue", "portal_invitation", "withdrawal_declaration", "withdrawal_supplement", "withdrawal_check",
                         "application_withdrawal", "refund_order", "refund_account", "refund_payout"),
     "claim-handling": ("claim_report", "claim_item_report", "claim_supplement", "claim_dialogue_answer", "claim_dialogue_completion", "claim_coverage_assignment", "claim_reassignment", "claim_analysis",
-                       "claim_analysis_review", "claim_review", "claim_note", "claim_decision", "claim_payment_proposal",
+                       "claim_analysis_review", "claim_review", "claim_note", "claim_decision", "claim_advance_request", "claim_advance_decision", "claim_payment_proposal",
                        "claim_payment_approval", "claim_payment_rejection", "claim_repayment", "claim_reclaim_waiver", "claim_defence"),
     "policy-change": ("customer_change", "address_change", "household_change", "birth_date_correction", "tariff_change",
                       "payment_frequency_change", "mandate_grant", "mandate_revocation", "policyholder_change",

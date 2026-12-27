@@ -16,7 +16,7 @@ import legal_samples as samples
 import opinion_samples
 import test_urteilsvorhersage
 from demo_customers import DEMO_CUSTOMER
-from dunning_case import dun
+from dunning_case import as_later_premium, dun
 from file_samples import pdf, png
 from holder_case import RISK, HolderCase
 from mail_code import requested_code
@@ -363,6 +363,7 @@ class BillingProcessTests(ProcessCase):
             self.assertEqual(daily.run_proposals(self.due(40))["created"], 1)
 
     def test_every_path(self):
+        as_later_premium(self)
         with self.step("dunning_hold_placement"):
             store.place_dunning_hold(self.pid, "Klärung", "tester")
         with self.step("dunning_hold_release"):

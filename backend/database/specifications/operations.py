@@ -86,7 +86,7 @@ OPERATIONS = (
              appends=("disputes", "documents", "deliveries", "application_inquiries"), rules=("Neuer Termin nach dem bisherigen, höchstens 60 Tage ab heute.",)),
         step("assess", "implemented", "atomic", "Prüfpunkte mit Beleg, Fundstellen und Wortlaut am Tag der Entscheidung bewerten.",
              reads=(*_DECISIONS, "attachments", "deliveries", "documents", "legal_sources"), appends=("dispute_reviews",),
-             rules=("Prüfliste dispute-check-demo-v1 je Art der Entscheidung.", "Nur die zuständige, unbeteiligte Person.")),
+             rules=("Prüfliste dispute-check-demo-v2 je Art der Entscheidung.", "Nur die zuständige, unbeteiligte Person.")),
         step("decide", "implemented", "atomic", "Entscheiden, Abhilfe ausführen und antworten.",
              reads=(*_DECISIONS, "deliveries", "documents"),
              appends=("disputes", "dispute_reviews", "documents", "deliveries", "policy_versions", "policy_changes", "change_reviews", "claims", "claim_decisions",
@@ -205,7 +205,7 @@ OPERATIONS = (
              rules=("Je Buchung höchstens eine Gegenbuchung in voller Höhe.", "Bestehende Buchungen bleiben unverändert.")),
         step("account", "implemented", "read_only", "Offene Posten und Verrechnung aus Rechnungen und Buchungen ableiten.",
              reads=("policies", "billing", "payments", "dunning", "cancellation_cures", "deliveries", "refunds", "recoveries", "proceedings"),
-             rules=("Verrechnungsregel allocation-demo-v3. Kunden sehen nur eigene Verträge ohne interne Angaben.",)),
+             rules=("Verrechnungsregel allocation-demo-v4. Kunden sehen nur eigene Verträge ohne interne Angaben.",)),
     ), False),
     WorkflowSpec("payment-terms", "1", (
         step("change-frequency", "implemented", "atomic", "Zahlweise für die folgenden Versicherungsjahre vereinbaren und bestätigen.",

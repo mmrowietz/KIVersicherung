@@ -314,6 +314,9 @@ TABLES = (
     Table("claim_decisions", "contract", "Entscheidungen über Teilschäden",
           f"""assessment_id IN (SELECT s.id FROM claim_item_assessments s JOIN claim_items i ON i.id = s.item_id
           WHERE i.claim_id IN {_CLAIMS})""", {"reason": ERASED}),
+    Table("claim_advance_requests", "contract", "Verlangen von Abschlägen", f"claim_id IN {_CLAIMS}"),
+    Table("claim_advance_answers", "contract", "Antworten auf verlangte Abschläge",
+          f"request_id IN (SELECT id FROM claim_advance_requests WHERE claim_id IN {_CLAIMS})", {"reason": ERASED}),
     Table("claim_reserves", "contract", "Reserven für Teilschäden",
           _CLAIM_ITEMS, withheld=lambda row: ("amount",)),
     Table("claim_payments", "contract", "Zahlungen zu Schäden", _CLAIM_ITEMS, {"recipient_name": ERASED},
