@@ -1,0 +1,176 @@
+written_on = "2026-12-27"
+model = "claude-opus-5-6"
+subject = "1d2e3900be7440a4"
+certainty = "high"
+builds_on = ["G1", "G3"]
+
+question = '''
+Welche Aufgaben bei Datenpannen, Folgenabschätzung und Datenschutzaufsicht verlangen einen Menschen?
+'''
+
+short_answer = '''
+Erkennen, sammeln, Fristen überwachen und Entwürfe schreiben darf die App. Ob eine Panne ein Risiko für Menschen bedeutet, hängt von den Umständen ab und ist von einer Person zu bewerten. Dafür bleiben höchstens 72 Stunden [1].
+Datenschutzbeauftragte werden nach Fachwissen benannt [2] und arbeiten ohne Weisung [3]. Das ist eine Aufgabe für einen Menschen.
+'''
+
+facts = '''
+Es gibt Protokolle über Zugriffe und Änderungen sowie Abläufe für Auskunft, Löschung und Einschränkung. Für Datenpannen, Folgenabschätzungen, das Verzeichnis der Verarbeitungen und Datenschutzbeauftragte fehlt ein Ablauf.
+'''
+
+counter = '''
+Man könnte jede Panne automatisch melden und so die Bewertung sparen. Das wäre erlaubt, aber nicht klug: Die Behörde bekäme viele bedeutungslose Meldungen, und die Benachrichtigung der Betroffenen müsste trotzdem jemand beurteilen. Als Rückfall kurz vor Fristende ist eine automatische erste Meldung sinnvoll.
+'''
+
+minimum = '''
+Auslöser: Verdacht auf eine Panne, neue Verarbeitung mit hohem Risiko, Anfrage der Behörde.
+Person: Verantwortliche für den Datenschutz, beraten durch Datenschutzbeauftragte.
+Angaben: Art und Menge der Daten, betroffene Personen, Folgen, bereits getroffene Maßnahmen.
+Handlung: Risiko bewerten, melden oder die Nichtmeldung begründen, Betroffene benachrichtigen.
+Frist: 72 Stunden ab Kenntnis für die Behörde [1], für Betroffene unverzüglich [4].
+Nachweis: vollständige Dokumentation jeder Panne, auch ohne Meldung.
+'''
+
+own_rules = '''
+Keine, weil der Ablauf fehlt.
+'''
+
+changes = '''
+1. Meldeweg für Verdachtsfälle einrichten und den Zeitpunkt der Kenntnis festhalten.
+2. Betroffene Daten und Personen automatisch aus den Protokollen ermitteln.
+3. Entwurf der Meldung erstellen und bei 24, 48 und 60 Stunden erinnern.
+4. Schreiben an Betroffene in einfacher Sprache vorbereiten.
+5. Verzeichnis der Verarbeitungen aus Vorgangskatalog und Datenbankkatalog erzeugen, eine Person bestätigt es.
+6. Vor automatischen Entscheidungen und KI eine Folgenabschätzung verlangen und ohne sie nicht freischalten.
+7. Rolle für Datenschutzbeauftragte ohne Weisungsrecht anderer einrichten.
+'''
+
+open_points = '''
+- Ob bei der gedachten Größe eine Pflicht zur Benennung besteht, hängt von der Zahl der Beschäftigten und von Folgenabschätzungen ab [5].
+- Wie Meldungen an Datenschutz und Finanzaufsicht zusammenlaufen, ist nur grob geprüft (Gutachten N20).
+'''
+
+[[sections]]
+title = "Wer bewertet eine Panne?"
+text = '''
+Die Meldung entfällt nur, wenn voraussichtlich kein Risiko besteht. Bei hohem Risiko sind auch die Betroffenen zu benachrichtigen [4]. Wann eine Panne als bekannt gilt, hängt ebenfalls von den Umständen ab [6].
+Ein System kann nach Datenart und Menge vorsortieren. Ob eine verlorene Datei wirklich gefährlich ist, muss jemand einschätzen.
+'''
+result = '''
+Bewertung durch eine Person, alles andere vorbereitet.
+'''
+
+[[sections]]
+title = "Wer erstellt die Folgenabschätzung?"
+text = '''
+Sie ist bei voraussichtlich hohem Risiko nötig [7]. Der Rat der Datenschutzbeauftragten ist einzuholen [8]. Eine KI kann Entwürfe schreiben. Verantwortung und Rat kommen von Menschen.
+'''
+result = '''
+Der Entwurf ist automatisch möglich, die Abschätzung nicht.
+'''
+
+[[sections]]
+title = "Warum müssen Datenschutzbeauftragte Menschen sein?"
+text = '''
+Sie werden aufgrund von Qualifikation und Fachwissen benannt [2], beraten das Unternehmen [9] und dürfen keine Anweisungen für diese Aufgabe erhalten [3]. Betroffene können sich an sie wenden. Eine Software kann diese Stellung nicht einnehmen.
+'''
+result = '''
+Besteht die Pflicht, braucht es eine benannte, unabhängige Person oder einen externen Dienst mit solchen Personen.
+'''
+
+[[ratings]]
+event = ""
+title = "Datenpanne erkennen und Meldung vorbereiten"
+level = "0"
+reason = "Suche und Zusammenstellung sparen Zeit innerhalb der 72 Stunden."
+provisions = "Art. 33 DSGVO; Art. 32 DSGVO"
+
+[[ratings]]
+event = ""
+title = "Risiko bewerten und Panne melden"
+level = "3"
+reason = "Ob ein Risiko besteht, hängt vom Einzelfall ab [6]. Die Frist ist kurz [1]."
+provisions = "Art. 33 DSGVO; Art. 34 DSGVO"
+
+[[ratings]]
+event = ""
+title = "Folgenabschätzung durchführen"
+level = "3"
+reason = "Notwendigkeit, Risiken und Maßnahmen sind zu bewerten, mit Rat der Datenschutzbeauftragten [8]."
+provisions = "Art. 35 DSGVO"
+
+[[ratings]]
+event = ""
+title = "Aufgaben der Datenschutzbeauftragten"
+level = "4"
+reason = "Das Gesetz verlangt Fachwissen [2] und Unabhängigkeit [3] einer benannten Person."
+provisions = "Art. 37 DSGVO; Art. 38 DSGVO; Art. 39 DSGVO; § 38 BDSG"
+
+[[ratings]]
+event = ""
+title = "Verzeichnis der Verarbeitungen führen"
+level = "0"
+reason = "Die Angaben lassen sich aus den Katalogen der App erzeugen und aktuell halten."
+provisions = "Art. 30 DSGVO"
+
+[[sources]]
+kind = "provision"
+act = "dsgvo"
+key = "art33"
+direction = "limits"
+quote = '''unverzüglich und möglichst binnen 72 Stunden, nachdem ihm die Verletzung bekannt wurde'''
+
+[[sources]]
+kind = "provision"
+act = "dsgvo"
+key = "art37"
+direction = "limits"
+quote = '''auf der Grundlage seiner beruflichen Qualifikation und insbesondere des Fachwissens benannt'''
+
+[[sources]]
+kind = "provision"
+act = "dsgvo"
+key = "art38"
+direction = "limits"
+quote = '''bei der Erfüllung seiner Aufgaben keine Anweisungen bezüglich der Ausübung dieser Aufgaben erhält'''
+
+[[sources]]
+kind = "provision"
+act = "dsgvo"
+key = "art34"
+direction = "limits"
+quote = '''so benachrichtigt der Verantwortliche die betroffene Person unverzüglich von der Verletzung'''
+
+[[sources]]
+kind = "provision"
+act = "bdsg"
+key = "p38"
+direction = "limits"
+quote = '''soweit sie in der Regel mindestens 20 Personen ständig mit der automatisierten Verarbeitung personenbezogener Daten beschäftigen'''
+
+[[sources]]
+kind = "position"
+id = "edsa-guidelines-92022-on-personal-data-breach-notification-under-gdpr"
+place = "33"
+direction = "limits"
+quote = '''hängt von den konkreten Umständen der'''
+
+[[sources]]
+kind = "provision"
+act = "dsgvo"
+key = "art35"
+direction = "limits"
+quote = '''voraussichtlich ein hohes Risiko für die Rechte und Freiheiten natürlicher Personen zur Folge'''
+
+[[sources]]
+kind = "provision"
+act = "dsgvo"
+key = "art35"
+direction = "limits"
+quote = '''Der Verantwortliche holt bei der Durchführung einer Datenschutz-Folgenabschätzung den Rat des Datenschutzbeauftragten'''
+
+[[sources]]
+kind = "provision"
+act = "dsgvo"
+key = "art39"
+direction = "limits"
+quote = '''Unterrichtung und Beratung des Verantwortlichen'''

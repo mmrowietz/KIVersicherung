@@ -1,0 +1,171 @@
+written_on = "2026-12-27"
+model = "claude-opus-5-6"
+subject = "a58795777b3a7422"
+certainty = "medium"
+builds_on = ["G1", "G2", "G3"]
+
+question = '''
+Darf eine Maschine Kunden beraten, auch als Chatbot, und wann muss ein Mensch übernehmen?
+'''
+
+short_answer = '''
+Ja. Kein geprüftes Gesetz verlangt, dass ein Mensch berät. Verlangt ist das Ergebnis: ein Rat im besten Interesse des Kunden [1], mit Gründen und Dokumentation, soweit ein Anlass besteht [2].
+Der Kunde muss wissen, dass er mit einer KI spricht [3].
+Ein Mensch übernimmt, wenn die Maschine den Bedarf nicht sicher erfassen kann oder der Kunde es verlangt. Die Haftung für falschen Rat bleibt beim Versicherer.
+'''
+
+facts = '''
+Der Antrag erklärt den Tarif, zeigt Pflichtunterlagen und fragt nach Merkmalen des Risikos. Eine Beratung mit persönlicher Empfehlung gibt es nicht. Ein Chatbot auf Website und im Portal ist geplant, möglichst mit einem selbst betriebenen Modell. Seine Nutzung ist noch nicht entschieden.
+'''
+
+counter = '''
+„Persönliche Empfehlung“ [4] könnte man als Empfehlung durch eine Person lesen. Näher liegt: eine Empfehlung, die auf die Person des Kunden zugeschnitten ist. Die Regeln für Auskünfte über eine Website [5] zeigen, dass der Gesetzgeber digitale Wege kennt.
+'''
+
+minimum = '''
+Auslöser: Der Kunde verlangt es, Angaben widersprechen sich, der Bedarf passt nicht zum Produkt, oder die Frage betrifft einen Schaden oder Streit.
+Person: qualifizierte Beschäftigte des Vertriebs.
+Angaben: bisheriges Gespräch, Angaben des Kunden, geprüfte Unterlagen.
+Handlung: Bedarf klären, empfehlen oder abraten und begründen.
+Frist: vor dem Abschluss.
+Nachweis: Rat und Gründe in der vorgeschriebenen Form.
+'''
+
+own_rules = '''
+Noch keine. Bis die Qualität gemessen ist, sollte der Chatbot nur Auskunft geben und nicht empfehlen.
+'''
+
+changes = '''
+1. Den Bedarf im Antrag kurz abfragen und warnen, wenn die Privathaftpflicht ihn nicht deckt, zum Beispiel bei beruflicher Tätigkeit.
+2. Den Chatbot auf freigegebene Unterlagen beschränken, mit Fundstelle bei jeder Antwort.
+3. Zu Beginn und dauerhaft sichtbar als KI kennzeichnen und den Weg zu einem Menschen anbieten.
+4. Gespräche mit Rat dokumentieren und dem Kunden geben.
+5. Antworten vor dem Start und laufend mit festen Prüffragen messen. Fehlerhafte Themen sperren.
+6. Keine Entscheidungen über Antrag, Schaden oder Kündigung im Chat treffen.
+'''
+
+open_points = '''
+- Ab wann eine Auskunft des Chatbots zur Beratung wird, ist nicht entschieden.
+- Darf ein Chatbot die Qualifikation ersetzen, die Beschäftigte im Vertrieb nachweisen müssen? Die geprüften Texte sagen dazu nichts.
+- Welche Gespräche wie lange gespeichert werden dürfen, muss mit der Einführung geklärt werden.
+'''
+
+[[sections]]
+title = "Wann ist Beratung geschuldet?"
+text = '''
+Der Versicherer muss fragen und beraten, soweit es einen Anlass gibt: ein schwieriges Produkt oder eine besondere Lage des Kunden [2]. Die Privathaftpflicht ist einfach. Trotzdem kann ein Anlass entstehen, etwa durch Tiere, ein Ehrenamt oder ein eigenes Haus.
+Die Vertragsbestimmungen müssen vor der Erklärung in Textform vorliegen [6]. Das leistet die App schon.
+'''
+result = '''
+Eine Regel muss erkennen, wann Beratung nötig wird.
+'''
+
+[[sections]]
+title = "Darf die Maschine selbst beraten?"
+text = '''
+Maßstab ist das bestmögliche Interesse des Kunden [1]. Ein guter Fragebogen mit klaren Regeln kann das leisten. Ein Sprachmodell kann überzeugend falsch antworten. Deshalb braucht es Grenzen und Messung.
+Art. 22 DSGVO steht dem Rat nicht entgegen, weil der Kunde selbst entscheidet.
+'''
+result = '''
+Automatischer Rat ist erlaubt, wenn seine Qualität gesichert ist [7].
+'''
+
+[[sections]]
+title = "Was gilt zusätzlich für KI?"
+text = '''
+Kunden müssen erfahren, dass sie mit einem KI-System umgehen [3]. Die Beteiligten im Unternehmen brauchen passende Kenntnisse [8]. Gespräche können Gesundheitsdaten enthalten [9], die nicht nebenbei gespeichert werden dürfen.
+'''
+result = '''
+Kennzeichnung, Schulung und Datensparsamkeit sind Bedingungen für den Einsatz.
+'''
+
+[[ratings]]
+event = ""
+title = "Produkte erklären und Unterlagen bereitstellen"
+level = "0"
+reason = "Pflichtunterlagen in Textform [6] stellt eine Regel zuverlässig bereit."
+provisions = "§ 7 VVG; § 1a VVG"
+
+[[ratings]]
+event = ""
+title = "Bedarf erfragen und empfehlen"
+level = "2"
+reason = "Einfache Fälle kann eine geprüfte Regel beraten. Bei erkennbarem besonderen Anlass [2] oder unklarem Bedarf übernimmt eine Person."
+provisions = "§ 6 VVG; Art. 20 RL (EU) 2016/97"
+
+[[ratings]]
+event = ""
+title = "Fragen durch einen Chatbot beantworten"
+level = "1"
+reason = "Zulässig mit Kennzeichnung [3]. Auf Wunsch des Kunden muss ein Mensch erreichbar sein, weil sonst das bestmögliche Interesse [1] nicht gesichert ist."
+provisions = "Art. 50 KI-VO; § 1a VVG"
+
+[[ratings]]
+event = ""
+title = "Beratung dokumentieren"
+level = "0"
+reason = "Das System hält Fragen, Antworten und Gründe vollständig fest und stellt sie im persönlichen Bereich bereit [5]."
+provisions = "§ 6 VVG; § 6a VVG"
+
+[[sources]]
+kind = "provision"
+act = "vvg"
+key = "p1a"
+direction = "limits"
+quote = '''stets ehrlich, redlich und professionell in deren bestmöglichem Interesse handeln'''
+
+[[sources]]
+kind = "provision"
+act = "vvg"
+key = "p6"
+direction = "limits"
+quote = '''soweit nach der Schwierigkeit, die angebotene Versicherung zu beurteilen, oder der Person des Versicherungsnehmers und dessen Situation hierfür Anlass besteht'''
+
+[[sources]]
+kind = "provision"
+act = "ki-verordnung"
+key = "art50"
+direction = "limits"
+quote = '''dass die betreffenden natürlichen Personen informiert werden, dass sie mit einem KI-System interagieren'''
+
+[[sources]]
+kind = "provision"
+act = "idd"
+key = "art20"
+direction = "limits"
+quote = '''richtet der Versicherungsvertreiber eine persönliche Empfehlung an den Kunden'''
+
+[[sources]]
+kind = "provision"
+act = "vvg"
+key = "p6a"
+direction = "supports"
+quote = '''über eine Website, wenn der Zugang für den Versicherungsnehmer personalisiert wird'''
+
+[[sources]]
+kind = "provision"
+act = "vvg"
+key = "p7"
+direction = "supports"
+quote = '''in Textform mitzuteilen'''
+
+[[sources]]
+kind = "position"
+id = "bafin-rs-rundschreiben-09-25-va"
+place = "80"
+direction = "limits"
+quote = '''müssen dem Risikoprofil angemessen auf operativer Ebene qualitätsgesichert werden'''
+
+[[sources]]
+kind = "provision"
+act = "ki-verordnung"
+key = "art4"
+direction = "limits"
+quote = '''ergreifen Maßnahmen, um die Entwicklung der KI-Kompetenz ihres Personals'''
+
+[[sources]]
+kind = "provision"
+act = "dsgvo"
+key = "art9"
+direction = "limits"
+quote = '''Gesundheitsdaten oder Daten zum Sexualleben oder der sexuellen Orientierung einer natürlichen Person ist untersagt'''

@@ -1,0 +1,145 @@
+written_on = "2026-12-27"
+model = "claude-opus-5-6"
+subject = "dd01eb650149e039"
+certainty = "high"
+builds_on = ["G2"]
+
+question = '''
+Darf eine Maschine Hinweise von Beschäftigten auf Verstöße entgegennehmen und bearbeiten?
+'''
+
+short_answer = '''
+Nur den Eingang. Annehmen, bestätigen, Fristen überwachen und Zugriffe sperren darf ein System.
+Bearbeiten müssen Personen. Sie sind unabhängig [1] und brauchen Fachkunde [2]. Auf Wunsch müssen sie die hinweisgebende Person auch persönlich treffen [3].
+'''
+
+facts = '''
+Eine Meldestelle gibt es in der App nicht. Beschäftigte und Rollen sind nur für Zugriffsrechte gespeichert.
+'''
+
+counter = '''
+Man könnte eine KI die Hinweise vorab bewerten und unwichtige aussortieren lassen. Das wäre gefährlich: Wer einen Verstoß zu Unrecht aussortiert bekommt, verliert seinen Schutzweg. Zudem darf die Identität nur wenigen Personen bekannt werden [4]. Ein allgemeines KI-System gehört nicht zu diesem Kreis.
+'''
+
+minimum = '''
+Auslöser: jeder Hinweis.
+Person: beauftragte Personen der Meldestelle oder ein beauftragter Dritter.
+Angaben: vollständiger Hinweis, Rückfragen, bisherige Schritte.
+Handlung: Stichhaltigkeit prüfen [5], Kontakt halten, Folgemaßnahmen ergreifen und Rückmeldung geben.
+Frist: Eingang nach höchstens sieben Tagen bestätigen [6], Rückmeldung innerhalb von drei Monaten [7].
+Nachweis: vertrauliche Dokumentation, Löschung drei Jahre nach Abschluss.
+'''
+
+own_rules = '''
+Keine, weil es den Prozess noch nicht gibt.
+'''
+
+changes = '''
+1. Getrennten Meldekanal mit eigener Zugriffsliste einrichten, ohne Einblick für Verwaltung und Leitung.
+2. Anonyme Meldungen mit Rückkanal ermöglichen.
+3. Eingang sofort automatisch bestätigen und beide Fristen überwachen.
+4. Hinweise ohne automatische Bewertung an die Meldestelle geben.
+5. Unterlagen nach Ablauf der gesetzlichen Zeit löschen, längere Aufbewahrung begründen lassen.
+6. Informationen über externe Meldestellen bereitstellen.
+'''
+
+open_points = '''
+- Mitbestimmung des Betriebsrats ist nicht geprüft, das Betriebsverfassungsgesetz fehlt in der Rechtsdatenbank.
+- Welche Daten in einem gemeinsamen Dienst mit anderen Unternehmen gespeichert werden dürften, ist offen.
+'''
+
+[[sections]]
+title = "Gilt die Pflicht für einen kleinen Versicherer?"
+text = '''
+Grundsätzlich beginnt sie bei 50 Beschäftigten. Für bestimmte Unternehmen gilt sie unabhängig von der Größe, darunter Versicherer [8].
+'''
+result = '''
+Auch ein kleiner Versicherer braucht eine Meldestelle.
+'''
+
+[[sections]]
+title = "Warum müssen Menschen bearbeiten?"
+text = '''
+Das Gesetz spricht von beauftragten Personen, ihrer Unabhängigkeit [1] und Fachkunde [2]. Sie prüfen, ob ein Hinweis stichhaltig ist [5]. Auch das persönliche Treffen [3] setzt einen Menschen voraus.
+Ein Dritter kann die Aufgabe übernehmen. Die Pflicht, Verstöße abzustellen, bleibt beim Unternehmen.
+'''
+result = '''
+Die Meldestelle ist immer mit Menschen besetzt.
+'''
+
+[[ratings]]
+event = ""
+title = "Hinweis annehmen und Eingang bestätigen"
+level = "0"
+reason = "Die Bestätigung innerhalb von sieben Tagen [6] ist ein fester Schritt."
+provisions = "§ 16 HinSchG; § 17 HinSchG"
+
+[[ratings]]
+event = ""
+title = "Hinweis prüfen und Folgemaßnahmen ergreifen"
+level = "4"
+reason = "Zuständig sind beauftragte, unabhängige [1] und fachkundige Personen."
+provisions = "§ 15 HinSchG; § 17 HinSchG; § 18 HinSchG"
+
+[[ratings]]
+event = ""
+title = "Fristen, Zugriff und Löschung steuern"
+level = "0"
+reason = "Technische Sperren schützen die Identität [4] besser als Absprachen."
+provisions = "§ 8 HinSchG; § 11 HinSchG; § 16 HinSchG"
+
+[[sources]]
+kind = "provision"
+act = "hinschg"
+key = "p15"
+direction = "limits"
+quote = '''sind bei der Ausübung ihrer Tätigkeit unabhängig'''
+
+[[sources]]
+kind = "provision"
+act = "hinschg"
+key = "p15"
+direction = "limits"
+quote = '''über die notwendige Fachkunde verfügen'''
+
+[[sources]]
+kind = "provision"
+act = "hinschg"
+key = "p16"
+direction = "limits"
+quote = '''eine persönliche Zusammenkunft mit einer für die Entgegennahme einer Meldung zuständigen Person'''
+
+[[sources]]
+kind = "provision"
+act = "hinschg"
+key = "p8"
+direction = "limits"
+quote = '''darf ausschließlich den Personen, die für die Entgegennahme von Meldungen oder für das Ergreifen von Folgemaßnahmen zuständig sind'''
+
+[[sources]]
+kind = "provision"
+act = "hinschg"
+key = "p17"
+direction = "limits"
+quote = '''prüft die Stichhaltigkeit der eingegangenen Meldung'''
+
+[[sources]]
+kind = "provision"
+act = "hinschg"
+key = "p17"
+direction = "limits"
+quote = '''bestätigt der hinweisgebenden Person den Eingang einer Meldung spätestens nach sieben Tagen'''
+
+[[sources]]
+kind = "provision"
+act = "hinschg"
+key = "p17"
+direction = "limits"
+quote = '''innerhalb von drei Monaten nach der Bestätigung des Eingangs der Meldung'''
+
+[[sources]]
+kind = "provision"
+act = "hinschg"
+key = "p12"
+direction = "limits"
+quote = '''Unternehmen gemäß § 1 Absatz 1 des Versicherungsaufsichtsgesetzes'''

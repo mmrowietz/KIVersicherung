@@ -1,0 +1,183 @@
+written_on = "2026-12-27"
+model = "claude-opus-5-6"
+subject = "a4ffd878f455ed5a"
+certainty = "high"
+builds_on = ["G1", "G2"]
+
+question = '''
+Dürfen Änderungen an Kundendaten und Vertrag ohne Menschen gelten, und wo hängt mehr daran als eine Berechnung?
+'''
+
+short_answer = '''
+Fast alle Änderungen gehen vom Kunden aus und dürfen sofort nach Regel gelten. Eine Person ist nicht nötig.
+Die Ausnahme ist die Berichtigung des Geburtsdatums. Die Korrektur der Daten selbst steht dem Kunden unverzüglich zu [1]. Hätte der Versicherer den Vertrag mit dem richtigen Alter aber nicht geschlossen, geht es um Rechte des Versicherers, die vom Verschulden abhängen [2]. Das entscheidet eine Person.
+'''
+
+facts = '''
+Kunden ändern im Portal Kontaktdaten, Anschrift, Familienstand, Kinderzahl, Zahlweise, Lastschriftmandat und Tarif. Die App rechnet den Beitrag nach der Produktregel neu, erstellt einen Nachtrag und gleicht den Beitrag taggenau aus. Mitarbeitende erfassen dasselbe für Kunden ohne Portal.
+Das Geburtsdatum können nur Mitarbeitende berichtigen. Die Änderung gilt rückwirkend ab Versicherungsbeginn und berechnet Alter und Beitrag neu.
+'''
+
+counter = '''
+Beim Tarifwechsel lässt sich einwenden, dass eine Person vor dem Verlust von Leistungen warnen müsse. Das Gesetz verlangt Beratung nur, wenn ein Anlass erkennbar ist, und schreibt keine Person vor. Ein klarer Vergleich im Portal kann genügen.
+Bei der Berichtigung des Geburtsdatums kann man auch ohne Folgen für die Annahme zur Vorsicht raten, weil das Datum Teil der Identität ist. Ein Nachweis löst das besser als eine Person ohne Nachweis.
+'''
+
+minimum = '''
+Auslöser: Mit dem richtigen Geburtsdatum wäre der Vertrag nicht oder anders zustande gekommen, der Nachweis passt nicht, oder das neue Datum spricht für eine andere Person.
+Person: Vertragsbearbeitung mit der Befugnis, den Vertrag unverändert fortzuführen.
+Angaben: Antrag mit den damaligen Fragen und Antworten, Nachweis, Beitrag nach altem und neuem Alter.
+Handlung: Daten berichtigen und getrennt davon entscheiden, ob der Versicherer Rechte geltend macht (Gutachten N5).
+Frist: Berichtigung unverzüglich. Rechte wegen falscher Angaben nur innerhalb eines Monats [3].
+Nachweis: Grund, Nachweis und Entscheidung.
+'''
+
+own_rules = '''
+Dass jede Berichtigung des Geburtsdatums über Mitarbeitende läuft, verlangt kein Gesetz. Auch die Begründung bei Kundendaten ist eine eigene Regel.
+'''
+
+changes = '''
+1. Im Portal die Berichtigung des Geburtsdatums anbieten. Ändern sich Beitrag und Annahme nicht, gilt sie sofort.
+2. Ändert sich nur der Beitrag, den neuen Beitrag zeigen, einen Nachweis hochladen lassen und nach Zustimmung ausführen.
+3. Wäre der Vertrag nicht zustande gekommen, die Daten berichtigen und den Fall an eine Person geben.
+4. Vor einem Tarifwechsel zeigen, welche Leistungen wegfallen oder sinken.
+'''
+
+open_points = '''
+- Welcher Nachweis für das Geburtsdatum genügt und ob ein Bild des Ausweises gespeichert werden darf, ist zu klären. Nötig sind meist nur Name und Datum.
+'''
+
+[[sections]]
+title = "Sind Änderungen durch den Kunden Entscheidungen des Versicherers?"
+text = '''
+Der Kunde bestimmt, was sich ändert. Die Regel rechnet nur nach, was im Produkt festgelegt ist. Solche Änderungen des Vertrags brauchen die Zustimmung beider Seiten [4]. Der Versicherer hat seine mit den Produktregeln vorab erteilt.
+Daten müssen richtig und aktuell sein [5]. Je schneller die Änderung gilt, desto besser erfüllt der Versicherer diese Pflicht.
+'''
+result = '''
+Änderungen auf Wunsch des Kunden brauchen keine Person.
+'''
+
+[[sections]]
+title = "Warum ist das Geburtsdatum anders?"
+text = '''
+Das Alter bestimmt Beitrag und Annahme. Eine Korrektur kann den Kunden rückwirkend belasten.
+Der Anspruch auf Berichtigung besteht unabhängig davon [1]. Die Folgen für den Vertrag regelt das VVG. Rücktritt ist ausgeschlossen, wenn der Kunde weder vorsätzlich noch grob fahrlässig falsch geantwortet hat [2]. Das Verschulden kann eine Regel nicht feststellen. Ein Tippfehler sieht in den Daten genauso aus wie eine bewusste Falschangabe.
+'''
+result = '''
+Die Berichtigung darf automatisch gelten. Über Rechte des Versicherers entscheidet eine Person.
+'''
+
+[[sections]]
+title = "Was verlangt die Beratungspflicht beim Tarifwechsel?"
+text = '''
+Die Pflicht zu beraten besteht auch nach Vertragsschluss, solange ein Anlass erkennbar ist. Ein Wechsel in einen Tarif mit weniger Schutz kann ein solcher Anlass sein. Der Maßstab ist derselbe wie vor dem Abschluss: Es kommt auf die Schwierigkeit und die Situation des Kunden an [6].
+Das Gesetz sagt nicht, dass eine Person beraten muss. Ein verständlicher Vergleich kann reichen (Gutachten N3).
+'''
+result = '''
+Der Wechsel braucht keine Person, aber einen Hinweis auf wegfallenden Schutz.
+'''
+
+[[ratings]]
+event = "customer_change"
+title = ""
+level = "0"
+reason = "Der Kunde hält seine Daten aktuell, was der Versicherer sicherstellen muss [5]."
+provisions = "Art. 5 DSGVO; Art. 16 DSGVO"
+
+[[ratings]]
+event = "address_change"
+title = ""
+level = "0"
+reason = "Der Kunde meldet den Umzug, der Beitrag folgt der Produktregel. Wer nicht meldet, muss Schreiben an die alte Anschrift gelten lassen [7], deshalb sollte der Weg einfach sein."
+provisions = "Art. 16 DSGVO; § 13 VVG"
+
+[[ratings]]
+event = "household_change"
+title = ""
+level = "0"
+reason = "Der Kunde bestimmt die Änderung, der neue Beitrag folgt der vereinbarten Regel [4]."
+provisions = "Art. 22 DSGVO; § 311 BGB"
+
+[[ratings]]
+event = "birth_date_correction"
+title = ""
+level = "2"
+reason = "Die Berichtigung selbst darf automatisch gelten [1]. Eine Person ist nötig, wenn der Vertrag mit dem richtigen Alter nicht oder anders geschlossen worden wäre, weil die Folgen vom Verschulden abhängen [2]."
+provisions = "Art. 16 DSGVO; § 19 VVG; Art. 22 DSGVO"
+
+[[ratings]]
+event = "payment_frequency_change"
+title = ""
+level = "0"
+reason = "Der Kunde wählt die Zahlweise für künftige Jahre selbst."
+provisions = "Art. 22 DSGVO"
+
+[[ratings]]
+event = "mandate_grant"
+title = ""
+level = "0"
+reason = "Der Kunde erteilt die Vollmacht zum Einzug selbst. Eine Bestätigung zeigt ihm das Ergebnis."
+provisions = "Art. 22 DSGVO"
+
+[[ratings]]
+event = "mandate_revocation"
+title = ""
+level = "0"
+reason = "Der Widerruf wirkt mit der Erklärung des Kunden. Es gibt nichts zu entscheiden."
+provisions = "Art. 22 DSGVO"
+
+[[ratings]]
+event = "tariff_change"
+title = ""
+level = "0"
+reason = "Der Kunde wählt den Tarif. Besteht ein Anlass zur Beratung [6], genügt ein verständlicher Vergleich vor dem Wechsel."
+provisions = "§ 6 VVG; Art. 22 DSGVO"
+
+[[sources]]
+kind = "provision"
+act = "dsgvo"
+key = "art16"
+direction = "supports"
+quote = '''unverzüglich die Berichtigung sie betreffender unrichtiger personenbezogener Daten zu verlangen'''
+
+[[sources]]
+kind = "provision"
+act = "vvg"
+key = "p19"
+direction = "limits"
+quote = '''Das Rücktrittsrecht des Versicherers ist ausgeschlossen, wenn der Versicherungsnehmer die Anzeigepflicht weder vorsätzlich noch grob fahrlässig verletzt hat.'''
+
+[[sources]]
+kind = "provision"
+act = "vvg"
+key = "p21"
+direction = "limits"
+quote = '''innerhalb eines Monats schriftlich geltend machen'''
+
+[[sources]]
+kind = "provision"
+act = "bgb"
+key = "p311"
+direction = "limits"
+quote = '''ist ein Vertrag zwischen den Beteiligten erforderlich'''
+
+[[sources]]
+kind = "provision"
+act = "dsgvo"
+key = "art5"
+direction = "limits"
+quote = '''sachlich richtig und erforderlichenfalls auf dem neuesten Stand sein'''
+
+[[sources]]
+kind = "provision"
+act = "vvg"
+key = "p6"
+direction = "limits"
+quote = '''soweit nach der Schwierigkeit, die angebotene Versicherung zu beurteilen, oder der Person des Versicherungsnehmers und dessen Situation hierfür Anlass besteht'''
+
+[[sources]]
+kind = "provision"
+act = "vvg"
+key = "p13"
+direction = "limits"
+quote = '''genügt für eine dem Versicherungsnehmer gegenüber abzugebende Willenserklärung die Absendung eines eingeschriebenen Briefes an die letzte dem Versicherer bekannte Anschrift'''

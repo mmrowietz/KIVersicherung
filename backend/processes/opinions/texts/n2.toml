@@ -1,0 +1,183 @@
+written_on = "2026-12-27"
+model = "claude-opus-5-6"
+subject = "56941a6691f8a38e"
+certainty = "medium"
+builds_on = ["G1", "G2"]
+
+question = '''
+Wer legt Preise und Annahmeregeln fest, und darf ein Modell sie selbst weiterentwickeln?
+'''
+
+short_answer = '''
+Die Berechnung darf automatisch sein, der Einsatz eines neuen Tarifs nicht. Preise und Annahmeregeln gelten für alle Kunden und bestimmen das Risiko des Unternehmens. Darüber entscheidet die Leitung [1]. Die versicherungsmathematische Funktion nimmt Stellung [2].
+Ein Modell, das Preise im laufenden Betrieb ohne Freigabe ändert, wäre damit nicht vereinbar.
+Die Anwendung des freigegebenen Tarifs im Einzelfall braucht keine Person (Gutachten B1).
+'''
+
+facts = '''
+Tarife bestehen aus festen Faktoren im Produkt: Region nach der ersten Ziffer der Postleitzahl, Altersgruppe, Familienstand und Kinderzahl. Angenommen wird nach einem Mindest- und einem Höchstalter. Jede Berechnung wird mit Eingaben und Version gespeichert. Ein Verfahren zur Kalkulation mit echten Schäden gibt es nicht. Die Werte der Demo sind erfunden.
+'''
+
+counter = '''
+Kleine Anpassungen innerhalb eines beschlossenen Korridors könnte ein Modell selbst vornehmen. Das ist denkbar, wenn die Leitung Korridor, Daten und Kontrollen vorher festlegt. Der Beschluss über den Korridor ist dann die menschliche Entscheidung.
+'''
+
+minimum = '''
+Auslöser: neuer Tarif, geänderte Faktoren, neue Merkmale, geänderte Annahmeregeln.
+Person: Geschäftsleitung nach Stellungnahme der versicherungsmathematischen Funktion.
+Angaben: Datengrundlage, Methode, Wirkung auf Kundengruppen, Ertrag, mögliche Benachteiligungen.
+Handlung: beschließen, Grenzen setzen oder ablehnen.
+Frist: vor dem Einsatz.
+Nachweis: Beschluss, Stellungnahme und Tarifversion.
+'''
+
+own_rules = '''
+Die Faktoren und die Altersgrenzen sind eigene Regeln der Demo ohne statistische Grundlage.
+'''
+
+changes = '''
+1. Tarifversionen nur nach gespeicherter Freigabe einsetzen, zusammen mit der Produktfreigabe.
+2. Zu jedem Merkmal die statistische Grundlage speichern. Ohne Grundlage kein Unterschied nach Alter [3].
+3. Neue Tarife automatisch auf Benachteiligungen, Preissprünge und Verlust prüfen.
+4. Treuen Kunden keinen höheren Preis berechnen, nur weil sie selten vergleichen.
+5. Abweichungen zwischen erwarteten und echten Schäden laufend melden.
+'''
+
+open_points = '''
+- Eine Stellungnahme der europäischen Aufsicht zu unterschiedlichen Preisen für gleiche Risiken ist erfasst, ihr Text liegt aber nicht vor.
+- Echte Schadendaten für eine Kalkulation gibt es nicht.
+- Fällt ein Tarif nach Alter und Region unter § 37a BDSG? Dann dürfte er diese Merkmale womöglich nicht nutzen, obwohl das AGG das Alter unter Bedingungen zulässt. Das muss vor echten Tarifen geklärt sein.
+'''
+
+[[sections]]
+title = "Ist die Kalkulation eine Aufgabe für Menschen?"
+text = '''
+Rechnen und Schätzen sind es nicht. Die versicherungsmathematische Funktion muss aber zur allgemeinen Zeichnungs- und Annahmepolitik Stellung nehmen [2]. Wer sie ausübt, braucht eigene Fachkenntnis [4]. Sie beurteilt, ob die Politik zum Risikoprofil passt [5]. Das geschieht in der Regel nicht je Produkt [6].
+'''
+result = '''
+Zu beurteilen ist die Politik im Ganzen, und zwar durch eine qualifizierte Person.
+'''
+
+[[sections]]
+title = "Welche Merkmale sind erlaubt?"
+text = '''
+Unterschiede nach Alter, Religion, Behinderung oder sexueller Identität brauchen eine risikogerechte Kalkulation [3]. Werden Wahrscheinlichkeiten über das Verhalten einer Person berechnet, um über den Vertrag zu entscheiden [7], gelten zusätzliche Grenzen: ein anerkanntes Verfahren [8] und keine Nutzung von Alter, Geschlecht oder Name [9].
+Eine Regel kann verbotene Merkmale ausschließen. Verdeckte Stellvertreter, etwa der Wohnort, muss jemand erkennen und bewerten.
+'''
+result = '''
+Die Auswahl der Merkmale ist eine Entscheidung und keine Rechenaufgabe.
+'''
+
+[[sections]]
+title = "Fällt das unter strenge KI-Regeln?"
+text = '''
+Die KI-Verordnung stuft Preisbildung und Risikobewertung nur in der Lebens- und Krankenversicherung als hochriskant ein [10]. Die Privathaftpflicht ist nicht genannt. Qualitätssicherung verlangt die BaFin trotzdem [11].
+'''
+result = '''
+KI darf kalkulieren helfen. Die Kontrolle richtet sich nach dem Aufsichtsrecht.
+'''
+
+[[ratings]]
+event = ""
+title = "Schäden auswerten und Tarifvorschlag berechnen"
+level = "0"
+reason = "Berechnungen wirken erst nach der Freigabe. Die Qualität muss gesichert sein [11]."
+provisions = "§ 23 VAG; Anhang III KI-VO"
+
+[[ratings]]
+event = ""
+title = "Stellungnahme zur Zeichnungs- und Annahmepolitik"
+level = "4"
+reason = "Diese Stellungnahme gibt eine wirksame versicherungsmathematische Funktion mit fachkundiger Person ab [4]."
+provisions = "§ 31 VAG"
+
+[[ratings]]
+event = ""
+title = "Tarif und Annahmeregeln beschließen"
+level = "4"
+reason = "Preise und Grenzen der Annahme sind wesentliche Entscheidungen, an denen zwei leitende Personen mitwirken [1]."
+provisions = "§ 23 VAG; § 20 AGG"
+
+[[ratings]]
+event = ""
+title = "Freigegebenen Tarif anwenden"
+level = "0"
+reason = "Der Einzelfall folgt der freigegebenen Regel. Die Folgen für abgelehnte Kunden behandelt das Gutachten B1."
+provisions = "§ 37 BDSG; § 37a BDSG; Art. 22 DSGVO"
+
+[[sources]]
+kind = "position"
+id = "bafin-rs-rundschreiben-09-25-va"
+place = "51"
+direction = "limits"
+quote = '''dass an jeder wesentlichen Entscheidung des Unternehmens mindestens zwei Personen, die das Unternehmen tatsächlich leiten, beteiligt sind, bevor die betreffende Entscheidung umgesetzt wird'''
+
+[[sources]]
+kind = "provision"
+act = "vag"
+key = "p31"
+direction = "limits"
+quote = '''eine Stellungnahme zur allgemeinen Zeichnungs- und Annahmepolitik und zur Angemessenheit der Rückversicherungsvereinbarungen'''
+
+[[sources]]
+kind = "provision"
+act = "agg"
+key = "p20"
+direction = "limits"
+quote = '''auf anerkannten Prinzipien risikoadäquater Kalkulation beruht'''
+
+[[sources]]
+kind = "provision"
+act = "vag"
+key = "p31"
+direction = "limits"
+quote = '''Wer die versicherungsmathematische Funktion ausübt, muss über Kenntnisse der Versicherungs- und der Finanzmathematik verfügen'''
+
+[[sources]]
+kind = "position"
+id = "bafin-rs-rundschreiben-09-25-va"
+place = "127"
+direction = "limits"
+quote = '''hat die Vereinbarkeit der Zeichnungs- und Rückversicherungspolitik mit dem Risikoprofil des Unternehmens zu beurteilen'''
+
+[[sources]]
+kind = "position"
+id = "bafin-rs-rundschreiben-09-25-va"
+place = "128"
+direction = "supports"
+quote = '''findet in der Regel nicht auf der Ebene einzelner Produkte statt'''
+
+[[sources]]
+kind = "provision"
+act = "bdsg"
+key = "p37a"
+direction = "supports"
+quote = '''zum Zweck der Entscheidung über die Begründung, Durchführung oder Beendigung eines Vertragsverhältnisses mit dieser Person'''
+
+[[sources]]
+kind = "provision"
+act = "bdsg"
+key = "p37a"
+direction = "limits"
+quote = '''unter Zugrundelegung eines wissenschaftlich anerkannten mathematisch-statistischen Verfahrens'''
+
+[[sources]]
+kind = "provision"
+act = "bdsg"
+key = "p37a"
+direction = "limits"
+quote = '''das Alter, das Geschlecht, der Name der betroffenen Person'''
+
+[[sources]]
+kind = "provision"
+act = "ki-verordnung"
+key = "anxiii"
+direction = "supports"
+quote = '''Risikobewertung und Preisbildung in Bezug auf natürliche Personen im Fall von Lebens- und Krankenversicherungen'''
+
+[[sources]]
+kind = "position"
+id = "bafin-rs-rundschreiben-09-25-va"
+place = "80"
+direction = "limits"
+quote = '''müssen dem Risikoprofil angemessen auf operativer Ebene qualitätsgesichert werden'''

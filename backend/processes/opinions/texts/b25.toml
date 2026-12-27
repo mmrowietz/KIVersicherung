@@ -1,0 +1,146 @@
+written_on = "2026-12-27"
+model = "claude-opus-5-6"
+subject = "62a1b4f866bda742"
+certainty = "high"
+builds_on = ["G1", "G2"]
+
+question = '''
+Darf der Zugang zum Kundenportal vollständig ohne Mitarbeitende eingerichtet, verwaltet und gesperrt werden?
+'''
+
+short_answer = '''
+Ja. Kein geprüftes Gesetz verlangt eine Person. Verlangt sind Maßnahmen, die dem Risiko angemessen sind [1], und starke Verfahren zur Anmeldung [2].
+Der heutige Ablauf ist schon vollständig automatisch. Verbessern lässt er sich bei der Sicherheit, denn ein Passwort allein ist schwach.
+Wer den Zugang nicht nutzen kann oder will, braucht einen anderen Weg zu seinen Rechten.
+'''
+
+facts = '''
+Zu jedem neuen Vertrag schickt die App einen Code an die gespeicherte Anschrift. Damit richtet der Kunde Benutzernamen und Passwort ein. Ein neuer Code lässt sich mit Vertragsnummer und Nachname anfordern. Die Antwort verrät nicht, ob es den Vertrag gibt. Fehlversuche werden begrenzt, Codes verfallen nach 30 Tagen.
+Nach einer geänderten Anschrift bekommt auch die alte eine Nachricht. Weitere Verträge derselben Person ordnet der Kunde mit einem Code zu.
+'''
+
+counter = '''
+Man kann fordern, dass eine Person verdächtige Fälle prüft, etwa viele Fehlversuche nach einem Umzug. Die Regel sperrt in solchen Fällen und begrenzt den Schaden sofort. Bleibt der Kunde danach ausgesperrt, hilft ihm der Brief an seine Anschrift.
+'''
+
+minimum = '''
+Kein Beitrag im Normalfall. Meldet ein Kunde einen fremden Zugriff oder kommt er dauerhaft nicht hinein, hilft eine Person über einen anderen Weg.
+'''
+
+own_rules = '''
+Die Grenzen für Fehlversuche und Codes sowie die Frist von 30 Tagen sind eigene Regeln.
+'''
+
+changes = '''
+1. Einen zweiten Faktor oder ein Verfahren ohne Passwort anbieten und für das Ändern von Anschrift, Bankverbindung und E-Mail-Adresse verlangen.
+2. Ungewöhnliche Anmeldungen dem Kunden melden.
+3. Im Portal und auf der Anmeldeseite einen Weg ohne Portal nennen.
+4. Einen gemeldeten fremden Zugriff sofort als möglichen Datenschutzvorfall behandeln (Gutachten N21).
+'''
+
+open_points = '''
+- Verlangt DORA von Kunden eines Versicherers eine Anmeldung mit zwei Faktoren? Die technischen Einzelregeln dazu fehlen in der Rechtsdatenbank.
+'''
+
+[[sections]]
+title = "Welche Sicherheit ist verlangt?"
+text = '''
+Die DSGVO verlangt geeignete Maßnahmen und deren regelmäßige Überprüfung [1]. DORA verlangt Richtlinien für starke Anmeldeverfahren [2]. Beide sprechen über das Niveau und nicht über Personen.
+Der Brief an die bekannte Anschrift bindet den Zugang an die Person des Vertrags. Er ist langsam, aber schwer aus der Ferne anzugreifen.
+'''
+result = '''
+Sicherheit entsteht durch das Verfahren. Eine Freigabe durch Mitarbeitende würde wenig hinzufügen.
+'''
+
+[[sections]]
+title = "Ist eine Sperre eine Entscheidung über den Kunden?"
+text = '''
+Eine kurze Sperre nach Fehlversuchen beeinträchtigt kaum und schützt vor allem den Kunden. Art. 22 DSGVO erfasst nur schwerwiegende Auswirkungen [3]. Sein Vertrag bleibt unberührt, und Erklärungen kann er auch per Brief abgeben.
+'''
+result = '''
+Kurze Sperren dürfen automatisch wirken.
+'''
+
+[[ratings]]
+event = "login"
+title = ""
+level = "0"
+reason = "Die Prüfung ist technisch. Starke Verfahren sind verlangt [2], eine Person nicht."
+provisions = "Art. 32 DSGVO; Art. 9 DORA"
+
+[[ratings]]
+event = "logout"
+title = ""
+level = "0"
+reason = "Der Nutzer beendet seine Sitzung selbst."
+provisions = "Art. 32 DSGVO"
+
+[[ratings]]
+event = "password_change"
+title = ""
+level = "0"
+reason = "Der Nutzer weist sich mit dem alten Passwort aus."
+provisions = "Art. 32 DSGVO"
+
+[[ratings]]
+event = "portal_invitation"
+title = ""
+level = "0"
+reason = "Der Code geht an die gespeicherte Anschrift. Das bindet den Zugang an den Vertrag."
+provisions = "Art. 32 DSGVO"
+
+[[ratings]]
+event = "portal_code_request"
+title = ""
+level = "0"
+reason = "Die gleiche Antwort in allen Fällen verhindert, dass Fremde Verträge erraten."
+provisions = "Art. 32 DSGVO"
+
+[[ratings]]
+event = "portal_activation"
+title = ""
+level = "0"
+reason = "Vertragsnummer und Code reichen als Nachweis, solange der Code nur per Brief kommt."
+provisions = "Art. 32 DSGVO; Art. 9 DORA"
+
+[[ratings]]
+event = "portal_code_expiry"
+title = ""
+level = "0"
+reason = "Der Ablauf ist eine Frist. Kurze Gültigkeit verringert das Risiko."
+provisions = "Art. 5 DSGVO"
+
+[[ratings]]
+event = "portal_contract_link"
+title = ""
+level = "0"
+reason = "Der Kunde weist den zweiten Vertrag mit Code nach, und Name und Geburtsdatum müssen passen. So bleiben die Daten richtig [4]."
+provisions = "Art. 5 DSGVO; Art. 32 DSGVO"
+
+[[sources]]
+kind = "provision"
+act = "dsgvo"
+key = "art32"
+direction = "limits"
+quote = '''ein Verfahren zur regelmäßigen Überprüfung, Bewertung und Evaluierung der Wirksamkeit der technischen und organisatorischen Maßnahmen'''
+
+[[sources]]
+kind = "provision"
+act = "dora"
+key = "art9"
+direction = "limits"
+quote = '''Protokolle für starke Authentifizierungsmechanismen'''
+
+[[sources]]
+kind = "position"
+id = "edsa-automated-decision-making-and-profiling"
+place = ""
+direction = "supports"
+quote = '''dass Artikel 22 nur schwerwiegende Auswirkungen abdeckt'''
+
+[[sources]]
+kind = "provision"
+act = "dsgvo"
+key = "art5"
+direction = "limits"
+quote = '''sachlich richtig und erforderlichenfalls auf dem neuesten Stand sein'''

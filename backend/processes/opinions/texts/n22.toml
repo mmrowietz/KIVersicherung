@@ -1,0 +1,183 @@
+written_on = "2026-12-27"
+model = "claude-opus-5-6"
+subject = "6c71c4a879de9be5"
+certainty = "medium"
+builds_on = ["G2", "G3"]
+
+question = '''
+Darf die App neue KI-Modelle selbst einführen, ändern und überwachen?
+'''
+
+short_answer = '''
+Überwachen und bei Fehlern abschalten darf sie. Einführen und wesentlich ändern nicht. Die Entwicklung und Steuerung automatischer Abläufe muss regelmäßig unabhängig bewertet werden [1], und die europäische Aufsicht erwartet Kontrollen über den ganzen Lebenszyklus [2].
+Strenge Pflichten für Hochrisiko-Systeme treffen die Privathaftpflicht nach dem geprüften Wortlaut nicht [3].
+'''
+
+facts = '''
+KI wird in der App noch nicht für Kundenvorgänge genutzt. Es gibt vorbereitete Schnittstellen, Tests für Modelle der Rechtsprüfung und feste Vergleiche mit bekannten Modellen. Kunden können in sofortige Entscheidungen durch KI einwilligen, genutzt wird das noch nicht.
+'''
+
+counter = '''
+Kleine Aktualisierungen eines Modells könnte man automatisch übernehmen, wenn alle Tests bestehen. Das ist vertretbar bei Aufgaben ohne Wirkung für Kunden, etwa beim Sortieren von Texten. Bei Entscheidungen über Kunden finden Tests nicht jede Veränderung.
+'''
+
+minimum = '''
+Auslöser: neues Modell, neuer Zweck, wesentliche Änderung, verschlechterte Qualität, Beschwerde über Benachteiligung.
+Person: fachlich Verantwortliche zusammen mit Compliance, bei wesentlichen Einsätzen die Leitung. Die Bewertung macht jemand, der das Modell nicht entwickelt hat.
+Angaben: Zweck, Daten, Testergebnisse, bekannte Fehler, betroffene Kunden, Rückfall ohne KI.
+Handlung: freigeben, begrenzen, anhalten oder ablehnen.
+Frist: vor dem Einsatz und danach regelmäßig.
+Nachweis: Verzeichnis, Prüfbericht, Freigabe und Version.
+'''
+
+own_rules = '''
+Der Vergleich mit bekannten Modellen ist eine eigene Qualitätsregel.
+'''
+
+changes = '''
+1. Verzeichnis aller KI-Einsätze mit Zweck, Version, Daten, Risiko und verantwortlicher Person führen.
+2. Einordnung nach der KI-Verordnung je Einsatz festhalten und bei neuen Sparten wiederholen.
+3. Freigabe erst nach festen Tests auf Richtigkeit, Benachteiligung und Angriffe.
+4. Neue Modelle zuerst neben dem bisherigen Ablauf rechnen lassen, ohne Wirkung.
+5. Qualität laufend messen und bei Unterschreitung automatisch auf den Ablauf ohne KI zurückfallen.
+6. Beschäftigte schulen und das festhalten [4].
+7. Kunden informieren, wenn sie mit KI sprechen [5].
+'''
+
+open_points = '''
+- Für künftige Sparten wie Leben oder Kranken muss die Einordnung neu geprüft werden.
+- Wer selbst ein offenes Modell anpasst, kann eigene Pflichten als Anbieter haben. Das ist vor einer Anpassung zu prüfen.
+'''
+
+[[sections]]
+title = "Welche Pflichten gelten schon?"
+text = '''
+Bestimmte Praktiken sind verboten, zum Beispiel manipulative oder täuschende Techniken [6]. Das Personal braucht passende Kenntnisse [4]. Wer mit Menschen über KI spricht, muss das offenlegen [5].
+Hochriskant sind Preis und Risikobewertung bei Lebens- und Krankenversicherungen [3]. Die Pflichten dafür gelten nach der geprüften Fassung ab Dezember 2027 [7].
+'''
+result = '''
+Für die Privathaftpflicht bleibt es bei den allgemeinen Pflichten.
+'''
+
+[[sections]]
+title = "Warum genügt Technik allein nicht?"
+text = '''
+Das Aufsichtsrecht gilt unabhängig von der KI-Verordnung. Automatische Abläufe sind zu sichern [8] und unabhängig zu bewerten [1]. Je größer das Risiko, desto stärker sollen Schutzmaßnahmen und menschliche Aufsicht sein [9].
+'''
+result = '''
+Freigabe und unabhängige Bewertung brauchen Menschen.
+'''
+
+[[sections]]
+title = "Wie bleibt der Mensch wirksam?"
+text = '''
+Eine Freigabe hilft nur, wenn die Person die Testergebnisse versteht und Nein sagen kann. Ein grüner Haken ist zu wenig. Deshalb gehören Fehlerbeispiele und Grenzen in die Vorlage.
+'''
+result = '''
+Die Vorlage muss Zweifel zeigen und nicht nur Erfolge.
+'''
+
+[[ratings]]
+event = ""
+title = "KI-Einsätze erfassen und testen"
+level = "0"
+reason = "Verzeichnis und Tests sind Vorbereitung und lassen sich wiederholen."
+provisions = "Art. 3 KI-VO; § 23 VAG"
+
+[[ratings]]
+event = ""
+title = "Neuen KI-Einsatz freigeben"
+level = "3"
+reason = "Zweck, Risiko und Grenzen müssen bewertet werden [2]. Bei wesentlichen Einsätzen wirken zwei leitende Personen mit [10]."
+provisions = "§ 23 VAG; § 29 VAG; Art. 35 DSGVO"
+
+[[ratings]]
+event = ""
+title = "Modell laufend überwachen und abschalten"
+level = "0"
+reason = "Eine automatische Rückkehr zum Ablauf ohne KI schützt schneller als eine Person."
+provisions = "§ 23 VAG; Art. 32 DSGVO"
+
+[[ratings]]
+event = ""
+title = "Unabhängige Bewertung der Abläufe"
+level = "3"
+reason = "Sie ist regelmäßig und unabhängig vorgesehen [1]."
+provisions = "§ 23 VAG; § 30 VAG"
+
+[[ratings]]
+event = ""
+title = "Beschäftigte schulen"
+level = "2"
+reason = "Lerninhalte und Nachweise steuert das System. Welche Kenntnisse nötig sind [4], legt eine Person fest."
+provisions = "Art. 4 KI-VO"
+
+[[sources]]
+kind = "position"
+id = "bafin-rs-rundschreiben-09-25-va"
+place = "81"
+direction = "limits"
+quote = '''Die mit den automatisierten Geschäftsabläufen verbundenen Entwicklungs-, Steuerungs- und Überwachungsprozesse müssen regelmäßig und in einer dem Risikoprofil angemessenen Weise unabhängig bewertet werden.'''
+
+[[sources]]
+kind = "position"
+id = "eiopa-opinion-artificial-intelligence-governance-and-risk-management"
+place = ""
+direction = "limits"
+quote = '''undertakings should put in place effective internal control systems during the entire lifecycle of the AI system'''
+
+[[sources]]
+kind = "provision"
+act = "ki-verordnung"
+key = "anxiii"
+direction = "supports"
+quote = '''Risikobewertung und Preisbildung in Bezug auf natürliche Personen im Fall von Lebens- und Krankenversicherungen'''
+
+[[sources]]
+kind = "provision"
+act = "ki-verordnung"
+key = "art4"
+direction = "limits"
+quote = '''ergreifen Maßnahmen, um die Entwicklung der KI-Kompetenz ihres Personals'''
+
+[[sources]]
+kind = "provision"
+act = "ki-verordnung"
+key = "art50"
+direction = "limits"
+quote = '''dass die betreffenden natürlichen Personen informiert werden, dass sie mit einem KI-System interagieren'''
+
+[[sources]]
+kind = "provision"
+act = "ki-verordnung"
+key = "art5"
+direction = "limits"
+quote = '''absichtlich manipulative oder täuschende Techniken'''
+
+[[sources]]
+kind = "provision"
+act = "ki-verordnung"
+key = "art113"
+direction = "contradicts"
+quote = '''2. Dezember 2027 in Bezug auf KI-Systeme, die gemäß Artikel 6 Absatz 2 und Anhang III als hochriskant eingestuft sind'''
+
+[[sources]]
+kind = "position"
+id = "bafin-rs-rundschreiben-09-25-va"
+place = "80"
+direction = "limits"
+quote = '''müssen dem Risikoprofil angemessen auf operativer Ebene qualitätsgesichert werden'''
+
+[[sources]]
+kind = "position"
+id = "eiopa-opinion-artificial-intelligence-governance-and-risk-management"
+place = ""
+direction = "limits"
+quote = '''complementary risk management measures such as stronger guardrails and increased human oversight'''
+
+[[sources]]
+kind = "position"
+id = "bafin-rs-rundschreiben-09-25-va"
+place = "51"
+direction = "limits"
+quote = '''dass an jeder wesentlichen Entscheidung des Unternehmens mindestens zwei Personen, die das Unternehmen tatsächlich leiten, beteiligt sind, bevor die betreffende Entscheidung umgesetzt wird'''

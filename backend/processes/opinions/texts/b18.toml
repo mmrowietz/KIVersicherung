@@ -1,0 +1,198 @@
+written_on = "2026-12-27"
+model = "claude-opus-5-6"
+subject = "45d4f8c701745b00"
+certainty = "medium"
+builds_on = ["G1", "G2"]
+
+question = '''
+Verlangt das Gesetz bei Schadenzahlungen eine zweite Person, und was darf automatisch gezahlt und zurückgefordert werden?
+'''
+
+short_answer = '''
+Nein. Kein geprüftes Gesetz verlangt je Zahlung zwei Personen oder auch nur eine. Die Zahlung führt aus, was schon entschieden ist. Verlangt werden wirksame Kontrollen und getrennte Zuständigkeiten [1].
+Bei automatisch zugesagten Kleinschäden kann die zweite Person deshalb entfallen, wenn technische Kontrollen sie ersetzen. Das heutige Vier-Augen-Prinzip ist eine Entscheidung des Unternehmens.
+Eine Person ist nötig, wenn eine fällige Zahlung angehalten oder verweigert werden soll und wenn eine Prüfung gegen Sanktionslisten einen Treffer ergibt.
+'''
+
+facts = '''
+Nach der Entscheidung über den Schaden schlägt eine Person die Zahlung mit Empfänger vor. Eine zweite gibt frei oder lehnt mit Begründung ab. Das gilt für jeden Betrag. Mit der Freigabe bucht die App die Zahlung, passt die Reserve an und informiert den Kunden. Eine Bank ist nicht angebunden.
+Wurde mehr gezahlt als später entschieden, entsteht eine Rückforderung. Mitarbeitende buchen eingehende Rückzahlungen. Ein Verzicht ist nur nach dem Ergebnis einer eigenen Klage möglich.
+'''
+
+counter = '''
+Für die zweite Person spricht der Schutz vor Untreue und Irrtum. Überweisungen lassen sich kaum zurückholen. Die Aufsicht verlangt, dass besonders risikoreiche Schritte erkannt und regelmäßig kontrolliert werden [2]. Daraus folgt für hohe Beträge und geänderte Bankverbindungen praktisch weiter eine Freigabe. Das ist aber eine Folge der eigenen Risikobewertung und keine feste gesetzliche Zahl von Personen.
+'''
+
+minimum = '''
+Auslöser: Eine Zahlung soll nicht oder später erfolgen, der Empfänger ist zweifelhaft oder ein Name passt zu einer Sanktionsliste.
+Person: jemand, der den Schaden nicht allein entschieden und die Zahlung nicht vorgeschlagen hat, mit Befugnis zur Freigabe.
+Angaben: Entscheidung, Betrag, Empfänger mit Herkunft der Bankverbindung, Grund des Anhaltens.
+Handlung: Zweifel klären, dann freigeben oder begründet anhalten.
+Frist: sofort. Nach bindender Feststellung des Anspruchs bleiben zwei Wochen [3].
+Nachweis: beide Personen, Grund und Ergebnis.
+'''
+
+own_rules = '''
+Die Freigabe jeder Zahlung durch eine zweite Person ist eine Entscheidung des Unternehmens und bleibt, bis das Unternehmen sie ändert. Das Vier-Augen-Prinzip der Aufsicht betrifft wesentliche Entscheidungen der Leitung [4] und nicht die einzelne Schadenzahlung.
+'''
+
+changes = '''
+1. Den Zahlungsvorschlag mit der Entscheidung von selbst erzeugen.
+2. Für automatisch zugesagte Kleinschäden die zweite Person durch Kontrollen ersetzen: feste Grenze, Tageslimit, unveränderte Bankverbindung, keine doppelte Zahlung, tägliche Abstimmung mit dem Konto.
+3. Oberhalb der Grenze und bei neuer Bankverbindung weiter eine zweite Person verlangen.
+4. Vor jeder Zahlung den Empfänger mit den Sanktionslisten vergleichen (Gutachten N11).
+5. Rückzahlungen aus dem Kontoauszug zuordnen.
+6. Eine Stichprobe gezahlter Fälle durch eine unabhängige Stelle prüfen.
+'''
+
+open_points = '''
+- Welche Betragsgrenze passt, muss die Geschäftsleitung festlegen.
+- Die Vorschriften zu Zahlungsdiensten und zur Prüfung des Kontoinhabers sind nicht ausgewertet.
+- Die Vorschriften zur ungerechtfertigten Bereicherung ab § 812 BGB fehlen in der Rechtsdatenbank. Ob und wann eine Rückforderung besteht, ist hier nicht geprüft.
+'''
+
+[[sections]]
+title = "Ist die Zahlung eine eigene Entscheidung?"
+text = '''
+Die Leistung ist fällig, sobald die nötigen Erhebungen beendet sind [5]. Danach schuldet der Versicherer das Geld. Freigabe heißt nur: Der richtige Betrag geht an den richtigen Empfänger.
+Die Zahlung nützt dem Kunden und stellt ihn frei. Art. 22 DSGVO steht nicht entgegen, und für volle Leistungen gilt sogar eine ausdrückliche Erlaubnis [6].
+'''
+result = '''
+Die Ausführung einer Entscheidung braucht keine Person.
+'''
+
+[[sections]]
+title = "Welche Kontrollen verlangt die Aufsicht?"
+text = '''
+Zuständigkeiten müssen klar zugewiesen und angemessen getrennt sein [1]. Die BaFin verlangt aber nicht, nach jedem Schritt umfangreich zu kontrollieren [7]. Besonders riskante Schritte sind regelmäßig zu prüfen [2].
+Trennung lässt sich auch technisch herstellen: Wer die Regel ändert, darf nicht zahlen, und wer Bankdaten pflegt, darf nicht freigeben.
+'''
+result = '''
+Verlangt ist eine wirksame Kontrolle. Eine zweite Person ist eine Möglichkeit, aber nicht die einzige.
+'''
+
+[[sections]]
+title = "Was gilt beim Anhalten und bei Sanktionen?"
+text = '''
+Wird eine fällige Zahlung angehalten, trifft das den Kunden. Dauert es länger, wirkt es wie eine Ablehnung [8]. Den Grund muss eine Person klären.
+Sanktionsverordnungen verbieten, gelisteten Personen unmittelbar oder mittelbar Geld zukommen zu lassen [9]. Der Vergleich kann automatisch laufen. Ob ein Treffer dieselbe Person meint, muss eine Person feststellen.
+'''
+result = '''
+Anhalten darf die Regel kurz, klären muss es eine Person.
+'''
+
+[[sections]]
+title = "Was gilt für Rückforderungen?"
+text = '''
+Den Eingang einer Rückzahlung zu buchen, ist keine Entscheidung. Der Verzicht führt ein Urteil oder einen Vergleich aus und nützt dem Kunden.
+Dass zurückgefordert wird, folgt aus einer neuen, niedrigeren Entscheidung über den Schaden. Diese trifft schon eine Person (Gutachten B17).
+'''
+result = '''
+Buchung und Verzicht nach Urteil brauchen keine Person.
+'''
+
+[[ratings]]
+event = "claim_payment_proposal"
+title = ""
+level = "0"
+reason = "Betrag und Empfänger folgen aus der Entscheidung. Die Leistung ist fällig [5]."
+provisions = "§ 14 VVG; Art. 22 DSGVO"
+
+[[ratings]]
+event = "claim_payment_approval"
+title = ""
+level = "0"
+reason = "Kein geprüftes Gesetz verlangt eine Person je Zahlung. Nötig sind getrennte Zuständigkeiten [1] und Kontrolle riskanter Schritte [2]. Die zweite Person bleibt, bis das Unternehmen seine eigene Regel ändert."
+provisions = "§ 14 VVG; § 23 VAG; § 37 BDSG"
+
+[[ratings]]
+event = "claim_payment_rejection"
+title = ""
+level = "2"
+reason = "Formale Fehler darf eine Regel zurückweisen. Wird eine fällige Zahlung aus anderem Grund angehalten [8] oder passt ein Name zu einer Sanktionsliste [9], entscheidet eine Person."
+provisions = "§ 14 VVG; Art. 22 DSGVO; Art. 2 VO (EG) Nr. 2580/2001"
+
+[[ratings]]
+event = "claim_repayment"
+title = ""
+level = "0"
+reason = "Der Eingang wird gebucht. Das entscheidet nichts über den Kunden, und eine Person ist nur bei unklarer Zuordnung praktisch nötig."
+provisions = "Art. 22 DSGVO"
+
+[[ratings]]
+event = "claim_reclaim_waiver"
+title = ""
+level = "0"
+reason = "Der Verzicht führt das Ergebnis einer Klage aus und nützt dem Kunden. Rechtlich ist er ein Erlass [10]."
+provisions = "§ 397 BGB; Art. 22 DSGVO"
+
+[[sources]]
+kind = "provision"
+act = "vag"
+key = "p23"
+direction = "limits"
+quote = '''einer klaren Zuweisung und einer angemessenen Trennung der Zuständigkeiten'''
+
+[[sources]]
+kind = "position"
+id = "bafin-rs-rundschreiben-09-25-va"
+place = "39"
+direction = "limits"
+quote = '''In jedem Fall sind jedoch besonders mit Risiken einhergehende Prozessschritte zu identifizieren und regelmäßig zu kontrollieren.'''
+
+[[sources]]
+kind = "provision"
+act = "vvg"
+key = "p106"
+direction = "supports"
+quote = '''Der Versicherer hat den Versicherungsnehmer innerhalb von zwei Wochen von dem Zeitpunkt an'''
+
+[[sources]]
+kind = "position"
+id = "bafin-rs-rundschreiben-09-25-va"
+place = "51"
+direction = "limits"
+quote = '''dass an jeder wesentlichen Entscheidung des Unternehmens mindestens zwei Personen, die das Unternehmen tatsächlich leiten, beteiligt sind, bevor die betreffende Entscheidung umgesetzt wird'''
+
+[[sources]]
+kind = "provision"
+act = "vvg"
+key = "p14"
+direction = "supports"
+quote = '''Geldleistungen des Versicherers sind fällig mit der Beendigung der zur Feststellung des Versicherungsfalles und des Umfanges der Leistung des Versicherers notwendigen Erhebungen.'''
+
+[[sources]]
+kind = "provision"
+act = "bdsg"
+key = "p37"
+direction = "supports"
+quote = '''wenn die Entscheidung im Rahmen der Leistungserbringung nach einem Versicherungsvertrag ergeht und
+1. dem Begehren der betroffenen Person stattgegeben wurde'''
+
+[[sources]]
+kind = "position"
+id = "bafin-rs-rundschreiben-09-25-va"
+place = "39"
+direction = "supports"
+quote = '''Im Hinblick auf die Kontrollaktivitäten ist es in der Regel nicht erforderlich, nach jedem einzelnen Prozessschritt umfangreiche Kontrollen durchzuführen.'''
+
+[[sources]]
+kind = "provision"
+act = "dsgvo"
+key = "art22"
+direction = "limits"
+quote = '''die ihr gegenüber rechtliche Wirkung entfaltet oder sie in ähnlicher Weise erheblich beeinträchtigt'''
+
+[[sources]]
+kind = "provision"
+act = "sanktionen-terror"
+key = "art2"
+direction = "limits"
+quote = '''dürfen weder unmittelbar noch mittelbar Gelder oder wirtschaftliche Ressourcen zur Verfügung gestellt werden oder zugutekommen'''
+
+[[sources]]
+kind = "provision"
+act = "bgb"
+key = "p397"
+direction = "limits"
+quote = '''wenn der Gläubiger dem Schuldner durch Vertrag die Schuld erlässt'''

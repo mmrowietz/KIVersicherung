@@ -1,6 +1,6 @@
 # Gutachten zur Automatisierung
 
-Stand 27. Dezember 2026. **Status: Schritte 40 und 41 umgesetzt. Sechs von 60 Gutachten sind geschrieben, keines ist freigegeben.** Eintrag `AP-44` der [Änderungsplanung](aenderungsplanung.md), Schritte 40 bis 43.
+Stand 27. Dezember 2026. **Status: Schritte 40 bis 43 umgesetzt. Alle 60 Gutachten sind geschrieben, keines ist freigegeben.** Eintrag `AP-44` der [Änderungsplanung](aenderungsplanung.md), Schritte 40 bis 43.
 
 ## Ziel
 
@@ -77,7 +77,7 @@ Die übrigen Gutachten verweisen darauf und behandeln nur, was beim jeweiligen P
 
 ### Fehlende versicherungstypische Prozesse
 
-Umfang: Schaden- und Unfallversicherer mit Privathaftpflicht. Leben, Kranken und Kfz fehlen, weil vorerst keine weitere Sparte geplant ist. Die Vorschriften sind Startpunkte und noch nicht geprüft. Mit `*` markierte fehlten bei der Planung in der Rechtsdatenbank. Was Schritt 40 ergänzt hat, steht unter [Neue Gesetze](#neue-gesetze).
+Umfang: Schaden- und Unfallversicherer mit Privathaftpflicht. Leben, Kranken und Kfz fehlen, weil vorerst keine weitere Sparte geplant ist. Die Startpunkte stammen aus der Planung, maßgeblich sind die Vorschriften im Gutachten. Mit `*` markierte fehlten bei der Planung in der Rechtsdatenbank. Was Schritt 40 ergänzt hat, steht unter [Neue Gesetze](#neue-gesetze).
 
 | Nr. | Prozess | Startpunkt |
 | --- | --- | --- |
@@ -176,7 +176,104 @@ Am 27. Dezember 2026 wurden alle sechs Gutachten gegeneinander und gegen den Sta
 
 Neu behandelt sind Geschädigte, Kinder, Benachteiligung durch KI sowie Anträge und Mahnungen, die heute automatisch laufen. Als offen vermerkt sind die geplante Änderung des Art. 22 DSGVO (Verfahren 2025/0360, noch nicht beschlossen) und die Mitbestimmung bei Auswertungen über Beschäftigte.
 
-**Beim Schreiben weiterer Gutachten** immer beide Ebenen prüfen: Aufsichtsrecht für den Ablauf (G2) und Datenschutzrecht für den Einzelfall (G1). Wird Art. 22 DSGVO geändert, sind G1, B10 und B17 neu zu bewerten.
+Beim Schreiben der übrigen 54 Gutachten wurden alle 60 noch einmal verglichen: Jeder Verweis führt zu einem Gutachten, das die Frage behandelt. Aussagen über die App stützen sich auf den Vorgangskatalog und Stichproben im Code. Mehrere Entwürfe wurden dabei berichtigt.
+
+**Bei Änderungen an Gutachten** immer beide Ebenen prüfen: Aufsichtsrecht für den Ablauf (G2) und Datenschutzrecht für den Einzelfall (G1). Wird Art. 22 DSGVO geändert, sind G1, B10 und B17 neu zu bewerten.
+
+## Ergebnisse aus Schritt 42
+
+Alle 211 Vorgänge sind eingestuft: **160 brauchen keinen Menschen**, 4 nur auf Verlangen, 33 in bestimmten Fällen, 7 in jedem Fall, 6 eine bestimmte Funktion, einer ist ungeklärt. Das ist die Rechtslage nach Ansicht der Gutachten und nicht der heutige Ablauf.
+
+| Stufe | Vorgänge |
+| --- | --- |
+| Bestimmte Funktion | Beitragsanpassung freigeben (B7), Auslegungen und Einordnungen freigeben (B30), Prüfbefunde und Gutachten freigeben (B31), Bericht an die Aufsicht genehmigen (B32) |
+| In jedem Fall | Kündigung und Rücktritt wegen Zahlungsverzugs (B10), ordentliche Kündigung und Kündigung nach Schaden (B11), Nichtverlängerung durch den Versicherer (B8), Klage oder Mahnbescheid freigeben (B14), Klagen gegen Kunden abwehren (B19) |
+| In bestimmten Fällen | Unklare Identität und Dubletten (B2), Geburtsdatum mit Folgen für den Vertrag (B4), Todesfall (B6), Mahnsperre vorzeitig aufheben (B13), unklare oder verneinte Deckung (B15, B16), Ablehnung, Kürzung und Abschlag (B17), Zahlung verweigern (B18), Einspruch zurückweisen (B20), Vergleich, Rechtsmittel und Fristen (B21), unklare Nachrichten (B22), Datenschutzantrag ablehnen (B23), besondere Rechte vergeben (B26), Tests mit Kunden abwägen (B27) |
+| Auf Verlangen | Antrag ablehnen (B1), Antrag ohne Identitätsnachweis beenden (B2), Widerruf ablehnen (B3), Wechsel des Versicherungsnehmers (B5) |
+| Ungeklärt | Fremde Website zum Abruf freigeben (B28), weil Urheberrecht und Schutz von Datenbanken in der Rechtsdatenbank fehlen |
+
+### Rangliste der möglichen Automatisierungen
+
+Verglichen wurde je Aufgabe der heutige Ablauf mit der Einstufung. Die Reihenfolge richtet sich zuerst nach der Rechtssicherheit, dann nach dem Nutzen für Kunden und zuletzt nach den Voraussetzungen. **Häufigkeiten sind nicht gemessen**, weil es keinen echten Betrieb gibt. Beschlossen ist noch nichts, jede Zeile braucht eine eigene Freigabe.
+
+| Rang | Automatisierung | Gutachten | Was beim Menschen bleibt | Vorher nötig |
+| ---: | --- | --- | --- | --- |
+| 1 | Datenauskunft im Portal selbst abrufen, Löschung und Einschränkung dort beantragen | B23 | Ablehnung, zweifelhafte Identität, Abwägungen | – |
+| 2 | Vertrag im Portal auf eine andere Person übertragen, mit Zustimmung beider Kunden | B5 | Prüfung auf Verlangen nach einer Ablehnung | Regel für offene Beiträge und Guthaben |
+| 3 | Zahlungsvorschlag mit der Schadenentscheidung von selbst erzeugen | B18 | Freigabe wie heute (E8) | – |
+| 4 | Fehlende Dokumente nachholen und Prüfliste schließen, Versand nach fester Regel wiederholen | B24, B22 | Fälle, die sich nicht lösen lassen | – |
+| 5 | Geburtsdatum im Portal berichtigen | B4 | Fälle, in denen der Vertrag nicht zustande gekommen wäre | – |
+| 6 | Dubletten vom Kunden mit einem Code bestätigen lassen | B2 | Fälle ohne eindeutigen Nachweis | – |
+| 7 | Zahlungen aus Kontoauszügen buchen, Guthaben auszahlen, Rückzahlungen erkennen | B12, B18 | Nach Gesetz nichts, sinnvoll bei unklarer Zuordnung | Anbindung einer Bank, Sanktionsprüfung (N11) |
+| 8 | Löschlauf nach festem Plan ohne Freigabe | B23 | Abbruch bei ungewöhnlichen Mengen | Entscheidung über eigene Kontrolle |
+| 9 | Mahnsperre bei Stundung und Einspruch von selbst setzen und beenden | B13 | Vorzeitiges Aufheben | Regeln für Stundungen |
+| 10 | Eindeutige Schäden ohne Person prüfen und voll zusagen | B16, B17 | Jede Ablehnung und Kürzung, Personenschäden, unklare Fälle | Betragsgrenze der Geschäftsleitung, Folgenabschätzung, Betrugshinweise (N10) |
+| 11 | Zusagen aus Rang 10 ohne zweite Person auszahlen | B18 | Beträge über der Grenze, neue Bankverbindung | Änderung von E8, Sanktionsprüfung (N11) |
+| 12 | Eindeutige Einsprüche zugunsten des Kunden sofort erledigen | B20 | Bewertung und Zurückweisung | Liste eindeutiger Fälle |
+| 13 | Klagevorschläge nach festen Merkmalen erstellen | B14 | Freigabe durch eine Person | – |
+| 14 | Nachrichten einordnen und einfache Fragen beantworten | B22, N3 | Unklare Anliegen, versteckte Kündigungen und Einsprüche | KI-Modell, Kennzeichnung, Messung |
+| 15 | Gleichartige Tests innerhalb einer freigegebenen Art starten | B27 | Einmalige Abwägung je Art | Änderung der eigenen Zwei-Personen-Regel |
+| 16 | Konten aus Personaldaten anlegen und sperren | B26 | Besondere Rechte | Personalverwaltung |
+| 17 | Erkannte Tarife ohne Bestätigung übernehmen | B28 | Freigabe der Quelle | Gemessene Fehlerquote, Änderung von E28 |
+
+Nicht auf der Liste stehen Kündigungen durch den Versicherer, Klagen, Todesfall, Beitragsanpassung und rechtliche Freigaben. Dort lässt sich nur die Vorbereitung weiter verbessern.
+
+### Mögliche Abweichungen in der App
+
+Beim Schreiben aufgefallen, noch nicht geändert:
+
+| Befund | Vorschrift | Gutachten |
+| --- | --- | --- |
+| Die Regel für Verlängerungen lässt bis zu fünf Jahre zu. Erlaubt ist höchstens ein Jahr. Das Demoprodukt nutzt ein Jahr und ist nicht betroffen | § 11 Abs. 1 VVG | B8 |
+| Verlängert der Versicherer nicht, entscheidet heute allein eine Regel | Art. 22 DSGVO | B8 |
+| Beitragsanpassungen gibt irgendeine zweite Person frei und nicht die Geschäftsleitung. Diese Rolle fehlt in der App | § 23 VAG | B7, N18 |
+| Das Schreiben zur Schadenmeldung kann wie eine Ablehnung klingen, wenn die vorläufige Prüfung keine Deckung findet | Art. 22 DSGVO | B15 |
+| Der Zugang der letzten Mahnung wird nach dem Versand angenommen und nicht nachgewiesen | § 38 VVG | B13 |
+| Das Portal ist nur mit einem Passwort geschützt | Art. 32 DSGVO, Art. 9 DORA | B25, N20 |
+
+## Ergebnisse aus Schritt 43
+
+Die 25 Gutachten zu fehlenden Prozessen stufen 108 Schritte ein: 49 ohne Menschen, 1 auf Verlangen, 16 in bestimmten Fällen, 20 in jedem Fall, 21 mit bestimmter Funktion, 1 ungeklärt. Unternehmensführung braucht also deutlich mehr Menschen als die Bearbeitung von Verträgen.
+
+| Nr. | Ohne Menschen möglich | Mensch vorgeschrieben |
+| --- | --- | --- |
+| N1 Produktfreigabe | Unterlagen, Kennzahlen, gesetzliche Mindestwerte | Freigabe durch die Leitung |
+| N2 Tarifkalkulation | Auswertung, Vorschlag, Anwendung des Tarifs | Beschluss der Leitung, Stellungnahme der Versicherungsmathematik |
+| N3 Beratung und Chatbot | Erklären, Unterlagen, Dokumentation, Antworten mit Kennzeichnung | Unklarer Bedarf und auf Wunsch |
+| N4 Vermittler | Registerabgleich, Provision | Vergütungsmodell, Beschwerden, zweifelhafte Zuverlässigkeit |
+| N5 Falsche Angaben | Hinweise erkennen, Fristen, Meldungen aufnehmen | Rücktritt, Kündigung, Anfechtung. Schriftform mit Unterschrift nötig |
+| N6 Wegfall des Risikos | Abwicklung auf Meldung des Kunden, Ausgleich zwischen Versicherern | Wegfall ohne Meldung annehmen |
+| N7 Rückgriff | Erkennen, berechnen, Forderung an Unternehmen | Forderung an Privatpersonen, Vergleich, Klage |
+| N8 Dienstleister im Schaden | Auswahl aus geprüftem Kreis, Rechnungen | Aufnahme in den Kreis, Gutachten zum Nachteil des Kunden |
+| N9 Personenschäden | Unterlagen anfordern, Rente auszahlen | Haftung und Entschädigung, Verantwortlicher Aktuar für Renten |
+| N10 Betrugserkennung | Hinweise, Fall an eine Person geben | Verdacht bewerten, ablehnen, anzeigen |
+| N11 Sanktionen | Listenabgleich, sofortige Sperre | Treffer am selben Tag klären |
+| N12 Reserven | Bilden, berechnen, Datenprüfung | Methoden durch Versicherungsmathematik, ungewöhnliche Schäden |
+| N13 Rückversicherung | Zuordnen, melden, abrechnen, überwachen | Kauf und Verlängerung |
+| N14 Kapitalanlage | Geldbedarf, Überwachung | Anlagepolitik, ungewöhnliche Anlagen |
+| N15 Buchhaltung | Buchen, abstimmen, veröffentlichen | Abschluss aufstellen, unterschreiben, prüfen |
+| N16 Versicherungsteuer | Berechnen, anmelden, bezahlen | Fehler und neue Steuersätze |
+| N17 Solvabilität | Berechnen, überwachen, Meldungen vorbereiten | Risikobeurteilung durch den gesamten Vorstand, Genehmigungen |
+| N18 Leitung | Berichte, Überwachung | Zwei leitende Personen, je eine Person für vier Schlüsselfunktionen |
+| N19 Ausgliederung | Leistung messen | Wichtige Verträge genehmigen, Schlüsselfunktionen beurteilen |
+| N20 IT und Notfälle | Überwachen, sichern, sperren | Vorfälle melden, Pläne beschließen, unabhängig testen |
+| N21 Datenpannen | Erkennen, Entwurf, Verzeichnis | Risiko bewerten, Folgenabschätzung, Datenschutzbeauftragte |
+| N22 KI einführen | Tests, Überwachung, Abschaltung | Freigabe, unabhängige Bewertung |
+| N23 Hinweise von Beschäftigten | Eingang, Fristen, Löschung | Bearbeitung durch beauftragte Personen |
+| N24 Werbung | Einwilligungen, Versand | Neue Inhalte freigeben |
+| N25 Aufbewahrung | Fristen, Vernichtung | Plan festlegen, Ausnahmen |
+
+### Reihenfolge für eine spätere Umsetzung
+
+Die Anforderungen stehen je Gutachten im Abschnitt „Umsetzung“. Empfohlene Reihenfolge:
+
+1. **Vor jeder echten Zahlung:** Sanktionsprüfung (N11).
+2. **Vor echten Kunden:** Leitung und Schlüsselfunktionen als Rollen (N18), Produktfreigabe (N1), Tarif mit belegten Faktoren (N2), Sicherheit und Notfälle (N20), Datenpannen (N21).
+3. **Vor KI oder automatischen Zusagen:** Einführung und Überwachung von KI (N22), Betrugshinweise (N10), Beratung (N3).
+4. **Für den laufenden Versicherungsbetrieb:** falsche Angaben (N5), Personenschäden (N9), Reserven (N12), Rückgriff (N7), Dienstleister (N8, N19), Aufbewahrung (N25).
+5. **Unternehmensprozesse, je nach Zweck der Demo:** N4, N6, N13 bis N17, N23, N24.
+
+Für den Betrieb eines echten Versicherers wären die Punkte 1 bis 3 und die Pflichten aus N13 bis N17 und N23 zwingend. Als kleinste Besetzung nennt das Gesetz mindestens zwei leitende Personen, Verantwortliche für vier Schlüsselfunktionen, eine Meldestelle und einen Abschlussprüfer. Manche Aufgaben lassen sich verbinden oder auslagern.
 
 ## Speicherung
 
@@ -237,10 +334,10 @@ Volltexte brauchen die Rolle `internal`. Die Rolle `technical` sieht Stufe und K
 | --- | --- | --- | --- |
 | 40 (umgesetzt) | Speicherung, Webapp und fehlende Gesetze ins Register aufnehmen (HGB, AO, GwG, UWG, HinSchG, Erbrecht im BGB, Sanktionsrecht) | Leere, geprüfte Technik. Danach startet die Rolle `legal` den Abruf in der Webapp | erledigt |
 | 41 (umgesetzt) | G1 bis G3 und drei Muster: B12 Zahlungen, B10 Kündigung wegen Zahlungsverzugs, B17 Schadenentscheidung | Du prüfst Form und Tiefe, bevor die übrigen folgen | erledigt |
-| 42 | Übrige 29 Gutachten zu vorhandenen Prozessen | Jeder Vorgang ist eingestuft, dazu eine Rangliste der möglichen Automatisierungen | Opus 5.6, hoch: Jede Einstufung wägt Vorschriften und Urteile ab, Fehler wirken in alle späteren Automatisierungen |
-| 43 | 25 Gutachten zu fehlenden Prozessen | Anforderungen für spätere Umsetzung | Opus 5.6, hoch bei Entscheidungen über Kunden. Mittel genügt für rein interne Prozesse. Für die Prüfung der Zitate reicht Haiku 5.5, niedrig, weil ein Programm den Wortlaut vergleicht |
+| 42 (umgesetzt) | Übrige 29 Gutachten zu vorhandenen Prozessen | Jeder Vorgang ist eingestuft, dazu die [Rangliste](#rangliste-der-möglichen-automatisierungen) | erledigt |
+| 43 (umgesetzt) | 25 Gutachten zu fehlenden Prozessen | [Anforderungen](#ergebnisse-aus-schritt-43) für spätere Umsetzung | erledigt |
 
-Jeder Schritt ist ein Pull Request, die Schritte 42 und 43 lassen sich teilen. Automatisierungen selbst sind nicht Teil dieses Vorhabens. Sie werden danach einzeln geplant und freigegeben.
+Automatisierungen selbst sind nicht Teil dieses Vorhabens. Sie werden danach einzeln geplant und freigegeben.
 
 ## Abnahme
 
@@ -252,7 +349,7 @@ Jeder Schritt ist ein Pull Request, die Schritte 42 und 43 lassen sich teilen. A
 6. Vom Vorgang zum Gutachten und zurück führt je ein Link.
 7. Kein Gutachten ändert von sich aus einen Ablauf.
 
-Die Technik erfüllt die Punkte 1 und 3 bis 7, geprüft in `tests/test_gutachten.py`, `tests/test_vorgangspfade_allgemein.py` und `tests/legal-opinions.test.mjs`. Punkt 2 prüft jeder Text bei der Übernahme, erfüllt ist er mit Schritt 42.
+Die Technik erfüllt die Punkte 1 und 3 bis 7, geprüft in `tests/test_gutachten.py`, `tests/test_vorgangspfade_allgemein.py` und `tests/legal-opinions.test.mjs`. Punkt 2 prüft jeder Text bei der Übernahme. Seit Schritt 42 sind alle 211 Vorgänge eingestuft.
 
 **Menschliche Beteiligung:** Die Übernahme läuft ohne Menschen. Für die Freigabe verlangt kein Gesetz eine Person. Sie bleibt, weil ein KI-Text sonst ungeprüft Grundlage für neue Automatisierungen würde (E33).
 

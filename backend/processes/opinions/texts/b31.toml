@@ -1,0 +1,268 @@
+written_on = "2026-12-27"
+model = "claude-opus-5-6"
+subject = "901ca7d43088458a"
+certainty = "medium"
+builds_on = ["G2", "G3"]
+
+question = '''
+Was darf die KI bei der rechtlichen Prüfung von Prozessen allein tun, und was muss ein Mensch freigeben?
+'''
+
+short_answer = '''
+Prüfen, vorschlagen, messen und dokumentieren darf sie allein. Kein Vorschlag ändert einen Prozess.
+Freigeben muss die Compliance-Funktion. Prüfbefunde und Gutachten sind Beurteilungen der rechtlichen Risiken, und dafür trägt eine natürliche Person die Verantwortung [1].
+Der Begründungskatalog ist anders. Ein Text darin wirkt erst, wenn jemand ihn in einem Fall auswählt. Seine Freigabe ist sinnvoll, aber nicht vorgeschrieben.
+'''
+
+facts = '''
+Mitarbeitende legen Prüfaufträge zu vorhandenen und geplanten Prozessen an. Eine selbst betriebene KI kann dazu Befunde vorschlagen, ohne Kundendaten. Vorher muss das Modell Prüffälle bestehen. Jedes Zitat wird wörtlich verglichen. Freigeben darf nur die Rolle legal.
+Gutachten zur Automatisierung wie dieses liegen als Dateien im Projekt, werden bei jedem Start geprüft und als „KI-erstellt, nicht juristisch geprüft“ gezeigt. Die Freigabe ändert keinen Ablauf.
+Texte für Entscheidungen stehen in einem Katalog. Neue Texte schlägt eine Person vor, die Rolle legal gibt sie frei.
+'''
+
+counter = '''
+Diese Gutachten hat selbst eine KI geschrieben. Sie urteilt also darüber, wie weit KI gehen darf. Das ist ein Grund mehr, die Freigabe durch einen Menschen ernst zu nehmen. Die wörtliche Prüfung der Zitate schützt vor erfundenen Quellen, aber nicht vor falschen Schlüssen und übersehenen Vorschriften.
+'''
+
+minimum = '''
+Auslöser: ein Befund oder Gutachten soll Grundlage einer Entscheidung werden.
+Person: Compliance-Funktion oder beauftragte Fachleute mit Kenntnis von KI.
+Angaben: Vorschlag, Quellen, Gegenmeinung, offene Punkte, Verfasser und Modell.
+Handlung: Schlüsse prüfen, fehlende Aspekte suchen, freigeben oder ablehnen.
+Frist: bevor ein Prozess danach geändert wird.
+Nachweis: Person, Fassung und Ergebnis.
+'''
+
+own_rules = '''
+Prüffälle vor der Nutzung eines Modells und die Freigabe von Katalogtexten durch die Rolle legal sind eigene Regeln. Sie sollten bleiben.
+'''
+
+changes = '''
+1. Prüfaufträge bei geänderten Prozessen und Vorschriften von selbst anlegen.
+2. Bei der Freigabe auch das verwendete Modell und die Gegenmeinung anzeigen.
+3. Personen, die mit den Modellen arbeiten, schulen und das festhalten [2].
+4. Häufige Freitexte automatisch als Vorschlag für den Katalog sammeln.
+5. Vor Änderungen an Prozessen mit hohem Risiko die Gutachten von einem Anwalt prüfen lassen.
+'''
+
+open_points = '''
+- Ob ein externer Rechtsrat für einzelne Prozesse vorgeschrieben ist, hat die Prüfung nicht ergeben. Empfehlenswert ist er.
+'''
+
+[[sections]]
+title = "Ist die Rechts-KI ein Hochrisiko-System?"
+text = '''
+Der Anhang der KI-Verordnung nennt bei Versicherungen die Risikobewertung und Preisbildung in der Lebens- und Krankenversicherung [3]. Die interne Prüfung von Prozessen gehört nicht dazu. Es bleibt bei der allgemeinen Pflicht, die KI-Kompetenz der Beteiligten zu fördern [2].
+Die BaFin verlangt trotzdem Qualitätssicherung [4] und eine regelmäßige unabhängige Bewertung automatischer Abläufe [5]. Prüffälle und Messungen setzen das um.
+'''
+result = '''
+Der Einsatz ist zulässig und verlangt keine Person je Lauf.
+'''
+
+[[sections]]
+title = "Wer verantwortet das Ergebnis?"
+text = '''
+Die Compliance-Funktion beurteilt das Risiko, rechtliche Vorgaben zu verletzen [6]. Ein Prüfbefund ist ein Teil dieser Beurteilung. Wird er ohne echte Prüfung freigegeben, ist nichts gewonnen.
+'''
+result = '''
+Verbindlich werden Befunde und Gutachten erst durch die zuständige Person.
+'''
+
+[[sections]]
+title = "Was gilt für den Begründungskatalog?"
+text = '''
+Der Katalog enthält Texte für Ablehnungen und Kündigungen. Er bestimmt nicht, wann abgelehnt wird. Ist keine Begründung vorausgewählt, behält die entscheidende Person ihren Spielraum [7].
+Ein falscher Text würde sich aber in vielen Fällen wiederholen. Deshalb ist die Freigabe durch eine sachkundige Person vernünftig.
+'''
+result = '''
+Die Freigabe ist eine gute eigene Regel und keine gesetzliche Pflicht.
+'''
+
+[[ratings]]
+event = "compliance_assessment"
+title = ""
+level = "0"
+reason = "Die Beispielprüfung zeigt nur ein Ergebnis und speichert nichts."
+provisions = "§ 29 VAG"
+
+[[ratings]]
+event = "process_draft"
+title = ""
+level = "0"
+reason = "Ein Entwurf ändert keinen Prozess."
+provisions = "§ 29 VAG"
+
+[[ratings]]
+event = "compliance_review"
+title = ""
+level = "0"
+reason = "Der Auftrag hält den Stand fest und kann von selbst entstehen."
+provisions = "§ 29 VAG"
+
+[[ratings]]
+event = "compliance_finding_proposal"
+title = ""
+level = "0"
+reason = "Der Vorschlag wirkt erst nach der Freigabe. Zitate prüft die App."
+provisions = "§ 29 VAG"
+
+[[ratings]]
+event = "compliance_approval"
+title = ""
+level = "4"
+reason = "Das rechtliche Risiko beurteilt die Compliance-Funktion [8], für die eine Person einsteht [1]."
+provisions = "§ 29 VAG; § 24 VAG"
+
+[[ratings]]
+event = "compliance_rejection"
+title = ""
+level = "0"
+reason = "Die Zurückweisung ändert keinen Prozess. Formale Fehler weist die Regel selbst zurück."
+provisions = "§ 29 VAG"
+
+[[ratings]]
+event = "agent_order"
+title = ""
+level = "0"
+reason = "Der Auftrag startet nur eine Berechnung ohne Kundendaten."
+provisions = "Art. 4 KI-VO"
+
+[[ratings]]
+event = "agent_run"
+title = ""
+level = "0"
+reason = "Ergebnisse sind Entwürfe. Qualitätssicherung [4] leisten Prüffälle und Zitatprüfung."
+provisions = "Art. 4 KI-VO; § 23 VAG"
+
+[[ratings]]
+event = "model_check"
+title = ""
+level = "0"
+reason = "Die Messung folgt einer festen Regel. Die Regel selbst muss unabhängig bewertet werden [5]."
+provisions = "§ 23 VAG"
+
+[[ratings]]
+event = "prediction_set_creation"
+title = ""
+level = "0"
+reason = "Es werden veröffentlichte Urteile nach festen Regeln ausgewählt."
+provisions = "Art. 5 DSGVO"
+
+[[ratings]]
+event = "model_prediction"
+title = ""
+level = "0"
+reason = "Die Vorhersage prüft das Modell und betrifft keinen Fall des Unternehmens."
+provisions = "Art. 4 KI-VO"
+
+[[ratings]]
+event = "legal_opinion_proposal"
+title = ""
+level = "0"
+reason = "Die Übernahme prüft Zitate und Umfang. Verbindlich ist der Text danach nicht."
+provisions = "§ 29 VAG"
+
+[[ratings]]
+event = "legal_opinion_release"
+title = ""
+level = "4"
+reason = "Wer sich auf ein Gutachten stützt, braucht eine Beurteilung durch die zuständige Funktion [6]."
+provisions = "§ 29 VAG; § 24 VAG"
+
+[[ratings]]
+event = "legal_opinion_rejection"
+title = ""
+level = "0"
+reason = "Die Ablehnung lässt alles beim Alten."
+provisions = "§ 29 VAG"
+
+[[ratings]]
+event = "decision_reason_proposal"
+title = ""
+level = "0"
+reason = "Ein Vorschlag steht noch nicht zur Wahl."
+provisions = "§ 23 VAG"
+
+[[ratings]]
+event = "decision_reason_release"
+title = ""
+level = "0"
+reason = "Kein Gesetz verlangt die Freigabe einzelner Texte. Die Entscheidung trifft im Fall eine Person mit Spielraum [7]. Die Rolle legal bleibt als eigene Regel sinnvoll."
+provisions = "§ 23 VAG; Art. 22 DSGVO"
+
+[[ratings]]
+event = "decision_reason_rejection"
+title = ""
+level = "0"
+reason = "Der Text steht dann nicht zur Wahl."
+provisions = "§ 23 VAG"
+
+[[ratings]]
+event = "decision_reason_retirement"
+title = ""
+level = "0"
+reason = "Ändert sich die Vorschrift, sollte der Text sogar von selbst außer Kraft treten."
+provisions = "§ 23 VAG"
+
+[[ratings]]
+event = "reason_gap_dismissal"
+title = ""
+level = "0"
+reason = "Das ist Pflege des Katalogs ohne Wirkung für Kunden."
+provisions = "§ 23 VAG"
+
+[[sources]]
+kind = "position"
+id = "bafin-rs-rundschreiben-09-25-va"
+place = "88"
+direction = "limits"
+quote = '''eine natürliche Person geben, die die Verantwortung dafür trägt, dass die jeweilige Schlüsselfunktion ihre Aufgaben ordnungsgemäß erfüllt'''
+
+[[sources]]
+kind = "provision"
+act = "ki-verordnung"
+key = "art4"
+direction = "limits"
+quote = '''ergreifen Maßnahmen, um die Entwicklung der KI-Kompetenz ihres Personals'''
+
+[[sources]]
+kind = "provision"
+act = "ki-verordnung"
+key = "anxiii"
+direction = "supports"
+quote = '''Risikobewertung und Preisbildung in Bezug auf natürliche Personen im Fall von Lebens- und Krankenversicherungen'''
+
+[[sources]]
+kind = "position"
+id = "bafin-rs-rundschreiben-09-25-va"
+place = "80"
+direction = "limits"
+quote = '''müssen dem Risikoprofil angemessen auf operativer Ebene qualitätsgesichert werden'''
+
+[[sources]]
+kind = "position"
+id = "bafin-rs-rundschreiben-09-25-va"
+place = "81"
+direction = "limits"
+quote = '''Die mit den automatisierten Geschäftsabläufen verbundenen Entwicklungs-, Steuerungs- und Überwachungsprozesse müssen regelmäßig und in einer dem Risikoprofil angemessenen Weise unabhängig bewertet werden.'''
+
+[[sources]]
+kind = "provision"
+act = "vag"
+key = "p29"
+direction = "limits"
+quote = '''die möglichen Auswirkungen von Änderungen des Rechtsumfeldes für das Unternehmen zu beurteilen'''
+
+[[sources]]
+kind = "position"
+id = "dsk-20240506-dsk-orientierungshilfe-ki-und-datenschutz"
+place = ""
+direction = "limits"
+quote = '''muss das Verfahren so gestaltet werden, dass dem entscheidenden Menschen ein tatsächlicher Entscheidungsspielraum zukommt und nicht maßgeblich aufgrund des KIVorschlags entschieden wird'''
+
+[[sources]]
+kind = "provision"
+act = "vag"
+key = "p29"
+direction = "limits"
+quote = '''eine Funktion zur Überwachung der Einhaltung der Anforderungen (Compliance-Funktion)'''

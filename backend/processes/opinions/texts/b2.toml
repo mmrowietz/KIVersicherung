@@ -1,0 +1,175 @@
+written_on = "2026-12-27"
+model = "claude-opus-5-6"
+subject = "ecb600acb4630e34"
+certainty = "medium"
+builds_on = ["G1", "G2"]
+
+question = '''
+Darf eine Regel festlegen, wer ein Kunde ist, und wann muss eine Person zuordnen oder Datensätze verbinden?
+'''
+
+short_answer = '''
+Den Normalfall darf eine Regel erledigen: Der Kunde weist sich mit einem Code oder seiner Anmeldung nach, und die App ordnet zu. Dafür verlangt kein geprüftes Gesetz eine Person.
+Eine Person ist nötig, wenn der Nachweis fehlt oder widersprüchlich ist und trotzdem zugeordnet werden soll. Eine falsche Zuordnung legt Daten gegenüber Fremden offen.
+Endet ein Antrag, weil der Nachweis ausbleibt, muss der Antragsteller eine Person einschalten können [1].
+'''
+
+facts = '''
+Nach einem Antrag vergleicht die App Name, Geburtsdatum und Anschrift mit dem Bestand. Passen alle Angaben genau zu einem Kunden, ordnet sie zu. Sagt der Antragsteller, er sei schon Kunde, oder passen die Angaben zu einem früheren Stand, schickt sie einen Code an die gespeicherte Anschrift. Der Antragsteller hat 14 Tage Zeit oder meldet sich im Portal an.
+Bleibt der Nachweis aus, legt die App einen neuen Kunden an und kennzeichnet ihn als mögliche Dublette. Stimmen die Angaben vollständig mit einem Bestandskunden überein, beendet sie den Antrag.
+Mitarbeitende greifen ein, wenn der Nachweis nicht gelingt oder ein alter Antrag keinen Kunden hat. Sie führen auch Dubletten zusammen und machen eine Zusammenführung rückgängig.
+'''
+
+counter = '''
+Man kann vertreten, dass auch die Zusammenführung vollständig nach Regeln laufen darf, weil kein Gesetz eine Person ausdrücklich nennt. Die Einstufung stützt sich auf die Pflicht zu richtigen Daten und auf das Gebot, bei Zweifeln mehr Angaben zu verlangen. Bestätigt der Kunde selbst, bleibt kein Zweifel. Dann entfällt die Person.
+'''
+
+minimum = '''
+Auslöser: Angaben passen nur teilweise, der Kunde kann sich nicht nachweisen, eine Zusammenführung soll ohne seine Mitwirkung erfolgen, oder er verlangt nach dem Ende seines Antrags eine Person.
+Person: Mitarbeitende mit Zugriff auf beide Datensätze und der Befugnis, den Antrag fortzuführen.
+Angaben: beide Datensätze mit Verlauf, Grund des Zweifels, Nachweise des Kunden.
+Handlung: Identität aus eigener Prüfung feststellen, zuordnen oder getrennt lassen.
+Frist: vor dem beantragten Beginn, bei einem Einspruch zügig.
+Nachweis: Person, Begründung und verwendete Nachweise.
+'''
+
+own_rules = '''
+Dass Mitarbeitende jede übrige Dublette zusammenführen, schreibt kein Gesetz vor, wenn der Kunde selbst bestätigt. Auch die Begründungspflicht und die Frist von 14 Tagen sind eigene Regeln.
+'''
+
+changes = '''
+1. Mögliche Dubletten mit gleichem Namen, Geburtsdatum und gleicher Anschrift automatisch finden und dem Kunden einen Code zur Bestätigung anbieten.
+2. Nach richtiger Bestätigung ohne Person zusammenführen. Ohne Bestätigung nichts verbinden.
+3. Im Schreiben zum beendeten Antrag weiter den Weg zu einer Person nennen.
+'''
+
+open_points = '''
+- Welche Nachweise für die Identität ausreichen, sagt das Gesetz nicht. Der Code an die bekannte Anschrift ist vertretbar, eine Prüfung durch eine Aufsicht dazu liegt nicht vor.
+'''
+
+[[sections]]
+title = "Ist die Zuordnung eine Entscheidung über den Kunden?"
+text = '''
+Die Zuordnung selbst ordnet nur Daten. Sie muss sachlich richtig sein [2]. Trifft der Abgleich genau, ist das Ergebnis eindeutig, und eine Person könnte nichts besser machen.
+Anders ist es, wenn ein Antrag wegen der Identität endet. Dann bekommt jemand keinen Vertrag. Das behandelt dieses Gutachten wie die Ablehnung im Gutachten B1: Die Regel darf entscheiden, aber der Weg zu einer Person muss offen sein [1].
+'''
+result = '''
+Eindeutige Treffer und eigene Nachweise brauchen keine Person. Das Ende eines Antrags muss anfechtbar sein.
+'''
+
+[[sections]]
+title = "Warum genügt Ähnlichkeit nicht?"
+text = '''
+Hat der Versicherer begründete Zweifel an der Identität, darf er zusätzliche Angaben verlangen [3]. Dieser Satz betrifft die Rechte der Betroffenen, der Gedanke passt auch hier: Erst nachfragen, dann handeln.
+Zwei Datensätze mit gleichem Namen können Vater und Sohn gehören. Verbindet eine Regel sie nur wegen der Ähnlichkeit, sieht einer die Verträge des anderen. Gegen solche Fehler muss der Versicherer angemessene Maßnahmen treffen und deren Wirksamkeit prüfen [4].
+'''
+result = '''
+Ohne Bestätigung des Kunden muss eine Person die Zweifel klären.
+'''
+
+[[sections]]
+title = "Was gilt für die Rücknahme einer Zusammenführung?"
+text = '''
+Wer eine Zusammenführung zurücknimmt, stellt fest, dass sie falsch war. Dabei ist zu klären, welcher Vertrag und welche Nachricht wem gehört. Seit der Verbindung können neue Vorgänge entstanden sein. Das lässt sich nicht aus den Daten berechnen, weil gerade die Zuordnung falsch war.
+'''
+result = '''
+Die Rücknahme braucht eine Person.
+'''
+
+[[ratings]]
+event = "identity_resolution"
+title = ""
+level = "2"
+reason = "Dieser Vorgang betrifft nur Fälle, in denen Regel und Nachweis nicht genügen. Daten müssen richtig zugeordnet sein [2], Zweifel sind zu klären [3]."
+provisions = "Art. 5 DSGVO; Art. 12 DSGVO; Art. 32 DSGVO"
+
+[[ratings]]
+event = "identity_match"
+title = ""
+level = "0"
+reason = "Genau ein vollständiger Treffer ist eindeutig. Eine Person hätte dieselben Angaben [2]."
+provisions = "Art. 5 DSGVO; Art. 22 DSGVO"
+
+[[ratings]]
+event = "identity_proof_request"
+title = ""
+level = "0"
+reason = "Die Anfrage holt nur den Nachweis ein, den der Versicherer bei Zweifeln verlangen darf [3]."
+provisions = "Art. 12 DSGVO"
+
+[[ratings]]
+event = "identity_proof_result"
+title = ""
+level = "0"
+reason = "Der Kunde weist sich selbst nach, die Regel prüft den Code."
+provisions = "Art. 5 DSGVO; Art. 22 DSGVO"
+
+[[ratings]]
+event = "identity_proof_expiry"
+title = ""
+level = "1"
+reason = "Endet der Antrag ohne Vertrag, kann das den Antragsteller erheblich beeinträchtigen [5]. Er muss danach eine Person einschalten können [1]. Die Anlage eines neuen Kunden braucht keine."
+provisions = "Art. 22 DSGVO"
+
+[[ratings]]
+event = "application_assignment"
+title = ""
+level = "2"
+reason = "Alte Anträge ohne Kunden haben keinen laufenden Nachweis. Ist der Treffer nicht eindeutig, muss eine Person die Zuordnung klären [2]."
+provisions = "Art. 5 DSGVO; Art. 32 DSGVO"
+
+[[ratings]]
+event = "customer_merge"
+title = ""
+level = "2"
+reason = "Bestätigt der Kunde mit einem Code, genügt die Regel. Ohne seine Mitwirkung ist eine Person nötig, weil ein Fehler Daten offenlegt [4]."
+provisions = "Art. 5 DSGVO; Art. 32 DSGVO"
+
+[[ratings]]
+event = "customer_merge_reversal"
+title = ""
+level = "2"
+reason = "Die Zuordnung seit der Verbindung ist zu klären, und falsche Daten sind unverzüglich zu berichtigen [6]. Ohne neue Vorgänge genügt eine Regel."
+provisions = "Art. 5 DSGVO; Art. 16 DSGVO"
+
+[[sources]]
+kind = "provision"
+act = "dsgvo"
+key = "art22"
+direction = "limits"
+quote = '''wozu mindestens das Recht auf Erwirkung des Eingreifens einer Person seitens des Verantwortlichen, auf Darlegung des eigenen Standpunkts und auf Anfechtung der Entscheidung gehört'''
+
+[[sources]]
+kind = "provision"
+act = "dsgvo"
+key = "art5"
+direction = "limits"
+quote = '''sachlich richtig und erforderlichenfalls auf dem neuesten Stand sein'''
+
+[[sources]]
+kind = "provision"
+act = "dsgvo"
+key = "art12"
+direction = "limits"
+quote = '''begründete Zweifel an der Identität der natürlichen Person'''
+
+[[sources]]
+kind = "provision"
+act = "dsgvo"
+key = "art32"
+direction = "limits"
+quote = '''ein Verfahren zur regelmäßigen Überprüfung, Bewertung und Evaluierung der Wirksamkeit der technischen und organisatorischen Maßnahmen'''
+
+[[sources]]
+kind = "provision"
+act = "dsgvo"
+key = "art22"
+direction = "limits"
+quote = '''die ihr gegenüber rechtliche Wirkung entfaltet oder sie in ähnlicher Weise erheblich beeinträchtigt'''
+
+[[sources]]
+kind = "provision"
+act = "dsgvo"
+key = "art16"
+direction = "supports"
+quote = '''unverzüglich die Berichtigung sie betreffender unrichtiger personenbezogener Daten zu verlangen'''

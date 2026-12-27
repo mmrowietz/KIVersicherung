@@ -1,0 +1,138 @@
+written_on = "2026-12-27"
+model = "claude-opus-5-6"
+subject = "3cdddb122f6a3036"
+certainty = "high"
+builds_on = ["G1", "G2", "G3"]
+
+question = '''
+Darf die App Dienstleister selbst auswählen, überwachen und wechseln?
+'''
+
+short_answer = '''
+Überwachen ja, entscheiden nein. Das Unternehmen bleibt für ausgegliederte Aufgaben voll verantwortlich [1]. Wichtige Ausgliederungen muss die gesamte Geschäftsleitung vorher genehmigen [2].
+Werden Schlüsselfunktionen ausgelagert, beurteilt eine verantwortliche Person im eigenen Haus, ob der Dienstleister ordentlich arbeitet [3].
+'''
+
+facts = '''
+Die App läuft lokal und nutzt keinen Dienstleister für den Betrieb. Eigene Sprachmodelle sollen später auf lokalen oder gemieteten Rechnern laufen. Gemietete Rechner wären ein Dienstleister. Ein Verzeichnis von Verträgen fehlt.
+'''
+
+counter = '''
+Kleine Verträge, etwa für den Druck von Briefen, könnte man für unwichtig halten. Sobald Kundendaten betroffen sind, gelten trotzdem die Pflichten bei Auftragsverarbeitung [4]. Eine kurze Prüfung durch eine Person bleibt sinnvoll.
+'''
+
+minimum = '''
+Auslöser: neuer Vertrag, wesentliche Änderung, schlechte Leistung, Vorfall oder Ausfall beim Dienstleister.
+Person: gesamte Geschäftsleitung bei wichtigen Verträgen, sonst die Verantwortlichen für den Bereich. Bei ausgelagerten Schlüsselfunktionen der Ausgliederungsbeauftragte.
+Angaben: Aufgabe, Bedeutung, Daten, Risiken, Eignung, Unterauftragnehmer und Plan für den Ausstieg.
+Handlung: einstufen, genehmigen, Auflagen machen, kündigen.
+Frist: vor dem Vertragsschluss und danach regelmäßig.
+Nachweis: Risikoanalyse, Beschluss, Vertrag und Bewertungen.
+'''
+
+own_rules = '''
+Keine, weil es den Prozess noch nicht gibt.
+'''
+
+changes = '''
+1. Verzeichnis aller Dienstleister mit Aufgabe, Bedeutung, Daten, Standort und Vertragsende führen.
+2. Einstufung mit einem festen Fragenkatalog vorbereiten, eine Person bestätigt.
+3. Ohne Beschluss der Leitung keine wichtige Ausgliederung freischalten.
+4. Verfügbarkeit, Fehler und Fristen automatisch messen und Abweichungen melden.
+5. Pflichtinhalte des Vertrags prüfen: Zugriff der Aufsicht, Weisungen, Daten, Ausstieg.
+6. Vor gemieteten Rechnern für KI diesen Ablauf einmal vollständig durchlaufen.
+'''
+
+open_points = '''
+- Ob ein gemieteter Rechner für ein eigenes Modell eine wichtige Funktion betrifft, hängt vom späteren Einsatz ab.
+- Technische Standards zur Verordnung über digitale Widerstandsfähigkeit fehlen in der Rechtsdatenbank.
+'''
+
+[[sections]]
+title = "Wer trägt die Verantwortung?"
+text = '''
+Das Unternehmen kann Arbeit abgeben, aber keine Verantwortung [1]. Das gilt genauso für Informationstechnik [5]. Die Letztverantwortung der gesamten Geschäftsleitung bleibt immer bestehen [6]. Deshalb muss sie bei wichtigen Verträgen selbst entscheiden.
+'''
+result = '''
+Die Genehmigung ist eine Aufgabe der gesamten Leitung.
+'''
+
+[[sections]]
+title = "Was darf ein System überwachen?"
+text = '''
+Messwerte, Fristen, Zertifikate und Berichte lassen sich automatisch prüfen. Der Beauftragte muss die Leistung aber auch beurteilen [3]. Ein grünes Signal ersetzt das nicht.
+Bei Personendaten sind nur Partner mit hinreichenden Garantien erlaubt [4].
+'''
+result = '''
+Messen ist automatisch möglich, Beurteilen und Folgen nicht.
+'''
+
+[[ratings]]
+event = ""
+title = "Dienstleister erfassen und Bedeutung einstufen"
+level = "2"
+reason = "Einfache Fälle folgen einem Katalog. Ob eine Funktion wichtig ist, beurteilt im Zweifel eine Person, weil das Unternehmen verantwortlich bleibt [5]."
+provisions = "§ 32 VAG; Art. 28 DORA"
+
+[[ratings]]
+event = ""
+title = "Wichtige Ausgliederung genehmigen"
+level = "4"
+reason = "Die gesamte Geschäftsleitung muss vorab zustimmen [2]."
+provisions = "§ 32 VAG; § 23 VAG"
+
+[[ratings]]
+event = ""
+title = "Leistung laufend messen"
+level = "0"
+reason = "Kennzahlen erfasst das System zuverlässiger als eine Person."
+provisions = "§ 32 VAG; Art. 28 DORA"
+
+[[ratings]]
+event = ""
+title = "Ausgelagerte Schlüsselfunktion beurteilen"
+level = "4"
+reason = "Zuständig ist ein Ausgliederungsbeauftragter [3]. Bei anderen Verträgen genügt eine Person bei Auffälligkeiten."
+provisions = "§ 32 VAG; § 47 VAG"
+
+[[sources]]
+kind = "provision"
+act = "vag"
+key = "p32"
+direction = "limits"
+quote = '''bleibt für die Erfüllung aller aufsichtsrechtlichen Vorschriften und Anforderungen verantwortlich'''
+
+[[sources]]
+kind = "position"
+id = "bafin-rs-rundschreiben-09-25-va"
+place = "221"
+direction = "limits"
+quote = '''Die gesamte Geschäftsleitung muss alle Ausgliederungen wichtiger Funktionen oder Versicherungstätigkeiten vorab genehmigen.'''
+
+[[sources]]
+kind = "position"
+id = "bafin-rs-rundschreiben-09-25-va"
+place = "225"
+direction = "limits"
+quote = '''überwacht und beurteilt unbeschadet der Letztverantwortung der gesamten Geschäftsleitung, ob die ausgegliederten Aufgaben ordnungsgemäß ausgeführt werden'''
+
+[[sources]]
+kind = "provision"
+act = "dsgvo"
+key = "art28"
+direction = "limits"
+quote = '''arbeitet dieser nur mit Auftragsverarbeitern, die hinreichend Garantien dafür bieten'''
+
+[[sources]]
+kind = "provision"
+act = "dora"
+key = "art28"
+direction = "limits"
+quote = '''bleiben jederzeit in vollem Umfang für die Einhaltung und Erfüllung aller Verpflichtungen nach dieser Verordnung und nach dem anwendbaren Finanzdienstleistungsrecht verantwortlich'''
+
+[[sources]]
+kind = "position"
+id = "bafin-rs-rundschreiben-09-25-va"
+place = "206"
+direction = "limits"
+quote = '''bleibt die Letztverantwortung der gesamten Geschäftsleitung immer bestehen'''

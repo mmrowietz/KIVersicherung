@@ -1,0 +1,203 @@
+written_on = "2026-12-27"
+model = "claude-opus-5-6"
+subject = "6386159b1ab34687"
+certainty = "medium"
+builds_on = ["G1", "G2"]
+
+question = '''
+Darf der Versicherer Beiträge und Rückforderungen ohne Menschen bei Gericht geltend machen?
+'''
+
+short_answer = '''
+Vorbereiten, übermitteln und überwachen darf eine Regel. Das gerichtliche Mahnverfahren ist sogar auf Maschinen ausgelegt [1].
+Die Freigabe selbst sollte in jedem Fall eine Person erteilen. Klage und Mahnbescheid treffen den Kunden mit Kosten, Fristen und am Ende der Vollstreckung. Das Gericht prüft beim Mahnbescheid nicht, ob der Anspruch besteht [2]. Diese Prüfung muss deshalb vorher beim Versicherer stattfinden.
+Eine Klage führt außerdem immer ein Mensch.
+'''
+
+facts = '''
+Die App nennt durchsetzbare Forderungen: Beiträge nach abgeschlossenem Mahnverfahren und Rückforderungen aus Schäden. Ausgeschlossen sind Fälle mit Einspruch, Mahnsperre oder Todesfall. Eine Person schlägt Klage oder Mahnbescheid vor. Eine zweite mit der Rolle legal gibt frei oder lehnt ab. Sie darf weder den Vorschlag gemacht noch den Schaden entschieden haben.
+Eingereicht wird außerhalb der App. Mitarbeitende tragen Gericht, Tag und Betrag ein. Die App berechnet Zinsen, Gebühr und Verjährung, bestimmt eine zuständige Person und bildet eine Reserve. Nicht genutzte Vorschläge verfallen von selbst.
+'''
+
+counter = '''
+Beim Mahnbescheid lässt sich eine automatische Freigabe vertreten. Das Gesetz erlaubt maschinelle Anträge ohne Unterschrift, wenn sichergestellt ist, dass sie nicht ohne den Willen des Antragstellers übermittelt werden [3]. Diesen Willen könnte das Unternehmen für klar bestimmte Fälle vorab festlegen. Der Kunde kann widersprechen, und dann prüft ein Gericht.
+Dagegen spricht die Wirkung: Wer nicht reagiert, hat bald einen vollstreckbaren Titel gegen sich. Eine Ausnahme vom Verbot automatisierter Entscheidungen ist nicht gesichert. Bei einem Versicherer mit eher wenigen Fällen ist die Prüfung durch eine Person zumutbar.
+'''
+
+minimum = '''
+Auslöser: jeder Mahnbescheid und jede Klage.
+Person: jemand mit rechtlicher Sachkunde, der ablehnen darf. Vor welchen Gerichten ein Anwalt nötig ist, regelt die ZPO.
+Angaben: Forderung mit Rechnungen und Zahlungen, Mahnungen mit Zustellung, Nachrichten des Kunden, Verjährung, heutiger Wohnsitz, Kosten und Aussicht.
+Handlung: Bestand der Forderung, Zuständigkeit und Verhältnis von Kosten und Nutzen prüfen, dann freigeben oder ablehnen.
+Frist: vor Ablauf der Verjährung.
+Nachweis: Person, Begründung und Stand der Forderung.
+'''
+
+own_rules = '''
+Die zweite Person und die Trennung von Vorschlag, Schadenentscheidung und Freigabe sind eigene Regeln der App. Das Gesetz verlangt eine Person, nicht zwei.
+'''
+
+changes = '''
+1. Vorschläge nach festen, sachlichen Merkmalen von selbst erstellen: Betrag, Alter der Forderung, Verjährung, vollständige Mahnung. Keine Merkmale der Person verwenden.
+2. Eine Person gibt frei. Ob weiter eine zweite nötig ist, entscheidet das Unternehmen.
+3. Den Mahnantrag maschinell lesbar erzeugen und nach der Freigabe übermitteln.
+4. Widerspruch und Einspruch des Kunden sofort einer Person vorlegen und die Forderung neu prüfen.
+5. Vor der Verjährung automatisch warnen.
+'''
+
+open_points = '''
+- Die Vorschriften der ZPO zum Anwaltszwang und zur elektronischen Einreichung fehlen in der Rechtsdatenbank. Wer die Klage unterzeichnen muss, ist deshalb hier nicht geprüft.
+- Reicht eine allgemeine Festlegung des Unternehmens als Wille des Antragstellers nach § 702 Abs. 2 ZPO?
+- Eine Entscheidung zu automatisch gestellten Mahnanträgen und Art. 22 DSGVO enthält die Rechtsdatenbank nicht.
+'''
+
+[[sections]]
+title = "Was erlaubt das Mahnverfahren?"
+text = '''
+Die Gerichte bearbeiten Mahnanträge maschinell [1]. Der Antrag muss den Anspruch genau bezeichnen [4]. Grundsätzlich braucht er eine Unterschrift von Hand [5]. Sie entfällt, wenn auf andere Weise gesichert ist, dass nichts ohne den Willen des Antragstellers übermittelt wird [3].
+Damit ist die Technik ausdrücklich zugelassen. Der Wille muss aber von jemandem kommen.
+'''
+result = '''
+Erstellung und Übermittlung dürfen automatisch sein. Der Entschluss braucht einen Urheber.
+'''
+
+[[sections]]
+title = "Warum reicht die Prüfung durch das Gericht nicht?"
+text = '''
+Der Mahnbescheid weist selbst darauf hin, dass das Gericht den Anspruch nicht geprüft hat [2]. Ein Kunde, der den Brief nicht öffnet oder nicht versteht, verliert seine Einwände. Das ist eine erhebliche Beeinträchtigung [6].
+Für die Entscheidung, gegen einen Kunden vorzugehen, greift keine Ausnahme sicher. Dem Begehren des Kunden wird nicht stattgegeben, und für die Erfüllung gibt es mildere Mittel.
+'''
+result = '''
+Eine Person prüft jede Forderung, bevor sie zu Gericht geht.
+'''
+
+[[sections]]
+title = "Was muss zusätzlich geprüft werden?"
+text = '''
+Für Klagen gegen den Kunden ist nur das Gericht an seinem Wohnsitz zuständig [7]. Die Verjährung beginnt mit dem Ende des Jahres, in dem der Anspruch entstanden und bekannt ist [8]. Der zugestellte Mahnbescheid hält sie auf [9]. Nach ihrem Ablauf darf der Kunde die Zahlung verweigern [10].
+Wohnsitz und Fristen berechnet die App. Ob ein Umzug bekannt ist oder eine Zahlung falsch gebucht wurde, erkennt sie nur, wenn die Daten stimmen.
+'''
+result = '''
+Die Regel liefert die Angaben, die Person prüft ihre Vollständigkeit.
+'''
+
+[[sections]]
+title = "Was gilt für Ablehnung, Rücknahme und Verfall?"
+text = '''
+Wird nicht geklagt, hat der Kunde keinen Nachteil. Die Forderung bleibt bestehen, bis sie verjährt oder erlassen wird. Ein Vorschlag darf deshalb nach Regel verfallen oder verworfen werden.
+'''
+result = '''
+Nichts zu tun, braucht keine Person. Der Versicherer sollte aber wissen, welche Forderungen verjähren.
+'''
+
+[[ratings]]
+event = "recovery_proposal"
+title = ""
+level = "0"
+reason = "Der Vorschlag wirkt nur intern, solange eine Person wirklich entscheidet. Alter und Verjährung sind berechenbar [8]."
+provisions = "Art. 22 DSGVO; § 199 BGB"
+
+[[ratings]]
+event = "recovery_approval"
+title = ""
+level = "3"
+reason = "Klage und Mahnbescheid belasten den Kunden erheblich [6], und das Gericht prüft den Anspruch im Mahnverfahren nicht [2]. Eine Person mit Sachkunde entscheidet."
+provisions = "Art. 22 DSGVO; § 692 ZPO; § 215 VVG"
+
+[[ratings]]
+event = "recovery_rejection"
+title = ""
+level = "0"
+reason = "Der Kunde hat davon keinen Nachteil. Klare Gründe wie Verjährung [10] kann eine Regel anwenden."
+provisions = "Art. 22 DSGVO"
+
+[[ratings]]
+event = "recovery_withdrawal"
+title = ""
+level = "0"
+reason = "Vor der Einreichung ist nichts geschehen, was den Kunden betrifft."
+provisions = "Art. 22 DSGVO"
+
+[[ratings]]
+event = "recovery_lapse"
+title = ""
+level = "0"
+reason = "Der Verfall eines ungenutzten Vorschlags hat keine Wirkung nach außen."
+provisions = "Art. 22 DSGVO"
+
+[[ratings]]
+event = "recovery_filing"
+title = ""
+level = "2"
+reason = "Einen freigegebenen Mahnantrag darf ein System ohne Unterschrift übermitteln [3]. Eine Klage verfasst und verantwortet eine Person."
+provisions = "§ 702 ZPO; § 253 ZPO"
+
+[[sources]]
+kind = "provision"
+act = "zpo"
+key = "p689"
+direction = "supports"
+quote = '''Eine maschinelle Bearbeitung ist zulässig.'''
+
+[[sources]]
+kind = "provision"
+act = "zpo"
+key = "p692"
+direction = "limits"
+quote = '''nicht geprüft hat, ob dem Antragsteller der geltend gemachte Anspruch zusteht'''
+
+[[sources]]
+kind = "provision"
+act = "zpo"
+key = "p702"
+direction = "supports"
+quote = '''wenn in anderer Weise gewährleistet ist, dass die Anträge oder Erklärungen nicht ohne den Willen des Antragstellers oder Erklärenden übermittelt werden'''
+
+[[sources]]
+kind = "provision"
+act = "zpo"
+key = "p690"
+direction = "limits"
+quote = '''die Bezeichnung des Anspruchs unter bestimmter Angabe der verlangten Leistung'''
+
+[[sources]]
+kind = "provision"
+act = "zpo"
+key = "p690"
+direction = "limits"
+quote = '''Der Antrag bedarf der handschriftlichen Unterzeichnung.'''
+
+[[sources]]
+kind = "provision"
+act = "dsgvo"
+key = "art22"
+direction = "limits"
+quote = '''die ihr gegenüber rechtliche Wirkung entfaltet oder sie in ähnlicher Weise erheblich beeinträchtigt'''
+
+[[sources]]
+kind = "provision"
+act = "vvg"
+key = "p215"
+direction = "limits"
+quote = '''Für Klagen gegen den Versicherungsnehmer ist dieses Gericht ausschließlich zuständig.'''
+
+[[sources]]
+kind = "provision"
+act = "bgb"
+key = "p199"
+direction = "limits"
+quote = '''Die regelmäßige Verjährungsfrist beginnt, soweit nicht ein anderer Verjährungsbeginn bestimmt ist, mit dem Schluss des Jahres'''
+
+[[sources]]
+kind = "provision"
+act = "bgb"
+key = "p204"
+direction = "supports"
+quote = '''die Zustellung des Mahnbescheids im Mahnverfahren'''
+
+[[sources]]
+kind = "provision"
+act = "bgb"
+key = "p214"
+direction = "limits"
+quote = '''Nach Eintritt der Verjährung ist der Schuldner berechtigt, die Leistung zu verweigern.'''

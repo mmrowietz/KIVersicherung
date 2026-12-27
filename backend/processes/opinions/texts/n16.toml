@@ -1,0 +1,137 @@
+written_on = "2026-12-27"
+model = "claude-opus-5-6"
+subject = "ed6a5bf65c3863a4"
+certainty = "high"
+builds_on = ["G2"]
+
+question = '''
+Darf die App die Versicherungsteuer selbst berechnen, anmelden und bezahlen?
+'''
+
+short_answer = '''
+Ja. Der Versicherer muss die Steuer selbst berechnen und elektronisch anmelden [1]. Eine Unterschrift oder Prüfung durch eine Person verlangt das geprüfte Gesetz bei jeder Anmeldung nicht.
+Verantwortlich bleiben die gesetzlichen Vertreter [2]. Menschen braucht es für neue Steuersätze, Zweifelsfragen und Berichtigungen.
+'''
+
+facts = '''
+Die App kennt den Steuersatz je Sparte mit Beginn der Gültigkeit und teilt Bruttobeiträge in Beitrag und Steuer auf. Eine Anmeldung beim Bundeszentralamt für Steuern und eine Zahlung an die Behörde gibt es nicht.
+'''
+
+counter = '''
+Die Erklärung ist „nach bestem Wissen und Gewissen“ abzugeben. Das klingt nach einem Menschen. Gemeint ist aber die Verantwortung des Unternehmens für richtige Angaben. Sie lässt sich mit geprüften Regeln, Abstimmung und Überwachung erfüllen.
+'''
+
+minimum = '''
+Auslöser: Abweichung bei der Abstimmung, neuer Satz, ungeklärter Fall, erkannter Fehler in einer früheren Anmeldung.
+Person: Steuerverantwortliche im Unternehmen.
+Angaben: Berechnung, Belege, betroffene Verträge und Zeiträume.
+Handlung: klären, Anmeldung freigeben oder berichtigen.
+Frist: vor Ablauf der 15 Tage, Berichtigung unverzüglich.
+Nachweis: Anmeldung, Zahlung, Abstimmung und Begründung.
+'''
+
+own_rules = '''
+Eine Freigabe jeder Anmeldung durch eine zweite Person wäre eine eigene Kontrolle und keine gesetzliche Pflicht.
+'''
+
+changes = '''
+1. Nach Ablauf des Zeitraums die Steuer aus den Buchungen berechnen und mit den Rechnungen abstimmen.
+2. Bei Übereinstimmung automatisch anmelden und zahlen, bei Abweichung anhalten und melden.
+3. Den Zeitraum jährlich prüfen, weil er von der Steuer des Vorjahres abhängt.
+4. Aufzeichnungen mit allen vorgeschriebenen Angaben je Vertrag bereithalten.
+5. Rückzahlungen und ausgefallene Beiträge richtig berücksichtigen.
+6. Zugangsdaten für die Behörde sicher und getrennt verwalten.
+'''
+
+open_points = '''
+- Ob die Steuer nach vereinbarten oder gezahlten Beiträgen berechnet wird, muss das Unternehmen festlegen.
+- Die technische Schnittstelle der Behörde ist nicht geprüft.
+'''
+
+[[sections]]
+title = "Was ist geschuldet?"
+text = '''
+Der Versicherer muss die Steuer entrichten [3], obwohl der Kunde sie wirtschaftlich trägt. Die Anmeldung ist innerhalb von 15 Tagen fällig [4]. Berechnungsgrundlage ist in der Privathaftpflicht regelmäßig das Versicherungsentgelt. Das ist einfache Mathematik.
+'''
+result = '''
+Berechnung und Frist eignen sich gut für eine Regel.
+'''
+
+[[sections]]
+title = "Muss jemand unterschreiben?"
+text = '''
+Vorgeschrieben ist ein amtlicher Datensatz auf elektronischem Weg [1]. Die gesetzlichen Vertreter müssen dafür sorgen, dass die Pflichten erfüllt werden [2]. Das können sie durch ein gutes Verfahren tun. Fällt ein Fehler auf, ist er unverzüglich anzuzeigen [5]. Ob einer vorliegt, muss notfalls ein Mensch beurteilen.
+'''
+result = '''
+Der Regelfall läuft allein, Fehler und Zweifel nicht.
+'''
+
+[[ratings]]
+event = ""
+title = "Steuer je Beitrag berechnen"
+level = "0"
+reason = "Satz und Grundlage stehen fest."
+provisions = "§ 5 VersStG"
+
+[[ratings]]
+event = ""
+title = "Steuer anmelden und bezahlen"
+level = "0"
+reason = "Das Gesetz sieht die elektronische Übermittlung vor [1] und nennt keine Prüfung durch eine Person."
+provisions = "§ 8 VersStG; § 34 AO; § 87a AO"
+
+[[ratings]]
+event = ""
+title = "Abweichungen klären und berichtigen"
+level = "2"
+reason = "Ein erkannter Fehler muss angezeigt werden [5]. Ursache und Umfang bewertet eine Person."
+provisions = "§ 153 AO; § 34 AO"
+
+[[ratings]]
+event = ""
+title = "Neuen Steuersatz einführen"
+level = "2"
+reason = "Eine Rechtsänderung muss jemand verstehen und einordnen [6]. Danach rechnet die Regel weiter."
+provisions = "§ 5 VersStG; § 29 VAG"
+
+[[sources]]
+kind = "provision"
+act = "versstg"
+key = "p8"
+direction = "supports"
+quote = '''nach amtlich vorgeschriebenem Datensatz durch Datenfernübertragung zu übermitteln'''
+
+[[sources]]
+kind = "provision"
+act = "ao"
+key = "p34"
+direction = "limits"
+quote = '''haben deren steuerliche Pflichten zu erfüllen'''
+
+[[sources]]
+kind = "provision"
+act = "versstg"
+key = "p7"
+direction = "contradicts"
+quote = '''Steuerentrichtungsschuldner ist der Versicherer'''
+
+[[sources]]
+kind = "provision"
+act = "versstg"
+key = "p8"
+direction = "limits"
+quote = '''innerhalb von 15 Tagen nach Ablauf eines jeden Anmeldungszeitraums'''
+
+[[sources]]
+kind = "provision"
+act = "ao"
+key = "p153"
+direction = "limits"
+quote = '''so ist er verpflichtet, dies unverzüglich anzuzeigen und die erforderliche Richtigstellung vorzunehmen'''
+
+[[sources]]
+kind = "provision"
+act = "vag"
+key = "p29"
+direction = "limits"
+quote = '''die möglichen Auswirkungen von Änderungen des Rechtsumfeldes für das Unternehmen zu beurteilen'''

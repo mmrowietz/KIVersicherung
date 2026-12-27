@@ -1,0 +1,137 @@
+written_on = "2026-12-27"
+model = "claude-opus-5-6"
+subject = "b2e81769ca5f2274"
+certainty = "medium"
+builds_on = ["G1", "G2"]
+
+question = '''
+Darf die App Verträge ohne Menschen beenden oder anpassen, wenn das Risiko wegfällt oder doppelt versichert ist?
+'''
+
+short_answer = '''
+Ja, wenn der Kunde es verlangt und nachweist. Beide Fälle regelt das Gesetz zugunsten des Kunden, und die Rechnung ist eindeutig [1].
+Eine Person ist nötig, wenn der Versicherer von sich aus den Wegfall annimmt oder wenn der Kunde betrügerisch gehandelt haben soll. Der Ausgleich zwischen Versicherern kann weitgehend automatisch laufen.
+'''
+
+facts = '''
+Die App kennt Kündigung, Widerruf und Tod des Kunden. Bei der Kündigung kann ein doppelter Vertrag als Grund angegeben werden. Einen Vorgang für den Wegfall des Risikos aus anderen Gründen oder für die Aufhebung wegen doppelter Versicherung gibt es nicht. Für mehrere eigene Verträge gilt eine Grenze je Kunde.
+'''
+
+counter = '''
+In der Privathaftpflicht fällt das Risiko selten vollständig weg, denn jeder kann haften. Der Wegzug ins Ausland oder die Mitversicherung über Angehörige beendet das Interesse nicht ohne Weiteres. Man könnte deshalb jeden Fall einer Person geben. Bei klaren Nachweisen wäre das unnötig.
+'''
+
+minimum = '''
+Auslöser: unklarer oder bestrittener Wegfall, Vermutung des Versicherers, Verdacht auf Absicht, Streit zwischen Versicherern.
+Person: Vertragsbearbeitung.
+Angaben: Vertrag, Nachweis, Zeitpunkt der Kenntnis, andere Versicherung.
+Handlung: Sachverhalt klären und Folge festlegen.
+Frist: zügig, weil der Beitrag bis zur Kenntnis läuft.
+Nachweis: Beleg und Entscheidung.
+'''
+
+own_rules = '''
+Eine großzügigere Beendigung aus Kulanz ist möglich, weil sie den Kunden nur besser stellt.
+'''
+
+changes = '''
+1. Zwei Vorgänge im Portal anbieten: „Risiko entfallen“ und „doppelt versichert“, mit Nachweis.
+2. Den Tag der Meldung als Tag der Kenntnis speichern und den Beitrag taggenau berechnen.
+3. Bei doppelter Versicherung prüfen, welcher Vertrag später geschlossen wurde und ob der Kunde das wusste. Im Zweifel der Angabe des Kunden folgen.
+4. Schon im Antrag nach bestehenden Verträgen fragen, damit es nicht zur doppelten Versicherung kommt.
+'''
+
+open_points = '''
+- Wann das Interesse in der Privathaftpflicht wirklich wegfällt, etwa beim Wegzug, ist nicht mit Urteilen belegt.
+- Ob §§ 78 und 79 VVG auf die Haftpflicht in jedem Punkt passen, ist nicht vertieft geprüft.
+'''
+
+[[sections]]
+title = "Was gilt beim Wegfall des Risikos?"
+text = '''
+Fällt das versicherte Interesse weg, steht dem Versicherer der Beitrag nur bis zur Kenntnis zu [1]. Er entscheidet nichts, er rechnet. Weist der Kunde den Wegfall nach, spricht nichts gegen eine Regel.
+Nimmt der Versicherer den Wegfall dagegen selbst an, verliert der Kunde seinen Schutz. Das ist eine belastende Entscheidung [2].
+'''
+result = '''
+Auf Antrag ohne Person, gegen den Willen des Kunden nur mit Person.
+'''
+
+[[sections]]
+title = "Was gilt bei doppelter Versicherung?"
+text = '''
+Hat der Kunde den zweiten Vertrag geschlossen, ohne von der Doppelung zu wissen, kann er dessen Aufhebung verlangen [3]. Er muss jedem Versicherer den anderen mitteilen [4]. Insgesamt bekommt er nicht mehr als seinen Schaden ersetzt [5].
+Die Versicherer gleichen untereinander nach festen Anteilen aus [6]. Das lässt sich berechnen, wenn beide Verträge bekannt sind.
+'''
+result = '''
+Aufhebung und Ausgleich folgen klaren Regeln.
+'''
+
+[[ratings]]
+event = ""
+title = "Wegfall des Risikos auf Meldung des Kunden abwickeln"
+level = "0"
+reason = "Der Kunde verlangt es, und das Gesetz bestimmt die Rechnung [1]."
+provisions = "§ 80 VVG; Art. 22 DSGVO"
+
+[[ratings]]
+event = ""
+title = "Wegfall des Risikos ohne Meldung annehmen"
+level = "3"
+reason = "Der Versicherer beendet den Schutz gegen den Willen oder ohne Wissen des Kunden [2]. Das entscheidet eine Person."
+provisions = "§ 80 VVG; Art. 22 DSGVO"
+
+[[ratings]]
+event = ""
+title = "Doppelte Versicherung auf Verlangen aufheben"
+level = "0"
+reason = "Der Anspruch des Kunden steht im Gesetz [3]. Seiner Angabe darf die Regel folgen."
+provisions = "§ 79 VVG"
+
+[[ratings]]
+event = ""
+title = "Ausgleich zwischen Versicherern berechnen"
+level = "0"
+reason = "Die Anteile sind gesetzlich bestimmt [6]. Streit klärt eine Person, das betrifft aber keinen Kunden."
+provisions = "§ 78 VVG"
+
+[[sources]]
+kind = "provision"
+act = "vvg"
+key = "p80"
+direction = "supports"
+quote = '''wenn die Versicherung nur bis zu dem Zeitpunkt beantragt worden wäre, zu dem der Versicherer vom Wegfall des Interesses Kenntnis erlangt hat'''
+
+[[sources]]
+kind = "provision"
+act = "dsgvo"
+key = "art22"
+direction = "limits"
+quote = '''die ihr gegenüber rechtliche Wirkung entfaltet oder sie in ähnlicher Weise erheblich beeinträchtigt'''
+
+[[sources]]
+kind = "provision"
+act = "vvg"
+key = "p79"
+direction = "supports"
+quote = '''kann er verlangen, dass der später geschlossene Vertrag aufgehoben'''
+
+[[sources]]
+kind = "provision"
+act = "vvg"
+key = "p77"
+direction = "supports"
+quote = '''ist verpflichtet, jedem Versicherer die andere Versicherung unverzüglich mitzuteilen'''
+
+[[sources]]
+kind = "provision"
+act = "vvg"
+key = "p78"
+direction = "supports"
+quote = '''der Versicherungsnehmer aber insgesamt nicht mehr als den Betrag des Schadens verlangen kann'''
+
+[[sources]]
+kind = "provision"
+act = "vvg"
+key = "p78"
+direction = "supports"
+quote = '''Die Versicherer sind im Verhältnis zueinander zu Anteilen nach Maßgabe der Beträge verpflichtet'''

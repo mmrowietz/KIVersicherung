@@ -1,0 +1,155 @@
+written_on = "2026-12-27"
+model = "claude-opus-5-6"
+subject = "916291a1a3c752c3"
+certainty = "medium"
+builds_on = ["G1", "G2"]
+
+question = '''
+Wer muss über eine Beitragsanpassung im ganzen Bestand entscheiden, und was darf danach automatisch laufen?
+'''
+
+short_answer = '''
+Ob und wie stark alle Beiträge steigen, ist eine wesentliche Entscheidung des Unternehmens. Sie gehört zur Geschäftsleitung. Nach der BaFin müssen daran mindestens zwei Personen beteiligt sein, die das Unternehmen tatsächlich leiten [1].
+Alles danach darf eine Regel erledigen: berechnen, mitteilen, Fristen einhalten, ausführen und zurücknehmen. Kein Kunde muss einzeln geprüft werden.
+'''
+
+facts = '''
+Mitarbeitende erstellen eine Vorschau mit Prozentsatz, Stichtag und Folgen für den Bestand. Möglich sind höchstens 20 Prozent und eine Anpassung je Jahr. Eine zweite Person gibt frei oder verwirft. Danach passt der Tageslauf jeden Vertrag zum Beginn des nächsten Versicherungsjahres an und schickt die Mitteilung. Steigt der Beitrag, nennt sie das Sonderkündigungsrecht.
+Hat ein Einspruch gegen die Anpassung Erfolg, nimmt die App sie für diesen Vertrag zurück.
+'''
+
+counter = '''
+Ob jede Anpassung wesentlich ist, legt das Unternehmen selbst anhand seiner Risiken fest. Eine kleine Anpassung nach einer Formel aus den Bedingungen könnte darunter liegen. Dann wäre die Anpassung reine Rechnung. Das setzt eine wirksame Klausel voraus, die kaum Spielraum lässt. Die Demo hat eine solche Formel nicht.
+'''
+
+minimum = '''
+Auslöser: jede geplante Anpassung.
+Person: zwei Mitglieder der Geschäftsleitung oder Personen, die das Unternehmen tatsächlich leiten.
+Angaben: Vorschau, Begründung aus der Entwicklung von Schäden und Kosten, Voraussetzungen der Klausel, Stellungnahme der versicherungsmathematischen Funktion.
+Handlung: Höhe und Zeitpunkt beschließen oder ablehnen.
+Frist: so früh, dass die Mitteilung mindestens einen Monat vorher zugeht [2].
+Nachweis: Beschluss mit Begründung und Unterlagen.
+'''
+
+own_rules = '''
+Die Obergrenze von 20 Prozent und der Abstand von einem Jahr sind eigene Grenzen des Produkts. Die zweite Person bei der Freigabe entspricht dem Gedanken der Aufsicht, ersetzt die Geschäftsleitung aber nicht.
+'''
+
+changes = '''
+1. Die Freigabe an die Geschäftsleitung binden und den Beschluss festhalten. Heute genügt eine beliebige zweite Person mit der passenden Rolle.
+2. Bei der Vorschau prüfen, ob die Voraussetzungen der Klausel vorliegen, und die Berechnung beifügen.
+3. Die Vorschau darf regelmäßig von selbst entstehen.
+4. Den Nachweis des Zugangs der Mitteilung je Kunde speichern und ohne ihn nicht erhöhen.
+'''
+
+open_points = '''
+- Ob die Anpassungsklausel der Demo einer Inhaltskontrolle standhält, ist nicht geprüft. Entscheidungen zu einer solchen Klausel in der Privathaftpflicht hat die Suche in der Rechtsdatenbank nicht ergeben. Die gefundenen Urteile betreffen die Krankenversicherung.
+- Welche Anpassungen wesentlich sind, muss die Geschäftsleitung mit eigenen Grenzen festlegen.
+'''
+
+[[sections]]
+title = "Ist die Anpassung eine Entscheidung über den einzelnen Kunden?"
+text = '''
+Der höhere Beitrag wirkt für jeden Kunden rechtlich. Die Entscheidung fällt aber nicht je Kunde, sondern einmal für alle durch Menschen. Die App setzt sie um. Damit beruht sie nicht ausschließlich auf automatischer Verarbeitung, und Art. 22 DSGVO [3] steht der Ausführung nicht entgegen.
+Das gilt nur, wenn die Freigabe wirklich eine Entscheidung ist und wenn die Rechnung je Vertrag keinen eigenen Spielraum enthält.
+'''
+result = '''
+Nach einer echten Entscheidung darf die Regel jeden Vertrag anpassen.
+'''
+
+[[sections]]
+title = "Wer entscheidet im Unternehmen?"
+text = '''
+An jeder wesentlichen Entscheidung müssen mindestens zwei Personen beteiligt sein, die das Unternehmen tatsächlich leiten [1]. Die Beiträge des ganzen Bestands bestimmen Einnahmen, Risiko und Kündigungen. Das spricht für eine wesentliche Entscheidung.
+Die versicherungsmathematische Funktion nimmt zur allgemeinen Zeichnungs- und Annahmepolitik Stellung [4]. Ihre Sicht auf die Höhe der Beiträge sollte vorliegen.
+'''
+result = '''
+Die Freigabe gehört zur Geschäftsleitung.
+'''
+
+[[sections]]
+title = "Was schützt den Kunden?"
+text = '''
+Der Kunde darf nach der Mitteilung kündigen. Darauf muss die Mitteilung hinweisen [5], und sie muss mindestens einen Monat vorher zugehen [2]. Beides kann eine Regel sicherstellen, besser als eine Person.
+Die Klausel darf den Kunden nicht unangemessen benachteiligen [6]. Ist sie unwirksam, hilft auch eine sorgfältige Freigabe nicht.
+'''
+result = '''
+Der Schutz liegt in Klausel, Frist und Kündigungsrecht. Eine Person je Vertrag ist nicht vorgesehen.
+'''
+
+[[ratings]]
+event = "premium_adjustment"
+title = ""
+level = "0"
+reason = "Die Regel führt einen Beschluss von Menschen aus. Frist und Hinweis lassen sich sicher berechnen [2]."
+provisions = "§ 40 VVG; Art. 22 DSGVO"
+
+[[ratings]]
+event = "premium_adjustment_reversal"
+title = ""
+level = "0"
+reason = "Die Rücknahme führt eine Entscheidung über den Einspruch aus und nützt dem Kunden. Die Person hat vorher gehandelt (Gutachten B20)."
+provisions = "§ 40 VVG; Art. 22 DSGVO"
+
+[[ratings]]
+event = "adjustment_preview"
+title = ""
+level = "0"
+reason = "Die Vorschau rechnet nur und ändert keinen Vertrag. Sie dient der Entscheidung der Leitung [1]."
+provisions = "§ 23 VAG"
+
+[[ratings]]
+event = "adjustment_approval"
+title = ""
+level = "4"
+reason = "Die Anpassung des Bestands ist in der Regel eine wesentliche Entscheidung. Daran müssen zwei Personen mitwirken, die das Unternehmen leiten [1]."
+provisions = "§ 23 VAG; § 31 VAG"
+
+[[ratings]]
+event = "adjustment_rejection"
+title = ""
+level = "0"
+reason = "Ohne Freigabe ändert sich nichts. Eine Vorschau darf auch nach Zeitablauf von selbst verfallen."
+provisions = "§ 23 VAG"
+
+[[sources]]
+kind = "position"
+id = "bafin-rs-rundschreiben-09-25-va"
+place = "51"
+direction = "limits"
+quote = '''dass an jeder wesentlichen Entscheidung des Unternehmens mindestens zwei Personen, die das Unternehmen tatsächlich leiten, beteiligt sind, bevor die betreffende Entscheidung umgesetzt wird'''
+
+[[sources]]
+kind = "provision"
+act = "vvg"
+key = "p40"
+direction = "supports"
+quote = '''Die Mitteilung muss dem Versicherungsnehmer spätestens einen Monat vor dem Wirksamwerden der Erhöhung der Prämie zugehen.'''
+
+[[sources]]
+kind = "provision"
+act = "dsgvo"
+key = "art22"
+direction = "limits"
+quote = '''die ihr gegenüber rechtliche Wirkung entfaltet oder sie in ähnlicher Weise erheblich beeinträchtigt'''
+
+[[sources]]
+kind = "provision"
+act = "vag"
+key = "p31"
+direction = "limits"
+quote = '''eine Stellungnahme zur allgemeinen Zeichnungs- und Annahmepolitik und zur Angemessenheit der Rückversicherungsvereinbarungen'''
+
+[[sources]]
+kind = "provision"
+act = "vvg"
+key = "p40"
+direction = "supports"
+quote = '''Der Versicherer hat den Versicherungsnehmer in der Mitteilung auf das Kündigungsrecht hinzuweisen.'''
+
+[[sources]]
+kind = "provision"
+act = "bgb"
+key = "p307"
+direction = "limits"
+quote = '''entgegen den Geboten von Treu und Glauben unangemessen benachteiligen'''

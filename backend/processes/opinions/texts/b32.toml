@@ -1,0 +1,122 @@
+written_on = "2026-12-27"
+model = "claude-opus-5-6"
+subject = "ac4c60aba294358e"
+certainty = "high"
+builds_on = ["G2"]
+
+question = '''
+Welche Berichte an die Aufsicht darf die App erstellen, und wer muss sie freigeben?
+'''
+
+short_answer = '''
+Den Entwurf darf die App vollständig erstellen. Kennzahlen, Prüfungen und Formate sind Rechenarbeit.
+Freigeben muss ihn die Geschäftsleitung. Das verlangt das Gesetz beim jährlichen Solvabilitäts- und Finanzbericht [1] und die BaFin bei allen Unterlagen des Berichtswesens [2]. Für vierteljährliche Zahlen genügt eine einzelne Person, die das Unternehmen tatsächlich leitet [3].
+'''
+
+facts = '''
+Der Ablauf ist nur geplant. Die App soll Kennzahlen aus den Fachbereichen zusammenführen und einen Entwurf mit Quellen und offenen Punkten speichern. Danach soll eine Person ihn fachlich freigeben.
+'''
+
+counter = '''
+Bei den vierteljährlichen Zahlen ändert sich oft nur der Stand. Man könnte die Freigabe daher für leer halten. Die Aufsicht will aber, dass jemand mit Verantwortung die Zahlen gesehen hat, bevor sie weitergegeben werden.
+'''
+
+minimum = '''
+Auslöser: jeder Bericht vor der Übermittlung oder Veröffentlichung.
+Person: die Geschäftsleitung, bei Quartalszahlen eine Person, die das Unternehmen tatsächlich leitet.
+Angaben: Bericht, wesentliche Änderungen, Ergebnisse der Prüfungen, offene Punkte, Stellungnahmen der Schlüsselfunktionen.
+Handlung: Inhalt würdigen, genehmigen oder zurückgeben.
+Frist: vor den gesetzlichen Terminen. Eine Verlängerung gibt es nicht [4].
+Nachweis: Genehmigung mit Person und Datum.
+'''
+
+own_rules = '''
+Eine zusätzliche fachliche Freigabe vor der Geschäftsleitung ist üblich, aber hier nicht als feste Pflicht belegt.
+'''
+
+changes = '''
+1. Im geplanten Ablauf die fachliche Freigabe durch eine Genehmigung der Geschäftsleitung ergänzen.
+2. Je Bericht festlegen, wer genehmigen muss: alle Mitglieder oder eine leitende Person.
+3. Vollständigkeit, Stand und Genauigkeit automatisch prüfen und Abweichungen zum Vorbericht erklären.
+4. Termine überwachen und früh erinnern.
+5. Nach der Genehmigung automatisch übermitteln.
+'''
+
+open_points = '''
+- Welche Berichte ein kleines Unternehmen dieser Art tatsächlich abgeben muss, ist nicht geprüft (Gutachten N17).
+'''
+
+[[sections]]
+title = "Was darf automatisch entstehen?"
+text = '''
+Die Angaben müssen vollständig, aktuell und genau sein [5]. Systeme müssen die nötigen Informationen bereitstellen können. Der Vorstand genehmigt dafür schriftliche Leitlinien [6].
+Automatische Erstellung verringert Fehler beim Abschreiben. Sie verlangt eine Prüfung der Berechnung, aber nicht jeder Zahl.
+'''
+result = '''
+Der Entwurf braucht keine Person.
+'''
+
+[[sections]]
+title = "Warum muss die Leitung genehmigen?"
+text = '''
+Beim Solvabilitäts- und Finanzbericht steht die Genehmigung im Gesetz [1]. Für die übrigen Unterlagen beruft sich die BaFin auf europäische Leitlinien [2]. Eine Übertragung auf eine Regel wäre damit unvereinbar.
+'''
+result = '''
+Die Genehmigung ist eine echte Aufgabe der Geschäftsleitung.
+'''
+
+[[ratings]]
+event = "supervisory_report_draft"
+title = ""
+level = "0"
+reason = "Zusammenführen und Prüfen von Zahlen ist Rechenarbeit. Maßstab ist, dass sie vollständig, aktuell und genau sind [5]."
+provisions = "§ 43 VAG; § 29 VAG"
+
+[[ratings]]
+event = "supervisory_report_approval"
+title = ""
+level = "4"
+reason = "Die Geschäftsleitung muss vor der Übermittlung genehmigen [2], beim Solvabilitäts- und Finanzbericht kraft Gesetzes [1]."
+provisions = "§ 40 VAG; § 43 VAG"
+
+[[sources]]
+kind = "provision"
+act = "vag"
+key = "p40"
+direction = "limits"
+quote = '''Der Bericht ist vor der Veröffentlichung von dem Geschäftsführungsorgan zu genehmigen.'''
+
+[[sources]]
+kind = "position"
+id = "bafin-hinweissschreiben-berichtspflichten-solvencyii"
+place = "7"
+direction = "limits"
+quote = '''die im Rahmen des aufsichtlichen Berichtswesen einzureichenden Unterlagen vor der Übermittlung zu genehmigen'''
+
+[[sources]]
+kind = "position"
+id = "bafin-hinweissschreiben-berichtspflichten-solvencyii"
+place = "7"
+direction = "supports"
+quote = '''kann diese Genehmigung auch von einer Person erfolgen, die das'''
+
+[[sources]]
+kind = "position"
+id = "bafin-hinweissschreiben-berichtspflichten-solvencyii"
+place = "9"
+direction = "limits"
+quote = '''Die gesetzlichen Fristen sind daher einzuhalten und keiner Verlängerung zugänglich.'''
+
+[[sources]]
+kind = "provision"
+act = "vag"
+key = "p43"
+direction = "limits"
+quote = '''Die Informationen müssen vollständig, aktuell und genau sein.'''
+
+[[sources]]
+kind = "provision"
+act = "vag"
+key = "p29"
+direction = "limits"
+quote = '''in vom Vorstand genehmigten schriftlichen internen Leitlinien'''

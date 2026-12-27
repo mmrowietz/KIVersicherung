@@ -1,0 +1,220 @@
+written_on = "2026-12-27"
+model = "claude-opus-5-6"
+subject = "93005e6576f79c2b"
+certainty = "high"
+builds_on = ["G1", "G2"]
+
+question = '''
+Darf der Versicherer bei falschen Angaben oder erhöhter Gefahr automatisch zurücktreten, kündigen oder anfechten?
+'''
+
+short_answer = '''
+Nein. Diese Rechte hängen davon ab, ob der Kunde vorsätzlich, grob fahrlässig oder arglistig gehandelt hat [1]. Das kann nur eine Person bewerten.
+Dazu kommt eine Formvorschrift: Rücktritt, Kündigung und Vertragsänderung wegen falscher Angaben müssen schriftlich erklärt werden [2]. Dafür braucht es eine eigenhändige Unterschrift [3] oder eine qualifizierte elektronische Signatur [4].
+Automatisch darf die App Hinweise erkennen, Fristen berechnen und den Fall vorbereiten.
+'''
+
+facts = '''
+Der Antrag fragt nur wenige Angaben ab, die den Beitrag oder die Annahme bestimmen: Geburtsdatum, Postleitzahl, Familienstand und Kinderzahl. Fragen nach früheren Schäden stellt er nicht. Ein eigener Ablauf für falsche Angaben, Gefahrerhöhung, Rücktritt oder Anfechtung fehlt. Wird ein Geburtsdatum berichtigt, rechnet die App neu und beendet den Vertrag notfalls (Gutachten B4).
+'''
+
+counter = '''
+Bei der reinen Beitragsanpassung könnte man eine Regel genügen lassen, weil das Gesetz sie an feste Voraussetzungen knüpft. Auch dafür muss aber feststehen, dass der Kunde den Umstand kannte und verschwiegen hat. Und die Schriftform bleibt.
+'''
+
+minimum = '''
+Auslöser: Hinweis auf eine falsche oder fehlende Angabe oder eine nicht gemeldete Gefahrerhöhung.
+Person: Vertragsbearbeitung mit rechtlicher Sachkunde und Vollmacht.
+Angaben: Frage und Antwort im Wortlaut, Hinweis auf die Folgen, Beleg für den wahren Umstand, Annahmeregeln zum damaligen Zeitpunkt, Stellungnahme des Kunden.
+Handlung: Kunden anhören, Verschulden bewerten, das passende Recht wählen oder verzichten und unterschreiben.
+Frist: ein Monat ab Kenntnis [2].
+Nachweis: Tag der Kenntnis, Bewertung, unterschriebene Erklärung und Zugang.
+'''
+
+own_rules = '''
+Keine, weil der Ablauf fehlt.
+'''
+
+changes = '''
+1. Den Tag der Kenntnis speichern und die Monatsfrist überwachen.
+2. Prüfen, ob die Frage in Textform gestellt [5] und der gesonderte Hinweis erteilt wurde [6]. Fehlt eines, den Fall beenden.
+3. Mit den damaligen Regeln nachrechnen, ob der Vertrag trotzdem zustande gekommen wäre, und zu welchen Bedingungen.
+4. Dem Kunden vor der Entscheidung Gelegenheit zur Äußerung geben.
+5. Unterschrift oder qualifizierte Signatur einbinden und die Umstände in der Erklärung nennen [7].
+6. Auch den Ablauf bei falschem Geburtsdatum prüfen: Beruht das Ende des Vertrags auf falschen Angaben, gelten diese Regeln.
+'''
+
+open_points = '''
+- Enthält der Antrag der Demo den gesonderten Hinweis auf die Folgen falscher Angaben in der nötigen Form? Das ist nicht geprüft.
+- Welche Angaben sind für die Annahme wirklich erheblich, solange Tarif und Altersgrenzen erfunden sind?
+'''
+
+[[sections]]
+title = "Welche Voraussetzungen hat der Rücktritt?"
+text = '''
+Der Versicherer muss in Textform gefragt [5] und auf die Folgen hingewiesen haben [6]. Der Rücktritt entfällt, wenn der Kunde weder vorsätzlich noch grob fahrlässig handelte [1]. Hätte der Versicherer den Vertrag zu anderen Bedingungen geschlossen, bleibt oft nur eine Anpassung.
+Frage, Hinweis und Annahmeregeln kann die App prüfen. Was der Kunde wusste und warum er falsch antwortete, nicht.
+'''
+result = '''
+Die Regel sortiert aussichtslose Fälle aus. Den Rest entscheidet eine Person.
+'''
+
+[[sections]]
+title = "Warum genügt kein automatisches Schreiben?"
+text = '''
+Das Gesetz verlangt an dieser Stelle „schriftlich“ [2]. Das ist strenger als Textform, bei der ein lesbarer Text mit Namen genügt [8]. Schriftlich heißt: eigenhändige Unterschrift des Ausstellers [3]. Der elektronische Ersatz ist die qualifizierte Signatur [4].
+Beides ist einer Person zugeordnet. Eine Unterschrift ohne Prüfung wäre nur Form und würde Art. 22 DSGVO nicht genügen [9].
+'''
+result = '''
+Schon die Form führt zu einem Menschen.
+'''
+
+[[sections]]
+title = "Was gilt bei Gefahrerhöhung und Täuschung?"
+text = '''
+Bei der Gefahrerhöhung hängt die fristlose Kündigung ebenfalls vom Verschulden ab [10], und eine Kürzung richtet sich nach dessen Schwere [11].
+Eine Anfechtung setzt Arglist voraus [12]. Den Nachweis muss der Versicherer führen [13]. Falsche Angaben allein reichen nicht. Die Frist beträgt ein Jahr [14].
+'''
+result = '''
+Alle diese Rechte verlangen eine Bewertung des Verhaltens im Einzelfall.
+'''
+
+[[ratings]]
+event = ""
+title = "Hinweise auf falsche Angaben erkennen"
+level = "0"
+reason = "Ein Abgleich mit späteren Angaben ist nur ein Anlass zur Prüfung und keine Entscheidung."
+provisions = "§ 19 VVG; Art. 22 DSGVO"
+
+[[ratings]]
+event = ""
+title = "Rücktritt, Kündigung oder Anpassung wegen falscher Angaben"
+level = "3"
+reason = "Verschulden [1] muss bewertet und die Erklärung schriftlich abgegeben werden [2]."
+provisions = "§ 19 VVG; § 21 VVG; § 126 BGB"
+
+[[ratings]]
+event = ""
+title = "Anfechtung wegen arglistiger Täuschung"
+level = "3"
+reason = "Arglist ist eine innere Tatsache, die der Versicherer nachweisen muss [13]."
+provisions = "§ 22 VVG; § 123 BGB; § 124 BGB"
+
+[[ratings]]
+event = ""
+title = "Gemeldete Gefahrerhöhung aufnehmen"
+level = "0"
+reason = "Der Kunde meldet [15], die Regel nimmt auf und berechnet mögliche neue Bedingungen."
+provisions = "§ 23 VVG"
+
+[[ratings]]
+event = ""
+title = "Kündigung oder Kürzung wegen Gefahrerhöhung"
+level = "3"
+reason = "Beides belastet den Kunden und hängt überwiegend von Verschulden und Ursache ab [10]."
+provisions = "§ 24 VVG; § 26 VVG; Art. 22 DSGVO"
+
+[[sources]]
+kind = "provision"
+act = "vvg"
+key = "p19"
+direction = "limits"
+quote = '''Das Rücktrittsrecht des Versicherers ist ausgeschlossen, wenn der Versicherungsnehmer die Anzeigepflicht weder vorsätzlich noch grob fahrlässig verletzt hat.'''
+
+[[sources]]
+kind = "provision"
+act = "vvg"
+key = "p21"
+direction = "limits"
+quote = '''innerhalb eines Monats schriftlich geltend machen'''
+
+[[sources]]
+kind = "provision"
+act = "bgb"
+key = "p126"
+direction = "limits"
+quote = '''so muss die Urkunde von dem Aussteller eigenhändig durch Namensunterschrift'''
+
+[[sources]]
+kind = "provision"
+act = "bgb"
+key = "p126a"
+direction = "limits"
+quote = '''mit seiner qualifizierten elektronischen Signatur versehen'''
+
+[[sources]]
+kind = "provision"
+act = "vvg"
+key = "p19"
+direction = "supports"
+quote = '''nach denen der Versicherer in Textform gefragt hat'''
+
+[[sources]]
+kind = "provision"
+act = "vvg"
+key = "p19"
+direction = "limits"
+quote = '''wenn er den Versicherungsnehmer durch gesonderte Mitteilung in Textform auf die Folgen einer Anzeigepflichtverletzung hingewiesen hat'''
+
+[[sources]]
+kind = "provision"
+act = "vvg"
+key = "p21"
+direction = "limits"
+quote = '''Der Versicherer hat bei der Ausübung seiner Rechte die Umstände anzugeben, auf die er seine Erklärung stützt'''
+
+[[sources]]
+kind = "provision"
+act = "bgb"
+key = "p126b"
+direction = "supports"
+quote = '''eine lesbare Erklärung, in der die Person des Erklärenden genannt ist'''
+
+[[sources]]
+kind = "position"
+id = "dsk-20240506-dsk-orientierungshilfe-ki-und-datenschutz"
+place = ""
+direction = "limits"
+quote = '''Eine lediglich formelle Beteiligung eines Menschen im Entscheidungsprozess ist nicht ausreichend.'''
+
+[[sources]]
+kind = "provision"
+act = "vvg"
+key = "p24"
+direction = "limits"
+quote = '''es sei denn, der Versicherungsnehmer hat die Verpflichtung weder vorsätzlich noch grob fahrlässig verletzt'''
+
+[[sources]]
+kind = "provision"
+act = "vvg"
+key = "p26"
+direction = "limits"
+quote = '''seine Leistung in einem der Schwere des Verschuldens des Versicherungsnehmers entsprechenden Verhältnis zu kürzen'''
+
+[[sources]]
+kind = "provision"
+act = "bgb"
+key = "p123"
+direction = "supports"
+quote = '''durch arglistige Täuschung oder widerrechtlich durch Drohung bestimmt worden ist'''
+
+[[sources]]
+kind = "decision"
+id = "nrw-lgs-bochum-lg_bochum-j2017-4_O_218_16_Urteil_20170222"
+place = "75"
+direction = "limits"
+quote = '''Der Nachweis der arglistigen Täuschung obliegt dem Versicherer'''
+
+[[sources]]
+kind = "provision"
+act = "bgb"
+key = "p124"
+direction = "limits"
+quote = '''nur binnen Jahresfrist erfolgen'''
+
+[[sources]]
+kind = "provision"
+act = "vvg"
+key = "p23"
+direction = "supports"
+quote = '''hat er die Gefahrerhöhung, nachdem er von ihr Kenntnis erlangt hat, dem Versicherer unverzüglich anzuzeigen'''
