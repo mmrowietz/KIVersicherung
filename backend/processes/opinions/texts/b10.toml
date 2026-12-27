@@ -1,0 +1,221 @@
+written_on = "2026-12-27"
+model = "claude-opus-5-6"
+subject = "296f4c38c7bc48de"
+certainty = "medium"
+builds_on = ["G1", "G2"]
+
+question = '''
+Darf eine Regel einen Vertrag wegen Zahlungsverzugs ohne einen Menschen kündigen?
+'''
+
+short_answer = '''
+Nach dem heutigen Stand nein. Die Kündigung beendet den Vertrag und hat damit rechtliche Wirkung. Keine Ausnahme vom Verbot automatisierter Entscheidungen greift verlässlich [1]. Eine Person muss jede Kündigung entscheiden.
+Ihr Beitrag kann aber klein sein. Mahnung, Fristen, Vorschlag und Schreiben erledigt die Regel. Die Person sieht den Fall vollständig vor sich und entscheidet über genau eine Frage: kündigen oder nicht.
+Vorschlag, Verzicht auf die Kündigung und das Wiederaufleben nach Zahlung brauchen keine Person.
+'''
+
+facts = '''
+Der Tageslauf mahnt zweimal. Die letzte Mahnung nennt Betrag, Frist und Rechtsfolgen. Ist sie zugestellt, ihre Frist abgelaufen und der Beitrag weiter offen, schlägt der Lauf einmal je Mahnverfahren die Kündigung vor. Eine Mahnsperre, ein offener Einspruch oder ein laufendes Verfahren verhindern das.
+Mitarbeitende kündigen oder lehnen den Vorschlag mit Begründung ab. Das Schreiben nennt den Betrag, dessen Zahlung innerhalb eines Monats die Kündigung unwirksam macht. Geht er rechtzeitig ein, besteht der Vertrag automatisch fort.
+Der Zugang der Schreiben ist nur angenommen, der Versand simuliert. Die App behandelt den ersten Beitrag wie alle folgenden.
+'''
+
+counter = '''
+Für eine automatische Kündigung spricht: § 38 VVG nennt feste, nachrechenbare Voraussetzungen. Der Kunde wurde gewarnt, kann sich vorher äußern und die Kündigung einen Monat lang durch Zahlung beseitigen [2]. Eine Person kommt bei klaren Fällen fast immer zum selben Ergebnis. Die Datenschutzbehörden erkennen an, dass die routinemäßige Einbeziehung von Personen bei großen Mengen unpraktisch sein kann [3].
+Auf dieser Grundlage ließe sich vertreten, dass die Automatik für den Vertrag erforderlich ist. Dann käme die Stufe „Auf Verlangen“ in Betracht: Die Regel kündigt, der Kunde kann eine Person einschalten.
+Dagegen spricht, dass der Versicherer mit wenig Aufwand eine Person entscheiden lassen kann. Das ist das mildere Mittel, das die Erforderlichkeit ausschließt [4]. Außerdem kann der Versicherer kündigen, er muss nicht. Dieses Ermessen sollte jemand ausüben.
+'''
+
+minimum = '''
+Auslöser: der Vorschlag des Tageslaufs, nachdem alle Voraussetzungen maschinell geprüft sind.
+Person: Sachbearbeitung mit der Befugnis, zu kündigen oder darauf zu verzichten.
+Angaben auf einen Blick: Rückstand im Einzelnen, Mahnungen mit Zugang, Fristen, Zahlungsverlauf, nicht zugeordnete Zahlungen, Nachrichten und Einsprüche des Kunden, offene Schäden und bekannte Besonderheiten wie ein Todesfall.
+Handlung: je Vertrag eine eigene Entscheidung. Mehrere Fälle dürfen nacheinander in einer Liste erscheinen, aber nicht gemeinsam per Knopfdruck freigegeben werden.
+Frist: keine gesetzliche. Ein Vorschlag, dessen Voraussetzungen entfallen, verschwindet von selbst.
+Nachweis: Person, Zeitpunkt, gezeigte Angaben und Ergebnis. Dazu eine Auswertung, wie oft auf eine Kündigung verzichtet wird.
+'''
+
+own_rules = '''
+Eine Begründung für den Verzicht auf die Kündigung verlangt kein Gesetz. Sie hilft beim Nachweis, dass wirklich jemand entscheidet.
+Eine zweite Person verlangt die App hier nicht und das Gesetz ebenso wenig.
+'''
+
+changes = '''
+1. Die Entscheidungsansicht um Nachrichten, nicht zugeordnete Zahlungen und offene Schäden ergänzen.
+2. Den Zugang nachweisen, etwa durch Zustellung im Portal mit Abruf oder einen Zustellnachweis. Ohne Nachweis keinen Vorschlag erzeugen.
+3. Den ersten Beitrag getrennt behandeln. Dafür sieht § 37 VVG den Rücktritt vor und nicht die Kündigung nach § 38 VVG.
+4. In der letzten Mahnung anbieten, mit einer Person zu sprechen.
+5. Den Anteil abgelehnter Vorschläge je Monat ausweisen.
+'''
+
+open_points = '''
+- Kann eine Kündigung nach § 38 VVG für die Erfüllung des Vertrags „erforderlich“ sein? Zur automatischen Kündigung enthält die Rechtsdatenbank keine Entscheidung. Hält eine juristische Prüfung das für vertretbar, genügt eine Person auf Verlangen des Kunden.
+- Der Zugang ist in der App nur angenommen. Im Streit müsste der Versicherer ihn beweisen.
+- Für den ersten Beitrag passt der heutige Ablauf nicht zu § 37 VVG [9].
+'''
+
+[[sections]]
+title = "Welche Voraussetzungen hat die Kündigung?"
+text = '''
+Der Versicherer muss zuerst in Textform eine Zahlungsfrist von mindestens zwei Wochen setzen, die Beträge einzeln beziffern und die Folgen nennen [5]. Danach kann er kündigen, solange der Kunde in Verzug ist. Der BGH stellt strenge Anforderungen an den Inhalt der Mahnung und verlangt eine unmissverständliche und umfassende Belehrung [6]. Bei mehreren Versicherungsnehmern braucht jeder ein eigenes Schreiben [7].
+Die Mahnung wird erst mit dem Zugang wirksam. Es genügt, dass der Kunde unter normalen Umständen Kenntnis nehmen kann [8].
+All das lässt sich durch Regeln prüfen, wenn der Zugang belegt ist. § 38 VVG selbst verlangt an keiner Stelle eine Person.
+'''
+result = '''
+Das Versicherungsvertragsrecht steht einer Automatik nicht entgegen. Die Grenze kann nur aus dem Datenschutzrecht kommen.
+'''
+
+[[sections]]
+title = "Ist die Kündigung eine Entscheidung nach Art. 22 DSGVO?"
+text = '''
+Die Leitlinie der Datenschutzbehörden nennt die Auflösung eines Vertrags als Beispiel für rechtliche Wirkung [10]. Kündigt der Tageslauf ohne eine Person, beruht die Entscheidung ausschließlich auf automatisierter Verarbeitung. Alle drei Voraussetzungen liegen vor (Gutachten G1).
+Dass der Kunde den Rückstand selbst verursacht hat, ändert daran nichts. Es betrifft die Berechtigung der Kündigung, nicht die Art der Entscheidung.
+'''
+result = '''
+Eine automatische Kündigung fällt unter das grundsätzliche Verbot.
+'''
+
+[[sections]]
+title = "Greift eine Ausnahme?"
+text = '''
+§ 37 BDSG hilft nicht. Er setzt voraus, dass dem Begehren stattgegeben wurde [11], und eine Kündigung ist keine Leistung an den Kunden.
+§ 37a BDSG betrifft Wahrscheinlichkeitswerte über künftiges Verhalten. Die Kündigung knüpft an einen eingetretenen Rückstand an.
+Eine Einwilligung in die eigene Kündigung ist lebensfern und jederzeit widerrufbar.
+Es bleibt die Erforderlichkeit für den Vertrag. Der Wortlaut nennt Abschluss und Erfüllung [1], nicht die Beendigung. Man kann die Beendigung zur Abwicklung zählen, sicher ist das nicht. Zudem fehlt die Erforderlichkeit, wenn ein milderes Mittel gleich wirksam ist [4].
+'''
+result = '''
+Keine Ausnahme trägt sicher. Es bleibt beim Grundsatz: Eine Person entscheidet.
+'''
+
+[[sections]]
+title = "Wie viel darf die Regel vorbereiten?"
+text = '''
+Der Vorschlag ist zulässig, solange er das Ergebnis nicht vorwegnimmt. Die entscheidende Person muss das Ergebnis ändern dürfen und alle maßgeblichen Daten berücksichtigen [12]. Der heutige Ablauf erfüllt das im Ansatz: Die Person kann ablehnen und die Kündigung wird bei der Entscheidung erneut geprüft.
+Ein Risiko bleibt. Werden praktisch alle Vorschläge ungelesen bestätigt, ist der Vorschlag selbst die Entscheidung (Gutachten G1). Deshalb gehört zur Ansicht auch alles, was gegen die Kündigung spricht.
+'''
+result = '''
+Die Regel darf alles vorbereiten und versenden. Die Person entscheidet je Vertrag mit vollständigen Angaben.
+'''
+
+[[sections]]
+title = "Was gilt für Verzicht und Wiederaufleben?"
+text = '''
+Wird nicht gekündigt, läuft der Vertrag unverändert weiter. Das beeinträchtigt den Kunden nicht. Eine Regel darf Vorschläge daher zurückziehen, sobald eine Voraussetzung fehlt.
+Zahlt der Kunde innerhalb eines Monats, wird die Kündigung kraft Gesetzes unwirksam [2]. Es gibt nichts zu entscheiden, und jede Wartezeit auf eine Person würde den Kunden schlechter stellen.
+'''
+result = '''
+Beide Vorgänge dürfen vollständig automatisch laufen.
+'''
+
+[[ratings]]
+event = "payment_default"
+title = ""
+level = "3"
+reason = "Die Beendigung des Vertrags hat rechtliche Wirkung [10], und keine Ausnahme trägt sicher. Die Person entscheidet je Vertrag, alles andere erledigt die Regel. Eine juristische Prüfung könnte ergeben, dass eine Person auf Verlangen genügt."
+provisions = "Art. 22 DSGVO; § 38 VVG"
+
+[[ratings]]
+event = "payment_default_cure"
+title = ""
+level = "0"
+reason = "Die Kündigung wird durch rechtzeitige Zahlung kraft Gesetzes unwirksam [2]. Die Folge ist günstig und lässt keinen Spielraum. Grenze der Prüfung: Steht ein neuer Vertrag oder ein Todesfall entgegen, meldet die App Klärungsbedarf."
+provisions = "§ 38 VVG; Art. 22 DSGVO"
+
+[[ratings]]
+event = "termination_proposal"
+title = ""
+level = "0"
+reason = "Der Vorschlag ändert nichts am Vertrag. Er bleibt nur dann unbedenklich, wenn danach wirklich eine Person entscheidet [12]."
+provisions = "§ 38 VVG; Art. 22 DSGVO"
+
+[[ratings]]
+event = "termination_proposal_rejection"
+title = ""
+level = "0"
+reason = "Der Verzicht auf die Kündigung belastet den Kunden nicht. Eine Regel darf den Vorschlag zurückziehen, wenn eine Voraussetzung fehlt. Verzichtet die Person nach ihrer Prüfung, gehört das zur Entscheidung über die Kündigung."
+provisions = "§ 38 VVG; Art. 22 DSGVO"
+
+[[sources]]
+kind = "provision"
+act = "dsgvo"
+key = "art22"
+direction = "supports"
+quote = '''für den Abschluss oder die Erfüllung eines Vertrags zwischen der betroffenen Person und dem Verantwortlichen erforderlich ist'''
+
+[[sources]]
+kind = "provision"
+act = "vvg"
+key = "p38"
+direction = "supports"
+quote = '''Die Kündigung wird unwirksam, wenn der Versicherungsnehmer innerhalb eines Monats nach der Kündigung oder, wenn sie mit der Fristbestimmung verbunden worden ist, innerhalb eines Monats nach Fristablauf die Zahlung leistet'''
+
+[[sources]]
+kind = "position"
+id = "edsa-automated-decision-making-and-profiling"
+place = ""
+direction = "contradicts"
+quote = '''Denn eine routinemäßige Einbeziehung von Personen kann aufgrund der reinen zu verarbeitenden Datenmenge mitunter unpraktisch oder schlicht unmöglich sein.'''
+
+[[sources]]
+kind = "position"
+id = "edsa-automated-decision-making-and-profiling"
+place = ""
+direction = "supports"
+quote = '''Sind für das Erreichen desselben Ziels andere wirksame und weniger eingreifende Mittel verfügbar, wäre diese Art der Verarbeitung nicht „erforderlich“.'''
+
+[[sources]]
+kind = "provision"
+act = "vvg"
+key = "p38"
+direction = "supports"
+quote = '''Die Bestimmung ist nur wirksam, wenn sie die rückständigen Beträge der Prämie, Zinsen und Kosten im Einzelnen beziffert und die Rechtsfolgen angibt, die nach den Absätzen 2 und 3 mit dem Fristablauf verbunden sind'''
+
+[[sources]]
+kind = "decision"
+id = "KORE302612014"
+place = "13"
+direction = "limits"
+quote = '''Eine solche setzt voraus, dass dem Versicherungsnehmer eine unmissverständliche und umfassende Belehrung zuteil geworden ist über die ihm drohenden Säumnisfolgen und die ihm offenstehenden rechtlichen Möglichkeiten, ihnen zu begegnen und sich Versicherungsschutz zu erhalten'''
+
+[[sources]]
+kind = "decision"
+id = "KORE302612014"
+place = "11"
+direction = "limits"
+quote = '''Vielmehr muss der Versicherer, selbst wenn die Versicherungsnehmer unter derselben Anschrift wohnen, an jeden von ihnen eine gesonderte qualifizierte Mahnung richten.'''
+
+[[sources]]
+kind = "decision"
+id = "KORE302612014"
+place = "8"
+direction = "supports"
+quote = '''Für den Zugang gemäß § 130 BGB genügt es, wenn das Schreiben so in den Bereich des Empfängers gelangt, dass dieser unter normalen Verhältnissen die Möglichkeit hat, vom Inhalt der Erklärung Kenntnis zu nehmen'''
+
+[[sources]]
+kind = "provision"
+act = "vvg"
+key = "p37"
+direction = "limits"
+quote = '''Wird die einmalige oder die erste Prämie nicht rechtzeitig gezahlt, ist der Versicherer, solange die Zahlung nicht bewirkt ist, zum Rücktritt vom Vertrag berechtigt'''
+
+[[sources]]
+kind = "position"
+id = "edsa-automated-decision-making-and-profiling"
+place = ""
+direction = "supports"
+quote = '''Beispiele für diese Art der Wirkung sind automatisierte Entscheidungen zu Personen, die zu Folgendem führen:
+• der Auflösung eines Vertrags;'''
+
+[[sources]]
+kind = "provision"
+act = "bdsg"
+key = "p37"
+direction = "supports"
+quote = '''dem Begehren der betroffenen Person stattgegeben wurde'''
+
+[[sources]]
+kind = "position"
+id = "edsa-automated-decision-making-and-profiling"
+place = ""
+direction = "supports"
+quote = '''Daher sollte die Entscheidung von einer Person getroffen werden, die zur Änderung derselben befugt und befähigt ist. Bei der entsprechenden Analyse sollten sämtliche maßgeblichen Daten berücksichtigt werden.'''

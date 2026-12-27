@@ -1,6 +1,6 @@
 # Gutachten zur Automatisierung
 
-Stand 27. Dezember 2026. **Status: Plan freigegeben, Schritt 40 umgesetzt (Technik und Gesetze). Es ist noch kein Gutachten geschrieben.** Eintrag `AP-44` der [Änderungsplanung](aenderungsplanung.md), Schritte 40 bis 43.
+Stand 27. Dezember 2026. **Status: Schritte 40 und 41 umgesetzt. Sechs von 60 Gutachten sind geschrieben, keines ist freigegeben.** Eintrag `AP-44` der [Änderungsplanung](aenderungsplanung.md), Schritte 40 bis 43.
 
 ## Ziel
 
@@ -144,6 +144,23 @@ Die laufende Überwachung automatischer Abläufe (G2) gilt für alle Stufen und 
 - Der kleinste zulässige Beitrag darf kein bloßes Abnicken sein, sonst gilt die Entscheidung rechtlich weiter als automatisch.
 - Keine Kundendaten in Gutachten.
 
+## Ergebnisse aus Schritt 41
+
+| Gutachten | Ergebnis | Sicherheit |
+| --- | --- | --- |
+| G1 Automatisierte Entscheidungen | Belastende Entscheidungen mit rechtlicher Wirkung brauchen eine Person. Volle Leistungen aus dem Versicherungsvertrag darf eine Regel zusagen (§ 37 Abs. 1 Nr. 1 BDSG) | Vertretbar |
+| G2 Verantwortung und Kontrolle | Das Aufsichtsrecht verlangt keinen Menschen je Fall, aber benannte Verantwortliche, Eingriffsmöglichkeit, Tests und Stichproben. Zwei Personen sind nur bei wesentlichen Unternehmensentscheidungen vorgeschrieben | Gut belegt |
+| G3 Einsatz von KI | In der Schaden- und Haftpflichtversicherung keine zusätzliche Pflicht zu einer Person je Fall, solange KI nicht die Bonität bewertet | Vertretbar |
+| B12 Rechnung, Zahlung, Guthaben | Alle sieben Vorgänge: kein Mensch | Gut belegt |
+| B10 Kündigung wegen Zahlungsverzugs | Kündigung: in jedem Fall. Vorschlag, Verzicht und Wiederaufleben: kein Mensch | Vertretbar |
+| B17 Schadenentscheidung | In bestimmten Fällen: Ablehnung, Kürzung, Teilleistung, Gesundheitsdaten | Vertretbar |
+
+Dabei aufgefallene Abweichungen vom Gesetz, noch nicht behoben:
+
+- Der erste Beitrag wird wie ein Folgebeitrag gemahnt und gekündigt. § 37 VVG sieht einen Rücktritt vor (B10).
+- Zahlungen ohne Zuordnung gleichen die älteste Forderung aus. § 366 Abs. 2 BGB nennt vorher andere Merkmale (B12).
+- Dauert die Prüfung eines Schadens länger als einen Monat, kann der Kunde Abschläge verlangen (§ 14 Abs. 2 VVG). Die App kennt keine (B17).
+
 ## Speicherung
 
 | Ort | Inhalt |
@@ -169,7 +186,7 @@ Belege aus Entscheidungen und Aufsichtspositionen speichern Fundstelle und Prüf
 | `builds_on` | Grundlagen wie `["G1"]`. Solange eine davon nicht freigegeben ist, steht das Gutachten unter Vorbehalt |
 | `question`, `short_answer`, `facts`, `counter` | Frage, Kurzantwort, Sachverhalt, Gegenargumente |
 | `minimum`, `own_rules`, `changes`, `open_points` | Mindestbeitrag (Pflicht ab Stufe 1), eigene Regeln, Umsetzung, offene Punkte (Pflicht bei „Ungeklärt“) |
-| `[[sections]]` | Würdigung: `title`, `text`, `result` |
+| `[[sections]]` | Würdigung: `title`, `text`, `result`. Texte ohne Auszeichnung wie Fettschrift, jede Zeile wird ein Absatz |
 | `[[ratings]]` | `event` oder bei fehlenden Prozessen `title`, dazu `level` (`0` bis `4`, `open`), `reason`, `provisions` wie `§ 38 VVG; Art. 22 DSGVO` |
 | `[[sources]]` | `kind` (`provision` mit `act` und `key`, `decision` oder `position` mit `id` und `place`), `quote`, `direction` (`supports`, `limits`, `contradicts`) |
 
@@ -202,7 +219,7 @@ Volltexte brauchen die Rolle `internal`. Die Rolle `technical` sieht Stufe und K
 | Schritt | Inhalt | Ergebnis |
 | --- | --- | --- |
 | 40 (umgesetzt) | Speicherung, Webapp und fehlende Gesetze ins Register aufnehmen (HGB, AO, GwG, UWG, HinSchG, Erbrecht im BGB, Sanktionsrecht) | Leere, geprüfte Technik. Danach startet die Rolle `legal` den Abruf in der Webapp |
-| 41 | G1 bis G3 und drei Muster: B12 Zahlungen, B10 Kündigung wegen Zahlungsverzugs, B17 Schadenentscheidung | Du prüfst Form und Tiefe, bevor die übrigen folgen |
+| 41 | G1 bis G3 und drei Muster: B12 Zahlungen, B10 Kündigung wegen Zahlungsverzugs, B17 Schadenentscheidung | Umgesetzt. Du prüfst Form und Tiefe, bevor die übrigen folgen |
 | 42 | Übrige 29 Gutachten zu vorhandenen Prozessen | Jeder Vorgang ist eingestuft, dazu eine Rangliste der möglichen Automatisierungen |
 | 43 | 25 Gutachten zu fehlenden Prozessen | Anforderungen für spätere Umsetzung |
 

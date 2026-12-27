@@ -130,10 +130,10 @@ Die Schritte 27 bis 31 brauchen weder ein KI-Modell noch Ausgaben. Schritt 29 ka
 
 ### 40 bis 43. Gutachten zur Automatisierung
 
-**Freigegeben am 27. Dezember 2026, Schritt 40 umgesetzt**, siehe [Gutachten zur Automatisierung](automatisierungsgutachten.md) mit Zuschnitt und Akzeptanzkriterien.
+**Freigegeben am 27. Dezember 2026, Schritte 40 und 41 umgesetzt**, siehe [Gutachten zur Automatisierung](automatisierungsgutachten.md) mit Zuschnitt und Akzeptanzkriterien.
 
 - 40: Speicherung, Webapp und fehlende Gesetze. Umgesetzt, ohne Texte.
-- 41: Drei Grundlagen und drei Muster zur Durchsicht.
+- 41: Drei Grundlagen (G1 bis G3) und drei Muster (B12, B10, B17) zur Durchsicht. Umgesetzt.
 - 42: Übrige vorhandene Prozesse.
 - 43: Fehlende versicherungstypische Prozesse.
 

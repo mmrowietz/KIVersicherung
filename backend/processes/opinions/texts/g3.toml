@@ -1,0 +1,165 @@
+written_on = "2026-12-27"
+model = "claude-opus-5-6"
+subject = "72e283751f60a8d8"
+certainty = "medium"
+builds_on = ["G1", "G2"]
+ratings = []
+
+question = '''
+Verlangt der Einsatz von KI mehr menschliche Beteiligung als der Einsatz fester Regeln?
+'''
+
+short_answer = '''
+Für einen Schaden- und Haftpflichtversicherer in der Regel nicht. Die Pflicht zur menschlichen Aufsicht nach der KI-Verordnung gilt nur für Hochrisiko-Systeme [1]. Im Versicherungsbereich sind das Risikobewertung und Preisbildung in der Lebens- und Krankenversicherung [2] sowie allgemein die Bonitätsbewertung natürlicher Personen [3].
+Ob ein Mensch entscheiden muss, richtet sich deshalb nach Art. 22 DSGVO (Gutachten G1) und nach den Regeln zur Überwachung (Gutachten G2). KI bringt zusätzliche Pflichten: Schulung [6], Hinweise im Chat [7] und strengere Prüfung der Ergebnisse. Eine Person je Fall verlangt das nicht.
+'''
+
+facts = '''
+Entscheidungen über Kunden trifft in der App heute keine KI. Feste Regeln prüfen Voraussetzungen und berechnen Ergebnisse. Im Rechtsmodul kann ein KI-Agent Quellen auswerten, seine Ergebnisse gibt eine Person frei. Für die Auswertung von Schäden sind Schnittstellen vorbereitet. Geplant ist außerdem eine Beratung per Chat. Vorgesehen sind Modelle mit offenen Gewichten auf eigenen oder gemieteten Rechnern.
+Das Gutachten gilt für den Versicherer als Betreiber eines KI-Systems. Entwickelt er selbst ein System und nutzt es unter eigenem Namen, treffen ihn auch Pflichten als Anbieter.
+'''
+
+counter = '''
+Die Grenze zwischen KI und fester Regel ist nicht scharf. Ein Modell, das feste Regeln nur auswählt oder deren Werte lernt, kann KI sein.
+Die Liste der Hochrisiko-Systeme kann sich ändern. Schon jetzt fällt eine KI darunter, die aus Zahlungsdaten die Bonität eines Kunden ableitet, auch in der Haftpflichtversicherung [3].
+Dass das Aufsichtsrecht keine Person je Fall verlangt, heißt nicht, dass ein Modell zuverlässig genug ist. Bei schlecht erklärbaren Modellen kann die angemessene Steuerung praktisch doch eine Prüfung je Fall erfordern.
+'''
+
+minimum = '''
+Vor dem Einsatz: eine fachkundige Person stuft das System ein (KI oder nicht, Hochrisiko oder nicht), hält die Gründe fest und gibt es nach Tests frei.
+Im Betrieb: eine benannte Person beobachtet Fehlerquote und Abweichungen und kann das System abschalten.
+Bei belastenden Ergebnissen: eine Person entscheidet selbst und nicht maßgeblich aufgrund des KI-Vorschlags (Gutachten G1).
+Beschäftigte: kennen Fähigkeiten, Grenzen und typische Fehler des Systems.
+'''
+
+own_rules = '''
+Die Freigabe jeder KI-Auswertung im Rechtsmodul durch eine Person ist eine eigene Regel der App. Dort geht es nicht um Kunden, sondern um die Verlässlichkeit der Auslegung.
+'''
+
+changes = '''
+1. Ein Verzeichnis aller KI-Systeme mit Zweck, Einstufung, verantwortlicher Person und Freigabe führen.
+2. Im Chat vor der ersten Antwort sagen, dass eine KI antwortet.
+3. KI-Ergebnisse nur als Vorschlag oder als Eingabe einer festen Regel verwenden. Die Regel entscheidet, die KI liest Angaben aus.
+4. Bei jedem Ergebnis Modell, Fassung, Eingabe und Ausgabe speichern.
+5. Keine Bonitätsbewertung durch KI einführen, ohne die Hochrisiko-Pflichten vorab umzusetzen.
+'''
+
+open_points = '''
+- Die Leitlinien der Kommission zur Einstufung als Hochrisiko-System liegen nicht in der Rechtsdatenbank.
+- Die Erwägungsgründe der KI-Verordnung sind nicht gespeichert. Sie erläutern, was KI von einfacher Software unterscheidet.
+- Eine Position von EIOPA oder BaFin speziell zu KI in der Schadenbearbeitung enthält die Rechtsdatenbank nicht.
+'''
+
+[[sections]]
+title = "Was ist KI, was eine feste Regel?"
+text = '''
+Die KI-Verordnung erfasst Systeme, die für einen in unterschiedlichem Grade autonomen Betrieb ausgelegt sind und aus Eingaben ableiten, wie sie Vorhersagen, Empfehlungen oder Entscheidungen erstellen [4].
+Eine Regel wie „Frist abgelaufen und Betrag offen“ leitet nichts ab. Menschen haben sie vollständig festgelegt. Die heutigen Regeln der App sind daher keine KI. Ein Sprachmodell, das eine Schadenschilderung auswertet, ist eine.
+Für Art. 22 DSGVO spielt der Unterschied keine Rolle. Er entscheidet nur darüber, ob zusätzlich die KI-Verordnung gilt.
+'''
+result = '''
+Feste Regeln fallen nicht unter die KI-Verordnung. Lernende Modelle und Sprachmodelle schon.
+'''
+
+[[sections]]
+title = "Wann verlangt die KI-Verordnung menschliche Aufsicht?"
+text = '''
+Hochrisiko-Systeme müssen von natürlichen Personen wirksam beaufsichtigt werden können [1]. Der Betreiber muss diese Aufsicht Personen mit Kompetenz, Ausbildung und Befugnis übertragen [5].
+Hochrisiko sind unter anderem Systeme zur Risikobewertung und Preisbildung in der Lebens- und Krankenversicherung [2] und zur Bonitätsbewertung natürlicher Personen. Ausgenommen sind Systeme zur Aufdeckung von Finanzbetrug [3]. Die Haftpflicht- und Sachversicherung nennt der Anhang nicht, ebenso wenig die Bearbeitung von Schäden.
+Diese Pflichten gelten für die genannten Systeme erst ab dem 2. Dezember 2027 [8].
+Selbst dann verlangt die Verordnung Aufsicht über das System und nicht zwingend eine Person je Entscheidung. Die Pflicht zur Bestätigung durch zwei Personen betrifft nur die biometrische Fernidentifizierung.
+'''
+result = '''
+In den Sparten der App gibt es derzeit keinen Anwendungsfall mit Hochrisiko, solange KI nicht die Bonität bewertet.
+'''
+
+[[sections]]
+title = "Welche Pflichten gelten trotzdem?"
+text = '''
+Betreiber müssen Maßnahmen ergreifen, um die KI-Kompetenz ihres Personals zu unterstützen [6]. Systeme für den direkten Kontakt mit Menschen müssen offenlegen, dass eine KI antwortet, wenn das nicht offensichtlich ist [7]. Beides gilt bereits.
+Für Versicherer überwacht die BaFin die KI-Verordnung, soweit das System direkt mit der regulierten Tätigkeit zusammenhängt [9]. Kontrollen nach dem Aufsichtsrecht und nach der KI-Verordnung laufen damit bei derselben Behörde zusammen.
+'''
+result = '''
+Schulung und Offenlegung sind Pflicht. Beides lässt sich einmal einrichten und braucht keinen Menschen je Fall.
+'''
+
+[[sections]]
+title = "Darf KI eine Entscheidung vorbereiten?"
+text = '''
+Ja, mit einer Grenze. Bei Vorschlägen mit Rechtswirkung muss der entscheidende Mensch einen tatsächlichen Spielraum haben und darf nicht maßgeblich aufgrund des KI-Vorschlags entscheiden [10]. Das ist strenger als bei einer festen Regel, deren Voraussetzungen sich nachrechnen lassen.
+Daraus folgt eine einfache Bauweise: Die KI liest Angaben aus Texten und Bildern. Eine feste Regel prüft diese Angaben. Fällt das Ergebnis voll zugunsten des Kunden aus, entscheidet die Regel. Sonst entscheidet eine Person, die die Angaben im Original sieht.
+Fehler der KI wirken dann nur in eine Richtung: Der Versicherer zahlt zu viel oder ein Mensch prüft unnötig. Der Kunde verliert nichts.
+'''
+result = '''
+KI darf Angaben auslesen und vorschlagen. Belastende Ergebnisse darf sie nicht bestimmen.
+'''
+
+[[sources]]
+kind = "provision"
+act = "ki-verordnung"
+key = "art14"
+direction = "limits"
+quote = '''Hochrisiko-KI-Systeme werden so konzipiert und entwickelt, dass sie während der Dauer ihrer Verwendung — auch mit geeigneten Instrumenten einer Mensch-Maschine-Schnittstelle — von natürlichen Personen wirksam beaufsichtigt werden können.'''
+
+[[sources]]
+kind = "provision"
+act = "ki-verordnung"
+key = "anxiii"
+direction = "supports"
+quote = '''KI-Systeme, die bestimmungsgemäß für die Risikobewertung und Preisbildung in Bezug auf natürliche Personen im Fall von Lebens- und Krankenversicherungen verwendet werden sollen'''
+
+[[sources]]
+kind = "provision"
+act = "ki-verordnung"
+key = "anxiii"
+direction = "limits"
+quote = '''KI-Systeme, die bestimmungsgemäß für die Kreditwürdigkeitsprüfung und Bonitätsbewertung natürlicher Personen verwendet werden sollen, mit Ausnahme von KI-Systemen, die zur Aufdeckung von Finanzbetrug verwendet werden'''
+
+[[sources]]
+kind = "provision"
+act = "ki-verordnung"
+key = "art3"
+direction = "supports"
+quote = '''ein maschinengestütztes System, das für einen in unterschiedlichem Grade autonomen Betrieb ausgelegt ist und das nach seiner Betriebsaufnahme anpassungsfähig sein kann und das aus den erhaltenen Eingaben für explizite oder implizite Ziele ableitet, wie Ausgaben wie etwa Vorhersagen, Inhalte, Empfehlungen oder Entscheidungen erstellt werden'''
+
+[[sources]]
+kind = "provision"
+act = "ki-verordnung"
+key = "art26"
+direction = "limits"
+quote = '''Die Betreiber übertragen natürlichen Personen, die über die erforderliche Kompetenz, Ausbildung und Befugnis verfügen, die menschliche Aufsicht und lassen ihnen die erforderliche Unterstützung zukommen.'''
+
+[[sources]]
+kind = "provision"
+act = "ki-verordnung"
+key = "art4"
+direction = "limits"
+quote = '''Die Anbieter und Betreiber von KI-Systemen ergreifen Maßnahmen, um die Entwicklung der KI-Kompetenz ihres Personals und anderer Personen zu unterstützen'''
+
+[[sources]]
+kind = "provision"
+act = "ki-verordnung"
+key = "art50"
+direction = "limits"
+quote = '''dass die betreffenden natürlichen Personen informiert werden, dass sie mit einem KI-System interagieren, es sei denn, dies ist aus Sicht einer angemessen informierten, aufmerksamen und verständigen natürlichen Person aufgrund der Umstände und des Kontexts der Nutzung offensichtlich'''
+
+[[sources]]
+kind = "provision"
+act = "ki-verordnung"
+key = "art113"
+direction = "supports"
+quote = '''2. Dezember 2027 in Bezug auf KI-Systeme, die gemäß Artikel 6 Absatz 2 und Anhang III als hochriskant eingestuft sind'''
+
+[[sources]]
+kind = "provision"
+act = "ki-mig"
+key = "p2"
+direction = "supports"
+quote = '''Die Bundesanstalt für Finanzdienstleistungsaufsicht ist die zuständige Marktüberwachungsbehörde für in direktem Zusammenhang mit einer regulierten Finanztätigkeit stehende KI-Systeme'''
+
+[[sources]]
+kind = "position"
+id = "dsk-20240506-dsk-orientierungshilfe-ki-und-datenschutz"
+place = ""
+direction = "limits"
+quote = '''muss das Verfahren so gestaltet werden, dass dem entscheidenden Menschen ein tatsächlicher Entscheidungsspielraum zukommt und nicht maßgeblich aufgrund des KIVorschlags entschieden wird'''

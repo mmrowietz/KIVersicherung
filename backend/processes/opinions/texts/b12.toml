@@ -1,0 +1,186 @@
+written_on = "2026-12-27"
+model = "claude-opus-5-6"
+subject = "a341b21ea295a295"
+certainty = "high"
+builds_on = ["G1", "G2"]
+
+question = '''
+Muss ein Mensch mitwirken, wenn der Versicherer Rechnungen stellt, Zahlungen bucht und Guthaben auszahlt?
+'''
+
+short_answer = '''
+Nein. Für keinen der sieben Vorgänge verlangt eine der geprüften Vorschriften eine Person. Buchen stellt fest, was gezahlt ist, und entscheidet nichts über den Kunden. Eine Auszahlung erfüllt einen Anspruch, der schon besteht [1].
+Nötig sind verlässliche Regeln: Die Zahlung muss der richtigen Forderung zugeordnet werden [2], falsche Buchungen müssen berichtigt werden, und das interne Kontrollsystem muss auch diese Abläufe erfassen [3].
+Zwei Vorgänge laufen heute nur von Hand, weil keine Bank angebunden ist und die Auszahlung einzeln gebucht wird. Einen rechtlichen Grund dafür gibt es nicht.
+'''
+
+facts = '''
+Der Tageslauf erstellt Rechnungen 30 Tage vor dem neuen Versicherungsjahr. Zahlungseingänge und Rücklastschriften tragen Mitarbeitende von Hand ein, weil keine Bankverbindung besteht. Eine Zahlung lässt sich einer Rechnung zuordnen. Ohne Zuordnung gleicht sie die älteste Forderung aus. Sind alle gemahnten Forderungen beglichen, endet das Mahnverfahren.
+Guthaben zahlen Mitarbeitende einzeln mit Begründung aus, höchstens bis zur Höhe des Guthabens. Erstattungen nach einem Widerruf laufen ohne sie: Die Regel stellt das Guthaben fest, der angemeldete Kunde nennt bei Bedarf ein Konto, und der Tageslauf zahlt aus.
+Bankverkehr und Versand sind simuliert.
+'''
+
+counter = '''
+Buchungen haben Folgen. Eine falsch zugeordnete Zahlung kann Mahnung und Kündigung auslösen. Man könnte deshalb schon die Buchung als Teil einer belastenden Entscheidung ansehen. Dagegen spricht, dass die belastende Entscheidung erst später fällt und dort eigenen Regeln folgt (Gutachten B10). Maßgeblich beeinflusst wird sie nicht durch eine Bewertung, sondern durch die Tatsache der Zahlung.
+Auszahlungen an ein falsches Konto befreien den Versicherer nicht. Dieses Risiko spricht für Kontrollen, begründet aber keine gesetzliche Pflicht zu einer Person.
+'''
+
+minimum = '''
+Kein gesetzlicher Mindestbeitrag je Fall. Für den Ablauf als Ganzes bleibt die verantwortliche Person nach Gutachten G2: Sie sieht täglich nicht zugeordnete Zahlungen, fehlgeschlagene Auszahlungen und Abweichungen zwischen Bank und Buchung und kann den Lauf anhalten.
+'''
+
+own_rules = '''
+Die App verlangt eine Begründung für jede Auszahlung und jede Rückbuchung. Bei Vorgängen, die eine Regel auslöst, kann die Regel selbst die Begründung liefern.
+Nicht zugeordnete Zahlungen durch eine Person klären zu lassen, ist zweckmäßig, aber nicht vorgeschrieben. Eine Regel darf auch beim Zahler nachfragen.
+'''
+
+changes = '''
+1. Kontoauszüge einlesen und Zahlungen über Rechnungsnummer, Betrag und bekanntes Konto zuordnen. Eine Angabe des Zahlers geht immer vor.
+2. Ohne eindeutige Zuordnung die Zahlung als Eingang festhalten, Mahnung und Kündigung für diesen Kunden aussetzen und nachfragen.
+3. Rücklastschriften aus dem Kontoauszug buchen und den Kunden informieren.
+4. Jedes Guthaben nach Vertragsende mit derselben Regel auszahlen wie Erstattungen nach einem Widerruf.
+5. Bei kürzlich geändertem Konto oder nach einem Todesfall die Auszahlung anhalten, bis der Empfänger feststeht.
+6. Täglich Bank und Buchung vergleichen. Abweichungen meldet der Lauf der verantwortlichen Person.
+'''
+
+open_points = '''
+- Die Reihenfolge ohne Angabe des Zahlers weicht vom Gesetz ab, siehe erster Abschnitt. In der Praxis führt sie meist zum selben Ergebnis, sollte aber fachlich geprüft werden.
+- Vorschriften zum Zahlungsverkehr, zum Lastschriftverfahren und zur Buchführung sind hier nicht geprüft. Die Buchführung behandelt das Gutachten N15.
+- Den Abgleich mit Sanktionslisten vor Auszahlungen behandelt das Gutachten N11.
+'''
+
+[[sections]]
+title = "Ist das Buchen einer Zahlung eine Entscheidung über den Kunden?"
+text = '''
+Art. 22 DSGVO betrifft Entscheidungen mit rechtlicher Wirkung oder ähnlich erheblicher Beeinträchtigung [4]. Dass eine Forderung durch Zahlung erlischt, ordnet das Gesetz an [1]. Die Buchung hält das nur fest. Sie nimmt dem Kunden kein Recht und gibt ihm keines.
+Einen Spielraum gibt es bei der Zuordnung. Auch ihn füllt das Gesetz: Zuerst zählt, was der Kunde bei der Zahlung bestimmt [2]. Fehlt eine Angabe, gilt die gesetzliche Reihenfolge, in der das Alter erst nach Fälligkeit, Sicherheit und Lästigkeit kommt [5]. Die App nimmt ohne Zuordnung sofort die älteste Forderung. Eine Mahnung mit drohendem Verlust des Schutzes macht eine Forderung lästiger, und das ist meist zugleich die älteste. Zwingend ist das nicht.
+'''
+result = '''
+Buchen und Zuordnen sind keine Entscheidungen im Sinne des Art. 22 DSGVO. Eine Regel darf beides vollständig erledigen, wenn sie die gesetzliche Reihenfolge einhält.
+'''
+
+[[sections]]
+title = "Darf eine Regel eine Buchung rückgängig machen?"
+text = '''
+Eine Rücklastschrift ist eine Tatsache, die die Bank mitteilt. Die Forderung lebt nicht durch die Buchung der App wieder auf, sondern weil das Geld fehlt.
+Bei der Berichtigung eigener Fehler hilft die DSGVO sogar: Unrichtige Daten sind unverzüglich zu löschen oder zu berichtigen [6]. Der Kunde sollte die Änderung erfahren und widersprechen können, weil danach wieder gemahnt werden kann.
+'''
+result = '''
+Rückbuchungen brauchen keine Person. Der Kunde ist zu informieren, bevor daraus Nachteile entstehen.
+'''
+
+[[sections]]
+title = "Darf eine Regel Geld auszahlen?"
+text = '''
+Endet der Vertrag vorzeitig, darf der Versicherer nur den Beitrag für die Zeit mit Versicherungsschutz behalten [7]. Der Rest steht dem Kunden zu. Die Auszahlung erfüllt also eine Pflicht und belastet niemanden. Nach der Leitlinie der Datenschutzbehörden erfasst Art. 22 DSGVO nur schwerwiegende Auswirkungen [8].
+Eine zweite Person schreibt das Aufsichtsrecht hier nicht vor. Es verlangt ein wirksames Kontrollsystem [3] und lässt offen, ob Menschen oder technische Abgleiche prüfen. Einzelheiten stehen im Gutachten G2.
+Zahlt der Versicherer an den Falschen, erlischt seine Schuld grundsätzlich nicht, denn sie muss an den Gläubiger bewirkt werden [1]. Deshalb sind Konto und Empfänger die wichtigste Prüfung.
+'''
+result = '''
+Auszahlungen dürfen automatisch laufen, wenn Betrag, Empfänger und Konto feststehen.
+'''
+
+[[ratings]]
+event = "invoice_creation"
+title = ""
+level = "0"
+reason = "Die Rechnung nennt einen Betrag, der sich aus Vertrag und Zahlweise ergibt. Sie ändert keine Rechte. Grenze der Prüfung: Ob der Beitrag selbst stimmt, behandeln die Gutachten B1 und B7."
+provisions = "§ 33 VVG; Art. 22 DSGVO"
+
+[[ratings]]
+event = "payment_receipt"
+title = ""
+level = "0"
+reason = "Die Forderung erlischt durch die Zahlung [1], die Zuordnung folgt der Angabe des Kunden oder dem Gesetz [2]. Unklare Eingänge hält die Regel fest und fragt nach."
+provisions = "§ 362 BGB; § 366 BGB; Art. 22 DSGVO"
+
+[[ratings]]
+event = "payment_reversal"
+title = ""
+level = "0"
+reason = "Die Gegenbuchung bildet eine Rücklastschrift ab oder berichtigt einen Fehler [6]. Der Kunde ist zu informieren."
+provisions = "Art. 5 DSGVO; Art. 22 DSGVO"
+
+[[ratings]]
+event = "payment_payout"
+title = ""
+level = "0"
+reason = "Der Kunde erhält, was ihm zusteht [7]. Steht der Empfänger nicht fest, hält die Regel die Auszahlung an. Das ist eine Schutzmaßnahme und keine Pflicht zu einer Person."
+provisions = "§ 39 VVG; § 362 BGB; Art. 22 DSGVO"
+
+[[ratings]]
+event = "refund_order"
+title = ""
+level = "0"
+reason = "Die Regel stellt einen bestehenden Anspruch fest und erfüllt ihn. Das ist für den Kunden nur günstig."
+provisions = "§ 39 VVG; Art. 22 DSGVO"
+
+[[ratings]]
+event = "refund_account"
+title = ""
+level = "0"
+reason = "Der angemeldete Kunde nennt sein Konto selbst. Der Versicherer entscheidet nichts, er prüft nur Form und Anmeldung."
+provisions = "§ 362 BGB; Art. 22 DSGVO"
+
+[[ratings]]
+event = "refund_payout"
+title = ""
+level = "0"
+reason = "Die Auszahlung erfüllt den festgestellten Anspruch an das Konto aus dem Mandat oder aus dem Portal [1]. Das Kontrollsystem muss den Lauf erfassen [3]."
+provisions = "§ 362 BGB; § 29 VAG; Art. 22 DSGVO"
+
+[[sources]]
+kind = "provision"
+act = "bgb"
+key = "p362"
+direction = "supports"
+quote = '''Das Schuldverhältnis erlischt, wenn die geschuldete Leistung an den Gläubiger bewirkt wird.'''
+
+[[sources]]
+kind = "provision"
+act = "bgb"
+key = "p366"
+direction = "supports"
+quote = '''so wird diejenige Schuld getilgt, welche er bei der Leistung bestimmt'''
+
+[[sources]]
+kind = "provision"
+act = "vag"
+key = "p29"
+direction = "limits"
+quote = '''Versicherungsunternehmen müssen über ein wirksames internes Kontrollsystem verfügen, das mindestens Verwaltungs- und Rechnungslegungsverfahren, einen internen Kontrollrahmen und eine angemessene unternehmensinterne Berichterstattung auf allen Unternehmensebenen umfasst.'''
+
+[[sources]]
+kind = "provision"
+act = "dsgvo"
+key = "art22"
+direction = "supports"
+quote = '''die ihr gegenüber rechtliche Wirkung entfaltet oder sie in ähnlicher Weise erheblich beeinträchtigt'''
+
+[[sources]]
+kind = "provision"
+act = "bgb"
+key = "p366"
+direction = "limits"
+quote = '''so wird zunächst die fällige Schuld, unter mehreren fälligen Schulden diejenige, welche dem Gläubiger geringere Sicherheit bietet, unter mehreren gleich sicheren die dem Schuldner lästigere, unter mehreren gleich lästigen die ältere Schuld und bei gleichem Alter jede Schuld verhältnismäßig getilgt'''
+
+[[sources]]
+kind = "provision"
+act = "dsgvo"
+key = "art5"
+direction = "supports"
+quote = '''es sind alle angemessenen Maßnahmen zu treffen, damit personenbezogene Daten, die im Hinblick auf die Zwecke ihrer Verarbeitung unrichtig sind, unverzüglich gelöscht oder berichtigt werden'''
+
+[[sources]]
+kind = "provision"
+act = "vvg"
+key = "p39"
+direction = "supports"
+quote = '''steht dem Versicherer für diese Versicherungsperiode nur derjenige Teil der Prämie zu, der dem Zeitraum entspricht, in dem Versicherungsschutz bestanden hat'''
+
+[[sources]]
+kind = "position"
+id = "edsa-automated-decision-making-and-profiling"
+place = ""
+direction = "supports"
+quote = '''dass Artikel 22 nur schwerwiegende Auswirkungen abdeckt'''

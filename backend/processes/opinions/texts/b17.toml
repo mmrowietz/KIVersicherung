@@ -1,0 +1,189 @@
+written_on = "2026-12-27"
+model = "claude-opus-5-6"
+subject = "ede4c2f9d57b6420"
+certainty = "medium"
+builds_on = ["G1", "G2", "G3"]
+
+question = '''
+Welche Entscheidungen über einen Haftpflichtschaden darf eine Regel allein treffen, und wann muss ein Mensch entscheiden?
+'''
+
+short_answer = '''
+Volle Leistungen darf eine Regel allein zusprechen. Dafür gibt es eine ausdrückliche gesetzliche Erlaubnis für Versicherungsverträge [1].
+Jede Ablehnung, Kürzung oder Schließung gegen den Willen des Kunden braucht eine Person. Das gilt auch, wenn die Ablehnung einfach zu begründen ist, etwa weil der Vertrag schon beendet war. Dasselbe gilt, wenn Gesundheitsdaten die Entscheidung tragen.
+In der Haftpflicht gibt es zwei Betroffene: den Kunden und den Geschädigten. Automatisch entschieden werden sollte nur, wenn beide voll bekommen, was sie verlangen.
+'''
+
+facts = '''
+Ein Schaden besteht aus Teilschäden. Nach der Prüfung der Deckung entscheidet eine Person je Teilschaden: Leistung, Teilleistung, Ablehnung oder Schließen ohne Entscheidung. Sie begründet das und nennt den Betrag. Ohne Versicherungsschutz und über der Leistungsgrenze sperrt die App eine Leistung.
+Der Kunde erfährt Ergebnis, Betrag und Grund. Die Zahlung ist ein eigener Vorgang mit einer zweiten Person (Gutachten B18).
+Mitverschulden, Selbstbeteiligung und Vorschüsse bildet die App nicht ab. Es geht nur um die Privathaftpflicht.
+'''
+
+counter = '''
+Gegen die automatische Zusage spricht, dass ein Anerkenntnis auch Nachteile haben kann. Danach dürfen beide Seiten den Vertrag kündigen [2]. Der Kunde kann außerdem wollen, dass der Anspruch abgewehrt wird. Beides wiegt gering, wenn er den Schaden selbst meldet und die Regulierung verlangt. Bestreitet er seine Verantwortung, liegt kein klarer Fall vor.
+Ob die gesetzliche Erlaubnis auch gegenüber dem Geschädigten gilt, der selbst keinen Vertrag mit dem Versicherer hat, sagt der Wortlaut nicht ausdrücklich. Bekommt er alles, was er fordert, beeinträchtigt ihn die Entscheidung nicht. Die Frage stellt sich dann praktisch nicht.
+Umgekehrt ließe sich vertreten, dass eindeutige Ablehnungen automatisch ergehen dürfen, etwa bei beendetem Vertrag. Die Erforderlichkeit dafür ist aber schwer zu begründen (Gutachten G1).
+'''
+
+minimum = '''
+Auslöser: Die Regel kann nicht voll zusagen, Gesundheitsdaten sind maßgeblich, der Kunde bestreitet seine Verantwortung oder Angaben widersprechen sich.
+Person: Schadenbearbeitung mit der Befugnis zu leisten, zu kürzen und abzulehnen.
+Angaben: Schadenschilderung und Belege im Original, Forderung des Geschädigten, Ergebnis der Deckungsprüfung mit Bedingungen, Grund, warum die Regel nicht zusagt, und bisherige Nachrichten.
+Handlung: je Teilschaden entscheiden und begründen. Bei einer Kürzung die Schwere des Verschuldens im Einzelfall abwägen.
+Frist: zügig, denn nach einem Monat kann der Kunde Abschläge verlangen.
+Nachweis: Person, Zeitpunkt, Grundlage und Begründung wie heute schon.
+'''
+
+own_rules = '''
+Kein Gesetz verlangt eine Person für die volle Zusage. Die App verlangt sie heute trotzdem.
+Eine Betragsgrenze für die Automatik schreibt das Gesetz nicht vor. Sie ergibt sich aus dem Risiko und ist von der Geschäftsleitung festzulegen. Auch die Stichprobe folgt aus der Überwachung nach Gutachten G2 und nicht aus einer Vorschrift für den Einzelfall.
+'''
+
+changes = '''
+1. Eine versionierte Regel einführen, die volle Leistungen zusagt, wenn alles davon erfüllt ist: Vertrag am Schadentag wirksam, Teilschaden eindeutig zugeordnet, Sachschaden, Forderung belegt, Betrag unter einer festen Grenze und innerhalb der Leistungsgrenze, Kunde bestätigt Hergang und Verantwortung, keine Auffälligkeit.
+2. Ist etwas nicht erfüllt, den Fall mit dem genauen Grund an eine Person geben. Die Regel lehnt nie ab.
+3. Vor dem Start mit erfundenen und später mit abgeschlossenen Fällen testen, wie oft Regel und Person übereinstimmen.
+4. Eine Stichprobe der automatischen Zusagen nachträglich prüfen lassen.
+5. Prüfen, ob die zweite Person bei der Zahlung für automatisch zugesagte Kleinschäden entfallen kann (Gutachten B18). Sonst bleibt der Ablauf insgesamt von Menschen abhängig.
+6. Abschlagszahlungen vorsehen, wenn die Prüfung länger als einen Monat dauert.
+'''
+
+open_points = '''
+- Gilt § 37 BDSG auch gegenüber dem Geschädigten, der nicht Vertragspartei ist? Die Gesetzesbegründung liegt nicht in der Rechtsdatenbank.
+- Welche Betragsgrenze passt? Das ist eine Entscheidung des Unternehmens. Echte Schadendaten fehlen dafür.
+- Eine Entscheidung zur automatischen Schadenregulierung enthält die Rechtsdatenbank nicht.
+- Kommt eine automatische Ablehnung in Betracht, wenn der Vertrag am Schadentag unstreitig nicht bestand?
+'''
+
+[[sections]]
+title = "Was schuldet der Haftpflichtversicherer?"
+text = '''
+Er muss den Kunden von berechtigten Ansprüchen freistellen und unbegründete abwehren [3]. Zu Versicherungsbedingungen mit diesem Inhalt nennt der BGH auch die Prüfung der Haftpflichtfrage [4]. Zahlen ist also nur eine von zwei Leistungen.
+Daraus folgt eine Besonderheit: Weist der Versicherer die Forderung des Geschädigten zurück und schützt den Kunden davor, hat er gegenüber dem Kunden voll geleistet. Für den Geschädigten ist das Ergebnis trotzdem ungünstig.
+Wer eine solche Abwehr entscheidet, muss die Haftung bewerten. Das ist keine Rechenaufgabe.
+'''
+result = '''
+Eine Regel muss Kunde und Geschädigten getrennt betrachten. Nur die volle Zahlung ist für beide günstig.
+'''
+
+[[sections]]
+title = "Darf eine Regel voll zusagen?"
+text = '''
+§ 37 Abs. 1 Nr. 1 BDSG nimmt Entscheidungen aus, die bei der Leistung aus einem Versicherungsvertrag ergehen und dem Begehren stattgeben [1]. Die volle Zusage ist genau dieser Fall.
+Das Aufsichtsrecht steht nicht entgegen. Die BaFin nennt automatisierte Einzelfallentscheidungen bei Schäden ausdrücklich und verlangt Steuerung und Überwachung [5].
+Auch der Kunde profitiert. Die Leistung wird fällig, sobald die nötigen Erhebungen beendet sind [6]. Je schneller die Regel prüft, desto früher kommt das Geld.
+Rechtlich unbedenklich heißt nicht wirtschaftlich sinnvoll: Unberechtigte Zusagen kosten Geld, das alle Kunden tragen. Dafür sind Betragsgrenze und Stichprobe da.
+'''
+result = '''
+Die volle Zusage darf ohne Person ergehen.
+'''
+
+[[sections]]
+title = "Darf eine Regel ablehnen oder kürzen?"
+text = '''
+Eine Ablehnung nimmt dem Kunden einen Anspruch, den er geltend macht. Sie hat rechtliche Wirkung oder beeinträchtigt ihn zumindest erheblich [7]. § 37 BDSG greift nicht, weil dem Begehren nicht stattgegeben wird. Die Erforderlichkeit für den Vertrag scheitert daran, dass eine Person ebenso entscheiden kann.
+Bei Kürzungen kommt ein zweiter Grund hinzu. Nach § 28 Abs. 2 VVG richtet sich die Kürzung bei grober Fahrlässigkeit nach der Schwere des Verschuldens [8]. Der BGH verlangt zur gleich formulierten Regel in § 81 VVG immer eine Abwägung der Umstände des Einzelfalls [9]. Feste Prozentsätze würden das verfehlen.
+Eine Teilleistung enthält immer eine Ablehnung des Rests und ist ebenso zu behandeln.
+'''
+result = '''
+Ablehnung, Kürzung und Teilleistung entscheidet eine Person.
+'''
+
+[[sections]]
+title = "Was gilt für das Schließen und für neue Entscheidungen?"
+text = '''
+Das Schließen ohne Entscheidung ist unbedenklich, wenn der Kunde die Meldung zurücknimmt oder denselben Schaden doppelt gemeldet hat. Dann entspricht es seinem Willen. Schließt der Versicherer, obwohl der Kunde etwas verlangt, wirkt das wie eine Ablehnung.
+Eine spätere Entscheidung darf eine Regel treffen, wenn sie die Leistung auf den vollen Betrag anhebt. Senkt sie den Betrag, ist wieder eine Person nötig.
+'''
+result = '''
+Es kommt auf die Wirkung an, nicht auf die Bezeichnung des Ergebnisses.
+'''
+
+[[sections]]
+title = "Welche Rolle darf KI spielen?"
+text = '''
+KI darf Angaben aus Schilderung und Belegen auslesen. Die Entscheidung trifft danach die feste Regel oder eine Person (Gutachten G3). Schadenbearbeitung in der Haftpflicht steht nicht auf der Liste der Hochrisiko-Systeme.
+Bei Personenschäden liegen Gesundheitsdaten vor. § 37 Abs. 2 BDSG erlaubt ihre Verarbeitung nur mit besonderen Schutzmaßnahmen [10]. Bis geklärt ist, was dafür genügt, sollte hier immer eine Person entscheiden.
+'''
+result = '''
+KI darf vorbereiten. Personenschäden bleiben bei einer Person.
+'''
+
+[[ratings]]
+event = "claim_decision"
+title = ""
+level = "2"
+reason = "Volle Zusagen darf eine Regel allein treffen [1]. Eine Person ist nötig bei Ablehnung, Kürzung, Teilleistung und Schließung gegen den Willen des Kunden [7] sowie bei Entscheidungen aufgrund von Gesundheitsdaten [10]."
+provisions = "Art. 22 DSGVO; § 37 BDSG; § 28 VVG; § 100 VVG"
+
+[[sources]]
+kind = "provision"
+act = "bdsg"
+key = "p37"
+direction = "supports"
+quote = '''wenn die Entscheidung im Rahmen der Leistungserbringung nach einem Versicherungsvertrag ergeht und
+1. dem Begehren der betroffenen Person stattgegeben wurde'''
+
+[[sources]]
+kind = "provision"
+act = "vvg"
+key = "p111"
+direction = "limits"
+quote = '''Hat der Versicherer nach dem Eintritt des Versicherungsfalles den Anspruch des Versicherungsnehmers auf Freistellung anerkannt oder zu Unrecht abgelehnt, kann jede Vertragspartei das Versicherungsverhältnis kündigen.'''
+
+[[sources]]
+kind = "provision"
+act = "vvg"
+key = "p100"
+direction = "supports"
+quote = '''und unbegründete Ansprüche abzuwehren'''
+
+[[sources]]
+kind = "decision"
+id = "KORE313692015"
+place = "48"
+direction = "supports"
+quote = '''umfasst die Leistungspflicht des Versicherers unter anderem die Prüfung der Haftpflichtfrage sowie die Abwehr unberechtigter Ansprüche'''
+
+[[sources]]
+kind = "position"
+id = "bafin-rs-rundschreiben-09-25-va"
+place = "79"
+direction = "supports"
+quote = '''die automatisierten Einzelfallentscheidungen bei der Bearbeitung von Schadens- und Leistungsfällen'''
+
+[[sources]]
+kind = "provision"
+act = "vvg"
+key = "p14"
+direction = "supports"
+quote = '''Geldleistungen des Versicherers sind fällig mit der Beendigung der zur Feststellung des Versicherungsfalles und des Umfanges der Leistung des Versicherers notwendigen Erhebungen.'''
+
+[[sources]]
+kind = "provision"
+act = "dsgvo"
+key = "art22"
+direction = "limits"
+quote = '''die ihr gegenüber rechtliche Wirkung entfaltet oder sie in ähnlicher Weise erheblich beeinträchtigt'''
+
+[[sources]]
+kind = "provision"
+act = "vvg"
+key = "p28"
+direction = "limits"
+quote = '''seine Leistung in einem der Schwere des Verschuldens des Versicherungsnehmers entsprechenden Verhältnis zu kürzen'''
+
+[[sources]]
+kind = "decision"
+id = "KORE311482011"
+place = "33"
+direction = "limits"
+quote = '''Allerdings ist immer eine Abwägung der Umstände des Einzelfalles erforderlich'''
+
+[[sources]]
+kind = "provision"
+act = "bdsg"
+key = "p37"
+direction = "limits"
+quote = '''Entscheidungen nach Absatz 1 dürfen auf der Verarbeitung von Gesundheitsdaten im Sinne des Artikels 4 Nummer 15 der Verordnung (EU) 2016/679 beruhen.'''

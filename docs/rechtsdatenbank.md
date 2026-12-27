@@ -177,7 +177,7 @@ Eine Interpretation ist eine eigene Aussage zu einer Vorschrift mit Begründung 
 
 - **Leitsätze:** Die Vorschrift zeigt die amtlichen Leitsätze der Bundesgerichte und den Tenor des Gerichtshofs der EU, deren Absatz sie eindeutig nennt. Sie werden beim Lesen zusammengestellt. „Als Beleg übernehmen“ füllt das Formular.
 - **Beleg:** Quelle (Aktenzeichen, ECLI, Nummer oder Kennung), Randnummer oder Abschnitt, wörtliches Zitat und Richtung: stützt, schränkt ein oder widerspricht. Mindestens ein Beleg muss stützen.
-- **Prüfung:** Das Zitat muss in der neuesten Fassung der Quelle innerhalb eines Absatzes stehen, an der genannten Stelle, mit vollständigen Wörtern. Nur Leerraum darf abweichen. Auslassungen gelten nicht als wörtlich. Eine gescheiterte Prüfung speichert nichts.
+- **Prüfung:** Das Zitat muss in der neuesten Fassung der Quelle innerhalb eines Absatzes stehen, an der genannten Stelle, mit vollständigen Wörtern. Nur Leerraum darf abweichen. Auslassungen gelten nicht als wörtlich. Bei Aufsichtspositionen mit weniger als 25 nummerierten Absätzen zeigt die Webapp keine Randnummer, weil die Nummern dort Aufzählungen sind. Eine gescheiterte Prüfung speichert nichts.
 - **Speicherung:** Ein Beleg nennt Fassung, Absatz, Zeichenbereich und Prüfsumme, nicht den Wortlaut. So löscht ein Rückruf auch das Zitat. Aussage und Begründung sind eigene Worte und bleiben.
 - **Freigabe:** Freigeben und Ablehnen verlangt die Rolle `legal`, Ablehnen eine Begründung. Eine freigegebene Fassung gilt weiter, bis eine neuere freigegeben ist. Dieselbe Person darf vorschlagen und freigeben.
 - **Kennzeichnung:** Auch Freigegebenes trägt „Nicht juristisch geprüft“ (Entscheidung E10b).
