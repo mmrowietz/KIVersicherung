@@ -11,7 +11,8 @@ Wann darf eine Regel ohne einen Menschen über einen Kunden entscheiden, und was
 
 short_answer = '''
 Eine Entscheidung mit rechtlicher Wirkung darf grundsätzlich nicht allein von einer Maschine kommen [1]. Das ist ein Verbot, auf das sich der Kunde nicht erst berufen muss [3].
-Für die Schaden- und Haftpflichtversicherung zählt vor allem eine Ausnahme: Gibt der Versicherer dem Begehren im Rahmen der Leistung statt, darf eine Regel allein entscheiden [11]. Für Ablehnungen, Kürzungen und Kündigungen gibt es keine vergleichbare gesetzliche Erlaubnis. Dort braucht es im Zweifel eine Person.
+Für die Schaden- und Haftpflichtversicherung zählt vor allem eine Ausnahme: Gibt der Versicherer dem Begehren im Rahmen der Leistung statt, darf eine Regel allein entscheiden [11]. Für Ablehnungen, Kürzungen und Kündigungen gibt es keine vergleichbare gesetzliche Erlaubnis. Dort sollte eine Person entscheiden, solange die Rechtslage nicht geklärt ist. Das gilt für jeden solchen Fall, nicht nur für schwierige.
+Eine Prüfung erst nach Anfechtung ersetzt die Erlaubnis nicht. Sie genügt nur, wenn für die automatische Entscheidung schon eine Ausnahme gilt, etwa eine ausdrückliche und freiwillige Einwilligung [18].
 Diese Person muss alle maßgeblichen Angaben prüfen und das Ergebnis ändern können. Bloßes Bestätigen genügt nicht [7].
 '''
 
@@ -44,11 +45,13 @@ changes = '''
 3. Im Bescheid an den Kunden die ausschlaggebenden Gründe nennen und, wo Schutzrechte gelten, einen einfachen Weg zu einer Person anbieten.
 4. Messen, wie oft Personen von Vorschlägen abweichen. Weicht nie jemand ab, ist zu prüfen, ob die Entscheidung in Wahrheit automatisch fällt.
 5. Vor der ersten belastenden automatischen Entscheidung eine Datenschutz-Folgenabschätzung prüfen.
+6. Die Sofortentscheidung auf Wunsch des Kunden (Weg 2) erst nach einer anwaltlichen oder datenschutzrechtlichen Prüfung bauen.
 '''
 
 open_points = '''
 - Gilt Art. 22 DSGVO auch für einfache Regeln ohne Bewertung einer Person?
 - Reicht die Menge der Fälle, damit eine automatische Entscheidung für den Vertrag „erforderlich“ ist?
+- Unter welchen Bedingungen ist die Wahl einer automatischen Sofortentscheidung im Schadenfall freiwillig?
 - Die Gesetzesbegründung zu § 37 BDSG liegt nicht in der Rechtsdatenbank und ist nicht ausgewertet.
 - Zu § 37 BDSG in der Schadenversicherung enthält die Rechtsdatenbank keine Entscheidung und keine Position einer Aufsicht.
 '''
@@ -84,7 +87,23 @@ Wahrscheinlichkeitswerte. Seit dem 20. November 2026 enthält § 37a BDSG eine w
 Ausdrückliche Einwilligung. Sie ist möglich, muss aber freiwillig und jederzeit widerrufbar sein [15]. Als Grundlage für einen durchgehend automatischen Ablauf taugt sie nur, wenn es daneben einen Weg mit einer Person gibt.
 '''
 result = '''
-Begünstigende Leistungsentscheidungen dürfen ohne Person ergehen. Für belastende Entscheidungen ist keine der Ausnahmen verlässlich.
+Begünstigende Leistungsentscheidungen dürfen ohne Person ergehen. Für belastende Entscheidungen ist keine der Ausnahmen ohne Weiteres verlässlich. Am ehesten trägt die ausdrückliche Einwilligung.
+'''
+
+[[sections]]
+title = "Genügt eine Prüfung durch eine Person erst nach Anfechtung?"
+text = '''
+Gemeint ist ein Ablauf, in dem eine Regel auch ablehnt, kürzt oder kündigt und eine Person den Fall erst ansieht, wenn der Kunde widerspricht.
+Das Gesetz prüft in zwei Stufen. Zuerst muss die automatische Entscheidung überhaupt zulässig sein. Das ist sie nur in den Fällen des Art. 22 Abs. 2 DSGVO [24]. Beruht sie auf Erforderlichkeit oder Einwilligung, kommen Eingreifen einer Person, Darlegung des Standpunkts und Anfechtung hinzu [18]. Die spätere Prüfung ist also eine zusätzliche Pflicht und keine eigene Erlaubnis. Dass ein Kunde nicht widerspricht, heilt den fehlenden Grund nicht, denn auf das Verbot muss er sich nicht berufen [3].
+Für die Leistung aus Versicherungsverträgen erlaubt § 37 Abs. 1 Nr. 2 BDSG genau diesen Ablauf, aber nur bei verbindlichen Entgeltregelungen für Heilbehandlungen [25]. Das spricht dagegen, ihn in anderen Sparten ohne besondere Grundlage für zulässig zu halten.
+Daraus folgen drei Wege.
+Weg 1: Die Regel sagt nur volle Leistungen zu, alles andere entscheidet eine Person. Das deckt § 37 Abs. 1 Nr. 1 BDSG [11]. Dieser Weg ist gut vertretbar.
+Weg 2: Der Kunde wählt für seinen Schaden ausdrücklich die automatische Sofortentscheidung und kann danach eine Person verlangen. Das ist vertretbar, wenn die Wahl freiwillig ist. Dagegen spräche, wenn der Vertrag oder die Leistung von der Einwilligung abhinge [26]. Der Weg über eine Person muss deshalb ohne Nachteil offenstehen. Die Person prüft gründlich und bezieht ein, was der Kunde nachträgt [27].
+Weg 3: Die Regel lehnt ab oder kündigt, und eine Person prüft erst nach Anfechtung. Ohne Einwilligung trägt das nur, wenn die automatische Entscheidung für den Vertrag erforderlich ist oder Art. 22 DSGVO für einfache Regeln nicht gilt. Beides ist ungeklärt, dieser Weg ist deshalb riskant.
+Für Kündigungen taugt Weg 2 kaum, weil Kunden dafür selten vorab freiwillig einwilligen werden.
+'''
+result = '''
+Die Prüfung nach Anfechtung ist eine zusätzliche Pflicht und keine eigene Erlaubnis. Für Schäden kommen Weg 1 und Weg 2 in Betracht, Kündigungen bleiben bei einer Person.
 '''
 
 [[sections]]
@@ -289,3 +308,31 @@ act = "bdsg"
 key = "p37"
 direction = "supports"
 quote = '''Entscheidungen nach Absatz 1 dürfen auf der Verarbeitung von Gesundheitsdaten im Sinne des Artikels 4 Nummer 15 der Verordnung (EU) 2016/679 beruhen.'''
+
+[[sources]]
+kind = "decision"
+id = "62021CJ0634"
+place = "53"
+direction = "supports"
+quote = '''ist der Erlass einer ausschließlich auf einer automatisierten Verarbeitung beruhenden Entscheidung nur in den in Art. 22 Abs. 2 genannten Fällen zulässig'''
+
+[[sources]]
+kind = "provision"
+act = "bdsg"
+key = "p37"
+direction = "limits"
+quote = '''die Entscheidung auf der Anwendung verbindlicher Entgeltregelungen für Heilbehandlungen beruht und der Verantwortliche für den Fall, dass dem Antrag nicht vollumfänglich stattgegeben wird, angemessene Maßnahmen zur Wahrung der berechtigten Interessen der betroffenen Person trifft'''
+
+[[sources]]
+kind = "provision"
+act = "dsgvo"
+key = "art7"
+direction = "limits"
+quote = '''ob unter anderem die Erfüllung eines Vertrags, einschließlich der Erbringung einer Dienstleistung, von der Einwilligung zu einer Verarbeitung von personenbezogenen Daten abhängig ist, die für die Erfüllung des Vertrags nicht erforderlich sind'''
+
+[[sources]]
+kind = "position"
+id = "edsa-automated-decision-making-and-profiling"
+place = ""
+direction = "supports"
+quote = '''Diese Person sollte alle relevanten Daten einschließlich etwaiger zusätzlicher von der betroffenen Person übermittelter Informationen gründlich prüfen.'''

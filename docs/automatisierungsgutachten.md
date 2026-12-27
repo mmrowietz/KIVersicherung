@@ -148,7 +148,7 @@ Die laufende Überwachung automatischer Abläufe (G2) gilt für alle Stufen und 
 
 | Gutachten | Ergebnis | Sicherheit |
 | --- | --- | --- |
-| G1 Automatisierte Entscheidungen | Belastende Entscheidungen mit rechtlicher Wirkung brauchen eine Person. Volle Leistungen aus dem Versicherungsvertrag darf eine Regel zusagen (§ 37 Abs. 1 Nr. 1 BDSG) | Vertretbar |
+| G1 Automatisierte Entscheidungen | Belastende Entscheidungen mit rechtlicher Wirkung brauchen eine Person. Volle Leistungen aus dem Versicherungsvertrag darf eine Regel zusagen (§ 37 Abs. 1 Nr. 1 BDSG). Eine Prüfung erst nach Anfechtung ersetzt diese Erlaubnis nicht. Automatische Ablehnungen im Schadenfall sind am ehesten vertretbar, wenn der Kunde die Sofortentscheidung ausdrücklich und freiwillig wählt und danach eine Person verlangen kann | Vertretbar |
 | G2 Verantwortung und Kontrolle | Das Aufsichtsrecht verlangt keinen Menschen je Fall, aber benannte Verantwortliche, Eingriffsmöglichkeit, Tests und Stichproben. Zwei Personen sind nur bei wesentlichen Unternehmensentscheidungen vorgeschrieben | Gut belegt |
 | G3 Einsatz von KI | In der Schaden- und Haftpflichtversicherung keine zusätzliche Pflicht zu einer Person je Fall, solange KI nicht die Bonität bewertet | Vertretbar |
 | B12 Rechnung, Zahlung, Guthaben | Alle sieben Vorgänge: kein Mensch | Gut belegt |
