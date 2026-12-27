@@ -22,7 +22,7 @@ DSK, EDSA = "https://www.datenschutzkonferenz-online.de", "https://www.edpb.euro
 ADOPTIONS = f"{BAFIN}/SharedDocs/Downloads/DE/Aufsichtsrecht/LeitlinienESA/dl_uebernahme-verwaltungspraxis-esa.html"
 # Abrufe je Minute, gleichzeitige Abrufe, Wartezeit nach einer Ablehnung und Versuche. Die EIOPA lehnt manche Abrufe ab, ein neuer Versuch
 # folgt dort erst im nächsten Lauf.
-LIMITS = {"bafin": (240, 4, 30, 3), "eiopa": (6, 1, 60, 1), "dsk": (60, 2, 30, 3), "edsa": (60, 2, 60, 8)}  # Der EDSA bricht Übertragungen oft ab.
+LIMITS = {"bafin": (240, 4, 30, 3), "eiopa": (1, 1, 60, 1), "dsk": (60, 2, 30, 3), "edsa": (60, 2, 60, 8)}  # Der EDSA bricht Übertragungen oft ab.
 SHORT_PAGE = 1500  # Eine Seite mit weniger Zeichen kündigt die Datei nur an.
 
 _TOPICS = re.compile(r"/DE/.*(?:recht-regelungen|versicher|alle-unternehmen)", re.I)
