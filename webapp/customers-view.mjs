@@ -1,6 +1,7 @@
 import { deathBody, deathForms } from './death-report.mjs';
 import { downloadDisclosure, privacyBody, privacyForms } from './privacy.mjs';
 import { today } from './shared/dates.mjs';
+import { staffConsent } from './shared/instant-decision.mjs';
 import { staffMail } from './shared/mail-hints.mjs';
 import { accessOverview } from './shared/portal-access.mjs';
 
@@ -57,6 +58,7 @@ export async function mountCustomers(root) {
       <details data-death-section="${escapeHtml(c.id)}"><summary>Todesfall</summary><div></div></details>
       <details data-access-section="${escapeHtml(c.id)}"><summary>Portalzugang</summary><div></div></details>
       ${c.restricted_since ? '' : `<details data-mail-section="${escapeHtml(c.id)}"><summary>Hinweise per E-Mail</summary><div></div></details>`}
+      ${c.restricted_since ? '' : `<details data-consent-section="${escapeHtml(c.id)}"><summary>Sofortbearbeitung durch KI</summary><div></div></details>`}
       <details data-privacy-section="${escapeHtml(c.id)}"><summary>Datenschutz</summary><div></div></details>
       ${c.restricted_since ? '' : `<button type="button" class="primary-button" data-versions="${escapeHtml(c.id)}">Zeitverlauf anzeigen</button>`}
       <pre class="application-result"></pre></article>`).join('') || '<p>Noch keine Kunden erfasst.</p>';
@@ -94,6 +96,8 @@ export async function mountCustomers(root) {
       } else if (form.dataset.mail) {
         await request('/api/internal/customers/' + form.closest('[data-mail-section]').dataset.mailSection + '/mail-hints',
           { enabled: form.dataset.mail === 'true', reason: data.reason });
+      } else if (form.hasAttribute('data-consent-withdrawal')) {
+        await request('/api/internal/customers/' + form.closest('[data-consent-section]').dataset.consentSection + '/instant-decision/withdrawal', { reason: data.reason });
       } else if (form.dataset.mailReturn) {
         await request('/api/internal/customers/' + form.closest('[data-mail-section]').dataset.mailSection + '/mail-returns', { mail_id: form.dataset.mailReturn });
       } else if (form.dataset.privacy) {
@@ -117,7 +121,7 @@ export async function mountCustomers(root) {
   // „toggle“ steigt nicht auf, deshalb in der Erfassungsphase.
   root.addEventListener('toggle', async (event) => {
     const section = event.target;
-    if (!section.matches('[data-death-section], [data-access-section], [data-mail-section], [data-privacy-section]') || !section.open) return;
+    if (!section.matches('[data-death-section], [data-access-section], [data-mail-section], [data-consent-section], [data-privacy-section]') || !section.open) return;
     try {
       if (section.dataset.accessSection) {
         section.querySelector('div').innerHTML = accessOverview(
@@ -127,6 +131,11 @@ export async function mountCustomers(root) {
       if (section.dataset.mailSection) {
         section.querySelector('div').innerHTML = staffMail(
           (await request('/api/internal/customers/' + section.dataset.mailSection + '/mail-hints')).mail);
+        return;
+      }
+      if (section.dataset.consentSection) {
+        section.querySelector('div').innerHTML = staffConsent(
+          (await request('/api/internal/customers/' + section.dataset.consentSection + '/instant-decision')).consent);
         return;
       }
       if (section.dataset.privacySection) {

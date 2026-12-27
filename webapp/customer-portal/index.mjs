@@ -1,6 +1,8 @@
 import { mountPolicies } from '../policies-view.mjs';
 import { mountConfirmation } from '../shared/application-confirmation.mjs';
 import { mountMeasurement } from '../shared/experiments.mjs';
+import { info } from '../shared/info.mjs';
+import { mountInstantDecision } from '../shared/instant-decision.mjs';
 import { mountOwnMail } from '../shared/mail-hints.mjs';
 import { mountContractLink } from '../shared/portal-access.mjs';
 import { mountOwnClaims } from './claims.mjs';
@@ -19,13 +21,15 @@ export function renderCustomerPortal(root, page) {
   root.innerHTML = '<div class="page-heading"><h1>Meine Kundendaten</h1><p>Angaben zu Ihrem Konto</p></div>' +
     '<section class="detail-panel"><select id="profile-customer" hidden></select>' +
     '<div id="profile-form"></div><p id="profile-message" role="status"></p></section>' +
-    '<section class="detail-panel"><h2>Hinweise per E-Mail</h2><div id="mail-hints"></div></section>' +
-    '<section class="detail-panel"><h2>Messung der Bedienung</h2><div id="measurement"></div></section>' +
+    '<section class="detail-panel"><h2>Hinweise per E-Mail</h2>' + info('profile.mail') + '<div id="mail-hints"></div></section>' +
+    '<section class="detail-panel"><h2>Sofortbearbeitung von Schäden durch KI</h2><div id="instant-decision"></div></section>' +
+    '<section class="detail-panel"><h2>Messung der Bedienung</h2>' + info('profile.measurement') + '<div id="measurement"></div></section>' +
     '<section class="detail-panel"><h2>Antrag zuordnen</h2><p>Haben Sie als Kunde einen Antrag gestellt? Ordnen Sie ihn hier Ihrem Konto zu.</p>' +
     '<div id="confirmation"></div></section>' +
-    '<section class="detail-panel"><h2>Weiteren Vertrag zuordnen</h2><p>Fehlt hier ein Vertrag? Geben Sie Nummer und Code aus dem Schreiben zu diesem Vertrag ein. ' +
+    '<section class="detail-panel"><h2>Weiteren Vertrag zuordnen</h2>' + info('profile.contract') + '<p>Fehlt hier ein Vertrag? Geben Sie Nummer und Code aus dem Schreiben zu diesem Vertrag ein. ' +
     'Einen neuen Code fordern Sie unter <a href="/#/zugang">Zugang einrichten</a> an.</p><div id="contract-link"></div></section>';
   mountOwnMail(root.querySelector('#mail-hints'));
+  mountInstantDecision(root.querySelector('#instant-decision'));
   mountMeasurement(root.querySelector('#measurement'));
   mountContractLink(root.querySelector('#contract-link'));
   mountConfirmation(root.querySelector('#confirmation'), { base: '/api/customer/applications', withCode: false });

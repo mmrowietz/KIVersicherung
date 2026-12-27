@@ -22,6 +22,7 @@ from holder_case import RISK, HolderCase
 from mail_code import requested_code
 from state_observer import compare, snapshot
 from test_todesfall import IBAN
+from backend.modules.claims import consents
 from backend.api import handlers
 from backend.auth import __main__ as cli
 from backend.auth import service as auth
@@ -1005,6 +1006,16 @@ class MailHintProcessTests(ProcessCase):
 
     def newest(self, table):
         return self.rows(f"SELECT id FROM {table} WHERE outcome = 'sent' ORDER BY recorded_at DESC LIMIT 1")[0]["id"]
+
+
+class InstantDecisionProcessTests(ProcessCase):
+    codes = ("instant_decision_change",)
+
+    def test_every_path(self):
+        for granted in (True, False):
+            with self.step("instant_decision_change"):
+                store.change_instant_decision(self.ada, granted, "ada", consents.CURRENT)
+        self.assert_complete()
 
 
 class LegalSourceTests(ProcessCase):

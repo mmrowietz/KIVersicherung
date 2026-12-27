@@ -45,7 +45,8 @@ changes = '''
 3. Im Bescheid an den Kunden die ausschlaggebenden Gründe nennen und, wo Schutzrechte gelten, einen einfachen Weg zu einer Person anbieten.
 4. Messen, wie oft Personen von Vorschlägen abweichen. Weicht nie jemand ab, ist zu prüfen, ob die Entscheidung in Wahrheit automatisch fällt.
 5. Vor der ersten belastenden automatischen Entscheidung eine Datenschutz-Folgenabschätzung prüfen.
-6. Die Sofortentscheidung auf Wunsch des Kunden (Weg 2) erst nach einer anwaltlichen oder datenschutzrechtlichen Prüfung bauen.
+6. Die Einwilligung für Weg 2 getrennt je Kunde und je Schaden erfassen, beide zunächst ausgeschaltet, mit Fassung des Textes und Widerruf.
+7. Die Sofortentscheidung selbst erst nach einer anwaltlichen oder datenschutzrechtlichen Prüfung bauen und dann mit neuem Text erneut fragen.
 '''
 
 open_points = '''
@@ -99,8 +100,9 @@ Für die Leistung aus Versicherungsverträgen erlaubt § 37 Abs. 1 Nr. 2 BDSG ge
 Daraus folgen drei Wege.
 Weg 1: Die Regel sagt nur volle Leistungen zu, alles andere entscheidet eine Person. Das deckt § 37 Abs. 1 Nr. 1 BDSG [11]. Dieser Weg ist gut vertretbar.
 Weg 2: Der Kunde wählt für seinen Schaden ausdrücklich die automatische Sofortentscheidung und kann danach eine Person verlangen. Das ist vertretbar, wenn die Wahl freiwillig ist. Dagegen spräche, wenn der Vertrag oder die Leistung von der Einwilligung abhinge [26]. Der Weg über eine Person muss deshalb ohne Nachteil offenstehen. Die Person prüft gründlich und bezieht ein, was der Kunde nachträgt [27].
+Die Wahl kann auch vorab und allgemein erfolgen, etwa als Einstellung im Kundenportal oder beim Abschluss. Das ist schwächer als die Wahl im konkreten Schaden, weil der Kunde die Folgen dann noch nicht einschätzen kann. Eine solche Einwilligung muss getrennt vom Antrag stehen, ausgeschaltet beginnen und jederzeit widerrufbar sein [15].
 Weg 3: Die Regel lehnt ab oder kündigt, und eine Person prüft erst nach Anfechtung. Ohne Einwilligung trägt das nur, wenn die automatische Entscheidung für den Vertrag erforderlich ist oder Art. 22 DSGVO für einfache Regeln nicht gilt. Beides ist ungeklärt, dieser Weg ist deshalb riskant.
-Für Kündigungen taugt Weg 2 kaum, weil Kunden dafür selten vorab freiwillig einwilligen werden.
+Für Kündigungen taugt Weg 2 kaum. Der Kunde hat davon keinen erkennbaren Vorteil, die Freiwilligkeit ist deshalb schwer zu belegen.
 '''
 result = '''
 Die Prüfung nach Anfechtung ist eine zusätzliche Pflicht und keine eigene Erlaubnis. Für Schäden kommen Weg 1 und Weg 2 in Betracht, Kündigungen bleiben bei einer Person.

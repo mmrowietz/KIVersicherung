@@ -3,7 +3,7 @@ from contextlib import closing
 
 from . import clock, consequences, defence_view
 from .store import open_store
-from ..modules.claims import advances, coverage, decisions, dialogue, models, payments, repository, reserves, service
+from ..modules.claims import advances, consents, coverage, decisions, dialogue, models, payments, repository, reserves, service
 from ..modules.customers import identity
 from ..modules.customers.privacy import erasure_journal, measures
 from ..modules.documents import attachments
@@ -13,7 +13,7 @@ from ..modules.products.catalog import VERSIONS
 SHOWN_CLAIMS = 100
 _LABELS = {kind.code: kind.label for version in VERSIONS.values() if version.claim_rules for kind in version.claim_rules.kinds}
 # Was der Kunde zu seinem Schaden sieht. Neue Angaben bleiben intern, bis sie hier stehen.
-_CUSTOMER_FIELDS = ("id", "number", "policy_id", "recorded_at", "occurred_on", "status", "status_label", "outcome", "in_defence", "statements", "attachments", "proceedings", "advance")
+_CUSTOMER_FIELDS = ("id", "number", "policy_id", "recorded_at", "occurred_on", "status", "status_label", "outcome", "in_defence", "statements", "attachments", "proceedings", "advance", "instant_decision")
 _CUSTOMER_ITEM_FIELDS = ("position", "damage_kind", "damage_label", "description", "claimant", "estimated_amount", "channel",
                          "recorded_at", "outcome", "decision_reason", "decision", "advance", "paid", "reclaim", "coverage_check", "dialogue")
 
@@ -68,9 +68,14 @@ def _own(db, claim_id, customer_id):
     return claim
 
 
+def undecided(claim):
+    return any(item["outcome"] == "insured" and item["decision"] is None for item in claim["items"])
+
+
 def claim_file(db, claim_id, customer_id=None):
     claim = _labelled(_own(db, claim_id, customer_id))
     claim["statements"] = repository.statements(db, claim_id)
+    claim["instant_decision"] = {**consents.of_claim(db, claim_id), "available": undecided(claim)}
     # Dateien des Versicherers zum Schaden sind Arbeitsunterlagen und bleiben intern.
     claim["attachments"] = [attachments.view(item, customer_id is None) for item in attachments.listed(db, "claim_id", claim_id)
                             if customer_id is None or item["sender"] == "customer"]
@@ -125,8 +130,21 @@ def require_current_cover(db, claim, item):
                          "Bitte zuerst die Zuordnung neu speichern.")
 
 
-def report_claim(policy_id, details, actor, *, customer_id=None, path=None):
-    """Meldung im Portal mit ``customer_id``. Intern zählt der Versicherungsnehmer am Schadentag."""
+def _instant_decision(db, claim_id, owner, members, wanted, notice_version, actor, recorded):
+    """Einwilligung des Kunden bei der Meldung. Ohne eigene Wahl gilt seine Einstellung."""
+    general = consents.setting(db, members)["granted"]
+    if wanted and not general:
+        consents.require_notice(notice_version)
+    if general if wanted is None else wanted:
+        consents.record(db, owner, claim_id, True, "setting" if general else "claim", actor, recorded)
+
+
+def report_claim(policy_id, details, actor, *, customer_id=None, instant_decision=None, notice_version=None, path=None):
+    """Meldung im Portal mit ``customer_id``. Intern zählt der Versicherungsnehmer am Schadentag, eine Einwilligung entsteht dort nicht."""
+    if instant_decision is not None and not isinstance(instant_decision, bool):
+        raise ValueError("Bitte angeben, ob Sie einwilligen.")
+    if customer_id is None and instant_decision:
+        raise ValueError("Einwilligen kann nur der Kunde selbst im Portal.")
     with closing(open_store(path)) as db, db:
         db.execute("BEGIN IMMEDIATE")
         recorded = clock.utc_now()
@@ -145,6 +163,8 @@ def report_claim(policy_id, details, actor, *, customer_id=None, path=None):
         change = {"customer_id": owner, "report": report, "channel": "internal" if customer_id is None else "customer",
                   "actor": actor, "reason": None}
         _apply(db, "claim_report", "customer", policy_id, report.occurred_on, recorded, change)
+        if customer_id is not None:
+            _instant_decision(db, change["claim_id"], owner, members, instant_decision, notice_version, actor, recorded)
         return claim_file(db, change["claim_id"], customer_id)
 
 

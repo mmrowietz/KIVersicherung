@@ -2,9 +2,10 @@
  *  `fixed` erlaubt keine Varianten, `rights` keinen schwereren Weg, `open` freie Varianten.
  *  Bis zur Freigabe durch die Rolle legal gelten alle Elemente als `fixed`. Das Backend liest die Stufen aus dieser Datei, eine Zeile je Element.
  *  Siehe docs/elementkatalog.md und docs/experimente.md. */
-export const VERSION = 'elemente-v2';
+export const VERSION = 'elemente-v3';
 
 export const ELEMENTS = [
+  ['public.info.open', 'fixed', 'Hinweis „i“ öffnen, auch im Kundenportal'],
   ['public.nav.brand', 'open', 'Logo mit Link zur Startseite'],
   ['public.nav.start', 'open', 'Menü: Start'],
   ['public.nav.produkte', 'open', 'Menü: Produkte'],
@@ -67,6 +68,8 @@ export const ELEMENTS = [
   ['portal.profile.mail_code_request', 'open', 'E-Mail-Adresse: Code anfordern'],
   ['portal.profile.mail_code_form', 'open', 'E-Mail-Adresse: Code eingeben'],
   ['portal.profile.measurement', 'rights', 'Messung der Bedienung widersprechen'],
+  ['portal.info.instant_decision', 'fixed', 'Sofortbearbeitung durch KI: Hinweistext zur Einwilligung'],
+  ['portal.profile.instant_decision', 'fixed', 'Sofortbearbeitung durch KI: allgemeine Einwilligung'],
   ['portal.policy.history', 'open', 'Vertrag: Historie'],
   ['portal.policy.changes', 'open', 'Vertrag: Änderungen und Preisentscheidungen'],
   ['portal.policy.billing', 'open', 'Vertrag: Rechnungen und Dokumente'],
@@ -94,6 +97,10 @@ export const ELEMENTS = [
   ['portal.claim.dialogue_question', 'open', 'Schadendialog: nächste Frage'],
   ['portal.claim.dialogue_correction', 'open', 'Schadendialog: Antwort ändern'],
   ['portal.claim.dialogue_completion', 'open', 'Schadendialog: Antworten abschicken'],
+  ['portal.claim.instant_decision', 'fixed', 'Schadenmeldung: Einwilligung in die Sofortbearbeitung für diesen Schaden'],
+  ['portal.claim.instant_exclude', 'fixed', 'Schadenmeldung: Schaden von der Einwilligung ausnehmen'],
+  ['portal.claim.instant_consent_form', 'fixed', 'Schaden: in die Sofortbearbeitung einwilligen'],
+  ['portal.claim.instant_withdrawal_form', 'fixed', 'Schaden: Einwilligung zurücknehmen'],
   ['portal.claim.open', 'open', 'Schaden: Angaben anzeigen'],
   ['portal.claim.supplement_form', 'open', 'Schaden: Angaben ergänzen'],
   ['portal.claim.advance_form', 'fixed', 'Schaden: Abschlag verlangen'],

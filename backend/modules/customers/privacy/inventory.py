@@ -199,6 +199,7 @@ TABLES = (
           f"order_id IN (SELECT id FROM portal_invitation_orders WHERE {_in('customer_id', 'customers')})"),
     Table("portal_letters", "customer", "Schreiben zum Portalzugang", _in("customer_id", "customers"), {"content": ERASED}),
     Table("mail_preferences", "customer", "Einstellungen zu Hinweisen per E-Mail", _in("customer_id", "customers"), {"reason": ERASED}),
+    Table("instant_decision_consents", "customer", "Einwilligungen in die Sofortbearbeitung durch KI", _in("customer_id", "customers"), {"reason": ERASED}),
     Table("mail_notices", "customer", "Hinweise per E-Mail", _in("customer_id", "customers")),
     Table("mail_codes", "customer", "Codes zur Bestätigung der E-Mail-Adresse", _in("customer_id", "customers"), {"salt": None, "code_hash": None}, withheld=lambda row: ("salt", "code_hash")),
     Table("mail_code_entries", "customer", "Eingaben zur Bestätigung der E-Mail-Adresse", _MAIL_CODES),

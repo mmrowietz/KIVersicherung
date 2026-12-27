@@ -11,6 +11,7 @@ from .payment_store import (record_payment, record_payout, reverse_payment, poli
 from .termination_store import (insurer_cancel, insurer_options, list_proposals, reject_proposal)
 from .tariff_store import (change_tariff, policy_conditions, tariff_options)
 from .adjustment_store import (preview as preview_adjustment, approve_adjustment, reject_adjustment, list_adjustments, adjustment_details)
+from .consent_store import (instant_decision, change_instant_decision, withdraw_instant_decision, change_claim_instant_decision)
 from .mail_store import (mail_settings, change_mail_settings, request_mail_code, confirm_mail_address, record_mail_return)
 from .delivery_store import (list_deliveries, retry_delivery, close_delivery, document_deliveries, UnknownDelivery)
 from .review_store import list_reviews, close_review, UnknownReview

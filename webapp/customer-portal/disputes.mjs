@@ -1,4 +1,5 @@
 /** Einsprüche im Kundenportal: einlegen, ergänzen, zurücknehmen und den Stand verfolgen. */
+import { info } from '../shared/info.mjs';
 import { escapeHtml, handleForms, request } from '../shared/claims.mjs';
 import { contentField, decisionOptions, decisionText, isActive } from '../shared/disputes.mjs';
 import { momentOf } from '../shared/mailbox.mjs';
@@ -47,7 +48,7 @@ export async function mountDisputes(root) {
     <p role="status" aria-live="polite"></p>
     <section class="detail-panel" data-view hidden></section>
     <div data-overview><section class="detail-panel"><h2>Meine Einsprüche</h2><div data-list></div></section>
-      <section class="detail-panel"><h2>Einspruch einlegen</h2><form data-element="portal.dispute.file_form" class="application-form" data-claim="file">
+      <section class="detail-panel"><h2>Einspruch einlegen</h2>${info('dispute.file')}<form data-element="portal.dispute.file_form" class="application-form" data-claim="file">
         <label>Wogegen richtet er sich? <select name="decision" required></select></label>${contentField('Was ist aus Ihrer Sicht falsch?')}
         <button class="primary-button">Einspruch senden</button>
         <p class="scope-note">Eine Frist gibt es dafür nicht. Wir bestätigen den Eingang am selben Tag und antworten innerhalb von 14 Tagen. Bestrittene Rechnungen mahnen wir bis dahin nicht. Eine Kündigung läuft weiter, wir bearbeiten den Einspruch dann vorrangig.</p></form></section></div>`;

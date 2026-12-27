@@ -73,6 +73,7 @@ Geschäftsvorfälle wie Kündigung oder Todesfall werden zentral definiert, zusa
 | `claim_payment_rejection` | Versicherer | Ablehnung des Zahlungsvorschlags festhalten | umgesetzt |
 | `claim_defence` | Dritte, Erfassung intern | [Klage gegen den Kunden](abwehr-fuer-kunden.md) aufnehmen, Zuständigkeit und Kostenreserve festlegen, Schadenreserve anpassen, Kunden informieren | umgesetzt |
 | `claim_dialogue_answer` | Kunde, Erfassung auch intern | Antwort im [Schadendialog](schadendialog.md) unverändert speichern | umgesetzt |
+| `instant_decision_change` | Kunde, Widerruf auch intern | Einwilligung in die [Sofortbearbeitung durch KI](sofortentscheidung-einwilligung.md) mit Textfassung speichern, beim Ausschalten auch für alle gemeldeten Schäden beenden | umgesetzt |
 | `claim_dialogue_completion` | Kunde, Erfassung auch intern | Dialog abschließen, Teilschaden Leistungen zuordnen, Reserve anpassen, bei Änderung Schreiben | umgesetzt |
 | `claim_coverage_assignment` | Versicherer | Leistungen oder „nicht gedeckt“ durch eine Person festlegen, Reserve anpassen, bei Änderung Schreiben | umgesetzt |
 | `claim_supplement` | Kunde, Erfassung auch intern | Ergänzung zum Schaden speichern | umgesetzt |
@@ -267,6 +268,7 @@ Voraussetzungen, Folgen und Pfade stehen in `general_events.py` und in der Webap
 | `dunning` Mahnungen | `enabled`, `paused` |
 | `portal_access` Portalzugang | `open`, `locked` |
 | `mail_hints` Hinweise per E-Mail | `on`, `off` |
+| `instant_decision` Sofortbearbeitung durch KI | `off`, `on` |
 | `mail_address` E-Mail-Adresse | `unconfirmed`, `confirmed`, `undeliverable` |
 | `product_analysis` Auswertung der Produktentwicklung | `none`, `stored` |
 | `mail_notice` Hinweis auf neue Post | `none`, `sent`, `failed` |
