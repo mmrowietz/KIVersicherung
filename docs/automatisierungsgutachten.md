@@ -1,0 +1,204 @@
+# Gutachten zur Automatisierung
+
+Stand 27. Dezember 2026. **Status: Plan, noch nicht freigegeben. Es ist noch kein Gutachten geschrieben.** Eintrag `AP-44` der [Änderungsplanung](aenderungsplanung.md), Schritte 40 bis 43.
+
+## Ziel
+
+Vorgabe: Alle Systeme arbeiten ohne menschliches Eingreifen, soweit das Gesetz es erlaubt. Verlangt es einen Menschen, soll er nur so viel tun müssen wie nötig. Zu jedem vorhandenen und jedem noch fehlenden versicherungstypischen Prozess klärt ein Gutachten:
+
+1. Schreibt das Gesetz einen Menschen vor, und an welcher Stelle?
+2. Was ist das Mindeste, das dieser Mensch tun muss, damit die Pflicht wirksam erfüllt ist?
+3. Was darf ohne ihn laufen, und unter welchen Bedingungen?
+
+Die Gutachten schreibt Claude. **Sie sind keine Rechtsberatung und tragen den Vermerk „KI-erstellt, nicht juristisch geprüft“.** Sie schalten keine Automatisierung frei.
+
+## Ausgangslage
+
+| Befund | Zahl |
+| --- | ---: |
+| Vorgänge im Katalog, davon 4 geplant | 199 |
+| Aufgaben mit Mitarbeitenden, mit kurzer Einschätzung | 38 |
+| Davon rechtlicher Zwang ungeklärt | 9 |
+| Rechtsakte in der lokalen Rechtsdatenbank | 19 |
+| Freigegebene Interpretationen und Befunde | 0 |
+
+Die vorhandene [Mitarbeiterbeteiligung](mitarbeit-automatisierung.md) enthält je Aufgabe nur wenige Sätze ohne Herleitung. Vorgänge ohne Mitarbeitende hat sie nicht bewertet, obwohl gerade dort ein Mensch fehlen könnte.
+
+## Zuschnitt
+
+**60 Gutachten:** 3 Grundlagen, 32 zu vorhandenen und 25 zu fehlenden Prozessen. Ein Gutachten umfasst Vorgänge mit derselben Rechtsfrage und stuft jeden davon einzeln ein. 199 Einzelgutachten würden sich größtenteils wiederholen.
+
+### Grundlagen
+
+Die übrigen Gutachten verweisen darauf und behandeln nur, was beim jeweiligen Prozess anders ist.
+
+| Nr. | Gegenstand | Kern |
+| --- | --- | --- |
+| G1 | Automatisierte Entscheidungen über Kunden | Art. 22 DSGVO, § 37 BDSG, wirksames Eingreifen, Information |
+| G2 | Verantwortung und Kontrolle im Versicherungsunternehmen | §§ 23 bis 32 VAG, Rundschreiben der BaFin, Aufsicht über automatische Abläufe |
+| G3 | Einsatz von KI | KI-Verordnung, KI-MIG, menschliche Aufsicht, Abgrenzung zu festen Regeln |
+
+### Vorhandene Prozesse
+
+| Nr. | Prozess | Vorgänge | Umfasst |
+| --- | --- | ---: | --- |
+| B1 | Angebot, Antrag und Annahmeentscheidung | 12 | `premium_calculation`, `offer_creation`, `offer_acceptance`, `application_information`, `application_submission`, `inquiry_closure`, `application_refusal`, `application_rejection`, `contract_issue`, `start_confirmation_request`, `start_confirmation`, `start_confirmation_expiry` |
+| B2 | Identität und Zuordnung von Kunden | 8 | `identity_resolution`, `identity_match`, `identity_proof_request`, `identity_proof_result`, `identity_proof_expiry`, `application_assignment`, `customer_merge`, `customer_merge_reversal` |
+| B3 | Widerruf und Rücknahme des Antrags | 4 | `application_withdrawal`, `withdrawal_declaration`, `withdrawal_supplement`, `withdrawal_check` |
+| B4 | Kundendaten und Vertragsdaten ändern | 8 | `customer_change`, `address_change`, `household_change`, `birth_date_correction`, `payment_frequency_change`, `mandate_grant`, `mandate_revocation`, `tariff_change` |
+| B5 | Versicherungsnehmer wechseln | 1 | `policyholder_change` |
+| B6 | Todesfall | 3 | `policyholder_death`, `policyholder_death_continuation`, `policyholder_death_retraction` |
+| B7 | Beiträge im Bestand anpassen | 5 | `premium_adjustment`, `premium_adjustment_reversal`, `adjustment_preview`, `adjustment_approval`, `adjustment_rejection` |
+| B8 | Verlängerung und Ablauf | 2 | `contract_renewal`, `contract_expiry` |
+| B9 | Kündigung durch den Kunden | 4 | `customer_cancellation`, `customer_after_claim`, `special_cancellation`, `cancellation_withdrawal` |
+| B10 | Kündigung wegen Zahlungsverzugs | 4 | `payment_default`, `payment_default_cure`, `termination_proposal`, `termination_proposal_rejection` |
+| B11 | Ordentliche Kündigung und Kündigung nach Schaden durch den Versicherer | 2 | `insurer_ordinary`, `insurer_after_claim` |
+| B12 | Rechnung, Zahlung und Guthaben | 7 | `invoice_creation`, `payment_receipt`, `payment_reversal`, `payment_payout`, `refund_order`, `refund_account`, `refund_payout` |
+| B13 | Mahnung, Mahnsperre und Erlass | 4 | `dunning_notice`, `dunning_hold_placement`, `dunning_hold_release`, `invoice_waiver` |
+| B14 | Offene Forderungen gerichtlich geltend machen | 6 | `recovery_proposal`, `recovery_approval`, `recovery_rejection`, `recovery_withdrawal`, `recovery_lapse`, `recovery_filing` |
+| B15 | Schaden melden und ergänzen | 7 | `claim_report`, `claim_item_report`, `claim_reassignment`, `claim_supplement`, `claim_note`, `claim_dialogue_answer`, `claim_dialogue_completion` |
+| B16 | Schaden prüfen und Deckung bestimmen | 4 | `claim_review`, `claim_coverage_assignment`, `claim_analysis`, `claim_analysis_review` |
+| B17 | Über den Schaden entscheiden | 1 | `claim_decision` |
+| B18 | Schaden bezahlen und zurückfordern | 5 | `claim_payment_proposal`, `claim_payment_approval`, `claim_payment_rejection`, `claim_repayment`, `claim_reclaim_waiver` |
+| B19 | Klagen gegen Kunden abwehren | 1 | `claim_defence` |
+| B20 | Einsprüche und Beschwerden | 9 | `dispute_filing`, `dispute_supplement`, `dispute_withdrawal`, `dispute_assignment`, `dispute_question`, `dispute_interim_notice`, `dispute_assessment`, `dispute_decision`, `dispute_supervision` |
+| B21 | Verfahren vor Schlichtung, Aufsicht und Gericht | 13 | `proceeding_opening`, `proceeding_note`, `proceeding_assignment`, `proceeding_result`, `proceeding_effect`, `proceeding_implementation`, `proceeding_appeal`, `proceeding_cost`, `proceeding_supervision`, `deadline_entry`, `deadline_confirmation`, `deadline_completion`, `deadline_cancellation` |
+| B22 | Nachrichten, Dateien und Versand | 17 | `customer_message`, `insurer_message`, `mail_preference_change`, `mail_code_request`, `mail_confirmation`, `conversation_reading`, `conversation_note`, `conversation_assignment`, `conversation_closure`, `conversation_supervision`, `file_upload`, `file_check`, `document_delivery`, `mail_notice`, `mail_return`, `delivery_retry`, `delivery_closure` |
+| B23 | Datenauskunft, Löschung und Einschränkung | 9 | `customer_disclosure`, `erasure_request`, `erasure_hold_placement`, `erasure_hold_release`, `erasure_preview`, `erasure_approval`, `erasure_rejection`, `processing_restriction`, `processing_release` |
+| B24 | Ereignisse auswerten und Prüfliste | 2 | `event_evaluation`, `event_review_closure` |
+| B25 | Portalzugang und Anmeldung | 8 | `login`, `logout`, `password_change`, `portal_invitation`, `portal_code_request`, `portal_activation`, `portal_code_expiry`, `portal_contract_link` |
+| B26 | Konten und Rechte der Mitarbeitenden | 5 | `account_creation`, `account_role_change`, `account_disabling`, `account_enabling`, `password_reset` |
+| B27 | Experimente mit Kunden | 11 | `element_catalogue_release`, `experiment_registration`, `experiment_approval`, `experiment_start`, `experiment_shutdown`, `experiment_end`, `experiment_evaluation`, `experiment_assignment`, `experience_observation`, `experiment_objection`, `experiment_data_deletion` |
+| B28 | Marktbeobachtung und Abruf fremder Seiten | 12 | `market_source_registration`, `market_source_review`, `market_capture`, `market_fetch`, `market_register_import`, `market_provider_import`, `market_page_registration`, `market_page_check`, `market_place_registration`, `market_tariff_recognition`, `market_tariff_decision`, `market_provider_link` |
+| B29 | Produktentwicklung und Preisermittlung | 5 | `claim_sample_creation`, `benefit_idea`, `benefit_simulation`, `tariff_sample_creation`, `benefit_price_estimation` |
+| B30 | Recht beobachten und auslegen | 7 | `legal_source_update`, `legal_decision_withdrawal`, `position_classification`, `position_classification_release`, `legal_interpretation_proposal`, `legal_interpretation_release`, `legal_interpretation_rejection` |
+| B31 | Prozesse rechtlich prüfen, auch mit KI | 11 | `compliance_assessment`, `process_draft`, `compliance_review`, `compliance_finding_proposal`, `compliance_approval`, `compliance_rejection`, `agent_order`, `agent_run`, `model_check`, `prediction_set_creation`, `model_prediction` |
+| B32 | Berichte an die Aufsicht | 2 | `supervisory_report_draft`, `supervisory_report_approval` |
+
+### Fehlende versicherungstypische Prozesse
+
+Umfang: Schaden- und Unfallversicherer mit Privathaftpflicht. Leben, Kranken und Kfz fehlen, weil vorerst keine weitere Sparte geplant ist. Die Vorschriften sind Startpunkte und noch nicht geprüft. Mit `*` markierte fehlen in der Rechtsdatenbank.
+
+| Nr. | Prozess | Startpunkt |
+| --- | --- | --- |
+| N1 | Produktfreigabe und Überwachung der Produkte | § 23 VAG, IDD |
+| N2 | Tarifkalkulation und Zeichnungsrichtlinien | § 31 VAG |
+| N3 | Beratung und Vertrieb, auch durch einen Chatbot | §§ 6, 7 VVG, KI-Verordnung |
+| N4 | Vermittler anbinden, beaufsichtigen und vergüten | §§ 48 ff. VAG, §§ 59 ff. VVG |
+| N5 | Falsche Angaben, Gefahrerhöhung, Rücktritt und Anfechtung | §§ 19 bis 27, 37 VVG |
+| N6 | Wegfall des Risikos und mehrfache Versicherung | §§ 78 bis 80 VVG |
+| N7 | Rückgriff bei Dritten nach einer Zahlung | § 86 VVG |
+| N8 | Sachverständige und Dienstleister im Schaden steuern | § 32 VAG, Art. 28 DSGVO |
+| N9 | Personenschäden, Renten und Großschäden | §§ 842 ff. BGB, Art. 9 DSGVO |
+| N10 | Betrugserkennung | Art. 6, 22 DSGVO, KI-Verordnung |
+| N11 | Sanktionslisten und Geldwäsche | EU-Sanktionsverordnungen*, GwG* |
+| N12 | Schadenreserven und versicherungstechnische Rückstellungen | §§ 75 ff. VAG, RechVersV |
+| N13 | Rückversicherung | § 23 VAG, Solvency II |
+| N14 | Kapitalanlage und Liquidität | § 124 VAG |
+| N15 | Buchhaltung, Jahresabschluss und Ertragsteuern | HGB*, AO*, RechVersV |
+| N16 | Versicherungsteuer anmelden und abführen | VersStG, AO* |
+| N17 | Solvabilität, eigene Risikobeurteilung und Meldungen | §§ 27, 89 ff. VAG |
+| N18 | Geschäftsleitung und Schlüsselfunktionen | §§ 23 bis 31 VAG |
+| N19 | Ausgliederung und Dienstleister | § 32 VAG, DORA |
+| N20 | IT-Betrieb, Vorfälle und Notfälle | DORA |
+| N21 | Datenpannen, Folgenabschätzung und Datenschutzbeauftragte | Art. 33 bis 39 DSGVO, BDSG |
+| N22 | KI-Systeme einführen und überwachen | KI-Verordnung, KI-MIG |
+| N23 | Hinweise von Beschäftigten | HinSchG* |
+| N24 | Werbung, Einwilligung und Kundenbindung | UWG*, Art. 6, 7, 21 DSGVO |
+| N25 | Aufbewahrung und Archiv | HGB*, AO*, DSGVO |
+
+## Aufbau eines Gutachtens
+
+| Abschnitt | Inhalt |
+| --- | --- |
+| Frage | Eine konkrete Rechtsfrage zum Prozess |
+| Kurzantwort | Einstufung und Mindestbeitrag des Menschen in wenigen Sätzen |
+| Sachverhalt | Heutiger Ablauf aus dem Vorgangskatalog, bei fehlenden Prozessen eine Annahme |
+| Vorschriften | Wortlaut mit Fassung, dazu Entscheidungen und Aufsichtspositionen |
+| Würdigung | Je Frage: Voraussetzung, Auslegung, Anwendung auf den Ablauf, Zwischenergebnis |
+| Gegenargumente | Was gegen das Ergebnis spricht und wie sicher es ist |
+| Ergebnis je Vorgang | Stufe und Vorschrift für jeden einzelnen Vorgang |
+| Mindestbeitrag | Auslöser, zuständige Person, nötige Angaben und Befugnisse, Frist, Nachweis |
+| Eigene Regeln | Kontrollen der App, die kein Gesetz verlangt, etwa das Vier-Augen-Prinzip |
+| Umsetzung | Was sich am Prozess ändern müsste, mit Voraussetzungen |
+| Offene Punkte | Fehlende Quellen und Fragen für eine juristische Prüfung |
+
+### Stufen
+
+| Stufe | Bedeutung |
+| --- | --- |
+| 0 Kein Mensch | Eine Regel erledigt jeden Fall |
+| 1 Auf Verlangen | Eine Regel entscheidet, der Kunde kann eine Person einschalten |
+| 2 In bestimmten Fällen | Das Gesetz verlangt nur für beschriebene Fälle eine Person |
+| 3 In jedem Fall | Jede Entscheidung braucht eine Person |
+| 4 Bestimmte Funktion | Nur Geschäftsleitung, Schlüsselfunktion oder eine zugelassene Person, etwa ein Anwalt |
+| Ungeklärt | Quellen reichen nicht oder widersprechen sich. Der heutige Ablauf bleibt |
+
+Die laufende Überwachung automatischer Abläufe (G2) gilt für alle Stufen und wird getrennt ausgewiesen. Stufe 0 heißt also nicht, dass niemand verantwortlich ist.
+
+### Regeln für die Bewertung
+
+- Jede Einstufung über 0 nennt die Vorschrift, die den Menschen verlangt. Eine Gewohnheit reicht nicht.
+- Stufe 0 nennt die geprüften Vorschriften und die Grenze der Prüfung.
+- Zitate müssen wörtlich in der gespeicherten Quelle stehen. Fehlt die Quelle, ist der Punkt ungeklärt.
+- Der kleinste zulässige Beitrag darf kein bloßes Abnicken sein, sonst gilt die Entscheidung rechtlich weiter als automatisch.
+- Keine Kundendaten in Gutachten.
+
+## Speicherung
+
+| Ort | Inhalt |
+| --- | --- |
+| `backend/processes/opinions/` | Ausgangstext je Gutachten im Repository, damit er versioniert und gesichert ist |
+| `data/legal.db` | Unveränderliche Fassungen mit Belegen, Verfasser, Stand, Freigabe und Ablehnung |
+
+Der Server übernimmt neue Fassungen beim Start als Vorschlag, dieselbe Fassung nur einmal. Er prüft dabei jedes Zitat gegen die Rechtsdatenbank. Fehlt die Quelle, wird die Fassung nicht übernommen, und die Webapp nennt den Grund. Freigeben und ablehnen kann nur die Rolle `legal`, einzeln je Gutachten.
+
+Ändern sich Vorgang, Vorschrift oder Rechtsprechung, gilt ein Gutachten als **erneut zu prüfen**. Dafür gelten die Regeln der [Prüfaufträge](rechtsdatenbank.md#prüfaufträge).
+
+## Webapp
+
+| Ort | Anzeige |
+| --- | --- |
+| Interne Steuerung → Rechtsdatenbank → **Gutachten** (`/intern#/legal/gutachten`) | Übersicht mit Stufen je Bereich als Diagramm, Filter nach Bereich, Stufe, Stand und vorhanden oder fehlend, Suche. Einzelansicht mit allen Abschnitten, Belegen, früheren Fassungen und Freigabe |
+| Technik → Mitarbeiterbeteiligung | Stufe, Mindestbeitrag und Link je Aufgabe. Die Stufe ersetzt nach der Freigabe die bisherige Kurzeinschätzung |
+| Technik → Vorgangskatalog und Prozesse | Stufe und Link je Vorgang |
+
+Volltexte brauchen die Rolle `internal` oder `legal`. Die Rolle `technical` sieht Stufe und Kurzantwort.
+
+## Vorgehen
+
+| Schritt | Inhalt | Ergebnis |
+| --- | --- | --- |
+| 40 | Speicherung, Webapp und fehlende Gesetze ins Register aufnehmen (HGB, AO, GwG, UWG, HinSchG, Erbrecht im BGB, Sanktionsrecht) | Leere, geprüfte Technik. Danach startet die Rolle `legal` den Abruf in der Webapp |
+| 41 | G1 bis G3 und drei Muster: B12 Zahlungen, B10 Kündigung wegen Zahlungsverzugs, B17 Schadenentscheidung | Du prüfst Form und Tiefe, bevor die übrigen folgen |
+| 42 | Übrige 29 Gutachten zu vorhandenen Prozessen | Jeder Vorgang ist eingestuft, dazu eine Rangliste der möglichen Automatisierungen |
+| 43 | 25 Gutachten zu fehlenden Prozessen | Anforderungen für spätere Umsetzung |
+
+Jeder Schritt ist ein Pull Request, die Schritte 42 und 43 lassen sich teilen. Automatisierungen selbst sind nicht Teil dieses Vorhabens. Sie werden danach einzeln geplant und freigegeben.
+
+## Abnahme
+
+1. Jeder Vorgang des Katalogs gehört zu genau einem Gutachten. Ein neuer Vorgang ohne Gutachten lässt einen Test fehlschlagen.
+2. Jeder Vorgang hat eine Stufe. Ab Stufe 1 sind Vorschrift und Mindestbeitrag Pflicht.
+3. Ein falsches Zitat verhindert die Übernahme. Gespeicherte Fassungen lassen sich nicht ändern.
+4. Ohne Rolle `legal` ist keine Freigabe möglich. Ein ungeprüftes Gutachten ist überall als solches erkennbar.
+5. Eine geänderte Vorschrift oder ein geänderter Vorgang setzt das Gutachten auf „erneut zu prüfen“.
+6. Vom Vorgang zum Gutachten und zurück führt je ein Link.
+7. Kein Gutachten ändert von sich aus einen Ablauf.
+
+Die Datenbankspezifikation, der Vorgangskatalog und die Wissensdatei werden in Schritt 40 ergänzt.
+
+## Entscheidungen mit Vorschlag
+
+| Nr. | Frage | Vorschlag |
+| --- | --- | --- |
+| E30 | Zuschnitt der Gutachten | 60 Gutachten wie oben, jeder Vorgang einzeln eingestuft |
+| E31 | Umfang der fehlenden Prozesse | Privathaftpflicht und Unternehmensprozesse, ohne Leben, Kranken und Kfz |
+| E32 | Eigene Kontrollen ohne gesetzlichen Zwang, etwa zwei Personen bei Schadenzahlungen (E8) oder die Bestätigung von Tarifvorschlägen (E28) | Gutachten nennen sie nur. Über die Abschaffung entscheidest du danach einzeln |
+| E33 | Prüfung durch Menschen | Freigabe durch die Rolle `legal`. Vor einem echten Betrieb zusätzlich eine juristische Prüfung |
+
+## Grenzen
+
+- Kommentare und Verlagsdatenbanken fehlen, ebenso die meisten Gerichte außerhalb Nordrhein-Westfalens. Herrschende Meinungen lassen sich deshalb nur eingeschränkt belegen.
+- Fehlende Prozesse werden an einem angenommenen Ablauf beurteilt. Mit dem echten Entwurf ist das Gutachten zu erneuern.
+- Rechtsstand ist der Tag des letzten Abrufs.

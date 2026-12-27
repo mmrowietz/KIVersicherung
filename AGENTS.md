@@ -14,6 +14,7 @@
 - Aktualisiere nach jedem Entwicklungsschritt die Dokumentation
 - Für neue oder geänderte Prozesse die Datenbankspezifikation je Schritt und den Datenbestandskatalog aktualisieren. Katalogisierte Prozesse nutzen `database_spec.py`, weitere Abläufe `operations.py`. Geplante und umgesetzte Zugriffe kennzeichnen und die Spezifikationsprüfung ausführen.
 - Fachliche Daten und Ereignisse vollständig und historisiert speichern, unabhängig von automatisierten Folgeaktionen. Automatisierungen entscheiden anhand versionierter Regeln. Entscheidungen und Ergebnisse nachvollziehbar protokollieren.
+- Alle Systeme so weit automatisieren, wie es gesetzlich erlaubt ist. Sie arbeiten ohne menschliches Eingreifen. Schreibt das Gesetz einen Menschen oder eine Kontrolle vor, wird die Beteiligung auf das nötige Maß begrenzt. Sie bleibt dabei wirksam: Wer entscheidet, sieht alle Angaben und kann das Ergebnis ändern. Neue und geänderte Prozesse nennen die Vorschrift, die einen Menschen verlangt, oder begründen, warum keiner nötig ist, siehe `docs/automatisierungsgutachten.md`.
 - Geschäftsvorfälle (etwa Kündigung oder Todesfall) und ihre Folgen zentral im Vorgangskatalog definieren, je Sparte und Produktversion. Abläufe führen die dort definierten Folgen aus, siehe `docs/vorgangskatalog.md`.
 - Informationen, die durch Prozesse entstehen, strukturiert und historisiert in einer Datenbank abbilden. Bei jeder Beitragsberechnung im Antrag die Eingaben, Produktversion, Ergebnisse und den Zeitpunkt speichern. Frühere Berechnungen bleiben erhalten.
 
