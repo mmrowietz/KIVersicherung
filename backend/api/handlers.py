@@ -1445,9 +1445,19 @@ def legal_acts(request):
 
 def legal_updates(request):
     active = legal_daily.active()
-    feeds = [feed | {"activity": active[feed["id"]][0] if feed["id"] in active else None} for feed in legal_store.update_status(clock.utc_now())]
+    feeds = [feed | {"activity": active[feed["id"]][0] if feed["id"] in active else None,
+                     "rate": {"per_minute": legal_store.fetch_rate(feed["id"]) or updates.FEEDS[feed["id"]].rate,
+                              "default": updates.FEEDS[feed["id"]].rate, "max": updates.FEEDS[feed["id"]].max_rate}}
+             for feed in legal_store.update_status(clock.utc_now())]
     return {"feeds": feeds, "days": legal_store.change_days(), "automatic": legal_daily.enabled(), "orders": legal_daily.orders(),
-            "can_start": "legal" in request.user["roles"]}
+            "can_start": "legal" in request.user["roles"], "rate_changes": legal_store.rate_changes()}
+
+
+def set_legal_fetch_rates(request):
+    if "legal" not in request.user["roles"]:
+        raise Forbidden("Abfrageraten ändert nur die Rolle legal.")
+    _fields(request, ("rates",))
+    return {"changed": legal_store.record_rates(request.body["rates"], request.user["username"], clock.utc_now())}
 
 
 def start_legal_updates(request):

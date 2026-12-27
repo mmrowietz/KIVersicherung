@@ -1,6 +1,6 @@
 written_on = "2026-12-27"
 model = "claude-opus-5-6"
-subject = "7b729c170753f7fa"
+subject = "292e6c819f3544b6"
 certainty = "high"
 builds_on = ["G2"]
 
@@ -69,6 +69,13 @@ event = "legal_source_update"
 title = ""
 level = "0"
 reason = "Abruf und Vergleich sind Technik und helfen, Änderungen früh zu erkennen [1]."
+provisions = "§ 29 VAG"
+
+[[ratings]]
+event = "legal_fetch_rate_change"
+title = ""
+level = "0"
+reason = "Es gilt eine feste Voreinstellung. Wer sie ändert, begrenzt nur die Technik des Abrufs und entscheidet über niemanden."
 provisions = "§ 29 VAG"
 
 [[ratings]]

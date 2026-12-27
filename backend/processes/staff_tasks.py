@@ -305,10 +305,10 @@ TASKS = (
          "Mit erzeugten Daten gibt es keine Hürde. Ob gemeldete Schäden für die Produktentwicklung verwendet werden dürfen, ist offen (E27).", "Art. 5, 6 DSGVO; § 23 VAG", ("Rechtsprüfung E27", "Freigegebene Quelle für Beiträge")),
     # Recht
     Task("legal-review", "compliance", "Recht auslegen und Prozesse prüfen",
-         ("compliance_assessment", "position_classification", "position_classification_release", "legal_interpretation_proposal", "legal_interpretation_release",
+         ("compliance_assessment", "legal_fetch_rate_change", "position_classification", "position_classification_release", "legal_interpretation_proposal", "legal_interpretation_release",
           "legal_interpretation_rejection", "process_draft", "compliance_review", "compliance_finding_proposal", "compliance_approval", "compliance_rejection", "agent_order",
           "legal_opinion_release", "legal_opinion_rejection"), "required", "partly",
-         "Mitarbeitende ordnen Texte ein, legen Prüfaufträge an und geben Befunde und Gutachten frei. Rechtsquellen ruft der Server selbst ab.",
+         "Mitarbeitende ordnen Texte ein, legen Prüfaufträge an und geben Befunde und Gutachten frei. Rechtsquellen ruft der Server selbst ab, die Abfragerate je Quelle lässt sich ändern.",
          "Der KI-Agent erstellt Entwürfe zu neuen Urteilen und geänderten Vorschriften ohne einzelnen Auftrag, sobald ein geprüftes Modell verfügbar ist.",
          "Jede Freigabe.", "conditions",
          "Beratung und Überwachung gehören zur Compliance-Funktion und lassen sich nicht an ein Modell abgeben. Die Zitatprüfung ersetzt keine rechtliche Bewertung.", "§ 29 VAG; Art. 4 KI-Verordnung",

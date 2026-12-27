@@ -294,6 +294,66 @@ class OrderTests(UpdateCase):
         self.assertEqual(self.states(), {"dsk": "complete"})
 
 
+class RateTests(UpdateCase):
+    """Abfrageraten je Quelle: Rolle, Obergrenze, Protokoll und Anwendung beim nächsten Lauf."""
+    LEGAL = OrderTests.LEGAL
+
+    def change(self, rates, user=None):
+        answer = request("/api/internal/legal/fetch-rates", {"rates": rates}, user or self.LEGAL)
+        return answer.status, answer.json()
+
+    def overview(self):
+        return request("/api/internal/legal/updates", user=self.LEGAL).json()
+
+    def rates(self):
+        return {feed["id"]: feed["rate"] for feed in self.overview()["feeds"]}
+
+    def test_without_a_setting_the_defaults_apply(self):
+        self.assertEqual(self.rates()["eiopa"], {"per_minute": 1, "default": 1, "max": 6})
+        self.assertEqual({feed: rate["per_minute"] == rate["default"] for feed, rate in self.rates().items()}, dict.fromkeys(FEEDS, True))
+        self.assertEqual((legal_store.fetch_rate("eiopa"), self.overview()["rate_changes"]), (None, []))
+
+    def test_only_changed_values_are_appended_with_person(self):
+        self.assertEqual(self.change({"eiopa": 3, "ris": 400}), (200, {"changed": ["eiopa"]}))
+        self.assertEqual(self.change({"eiopa": 3}), (200, {"changed": []}))
+        self.assertEqual(self.change({"eiopa": 1})[1], {"changed": ["eiopa"]})
+        self.assertEqual([(item["feed"], item["per_minute"], item["actor"]) for item in self.overview()["rate_changes"]], [("eiopa", 1, "lena"), ("eiopa", 3, "lena")])
+        with closing(sqlite3.connect(legal_path())) as db, self.assertRaises(sqlite3.DatabaseError):
+            db.execute("DELETE FROM legal_fetch_rates")
+
+    def test_only_the_legal_role_sets_values_within_the_limit(self):
+        self.assertEqual(self.change({"eiopa": 3}, USERS["internal"])[0], 403)
+        for rates in ({}, {"eiopa": 7}, {"eiopa": 0}, {"eiopa": 1.5}, {"eiopa": "2"}, {"eiopa": True}, {"fremd": 1}, [], {"eiopa": 2, "ris": 401}):
+            with self.subTest(rates=rates):
+                self.assertEqual(self.change(rates)[0], 400)
+        self.assertEqual(self.overview()["rate_changes"], [])
+
+    def test_next_run_uses_the_setting_for_every_kind_of_source(self):
+        self.change({"gii": 30, "eu": 20, "eiopa": 4, "ris": 10})
+        used = {}
+
+        def record(run, *args, **kwargs):
+            original(run, *args, **kwargs)
+            used[run.source] = round(60 / run.pace._gap)
+        original = Run.__init__
+        with patch.object(Run, "__init__", record), patch.object(Run, "finish", lambda run, error=None: "complete"), \
+                patch.object(legal_import, "import_act", lambda item: []), patch.dict(legal_decisions.IMPORTS, {"ris": lambda run: None, "eu": lambda run: None}), \
+                patch.dict(legal_positions.IMPORTS, {"eiopa": lambda run: None}):
+            legal_import.import_acts("gii")
+            legal_decisions.import_decisions("ris")
+            legal_decisions.import_decisions("eu")
+            legal_positions.import_positions("eiopa")
+        self.assertEqual(used, {"gii": 30, "ris": 10, "eu": 20, "eiopa": 4})
+
+    def test_act_fetches_follow_the_setting(self):
+        self.assertIs(legal_import._pace("gii"), legal_import._PACE)
+        self.change({"gii": 30})
+        self.assertEqual(round(60 / legal_import._pace("gii")._gap), 30)
+        self.change({"gii": 12})
+        self.assertEqual(round(60 / legal_import._pace("gii")._gap), 12)
+        self.assertIs(legal_import._pace("eu_acts"), legal_import._PACE)
+
+
 class StatusTests(UpdateCase):
     def test_state_names_failures_gaps_and_open_documents(self):
         self.assertEqual({item["state"]["code"] for item in legal_store.update_status(stamp("2026-12-10"))}, {"never"})

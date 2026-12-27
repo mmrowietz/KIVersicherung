@@ -16,6 +16,7 @@ from datetime import datetime, timedelta
 from ..database import clock, legal_store
 from ..modules.law_compliance_reporting.legal import decisions, formats
 from ..modules.law_compliance_reporting.legal.register import ACTS, DECISION_SEARCHES, STATE_SEARCHES, STATE_SINCE
+from ..modules.law_compliance_reporting.legal.updates import FEEDS
 from . import locks
 from .legal_run import Run
 from .legal_web import ERRORS, fetch
@@ -26,7 +27,7 @@ NRW, NRW_PAGES = "https://nrwesuche.justiz.nrw.de/index.php", "https://nrwe.just
 PAGE, MAX_RESULTS = 100, 10_000  # Mehr Treffer liefert die Suche des Bundes nicht.
 WORKERS = 4
 # Der Bund nennt etwa 600 Abrufe je Minute als Grenze, die EU und Nordrhein-Westfalen keine.
-PACES = {"ris": 400, "eu": 400, "nrw": 120}
+PACES = {source: FEEDS[source].rate for source in ("ris", "eu", "nrw")}
 MAX_GONE = 20  # Verschwinden mehr Entscheidungen auf einmal, hat wohl die Seite ihren Aufbau geändert.
 
 
@@ -214,7 +215,7 @@ def import_decisions(source):
     """Liefert den Lauf mit Ergebnis ``complete``, ``partial`` oder ``failed``."""
     def save(result, now):
         return legal_store.record_decision(source, **result, now=now, format_version=decisions.VERSION)
-    run, error = Run(source, PACES[source], fetch, save, WORKERS), None
+    run, error = Run(source, legal_store.fetch_rate(source) or PACES[source], fetch, save, WORKERS), None
     try:
         IMPORTS[source](run)
     except ERRORS as caught:

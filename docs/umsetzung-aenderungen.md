@@ -136,7 +136,7 @@ Die Schritte 27 bis 31 brauchen weder ein KI-Modell noch Ausgaben. Schritt 29 ka
 
 - 40: Speicherung, Webapp und fehlende Gesetze. Umgesetzt, ohne Texte.
 - 41: Drei Grundlagen (G1 bis G3) und drei Muster (B12, B10, B17) zur Durchsicht. Umgesetzt.
-- 42: Übrige 29 Gutachten zu vorhandenen Prozessen. Umgesetzt, alle 211 Vorgänge sind eingestuft.
+- 42: Übrige 29 Gutachten zu vorhandenen Prozessen. Umgesetzt, alle 212 Vorgänge sind eingestuft.
 - 43: 25 Gutachten zu fehlenden versicherungstypischen Prozessen. Umgesetzt.
 
 ### 44 und 45. Aufbereitung und Begründungskatalog

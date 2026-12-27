@@ -35,7 +35,7 @@ AREAS = (
     Area("operations", "Ereignisse und Tageslauf", "Vertragsereignisse, ihre automatische Auswertung und die täglichen Läufe.",
          ("events", "automation", "job_runs")),
     Area("accounts", "Konten", "Zugänge und Anmeldungen in einer eigenen Datenbank.", ("accounts",)),
-    Area("compliance", "Aufsicht und Recht", "Rechtsquellen im amtlichen Wortlaut, Interpretationen, Prüfbefunde, Gutachten und geplante Berichte.", ("legal_sources", "legal_decisions", "legal_positions", "legal_classifications", "legal_interpretations", "legal_runs", "legal_run_orders", "legal_reviews", "legal_findings", "legal_opinions", "legal_agent", "legal_model_checks", "legal_predictions", "reports")),
+    Area("compliance", "Aufsicht und Recht", "Rechtsquellen im amtlichen Wortlaut, Interpretationen, Prüfbefunde, Gutachten und geplante Berichte.", ("legal_sources", "legal_decisions", "legal_positions", "legal_fetch_rates", "legal_classifications", "legal_interpretations", "legal_runs", "legal_run_orders", "legal_reviews", "legal_findings", "legal_opinions", "legal_agent", "legal_model_checks", "legal_predictions", "reports")),
     Area("experiments", "Experimente", "Messung von Elementen der Kundensicht unter Pseudonym. Nicht im Explorer einsehbar.", ("experiment_register", "experiment_data")),
     Area("market", "Marktkatalog", "Quellen und Tarife anderer Versicherer, getrennt vom eigenen Bestand.", ("market_sources", "market_insurers", "market_providers", "market_products", "market_suggestions", "market_pages", "market_fetches")),
     Area("development", "Produktentwicklung", "Erzeugte Schäden, Leistungsideen und künstliche Tarife, getrennt vom Bestand.", ("benefit_analyses", "price_analyses")),

@@ -107,7 +107,7 @@ SCOPES = {item.code: item for item in (Scope(*values) for values in (
     ("B29", "Produktentwicklung und Preisermittlung", "development",
      ("claim_sample_creation", "benefit_idea", "benefit_simulation", "tariff_sample_creation", "benefit_price_estimation")),
     ("B30", "Recht beobachten und auslegen", "compliance",
-     ("legal_source_update", "legal_decision_withdrawal", "position_classification", "position_classification_release",
+     ("legal_source_update", "legal_fetch_rate_change", "legal_decision_withdrawal", "position_classification", "position_classification_release",
       "legal_interpretation_proposal", "legal_interpretation_release", "legal_interpretation_rejection")),
     ("B31", "Prozesse und Begründungen rechtlich prüfen, auch mit KI", "compliance",
      ("compliance_assessment", "process_draft", "compliance_review", "compliance_finding_proposal", "compliance_approval", "compliance_rejection",

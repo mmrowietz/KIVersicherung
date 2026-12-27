@@ -273,6 +273,7 @@ ROUTES = {
         ("POST", "legal/acts/{}/provisions/{}/agent", "order_agent_interpretation"),
         ("GET", "legal/updates", "legal_updates"),
         ("POST", "legal/updates", "start_legal_updates"),
+        ("POST", "legal/fetch-rates", "set_legal_fetch_rates"),
         ("GET", "legal/changes", "legal_changes"),
         ("GET", "legal/decisions", "legal_decisions"),
         ("GET", "legal/decisions/{}", "legal_decision"),

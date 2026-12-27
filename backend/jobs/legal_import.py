@@ -10,23 +10,32 @@ import urllib.parse
 from datetime import date
 
 from ..database import clock, legal_store
-from ..modules.law_compliance_reporting.legal import formats
+from ..modules.law_compliance_reporting.legal import formats, updates
 from ..modules.law_compliance_reporting.legal.register import ACTS, act
 from . import locks
 from .legal_run import Run
 from .legal_web import ERRORS, Pace, fetch, patient
 
 CURRENT = "geltend"  # Der Anbieter führt nur die geltende Fassung, ohne eigene Kennung.
-PER_MINUTE = 240
 FEEDS = {"gii": "gii", "eu_acts": "eu"}  # Abruf und Anbieter
+PER_MINUTE = updates.FEEDS["gii"].rate  # Für beide Abrufe gleich
 _PACE = Pace(PER_MINUTE)
+_SET_PACES = {}  # Je Abruf mit eigener Einstellung
 
 
-def _get(url, *args, **options):
-    return patient(fetch, _PACE, url, *args, **options)
+def _pace(feed):
+    if not (rate := legal_store.fetch_rate(feed)):
+        return _PACE
+    pace = _SET_PACES.setdefault(feed, Pace(rate))
+    pace.limit(rate)
+    return pace
 
 
-def _eu_versions(reference, today, stored=None):
+def _get(pace, url, *args, **options):
+    return patient(fetch, pace, url, *args, **options)
+
+
+def _eu_versions(pace, reference, today, stored=None):
     """Heute geltende konsolidierte Fassung, alle bereits veröffentlichten künftigen und seit dem ersten Abruf versäumte.
 
     ``stored`` nennt die gespeicherten Fassungen mit ihrem Datum. Ohne sie bleiben frühere Fassungen außen vor.
@@ -35,7 +44,7 @@ def _eu_versions(reference, today, stored=None):
              f'?w cdm:resource_legal_id_celex ?celex . FILTER(STRSTARTS(STR(?celex), "{reference}-")) }}')
     url = "https://publications.europa.eu/webapi/rdf/sparql?" + urllib.parse.urlencode({"query": query, "format": "application/sparql-results+json"})
     try:
-        rows = json.loads(_get(url, accept="application/sparql-results+json").content)["results"]["bindings"]
+        rows = json.loads(_get(pace, url, accept="application/sparql-results+json").content)["results"]["bindings"]
         found = [re.fullmatch(re.escape(reference) + r"-(\d{4})(\d{2})(\d{2})", row["celex"]["value"]) for row in rows]
         days = {date(*map(int, item.groups())).isoformat(): item[0] for item in found if item}
     except (ValueError, KeyError, TypeError):
@@ -54,10 +63,10 @@ def _format(item):
     return f"{formats.VERSION}+{hashlib.sha256(repr((item.sections, item.annexes)).encode()).hexdigest()[:8]}"
 
 
-def _import_version(item, source_version, valid_from, basis, url, parse, accept="*/*"):
+def _import_version(pace, item, source_version, valid_from, basis, url, parse, accept="*/*"):
     started, version = clock.utc_now(), _format(item)
     try:
-        response = _get(url, legal_store.known_etag(item.id, source_version, version), accept)
+        response = _get(pace, url, legal_store.known_etag(item.id, source_version, version), accept)
         details = {"started": started, "etag": response.etag, "format_version": version}
         if response.content is None:
             legal_store.record_unchanged(item, source_version, now=clock.utc_now(), **details)
@@ -77,21 +86,22 @@ def _failed(item, source_version, started, error):
 def import_act(item, today=None):
     """Liefert je Fassung ``new``, ``unchanged`` oder ``failed``."""
     today = today or clock.today()
+    pace = _pace(next(feed for feed, source in FEEDS.items() if source == item.source))
     if item.source == "gii":
         url = f"https://www.gesetze-im-internet.de/{item.reference}/xml.zip"
-        return [_import_version(item, CURRENT, today, "observed", url, lambda content: formats.german_law(content, item.sections))]
+        return [_import_version(pace, item, CURRENT, today, "observed", url, lambda content: formats.german_law(content, item.sections))]
     started = clock.utc_now()
     try:
-        versions = _eu_versions(item.reference, today, legal_store.stored_act_versions(item.id))
+        versions = _eu_versions(pace, item.reference, today, legal_store.stored_act_versions(item.id))
     except ERRORS as error:
         return [_failed(item, "", started, error)]
-    return [_import_version(item, key, day, "source", "https://publications.europa.eu/resource/celex/" + key, lambda content: formats.eu_act(content, item.annexes),
+    return [_import_version(pace, item, key, day, "source", "https://publications.europa.eu/resource/celex/" + key, lambda content: formats.eu_act(content, item.annexes),
                             "application/xhtml+xml") for key, day in versions]
 
 
 def import_acts(feed):
     """Alle Rechtsakte eines Anbieters mit Protokoll. Liefert den Lauf mit Ergebnis ``complete``, ``partial`` oder ``failed``."""
-    run, chosen = Run(feed, PER_MINUTE, fetch, None), [item for item in ACTS.values() if item.source == FEEDS[feed]]
+    run, chosen = Run(feed, legal_store.fetch_rate(feed) or PER_MINUTE, fetch, None), [item for item in ACTS.values() if item.source == FEEDS[feed]]
     run.found = len(chosen)
     for item in chosen:
         known = bool(legal_store.stored_act_versions(item.id))

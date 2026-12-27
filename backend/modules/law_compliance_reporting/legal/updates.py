@@ -22,23 +22,25 @@ class Feed:
     label: str
     source: str  # Anbieter im Quellenregister. Abrufe desselben Anbieters laufen nacheinander.
     catch_up: str  # Was der nächste Lauf nach einem Ausfall nachholt und was nicht
+    rate: int  # Abrufe je Minute ohne eigene Einstellung
+    max_rate: int  # Höher lässt sich der Abruf nicht einstellen.
 
 
 FEEDS = {item.id: item for item in (
-    Feed("gii", "Bundesgesetze", "gii", "Der nächste Lauf speichert die dann geltende Fassung. Zwischenzeitliche Fassungen bietet die Quelle nicht an."),
-    Feed("eu_acts", "EU-Rechtsakte", "eu", "Der nächste Lauf holt alle Fassungen des Zeitraums nach."),
+    Feed("gii", "Bundesgesetze", "gii", "Der nächste Lauf speichert die dann geltende Fassung. Zwischenzeitliche Fassungen bietet die Quelle nicht an.", 240, 240),
+    Feed("eu_acts", "EU-Rechtsakte", "eu", "Der nächste Lauf holt alle Fassungen des Zeitraums nach.", 240, 240),
     Feed("ris", "Entscheidungen der Bundesgerichte", "ris",
-         "Der nächste Lauf holt neue, geänderte und zurückgezogene Entscheidungen des ganzen Zeitraums nach. Mehrere Änderungen derselben Entscheidung erscheinen als eine."),
+         "Der nächste Lauf holt neue, geänderte und zurückgezogene Entscheidungen des ganzen Zeitraums nach. Mehrere Änderungen derselben Entscheidung erscheinen als eine.", 400, 400),
     Feed("eu", "Entscheidungen des Gerichtshofs der EU", "eu",
-         "Der nächste Lauf holt neue und geänderte Entscheidungen des ganzen Zeitraums nach. Mehrere Änderungen derselben Entscheidung erscheinen als eine."),
+         "Der nächste Lauf holt neue und geänderte Entscheidungen des ganzen Zeitraums nach. Mehrere Änderungen derselben Entscheidung erscheinen als eine.", 400, 400),
     Feed("nrw", "Entscheidungen der Gerichte in Nordrhein-Westfalen", "nrw",
-         "Der nächste Lauf holt neue Entscheidungen, nachgetragene Angaben und Rückrufe nach. Berichtigungen im Text zeigt die Quelle nicht an."),
+         "Der nächste Lauf holt neue Entscheidungen, nachgetragene Angaben und Rückrufe nach. Berichtigungen im Text zeigt die Quelle nicht an.", 120, 120),
     Feed("bafin", "Positionen der BaFin", "bafin",
-         "Der nächste Lauf holt alle dann verlinkten Dokumente nach. Was in der Zwischenzeit erschien und wieder entfiel, bleibt unbekannt."),
+         "Der nächste Lauf holt alle dann verlinkten Dokumente nach. Was in der Zwischenzeit erschien und wieder entfiel, bleibt unbekannt.", 240, 240),
     Feed("eiopa", "Positionen der EIOPA", "eiopa",
-         "Der nächste Lauf holt neue und geänderte Dokumente nach. Lehnt der Anbieter Abrufe ab, verteilt sich das auf mehrere Tage."),
-    Feed("dsk", "Positionen der Datenschutzkonferenz", "dsk", "Der nächste Lauf holt alle dann verlinkten Dokumente nach."),
-    Feed("edsa", "Positionen des EDSA", "edsa", "Der nächste Lauf holt neue und geänderte Dokumente nach."),
+         "Der nächste Lauf holt neue und geänderte Dokumente nach. Lehnt der Anbieter Abrufe ab, verteilt sich das auf mehrere Tage.", 1, 6),
+    Feed("dsk", "Positionen der Datenschutzkonferenz", "dsk", "Der nächste Lauf holt alle dann verlinkten Dokumente nach.", 60, 60),
+    Feed("edsa", "Positionen des EDSA", "edsa", "Der nächste Lauf holt neue und geänderte Dokumente nach.", 60, 60),
 )}
 
 STATES = {"ok": "Aktuell", "partial": "Unvollständig", "failed": "Gestört", "late": "Überfällig", "never": "Noch kein Lauf"}
@@ -52,6 +54,38 @@ def record_run(db, source, *, started, now, result, detail="", found=0, added=0,
     db.execute("INSERT INTO legal_runs (source, started_at, recorded_at, result, detail, found, added, changed, withdrawn, failed, open_documents, ruleset) "
                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                (source, started, now, result, detail, found, added, changed, withdrawn, failed, open_documents, RULESET))
+
+
+def check_rates(rates):
+    """Einstellungen ``{Abruf: Abrufe je Minute}`` innerhalb der Obergrenze des Abrufs."""
+    if not isinstance(rates, dict) or not rates:
+        raise ValueError("Bitte mindestens eine Abfragerate ändern.")
+    for feed, value in rates.items():
+        if feed not in FEEDS:
+            raise ValueError("Diese Quelle ist nicht bekannt.")
+        if type(value) is not int or not 1 <= value <= FEEDS[feed].max_rate:
+            raise ValueError(f"{FEEDS[feed].label}: ganze Zahl von 1 bis {FEEDS[feed].max_rate} Abrufen je Minute.")
+
+
+def stored_rate(db, feed):
+    """Zuletzt eingestellte Abrufe je Minute, ohne Einstellung ``None``. Eine später gesenkte Obergrenze gilt auch für alte Werte."""
+    row = db.execute("SELECT per_minute FROM legal_fetch_rates WHERE source = ? ORDER BY id DESC LIMIT 1", (feed,)).fetchone()
+    return min(row["per_minute"], FEEDS[feed].max_rate) if row else None
+
+
+def record_rates(db, rates, actor, now):
+    """Speichert nur geänderte Werte und liefert deren Abrufe."""
+    check_rates(rates)
+    changed = [feed for feed, value in rates.items() if value != (stored_rate(db, feed) or FEEDS[feed].rate)]
+    db.executemany("INSERT INTO legal_fetch_rates (source, per_minute, actor, recorded_at) VALUES (?, ?, ?, ?)",
+                   [(feed, rates[feed], actor, now) for feed in changed])
+    return changed
+
+
+def rate_changes(db):
+    rows = db.execute("SELECT source, per_minute, actor, recorded_at FROM legal_fetch_rates ORDER BY id DESC LIMIT ?", (ORDERS,)) if db else []
+    return [{"feed": row["source"], "label": FEEDS[row["source"]].label, "per_minute": row["per_minute"], "actor": row["actor"], "recorded_at": row["recorded_at"]}
+            for row in rows if row["source"] in FEEDS]
 
 
 def order_runs(db, feeds, actor, now):

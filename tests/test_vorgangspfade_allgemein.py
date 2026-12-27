@@ -28,7 +28,7 @@ from backend.api import handlers
 from backend.auth import __main__ as cli
 from backend.auth import service as auth
 from backend.database import applications as store
-from backend.database import access_store, analysis_store, conclusion_store, experiment_store, market_store, withdrawal_store
+from backend.database import access_store, analysis_store, conclusion_store, experiment_store, legal_store, market_store, withdrawal_store
 from backend.database.paths import contracts_path, data_dir
 from backend.jobs import daily, erasure, legal_agent, legal_decisions, legal_import, legal_opinions, legal_positions, legal_prediction, market_fetch
 from backend.modules.market import providers
@@ -1054,7 +1054,7 @@ class ReasonCatalogTests(ProcessCase):
 
 
 class LegalSourceTests(ProcessCase):
-    codes = ("legal_source_update", "legal_decision_withdrawal")
+    codes = ("legal_source_update", "legal_decision_withdrawal", "legal_fetch_rate_change")
 
     def test_all_paths(self):
         web, item = samples.Web(), act("vvg")
@@ -1076,6 +1076,8 @@ class LegalSourceTests(ProcessCase):
                     self.assertEqual(legal_decisions.import_decisions("ris").result, "complete")
         with patch.object(legal_positions, "fetch", samples.Supervisors()), self.step("legal_source_update"):
             self.assertEqual(legal_positions.import_positions("bafin").result, "complete")
+        with self.step("legal_fetch_rate_change"):
+            self.assertEqual(legal_store.record_rates({"eiopa": 2}, "lena", "2026-01-02T10:00:00+00:00"), ["eiopa"])
         self.assert_complete(("legal_interpretation", "released", "recheck"), ("compliance_finding", "released", "recheck"),
                              ("legal_opinion", "released", "recheck"))  # siehe InterpretationTests, ReviewTests und OpinionTests
 

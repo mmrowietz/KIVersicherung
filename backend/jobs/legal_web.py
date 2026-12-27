@@ -79,6 +79,11 @@ class Pace:
     def __init__(self, per_minute):
         self._gap, self._next, self._lock = 60 / per_minute, 0.0, threading.Lock()
 
+    def limit(self, per_minute):
+        """Neue Grenze ab dem nächsten Abruf."""
+        with self._lock:
+            self._gap = 60 / per_minute
+
     def wait(self):
         with self._lock:
             start = max(self._next, time.monotonic())
