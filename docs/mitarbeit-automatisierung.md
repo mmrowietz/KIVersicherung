@@ -16,7 +16,7 @@ Die Seite `/technik#/staff-tasks` zeigt, an welchen Abläufen Mitarbeitende noch
 
 ## Ergebnis
 
-39 Aufgaben, davon 29 nur mit Mitarbeitenden möglich. 60 von 201 umgesetzten Vorgängen laufen ohne sie, 35 weitere lösen Mitarbeitende nur ersatzweise oder ausnahmsweise aus.
+39 Aufgaben, davon 29 nur mit Mitarbeitenden möglich. 60 von 202 umgesetzten Vorgängen laufen ohne sie, 36 weitere lösen Mitarbeitende nur ersatzweise oder ausnahmsweise aus.
 
 | Einstufung | Aufgaben |
 | --- | --- |

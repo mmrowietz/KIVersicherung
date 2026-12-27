@@ -29,6 +29,8 @@ Stand 26. Dezember 2026. **Status: Vorschlag, noch nicht freigegeben.** Grundlag
 | 38 | Übersicht der Anbieter in der Privathaftpflicht | AP-42 | S | 37 | – |
 | 39 | Tarife automatisch vorschlagen | AP-43 | L | 37, 38 | E28, E29 |
 | 40–43 | Gutachten zur Automatisierung aller Prozesse | AP-44 | je L, 41 M | – | – |
+| 44 | Begründungskatalog und Fallaufbereitung nach Regeln | AP-45 | L | – | E34, E35 |
+| 45 | Fallaufbereitung durch KI | AP-45, 11, 14 | L | 44, 26 | E10d, E13, E36 |
 | 26 | Schadenauswertung mit KI, gemeinsamer Modellzugang | AP-11, 14 | L | 30 | E10d, E13 |
 | 33 | Chatbot: Website, dann Portal | AP-28 | L | 26, 29 | E10d, E12, E26 |
 | 34 | Marktpreise, Tarifnachbau, Preis je Leistung | AP-30 (Teil 2) | L | 31 | E24 |
@@ -137,6 +139,13 @@ Die Schritte 27 bis 31 brauchen weder ein KI-Modell noch Ausgaben. Schritt 29 ka
 - 42: Übrige vorhandene Prozesse.
 - 43: Fehlende versicherungstypische Prozesse.
 
+### 44 und 45. Aufbereitung und Begründungskatalog
+
+Vorgeschlagen am 27. Dezember 2026, siehe [Entwurf](fallaufbereitung-begruendungen.md) mit Akzeptanzkriterien und geeigneten KI-Modellen.
+
+- 44: Begründungskatalog in der Datenbank, Auswahl bei jeder Entscheidung, Aufbereitung nach festen Regeln. Braucht kein KI-Modell.
+- 45: Ein KI-Modell ergänzt Zusammenfassung und Vorschläge aus dem Katalog.
+
 ### 26. Schadenauswertung mit KI
 
 - Modellzugang aus dem Rechtsmodul lösen und gemeinsam nutzen. Das Rechtsmodul verhält sich danach unverändert.
@@ -182,6 +191,9 @@ Die Schritte 27 bis 31 brauchen weder ein KI-Modell noch Ausgaben. Schritt 29 ka
 | E28 | Wer übernimmt Tarifvorschläge? | Entschieden: Rolle `internal`, eine Person genügt | 39 |
 | E29 | Welche Websites zuerst abrufen? | Entschieden: HUK-COBURG und ADAC zum Vergleich mit den vorhandenen Angaben, dazu drei bis acht weitere nach Wahl der Rolle `legal` | Probelauf nach 39 |
 | E30 bis E33 | Zuschnitt, Umfang, eigene Kontrollen und Prüfung der Gutachten | Siehe [Gutachten zur Automatisierung](automatisierungsgutachten.md#entscheidungen), am 27. Dezember 2026 wie vorgeschlagen entschieden | 40 |
+| E34 | Welche Entscheidungen nutzen den Katalog zuerst? | Schadenentscheidung, Abschlag, Kündigung und Rücktritt durch den Versicherer. Danach Einspruch | 44 |
+| E35 | Wer nimmt neue Begründungen auf? | Rolle `internal` schlägt vor, Rolle `legal` gibt frei. Ein Freitext wird nie automatisch zur Vorlage | 44 |
+| E36 | Darf die KI Schäden mit Gesundheitsdaten aufbereiten? | Nein, bis die Rechtsprüfung vorliegt. Diese Fälle erhalten nur die Aufbereitung nach Regeln | 45 |
 
 Weiter offen sind E10d (Rechner für Modelle), E12 (Nutzerzahl und Betrieb) und E13 (Schadenauswertung mit KI).
 

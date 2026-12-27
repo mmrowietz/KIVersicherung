@@ -10,6 +10,7 @@ import { mountApplications } from './applications-view.mjs';
 import { renderAutomation } from './automation-view.mjs';
 import { mountPolicies } from './policies-view.mjs';
 import { AREAS, areaLocation } from './shared/areas.mjs';
+import { pageKey, watchPage } from './shared/info.mjs';
 import { internalLinks } from './internal-workspace/navigation.mjs';
 import { mountEventReviews } from './internal-workspace/event-reviews.mjs';
 import { mountDeliveries } from './internal-workspace/deliveries.mjs';
@@ -243,6 +244,13 @@ function workPage(id) {
   }
 }
 
+/** Ohne Zugang steht nur die Anmeldung auf der Seite, dort passt kein Hinweis zur Seite. */
+function currentPageKey() {
+  const route = areaLocation(location.pathname, location.hash);
+  return hasRole(state.user, route.area) && (route.area === 'public' || !state.user?.must_change_password) ? pageKey(route) : null;
+}
+watchPage(content, currentPageKey);
+
 function renderRoute() {
   const route = areaLocation(location.pathname, location.hash);
   if (route.redirect) { location.replace(route.redirect); return; }
@@ -274,7 +282,12 @@ function renderRoute() {
     document.querySelector('#current-page').textContent = title;
     document.title = title + ' | KI Versicherung';
     if (route.area === 'public') renderPublic(content, route.page, route.selection);
-    else { renderCustomerPortal(content, route.page); showUnread(); }
+    else {
+      // Je Aufruf ein neues Element: Ereignisse der vorigen Seite würden Formulare sonst mehrfach senden.
+      content.innerHTML = '<div id="portal-view"></div>';
+      renderCustomerPortal(content.querySelector('#portal-view'), route.page);
+      showUnread();
+    }
     window.scrollTo(0, 0);
     return;
   }

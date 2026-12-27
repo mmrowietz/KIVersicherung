@@ -2,6 +2,8 @@
 import { claimHeading, coverageText, decisionText, escapeHtml, handleForms, handleItems, isPositive, itemBodies, itemForm, itemList, kindOptions, outcomeText, reportBody, reportForm, request, statementList, supplementForm } from '../shared/claims.mjs';
 import { dialogueBody, dialogueSection, showDialogue } from '../shared/claim-dialogue.mjs';
 import { dayOf, today } from '../shared/dates.mjs';
+import { info } from '../shared/info.mjs';
+import { claimConsentText } from '../shared/instant-decision.mjs';
 import { fileSection, upload, uploadMessage } from '../shared/mailbox.mjs';
 import { deadlineBadges, defenceRows, defenceSection, proceedingBody, proceedingMessages } from './proceedings.mjs';
 
@@ -76,7 +78,7 @@ function decisionFields(item) {
 
 export function reviewSection(claim) {
   const history = claim.decisions.map((entry) => `<li>${escapeHtml(`${dayOf(entry.recorded_at)} von ${entry.recorded_by}, Nr. ${entry.position}: ${decisionText(entry)}`)}</li>`);
-  return `<h3>Prüfung und Entscheidung</h3>
+  return `<h3>Prüfung und Entscheidung</h3>${info('claim.decision')}
     ${claim.new_information ? '<div class="notice">Seit der letzten Prüfung gibt es neue Angaben.</div>' : ''}
     <p>${escapeHtml(claim.reviewer ? `Prüfung: ${claim.reviewer} seit ${dayOf(claim.reviewed_at)}` : 'Noch nicht in Prüfung.')}</p>
     <form class="application-form" data-claim="review"><button class="filter">${
@@ -108,7 +110,7 @@ export function advanceSection(claim) {
       <button class="filter">Abschlag ablehnen</button></form>` : '<p>Bitte den Schaden zuerst in Prüfung nehmen.</p>'}`
     : advance.possible ? '<form class="application-form" data-claim="advance-request"><p>Die Prüfung dauert länger als einen Monat. Der Kunde kann einen Abschlag verlangen.</p><button class="filter">Verlangen des Kunden erfassen</button></form>'
       : `<p>Der Kunde kann ab dem ${escapeHtml(advance.from)} einen Abschlag verlangen.</p>`;
-  return `<h3>Abschlag</h3>${state}${past}`;
+  return `<h3>Abschlag</h3>${info('claim.advance')}${state}${past}`;
 }
 
 function advanceBody(action, form) {
@@ -125,16 +127,17 @@ export function claimView(claim, kinds) {
     <h2>${escapeHtml(claimHeading(claim))}</h2>
     <p>${escapeHtml(`Kunde: ${claim.customer_name} · Police ${claim.policy_id} · ${claim.channel === 'customer' ? 'im Portal gemeldet' : 'intern erfasst'}`)}</p>
     <p>${escapeHtml(outcomeText(claim))}${deadlineBadges(claim)}</p>
-    <h3>Teilschäden</h3>${itemList(claim.items, internalItem)}${itemForm(kinds)}
+    ${claim.instant_decision?.granted ? `<p>${escapeHtml(claimConsentText(claim.instant_decision))}</p>` : ''}
+    <h3>Teilschäden</h3>${info('claim.items')}${itemList(claim.items, internalItem)}${itemForm(kinds)}
     <h3>Angaben des Kunden</h3>${statementList(claim.statements)}${supplementForm}
     ${fileSection(claim.attachments, 'internal')}
     ${reviewSection(claim)}
     ${advanceSection(claim)}
     ${paymentSection(claim)}
     ${defenceSection(claim)}
-    <h3>Verlauf der Reserven</h3><p>Für Kunden nicht sichtbar.</p>${list(claim.reserves.map((entry) => `<li>${escapeHtml(
+    <h3>Verlauf der Reserven</h3>${info('claim.reserve')}<p>Für Kunden nicht sichtbar.</p>${list(claim.reserves.map((entry) => `<li>${escapeHtml(
     `${dayOf(entry.recorded_at)}, Nr. ${entry.position}: ${entry.amount} ${entry.currency}, ${entry.basis_label}`)}</li>`), 'Noch keine Reserve.')}
-    <h3>Vertragszuordnung</h3>${list(claim.assignments.map((item) => `<li>${escapeHtml(assignmentText(item))}<ul>${
+    <h3>Vertragszuordnung</h3>${info('claim.assignment')}${list(claim.assignments.map((item) => `<li>${escapeHtml(assignmentText(item))}<ul>${
     item.items.map((entry) => `<li>${escapeHtml(assessmentText(entry))}</li>`).join('')}</ul></li>`))}
     <form class="application-form" data-claim="assignment">
       <label>Vertrag <select name="policy_id" required>${claim.policies.map((id) =>
@@ -180,7 +183,7 @@ export function paymentSection(claim) {
           pattern="[0-9]{1,9}([.,][0-9]{1,2})?" required></label><button class="primary-button">Rückzahlung buchen</button></form></li>` : '',
     ].filter(Boolean);
   });
-  return `<h3>Zahlungen</h3><p>Die Freigabe benötigt eine Person, die weder entschieden noch vorgeschlagen hat.</p>${
+  return `<h3>Zahlungen</h3>${info('claim.payment')}<p>Die Freigabe benötigt eine Person, die weder entschieden noch vorgeschlagen hat.</p>${
     parts.length ? `<ul>${parts.join('')}</ul>` : '<p>Keine Zahlung offen oder gebucht.</p>'}`;
 }
 

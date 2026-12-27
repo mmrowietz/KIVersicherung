@@ -67,7 +67,7 @@ SCOPES = {item.code: item for item in (Scope(*values) for values in (
      ("recovery_proposal", "recovery_approval", "recovery_rejection", "recovery_withdrawal", "recovery_lapse", "recovery_filing")),
     ("B15", "Schaden melden und ergänzen", "claim",
      ("claim_report", "claim_item_report", "claim_reassignment", "claim_supplement", "claim_note", "claim_dialogue_answer",
-      "claim_dialogue_completion")),
+      "claim_dialogue_completion", "instant_decision_change")),
     ("B16", "Schaden prüfen und Deckung bestimmen", "claim",
      ("claim_review", "claim_coverage_assignment", "claim_analysis", "claim_analysis_review")),
     ("B17", "Über den Schaden entscheiden", "claim",

@@ -23,14 +23,14 @@ const itemFields = (kinds) => `<label>Schadenart <select name="damage_kind" requ
 export const itemFieldset = (kinds, removable) => `<fieldset data-item><legend>Teilschaden</legend>${itemFields(kinds)}
     ${removable ? '<button data-element="portal.claim.remove_item" type="button" class="filter" data-remove-item>Entfernen</button>' : ''}</fieldset>`;
 
-/** `policyField` ist die Auswahl eigener Verträge im Portal oder ein Eingabefeld für die Policen-ID. */
-export function reportForm(kinds, policyField) {
+/** `extra` ergänzt im Portal die Einwilligung. `policyField` ist die Auswahl eigener Verträge im Portal oder ein Eingabefeld für die Policen-ID. */
+export function reportForm(kinds, policyField, extra = '') {
   return `<form data-element="portal.claim.report_form" class="application-form" data-claim="report">${policyField}
     <label>Schadentag <input name="occurred_on" type="date" max="${today()}" required></label>
     <label>Ort (optional) <input name="location" maxlength="200"></label>
     <label>Was ist passiert? <textarea name="description" rows="4" maxlength="4000" required></textarea></label>
     <div data-items>${itemFieldset(kinds, false)}</div>
-    <button data-element="portal.claim.add_item" type="button" class="filter" data-add-item>Weiteren Teilschaden hinzufügen</button>
+    <button data-element="portal.claim.add_item" type="button" class="filter" data-add-item>Weiteren Teilschaden hinzufügen</button>${extra}
     <button type="submit" class="primary-button">Schaden melden</button></form>`;
 }
 
@@ -108,7 +108,7 @@ export function handleForms(root, status, submit) {
     const form = event.target.closest('form[data-claim]');
     if (!form) return;
     event.preventDefault();
-    const button = form.querySelector('.primary-button, button');
+    const button = form.querySelector('[type="submit"], button:not([type])');
     button.disabled = true;
     try { await submit(form.dataset.claim, new FormData(form), form); }
     catch (error) { status.textContent = error.message; window.scrollTo(0, 0); }

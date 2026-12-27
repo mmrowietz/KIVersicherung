@@ -260,6 +260,27 @@ def change_customer_mail_settings(request):
     return {"mail": applications.change_mail_settings(request.params[0], **_wanted(request, "reason"), actor=request.user["username"], internal=True)}
 
 
+def own_instant_decision(request):
+    return {"consent": applications.instant_decision(request.viewer)}
+
+
+def change_own_instant_decision(request):
+    return {"consent": applications.change_instant_decision(request.viewer, **_fields(request, ("granted",), ("notice_version",)), actor=request.user["username"])}
+
+
+def change_claim_instant_decision(request):
+    return _claim(applications.change_claim_instant_decision, request.params[0], **_fields(request, ("granted",), ("notice_version",)),
+                  actor=request.user["username"], customer_id=request.viewer)
+
+
+def customer_instant_decision(request):
+    return {"consent": applications.instant_decision(request.params[0], internal=True)}
+
+
+def withdraw_instant_decision(request):
+    return {"consent": applications.withdraw_instant_decision(request.params[0], _fields(request, ("reason",))["reason"], request.user["username"])}
+
+
 def customer_portal_access(request):
     return applications.access_overview(request.params[0])
 
@@ -611,9 +632,12 @@ def own_claims(request):
 
 
 def report_claim(request):
-    details = _fields(request, ("policy_id", "occurred_on", "description", "items"), ("location",))
+    # Eine Einwilligung kann nur der Kunde selbst erteilen.
+    own = () if request.viewer is None else ("instant_decision", "notice_version")
+    details = _fields(request, ("policy_id", "occurred_on", "description", "items"), ("location", *own))
+    choice = {name: details.pop(name) for name in own if name in details}
     return {"claim": applications.report_claim(details.pop("policy_id"), details, request.user["username"],
-                                               customer_id=request.viewer)}
+                                               customer_id=request.viewer, **choice)}
 
 
 def claim_details(request):

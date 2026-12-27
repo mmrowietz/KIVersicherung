@@ -3,12 +3,14 @@ from ...database.specifications.types import WorkflowSpec, step
 _CONTRACT = ("customers", "customer_merges", "policies", "policy_versions", "policy_changes", "policy_intervals", "application_prices",
              "products", "privacy_requests", "erasure_runs")
 
-SPEC = WorkflowSpec("claim-handling", "8", (
+SPEC = WorkflowSpec("claim-handling", "9", (
     step("intake", "implemented", "atomic", "Meldung mit Teilschäden und Eingangsbestätigung speichern, später Teilschäden, Ergänzungen und interne Notizen.",
-         reads=(*_CONTRACT, "claims", "attachments", "claim_reserves", "customer_versions", "customer_intervals", "billing", "payments", "dunning", "deliveries"), appends=("claims", "claim_reserves", "documents"),
+         reads=(*_CONTRACT, "claims", "attachments", "claim_reserves", "customer_versions", "customer_intervals", "billing", "payments", "dunning", "deliveries", "instant_decision_consents"),
+         appends=("claims", "claim_reserves", "documents", "instant_decision_consents"),
          rules=("Vorgänge claim_report und claim_item_report der Produktversion am Schadentag.",
                 "Angaben des Kunden bleiben unverändert, eine gleiche Meldung wird abgelehnt.",
-                "Reserve je Teilschaden nach phv-reserve-demo-v1, gespeichert wird jede Änderung.")),
+                "Reserve je Teilschaden nach phv-reserve-demo-v1, gespeichert wird jede Änderung.",
+                "Einwilligung in die Sofortbearbeitung nur bei Meldung durch den Kunden, ohne eigene Wahl nach seiner Einstellung.")),
     step("policy", "implemented", "atomic", "Versicherungsschutz am Schadentag je Teilschaden prüfen und mit Regelversion festhalten.",
          reads=(*_CONTRACT, "claims", "attachments", "claim_reserves", "customer_versions", "customer_intervals", "billing", "payments", "dunning", "deliveries"), appends=("claims", "claim_reserves", "documents"),
          rules=("Regel der Produktversion. Die erste Zuordnung entsteht in der Transaktion der Meldung.",

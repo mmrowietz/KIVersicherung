@@ -1,5 +1,6 @@
 import { contractConditions } from './shared/conditions.mjs';
 import { reasonSelect } from './termination-reasons.mjs';
+import { info } from './shared/info.mjs';
 import { insurerForms, proposalList, submitInsurer } from './insurer-termination.mjs';
 import { accountText, invoiceLabels, paymentForms, submitPayment, taxText } from './payments-view.mjs';
 import { submitTerms, termsForms } from './payment-terms.mjs';
@@ -136,9 +137,9 @@ export function mountPolicies(root, { customerOnly = false } = {}) {
             <label>Begründung <input name="reason" required maxlength="500"></label>
             <button class="primary-button">Änderung erfassen</button>
           </form></details>
-        <details><summary>Tarif wechseln</summary>
+        <details><summary>Tarif wechseln</summary>${info('account.tariff')}
           ${compareForm(p.effective_at > today() ? p.effective_at : today())}</details>
-        <details><summary>Storno erfassen</summary>
+        <details><summary>Storno erfassen</summary>${info('policy.termination')}
           <form data-element="portal.policy.termination_form" class="application-form" data-action="cancel">
             <label>Wirksam ab <input name="effective_at" type="date"
               value="${escapeHtml(p.earliest_cancellation)}" required></label>
@@ -155,15 +156,15 @@ export function mountPolicies(root, { customerOnly = false } = {}) {
             <label>Begründung <input name="reason" required maxlength="500"></label>
             <button class="primary-button">Anschrift ändern</button>
           </form></details>` : ''}
-        ${p.status === 'transferred' ? '' : '<details data-payment-terms><summary>Zahlweise und Bankverbindung</summary><div data-terms-forms></div></details>'}
-        ${customerOnly && p.status !== 'transferred' ? '<details data-withdrawals><summary>Vertrag widerrufen</summary><div data-withdrawal-forms></div></details>' : ''}
-        ${customerOnly || perspective.value === 'customer' ? '' : `<details data-payments><summary>Zahlungen und Mahnsperre</summary>
+        ${p.status === 'transferred' ? '' : '<details data-payment-terms><summary>Zahlweise und Bankverbindung</summary>' + info('account.frequency') + '<div data-terms-forms></div></details>'}
+        ${customerOnly && p.status !== 'transferred' ? '<details data-withdrawals><summary>Vertrag widerrufen</summary>' + info('policy.withdrawal') + '<div data-withdrawal-forms></div></details>' : ''}
+        ${customerOnly || perspective.value === 'customer' ? '' : `<details data-payments><summary>Zahlungen und Mahnsperre</summary>${info('policy.hold')}
           <div data-payment-forms></div></details>
-        <details data-insurer><summary>Kündigung durch den Versicherer</summary>
+        <details data-insurer><summary>Kündigung durch den Versicherer</summary>${info('policy.insurer_termination')}
           <div data-insurer-forms></div></details>
-        <details data-holders><summary>Versicherungsnehmer wechseln</summary>
+        <details data-holders><summary>Versicherungsnehmer wechseln</summary>${info('policy.holder')}
           <div data-holder-forms></div></details>`}
-        <details><summary>Vertragsstand zu einem Datum</summary>
+        <details><summary>Vertragsstand zu einem Datum</summary>${info('account.history')}
           <form data-element="portal.policy.state_form" class="application-form" data-action="view">
             <label>Wirksam am <input name="effective_at" type="date" value="${escapeHtml(date.value)}" required></label>
             <label>Kenntniszeitpunkt (optional) <input name="known_at" placeholder="2026-01-01T12:00:00Z"></label>

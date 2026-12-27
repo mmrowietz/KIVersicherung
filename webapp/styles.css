@@ -598,3 +598,23 @@ body[data-area="public"] .help > summary { padding: 4px 0; }
 .legal-interpretation-blocked { background: #f9dfdc; color: #8a2a1f; }
 .legal-interpretation-missing { background: #eee; color: #555; }
 .staff-filter input { font: inherit; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: white; }
+
+/* Hinweise hinter dem „i“, siehe shared/info.mjs */
+.info-button { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 24px; height: 24px; margin-left: 8px; padding: 0; vertical-align: middle; border: 1px solid var(--accent); border-radius: 50%; background: white; color: var(--accent); font: italic 700 14px/1 Georgia, serif; cursor: pointer; }
+.info-button:hover { background: #e8eee8; }
+.info-button:focus-visible { outline: 3px solid #7fb08f; outline-offset: 2px; }
+:is(h1, h2, h3):has(+ .info-button) { display: inline-block; vertical-align: middle; }
+/* In aufgeklappten Bereichen rechts in der Zeile des Titels. */
+summary + .info-button { float: right; margin-top: -30px; }
+.info-box { box-sizing: border-box; width: min(360px, calc(100vw - 32px)); max-height: 70vh; overflow-y: auto; padding: 16px 18px; border: 1px solid var(--line); border-radius: 12px; background: white; color: #23332d; box-shadow: 0 12px 32px rgb(18 51 44 / .22); font-size: 14px; font-weight: 400; line-height: 1.55; text-align: left; }
+.info-box :is(strong, span) { display: block; }
+.info-box span { margin-top: 6px; }
+@supports (position-area: bottom) {
+  .info-box { margin: 6px 0; inset: auto; position-area: bottom span-right; position-try-fallbacks: bottom span-left, top span-right, top span-left; }
+}
+.consent-notice p { margin: 0 0 8px; line-height: 1.55; }
+.setting-row { display: flex; align-items: center; gap: 4px; }
+.setting-switch { display: flex; align-items: center; gap: 10px; font-weight: 600; }
+.setting-switch input { width: 20px; height: 20px; flex: none; }
+.application-form .consent-choice { flex-basis: 100%; padding: .8rem 1rem; }
+.application-form .consent-choice > p { margin: 0; }

@@ -26,7 +26,7 @@ Die vorhandene [Mitarbeiterbeteiligung](mitarbeit-automatisierung.md) enthält j
 
 ## Zuschnitt
 
-**60 Gutachten:** 3 Grundlagen, 32 zu vorhandenen und 25 zu fehlenden Prozessen. Ein Gutachten umfasst Vorgänge mit derselben Rechtsfrage und stuft jeden davon einzeln ein. Mit den drei Vorgängen der Gutachten selbst (B31), dem Rücktritt (B10) und den beiden zum Abschlag (B17) sind es 205. So viele Einzelgutachten würden sich größtenteils wiederholen.
+**60 Gutachten:** 3 Grundlagen, 32 zu vorhandenen und 25 zu fehlenden Prozessen. Ein Gutachten umfasst Vorgänge mit derselben Rechtsfrage und stuft jeden davon einzeln ein. Mit den drei Vorgängen der Gutachten selbst (B31), dem Rücktritt (B10), den beiden zum Abschlag (B17) und der Einwilligung in die Sofortbearbeitung (B15) sind es 206. So viele Einzelgutachten würden sich größtenteils wiederholen.
 
 ### Grundlagen
 
@@ -56,7 +56,7 @@ Die übrigen Gutachten verweisen darauf und behandeln nur, was beim jeweiligen P
 | B12 | Rechnung, Zahlung und Guthaben | 7 | `invoice_creation`, `payment_receipt`, `payment_reversal`, `payment_payout`, `refund_order`, `refund_account`, `refund_payout` |
 | B13 | Mahnung, Mahnsperre und Erlass | 4 | `dunning_notice`, `dunning_hold_placement`, `dunning_hold_release`, `invoice_waiver` |
 | B14 | Offene Forderungen gerichtlich geltend machen | 6 | `recovery_proposal`, `recovery_approval`, `recovery_rejection`, `recovery_withdrawal`, `recovery_lapse`, `recovery_filing` |
-| B15 | Schaden melden und ergänzen | 7 | `claim_report`, `claim_item_report`, `claim_reassignment`, `claim_supplement`, `claim_note`, `claim_dialogue_answer`, `claim_dialogue_completion` |
+| B15 | Schaden melden und ergänzen | 8 | `claim_report`, `claim_item_report`, `claim_reassignment`, `claim_supplement`, `claim_note`, `claim_dialogue_answer`, `claim_dialogue_completion`, `instant_decision_change` |
 | B16 | Schaden prüfen und Deckung bestimmen | 4 | `claim_review`, `claim_coverage_assignment`, `claim_analysis`, `claim_analysis_review` |
 | B17 | Über den Schaden entscheiden | 3 | `claim_decision`, `claim_advance_request`, `claim_advance_decision` |
 | B18 | Schaden bezahlen und zurückfordern | 5 | `claim_payment_proposal`, `claim_payment_approval`, `claim_payment_rejection`, `claim_repayment`, `claim_reclaim_waiver` |
@@ -148,7 +148,7 @@ Die laufende Überwachung automatischer Abläufe (G2) gilt für alle Stufen und 
 
 | Gutachten | Ergebnis | Sicherheit |
 | --- | --- | --- |
-| G1 Automatisierte Entscheidungen | Belastende Entscheidungen mit rechtlicher Wirkung brauchen eine Person. Volle Leistungen aus dem Versicherungsvertrag darf eine Regel zusagen (§ 37 Abs. 1 Nr. 1 BDSG) | Vertretbar |
+| G1 Automatisierte Entscheidungen | Belastende Entscheidungen mit rechtlicher Wirkung brauchen eine Person. Volle Leistungen aus dem Versicherungsvertrag darf eine Regel zusagen (§ 37 Abs. 1 Nr. 1 BDSG). Eine Prüfung erst nach Anfechtung ersetzt diese Erlaubnis nicht. Automatische Ablehnungen im Schadenfall sind am ehesten vertretbar, wenn der Kunde die Sofortentscheidung ausdrücklich und freiwillig wählt und danach eine Person verlangen kann | Vertretbar |
 | G2 Verantwortung und Kontrolle | Das Aufsichtsrecht verlangt keinen Menschen je Fall, aber benannte Verantwortliche, Eingriffsmöglichkeit, Tests und Stichproben. Zwei Personen sind nur bei wesentlichen Unternehmensentscheidungen vorgeschrieben | Gut belegt |
 | G3 Einsatz von KI | In der Schaden- und Haftpflichtversicherung keine zusätzliche Pflicht zu einer Person je Fall, solange KI nicht die Bonität bewertet | Vertretbar |
 | B12 Rechnung, Zahlung, Guthaben | Alle sieben Vorgänge: kein Mensch | Gut belegt |

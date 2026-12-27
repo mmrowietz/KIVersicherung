@@ -46,9 +46,10 @@ Je Teilschaden entsteht mit der Meldung auch eine [Reserve](schadenreserven.md).
 | Methode | Pfad | Inhalt |
 | --- | --- | --- |
 | GET | `/api/customer/claims` | Eigene Schäden und Schadenarten |
-| POST | `/api/customer/claims` | `policy_id`, `occurred_on`, `description`, optional `location`, dazu `items` mit je `damage_kind`, `description`, optional `claimant`, `estimated_amount` |
+| POST | `/api/customer/claims` | `policy_id`, `occurred_on`, `description`, optional `location`, dazu `items` mit je `damage_kind`, `description`, optional `claimant`, `estimated_amount`. Optional `instant_decision` und `notice_version`, siehe [Einwilligung](sofortentscheidung-einwilligung.md) |
 | GET | `/api/customer/claims/{id}` | Eigener Schaden mit eigenen Angaben |
 | POST | `/api/customer/claims/{id}/statements` | `description` |
+| POST | `/api/customer/claims/{id}/instant-decision` | `granted`, beim Einwilligen `notice_version` |
 | POST | `/api/customer/claims/{id}/items` | Ein weiterer Teilschaden mit denselben Feldern |
 | GET | `/api/internal/claims?search=` | Die 100 neuesten Schäden und ihre Gesamtzahl. Gesucht wird nach dem Anfang von Schadennummer oder Policen-ID. |
 | POST | `/api/internal/claims` | wie im Portal |

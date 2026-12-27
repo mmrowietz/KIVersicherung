@@ -21,4 +21,6 @@ Die Auswahl **Lokale Ansichten** dient dem Wechsel während der Entwicklung. Das
 
 Bisherige Links wie `/#/applications` und `/#/database` werden auf den passenden Bereich weitergeleitet. Technische Prozessdetails zeigen weiterhin das Datenbankverhalten. Fachliche Bearbeitung und Datenhaltung bleiben im gemeinsamen Backend.
 
+Erklärungen hinter dem „i“ beschreibt [Hinweistexte](hinweistexte.md).
+
 Siehe [Modulansichten](modulansichten.md).

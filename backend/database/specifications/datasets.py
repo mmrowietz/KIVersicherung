@@ -57,6 +57,8 @@ DATASETS = (
             "Dateien zu Schäden und Anliegen mit Prüfsumme und Prüfergebnis, Inhalte im Ordner data/anhaenge"),
     DataSet("claim_analyses", (), "planned", "Automatische Auswertungen der Schadenangaben mit Befunden und menschlicher Prüfung", True),
     DataSet("claim_decisions", ("claim_reviews", "claim_decisions", "claim_advance_requests", "claim_advance_answers"), "append", "Prüfungen, Entscheidungen und Abschläge je Teilschaden mit Betrag und Begründung, dazu jedes Verlangen eines Abschlags"),
+    DataSet("instant_decision_consents", ("instant_decision_consents",), "append",
+            "Einwilligung des Kunden, dass eine KI ohne Person über Schäden entscheidet, allgemein und je Schaden, mit Textfassung und Widerruf"),
     DataSet("claim_reserves", ("claim_reserves",), "append", "Schadenreserven je Teilschaden mit Grundlage, Verfahren und Regelversion"),
     DataSet("claim_payments", ("claim_payments", "claim_payment_decisions", "claim_repayments"), "append", "Schadenzahlungen mit Empfänger, Freigabe, Rückzahlungen und Verzicht auf Rückforderungen"),
     DataSet("billing", ("invoices", "invoice_segments", "invoice_installments"), "append", "Beitragsrechnungen mit Versicherungsteuer und Raten, Nachbelastungen, Gutschriften und ihre Zeitabschnitte"),
