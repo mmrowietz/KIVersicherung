@@ -13,6 +13,7 @@ from holder_case import HolderCase
 from test_schadenentscheidung import DecisionCase
 from test_todesfall import CONTACT
 from test_versichererkuendigung import InsurerCase
+import reasons
 from backend.auth import service as auth
 from backend.database import applications as store
 from backend.database import dispute_decisions, dispute_store
@@ -296,7 +297,7 @@ class DunningTests(Disputes, InsurerCase):
             item = self.object(self.invoice())
         self.assertEqual((self.status(45), self.propose(45)), (("running", True), 0))
         with self.on(45), self.assertRaisesRegex(ValueError, "offenen Einspruch"):
-            store.insurer_cancel(self.pid, "payment_default", self.day(50), "anna")
+            reasons.insurer_cancel(self.pid, "payment_default", self.day(50), "anna")
         with self.on(50):
             self.withdraw(item)
             self.assertIn("erneut mindestens zwei Wochen", self.dispute_letters()[-1])
@@ -309,7 +310,7 @@ class DunningTests(Disputes, InsurerCase):
         with self.on(41):
             self.object(self.invoice())
             with self.assertRaisesRegex(ValueError, "offenen Einspruch"):
-                store.insurer_cancel(self.pid, "payment_default", self.day(45), "anna")
+                reasons.insurer_cancel(self.pid, "payment_default", self.day(45), "anna")
 
     def test_payment_still_ends_a_contested_case(self):
         dun(self.day(1))
@@ -327,7 +328,7 @@ class DunningTests(Disputes, InsurerCase):
         self.accounts()
         self.default()
         with self.on(40):
-            store.insurer_cancel(self.pid, "payment_default", self.day(44), "bernd")
+            reasons.insurer_cancel(self.pid, "payment_default", self.day(44), "bernd")
             other, item = self.object(), self.object(self.keys("insurer_cancellation")[0])
             full = self.staff(item)
             self.assertEqual((full["assignee"], full["staff"], full["urgent"]), ("dora", ["dora"], True))
@@ -344,7 +345,7 @@ class DunningTests(Disputes, InsurerCase):
         self.accounts("bernd")
         self.default()
         with self.on(40):
-            store.insurer_cancel(self.pid, "payment_default", self.day(44), "bernd")
+            reasons.insurer_cancel(self.pid, "payment_default", self.day(44), "bernd")
             item = self.object(self.keys("insurer_cancellation")[0])
         self.assertIsNone(self.staff(item)["assignee"])
         self.accounts("dora")

@@ -11,6 +11,7 @@ from api_client import USERS, request
 from demo_customers import DEMO_CUSTOMER
 from test_schadenzahlung import PaymentCase
 from test_todesfall import CONTACT
+import reasons
 from backend.database import applications as store
 from backend.database import settlement
 from backend.modules.policies.change_reviews import TERMINATION
@@ -121,7 +122,7 @@ class AfterClaimTests(CustomerCase):
 
     def test_insurer_cancellation_and_death_stay(self):
         self.decided()
-        store.insurer_cancel(self.pid, "insurer_ordinary", str(self.year_end), "tester")
+        reasons.insurer_cancel(self.pid, "insurer_ordinary", str(self.year_end), "tester")
         self.assertIsNone(self.right())
         with self.assertRaisesRegex(ValueError, "Versicherer hat den Vertrag bereits gekündigt"):
             self.cancel()
@@ -171,7 +172,7 @@ class WithdrawalTests(CustomerCase):
         self.assertEqual(len(self.rows("SELECT 1 FROM documents WHERE kind = 'reinstatement'")), 1)
         check, = self.checks("cancellation_withdrawal")
         self.assertEqual((check["outcome"], check["deadline"], check["recorded_by"], check["ruleset"]),
-                         ("accepted", self.day(259), "kunde", "phv-demo-vorfaelle-v23"))
+                         ("accepted", self.day(259), "kunde", "phv-demo-vorfaelle-v24"))
         with self.assertRaisesRegex(ValueError, "Keine zurücknehmbare"):
             self.withdraw()
 
@@ -190,7 +191,7 @@ class WithdrawalTests(CustomerCase):
         self.assertIsNone(self.checks("cancellation_withdrawal")[0]["deadline"])
 
     def test_insurer_cancellation_is_refused_and_recorded(self):
-        store.insurer_cancel(self.pid, "insurer_ordinary", str(self.year_end), "tester")
+        reasons.insurer_cancel(self.pid, "insurer_ordinary", str(self.year_end), "tester")
         self.assertIsNone(self.policy()["cancellation_withdrawable_until"])
         with self.assertRaisesRegex(ValueError, "kann nur dieser zurücknehmen"):
             self.withdraw()

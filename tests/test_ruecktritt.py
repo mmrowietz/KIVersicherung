@@ -8,6 +8,7 @@ from api_client import USERS, request
 from demo_customers import DEMO_CUSTOMER
 from dunning_case import dun
 from test_versichererkuendigung import SINGLE, InsurerCase
+import reasons
 from backend.database import applications as store
 from backend.jobs import daily
 from backend.modules.products.demo_tariff import calculate_demo
@@ -22,7 +23,7 @@ class RescissionCase(InsurerCase):
         self.default()
         self.propose()
         with self.on(offset):
-            result = store.insurer_cancel(self.pid, EVENT, self.day(0), "tester")
+            result = reasons.insurer_cancel(self.pid, EVENT, self.day(0), "tester")
             if deliver:
                 daily.run_deliveries(self.day(offset))
         return result
@@ -49,7 +50,7 @@ class RescissionTests(RescissionCase):
         options = self.options()
         self.assertEqual((options[EVENT]["allowed"], options["payment_default"]["allowed"]), (True, False))
         with self.on(40), self.assertRaisesRegex(ValueError, "Folgebeitrag"):
-            store.insurer_cancel(self.pid, "payment_default", self.day(44), "tester")
+            reasons.insurer_cancel(self.pid, "payment_default", self.day(44), "tester")
 
     def test_contract_never_existed_and_no_premium_is_owed(self):
         result = self.rescind()
@@ -73,19 +74,19 @@ class RescissionTests(RescissionCase):
     def test_rescission_only_from_the_start_of_the_contract(self):
         self.default()
         with self.on(40), self.assertRaisesRegex(ValueError, "ab Vertragsbeginn"):
-            store.insurer_cancel(self.pid, EVENT, self.day(44), "tester")
+            reasons.insurer_cancel(self.pid, EVENT, self.day(44), "tester")
         with self.on(40):
             self.assertEqual(store.policy_at(self.pid, self.day(50))["status"], "active")
 
     def test_needs_dunning_and_stops_with_the_payment(self):
         with self.on(10), self.assertRaisesRegex(ValueError, "abgeschlossener Mahnung"):
-            store.insurer_cancel(self.pid, EVENT, self.day(0), "tester")
+            reasons.insurer_cancel(self.pid, EVENT, self.day(0), "tester")
         self.default()
         self.propose()
         self.pay(self.account(40)["balance"], 40, 40)
         self.assertEqual(store.list_proposals(self.day(40)), [])
         with self.on(41), self.assertRaisesRegex(ValueError, "abgeschlossener Mahnung"):
-            store.insurer_cancel(self.pid, EVENT, self.day(0), "tester")
+            reasons.insurer_cancel(self.pid, EVENT, self.day(0), "tester")
 
     def test_payment_before_receipt_makes_it_void(self):
         self.rescind()
@@ -112,15 +113,15 @@ class RescissionTests(RescissionCase):
         with self.on(40):
             self.assertEqual(store.list_proposals(), [])
             with self.assertRaisesRegex(ValueError, "versicherten Schaden"):
-                store.insurer_cancel(self.pid, EVENT, self.day(0), "tester")
+                reasons.insurer_cancel(self.pid, EVENT, self.day(0), "tester")
             claim = store.start_claim_review(claim["id"], "anna")
             item = claim["items"][0]
             if item["finding"]["outcome"] == "review":
                 claim = store.confirm_claim_coverage(claim["id"], 1, item["assessment_id"], [item["coverage_id"]], "Geprüft", "anna")
-            store.decide_claim(claim["id"], [{"position": 1, "assessment_id": claim["items"][0]["assessment_id"], "outcome": "rejected",
+            reasons.decide_claim(claim["id"], [{"position": 1, "assessment_id": claim["items"][0]["assessment_id"], "outcome": "rejected",
                                               "reason": "Erster Beitrag nicht gezahlt"}], "anna")
         with self.on(41):
-            self.assertEqual(store.insurer_cancel(self.pid, EVENT, self.day(0), "tester")["status"], "cancelled")
+            self.assertEqual(reasons.insurer_cancel(self.pid, EVENT, self.day(0), "tester")["status"], "cancelled")
 
     def test_final_notice_names_the_rescission(self):
         self.default()
@@ -140,7 +141,8 @@ class RescissionTests(RescissionCase):
     def test_route_accepts_the_rescission(self):
         self.default()
         with self.on(40):
-            done = request(f"/api/internal/policies/{self.pid}/insurer-cancellation", {"reason": EVENT, "effective_at": self.day(0)}, USERS["internal"])
+            done = request(f"/api/internal/policies/{self.pid}/insurer-cancellation", {
+                "reason": EVENT, "effective_at": self.day(0), "justification": reasons.free(), "preparation": reasons.of_contract(self.pid)["fingerprint"]}, USERS["internal"])
         self.assertEqual(done.status, 200, done.wfile.getvalue())
 
 

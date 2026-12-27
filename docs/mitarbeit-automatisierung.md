@@ -16,12 +16,12 @@ Die Seite `/technik#/staff-tasks` zeigt, an welchen Abläufen Mitarbeitende noch
 
 ## Ergebnis
 
-39 Aufgaben, davon 29 nur mit Mitarbeitenden möglich. 60 von 202 umgesetzten Vorgängen laufen ohne sie, 36 weitere lösen Mitarbeitende nur ersatzweise oder ausnahmsweise aus.
+40 Aufgaben, davon 30 nur mit Mitarbeitenden möglich. 60 von 207 umgesetzten Vorgängen laufen ohne sie, 36 weitere lösen Mitarbeitende nur ersatzweise oder ausnahmsweise aus.
 
 | Einstufung | Aufgaben |
 | --- | --- |
 | Automatisierbar | Vertrag auf eine andere Person übertragen, Zahlungen und Rücklastschriften buchen, Guthaben auszahlen, Rückzahlungen zu Schäden buchen |
-| Teilweise automatisierbar | 21 Aufgaben, darunter [Verfahren](verfahren.md), [Klagen gegen Kunden](abwehr-fuer-kunden.md), [eigene Klagen](eigene-klagen.md), Datenauskunft, Schadenentscheidung, Abschläge, Schadenzahlung, Todesfall und Kündigung wegen Zahlungsverzugs |
+| Teilweise automatisierbar | 22 Aufgaben, darunter [Begründungskatalog](fallaufbereitung-begruendungen.md), [Verfahren](verfahren.md), [Klagen gegen Kunden](abwehr-fuer-kunden.md), [eigene Klagen](eigene-klagen.md), Datenauskunft, Schadenentscheidung, Abschläge, Schadenzahlung, Todesfall und Kündigung wegen Zahlungsverzugs |
 | Bleibt beim Menschen | Unklare Identität klären, [Einsprüche](einsprueche.md) bearbeiten, Beiträge im Bestand anpassen, ordentliche Kündigung und Kündigung nach einem Schaden, Rollen vergeben, [Experimente](experimente.md) freigeben, [Produktentwicklung](produktentwicklung.md), Berichte an die Aufsicht |
 | Läuft schon ohne | Antrag, Kundendaten, Vertragsänderungen, Kündigung, Schadenmeldung und Eingang von Einsprüchen |
 
@@ -39,7 +39,7 @@ Jede Aufgabe trägt ein Kennzeichen, ob eine Vorschrift verlangt, dass ein Mensc
 | --- | --- | --- |
 | Ja | Eine gespeicherte Vorschrift verlangt einen Menschen | 2 |
 | In bestimmten Fällen | Die Pflicht hängt vom Einzelfall ab, etwa bei einer automatisierten Entscheidung nach Art. 22 DSGVO | 8 |
-| Keiner erkannt | Die genannten Vorschriften enthalten keine solche Pflicht | 20 |
+| Keiner erkannt | Die genannten Vorschriften enthalten keine solche Pflicht | 21 |
 | Ungeklärt | Die Vorschrift fehlt in der Rechtsdatenbank oder die Lage ist offen | 9 |
 
 Die Kennzeichen stehen in `backend/processes/staff_duties.py`. Jede neue Aufgabe braucht eines, sonst schlägt ein Test fehl. „Keiner erkannt“ ist kein Freibrief, denn nur die genannten Vorschriften sind betrachtet.

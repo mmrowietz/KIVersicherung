@@ -292,6 +292,20 @@ SUBJECTS = {item.code: item for item in (
         State("superseded", "Abgelöst", "Eine neuere Fassung ist an die Stelle getreten."),
         State("rejected", "Zurückgewiesen", "Eine Person hat den Befund mit Begründung zurückgewiesen."),
     ), "„Erneut zu prüfen“ entsteht beim Lesen, auch wenn sich der Katalog mit einer neuen Programmversion ändert."),
+    Subject("decision_reason", "Fassung einer Begründung im Katalog", (
+        State("none", "Keine Fassung", "Zur Kennung gibt es noch keinen Text."),
+        State("proposed", "Vorschlag", "Wartet auf Freigabe und steht nicht zur Wahl."),
+        State("released", "Freigegeben", "Steht bei Entscheidungen zur Wahl."),
+        State("superseded", "Abgelöst", "Eine neuere Fassung ist freigegeben."),
+        State("rejected", "Abgelehnt", "Eine Person mit der Rolle legal hat den Vorschlag abgelehnt."),
+        State("retired", "Außer Kraft", "Steht nicht mehr zur Wahl, frühere Entscheidungen bleiben unverändert."),
+    )),
+    Subject("reason_gap", "Freitext ohne passende Begründung", (
+        State("none", "Kein Freitext", "Eine Begründung aus dem Katalog passte."),
+        State("open", "Offen", "Der Katalog ist noch nicht daraufhin geprüft."),
+        State("proposed", "Übernommen", "Daraus entstand ein Vorschlag für den Katalog."),
+        State("dismissed", "Erledigt", "Der Katalog braucht keinen weiteren Eintrag."),
+    ), "Ein Freitext wird nie selbst zur Vorlage."),
     Subject("legal_opinion", "Fassung eines Gutachtens zur Automatisierung", (
         State("none", "Kein Gutachten", "Zum Prozess ist kein Gutachten gespeichert."),
         State("proposed", "Vorschlag", "KI-erstellter Text mit geprüften Zitaten wartet auf Freigabe."),

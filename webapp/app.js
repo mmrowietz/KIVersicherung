@@ -12,6 +12,7 @@ import { mountPolicies } from './policies-view.mjs';
 import { AREAS, areaLocation } from './shared/areas.mjs';
 import { pageKey, watchPage } from './shared/info.mjs';
 import { internalLinks } from './internal-workspace/navigation.mjs';
+import { mountReasonCatalog } from './internal-workspace/reason-catalog.mjs';
 import { mountEventReviews } from './internal-workspace/event-reviews.mjs';
 import { mountDeliveries } from './internal-workspace/deliveries.mjs';
 import { mountPremiumAdjustments } from './internal-workspace/premium-adjustments.mjs';
@@ -209,6 +210,7 @@ function internalOverview() {
     ['#/premium-adjustments', 'Beitragsanpassung', 'Beiträge im Bestand ändern und freigeben.', 'chart'],
     ['#/deliveries', 'Versand', 'Zustellung der Dokumente verfolgen und klären.', 'file'],
     ['#/event-reviews', 'Prüfliste', 'Unklare Vertragsereignisse prüfen und abschließen.', 'flow'],
+    ['#/decision-reasons', 'Begründungen', 'Begründungen für Entscheidungen pflegen und freigeben.', 'file'],
     ['#/work-customers', 'Kundenverwaltung', 'Kundendaten und Historien bearbeiten.', 'people'],
     ['#/work-products', 'Produktverwaltung', 'Tarif und Produktregeln einsehen.', 'coins'],
     ['#/market-products', 'Marktprodukte', 'Versicherer, Tarife und Leistungen am Markt erkunden.', 'layers'],
@@ -291,7 +293,7 @@ function renderRoute() {
     window.scrollTo(0, 0);
     return;
   }
-  const title = route.page === 'overview' ? 'Übersicht' : route.page === 'mailbox' ? 'Postfach' : route.page === 'disputes' ? 'Einsprüche' : route.page === 'recoveries' ? 'Forderungen' : route.page === 'staff-tasks' ? 'Mitarbeiterbeteiligung' : route.page === 'modules' ? 'Modulkatalog' : route.page === 'product-catalog' ? 'Sparten und Produkte' : ['processes', 'process'].includes(route.page) ? 'Prozesswege' : ['events', 'event', 'event-state'].includes(route.page) ? 'Vorgangskatalog' : route.page === 'architecture' ? 'Datenarchitektur' : route.page === 'automation' ? 'Automatisierung' : route.page === 'applications' ? 'Neuanträge' : route.page === 'policies' ? 'Policenverwaltung' : route.page === 'premium-adjustments' ? 'Beitragsanpassung' : route.page === 'claims' ? 'Schäden' : route.page === 'legal' ? 'Rechtsdatenbank' : route.page === 'market' ? 'Marktvergleich' : route.page === 'market-landscape' ? 'Privathaftpflicht im Überblick' : route.page === 'market-products' ? 'Marktprodukte' : route.page === 'product-development' ? 'Produktentwicklung' : route.page === 'experiments' ? 'Experimente' : route.page === 'deliveries' ? 'Versand' : route.page === 'event-reviews' ? 'Prüfliste' : route.page === 'database' ? 'Datenbank-Explorer' : module?.name || 'Seite nicht gefunden';
+  const title = route.page === 'overview' ? 'Übersicht' : route.page === 'mailbox' ? 'Postfach' : route.page === 'disputes' ? 'Einsprüche' : route.page === 'recoveries' ? 'Forderungen' : route.page === 'staff-tasks' ? 'Mitarbeiterbeteiligung' : route.page === 'modules' ? 'Modulkatalog' : route.page === 'product-catalog' ? 'Sparten und Produkte' : ['processes', 'process'].includes(route.page) ? 'Prozesswege' : ['events', 'event', 'event-state'].includes(route.page) ? 'Vorgangskatalog' : route.page === 'architecture' ? 'Datenarchitektur' : route.page === 'automation' ? 'Automatisierung' : route.page === 'applications' ? 'Neuanträge' : route.page === 'policies' ? 'Policenverwaltung' : route.page === 'premium-adjustments' ? 'Beitragsanpassung' : route.page === 'claims' ? 'Schäden' : route.page === 'legal' ? 'Rechtsdatenbank' : route.page === 'market' ? 'Marktvergleich' : route.page === 'market-landscape' ? 'Privathaftpflicht im Überblick' : route.page === 'market-products' ? 'Marktprodukte' : route.page === 'product-development' ? 'Produktentwicklung' : route.page === 'experiments' ? 'Experimente' : route.page === 'deliveries' ? 'Versand' : route.page === 'event-reviews' ? 'Prüfliste' : route.page === 'decision-reasons' ? 'Begründungen' : route.page === 'database' ? 'Datenbank-Explorer' : module?.name || 'Seite nicht gefunden';
   document.querySelector('#current-page').textContent = title;
   document.title = title + ' | KIVersicherung';
   if (route.page === 'overview') internalOverview();
@@ -328,6 +330,10 @@ function renderRoute() {
   else if (route.page === 'premium-adjustments') {
     content.innerHTML = '<div id="adjustments-view"></div>';
     mountPremiumAdjustments(content.querySelector('#adjustments-view'), state.user.username);
+  }
+  else if (route.page === 'decision-reasons') {
+    content.innerHTML = '<div id="decision-reasons-view"></div>';
+    mountReasonCatalog(content.querySelector('#decision-reasons-view'));
   }
   else if (route.page === 'event-reviews') {
     content.innerHTML = '<div id="event-reviews-view"></div>';

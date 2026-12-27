@@ -1,6 +1,6 @@
-# Fallaufbereitung und Begründungskatalog (geplant)
+# Fallaufbereitung und Begründungskatalog
 
-**Stand: Entwurf vom 27. Dezember 2026, nicht freigegeben und nicht umgesetzt.** Grundlage ist die Vorgabe vom selben Tag:
+**Stand 27. Dezember 2026: Schritt 44 umgesetzt, Aufbereitung nach festen Regeln. Schritt 45 (KI) ist geplant.** Grundlage ist die Vorgabe vom selben Tag:
 
 - Bevor eine Person einen Schaden oder eine Kündigung bearbeitet, bereitet eine KI den Fall auf.
 - Die Person wählt aus vorgeschlagenen Begründungen eines Katalogs.
@@ -16,23 +16,70 @@ Nach vorläufiger Einschätzung ist das zulässig, wenn die Person wirklich selb
 - **Gesundheitsdaten:** Personenschäden brauchen eine eigene Rechtsgrundlage (Art. 9 DSGVO). Bis zur Prüfung bereitet die KI sie nicht auf (E36).
 - **Vor dem Einsatz mit echten Daten:** Datenschutz-Folgenabschätzung, Information der Kunden, bei einem fremden Rechner ein Vertrag zur Auftragsverarbeitung. Schulung der Mitarbeitenden nach Art. 4 KI-Verordnung.
 
-## Entwurf
+## Ablauf
 
-**Aufbereitung.** Jeder Fall erhält vor der Entscheidung eine gespeicherte Aufbereitung: Sachverhalt, Vertrag und Schutz am Schadentag, einschlägige Klauseln, Fristen, offene Fragen und bis zu drei passende Begründungen mit Fundstelle. Fakten und Vorschläge sind getrennt. Feste Regeln liefern Fakten und Fristen, die KI Zusammenfassung und Vorschläge.
+**Aufbereitung.** Sie steht vor jeder Entscheidung über Schaden, Abschlag, Kündigung und Rücktritt durch den Versicherer. Sie nennt Tatsachen, Fristen, offene Punkte und bis zu drei passende Begründungen je Teilschaden oder Vorgang. Texte des Kunden wiederholt sie nicht, nur Anzahl und Tag.
 
-**Ausfall.** Fällt die KI aus, bleibt die Aufbereitung nach Regeln. So ist jeder Fall aufbereitet, und gesetzliche Fristen (§ 14 VVG) hängen nicht am Modell.
+**Aktueller Stand.** Die Aufbereitung entsteht bei jedem Öffnen neu und trägt eine Prüfsumme. Die Entscheidung nennt die Prüfsumme der gesehenen Fassung. Hat sich der Fall geändert, lehnt der Server ab und die Person sieht ihn neu durch. Mit der Entscheidung wird die Aufbereitung gespeichert.
 
-**Echte Entscheidung.** Kein Vorschlag ist vorausgewählt. Es gibt Vorschläge für und gegen den Kunden. Gespeichert wird, was vorgeschlagen und was gewählt wurde. Eine Übernahmequote nahe 100 % löst eine Stichprobe aus.
+**Echte Entscheidung.** Kein Vorschlag ist vorausgewählt. Jeder nennt seinen Grund und ob er zugunsten oder zulasten des Kunden ausfällt. Alle passenden Begründungen bleiben wählbar, auch ohne Vorschlag.
 
-**Katalog.** Jede Begründung hat Kennung, Version, Vorgang, Ausgang (etwa Ablehnung), Kurztext, Text für das Schreiben mit Platzhaltern, Pflichtangaben, Fundstelle und Gültigkeit. Versionen werden nie überschrieben. Die Entscheidung speichert Kennung, Version und den fertigen Wortlaut.
+**Wortlaut.** Der Server setzt ihn aus der Vorlage zusammen. Beträge, Leistung und Grenzen trägt er selbst ein, die Tatsachen des Falls die Person. Eine Begründung erscheint nur, wenn der Fall alle Angaben dazu liefert.
 
-**Freitext.** Er wird erst mit „Keine Begründung passt“ frei. Die Person nennt kurz, was fehlt. Daraus entsteht ein Vorschlag für den Katalog, den die Rolle `legal` prüft (E35).
+**Freitext.** „Keine Begründung passt“ gibt ihn frei. Die Person nennt, was im Katalog fehlt. Der Eintrag erscheint als Lücke unter **Begründungen**. Jemand schlägt daraus eine allgemeine Begründung vor oder schließt die Lücke mit Grund. Der Freitext wird nie übernommen, weil er Angaben zu Personen enthalten kann.
 
-Gründe des Kunden bleiben im [Produktkatalog](beendigungsgruende.md). Die KI nutzt die Schnittstellen der [Schadenauswertung](schadenauswertung.md).
+**Katalog.** Die Rolle `internal` schlägt neue Begründungen und Fassungen vor, die Rolle `legal` gibt frei, lehnt ab oder setzt außer Kraft (E35). Eine Freigabe löst die bisherige Fassung ab. Nach dem Außerkraftsetzen lebt keine ältere Fassung auf. Gespeicherte Entscheidungen behalten ihren Wortlaut.
+
+**Warum ein Mensch:** Ablehnung, Kürzung und Kündigung wirken gegen den Kunden (Art. 22 DSGVO). Die Pflege des Katalogs verlangt kein Gesetz ausdrücklich. Eine Person prüft sie, weil ein falscher Text viele Kunden trifft (§§ 23, 29 VAG).
+
+Entscheidungen nach einem Einspruch nutzen den Katalog noch nicht (E34). Gründe des Kunden bleiben im [Produktkatalog](beendigungsgruende.md).
+
+## Umsetzung
+
+| Ort | Inhalt |
+| --- | --- |
+| `backend/modules/reasons/templates.py` | Vorgänge, Ausgänge, Platzhalter, Prüfung und Wortlaut |
+| `backend/modules/reasons/demo_catalog.py` | 29 vorgegebene Begründungen, `reason-catalog-demo-v1`. Annahmen für die Demo, rechtlich nicht geprüft |
+| `backend/modules/reasons/preparation.py` | Regeln `case-preparation-demo-v1` |
+| `backend/modules/reasons/choices.py`, `journal.py` | Prüfung der Wahl, Protokoll |
+| `backend/database/case_store.py`, `reason_store.py` | Aufbereitung in der Transaktion der Entscheidung, Pflege des Katalogs |
+| `webapp/shared/case-preparation.mjs`, `webapp/internal-workspace/reason-catalog.mjs` | Anzeige und Auswahl, Seite **Begründungen** |
+
+Migration v046, alle Tabellen nur zum Anfügen:
+
+| Tabelle | Inhalt |
+| --- | --- |
+| `decision_reasons` | Fassungen der Begründungen |
+| `decision_reason_states` | Freigabe, Ablehnung und Außerkraftsetzen |
+| `case_preparations` | Aufbereitung, die der Entscheidung vorlag |
+| `case_reasons` | gewählte Begründung mit Fassung, Angaben, Wortlaut und ob sie vorgeschlagen war |
+| `case_reason_reviews` | Umgang mit Freitexten |
+
+Die letzten drei gehören zum Vertrag. Bei der [Löschung](datenschutz-loeschkonzept.md) entfallen Texte und Angaben. Vorgänge stehen im [Vorgangskatalog](vorgangskatalog.md), Datenzugriffe in der [Spezifikation](prozess-datenbankspezifikation.md).
+
+## Schnittstellen
+
+| Methode | Pfad | Inhalt |
+| --- | --- | --- |
+| GET | `/api/internal/claims/{id}`, `/api/internal/policies/{id}/insurer-cancellation`, `/api/internal/termination-proposals` | enthalten `preparation` mit `fingerprint`, `targets` und `reasons` |
+| GET | `/api/internal/decision-reasons` | Katalog, Lücken, Nutzung und Platzhalter |
+| POST | `/api/internal/decision-reasons` | `code`, `event_code`, `outcome`, `title`, `text`, `provisions`, `condition`, optional `gap` |
+| POST | `/api/internal/decision-reasons/{id}/release` | leeres Objekt, Rolle `legal` |
+| POST | `/api/internal/decision-reasons/{id}/reject`, `/retire` | `note`, Rolle `legal` |
+| POST | `/api/internal/decision-reasons/gaps/{id}/dismiss` | `note` |
+
+Jede Entscheidung sendet `preparation` (die Prüfsumme) und eine Begründung in einer dieser Formen:
+
+```json
+{"code": "claim-proven", "version": 1, "fields": {"evidence": "Rechnung vom 3. Mai"}}
+{"code": null, "text": "Eigener Wortlaut", "missing": "Was im Katalog fehlt"}
+```
 
 ## Akzeptanzkriterien
 
-1. Schadenentscheidung, Abschlag, Kündigung und Rücktritt durch den Versicherer verlangen eine gespeicherte Aufbereitung zum aktuellen Stand. Neue Angaben machen sie ungültig.
+Schritt 44 erfüllt die Kriterien 1 bis 5. Die übrigen gelten für Schritt 45.
+
+1. Schadenentscheidung, Abschlag, Kündigung und Rücktritt durch den Versicherer verlangen eine Aufbereitung zum aktuellen Stand. Neue Angaben machen sie ungültig. Sie wird mit der Entscheidung gespeichert.
 2. Ohne KI-Modell funktioniert die Bearbeitung vollständig.
 3. Der Server lehnt Freitext ohne die Angabe „Keine Begründung passt“ ab, ebenso Begründungen, die nicht zu Vorgang oder Ausgang passen.
 4. Frühere Entscheidungen zeigen immer ihren damaligen Wortlaut.
@@ -41,15 +88,19 @@ Gründe des Kunden bleiben im [Produktkatalog](beendigungsgruende.md). Die KI nu
 7. Die KI kann nur Kennungen aus dem Katalog vorschlagen. Andere Antworten werden verworfen und protokolliert.
 8. Vor dem Einsatz wird das Modell an festen, erfundenen Fällen gemessen.
 
-## Schritte
+## Tests
 
-| Schritt | Inhalt | Modell und Aufwand |
-| --- | --- | --- |
-| 44 | Katalog, Auswahl in allen Entscheidungen, Aufbereitung nach Regeln, Vorgänge, Tests | Opus 5.6, hoch: greift in Entscheidungen und Schreiben ein. Katalogtexte mit mittlerem Aufwand, danach fachliche Durchsicht |
-| 45 | Vorschläge durch ein lokales Modell mit offenen Gewichten, Messung, Stichprobe | Opus 5.6, hoch: Schutz vor Anweisungen im Kundentext und Messung |
+`tests/test_begruendungen.py`, `tests/case-preparation.test.mjs` und die Pfadtests in `tests/test_vorgangspfade_allgemein.py`. Der Helfer `tests/reasons.py` holt für andere Tests die aktuelle Aufbereitung.
 
-Schritt 45 braucht Schritt 26 (gemeinsamer Modellzugang), einen Rechner für das Modell (E10d) und die Angaben zu E13.
+## Schritt 45: Vorschläge durch KI
 
-## Offene Entscheidungen
+- Die KI fasst zusammen und schlägt Kennungen aus dem Katalog vor. Tatsachen und Fristen kommen weiter aus Regeln, beides bleibt getrennt.
+- Fällt sie aus, bleibt die Aufbereitung nach Regeln. Gesetzliche Fristen (§ 14 VVG) hängen nicht am Modell.
+- Eine Übernahmequote nahe 100 % löst eine Stichprobe aus. Die Zahlen dazu speichert Schritt 44 schon.
+- Sie nutzt die Schnittstellen der [Schadenauswertung](schadenauswertung.md).
+- Voraussetzungen: Schritt 26 (gemeinsamer Modellzugang), ein Rechner für das Modell (E10d), die Angaben zu E13 und E36.
+- Modell und Aufwand: Opus 5.6, hoch, wegen des Schutzes vor Anweisungen im Kundentext und der Messung.
 
-E34 bis E36 mit Vorschlägen stehen in [Bewertung und Umsetzung](umsetzung-aenderungen.md#entscheidungen-mit-vorschlag).
+## Entscheidungen
+
+E34 und E35 sind wie vorgeschlagen umgesetzt. E36 ist offen, siehe [Bewertung und Umsetzung](umsetzung-aenderungen.md#entscheidungen-mit-vorschlag).

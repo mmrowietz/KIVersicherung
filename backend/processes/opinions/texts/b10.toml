@@ -1,6 +1,6 @@
 written_on = "2026-12-27"
 model = "claude-opus-5-6"
-subject = "eb802f8421517b67"
+subject = "3853bf99a7d880be"
 certainty = "medium"
 builds_on = ["G1", "G2"]
 
@@ -16,7 +16,7 @@ Vorschlag, Verzicht auf die Kündigung und das Wiederaufleben nach Zahlung brauc
 
 facts = '''
 Der Tageslauf mahnt zweimal. Die letzte Mahnung nennt Betrag, Frist und Rechtsfolgen. Ist sie zugestellt, ihre Frist abgelaufen und der Beitrag weiter offen, schlägt der Lauf einmal je Mahnverfahren die Kündigung vor. Eine Mahnsperre, ein offener Einspruch oder ein laufendes Verfahren verhindern das.
-Mitarbeitende kündigen oder lehnen den Vorschlag mit Begründung ab. Das Schreiben nennt den Betrag, dessen Zahlung innerhalb eines Monats die Kündigung unwirksam macht. Geht er rechtzeitig ein, besteht der Vertrag automatisch fort.
+Vor der Entscheidung zeigt die App den Fall aufbereitet nach festen Regeln: Beträge, Mahnungen, offene Nachrichten, Einsprüche und Schäden. Dazu nennt sie Begründungen für und gegen die Kündigung, keine ist vorausgewählt. Mitarbeitende kündigen oder lehnen den Vorschlag ab und wählen dazu eine Begründung aus einem geprüften Katalog. Freitext ist nur möglich, wenn keine passt. Das Schreiben nennt den Betrag, dessen Zahlung innerhalb eines Monats die Kündigung unwirksam macht. Geht er rechtzeitig ein, besteht der Vertrag automatisch fort.
 Der Zugang der Schreiben ist nur angenommen, der Versand simuliert. Ist der erste Beitrag offen, schlägt der Lauf statt der Kündigung den Rücktritt vor. Er wirkt ab Vertragsbeginn, und der Kunde schuldet keinen Beitrag. Ein versicherter Schaden, der noch offen ist oder zu einer Leistung führt, schließt ihn aus. Bei Raten ist nur die erste Rate der erste Beitrag.
 '''
 

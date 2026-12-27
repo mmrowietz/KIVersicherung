@@ -65,6 +65,9 @@ _CASES = f"case_id IN (SELECT id FROM dunning_cases WHERE {_OWN})"
 _CLAIMS = f"""(SELECT c.id FROM claims c WHERE {_in('c.customer_id', 'customers')} AND {_in(
     '(SELECT policy_id FROM claim_assignments WHERE claim_id = c.id ORDER BY id DESC LIMIT 1)', 'policies')})"""
 _CLAIM_ITEMS = f"item_id IN (SELECT id FROM claim_items WHERE claim_id IN {_CLAIMS})"
+# Eine Aufbereitung zur Beendigung gehört dem damaligen Versicherungsnehmer, eine zum Schaden dessen Kunden.
+_PREPARED = f"(claim_id IN {_CLAIMS} OR claim_id IS NULL AND {_DURING})"
+_REASONED = f"preparation_id IN (SELECT id FROM case_preparations WHERE {_PREPARED})"
 # Ein allgemeines Anliegen gehört nur zum Kunden, jedes andere zum Vertrag oder zum Schaden.
 _GENERAL_CONVERSATIONS = f"(SELECT id FROM conversations WHERE topic = 'general' AND {_in('customer_id', 'customers')})"
 _CONTRACT_CONVERSATIONS = f"""(SELECT id FROM conversations WHERE topic IN ('contract', 'invoice') AND {_OWN}
@@ -318,6 +321,9 @@ TABLES = (
     Table("claim_advance_requests", "contract", "Verlangen von Abschlägen", f"claim_id IN {_CLAIMS}"),
     Table("claim_advance_answers", "contract", "Antworten auf verlangte Abschläge",
           f"request_id IN (SELECT id FROM claim_advance_requests WHERE claim_id IN {_CLAIMS})", {"reason": ERASED}),
+    Table("case_preparations", "contract", "Aufbereitungen vor einer Entscheidung", _PREPARED, {"facts": ERASED}),
+    Table("case_reasons", "contract", "Gewählte Begründungen", _REASONED, {"fields": ERASED, "text": ERASED, "missing": ERASED}),
+    Table("case_reason_reviews", "contract", "Prüfung von Freitexten für den Begründungskatalog", f"case_reason_id IN (SELECT id FROM case_reasons WHERE {_REASONED})", {"note": ERASED}),
     Table("claim_reserves", "contract", "Reserven für Teilschäden",
           _CLAIM_ITEMS, withheld=lambda row: ("amount",)),
     Table("claim_payments", "contract", "Zahlungen zu Schäden", _CLAIM_ITEMS, {"recipient_name": ERASED},
@@ -358,6 +364,8 @@ TABLES = (
 
 # Tabellen ohne eigene Angaben zu einer Person und warum die Auskunft sie nicht einzeln nennt.
 WITHOUT_PERSON = {
+    "decision_reasons": "Vorlagen des Begründungskatalogs ohne Angaben zum Fall",
+    "decision_reason_states": "Freigaben des Begründungskatalogs",
     "customer_time_intervals": "Aus den Kundenversionen abgeleitet",
     "policy_time_intervals": "Aus den Vertragsständen abgeleitet",
     "change_types": "Schlüssel und Bezeichnungen",

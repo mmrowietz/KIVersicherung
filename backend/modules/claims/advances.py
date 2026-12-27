@@ -45,13 +45,12 @@ def check_request(claim, today):
         raise ValueError(f"Ein Abschlag lässt sich einen Monat nach der Meldung verlangen, hier ab dem {current['from']}.")
 
 
-def read_answer(outcome, items, ground, reason):
+def read_answer(outcome, items, ground):
     """Prüft Eingaben der entscheidenden Person. Liefert Beträge je Teilschaden, bei einer Ablehnung keine."""
-    reason = models.text(reason, "Eine Begründung", models.MAX_ITEM, required=True)
     if outcome == "refused":
         if items or not isinstance(ground, str) or ground not in GROUNDS:
             raise ValueError("Eine Ablehnung nennt den gesetzlichen Grund und keinen Betrag.")
-        return [], reason
+        return []
     if outcome != "granted" or ground is not None or not isinstance(items, list) or not 1 <= len(items) <= models.MAX_ITEMS:
         raise ValueError("Bitte den Abschlag mit Beträgen gewähren oder mit Grund ablehnen.")
     result = []
@@ -64,7 +63,7 @@ def read_answer(outcome, items, ground, reason):
         result.append(dict(item, amount=amount))
     if len({item["position"] for item in result}) != len(result):
         raise ValueError("Je Teilschaden ist nur ein Abschlag möglich.")
-    return result, reason
+    return result
 
 
 def check_amounts(claim, granted, today):

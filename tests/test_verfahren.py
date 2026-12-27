@@ -11,6 +11,7 @@ from holder_case import HolderCase
 from test_einspruch_entscheidung import Reviews
 from test_schadenentscheidung import DecisionCase
 from test_versichererkuendigung import InsurerCase
+import reasons
 from backend.auth import service as auth
 from backend.database import applications as store
 from backend.database import proceeding_store
@@ -429,7 +430,7 @@ class ProtectionTests(Proceedings, InsurerCase):
     def test_judgment_takes_the_cancellation_back(self):
         self.default()
         with self.on(40):
-            store.insurer_cancel(self.pid, "payment_default", self.day(44), "anna")
+            reasons.insurer_cancel(self.pid, "payment_default", self.day(44), "anna")
             item = self.object(self.keys("insurer_cancellation")[0])
             case = self.open(item)
             self.result(case, "granted")

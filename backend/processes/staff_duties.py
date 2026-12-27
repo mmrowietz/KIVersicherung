@@ -64,6 +64,7 @@ BY_TASK = {
     "experiments": Duty("open", "Die Rechtsprüfung aus E25 steht aus. Die Freigabe durch zwei Personen ist eine eigene Festlegung.", "Art. 35 DSGVO"),
     "market-catalog": Duty("open", "Die Freigabe jeder Quelle durch die Rolle „legal“ ist eine eigene Festlegung. Ob der Abruf selbst zulässig ist, ist offen, das Urheberrecht fehlt im Bestand."),
     "product-development": Duty("none", "Eine Auswertung ist keine Produktfreigabe. Vor dem Verkauf eines Produkts verlangt das Gesetz ein Freigabeverfahren, das die App nicht abbildet.", "§ 23 VAG"),
+    "reason-catalog": Duty("none", "Kein Gesetz verlangt einen Katalog oder seine Freigabe. Die Freigabe durch die Rolle legal ist eine eigene Festlegung (E35).", "§§ 23, 29 VAG"),
     "legal-review": Duty("required", "Vorgeschrieben ist eine Compliance-Funktion, die berät und Risiken beurteilt. Personen mit Schlüsselaufgaben müssen zuverlässig und fachlich geeignet sein.", "§§ 24, 29 VAG"),
     "supervisory-report": Duty("cases", "Den Solvabilitäts- und Finanzbericht muss das Geschäftsführungsorgan vor der Veröffentlichung genehmigen. Für andere Berichte ist eine Freigabe nicht geprüft.", "§§ 40, 43 VAG"),
 }

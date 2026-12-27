@@ -116,6 +116,7 @@ CONSEQUENCES = {item.code: item for item in (
                 "oder eine Entscheidung entfällt."),
     Consequence("start_claim_review", "Prüfung mit der zuständigen Person festhalten."),
     Consequence("decide_claim_items", "Entscheidung je Teilschaden mit Betrag, Begründung und Deckungsprüfung festhalten."),
+    Consequence("record_case_reason", "Aufbereitung des Falls, gewählte Begründung aus dem Katalog oder Freitext mit dem Hinweis, was fehlt, festhalten. Entfällt nach Einspruch und Verfahren, sie begründen selbst."),
     Consequence("record_advance_request", "Verlangen eines Abschlags mit Zeitpunkt und Weg festhalten."),
     Consequence("answer_advance_request", "Abschlag je Teilschaden oder Ablehnung mit gesetzlichem Grund und Begründung festhalten. Der Teilschaden bleibt offen."),
     Consequence("claim_advance_letter", "Kunden über Abschlag und Anrechnung oder über die Ablehnung informieren."),

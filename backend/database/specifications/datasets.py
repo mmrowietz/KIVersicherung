@@ -66,6 +66,8 @@ DATASETS = (
     DataSet("mandates", ("sepa_mandates", "sepa_mandate_endings"), "append", "Lastschriftmandate und ihr Ende, IBAN nur maskiert ausgeben"),
     DataSet("payments", ("payments",), "append", "Zahlungseingänge, Auszahlungen und Gegenbuchungen je Vertrag"),
     DataSet("dunning", ("dunning_cases", "dunning_case_items", "dunning_notices", "dunning_closures", "dunning_holds", "dunning_hold_releases"), "append", "Mahnverfahren mit Forderungen, Stufen, Ende und Mahnsperren"),
+    DataSet("decision_reasons", ("decision_reasons", "decision_reason_states"), "append", "Begründungskatalog je Vorgang und Ausgang mit allen Fassungen und Freigaben"),
+    DataSet("case_reasons", ("case_preparations", "case_reasons", "case_reason_reviews"), "append", "Aufbereitung, die bei einer Entscheidung vorlag, gewählte Begründung mit Wortlaut und Prüfung der Freitexte"),
     DataSet("termination_proposals", ("termination_proposals", "termination_proposal_decisions"), "append", "Kündigungsvorschläge des Tageslaufs und menschliche Entscheidungen"),
     DataSet("cancellation_cures", ("cancellation_cures", "cancellation_cure_results"), "append", "Betrag je Kündigung wegen Zahlungsverzugs, dessen Zahlung sie unwirksam macht, und das Ergebnis der Zahlungen"),
     DataSet("withdrawals", ("withdrawal_declarations", "withdrawal_supplements", "withdrawal_results", "withdrawal_decisions", "withdrawal_instructions"), "append",

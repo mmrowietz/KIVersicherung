@@ -683,7 +683,7 @@ def start_claim_review(request):
 
 
 def decide_claim(request):
-    return _claim(applications.decide_claim, request.params[0], _fields(request, ("items",))["items"], request.user["username"])
+    return _claim(applications.decide_claim, request.params[0], actor=request.user["username"], **_fields(request, ("items", "preparation")))
 
 
 def request_claim_advance(request):
@@ -693,7 +693,7 @@ def request_claim_advance(request):
 
 def answer_claim_advance(request):
     return _claim(applications.answer_claim_advance, request.params[0], actor=request.user["username"],
-                  **_fields(request, ("request_id", "outcome", "reason"), ("items", "ground")))
+                  **_fields(request, ("request_id", "outcome", "reason", "preparation"), ("items", "ground")))
 
 
 def propose_claim_payment(request):
@@ -969,18 +969,58 @@ def termination_proposals(request):
 
 def insurer_cancellation_options(request):
     _versions(request.params[0])
-    return {"options": applications.insurer_options(request.params[0])}
+    return applications.insurer_case(request.params[0])
 
 
 def insurer_cancel(request):
-    payload = _payload(request, ("reason", "effective_at"))
-    return applications.insurer_cancel(request.params[0], payload["reason"], payload["effective_at"],
-                                       request.user["username"])
+    payload = _payload(request, ("reason", "effective_at", "justification", "preparation"))
+    return applications.insurer_cancel(request.params[0], payload["reason"], payload["effective_at"], payload["justification"],
+                                       payload["preparation"], request.user["username"])
 
 
 def reject_termination_proposal(request):
-    payload = _payload(request, ("reason",))
-    return {"proposal": applications.reject_proposal(request.params[0], payload["reason"], request.user["username"])}
+    payload = _payload(request, ("reason", "preparation"))
+    return {"proposal": applications.reject_proposal(request.params[0], payload["reason"], payload["preparation"], request.user["username"])}
+
+
+def decision_reasons(request):
+    return applications.reason_overview() | {"can_decide": "legal" in request.user["roles"]}
+
+
+def propose_decision_reason(request):
+    values = _fields(request, ("code", "event_code", "outcome", "title", "text", "provisions", "condition"), ("gap",))
+    gap = values.pop("gap", None)
+    return _reason(applications.propose_reason, values, request.user["username"], gap)
+
+
+def _reason(action, *values):
+    try:
+        return {"reason": action(*values)}
+    except applications.UnknownReason as error:
+        raise NotFound(str(error)) from None
+
+
+def release_decision_reason(request):
+    number = _legal_number(request, request.params[0], "Begründung nicht gefunden.")
+    _fields(request, ())
+    return _reason(applications.release_reason, number, request.user["username"])
+
+
+def reject_decision_reason(request):
+    number = _legal_number(request, request.params[0], "Begründung nicht gefunden.")
+    return _reason(applications.reject_reason, number, _fields(request, ("note",))["note"], request.user["username"])
+
+
+def retire_decision_reason(request):
+    number = _legal_number(request, request.params[0], "Begründung nicht gefunden.")
+    return _reason(applications.retire_reason, number, _fields(request, ("note",))["note"], request.user["username"])
+
+
+def dismiss_reason_gap(request):
+    number = request.params[0]
+    if not number.isascii() or not number.isdigit() or len(number) > 15:
+        raise NotFound("Dieser Freitext ist nicht offen.")
+    return _reason(applications.dismiss_reason_gap, int(number), _fields(request, ("note",))["note"], request.user["username"])
 
 
 def customers(request):

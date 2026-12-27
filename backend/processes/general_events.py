@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from ..modules.products.states import Transition as T
 from ..modules.products.states import paths
 
-VERSION = "uebergreifend-vorfaelle-v19"
+VERSION = "uebergreifend-vorfaelle-v20"
 CATEGORIES = ("application", "customer", "billing", "termination", "change", "claim", "operation", "account", "experiment", "market", "development", "compliance")
 INITIATORS = ("customer", "insurer", "third_party", "user")  # user: Inhaber eines Kontos
 NOW = "Sofort mit der Erfassung"
@@ -246,7 +246,9 @@ EVENTS = (
                  ("Je Mahnverfahren höchstens einen Vorschlag speichern. Gekündigt wird erst durch eine Person.",),
                  (T("termination_proposal", ("none",), "open"),), DAILY, ("Letzte Mahnfrist abgelaufen, Forderung offen, keine Mahnsperre, kein offener Einspruch",)),
     GeneralEvent("termination_proposal_rejection", "Ablehnung eines Kündigungsvorschlags", "termination", "insurer",
-                 ("Ablehnung mit Begründung speichern.",), (T("termination_proposal", ("open",), "rejected"),), preconditions=(_REASON,)),
+                 ("Ablehnung mit Begründung speichern.", "Aufbereitung des Falls und gewählte Begründung aus dem Katalog oder Freitext mit dem Hinweis, was fehlt, festhalten."),
+                 (T("termination_proposal", ("open",), "rejected"), T("reason_gap", ("none",), "open", "Keine Begründung des Katalogs passte")),
+                 preconditions=(_REASON, "Aufbereitung entspricht dem heutigen Stand")),
     GeneralEvent("adjustment_preview", "Vorschau einer Beitragsanpassung", "change", "insurer",
                  ("Prozentsatz, Stichtag, Bestand und erwartete Beiträge speichern. Kein Vertrag wird geändert.",),
                  (T("adjustment_run", ("none",), "pending"),), "Stichtag innerhalb eines Jahres",
@@ -628,6 +630,21 @@ EVENTS = (
                  preconditions=(_LEGAL, "Belege und eingestufte Vorgänge sind unverändert", "Angezeigte Anlässe sind aktuell")),
     GeneralEvent("legal_opinion_rejection", "Ablehnung eines Gutachtens", "compliance", "insurer", ("Ablehnung mit Begründung speichern.",),
                  (T("legal_opinion", ("proposed", "released", "recheck"), "rejected"),), preconditions=(_LEGAL, _REASON)),
+    GeneralEvent("decision_reason_proposal", "Vorschlag für den Begründungskatalog", "compliance", "insurer",
+                 ("Kurztext, Text mit Platzhaltern, Fundstelle und Voraussetzung als neue Fassung speichern.", "Entstand der Vorschlag aus einem Freitext, diesen als übernommen kennzeichnen.",
+                  "Zur Wahl steht die Fassung erst nach der Freigabe."),
+                 (T("decision_reason", ("none",), "proposed"), T("reason_gap", ("open",), "proposed", "Vorschlag aus einem Freitext")),
+                 preconditions=("Platzhalter gehören zum Vorgang", "Zur Kennung wartet kein anderer Vorschlag")),
+    GeneralEvent("decision_reason_release", "Freigabe einer Begründung", "compliance", "insurer",
+                 ("Freigabe mit Person und Zeitpunkt speichern. Die Fassung steht ab sofort zur Wahl.", "Getroffene Entscheidungen behalten ihren Wortlaut."),
+                 (T("decision_reason", ("proposed",), "released"), T("decision_reason", ("released",), "superseded", "Neuere Fassung freigegeben")), preconditions=(_LEGAL,)),
+    GeneralEvent("decision_reason_rejection", "Ablehnung eines Vorschlags für den Begründungskatalog", "compliance", "insurer", ("Ablehnung mit Begründung speichern.",),
+                 (T("decision_reason", ("proposed",), "rejected"),), preconditions=(_LEGAL, _REASON)),
+    GeneralEvent("decision_reason_retirement", "Begründung außer Kraft setzen", "compliance", "insurer",
+                 ("Zeitpunkt, Person und Anlass speichern. Die Begründung steht nicht mehr zur Wahl.", "Getroffene Entscheidungen behalten ihren Wortlaut."),
+                 (T("decision_reason", ("released",), "retired"),), preconditions=(_LEGAL, _REASON)),
+    GeneralEvent("reason_gap_dismissal", "Freitext ohne neue Begründung erledigen", "compliance", "insurer", ("Festhalten, warum der Katalog keinen Eintrag braucht.",),
+                 (T("reason_gap", ("open",), "dismissed"),), preconditions=(_REASON,)),
     GeneralEvent("agent_order", "Auftrag an den KI-Agenten", "compliance", "insurer",
                  ("Prüfauftrag oder Vorschrift für den Agenten vormerken.", "Ein wartender Auftrag zum selben Ziel wird nicht doppelt angelegt."),
                  (T("agent_order", ("none",), "waiting"),), preconditions=("Das eingestellte Modell hat die Prüffälle bestanden", "Prüfgegenstand und Vorschriften sind unverändert")),

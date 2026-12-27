@@ -22,6 +22,7 @@ from holder_case import RISK, HolderCase
 from mail_code import requested_code
 from state_observer import compare, snapshot
 from test_todesfall import IBAN
+import reasons
 from backend.modules.claims import consents
 from backend.api import handlers
 from backend.auth import __main__ as cli
@@ -383,7 +384,7 @@ class BillingProcessTests(ProcessCase):
         self.dun(1, 16)
         self.propose()
         with self.step("termination_proposal_rejection"):
-            store.reject_proposal(self.pid, "Kunde zahlt", "tester")
+            reasons.reject_proposal(self.pid, "Kunde zahlt", "tester")
         payment = self.pay()
         with self.step("payment_receipt"):
             self.pay("5.00")
@@ -393,7 +394,7 @@ class BillingProcessTests(ProcessCase):
         self.dun(1, 16)
         self.propose()
         with self.at(self.due(40)), self.step("payment_default"):
-            store.insurer_cancel(self.pid, "payment_default", self.due(44), "tester")
+            reasons.insurer_cancel(self.pid, "payment_default", self.due(44), "tester")
         self.saw("payment_default", ("termination_proposal", "open", "approved"))
         with self.at(self.due(41)):
             store.withdraw_cancellation(self.pid)
@@ -1015,6 +1016,40 @@ class InstantDecisionProcessTests(ProcessCase):
         for granted in (True, False):
             with self.step("instant_decision_change"):
                 store.change_instant_decision(self.ada, granted, "ada", consents.CURRENT)
+        self.assert_complete()
+
+
+class ReasonCatalogTests(ProcessCase):
+    codes = ("decision_reason_proposal", "decision_reason_release", "decision_reason_rejection", "decision_reason_retirement", "reason_gap_dismissal")
+    VALUES = {"code": "claim-late-notice", "event_code": "claim_decision", "outcome": "rejected", "title": "Zu spät", "text": "Zu spät gemeldet.",
+              "provisions": "§ 104 VVG", "condition": "Die Meldung kam spät"}
+
+    def gap(self, day=0):
+        """Eine Entscheidung mit Freitext hinterlässt eine offene Lücke."""
+        claim = store.report_claim(self.pid, {"occurred_on": ahead(day), "description": "Vase", "location": None,
+                                              "items": [{"damage_kind": "property_damage", "description": "Vase"}]}, "tester")
+        store.start_claim_review(claim["id"], "tester")
+        reasons.decide_claim(claim["id"], [{"position": 1, "assessment_id": claim["items"][0]["assessment_id"], "outcome": "rejected", "reason": "Eigener Text"}], "tester")
+        return store.reason_overview()["gaps"][-1]["id"]
+
+    def test_every_path(self):
+        with self.step("decision_reason_proposal"):
+            first = store.propose_reason(self.VALUES, "tester")["id"]
+        with self.step("decision_reason_release"):
+            store.release_reason(first, "legal")
+        gap = self.gap()
+        with self.step("decision_reason_proposal"):
+            second = store.propose_reason(self.VALUES | {"title": "Verspätet"}, "tester", gap)["id"]
+        with self.step("decision_reason_release"):
+            store.release_reason(second, "legal")
+        with self.step("decision_reason_retirement"):
+            store.retire_reason(second, "Überholt", "legal")
+        third = store.propose_reason(self.VALUES, "tester")["id"]
+        with self.step("decision_reason_rejection"):
+            store.reject_reason(third, "Nein", "legal")
+        gap = self.gap(-1)
+        with self.step("reason_gap_dismissal"):
+            store.dismiss_reason_gap(gap, "Einzelfall", "tester")
         self.assert_complete()
 
 

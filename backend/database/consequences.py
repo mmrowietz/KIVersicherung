@@ -1,9 +1,9 @@
 """Führt die im Produkt definierten Folgen eines Geschäftsvorfalls in der laufenden Transaktion aus."""
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from decimal import Decimal
 
-from . import cancellation_journal, clock, events, holder_requests, proceeding_opening, projections, refund_store, settlement, tariff_requests
+from . import cancellation_journal, case_store, clock, events, holder_requests, proceeding_opening, projections, refund_store, settlement, tariff_requests
 from .rules_store import _decision, _reference_calculation
 from .store import encode
 from ..modules.billing import cures, installments, mandates, payments
@@ -31,6 +31,7 @@ class Context:
     change: dict | None = None  # Angaben des auslösenden Vorgangs
     document_id: str | None = None  # Zuletzt erstelltes Schreiben, auf das sich eine Folge bezieht
     code: str | None = None  # Schlüssel des Vorfalls, zugleich Anlass der Vertragsbewegung
+    decided: dict = field(default_factory=dict)  # Je Begründung die gespeicherten Entscheidungen, zu denen sie gehört
 
 
 def _issue_contract(db, context):
@@ -168,7 +169,7 @@ def _confirm_cancellation(db, context):
 def _insurer_cancellation_letter(db, context):
     context.document_id = documents.create_insurer_cancellation_document(
         db, context.policy_id, context.snapshot, settlement.holder(db, context.policy_id), context.recorded,
-        cure=(context.change or {}).get("cure"), rescission=context.code == RESCISSION)
+        cure=(context.change or {}).get("cure"), rescission=context.code == RESCISSION, reason=(context.change or {}).get("reason"))
 
 
 def _offer_cure(db, context):
@@ -479,7 +480,15 @@ def _decide_claim_items(db, context):
     change = context.change
     currencies = {item["position"]: item["currency"] for item in change["previous"]["items"]}
     for decision in change["decisions"]:
-        claims.decide(db, decision, currencies[decision.position], change["actor"], context.recorded)
+        number = claims.decide(db, decision, currencies[decision.position], change["actor"], context.recorded)
+        context.decided[decision.position] = [{"claim_decision_id": number}]
+
+
+def _record_case_reason(db, context):
+    """Einspruch, Urteil und Umsetzung eines Verfahrens begründen selbst, dort fehlt ``basis``."""
+    basis = (context.change or {}).get("basis")
+    if basis:
+        case_store.record(db, basis, context.decided or {None: [{"request_id": context.change["request_id"]}]}, context.change["actor"], context.recorded)
 
 
 def _record_advance_request(db, context):
@@ -492,7 +501,8 @@ def _answer_advance_request(db, context):
     currencies = {item["position"]: item["currency"] for item in change["previous"]["items"]}
     for decision in change["decisions"]:
         claims.decide(db, decision, currencies[decision.position], change["actor"], context.recorded, advance=True)
-    advances.answer(db, change["request_id"], change["outcome"], change["ground"], change["reason"], change["actor"], context.recorded)
+    number = advances.answer(db, change["request_id"], change["outcome"], change["ground"], change["reason"], change["actor"], context.recorded)
+    context.decided[None] = [{"advance_answer_id": number}]
 
 
 def _claim_advance_letter(db, context):
@@ -556,6 +566,7 @@ def _add_claim_note(db, context):
 
 
 HANDLERS = {
+    "record_case_reason": _record_case_reason,
     "issue_contract": _issue_contract,
     "policy_letter": _policy_letter,
     "first_invoice": _first_invoice,

@@ -5,7 +5,7 @@ Welche Vorgänge Mitarbeitende auslösen, folgt aus den freigegebenen Routen. Je
 """
 from dataclasses import dataclass
 
-VERSION, AS_OF = "mitarbeit-v16", "2026-12-27"
+VERSION, AS_OF = "mitarbeit-v17", "2026-12-27"
 NOTICE = ("Vorläufige Einschätzung anhand der gespeicherten Rechtstexte, nicht juristisch geprüft. "
           "Verbindlich wird sie erst mit einem Befund, den die Rolle „legal“ freigibt.")
 AREAS = {"application": "Angebot, Antrag und Abschluss", "customer": "Kunde und Datenschutz", "change": "Änderung am Vertrag", "term": "Laufzeit",
@@ -242,7 +242,7 @@ TASKS = (
          "Personenschäden enthalten Gesundheitsdaten. "
          "Für eine Auswertung mit KI sind Rechtsgrundlage und Information des Kunden offen.", "§§ 14, 31 VVG; Art. 9 DSGVO; Art. 4 KI-Verordnung", ("Entscheidung E13 zur Schadenauswertung",)),
     Task("claim-decision", "claim", "Über Schäden entscheiden", ("claim_decision",), "required", "partly",
-         "Mitarbeitende entscheiden jeden Teilschaden und begründen das.",
+         "Mitarbeitende entscheiden jeden Teilschaden. Eine Regel bereitet den Fall vorher auf und schlägt Begründungen aus dem Katalog vor.",
          "Kleine Sachschäden mit bestehendem Schutz, vollständigen Belegen und ohne Auffälligkeit werden bis zu einem festen Betrag voll anerkannt.",
          "Jede Ablehnung und Kürzung, Personenschäden, hohe Beträge, Zweifel und eine Stichprobe der automatischen Fälle.", "conditions",
          "Volle Leistungen darf eine Regel zusprechen. Ablehnungen und Kürzungen nicht ohne Weiteres, Kürzungen hängen zudem vom Verschulden ab. "
@@ -313,6 +313,12 @@ TASKS = (
          "Jede Freigabe.", "conditions",
          "Beratung und Überwachung gehören zur Compliance-Funktion und lassen sich nicht an ein Modell abgeben. Die Zitatprüfung ersetzt keine rechtliche Bewertung.", "§ 29 VAG; Art. 4 KI-Verordnung",
          ("Modell auswählen und messen (E10d)",)),
+    Task("reason-catalog", "compliance", "Begründungskatalog pflegen",
+         ("decision_reason_proposal", "decision_reason_release", "decision_reason_rejection", "decision_reason_retirement", "reason_gap_dismissal"), "required", "partly",
+         "Mitarbeitende schlagen Begründungen vor, wenn im Katalog keine passt. Die Rolle legal gibt sie frei. Aufbereitung und passende Vorschläge je Fall entstehen nach Regeln.",
+         "Eine KI fasst ähnliche Freitexte zusammen und entwirft daraus einen Vorschlag.", "Jede Freigabe.", "conditions",
+         "Der Text begründet Entscheidungen gegenüber Kunden. Ein Freitext kann Angaben zu Personen enthalten und wird deshalb nie automatisch zur Vorlage.",
+         "§§ 23, 29 VAG; Art. 5 DSGVO", ("Schritt 45",)),
     Task("supervisory-report", "compliance", "Berichte an die Aufsicht", ("supervisory_report_draft", "supervisory_report_approval"), "required", "human",
          "Noch nicht umgesetzt.", "Der Entwurf entsteht aus dem Bestand.", "Prüfung und Freigabe.", "conditions",
          "Berichte müssen vollständig, aktuell und genau sein. Dafür steht das Unternehmen ein.", "§ 43 VAG", ("Entscheidung E11",)),

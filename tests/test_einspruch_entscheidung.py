@@ -14,6 +14,7 @@ from test_beitragsanpassung import AdjustmentCase
 from test_einspruch import Disputes
 from test_schadenentscheidung import DecisionCase
 from test_versichererkuendigung import InsurerCase
+import reasons
 from backend.database import applications as store
 from backend.database import dispute_review
 from backend.jobs import daily, erasure
@@ -342,7 +343,7 @@ class CancellationTests(Reviews, InsurerCase):
     def cancelled(self, by="anna"):
         self.default()
         with self.on(40):
-            store.insurer_cancel(self.pid, "payment_default", self.day(44), by)
+            reasons.insurer_cancel(self.pid, "payment_default", self.day(44), by)
             return self.object(self.keys("insurer_cancellation")[0])
 
     def test_withdrawal_closes_the_gap_and_checks_claims_in_between(self):

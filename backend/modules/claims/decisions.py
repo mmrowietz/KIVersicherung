@@ -3,6 +3,7 @@ from dataclasses import dataclass
 from decimal import Decimal
 
 from . import models
+from ..reasons import choices
 
 OUTCOMES = {"full": "Leistung", "partial": "Teilleistung", "rejected": "Ablehnung", "closed": "Ohne Entscheidung geschlossen"}
 PAYABLE = ("full", "partial")
@@ -11,16 +12,19 @@ _REQUIRED = {"position", "assessment_id", "outcome", "reason"}
 
 @dataclass(frozen=True)
 class Decision:
-    """``assessment_id`` ist die Deckungsprüfung, die der entscheidenden Person angezeigt wurde."""
+    """``assessment_id`` ist die Deckungsprüfung, die der entscheidenden Person angezeigt wurde. ``reason`` ist der fertige Wortlaut."""
     position: int
     assessment_id: int
     outcome: str
-    reason: str
+    reason: str | None
     amount: str | None = None
+    choice: dict | None = None  # Wahl aus dem Begründungskatalog, bis sie zum Wortlaut wird
 
     @classmethod
-    def read(cls, values):
-        if not isinstance(values, dict) or not _REQUIRED <= set(values) <= _REQUIRED | {"amount"}:
+    def read(cls, values, own_reason=None):
+        """``own_reason``: fester Wortlaut statt einer Wahl aus dem Katalog, etwa nach einem Einspruch."""
+        required = _REQUIRED - {"reason"} if own_reason else _REQUIRED
+        if not isinstance(values, dict) or not required <= set(values) <= required | {"amount"}:
             raise ValueError("Jede Entscheidung benötigt Teilschaden, Deckungsprüfung, Ergebnis und Begründung.")
         if type(values["position"]) is not int or type(values["assessment_id"]) is not int:
             raise ValueError("Teilschaden und Deckungsprüfung werden als Nummer angegeben.")
@@ -30,8 +34,8 @@ class Decision:
         amount = models.amount(values.get("amount"), "Der Betrag")
         if (outcome in PAYABLE) != (amount is not None) or (amount is not None and Decimal(amount) <= 0):
             raise ValueError("Ein Betrag über null gehört genau zu Leistung und Teilleistung.")
-        return cls(values["position"], values["assessment_id"], outcome,
-                   models.text(values["reason"], "Eine Begründung", models.MAX_ITEM, required=True), amount)
+        return cls(values["position"], values["assessment_id"], outcome, own_reason, amount,
+                   None if own_reason else choices.read(values["reason"]))
 
 
 def read_all(values):
@@ -43,8 +47,8 @@ def read_all(values):
     return result
 
 
-def check(items, decisions):
-    """Prüft neue Entscheidungen gegen alle Teilschäden des Schadens und ihre geltenden Entscheidungen."""
+def known(items, decisions):
+    """Nur vorhandene Teilschäden mit der Deckungsprüfung, die der Person vorlag."""
     by_position = {item["position"]: item for item in items}
     for decision in decisions:
         item = by_position.get(decision.position)
@@ -52,12 +56,20 @@ def check(items, decisions):
             raise ValueError(f"Teilschaden Nr. {decision.position} gibt es nicht.")
         if item["assessment_id"] != decision.assessment_id:
             raise ValueError(f"Teilschaden Nr. {decision.position} wurde inzwischen neu geprüft. Bitte den Schaden neu öffnen.")
+    return decisions
+
+
+def check(items, decisions):
+    """Prüft neue Entscheidungen gegen alle Teilschäden des Schadens und ihre geltenden Entscheidungen."""
+    by_position = {item["position"]: item for item in items}
+    for decision in known(items, decisions):
+        item = by_position[decision.position]
         if decision.outcome in PAYABLE and item["outcome"] != "insured":
             raise ValueError(f"Für Teilschaden Nr. {decision.position} bestand kein Versicherungsschutz. Eine Leistung ist nicht möglich.")
         if decision.outcome in PAYABLE and item["finding"]["outcome"] == "review":
             raise ValueError(f"Für Teilschaden Nr. {decision.position} ist noch offen, welche Leistung gilt. Bitte zuerst die Zuordnung bestätigen.")
-        known = item["decision"]
-        if known and (known["outcome"], known["amount"], known["reason"]) == (decision.outcome, decision.amount, decision.reason):
+        current = item["decision"]
+        if current and (current["outcome"], current["amount"], current["reason"]) == (decision.outcome, decision.amount, decision.reason):
             raise ValueError(f"Diese Entscheidung zu Teilschaden Nr. {decision.position} ist bereits gespeichert.")
     check_limits(items, {decision.position: decision.amount for decision in decisions})
 

@@ -8,6 +8,7 @@ from business_time import today
 from api_client import USERS, request
 from demo_customers import DEMO_CUSTOMER
 from holder_case import BERTA, RISK, HolderCase
+import reasons
 from backend.auth import service as auth
 from backend.database import applications as store
 from backend.database import consequences
@@ -180,7 +181,7 @@ class RestrictionTests(DeathCase):
         blocked = (
             lambda: store.cancel(self.pid, soon, reason="customer_request"),
             lambda: store.withdraw_cancellation(self.pid),
-            lambda: store.insurer_cancel(self.pid, "insurer_ordinary", self.day(365), "tester"),
+            lambda: reasons.insurer_cancel(self.pid, "insurer_ordinary", self.day(365), "tester"),
             lambda: store.change_policy(self.pid, {"children": 1}, str(TODAY), "Geburt"),
             lambda: self.change(soon),
             lambda: store.grant_mandate(self.pid, "Ada", IBAN, "tester"),

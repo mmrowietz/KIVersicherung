@@ -9,6 +9,7 @@ from unittest.mock import patch
 from api_client import USERS, request
 from demo_customers import DEMO_CUSTOMER
 from test_versichererkuendigung import SINGLE, InsurerCase
+import reasons
 from backend.database import applications as store
 from backend.jobs import daily
 from backend.modules.policies.periods import _holidays, month_after_receipt, next_working_day
@@ -33,7 +34,7 @@ class CureTests(InsurerCase):
         self.default()
         self.propose()
         with self.on(40):
-            store.insurer_cancel(self.pid, "payment_default", self.day(44), "tester")
+            reasons.insurer_cancel(self.pid, "payment_default", self.day(44), "tester")
             if deliver:
                 daily.run_deliveries(self.day(40))
         self.last = (month_after_receipt(self.start + timedelta(days=40)) - self.start).days
@@ -130,7 +131,7 @@ class CureTests(InsurerCase):
         with self.on(39):
             store.cancel(self.pid, self.day(100), reason="customer_request")
         with self.on(40):
-            store.insurer_cancel(self.pid, "payment_default", self.day(44), "tester")
+            reasons.insurer_cancel(self.pid, "payment_default", self.day(44), "tester")
             daily.run_deliveries(self.day(40))
         self.assertEqual(self.pay(self.cure(41)["amount"], 42)["cure"]["outcome"], "reinstated")
         with self.on(43):

@@ -8,6 +8,7 @@ from unittest.mock import patch
 
 from api_client import USERS, request
 from test_schadenmeldung import ClaimCase
+import reasons
 from backend.database import applications as store
 from backend.modules.customers.privacy import inventory, retention
 from backend.modules.products.demo_tariff import DEMO_VERSION
@@ -33,7 +34,7 @@ class DecisionCase(ClaimCase):
         return claim
 
     def decide(self, claim, *entries, actor="anna"):
-        return store.decide_claim(claim["id"], list(entries) or [self.entry(claim)], actor)
+        return reasons.decide_claim(claim["id"], list(entries) or [self.entry(claim)], actor)
 
 
 class ReviewTests(DecisionCase):
@@ -143,7 +144,7 @@ class DecisionTests(DecisionCase):
                     [self.entry(claim, amount=None)], [dict(good, outcome="rejected")], [dict(good, reason="x" * 1001)],
                     [dict(good, extra=1)]):
             with self.subTest(bad=bad), self.assertRaises(ValueError):
-                store.decide_claim(claim["id"], bad, "anna")
+                reasons.decide_claim(claim["id"], bad, "anna")
         self.assertEqual((self.count("claim_decisions"), len(self.letters())), (0, 1))
 
     def test_a_failing_letter_stores_no_decision(self):
@@ -228,20 +229,22 @@ class DecisionRouteTests(DecisionCase):
         customer, staff = dict(USERS["customer"], customer_id=self.ada), dict(USERS["internal"], username="staff-anna")
         claim = self.report()
         own, url = (f"/api/{area}/claims/{claim['id']}" for area in ("customer", "internal"))
-        body = {"items": [self.entry(claim)]}
+        body = {"items": [self.entry(claim, reason=reasons.free("Belegt"))], "preparation": "0" * 64}
         for path, payload in (("/review", {}), ("/decisions", body)):
             self.assertEqual(request(own + path, payload, customer).status, 404)
             self.assertEqual(request(url + path, payload, customer).status, 403)
         self.assertEqual(request(url + "/decisions", body, staff).status, 400)
         self.assertEqual(request(url + "/review", {"actor": "x"}, staff).status, 400)
         self.assertEqual(request(url + "/review", {}, staff).status, 200)
+        self.assertIn("Fall hat sich geändert", request(url + "/decisions", body, staff).json()["error"])
+        body["preparation"] = request(url, user=staff).json()["claim"]["preparation"]["fingerprint"]
         self.assertEqual(request(url + "/decisions", body, staff).json()["claim"]["status"], "decided")
         self.assertEqual(request("/api/internal/claims/unbekannt/review", {}, staff).status, 404)
         for path in (own, "/api/customer/claims"):
             answer = request(path, user=customer)
             text = answer.wfile.getvalue().decode()
             self.assertIn("Belegt", text)
-            for hidden in (staff["username"], "reviewer", "reviews", "assessment_id", "decisions", "new_information"):
+            for hidden in (staff["username"], "reviewer", "reviews", "assessment_id", "decisions", "new_information", "preparation", "fingerprint"):
                 self.assertNotIn(hidden, text)
 
 

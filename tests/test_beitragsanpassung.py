@@ -12,6 +12,7 @@ from business_time import today
 from api_client import USERS, request
 from demo_customers import DEMO_CUSTOMER
 from holder_case import BERTA, RISK, HolderCase
+import reasons
 from backend.database import applications as store
 from backend.jobs import daily
 from backend.modules.documents import service as documents
@@ -409,7 +410,7 @@ class SpecialTerminationTests(AdjustmentCase):
     def test_insurer_cancellation_is_not_replaced(self):
         self.adjust()
         with self.at(self.near(-55)):
-            store.insurer_cancel(self.pid, "insurer_ordinary", str(one_year_later(date.fromisoformat(self.year))), "tester")
+            reasons.insurer_cancel(self.pid, "insurer_ordinary", str(one_year_later(date.fromisoformat(self.year))), "tester")
             with self.assertRaisesRegex(ValueError, "Versicherer hat den Vertrag bereits gekündigt"):
                 store.cancel_after_increase(self.pid)
             self.assertIsNone(self.policy()["special_termination"])

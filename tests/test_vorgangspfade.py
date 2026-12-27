@@ -15,6 +15,7 @@ from holder_case import BERTA, RISK
 from state_observer import observe, undeclared
 from test_schadenzahlung import PaymentCase
 from test_todesfall import IBAN, DeathCase
+import reasons
 from backend.api import routes
 from backend.api.channels import ROUTES
 from backend.auth import service as auth
@@ -186,13 +187,13 @@ class ExpiringContractTests(ObservedCase, DeathCase):
         store.cancel(self.pid, ahead(20), reason="customer_request")
         store.withdraw_cancellation(self.pid)
         dun(ahead(-320), ahead(-300))
-        store.insurer_cancel(self.pid, "payment_default", ahead(10), "tester")
+        reasons.insurer_cancel(self.pid, "payment_default", ahead(10), "tester")
         store.withdraw_cancellation(self.pid)
         self.saw(("cancellation_withdrawal", "cancelled_customer", "expiring"), ("cancellation_withdrawal", "cancelled_insurer", "expiring"))
 
     def test_insurer_ends_it_for_unpaid_premium(self):
         dun(ahead(-320), ahead(-300))
-        store.insurer_cancel(self.pid, "payment_default", ahead(10), "tester")
+        reasons.insurer_cancel(self.pid, "payment_default", ahead(10), "tester")
         self.saw(("payment_default", "expiring", "cancelled_insurer"))
         store.record_payment(self.pid, store.policy_account(self.pid)["cure"]["amount"], ahead(0), "tester")
         self.saw(("payment_default_cure", "cancelled_insurer", "expiring"))
@@ -257,7 +258,7 @@ class ContractStartTests(ObservedCase, DeathCase):
         store.cancel(self.pid, ahead(20), reason="customer_request")
         self.revoke("cancelled_customer")
         self.fresh("Zwei")
-        store.insurer_cancel(self.pid, "insurer_ordinary", str((TODAY - timedelta(days=340)).replace(
+        reasons.insurer_cancel(self.pid, "insurer_ordinary", str((TODAY - timedelta(days=340)).replace(
             year=(TODAY - timedelta(days=340)).year + 2)), "tester")
         self.revoke("cancelled_insurer")
         self.fresh("Drei")
@@ -324,7 +325,7 @@ class CancelledContractTests(ObservedCase, PaymentCase, DeathCase):
                     self.assertIn("§ 38", claim["items"][0]["finding"]["reasons"][0])
                     self.decide(self.confirmed(claim))
                 store.cancel(self.pid, ahead(400), reason="customer_request")
-                store.insurer_cancel(self.pid, reason, day, "tester")
+                reasons.insurer_cancel(self.pid, reason, day, "tester")
                 self.saw((reason, "cancelled_customer", "cancelled_insurer"))
                 store.withdraw_cancellation(self.pid)
 
@@ -336,7 +337,7 @@ class CancelledContractTests(ObservedCase, PaymentCase, DeathCase):
 
     def test_changes_before_the_end(self):
         for code, end in (("cancelled_customer", lambda: store.cancel(self.pid, ahead(400), reason="customer_request")),
-                          ("cancelled_insurer", lambda: (self.default(), store.insurer_cancel(self.pid, "payment_default", ahead(400), "tester")))):
+                          ("cancelled_insurer", lambda: (self.default(), reasons.insurer_cancel(self.pid, "payment_default", ahead(400), "tester")))):
             end()
             current = store.tariff_options(self.pid, ahead(0))
             option = next(o for o in current["options"] if o["version"] != current["version"])
@@ -351,7 +352,7 @@ class CancelledContractTests(ObservedCase, PaymentCase, DeathCase):
     def test_premium_adjustment_before_the_end(self):
         year = self.start.replace(year=self.start.year + 1)
         for code, end in (("cancelled_customer", lambda: store.cancel(self.pid, ahead(500), reason="customer_request")),
-                          ("cancelled_insurer", lambda: (self.default(), store.insurer_cancel(self.pid, "payment_default", ahead(500), "tester")))):
+                          ("cancelled_insurer", lambda: (self.default(), reasons.insurer_cancel(self.pid, "payment_default", ahead(500), "tester")))):
             with self.subTest(code):
                 self.setUp()
                 end()
@@ -363,7 +364,7 @@ class CancelledContractTests(ObservedCase, PaymentCase, DeathCase):
 
     def test_death_replaces_the_insurers_cancellation(self):
         self.default()
-        store.insurer_cancel(self.pid, "payment_default", ahead(10), "tester")
+        reasons.insurer_cancel(self.pid, "payment_default", ahead(10), "tester")
         self.report()
         self.retract()
         with self.at(ahead(30)):
@@ -373,7 +374,7 @@ class CancelledContractTests(ObservedCase, PaymentCase, DeathCase):
 
     def test_insurer_cancels_a_continued_contract(self):
         self.continue_with()
-        store.insurer_cancel(self.pid, "insurer_ordinary", str(self.start.replace(year=self.start.year + 1)), "tester")
+        reasons.insurer_cancel(self.pid, "insurer_ordinary", str(self.start.replace(year=self.start.year + 1)), "tester")
         self.retract()
         self.saw(("policyholder_death_retraction", "cancelled_insurer", "active"))
 
@@ -485,7 +486,7 @@ class ClaimPathTests(ObservedCase, PaymentCase):
             claim = store.request_claim_advance(claim["id"], "anna")
             for amount in ("30", "45"):
                 entry = {"position": 1, "assessment_id": claim["items"][0]["assessment_id"], "amount": amount}
-                claim = store.answer_claim_advance(claim["id"], claim["advance"]["request"]["id"], "granted", "Belegt", "anna", [entry])
+                claim = reasons.answer_claim_advance(claim["id"], claim["advance"]["request"]["id"], "granted", "Belegt", "anna", [entry])
                 claim = self.propose(claim)
                 if amount == "30":
                     self.reject(claim)
