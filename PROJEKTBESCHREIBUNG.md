@@ -61,6 +61,10 @@ docs/
 
 Die `README.md` im Projektstamm soll das Projekt knapp vorstellen und auf den lokalen Start sowie die ausführlichere Dokumentation verweisen. `docs/README.md` dient als Inhaltsverzeichnis. Modulbeschreibungen sollen jeweils Zweck, Verantwortlichkeiten, zentrale Daten, Schnittstellen, Abhängigkeiten und relevante Geschäftsregeln festhalten. Architekturentscheidungen werden bei Bedarf kurz und mit Datum dokumentiert. Dokumentation wird zusammen mit der jeweils betroffenen Funktion aktualisiert.
 
+## Automatisierung (Vorgabe vom 27. Dezember 2026)
+
+Alle Systeme sind so weit automatisiert, wie es gesetzlich erlaubt ist, und arbeiten ohne menschliches Eingreifen. Wo das Gesetz einen Menschen oder eine Kontrolle verlangt, ist die Beteiligung auf das nötige Maß begrenzt. Welcher Prozess was verlangt, sollen [Gutachten](docs/automatisierungsgutachten.md) je Prozess klären.
+
 ## 4. Skalierbarkeit und technologische Zielarchitektur
 
 Das Projekt soll schrittweise auf die Anforderungen einer realen Versicherung mit öffentlichem Webauftritt ausgerichtet werden. Dazu gehören gleichzeitige Vorgänge, wachsende Datenbestände und historisierte Fachprozesse.

@@ -93,6 +93,7 @@ ROUTE_EVENTS = {
     "save_process_draft": ("process_draft",), "create_review": ("compliance_review",), "create_termination_reviews": ("compliance_review",), "propose_finding": ("compliance_finding_proposal",),
     "create_automation_reviews": ("compliance_review",), "order_agent_review": ("agent_order",), "order_agent_interpretation": ("agent_order",),
     "release_finding": ("compliance_approval",), "reject_finding": ("compliance_rejection",),
+    "release_opinion": ("legal_opinion_release",), "reject_opinion": ("legal_opinion_rejection",),
     "create_account": ("account_creation",), "change_account_roles": ("account_role_change",), "disable_account": ("account_disabling",),
     "enable_account": ("account_enabling",), "reset_account_password": ("password_reset",),
     "preview_erasure": ("erasure_preview",), "approve_erasure": ("erasure_approval",), "reject_erasure": ("erasure_rejection",),
@@ -123,6 +124,7 @@ MARKET_EVENTS = ("market_fetch", "market_register_import")
 
 # Hintergrundlauf im Server und python3 -m backend.jobs.legal_agent. Messung und Urteilsvorhersage (legal_prediction) nur als Befehl
 AGENT_EVENTS = ("agent_run",)
+OPINION_EVENTS = ("legal_opinion_proposal",)  # Beim Serverstart, nach dem Abgleich der Rechtsquellen und python3 -m backend.jobs.legal_opinions
 AGENT_CLI_EVENTS = ("agent_run", "model_check", "prediction_set_creation", "model_prediction")
 
 # Grafische Prozesse und ihre Vorgänge.
@@ -164,7 +166,8 @@ def triggers():
         add(codes, "Tageslauf")
     add(AGENT_EVENTS, "KI-Agent")
     add(MARKET_EVENTS, "Marktabruf")
-    add(CLI_EVENTS + LEGAL_CLI_EVENTS + MARKET_EVENTS + AGENT_CLI_EVENTS, "Kommandozeile")
+    add(OPINION_EVENTS, "Serverstart und Rechtsabgleich")
+    add(CLI_EVENTS + LEGAL_CLI_EVENTS + MARKET_EVENTS + AGENT_CLI_EVENTS + OPINION_EVENTS, "Kommandozeile")
     return result
 
 

@@ -106,7 +106,7 @@ def _resolve(db, item, number):
     return found[0]
 
 
-def _locate(db, item, number):
+def locate(db, item, number):
     newest = _newest(db, item.source, _resolve(db, item, number))
     if newest["withdrawn"]:
         raise ValueError(f"Beleg {number}: Die Quelle hat die Entscheidung zurückgezogen.")
@@ -134,7 +134,7 @@ def propose(db, act_id, key, item, *, author, now, today):
             raise LookupError("Interpretation nicht gefunden.")
         if thread["newest"] != item.replaces:
             raise ValueError("Inzwischen gibt es eine neuere Fassung. Bitte die Seite neu laden.")
-    places = [_locate(db, evidence, number) for number, evidence in enumerate(item.evidence, 1)]
+    places = [locate(db, evidence, number) for number, evidence in enumerate(item.evidence, 1)]
     thread_id = thread["id"] if thread else db.execute("INSERT INTO legal_interpretations (act_id, key, recorded_at) VALUES (?, ?, ?)", (act_id, key, now)).lastrowid
     version_id = db.execute("INSERT INTO legal_interpretation_versions (interpretation_id, statement, reasoning, author_kind, actor, model, ruleset, recorded_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
                             (thread_id, item.statement, item.reasoning, author.kind, author.name, author.model, author.ruleset, now)).lastrowid
@@ -149,25 +149,29 @@ def _evidence(db, version_id, act_id, key):
     result = []
     for row in db.execute("SELECT * FROM legal_interpretation_evidence WHERE version_id = ? ORDER BY number", (version_id,)).fetchall():
         kind = "decision" if row["decision_version_id"] else "position"
-        versions, column, passages, cited = _TABLES[kind]
         source_id = row[f"{kind}_version_id"]
-        source = db.execute(f"SELECT * FROM {versions} WHERE id = ?", (source_id,)).fetchone()
-        passage = db.execute(f"SELECT section, number, substr(text, ?, ?) AS quote FROM {passages} WHERE version_id = ? AND position = ?",
-                             (row["start"] + 1, row["length"], source_id, row["passage"])).fetchone()
-        name = f"{source['court']} {source['file_numbers']} vom {source['decided_on']}" if kind == "decision" else source["title"]
-        cites = db.execute(f"SELECT 1 FROM {cited} WHERE version_id = ? AND act_id = ? AND key = ? AND rule_version = ? AND unclear = '' LIMIT 1",
+        cites = db.execute(f"SELECT 1 FROM {_TABLES[kind][3]} WHERE version_id = ? AND act_id = ? AND key = ? AND rule_version = ? AND unclear = '' LIMIT 1",
                            (source_id, act_id, key, citations.VERSION)).fetchone()
-        result.append({"source": kind, "id": source[column], "name": name, "language": source["language"], "version_id": source_id,
-                       "place": (passage["number"] or passage["section"]) if passage else "", "place_label": _place(passage),
-                       "quote": passage["quote"] if passage else None, "cites": bool(cites), "direction": {"id": row["direction"], "label": DIRECTIONS[row["direction"]]}})
+        result.append(quoted(db, kind, source_id, row["passage"], row["start"], row["length"])
+                      | {"cites": bool(cites), "direction": {"id": row["direction"], "label": DIRECTIONS[row["direction"]]}})
     return result
+
+
+def quoted(db, kind, source_id, position, start, length):
+    """Quelle und Wortlaut einer gespeicherten Belegstelle. Nach einem Rückruf fehlt der Wortlaut."""
+    versions, column, passages, _ = _TABLES[kind]
+    source = db.execute(f"SELECT * FROM {versions} WHERE id = ?", (source_id,)).fetchone()
+    passage = db.execute(f"SELECT section, number, substr(text, ?, ?) AS quote FROM {passages} WHERE version_id = ? AND position = ?", (start + 1, length, source_id, position)).fetchone()
+    name = f"{source['court']} {source['file_numbers']} vom {source['decided_on']}" if kind == "decision" else source["title"]
+    return {"source": kind, "id": source[column], "name": name, "language": source["language"], "version_id": source_id,
+            "place": (passage["number"] or passage["section"]) if passage else "", "place_label": _place(passage), "quote": passage["quote"] if passage else None}
 
 
 def _place(passage):
     return "" if not passage else f"Rn. {passage['number']}" if passage["number"] else passage["section"]
 
 
-def _broken(db, item):
+def broken(db, item):
     """Warum ein Beleg nicht mehr trägt. Dann ist eine neue Fassung der Interpretation nötig."""
     newest = _newest(db, item["source"], item["id"])
     if newest["withdrawn"] or item["quote"] is None:
@@ -178,11 +182,16 @@ def _broken(db, item):
     return "" if any(find_quote(item["quote"], row["text"]) for row in texts) else f"Das Zitat steht nicht mehr wörtlich in der neuesten Fassung: {item['name']}."
 
 
+def renewed(db, item, since):
+    """Ob es seit ``since`` eine neue Fassung der belegten Quelle gibt."""
+    return _newest(db, item["source"], item["id"])["recorded_at"] > since
+
+
 def _news(db, act_id, key, evidence, since, today):
     """Neues seit der letzten menschlichen Prüfung, das die Aussage berühren kann."""
     reasons = [repository.wording_change(db, act_id, key, since, today)]
     for item in evidence:
-        if _newest(db, item["source"], item["id"])["recorded_at"] > since:
+        if renewed(db, item, since):
             reasons.append(f"Neue Fassung einer belegten Quelle: {item['name']}.")
         elif item["source"] == "position" and db.execute(
                 "SELECT 1 FROM legal_adoptions a JOIN legal_position_versions v ON v.reference_key = a.reference_key WHERE v.id = ? AND v.reference_key <> '' AND a.recorded_at > ?",
@@ -224,13 +233,13 @@ def _thread(db, thread, today):
     for row in rows:
         decisions, state = decided[row["id"]], states[row["id"]]
         evidence = _evidence(db, row["id"], thread["act_id"], thread["key"])
-        broken = reasons = []
+        gone = reasons = []
         if state in OPEN:
-            broken = list(dict.fromkeys(filter(None, (_broken(db, item) for item in evidence))))
-            reasons = broken + _news(db, thread["act_id"], thread["key"], evidence, decisions[-1]["recorded_at"] if decisions else row["recorded_at"], today)
+            gone = list(dict.fromkeys(filter(None, (broken(db, item) for item in evidence))))
+            reasons = gone + _news(db, thread["act_id"], thread["key"], evidence, decisions[-1]["recorded_at"] if decisions else row["recorded_at"], today)
             state = "recheck" if state == "released" and reasons else state
         versions.append({name: row[name] for name in ("id", "statement", "reasoning", "author_kind", "actor", "model", "ruleset", "recorded_at")} | {
-            "state": {"id": state, "label": STATES[state]}, "evidence": evidence, "reasons": reasons, "broken": bool(broken), "decisions": decisions})
+            "state": {"id": state, "label": STATES[state]}, "evidence": evidence, "reasons": reasons, "broken": bool(gone), "decisions": decisions})
     return {"id": thread["id"], "act": thread["act_id"], "key": thread["key"], "versions": versions[::-1]}
 
 

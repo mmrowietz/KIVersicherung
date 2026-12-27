@@ -34,6 +34,8 @@ export function parseRoute(hash) {
   if (prediction) return { page: 'legal', agent: true, id: prediction[1] };
   const review = /^legal\/pruefungen(?:\/(\d+))?$/.exec(path);
   if (review) return { page: 'legal', reviews: true, id: review[1] };
+  const opinion = /^legal\/gutachten(?:\/([A-Z]\d{1,2}))?$/.exec(path);
+  if (opinion) return { page: 'legal', opinions: true, id: opinion[1] };
   if (path === 'legal/interpretationen') return { page: 'legal', interpretations: true };
   const decision = /^legal\/entscheidungen(?:\/([\w.-]+))?$/.exec(path);
   if (decision) return { page: 'legal', decisions: true, id: decision[1] };

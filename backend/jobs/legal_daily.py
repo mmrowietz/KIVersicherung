@@ -9,7 +9,7 @@ import threading
 
 from ..database import clock, legal_store
 from ..modules.law_compliance_reporting.legal.updates import FEEDS
-from . import legal_decisions, legal_import, legal_positions, locks
+from . import legal_decisions, legal_import, legal_opinions, legal_positions, locks
 from .legal_web import HALT, Halted
 
 CHECK_SECONDS = 3600
@@ -118,8 +118,13 @@ def start_order(feeds, actor):
             for feed in set(feeds) - set(busy):
                 _ACTIVE.pop(feed, None)
             raise
-    threading.Thread(target=_run, args=(feeds, _report, order), name=f"legal-order-{order}", daemon=True).start()
+    threading.Thread(target=_work, args=(feeds, order), name=f"legal-order-{order}", daemon=True).start()
     return order
+
+
+def _work(feeds, order):
+    _run(feeds, _report, order)
+    legal_opinions.run()  # Ein neuer Rechtsakt kann ein wartendes Gutachten belegen
 
 
 def _run(feeds, report, order=None):
@@ -193,6 +198,7 @@ def _loop():
     while not HALT.is_set():
         try:
             run_due(_report)
+            legal_opinions.run()
         except Exception as error:  # Der Server bleibt erreichbar, der nächste Versuch folgt nach der Pause.
             print(f"Rechtsquellen: Aktualisierung fehlgeschlagen: {type(error).__name__}: {error}", flush=True)
         HALT.wait(CHECK_SECONDS)

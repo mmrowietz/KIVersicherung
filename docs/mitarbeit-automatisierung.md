@@ -4,6 +4,8 @@ Die Seite `/technik#/staff-tasks` zeigt, an welchen Abläufen Mitarbeitende noch
 
 **Die Rechtseinschätzungen sind vorläufig und nicht juristisch geprüft.** Sie stützen sich auf die Texte in der [Rechtsdatenbank](rechtsdatenbank.md). Verbindlich wird eine Einschätzung erst mit einem Befund, den die Rolle `legal` freigibt. Die Übersicht schaltet keine Automatisierung frei.
 
+**Vorgabe vom 27. Dezember 2026:** Alles läuft ohne Menschen, soweit das Gesetz es erlaubt. Die Kurzeinschätzungen hier sollen durch [Gutachten](automatisierungsgutachten.md) ersetzt werden, das ist geplant.
+
 ## Abnahme
 
 1. Jeder Vorgang, den Mitarbeitende auslösen können, gehört zu genau einer Aufgabe. Ausgenommen sind nur Vorgänge, die trotz interner Eingabe eine Regel auslöst. Sie stehen mit Grund in `BY_RULE`.
@@ -14,7 +16,7 @@ Die Seite `/technik#/staff-tasks` zeigt, an welchen Abläufen Mitarbeitende noch
 
 ## Ergebnis
 
-38 Aufgaben, davon 28 nur mit Mitarbeitenden möglich. 59 von 195 umgesetzten Vorgängen laufen ohne sie, 34 weitere lösen Mitarbeitende nur ersatzweise oder ausnahmsweise aus.
+38 Aufgaben, davon 28 nur mit Mitarbeitenden möglich. 60 von 198 umgesetzten Vorgängen laufen ohne sie, 34 weitere lösen Mitarbeitende nur ersatzweise oder ausnahmsweise aus.
 
 | Einstufung | Aufgaben |
 | --- | --- |

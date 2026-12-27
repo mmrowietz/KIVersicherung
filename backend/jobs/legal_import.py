@@ -3,6 +3,7 @@
 Urteile holt ``legal_decisions``.
 """
 import argparse
+import hashlib
 import json
 import re
 import urllib.parse
@@ -46,11 +47,18 @@ def _eu_versions(reference, today, stored=None):
     return [(days[day], day) for day in sorted(days) if day >= max(past) or (day > first and days[day] not in stored)]
 
 
+def _format(item):
+    """Kennung der Zerlegung. Ein geänderter Auszug wird neu gelesen, auch wenn die Quelle unverändert ist."""
+    if not item.sections and item.annexes:
+        return formats.VERSION
+    return f"{formats.VERSION}+{hashlib.sha256(repr((item.sections, item.annexes)).encode()).hexdigest()[:8]}"
+
+
 def _import_version(item, source_version, valid_from, basis, url, parse, accept="*/*"):
-    started = clock.utc_now()
+    started, version = clock.utc_now(), _format(item)
     try:
-        response = _get(url, legal_store.known_etag(item.id, source_version, formats.VERSION), accept)
-        details = {"started": started, "etag": response.etag, "format_version": formats.VERSION}
+        response = _get(url, legal_store.known_etag(item.id, source_version, version), accept)
+        details = {"started": started, "etag": response.etag, "format_version": version}
         if response.content is None:
             legal_store.record_unchanged(item, source_version, now=clock.utc_now(), **details)
             return "unchanged"
@@ -62,7 +70,7 @@ def _import_version(item, source_version, valid_from, basis, url, parse, accept=
 
 def _failed(item, source_version, started, error):
     legal_store.record_failure(item, source_version, f"{type(error).__name__}: {error}"[:500], started=started, now=clock.utc_now(),
-                               format_version=formats.VERSION)
+                               format_version=_format(item))
     return "failed"
 
 
@@ -77,7 +85,7 @@ def import_act(item, today=None):
         versions = _eu_versions(item.reference, today, legal_store.stored_act_versions(item.id))
     except ERRORS as error:
         return [_failed(item, "", started, error)]
-    return [_import_version(item, key, day, "source", "https://publications.europa.eu/resource/celex/" + key, formats.eu_act,
+    return [_import_version(item, key, day, "source", "https://publications.europa.eu/resource/celex/" + key, lambda content: formats.eu_act(content, item.annexes),
                             "application/xhtml+xml") for key, day in versions]
 
 

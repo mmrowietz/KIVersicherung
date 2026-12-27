@@ -8,7 +8,7 @@ Eine Fassung eines Rechtsakts verweist auf die Fassungen ihrer Vorschriften. Unv
 import sqlite3
 from contextlib import closing, contextmanager
 
-from ..modules.law_compliance_reporting.legal import agent_repository, classifications, decision_repository, interpretations, position_repository, prediction_repository, repository, reviews, updates
+from ..modules.law_compliance_reporting.legal import agent_repository, classifications, decision_repository, interpretations, opinions, position_repository, prediction_repository, repository, reviews, updates
 from ..modules.law_compliance_reporting.legal.register import UnknownAct  # noqa: F401 - Teil der Schnittstelle
 from .own_files import statements as _statements
 from .paths import legal_path
@@ -328,7 +328,35 @@ CREATE TABLE legal_run_order_results (
 """ + "".join(f"""
 CREATE TRIGGER {table}_no_{action} BEFORE {action.upper()} ON {table}
 BEGIN SELECT RAISE(ABORT, 'Gespeicherte Aufträge für Abrufe werden nicht geändert.'); END;""" for table in _IMMUTABLE_V10 for action in ("update", "delete"))
-MIGRATIONS = (_V1, _V2, _V3, _V4, _V5, _V6, _V7, _V8, _V9, _V10)
+_IMMUTABLE_V11 = ("legal_opinion_versions", "legal_opinion_ratings", "legal_opinion_sources", "legal_opinion_decisions")
+
+_V11 = """
+CREATE TABLE legal_opinion_versions (
+    id INTEGER PRIMARY KEY, code TEXT NOT NULL, content TEXT NOT NULL CHECK (json_valid(content)), content_hash TEXT NOT NULL,
+    actor TEXT NOT NULL, model TEXT NOT NULL, ruleset TEXT NOT NULL, recorded_at TEXT NOT NULL, UNIQUE (code, content_hash)
+);
+CREATE TABLE legal_opinion_ratings (
+    version_id INTEGER NOT NULL REFERENCES legal_opinion_versions(id), number INTEGER NOT NULL, event TEXT NOT NULL, title TEXT NOT NULL,
+    level TEXT NOT NULL CHECK (level IN ('0', '1', '2', '3', '4', 'open')), reason TEXT NOT NULL, provisions TEXT NOT NULL CHECK (json_valid(provisions)),
+    PRIMARY KEY (version_id, number), CHECK ((event = '') <> (title = ''))
+) WITHOUT ROWID;
+CREATE TABLE legal_opinion_sources (
+    version_id INTEGER NOT NULL REFERENCES legal_opinion_versions(id), number INTEGER NOT NULL,
+    direction TEXT NOT NULL CHECK (direction IN ('supports', 'limits', 'contradicts')), provision_id INTEGER REFERENCES legal_provision_versions(id),
+    decision_version_id INTEGER REFERENCES legal_decision_versions(id), position_version_id INTEGER REFERENCES legal_position_versions(id),
+    passage INTEGER, start INTEGER NOT NULL, length INTEGER NOT NULL CHECK (length > 0), quote_hash TEXT NOT NULL,
+    PRIMARY KEY (version_id, number), CHECK ((provision_id IS NOT NULL) + (decision_version_id IS NOT NULL) + (position_version_id IS NOT NULL) = 1),
+    CHECK ((provision_id IS NULL) = (passage IS NOT NULL))
+) WITHOUT ROWID;
+CREATE TABLE legal_opinion_decisions (
+    id INTEGER PRIMARY KEY, version_id INTEGER NOT NULL REFERENCES legal_opinion_versions(id), outcome TEXT NOT NULL CHECK (outcome IN ('released', 'rejected')),
+    reason TEXT NOT NULL, actor TEXT NOT NULL, recorded_at TEXT NOT NULL, CHECK (outcome = 'released' OR length(reason) >= 10)
+);
+CREATE INDEX legal_opinion_decisions_version ON legal_opinion_decisions(version_id, id);
+""" + "".join(f"""
+CREATE TRIGGER {table}_no_{action} BEFORE {action.upper()} ON {table}
+BEGIN SELECT RAISE(ABORT, 'Gespeicherte Gutachten werden nicht geändert.'); END;""" for table in _IMMUTABLE_V11 for action in ("update", "delete"))
+MIGRATIONS = (_V1, _V2, _V3, _V4, _V5, _V6, _V7, _V8, _V9, _V10, _V11)
 
 
 def _migrate(db):
@@ -649,6 +677,39 @@ def propose_finding(review_id, finding, catalog, *, author, now, today):
 def decide_finding(version_id, outcome, catalog, **decision):
     with writing() as db:
         reviews.decide(db, version_id, outcome, catalog, **decision)
+
+
+def opinion_threads(subjects, today):
+    with reading() as db:
+        return opinions.threads(db, subjects, today)
+
+
+def opinion_counts():
+    with reading() as db:
+        return opinions.counts(db)
+
+
+def opinion_obstacles(texts, today):
+    """Je Kennung, warum ein geprüfter Text nicht übernommen werden kann. Übernommene und übernehmbare fehlen."""
+    with reading() as db:
+        found = {code: opinions.obstacle(db, code, opinion, today) for code, opinion in texts.items()}
+    return {code: reason for code, reason in found.items() if reason}
+
+
+def new_opinions(texts):
+    """Kennungen der Texte, die noch nicht übernommen sind."""
+    with reading() as db:
+        return [code for code, opinion in texts.items() if db and not opinions.known(db, code, opinion)]
+
+
+def take_over_opinion(code, opinion, *, now, today):
+    with writing() as db:
+        return opinions.take_over(db, code, opinion, now=now, today=today)
+
+
+def decide_opinion(version_id, outcome, subjects, **decision):
+    with writing() as db:
+        opinions.decide(db, version_id, outcome, subjects, **decision)
 
 
 def review_obstacle(package):

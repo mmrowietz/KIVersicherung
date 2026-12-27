@@ -5,7 +5,7 @@ Die Stufen ordnen eine Quelle nach ihrer Art ein. Sie sind ein Vorschlag und noc
 import re
 from dataclasses import dataclass
 
-VERSION = "rechtsquellen-v4"
+VERSION = "rechtsquellen-v5"
 
 BINDING = {
     "direct": ("Unmittelbar geltend", "Gesetz, Rechtsverordnung oder EU-Verordnung. Enthält Anforderungen."),
@@ -42,6 +42,7 @@ class Act:
     cited_as: str = ""  # Regulärer Ausdruck für Namen im Text von Entscheidungen
     catalogue: str = ""  # Abkürzung in den Normangaben der deutschen Gerichte
     cited_abroad: str = ""  # Wie ``cited_as`` für englische und französische Texte
+    annexes: bool = True  # Anhänge von EU-Rechtsakten. Namenslisten gehören nicht in den Bestand
     since: str = ""  # Beginn der heutigen Zählung. Ältere Entscheidungen meinen ein Vorgängergesetz
 
     def __post_init__(self):
@@ -147,14 +148,42 @@ ACTS = {item.id: item for item in (
         "Deutsches Gesetz zur Durchführung der KI-Verordnung.",
         cited_as="KI-MIG|KI-Marktüberwachungs- und Innovationsförderungsgesetz(?:es)?", catalogue="KI-MIG", since="2026-07-29"),
     Act("bgb", "gii", "bgb", "BGB", "Bürgerliches Gesetzbuch", "direct",
-        "Auszug: Rechtsgeschäfte und Fristen (§§ 104 bis 218), Schuldrecht (§§ 241 bis 432), unerlaubte Handlungen (§§ 823 bis 853).",
-        ((104, 218), (241, 432), (823, 853)), cited_as="BGB|Bürgerlichen Gesetzbuch(?:e?s)?", catalogue="BGB", since="2002-01-01"),
+        "Auszug: Rechtsgeschäfte und Fristen (§§ 104 bis 218), Schuldrecht (§§ 241 bis 432), unerlaubte Handlungen (§§ 823 bis 853), "
+        "Erbfolge und Annahme der Erbschaft (§§ 1922 bis 1966), Erbengemeinschaft (§§ 2032 bis 2063), Erbschein (§§ 2353 bis 2370).",
+        ((104, 218), (241, 432), (823, 853), (1922, 1966), (2032, 2063), (2353, 2370)), cited_as="BGB|Bürgerlichen Gesetzbuch(?:e?s)?", catalogue="BGB", since="2002-01-01"),
     Act("zpo", "gii", "zpo", "ZPO", "Zivilprozessordnung", "direct",
         "Auszug: Gerichtsstand (§§ 12 bis 40), Kosten (§§ 91 bis 107), Zustellung, Termine und Fristen (§§ 166 bis 238), Klage bis Säumnis (§§ 253 bis 347), "
         "Rechtsmittel (§§ 511 bis 577), Mahnverfahren (§§ 688 bis 703), Vollstreckbarkeit (§§ 704 bis 720).",
         ((12, 40), (91, 107), (166, 238), (253, 347), (511, 577), (688, 703), (704, 720)), cited_as="ZPO|Zivilprozessordnung", catalogue="ZPO", since="2002-01-01"),
     Act("vsbg", "gii", "vsbg", "VSBG", "Verbraucherstreitbeilegungsgesetz", "direct",
         cited_as="VSBG|Verbraucherstreitbeilegungsgesetz(?:es)?", catalogue="VSBG", since="2016-04-01"),
+    # Für die Gutachten zur Automatisierung, siehe docs/automatisierungsgutachten.md
+    Act("hgb", "gii", "hgb", "HGB", "Handelsgesetzbuch", "direct",
+        "Auszug: Handelsbücher, Jahresabschluss und Aufbewahrung (§§ 238 bis 342), darunter die Vorschriften für Versicherungsunternehmen (§§ 341 bis 341p).",
+        ((238, 342),), cited_as="HGB|Handelsgesetzbuch(?:e?s)?", catalogue="HGB"),
+    Act("ao", "gii", "ao_1977", "AO", "Abgabenordnung", "direct",
+        "Auszug: Vertretung und Haftung (§§ 33 bis 36, 69 bis 71), Verfahren (§§ 78 bis 133), Buchführung, Aufbewahrung und Steuererklärung (§§ 140 bis 168), Außenprüfung (§§ 193 bis 207).",
+        ((33, 36), (69, 71), (78, 133), (140, 168), (193, 207)), cited_as="AO|Abgabenordnung", catalogue="AO", since="1977-01-01"),
+    Act("aktg", "gii", "aktg", "AktG", "Aktiengesetz", "direct",
+        "Auszug: Vorstand (§§ 76 bis 94) und Aufsichtsrat (§§ 95 bis 116).",
+        ((76, 116),), cited_as="AktG|Aktiengesetz(?:es)?", catalogue="AktG", since="1966-01-01"),
+    Act("gwg", "gii", "gwg_2017", "GwG", "Geldwäschegesetz", "direct",
+        cited_as="GwG|Geldwäschegesetz(?:es)?", catalogue="GwG", since="2017-06-26"),
+    Act("awg", "gii", "awg_2013", "AWG", "Außenwirtschaftsgesetz", "direct",
+        "Regelt unter anderem die Folgen von Verstößen gegen EU-Sanktionen.",
+        cited_as="AWG|Außenwirtschaftsgesetz(?:es)?", catalogue="AWG", since="2013-09-01"),
+    Act("uwg", "gii", "uwg_2004", "UWG", "Gesetz gegen den unlauteren Wettbewerb", "direct",
+        cited_as="UWG|Gesetz(?:es)? gegen den unlauteren Wettbewerb", catalogue="UWG", since="2004-07-08"),
+    Act("agg", "gii", "agg", "AGG", "Allgemeines Gleichbehandlungsgesetz", "direct",
+        "Regelt unter anderem, wann Versicherer nach Merkmalen wie Alter unterscheiden dürfen (§ 20).",
+        cited_as="AGG|Allgemeinen? Gleichbehandlungsgesetz(?:es)?", catalogue="AGG", since="2006-08-18"),
+    Act("hinschg", "gii", "hinschg", "HinSchG", "Hinweisgeberschutzgesetz", "direct",
+        cited_as="HinSchG|Hinweisgeberschutzgesetz(?:es)?", catalogue="HinSchG", since="2023-07-02"),
+    Act("bfsg", "gii", "bfsg", "BFSG", "Barrierefreiheitsstärkungsgesetz", "direct",
+        cited_as="BFSG|Barrierefreiheitsstärkungsgesetz(?:es)?", catalogue="BFSG", since="2025-06-28"),
+    Act("gewo", "gii", "gewo", "GewO", "Gewerbeordnung", "direct",
+        "Auszug: Vermittlerregister (§§ 11 bis 11d) und erlaubnispflichtige Gewerbe, darunter Versicherungsvermittler (§ 34d).",
+        ((11, 11), (34, 34)), cited_as="GewO|Gewerbeordnung", catalogue="GewO"),
     Act("solvency-2", "eu", "02009L0138", "Solvency II", "Richtlinie 2009/138/EG", "transposition",
         cited_as=r"Richtlinie 2009/138(?:/EG)?|Solvabilität[- ]II(?:-Richtlinie)?|Solvency[- ]II-Richtlinie", catalogue="EGRL 138/2009",
         cited_abroad=r"(?:Framework )?[Dd]irective 2009/138(?:/E[CG])?|Solvency II(?: Framework)? Directive|directive Solvabilité II"),
@@ -177,6 +206,12 @@ ACTS = {item.id: item for item in (
     Act("dora", "eu", "02022R2554", "DORA", "Verordnung (EU) 2022/2554 über digitale operationale Resilienz", "direct",
         "Anzuwenden ab dem 17. Januar 2025, siehe Artikel 64.", cited_as=r"DORA|Verordnung (?:\(EU\) )?2022/2554", catalogue="EUV 2022/2554",
         cited_abroad=r"DORA|[Rr](?:egulation|èglement) (?:\((?:EU|UE)\) )?2022/2554"),
+    Act("sanktionen-terror", "eu", "02001R2580", "Verordnung (EG) Nr. 2580/2001", "Verordnung (EG) Nr. 2580/2001 über Finanzsanktionen zur Bekämpfung des Terrorismus", "direct",
+        "Ohne Anhänge. Betroffene Personen stehen in eigenen Durchführungsakten.", cited_as=r"(?:Verordnung|VO) (?:\(EG\) )?(?:Nr\. )?2580/2001", catalogue="EGV 2580/2001",
+        cited_abroad=r"[Rr](?:egulation|èglement) (?:\((?:EC|CE)\) )?(?:[Nn][o°] ?)?2580/2001", annexes=False),
+    Act("sanktionen-ukraine", "eu", "02014R0269", "Verordnung (EU) Nr. 269/2014", "Verordnung (EU) Nr. 269/2014 über Finanzsanktionen wegen der Ukraine", "direct",
+        "Ohne Anhänge, damit keine Listen betroffener Personen in den Bestand kommen.", cited_as=r"(?:Verordnung|VO) (?:\(EU\) )?(?:Nr\. )?269/2014", catalogue="EUV 269/2014",
+        cited_abroad=r"[Rr](?:egulation|èglement) (?:\((?:EU|UE)\) )?(?:[Nn][o°] ?)?269/2014", annexes=False),
     Act("ki-verordnung", "eu", "02024R1689", "KI-Verordnung", "Verordnung (EU) 2024/1689", "direct",
         "Vorschriften gelten gestaffelt, siehe Artikel 113.", cited_as=r"KI-(?:VO|Verordnung)|Verordnung (?:\(EU\) )?2024/1689", catalogue="EUV 2024/1689",
         cited_abroad=r"(?:the )?AI Act|[Rr](?:egulation|èglement) (?:\((?:EU|UE)\) )?2024/1689"),

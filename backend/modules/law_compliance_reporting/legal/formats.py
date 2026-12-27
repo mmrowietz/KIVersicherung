@@ -193,11 +193,16 @@ def _eu_containers(root):
     return found
 
 
-def eu_act(content):
-    """Konsolidierte Fassung des Amts für Veröffentlichungen als XHTML. Erwägungsgründe und Fußnoten sind nicht enthalten."""
+def eu_act(content, annexes=True):
+    """Konsolidierte Fassung des Amts für Veröffentlichungen als XHTML. Erwägungsgründe und Fußnoten sind nicht enthalten.
+
+    ``annexes=False`` lässt Anhänge weg, etwa die Namenslisten von Sanktionen.
+    """
     root = _root(content)
     provisions, headings = [], 0
     for kind, number, element in _eu_containers(root):
+        if kind != "art" and not annexes:
+            continue
         by_class = {}
         for node in element.iter():
             by_class.setdefault(node.get("class"), node)

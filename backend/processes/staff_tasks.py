@@ -5,7 +5,7 @@ Welche Vorgänge Mitarbeitende auslösen, folgt aus den freigegebenen Routen. Je
 """
 from dataclasses import dataclass
 
-VERSION, AS_OF = "mitarbeit-v13", "2026-12-26"
+VERSION, AS_OF = "mitarbeit-v14", "2026-12-26"
 NOTICE = ("Vorläufige Einschätzung anhand der gespeicherten Rechtstexte, nicht juristisch geprüft. "
           "Verbindlich wird sie erst mit einem Befund, den die Rolle „legal“ freigibt.")
 AREAS = {"application": "Angebot, Antrag und Abschluss", "customer": "Kunde und Datenschutz", "change": "Änderung am Vertrag", "term": "Laufzeit",
@@ -300,8 +300,9 @@ TASKS = (
     # Recht
     Task("legal-review", "compliance", "Recht auslegen und Prozesse prüfen",
          ("compliance_assessment", "position_classification", "position_classification_release", "legal_interpretation_proposal", "legal_interpretation_release",
-          "legal_interpretation_rejection", "process_draft", "compliance_review", "compliance_finding_proposal", "compliance_approval", "compliance_rejection", "agent_order"), "required", "partly",
-         "Mitarbeitende ordnen Texte ein, legen Prüfaufträge an und geben Befunde frei. Rechtsquellen ruft der Server selbst ab.",
+          "legal_interpretation_rejection", "process_draft", "compliance_review", "compliance_finding_proposal", "compliance_approval", "compliance_rejection", "agent_order",
+          "legal_opinion_release", "legal_opinion_rejection"), "required", "partly",
+         "Mitarbeitende ordnen Texte ein, legen Prüfaufträge an und geben Befunde und Gutachten frei. Rechtsquellen ruft der Server selbst ab.",
          "Der KI-Agent erstellt Entwürfe zu neuen Urteilen und geänderten Vorschriften ohne einzelnen Auftrag, sobald ein geprüftes Modell verfügbar ist.",
          "Jede Freigabe.", "conditions",
          "Beratung und Überwachung gehören zur Compliance-Funktion und lassen sich nicht an ein Modell abgeben. Die Zitatprüfung ersetzt keine rechtliche Bewertung.", "§ 29 VAG; Art. 4 KI-Verordnung",

@@ -6,7 +6,7 @@ from pathlib import Path
 
 from .api.routes import handle_api_post, handle_api_request
 from .database.migrations.temporal_startup import migrate_existing_databases
-from .jobs import legal_agent, legal_daily, market_refresh
+from .jobs import legal_agent, legal_daily, legal_opinions, market_refresh
 from .jobs.daily import start_background
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -49,6 +49,7 @@ class AppHandler(SimpleHTTPRequestHandler):
 
 def run():
     migrate_existing_databases()
+    legal_opinions.run()
     port = int(os.environ.get("PORT", "8000"))
     server = ThreadingHTTPServer(("127.0.0.1", port), AppHandler)
     print(f"KIVersicherung läuft lokal unter http://127.0.0.1:{port}")

@@ -1,6 +1,7 @@
 /** Mitarbeiterbeteiligung: Wo Menschen in Prozessen mitwirken, was sich automatisieren lässt und was rechtlich zu klären ist. */
 import { escapeHtml, request } from '../shared/claims.mjs';
 import { dayOf } from '../shared/dates.mjs';
+import { loadOpinions, ratingText, settled } from '../shared/opinions.mjs';
 import { eventHref } from '../navigation.mjs';
 
 const API = '/api/technical/staff-tasks';
@@ -61,18 +62,20 @@ export function staffPage(data) {
       `<h3 class="step-subtitle"><a href="${href(task.code)}">${escapeHtml(task.title)}</a></h3><p>${escapeHtml(task.proposal)}</p>`).join('')}</section>
     <section class="detail-panel"><h2>Aufgaben</h2><form class="staff-filter" data-filter>${select('role', 'Mitarbeitende', data.roles)}${select('duty', 'Rechtlicher Zwang', data.duties)}${select('verdict', 'Automatisierung', data.verdicts)}</form>
       <div data-table>${taskTable(data)}</div><details><summary>Bedeutung der Einstufungen</summary><dl class="profile-properties">${meanings(data.roles)}${meanings(data.verdicts)}</dl><h3 class="step-subtitle">Rechtlicher Zwang</h3><dl class="profile-properties">${meanings(data.duties)}</dl></details></section>
-    <section class="detail-panel"><h2>Rechtliche Leitplanken</h2><p class="panel-copy">${escapeHtml(data.notice)} Stand ${escapeHtml(dayOf(data.as_of))}.</p>${data.principles.map((item) =>
+    <section class="detail-panel"><h2>Rechtliche Leitplanken</h2><p>Ausführliche Begründungen je Prozess stehen in den <a href="${LEGAL}/gutachten">Gutachten zur Automatisierung</a>.</p><p class="panel-copy">${escapeHtml(data.notice)} Stand ${escapeHtml(dayOf(data.as_of))}.</p>${data.principles.map((item) =>
       `<h3 class="step-subtitle">${escapeHtml(item.title)}</h3><p>${escapeHtml(item.text)}</p><p class="panel-copy">${provisionLinks(item.provisions)}${item.sources.length ? `, ${sourceLinks(item.sources)}` : ''}</p>`).join('')}</section>
     ${missing ? `<section class="detail-panel"><h2>Rechtsprüfung</h2><p>${missing === 1 ? 'Ein Prüfauftrag fehlt oder ist' : `${missing} Prüfaufträge fehlen oder sind`} veraltet. Anlegen lassen sie sich in der internen Steuerung unter <a href="${LEGAL}/pruefungen">Prüfaufträge</a>.</p></section>` : ''}`;
 }
 
-export function taskPage(data, code) {
+export function taskPage(data, code, opinions = null) {
   const task = data.tasks.find((item) => item.code === code);
   if (!task) return null;
-  const area = data.areas.find((item) => item.id === task.area);
+  const area = data.areas.find((item) => item.id === task.area), final = settled(opinions, task.events.map((event) => event.code));
   return `<a class="back-link" href="${PAGE}">← Mitarbeiterbeteiligung</a><div class="page-heading"><div class="eyebrow">${escapeHtml(area.label)}</div><h1>${escapeHtml(task.title)}</h1>
       <p>${badge(task.role, 'role')} ${dutyBadge(task.duty)} ${badge(task.verdict, 'verdict')} ${badge(task.legal, 'legal')}</p></div>
-    <section class="detail-panel"><h2>Rechtlicher Zwang</h2><p><strong>${escapeHtml(task.duty.label)}.</strong> ${escapeHtml(task.duty.text)}</p>${task.duty.provisions.length
+    <section class="detail-panel"><h2>Gutachten</h2><p class="panel-copy">${final ? 'Alle Vorgänge sind durch freigegebene Gutachten eingestuft. Sie gehen der vorläufigen Einschätzung vor.'
+      : 'Bis ein Gutachten freigegeben ist, gilt die vorläufige Einschätzung unten.'}</p><ul class="legal-cited">${task.events.map((event) => `<li>${escapeHtml(event.label)}: ${ratingText(opinions, event.code)}</li>`).join('')}</ul></section>
+    <section class="detail-panel"><h2>Rechtlicher Zwang${final ? ' (frühere Einschätzung)' : ''}</h2><p><strong>${escapeHtml(task.duty.label)}.</strong> ${escapeHtml(task.duty.text)}</p>${task.duty.provisions.length
       ? `<p class="panel-copy">${provisionLinks(task.duty.provisions)}</p>` : ''}<p class="panel-copy">${escapeHtml(data.notice)}</p></section>
     <section class="detail-panel"><h2>Automatisierung</h2><dl class="profile-properties"><dt>Heute</dt><dd>${escapeHtml(task.today)}</dd><dt>Vorschlag</dt><dd>${escapeHtml(task.proposal)}</dd>
       <dt>Bleibt beim Menschen</dt><dd>${escapeHtml(task.stays)}</dd>${task.needs.length ? `<dt>Voraussetzungen</dt><dd>${task.needs.map(escapeHtml).join('<br>')}</dd>` : ''}</dl></section>
@@ -85,10 +88,10 @@ export function taskPage(data, code) {
 export async function mountStaffTasks(root, id, setTitle) {
   root.innerHTML = '<div class="notice">Aufgaben werden geladen …</div>';
   try {
-    const data = await request(API);
+    const [data, opinions] = await Promise.all([request(API), id ? loadOpinions() : null]);
     if (!root.isConnected) return;
     if (id) {
-      root.innerHTML = taskPage(data, id) || `<div class="notice">Aufgabe nicht gefunden. <a href="${PAGE}">Zur Übersicht</a></div>`;
+      root.innerHTML = taskPage(data, id, opinions) || `<div class="notice">Aufgabe nicht gefunden. <a href="${PAGE}">Zur Übersicht</a></div>`;
       setTitle(root.querySelector('h1')?.textContent || 'Mitarbeiterbeteiligung');
       return;
     }
