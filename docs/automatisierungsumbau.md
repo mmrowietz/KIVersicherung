@@ -1,6 +1,6 @@
 # Umbauplan: so wenig menschlicher Aufwand wie erlaubt
 
-Stand 28. Dezember 2026. **Status: Vorschlag, noch nicht freigegeben.** Eintrag `AP-47` in der [Änderungsplanung](aenderungsplanung.md).
+Stand 28. Dezember 2026. **Status: freigegeben am 28. Dezember 2026, noch nicht umgesetzt.** Eintrag `AP-47` in der [Änderungsplanung](aenderungsplanung.md).
 
 **Annahme:** Die 60 [Gutachten](automatisierungsgutachten.md) sind inhaltlich richtig. Freigegeben ist noch keines. Der Plan ersetzt weder die Freigabe durch die Rolle `legal` noch die juristische Prüfung vor einem echten Betrieb (E33).
 
@@ -46,9 +46,9 @@ Wie viel Zeit das spart, lässt sich nicht beziffern, weil Fallzahlen und Bearbe
 
 ## Eigene Kontrollen
 
-Diese Kontrollen verlangt kein ausgewertetes Gesetz. Nach E32 entscheidest du einzeln.
+Diese Kontrollen verlangt kein ausgewertetes Gesetz (E32). **Am 28. Dezember 2026 wie empfohlen entschieden.** Bis zum genannten Schritt gilt die heutige Kontrolle weiter.
 
-| Nr. | Heutige Kontrolle | Empfehlung | Ersatz | Vor Schritt |
+| Nr. | Heutige Kontrolle | Entscheidung | Ersatz | Vor Schritt |
 | --- | --- | --- | --- | --- |
 | E37 | Zweite Person bei jeder Schadenzahlung (E8) | **Entfällt** für automatisch zugesagte Schäden bis zur Grenze aus E38. Sonst bleibt sie | Tageslimit, geprüfte Bankverbindung, Sperre gegen doppelte Zahlung, Abgleich mit dem Konto, Stichprobe | 52 |
 | E38 | Keine Betragsgrenze für Automatik | **500 € je Schaden, 5.000 € je Tag** als Startwerte der Demo. Fachlich nicht hergeleitet, im echten Betrieb beschließt die Geschäftsleitung | Grenze steht in der versionierten Regel | 52 |
@@ -173,7 +173,7 @@ Diese Prozesse sparen keinen Aufwand, das Gesetz verlangt sie: Notfälle und IT-
 
 ### 56. Automatische Ablehnung mit Einwilligung
 
-Nicht zur Umsetzung vorgeschlagen. Die Gutachten halten diesen Weg höchstens für Schäden mit ausdrücklicher, freiwilliger Einwilligung für möglich und verlangen vorher eine anwaltliche Prüfung (G1, B17). Kündigungen bleiben auch dann bei einer Person.
+Nicht zur Umsetzung freigegeben (E45). Die Gutachten halten diesen Weg höchstens für Schäden mit ausdrücklicher, freiwilliger Einwilligung für möglich und verlangen vorher eine anwaltliche Prüfung (G1, B17). Kündigungen bleiben auch dann bei einer Person.
 
 ## Leitplanken für jeden Schritt
 
