@@ -194,7 +194,7 @@ Alle 212 Vorgänge sind eingestuft: **161 brauchen keinen Menschen**, 4 nur auf 
 
 ### Rangliste der möglichen Automatisierungen
 
-Verglichen wurde je Aufgabe der heutige Ablauf mit der Einstufung. Die Reihenfolge richtet sich zuerst nach der Rechtssicherheit, dann nach dem Nutzen für Kunden und zuletzt nach den Voraussetzungen. **Häufigkeiten sind nicht gemessen**, weil es keinen echten Betrieb gibt. Beschlossen ist noch nichts, jede Zeile braucht eine eigene Freigabe.
+Verglichen wurde je Aufgabe der heutige Ablauf mit der Einstufung. Die Reihenfolge richtet sich zuerst nach der Rechtssicherheit, dann nach dem Nutzen für Kunden und zuletzt nach den Voraussetzungen. **Häufigkeiten sind nicht gemessen**, weil es keinen echten Betrieb gibt. Beschlossen ist noch nichts, jede Zeile braucht eine eigene Freigabe. Schritte und Abnahme schlägt der [Umbauplan](automatisierungsumbau.md) vor.
 
 | Rang | Automatisierung | Gutachten | Was beim Menschen bleibt | Vorher nötig |
 | ---: | --- | --- | --- | --- |

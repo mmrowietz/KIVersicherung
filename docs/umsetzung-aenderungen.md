@@ -35,6 +35,7 @@ Stand 26. Dezember 2026. **Status: Vorschlag, noch nicht freigegeben.** Grundlag
 | 33 | Chatbot: Website, dann Portal | AP-28 | L | 26, 29 | E10d, E12, E26 |
 | 34 | Marktpreise, Tarifnachbau, Preis je Leistung | AP-30 (Teil 2) | L | 31 | E24 |
 | 35 | As-if-Auswertung und Schadenkosten je Leistung | AP-29 (Teil 2) | L | 30, 26 | E27 |
+| 46–56 | Umbau auf wenig menschlichen Aufwand, [eigener Plan](automatisierungsumbau.md#schritte) mit Umfang, Abhängigkeiten und Abnahme je Schritt | AP-47 | M bis L | siehe Plan | E37 bis E45 |
 
 Die Schritte 27 bis 31 brauchen weder ein KI-Modell noch Ausgaben. Schritt 29 kann vor 28 beginnen, falls die Produktseite wichtiger ist als der Auftritt. Jeder Schritt ist ein Pull Request. Schritt 33 wird geteilt.
 
@@ -194,6 +195,7 @@ Die Schritte 27 bis 31 brauchen weder ein KI-Modell noch Ausgaben. Schritt 29 ka
 | E34 | Welche Entscheidungen nutzen den Katalog zuerst? | Schadenentscheidung, Abschlag, Kündigung und Rücktritt durch den Versicherer. Danach Einspruch. **Nach Vorschlag umgesetzt**, Einspruch offen | 44 |
 | E35 | Wer nimmt neue Begründungen auf? | Rolle `internal` schlägt vor, Rolle `legal` gibt frei. Ein Freitext wird nie automatisch zur Vorlage. **Nach Vorschlag umgesetzt** | 44 |
 | E36 | Darf die KI Schäden mit Gesundheitsdaten aufbereiten? | Nein, bis die Rechtsprüfung vorliegt. Diese Fälle erhalten nur die Aufbereitung nach Regeln | 45 |
+| E37 bis E45 | Welche eigenen Kontrollen entfallen, wenn das Gesetz sie nicht verlangt? | Siehe [Umbauplan](automatisierungsumbau.md#eigene-kontrollen) mit Empfehlung je Kontrolle. **Offen** | 50, 52, 53, 54, 56 |
 
 Weiter offen sind E10d (Rechner für Modelle), E12 (Nutzerzahl und Betrieb) und E13 (Schadenauswertung mit KI).
 
