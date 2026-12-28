@@ -41,7 +41,7 @@ def _term(end, renews):
     lines = [f"Ende: {end or 'offen'}"]
     if end and renews:
         lines.append("Der Vertrag verlängert sich danach jeweils, sofern er nicht gekündigt wird. "
-                     "Vorher prüfen wir Annahmeregeln und Beitrag erneut.")
+                     "Den Beitrag berechnen wir dann neu. Wollen wir den Vertrag nicht verlängern, kündigen wir rechtzeitig.")
     return lines
 
 
@@ -177,12 +177,12 @@ def create_claim_document(db, claim, items, customer, recorded, occasion, revoke
     lines += [f"- Nr. {item['position']}, {item['label']}: {item['decision_reason']}" for item in items]
     if revoked:
         lines += ["", "Unsere bisherige Entscheidung zu diesem Schaden gilt nicht mehr. Wir entscheiden neu."]
-    if any(item["outcome"] == "insured" for item in items):
-        lines += ["", "Wir prüfen Ihre Angaben noch. Dieses Schreiben ist keine Zusage einer Leistung."]
+    lines += ["", "Wir prüfen Ihre Angaben noch. Dieses Schreiben ist weder eine Zusage noch eine Ablehnung."]
     if any(item["outcome"] == "not_insured" for item in items):
-        lines += ["", "Für Teilschäden ohne Versicherungsschutz können wir nach heutigem Stand keine Leistung erbringen. "
-                  "Ist eine Angabe falsch, ergänzen Sie bitte Ihre Meldung."]
-    if revoked or any(item["outcome"] == "not_insured" for item in items):
+        lines += ["", "Für einzelne Teilschäden haben wir bisher keinen Versicherungsschutz gefunden. Das ist ein vorläufiger Befund. "
+                  "Eine Person prüft ihn und entscheidet, danach schreiben wir Ihnen erneut. "
+                  "Ist eine Angabe falsch oder unvollständig, ergänzen Sie bitte Ihre Meldung."]
+    if revoked:
         lines += remedies.notice()
     _store(db, claim["policy_id"], "claim", f"{title} {claim['number']}", customer, lines, recorded, claim_id=claim["id"])
 
@@ -295,15 +295,6 @@ def create_payout_document(db, policy_id, amount, currency, account, customer, r
     _store(db, policy_id, "refund", "Auszahlung zu Police " + policy_id, customer, [
         f"Wir haben {amount} {currency} auf das Konto {account['iban']} von {account['account_holder']} ausgezahlt.",
         "In dieser Demo ist die Auszahlung simuliert."], recorded)
-
-
-def create_expiry_document(db, policy_id, end, reason, customer, recorded):
-    _store(db, policy_id, "expiry", "Mitteilung zum Vertragsende der Police " + policy_id, customer, [
-        f"Wir können Ihren Vertrag nicht verlängern. Er endet zum {end}. Ab diesem Tag besteht kein Versicherungsschutz mehr.",
-        f"Grund: {reason}",
-        "Offene Beträge für die Zeit davor bleiben zu zahlen.",
-        *remedies.notice(),
-    ], recorded)
 
 
 def create_death_letter(db, policy_id, contact, deceased, effective, continued, account, recorded):

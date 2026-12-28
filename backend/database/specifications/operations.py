@@ -240,12 +240,13 @@ OPERATIONS = (
         step("dismiss", "implemented", "atomic", "Freitext ohne neuen Eintrag erledigen.", reads=("case_reasons",), appends=("case_reasons",)),
         step("list", "implemented", "atomic", "Katalog mit Nutzung und offenen Freitexten anzeigen.", reads=("decision_reasons", "case_reasons", "claims")),
     ), False),
-    WorkflowSpec("insurer-cancellation", "3", (
+    WorkflowSpec("insurer-cancellation", "4", (
         step("propose", "implemented", "atomic", "Nach abgeschlossener Mahnung je Verfahren einmal eine Kündigung vorschlagen.",
              reads=("products", "policy_versions", "policy_intervals", "billing", "payments", "dunning", "deliveries", "termination_proposals", "disputes", "proceedings", "recoveries"),
              appends=("termination_proposals", "job_runs"), revises=("job_runs",),
              rules=("Der Lauf kündigt nie selbst.", "Kein Vorschlag bei Mahnsperre, offenem Einspruch gegen den Betrag oder bereits erfasster Kündigung.",
-                    "Die letzte Mahnung muss zugestellt und die Mindestfrist von zwei Wochen seitdem abgelaufen sein.")),
+                    "Der Zugang der letzten Mahnung muss nachgewiesen und die Mindestfrist von zwei Wochen seitdem abgelaufen sein.",
+                    "Vorschläge statt einer Verlängerung beschreibt der Prozess renewal.")),
         step("reject", "implemented", "atomic", "Vorschlag mit Begründung ablehnen.",
              reads=("products", "policies", "policy_versions", "policy_intervals", "billing", "payments", "dunning", "deliveries", "termination_proposals", "customer_merges",
                     "claims", "claim_decisions", "disputes", "proceedings", "recoveries", "conversations", "decision_reasons"),
@@ -626,7 +627,7 @@ OPERATIONS = (
                     "Abgelehnte Anfragen speichern."),
              events=("PolicyCancelled",)),
     ), False),
-    WorkflowSpec("document-delivery", "1", (
+    WorkflowSpec("document-delivery", "2", (
         step("start", "implemented", "atomic", "Beginn und Regelversion des Laufs festhalten.", appends=("job_runs",)),
         step("deliver", "implemented", "atomic", "Je Vertrag Versandweg wählen und fällige Dokumente zustellen.",
              reads=("documents", "deliveries", "mail_hints", "customers", "customer_versions", "customer_intervals", "customer_merges", "privacy_requests", "change_cases", "accounts"),
@@ -636,6 +637,12 @@ OPERATIONS = (
                     "Je Dokument höchstens eine Zustellung, auch die Datenbank prüft das.",
                     "Kein Versand an Verstorbene und bei eingeschränkter Verarbeitung.",
                     "Am Versandauftrag wird nur sein Ende vermerkt, der Dokumenttext bleibt unverändert.")),
+        step("prove", "implemented", "atomic", "Letzte Mahnung zusätzlich als Brief mit Zustellnachweis versenden und den Tag der Zustellung festhalten.",
+             reads=("dunning", "documents", "deliveries", "customers", "customer_merges", "privacy_requests", "change_cases"), appends=("deliveries", "job_runs"),
+             rules=("Regel receipt-proof-demo-v1: ein Brief je Schreiben, nach einem Fehler täglich erneut.", "Kein Brief, wenn der Kunde das Schreiben schon im Portal geöffnet hat.",
+                    "Ohne Rückmeldung der Post bleibt der Zugang unbewiesen.")),
+        step("open", "implemented", "atomic", "Ersten Abruf der letzten Mahnung im Portal festhalten.", reads=("dunning", "documents", "deliveries"), appends=("deliveries",),
+             rules=("Nur beim Abruf durch den Kunden und nur für die letzte Mahnung.",)),
         step("finish", "implemented", "atomic", "Anzahl und Fehler des Laufs festhalten.", revises=("job_runs",)),
         step("clarify", "implemented", "atomic", "Gescheiterten Auftrag mit Begründung erneut freigeben oder schließen.",
              reads=("documents", "deliveries", "customers", "customer_merges", "privacy_requests", "change_cases"),

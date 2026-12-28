@@ -106,10 +106,10 @@ ROUTE_EVENTS = {
 JOB_EVENTS = {
     daily.CONCLUSION_JOB: ("identity_match", "identity_proof_request", "identity_proof_expiry", "start_confirmation_expiry", "inquiry_closure", *_AFTER),
     daily.ACCESS_JOB: ("portal_invitation", "portal_code_request", "portal_code_expiry"),
-    daily.RENEWAL_JOB: ("contract_renewal", "contract_expiry"), daily.ADJUSTMENT_JOB: ("premium_adjustment",),
-    daily.JOB: ("invoice_creation",), daily.DUNNING_JOB: ("dunning_notice",), daily.PROPOSAL_JOB: ("termination_proposal",),
+    daily.RENEWAL_JOB: ("contract_renewal",), daily.ADJUSTMENT_JOB: ("premium_adjustment",),
+    daily.JOB: ("invoice_creation",), daily.DUNNING_JOB: ("dunning_notice",), daily.PROPOSAL_JOB: ("termination_proposal", "nonrenewal_proposal"),
     daily.REFUND_JOB: ("withdrawal_check", "application_withdrawal", "refund_order", "refund_payout"),
-    daily.EVENT_JOB: ("event_evaluation",), daily.DELIVERY_JOB: ("document_delivery", "mail_notice"), daily.MAIL_JOB: ("mail_notice",),
+    daily.EVENT_JOB: ("event_evaluation",), daily.DELIVERY_JOB: ("document_delivery", "mail_notice", "receipt_proof"), daily.MAIL_JOB: ("mail_notice",),
     daily.MAILBOX_JOB: ("conversation_supervision", "file_check"), daily.DISPUTE_JOB: ("dispute_supervision", "proceeding_supervision", "recovery_lapse"),
     daily.EXPERIMENT_JOB: ("experiment_end", "experiment_evaluation", "experiment_data_deletion"),
 }
@@ -122,7 +122,7 @@ CLI_EVENTS = ("account_creation", "account_role_change", "account_disabling", "a
 LEGAL_CLI_EVENTS = ("legal_source_update", "legal_decision_withdrawal")
 
 # Lesende Anfragen des Portals, die beim ersten Mal etwas festhalten
-READ_EVENTS = {"own_experiments": ("experiment_assignment",)}
+READ_EVENTS = {"policy_documents": ("document_opening",), "policy_document_pdf": ("document_opening",), "own_experiments": ("experiment_assignment",)}
 
 # Regelmäßiger Abruf im Server, python3 -m backend.jobs.market_fetch und market_register
 MARKET_EVENTS = ("market_fetch", "market_register_import")
@@ -148,7 +148,7 @@ PROCESS_EVENTS = {
                       "adjustment_rejection", "premium_adjustment", "premium_adjustment_reversal"),
     "cancellation": ("customer_cancellation", "special_cancellation", "customer_after_claim", "termination_proposal", "termination_proposal_rejection",
                      *_CANCELLATIONS, "policyholder_death", "cancellation_withdrawal", "payment_default_cure"),
-    "renewal": ("contract_renewal", "contract_expiry"),
+    "renewal": ("nonrenewal_proposal", "insurer_ordinary", "termination_proposal_rejection", "contract_renewal"),
     "supervisory-report": ("supervisory_report_draft", "supervisory_report_approval"),
 }
 
@@ -163,7 +163,7 @@ def triggers():
                 result[code].append(label)
     for area, routes in ROUTES.items():
         for method, _, name in routes:
-            if method == "POST" or name in READ_EVENTS:
+            if method == "POST" or name in READ_EVENTS and area == "customer":
                 add(ROUTE_EVENTS[name] if method == "POST" else READ_EVENTS[name], AREAS[area])
     for codes in AUTH_EVENTS.values():
         add(codes, "Anmeldung")

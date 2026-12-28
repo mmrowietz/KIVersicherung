@@ -31,7 +31,7 @@ Je Teilschaden entsteht mit der Meldung auch eine [Reserve](schadenreserven.md).
 | Spätere Vertragsänderung | Ändert sich der Vertragsstand rückwirkend, zeigt die interne Ansicht die Abweichung. Eine neue Zuordnung übernimmt sie, automatisch geschieht nichts. |
 | Eingeschränkte Verarbeitung | Während einer [Einschränkung](auskunft-loeschung.md) sind keine Einträge möglich. |
 
-„Versichert“ bedeutet nur, dass Schutz bestand. Es ist keine Zusage einer Leistung. Die Vorgänge `claim_report`, `claim_item_report` und `claim_reassignment` mit ihren Folgen stehen im [Vorgangskatalog](vorgangskatalog.md), die Regelversion ist `phv-claims-demo-v1`.
+„Versichert“ bedeutet nur, dass Schutz bestand. Es ist keine Zusage einer Leistung. „Nicht versichert“ ist ebenso ein vorläufiger Befund: Das Schreiben sagt, dass eine Person ihn prüft und entscheidet, und bittet um fehlende Angaben. Den Weg zum Einspruch nennt erst die Entscheidung. Die Vorgänge `claim_report`, `claim_item_report` und `claim_reassignment` mit ihren Folgen stehen im [Vorgangskatalog](vorgangskatalog.md), die Regelversion ist `phv-claims-demo-v1`.
 
 ## Umsetzung
 

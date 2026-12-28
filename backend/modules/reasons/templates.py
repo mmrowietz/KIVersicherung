@@ -41,6 +41,7 @@ PLACEHOLDERS = {
     "limit": Placeholder("Leistungsgrenze", _CLAIM, "auto"),
     "deductible": Placeholder("Selbstbeteiligung", _CLAIM, "auto"),
     "open_premium": Placeholder("Offener Beitrag aus dem Mahnverfahren", _UNPAID, "auto"),
+    "renewal_finding": Placeholder("Grund gegen die Verlängerung", ("insurer_ordinary", "termination_proposal_rejection"), "auto"),
     "exclusion": Placeholder("Ausschluss aus den Bedingungen", _CLAIM, "choice"),
     "other_claim": Placeholder("Schadennummer der anderen Meldung", _CLAIM, "choice"),
     "evidence": Placeholder("Belege oder Angaben, auf die Sie sich stützen", _CLAIMS),

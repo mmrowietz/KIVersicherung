@@ -14,6 +14,13 @@ test('Kündigungsvorschläge zeigen Betrag und beide Entscheidungen', () => {
   assert.match(html, /data-insurer-action="reject"/);
 });
 
+test('Ein Grund gegen die Verlängerung nennt die Frist zum Entscheiden', () => {
+  const html = proposalList([{ policy_id: 'p1', customer_name: 'Ada', cause: 'renewal', finding: '<Alter>', decide_until: '2026-09-25', overdue: '0.00', currency: 'EUR',
+    proposed_at: '2026-08-20', earliest: '2026-12-31', code: 'insurer_ordinary', label: 'Ordentliche Kündigung', retroactive: false }]);
+  assert.match(html, /&lt;Alter&gt; Entscheiden Sie bis 2026-09-25, sonst verlängert sich der Vertrag/);
+  assert.doesNotMatch(html, /Überfällig/);
+});
+
 test('Nur zulässige Kündigungen erhalten ein Formular', () => {
   const html = insurerForms([
     { code: 'insurer_ordinary', label: 'Ordentlich', earliest: '2027-01-01', allowed: true },

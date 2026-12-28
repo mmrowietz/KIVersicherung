@@ -4,10 +4,11 @@ from contextlib import closing
 from . import clock, mail_store
 from .store import open_store
 from ..auth import service as auth
+from ..modules.billing import dunning
 from ..modules.billing.payments import text_input
 from ..modules.customers import identity, mail_addresses
 from ..modules.customers.privacy import measures
-from ..modules.documents import channels, deliveries
+from ..modules.documents import channels, deliveries, receipts
 from ..modules.documents.service import INFORMATIVE_KINDS, INTERNAL_KINDS
 
 LIMIT = 100
@@ -34,9 +35,39 @@ def _route(db, delivery, today):
     return "post", None, ", weil kein Hinweis per E-Mail möglich ist"
 
 
+def policies_due(db, today):
+    return list(dict.fromkeys([*deliveries.policies_due(db, today), *(item["policy_id"] for item in dunning.unproven_final_notices(db))]))
+
+
+def _prove(db, policy_id, today, recorded):
+    """Die letzte Mahnung geht zusätzlich als Brief mit Zustellnachweis hinaus, weil an ihrem Zugang die Kündigung hängt."""
+    results = []
+    for document in dunning.unproven_final_notices(db, policy_id):
+        if _held(db, document):
+            continue
+        sent, day = receipts.send(db, document, today, recorded), receipts.collect(db, document["id"], today, recorded)
+        if sent or day:
+            results.append((f"Dokument {document['id']}, Brief mit Zustellnachweis: "
+                            + ("Fehler beim Versand" if sent == "failed" else f"zugegangen am {day}" if day else "Nachweis steht aus"), None))
+    return results
+
+
+def open_documents(policy_id, document_ids, path=None):
+    """Der Kunde hat diese Schreiben im Portal geöffnet. Festgehalten wird das nur, wo der Zugang nachzuweisen ist."""
+    with closing(open_store(path)) as db:
+        if not any(item["id"] in document_ids for item in dunning.unproven_final_notices(db, policy_id)):
+            return
+        with db:
+            db.execute("BEGIN IMMEDIATE")
+            recorded = clock.utc_now()
+            for item in dunning.unproven_final_notices(db, policy_id):
+                if item["id"] in document_ids:
+                    receipts.opened(db, item["id"], clock.business_day(recorded), recorded)
+
+
 def deliver_due(db, policy_id, today, recorded):
     """Ein Versuch je fälligem Auftrag des Vertrags. Liefert Protokolltexte."""
-    results = []
+    results = _prove(db, policy_id, today, recorded)
     for delivery in deliveries.due(db, today, policy_id):
         if _held(db, delivery):
             continue

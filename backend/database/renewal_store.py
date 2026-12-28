@@ -1,4 +1,7 @@
-"""Entscheidung über die Verlängerung befristeter Verträge innerhalb der Transaktion des Tageslaufs."""
+"""Verlängerung befristeter Verträge innerhalb der Transaktion des Tageslaufs.
+
+Eine Regel verlängert immer, wenn der Vertrag bis zum Ende läuft. Gründe dagegen legt ``termination_store`` rechtzeitig einer Person vor.
+"""
 from datetime import date, timedelta
 
 from . import clock, consequences, settlement
@@ -9,9 +12,22 @@ from ..modules.customers.privacy import measures
 from ..modules.policies import endorsements, holders, renewals, tariffs
 from ..modules.policies.periods import one_year_later
 from ..modules.products.age import age_on
-from ..modules.products.catalog import calculate_version
+from ..modules.products.catalog import VERSIONS, calculate_version
 
-RULESET = "renewal-run-demo-v1"
+RULESET = "renewal-run-demo-v2"
+
+
+def review_from(db, policy_id, end):
+    """Ab diesem Tag sucht eine Regel nach Gründen gegen die Verlängerung zum ``end``."""
+    stand, quote = endorsements.state_at(db, policy_id, end, before=True)
+    rules = tariffs.version_of(stand, quote).renewal_rules
+    return str(date.fromisoformat(end) - timedelta(days=rules.review_days)) if rules else end
+
+
+def review_horizon(today):
+    """Späteste Vertragsenden, die heute nach irgendeiner Produktregel zu prüfen sind."""
+    days = max((version.renewal_rules.review_days for version in VERSIONS.values() if version.renewal_rules), default=0)
+    return str(date.fromisoformat(today) + timedelta(days=days))
 
 
 def _horizon(today):
@@ -29,8 +45,8 @@ def _new_end(end, years):
     return str(result)
 
 
-def _decide(db, policy_id, customer_id, end):
-    """Prüft Annahmeregeln, Tarif und Vertragsgrenze für den neuen Zeitraum."""
+def assess(db, policy_id, customer_id, end):
+    """Prüft Annahmeregeln, Tarif und Vertragsgrenze für den neuen Zeitraum. Das Ergebnis entscheidet nicht über die Verlängerung."""
     stand, quote = endorsements.state_at(db, policy_id, end, before=True)
     product = tariffs.version_of(stand, quote)
     tariff = {"product": product.product.id, "version": product.version}
@@ -58,21 +74,18 @@ def _renew(db, policy_id, end, today):
     recorded = clock.utc_now()
     # Die bisherige Laufzeit zuerst abrechnen, damit keine Rechnung über das Verlängerungsdatum reicht.
     settlement.follow_up(db, policy_id, today, recorded)
-    product, outcome, decision = _decide(db, policy_id, customer_id, end)
-    accepted = outcome == "accepted"
-    event = product.business_events.resolve("contract_renewal" if accepted else "contract_expiry", "insurer", "term")
-    if not accepted:
-        renewals.record(db, policy_id, customer_id, "rejected", end, decision, recorded)
+    product, outcome, decision = assess(db, policy_id, customer_id, end)
+    if outcome != "accepted":  # Nur eine fristgerechte Kündigung durch eine Person hätte die Verlängerung verhindert.
+        decision["reason"] = f"Verlängert, weil der Vertrag nicht gekündigt ist. Dagegen sprach: {decision['reason']}"
+    event = product.business_events.resolve("contract_renewal", "insurer", "term")
     context = consequences.Context(policy_id, recorded, {"effective_at": end}, change=dict(decision, today=today))
     consequences.apply(db, event, context)
-    if not accepted:
-        return f"Läuft zum {end} aus: {decision['reason']}", None
     invoices = context.change["invoices"]
     return f"Verlängert vom {end} bis {decision['until']}", invoices[0]["id"] if invoices else None
 
 
 def renew_due(db, policy_id, today):
-    """Entscheidet über jedes fällige Ende, bei verpassten Läufen nacheinander. Liefert Protokolltexte mit Rechnung."""
+    """Verlängert zu jedem fälligen Ende, bei verpassten Läufen nacheinander. Liefert Protokolltexte mit Rechnung."""
     results = []
     while renewals.due(db, _horizon(today), policy_id):
         result = _renew(db, policy_id, renewals.agreed_end(db, policy_id), today)

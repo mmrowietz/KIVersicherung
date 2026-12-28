@@ -7,7 +7,7 @@
 3. Sind alle Forderungen eines Verfahrens ausgeglichen, endet es im selben Vorgang wie die Zahlung oder Gutschrift.
 4. Eine Mahnsperre mit Begründung verhindert neue Mahnungen, bis sie aufgehoben wird oder ihr letzter Tag vorbei ist. Ein offener [Einspruch](einsprueche.md) gegen eine Rechnung oder Mahnung und ein laufendes [Verfahren](verfahren.md) dazu wirken ebenso, ohne dass jemand eine Sperre setzt.
 5. Nach der letzten Frist folgt keine automatische Kündigung.
-6. Die letzte Mahnung nennt Betrag, Frist und Rechtsfolgen. Ohne ihre Zustellung und zwei volle Wochen danach ist das Verfahren nicht abgeschlossen.
+6. Die letzte Mahnung nennt Betrag, Frist und Rechtsfolgen. Ohne nachgewiesenen Zugang und zwei volle Wochen danach ist das Verfahren nicht abgeschlossen. Es gibt dann keinen Kündigungsvorschlag.
 7. Beim ersten Beitrag nennt die letzte Mahnung statt der Kündigung den Rücktritt und den fehlenden Versicherungsschutz nach § 37 VVG.
 8. Kunden sehen Mahnungen und Fristen eigener Verträge, aber keine Angaben zur Sperre.
 
@@ -17,7 +17,7 @@
 | --- | --- |
 | Tag nach der Fälligkeit | 1. Mahnung, zahlbar innerhalb von 14 Tagen |
 | Tag nach Ablauf der ersten Frist | 2. und letzte Mahnung mit Rechtsfolgen, zahlbar innerhalb von 18 Tagen: zwei Wochen und vier Tage bis zum Zugang. Endet die Frist an einem Wochenende oder bundesweiten Feiertag, zählt der nächste Werktag |
-| Tag nach Ablauf der zweiten Frist, frühestens zwei Wochen nach der Zustellung | Verfahren gilt als `completed`, der Betrag bleibt offen |
+| Tag nach Ablauf der zweiten Frist, frühestens zwei Wochen nach dem nachgewiesenen Zugang | Verfahren gilt als `completed`, der Betrag bleibt offen |
 
 Fristen zählen ab dem Tag der Mahnung. Es entstehen keine Gebühren. Geht die letzte Mahnung später zu als angenommen, hat der Kunde laut Schreiben ab Zugang zwei Wochen.
 
@@ -30,6 +30,8 @@ Verfahren, die nach `dunning-demo-v1` begonnen haben, erhalten eine dritte Mahnu
 - Teilzahlungen verringern den angemahnten Betrag und beenden das Verfahren nicht.
 - Wird eine Zahlung nach dem Ende des Verfahrens zurückgebucht, beginnt ein neues Verfahren mit der ersten Stufe.
 - Nach einer [Todesfallmeldung](todesfall.md) ruhen nur die Verfahren dieses Kunden, bis die Meldung zurückgenommen wird.
+- **Zugang der letzten Mahnung** (`receipt-proof-demo-v1`): Er ist nachgewiesen, wenn der Kunde sie im Portal geöffnet oder die Post die Zustellung gemeldet hat. Hat er sie beim nächsten Versandlauf noch nicht geöffnet, geht sie zusätzlich als Brief mit Zustellnachweis hinaus, siehe [Dokumentenversand](dokumentenversand.md#nachweis-des-zugangs). Der frühere Tag zählt.
+- Bei Verfahren aus der Zeit vor dieser Regel fehlt der Nachweis. Der nächste Versandlauf holt den Brief nach, die zwei Wochen beginnen dann neu.
 - Während einer Sperre laufen gesetzte Fristen weiter. Danach entsteht höchstens die nächste Stufe.
 
 ## Umsetzung

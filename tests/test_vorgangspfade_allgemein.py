@@ -10,7 +10,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from api_client import agree
+from api_client import USERS, agree, request
 from business_time import today
 import legal_samples as samples
 import opinion_samples
@@ -94,8 +94,8 @@ class ProcessCase(HolderCase):
     def person(self, name, **more):
         return dict(DEMO_CUSTOMER, first_name=name, last_name=name, street=name, email=name.lower() + "@example.invalid", **more)
 
-    def apply_for(self, name, start=0, **more):
-        return store.submit(RISK, calculate_demo(RISK), ahead(start), customer=self.person(name, **more))
+    def apply_for(self, name, start=0, customer=None, **more):
+        return store.submit(RISK, calculate_demo(RISK), ahead(start), customer=customer or self.person(name, **more))
 
 
 class ApplicationProcessTests(ProcessCase):
@@ -346,7 +346,7 @@ class CustomerProcessTests(ProcessCase):
 class BillingProcessTests(ProcessCase):
     begins_in = 30
     codes = ("invoice_creation", "payment_receipt", "payment_payout", "payment_reversal", "dunning_notice", "dunning_hold_placement",
-             "dunning_hold_release", "termination_proposal", "termination_proposal_rejection")
+             "dunning_hold_release", "termination_proposal", "termination_proposal_rejection", "receipt_proof", "document_opening")
 
     def pay(self, amount=None):
         return store.record_payment(self.pid, amount or self.account()["balance"], str(TODAY), "tester")["id"]
@@ -358,7 +358,13 @@ class BillingProcessTests(ProcessCase):
         for day in map(self.due, days):
             with self.step("dunning_notice"):
                 self.assertEqual((daily.run_dunning(day)["created"], daily.run_dunning(day)["failed"]), (1, 0))
-            self.assertEqual(daily.run_deliveries(day)["failed"], 0)
+            with self.step("receipt_proof", "document_delivery"):
+                self.assertEqual(daily.run_deliveries(day)["failed"], 0)
+
+    def open_letters(self):
+        with self.step("document_opening"):
+            documents = request(f"/api/customer/policies/{self.pid}/documents", None, dict(USERS["customer"], customer_id=self.ada)).json()["documents"]
+        self.assertTrue(documents)
 
     def propose(self):
         with self.step("termination_proposal"):
@@ -381,7 +387,9 @@ class BillingProcessTests(ProcessCase):
         with self.step("payment_receipt"):
             payment = self.pay()
         store.reverse_payment(self.pid, payment, "chargeback", str(TODAY), "tester", "Rücklastschrift")
-        self.dun(1, 16)
+        with patch.object(channels, "send_with_proof", side_effect=OSError("Druckdienst")):
+            self.dun(1, 16)
+        self.open_letters()
         self.propose()
         with self.step("termination_proposal_rejection"):
             reasons.reject_proposal(self.pid, "Kunde zahlt", "tester")
@@ -465,6 +473,20 @@ class WithdrawalProcessTests(ProcessCase):
         store.record_payout(later[2][0], "5.00", str(TODAY), "tester", "Bar", customer_id=later[2][1])
         with self.step("refund_payout"):
             self.assertEqual(daily.run_refunds()["created"], 3)
+        self.assert_complete()
+
+
+class NonrenewalTests(ProcessCase):
+    begins_in, term_days = -250, 365
+    codes = ("nonrenewal_proposal",)
+
+    def test_every_path(self):
+        store.issue(self.apply_for("Ada", start=200, customer=DEMO_CUSTOMER)["id"])
+        with self.step("nonrenewal_proposal"):
+            self.assertEqual(daily.run_proposals(str(TODAY))["created"], 1)
+        with self.step("insurer_ordinary"):
+            reasons.insurer_cancel(self.pid, "insurer_ordinary", self.term_end, "tester")
+        self.saw("insurer_ordinary", ("termination_proposal", "open", "approved"))
         self.assert_complete()
 
 

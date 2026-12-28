@@ -1,10 +1,11 @@
 """Vorgegebene Begründungen. Alle Texte sind Annahmen für die Demo und vor einem Einsatz rechtlich zu prüfen.
 
-Die Migration legt sie als erste Fassung an. Spätere Fassungen entstehen nur noch über die Pflege in der Anwendung.
+Migrationen legen sie als erste Fassung an, Ergänzungen aus ``ADDED`` mit einer eigenen Migration. Spätere Fassungen entstehen nur noch über die Pflege in der Anwendung.
 """
 from .templates import read
 
 VERSION = "reason-catalog-demo-v1"
+ADDED_VERSION = "reason-catalog-demo-v2"
 _COLUMNS = ("code", "event_code", "outcome", "title", "text", "provisions", "condition")
 
 REASONS = tuple(read(dict(zip(_COLUMNS, row))) for row in (
@@ -102,4 +103,13 @@ REASONS = tuple(read(dict(zip(_COLUMNS, row))) for row in (
     ("keep-notice-doubt", "termination_proposal_rejection", "kept", "Zugang der Mahnung zweifelhaft",
      "Ob die letzte Mahnung zugegangen ist, steht nicht fest. {explanation}",
      "§ 130 BGB", "Es gibt einen Hinweis auf fehlenden Zugang"),
+))
+
+ADDED = tuple(read(dict(zip(_COLUMNS, row))) for row in (
+    ("ordinary-no-renewal", "insurer_ordinary", "ended", "Keine Verlängerung nach dem Vertragsende",
+     "Wir kündigen fristgerecht zum Vertragsende, statt den Vertrag zu verlängern. Grund: {renewal_finding}",
+     "§ 11 VVG", "Der Grund ist geprüft, ein anderer Tarif passt nicht"),
+    ("keep-renewal", "termination_proposal_rejection", "kept", "Vertrag soll sich verlängern",
+     "Der Vertrag verlängert sich trotz des Hinweises der Regel: {renewal_finding} {explanation}",
+     "§ 11 VVG", "Der Hinweis rechtfertigt keine Kündigung"),
 ))

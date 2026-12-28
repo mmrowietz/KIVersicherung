@@ -497,6 +497,8 @@ def _visible_documents(request):
 
 def policy_documents(request):
     found, states = _visible_documents(request), applications.document_deliveries(request.params[0])
+    if request.viewer is not None:
+        applications.open_documents(request.params[0], {d["id"] for d in found})
     return {"documents": [dict(d, delivery=_delivery(states.get(d["id"]), request.viewer)) for d in found]}
 
 
@@ -544,9 +546,12 @@ def policy_document_pdf(request):
     if document is None:
         raise NotFound("Dokument nicht gefunden.")
     try:
-        return Download(pdf.render(document), "application/pdf", pdf.file_name(document))
+        download = Download(pdf.render(document), "application/pdf", pdf.file_name(document))
     except pdf.PdfUnavailable as error:
         raise Unavailable(str(error)) from None
+    if request.viewer is not None:
+        applications.open_documents(request.params[0], {document["id"]})
+    return download
 
 
 def cancel(request):

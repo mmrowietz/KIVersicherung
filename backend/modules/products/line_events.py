@@ -10,7 +10,7 @@ _RUNNING = ("active", "expiring", "cancelled_customer")
 _CONTRACT = (*_RUNNING, "cancelled_insurer", "ended_death")
 _BY_CUSTOMER = (Transition("contract", ("active", "expiring"), "cancelled_customer"),
                 Transition("contract", ("cancelled_customer",), "cancelled_customer", "Neues Datum ersetzt das bisherige Vertragsende"))
-# Über eine Verlängerung wird 30 Tage vor dem Ende entschieden. Vorgänge mit längerer Vorfrist kommen danach zu spät.
+# „expiring“ gibt es nur noch bei Verträgen, deren Verlängerung eine frühere Regel abgelehnt hat. Vorgänge mit längerer Vorfrist kommen dort zu spät.
 _BY_INSURER = (Transition("contract", ("active",), "cancelled_insurer"),
                Transition("contract", ("cancelled_customer",), "cancelled_insurer", "Vertrag läuft am neuen Vertragsende noch"))
 _UNTIL_END = Transition("contract", _CONTRACT[:4], None, "Vertrag läuft am Wirksamkeitstag noch")
@@ -58,7 +58,7 @@ TRANSITIONS = {
                         Transition("termination_proposal", ("open",), "approved"), _GAP),
     "first_premium_rescission": (*_BY_INSURER, Transition("contract", ("expiring",), "cancelled_insurer"),
                                  Transition("termination_proposal", ("open",), "approved"), _GAP),
-    "insurer_ordinary": (*_BY_INSURER, _GAP),
+    "insurer_ordinary": (*_BY_INSURER, Transition("termination_proposal", ("open",), "approved", "Eine Regel fand einen Grund gegen die Verlängerung"), _GAP),
     "insurer_after_claim": (*_BY_INSURER, _GAP),
     "policyholder_death": (
         Transition("contract", _CONTRACT[:4], "ended_death", "Vertrag läuft nach dem Todestag noch"),
@@ -89,7 +89,6 @@ TRANSITIONS = {
                                       "Vertrag läuft am Anpassungstag noch"),),
     "contract_renewal": (Transition("contract", ("active",), "active", "Neue Laufzeit"),
                          Transition("invoice", ("none",), "open", "Erstes Jahr der neuen Laufzeit")),
-    "contract_expiry": (Transition("contract", ("active",), "expiring", "Annahmeregeln oder Tarif lassen keine Verlängerung zu"),),
     "premium_adjustment_reversal": (Transition("contract", _CONTRACT, None, "Ausgleich für die Zeit ab dem Anpassungstag"),),
     "claim_report": (Transition("claim_item", ("none",), "reported"),),
     "claim_item_report": (Transition("claim_item", ("none",), "reported", "Schaden ist noch nicht in Prüfung"),
@@ -132,7 +131,7 @@ def _event(code, *values, **options):
 
 
 PRIVATE_LIABILITY_EVENTS = LineEventCatalog(
-    "privathaftpflicht", "phv-vorfaelle-v24", (
+    "privathaftpflicht", "phv-vorfaelle-v25", (
         _event("contract_issue", "Vertragsbeginn", "insurer",
                ("issue_contract", "agree_payment_frequency", "policy_letter", "first_invoice", "invite_to_portal"), effective_rule="agreed_start",
                preconditions=("accepted_application",), category="application"),
@@ -201,8 +200,6 @@ PRIVATE_LIABILITY_EVENTS = LineEventCatalog(
         _event("contract_renewal", "Verlängerung eines befristeten Vertrags", "insurer",
                ("renew_contract", "renewal_letter", "bill_renewal"), effective_rule="term_end", notice_days=30,
                category="term"),
-        _event("contract_expiry", "Auslaufen nach abgelehnter Verlängerung", "insurer", ("expiry_letter",),
-               effective_rule="term_end", notice_days=30, category="term", legal_basis="§ 11 VVG"),
         _event("claim_report", "Schadenmeldung", "customer",
                ("open_claim", "assign_claim_contract", "assess_claim_items", "update_claim_reserves", "claim_receipt"), effective_rule="event_date", category="claim"),
         _event("claim_item_report", "Nachmeldung eines Teilschadens", "customer",

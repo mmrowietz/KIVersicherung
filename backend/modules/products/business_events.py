@@ -126,7 +126,6 @@ CONSEQUENCES = {item.code: item for item in (
     Consequence("book_claim_repayment", "Rückzahlung auf eine Rückforderung buchen."),
     Consequence("waive_claim_reclaim", "Verzicht auf den Teil der Rückforderung speichern, den das Gericht nicht zuspricht oder ein Vergleich erlässt."),
     Consequence("claim_decision_letter", "Kunden über Ergebnis, Betrag und Begründung je Teilschaden informieren."),
-    Consequence("expiry_letter", "Mitteilung über das Vertragsende und den Grund erstellen."),
     Consequence("issue_contract", "Vertrag zum Antrag anlegen und den Antrag als policiert festhalten."),
     Consequence("policy_letter", "Versicherungsschein mit Bedingungen, Vertragsinformationen und Widerrufsbelehrung erstellen."),
     Consequence("first_invoice", "Rechnung für das erste Versicherungsjahr erstellen."),

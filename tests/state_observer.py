@@ -18,7 +18,7 @@ from backend.modules.customers import conversations, deaths, identity, mail_addr
 from backend.modules.disputes import journal as disputes
 from backend.modules.disputes import proceedings, recoveries
 from backend.modules.customers.privacy import erasure_journal, measures
-from backend.modules.documents import deliveries
+from backend.modules.documents import deliveries, receipts
 from backend.modules.policies import holders, renewals
 from backend.modules.products.states import SUBJECTS
 from backend.modules.reasons import journal as reason_journal
@@ -103,8 +103,6 @@ def observe():
         after = _states(db, event, context, day, customer)
         for key, state in after.items():
             start = before.get(key, "none" if event.category == "claim" or key[0] in ("refund", "reason_gap") or issuing and key[0] != "mandate" else None)
-            if event.code == "contract_expiry" and key[0] == "contract":  # Der Tageslauf speichert die Ablehnung vor dem Vorgang.
-                start = "active"
             if start:
                 seen.append((event.code, key[0], start, state))
         return result
@@ -129,6 +127,8 @@ def _general(db, today):
         yield "application_information", row["id"], "used" if row["application_id"] else "provided"
     for row in rows("SELECT id, outcome FROM mail_notices"):
         yield "mail_notice", row["id"], row["outcome"]
+    for row in rows("SELECT document_id FROM dunning_notices WHERE stage = 2"):  # Zweite Stufe ist die letzte
+        yield "receipt", row["document_id"], "proven" if receipts.of_document(db, row["document_id"]) else "none"
     for (key,) in rows("SELECT id FROM conversations"):
         yield "conversation", key, conversations.find(db, key)["state"]
     # Der Zustand gehört zur Entscheidung: Nach seinem Ende eröffnet ein neuer Einspruch sie wieder.

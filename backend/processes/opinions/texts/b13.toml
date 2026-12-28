@@ -15,7 +15,7 @@ Sperren begünstigen den Kunden und dürfen nach Regel entstehen. Wer eine zuges
 '''
 
 facts = '''
-Der Tageslauf prüft überfällige Beträge und erstellt Mahnungen mit einer neuen Frist von 14 Tagen. Er mahnt nicht bei Mahnsperre, gemeldetem Todesfall oder offenem Einspruch. Mitarbeitende setzen Sperren mit Begründung und Enddatum und heben sie auf.
+Der Tageslauf prüft überfällige Beträge und erstellt Mahnungen mit einer neuen Frist von 14 Tagen. Er mahnt nicht bei Mahnsperre, gemeldetem Todesfall oder offenem Einspruch. Die letzte Mahnung geht zusätzlich als Brief mit Zustellnachweis hinaus, wenn der Kunde sie noch nicht im Portal geöffnet hat. Ohne Nachweis des Zugangs läuft ihre Frist nicht ab. Brief und Nachweis sind in der Demo simuliert. Mitarbeitende setzen Sperren mit Begründung und Enddatum und heben sie auf.
 Auf Beiträge verzichtet der Versicherer nur, nachdem eine Person einen Einspruch entschieden hat oder ein Gericht geurteilt hat. Die App bucht den Verzicht, schließt das Mahnverfahren und schreibt dem Kunden.
 Die Kündigung wegen Zahlungsverzugs ist nicht Teil dieses Gutachtens (Gutachten B10).
 '''
@@ -40,15 +40,14 @@ Dass eine Person den Verzicht nur nach Einspruch oder Urteil auslöst, ist eine 
 
 changes = '''
 1. Vor jeder letzten Mahnung prüfen, ob alle Pflichtangaben enthalten sind: Beitrag, Zinsen und Kosten einzeln und beide Folgen.
-2. Den Zugang der letzten Mahnung nachweisbar machen. Heute nimmt die App ihn nach dem Versand an.
-3. In der Mahnung den Weg zu einer Person nennen und auf Zahlungsaufschub hinweisen.
-4. Eine vereinbarte Stundung setzt die Sperre mit Enddatum von selbst. Feste Regeln können kurze Stundungen ohne Person gewähren.
-5. Wird die Ansicht geändert, dass die letzte Mahnung keine Entscheidung ist, genügt eine Freigabe vor dieser Stufe.
+2. In der Mahnung den Weg zu einer Person nennen und auf Zahlungsaufschub hinweisen.
+3. Eine vereinbarte Stundung setzt die Sperre mit Enddatum von selbst. Feste Regeln können kurze Stundungen ohne Person gewähren.
+4. Wird die Ansicht geändert, dass die letzte Mahnung keine Entscheidung ist, genügt eine Freigabe vor dieser Stufe.
 '''
 
 open_points = '''
 - Ist die Mahnung mit Zahlungsfrist nach § 38 VVG eine Entscheidung nach Art. 22 DSGVO? Die Rechtsdatenbank enthält dazu keine Entscheidung und keine Position einer Aufsicht.
-- Genügt die Bereitstellung im Portal mit Hinweis per E-Mail als Zugang der letzten Mahnung?
+- Genügt der protokollierte Abruf im Portal als Beweis für den Zugang der letzten Mahnung?
 '''
 
 [[sections]]

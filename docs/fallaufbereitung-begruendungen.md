@@ -39,7 +39,7 @@ Entscheidungen nach einem Einspruch nutzen den Katalog noch nicht (E34). Gründe
 | Ort | Inhalt |
 | --- | --- |
 | `backend/modules/reasons/templates.py` | Vorgänge, Ausgänge, Platzhalter, Prüfung und Wortlaut |
-| `backend/modules/reasons/demo_catalog.py` | 29 vorgegebene Begründungen, `reason-catalog-demo-v1`. Annahmen für die Demo, rechtlich nicht geprüft |
+| `backend/modules/reasons/demo_catalog.py` | 29 vorgegebene Begründungen, `reason-catalog-demo-v1`, dazu zwei zur Verlängerung aus Migration v047, `reason-catalog-demo-v2`. Annahmen für die Demo, rechtlich nicht geprüft |
 | `backend/modules/reasons/preparation.py` | Regeln `case-preparation-demo-v1` |
 | `backend/modules/reasons/choices.py`, `journal.py` | Prüfung der Wahl, Protokoll |
 | `backend/database/case_store.py`, `reason_store.py` | Aufbereitung in der Transaktion der Entscheidung, Pflege des Katalogs |

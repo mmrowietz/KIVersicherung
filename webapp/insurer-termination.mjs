@@ -16,11 +16,13 @@ const decision = (event, preparation) => `${fingerprintField(preparation)}${reas
 export function proposalList(proposals) {
   if (!proposals.length) return '';
   return `<h2>Kündigungs- und Rücktrittsvorschläge</h2>
-    <p>Diese Verträge sind nach der letzten Mahnung weiter im Zahlungsverzug. Ist der erste Beitrag offen, ist nur ein Rücktritt möglich. Es wird nichts automatisch beendet.</p>
+    <p>Diese Verträge sind nach der letzten Mahnung weiter im Zahlungsverzug, oder eine Regel hat einen Grund gegen die Verlängerung gefunden.
+      Ist der erste Beitrag offen, ist nur ein Rücktritt möglich. Es wird nichts automatisch beendet.</p>
     ${proposals.map((p) => `<article class="application-card">
       <h3>${escapeHtml(p.customer_name)} · Police ${escapeHtml(p.policy_id)}</h3>
       <p><strong>${escapeHtml(p.label)}</strong></p>
-      <p>Überfällig: ${escapeHtml(p.overdue)} ${escapeHtml(p.currency)} · Vorgeschlagen am ${escapeHtml(p.proposed_at)}</p>
+      <p>${p.cause === 'renewal' ? `Gegen die Verlängerung spricht: ${escapeHtml(p.finding)} Entscheiden Sie bis ${escapeHtml(p.decide_until)}, sonst verlängert sich der Vertrag.`
+    : `Überfällig: ${escapeHtml(p.overdue)} ${escapeHtml(p.currency)}`} · Vorgeschlagen am ${escapeHtml(p.proposed_at)}</p>
       ${caseSummary(p.preparation)}
       <form class="application-form" data-insurer-action="cancel" data-policy="${escapeHtml(p.policy_id)}"><h4>Vertrag beenden</h4>
         ${decision(p, p.preparation)}

@@ -42,6 +42,15 @@ def price(version, inputs, adjustments=()):
     return dict(result, premium=str(premium.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)), adjustment_factor=str(factor))
 
 
+def has_price(version, state):
+    """Bietet der Tarif für die Merkmale dieses Vertragsstands einen Beitrag?"""
+    try:
+        calculate_version(version.product.id, version.version, {field: state["risk_" + field] for field in ("postal_code", "age", "family", "children")})
+    except ValueError:
+        return False
+    return True
+
+
 def at(db, policy_id, day):
     """Geltende Produktversion. Vor dem Beginn zählt der erste Stand, nach dem Ende der letzte."""
     issue = db.execute("""

@@ -58,7 +58,6 @@ Geschäftsvorfälle wie Kündigung oder Todesfall werden zentral definiert, zusa
 | `special_cancellation` | Kunde, Erfassung auch intern | Vertragsende zum Anpassungstag, Kündigungsbestätigung, Beitragsausgleich | umgesetzt |
 | `customer_after_claim` | Kunde, Erfassung auch intern | Vertragsende ab dem Folgetag, Kündigungsbestätigung, Beitragsausgleich | umgesetzt |
 | `contract_renewal` | Versicherer, durch den Tageslauf | Vertrag verlängern und neu berechnen, Mitteilung, Rechnung | umgesetzt |
-| `contract_expiry` | Versicherer, durch den Tageslauf | Mitteilung über das Vertragsende | umgesetzt |
 | `claim_report` | Kunde, Erfassung auch intern | Schaden mit Teilschäden anlegen, Vertrag festhalten, Deckung je Teilschaden prüfen, Reserven bilden, Eingangsbestätigung | umgesetzt |
 | `claim_item_report` | Kunde, Erfassung auch intern | Teilschaden anlegen, Deckung prüfen, Reserve bilden, Bestätigung | umgesetzt |
 | `claim_reassignment` | Versicherer | Vertrag neu festhalten, Deckung aller Teilschäden prüfen, Reserven anpassen, Kunden bei einer Abweichung oder entfallenen Entscheidung informieren | umgesetzt |
@@ -146,6 +145,7 @@ Diese Vorgänge gelten für alle Sparten. Ihr Ablauf führt die Folgen selbst au
 | Rechnung, Zahlung und Mahnung | `recovery_lapse` Verfall eines Klagevorschlags | Versicherer | umgesetzt |
 | Rechnung, Zahlung und Mahnung | `recovery_filing` Einreichung einer Klage oder eines Mahnbescheids | Versicherer | umgesetzt |
 | Beendigung | `termination_proposal` Vorschlag einer Kündigung wegen Zahlungsverzugs | Versicherer | umgesetzt |
+| Beendigung | `nonrenewal_proposal` [Hinweis auf einen Grund gegen die Verlängerung](vertragsverlaengerung.md) | Versicherer | umgesetzt |
 | Beendigung | `termination_proposal_rejection` Ablehnung eines Kündigungsvorschlags, mit Begründung aus dem Katalog | Versicherer | umgesetzt |
 | Änderung am Vertrag | `adjustment_preview` Vorschau einer Beitragsanpassung | Versicherer | umgesetzt |
 | Änderung am Vertrag | `adjustment_approval` Freigabe einer Beitragsanpassung | Versicherer | umgesetzt |
@@ -153,6 +153,8 @@ Diese Vorgänge gelten für alle Sparten. Ihr Ablauf führt die Folgen selbst au
 | Schaden | `claim_analysis` Automatische Auswertung der Schadenangaben | Versicherer | geplant |
 | Schaden | `claim_analysis_review` Prüfung der automatischen Auswertung | Versicherer | geplant |
 | Dokumente und Prüflisten | `document_delivery` Zustellversuch | Versicherer | umgesetzt |
+| Dokumente und Prüflisten | `receipt_proof` [Brief mit Zustellnachweis](dokumentenversand.md#nachweis-des-zugangs) | Versicherer | umgesetzt |
+| Dokumente und Prüflisten | `document_opening` Öffnen der letzten Mahnung im Portal | Kunde | umgesetzt |
 | Dokumente und Prüflisten | `mail_notice` [Hinweis per E-Mail](email-hinweise.md) auf neue Post | Versicherer | umgesetzt |
 | Dokumente und Prüflisten | `mail_return` [Unzustellbare E-Mail](email-hinweise.md) | Dritter | umgesetzt |
 | Dokumente und Prüflisten | `delivery_retry` Erneute Freigabe des Versands | Versicherer | umgesetzt |
@@ -276,6 +278,7 @@ Voraussetzungen, Folgen und Pfade stehen in `general_events.py` und in der Webap
 | `mail_hints` Hinweise per E-Mail | `on`, `off` |
 | `instant_decision` Sofortbearbeitung durch KI | `off`, `on` |
 | `mail_address` E-Mail-Adresse | `unconfirmed`, `confirmed`, `undeliverable` |
+| `receipt` Zugang der letzten Mahnung | `none`, `proven` |
 | `product_analysis` Auswertung der Produktentwicklung | `none`, `stored` |
 | `mail_notice` Hinweis auf neue Post | `none`, `sent`, `failed` |
 | `conversation` Anliegen im Postfach | `none`, `waiting`, `replied`, `closed` |

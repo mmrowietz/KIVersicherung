@@ -5,7 +5,7 @@ Welche Vorgänge Mitarbeitende auslösen, folgt aus den freigegebenen Routen. Je
 """
 from dataclasses import dataclass
 
-VERSION, AS_OF = "mitarbeit-v17", "2026-12-27"
+VERSION, AS_OF = "mitarbeit-v18", "2026-12-28"
 NOTICE = ("Vorläufige Einschätzung anhand der gespeicherten Rechtstexte, nicht juristisch geprüft. "
           "Verbindlich wird sie erst mit einem Befund, den die Rolle „legal“ freigibt.")
 AREAS = {"application": "Angebot, Antrag und Abschluss", "customer": "Kunde und Datenschutz", "change": "Änderung am Vertrag", "term": "Laufzeit",
@@ -225,10 +225,11 @@ TASKS = (
          "Der Kunde kann eine Person einschalten, und seine Zahlung innerhalb eines Monats hebt die Kündigung auf.",
          "Fälle mit Zweifeln und jede Prüfung auf Wunsch des Kunden.", "open",
          "Die Voraussetzungen der Kündigung lassen sich berechnen. Sie benachteiligt den Kunden aber erheblich, und § 37 BDSG hilft nicht. "
-         "Offen ist, ob eine Kündigung ohne Mensch für die Erfüllung des Vertrags erforderlich ist. Außerdem ist der Zugang der Mahnung bisher nur angenommen.",
-         "§§ 37, 38 VVG; Art. 22 DSGVO; § 37 BDSG", ("Freigegebener Befund zu Art. 22 DSGVO", "Nachweis der Zustellung", "Entscheidung über Einsprüche (Schritt 23)")),
+         "Offen ist, ob eine Kündigung ohne Mensch für die Erfüllung des Vertrags erforderlich ist.",
+         "§§ 37, 38 VVG; Art. 22 DSGVO; § 37 BDSG", ("Freigegebener Befund zu Art. 22 DSGVO", "Echter Zustellnachweis der Post", "Entscheidung über Einsprüche (Schritt 23)")),
     Task("discretionary-termination", "termination", "Ordentlich oder nach einem Schaden kündigen", ("insurer_ordinary", "insurer_after_claim"), "required", "human",
-         "Mitarbeitende entscheiden im Einzelfall, ob der Versicherer kündigt.", "Höchstens ein Hinweis auf Fristen. Kein Vorschlag, wen der Versicherer kündigen soll.",
+         "Mitarbeitende entscheiden im Einzelfall, ob der Versicherer kündigt. Spricht eine Regel gegen die Verlängerung, legt der Tageslauf den Grund rechtzeitig vor. Entscheidet niemand, verlängert sich der Vertrag.",
+         "Höchstens Hinweise auf Fristen und auf Gründe gegen die Verlängerung. Kein Vorschlag, wen der Versicherer nach Schäden kündigen soll.",
          "Die ganze Entscheidung.", "conditions",
          "Es gibt keinen festen Tatbestand, der die Kündigung vorgibt. Eine Regel, die Kunden nach ihrem Schadenverlauf auswählt, wäre Profiling mit erheblicher Wirkung.", "§§ 11, 111 VVG; Art. 22 DSGVO"),
     # Schaden

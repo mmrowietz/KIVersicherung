@@ -328,11 +328,6 @@ def _bill_renewal(db, context):
     context.change["invoices"] = settlement.follow_up(db, context.policy_id, context.change["today"], context.recorded)
 
 
-def _expiry_letter(db, context):
-    documents.create_expiry_document(db, context.policy_id, context.snapshot["effective_at"], context.change["reason"],
-                                     settlement.recipient(db, context.change["customer_id"]), context.recorded)
-
-
 def _adjust_premium(db, context):
     policy_id, change = context.policy_id, context.change
     result = endorsements.adjust_premium(db, policy_id, change["effective_at"], change["adjustment"]["id"],
@@ -608,7 +603,6 @@ HANDLERS = {
     "renew_contract": _renew_contract,
     "renewal_letter": _renewal_letter,
     "bill_renewal": _bill_renewal,
-    "expiry_letter": _expiry_letter,
     "adjust_premium": _adjust_premium,
     "reverse_adjustment": _reverse_adjustment,
     "adjustment_letter": _adjustment_letter,

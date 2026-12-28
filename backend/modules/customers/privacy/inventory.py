@@ -352,6 +352,8 @@ TABLES = (
     Table("document_deliveries", "contract", "Versandaufträge", _DOCUMENTS),
     Table("document_delivery_attempts", "contract", "Zustellversuche", _DELIVERIES),
     Table("document_postal_attempts", "contract", "Zusätzlicher Versand per Post", f"attempt_id IN (SELECT id FROM document_delivery_attempts WHERE {_DELIVERIES})"),
+    Table("document_proof_letters", "contract", "Briefe mit Zustellnachweis", _DOCUMENTS),
+    Table("document_receipts", "contract", "Nachgewiesener Zugang von Schreiben", _DOCUMENTS),
     Table("document_delivery_decisions", "contract", "Klärung des Versands", _DELIVERIES, {"reason": ERASED},
           withheld=lambda row: ("reason",)),
     # Zum Zeitpunkt eines Wechsels kann die Begründung beide Personen nennen.

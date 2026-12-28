@@ -14,3 +14,12 @@ def _post(key, document):
 
 
 SENDERS = {"portal": _portal, "post": _post}
+
+
+def send_with_proof(key, document):
+    """Brief mit Zustellnachweis. Simuliert, es entsteht kein Brief."""
+
+
+def proof_of(key, sent_on):
+    """Tag der Zustellung laut Post, ``None`` ohne Rückmeldung. Die Simulation meldet den Tag des Versands."""
+    return sent_on

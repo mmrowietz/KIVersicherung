@@ -12,6 +12,7 @@ from business_time import today
 from demo_customers import DEMO_CUSTOMER
 from backend.database import applications as store
 from backend.database.paths import contracts_path
+from backend.modules.policies import holders, renewals
 from backend.modules.products.demo_tariff import calculate_demo
 
 RISK = {"postal_code": "10115", "age": 35, "family": "Single", "children": 0}
@@ -35,6 +36,14 @@ def empty_store():
 def use_empty_store(path=None):
     """Legt den leeren Bestand für den Test ab, ohne Angabe im Datenordner, statt ihn neu zu migrieren."""
     (path or contracts_path()).write_bytes(empty_store())
+
+
+def formerly_rejected(policy_id):
+    """Ablehnung der Verlängerung, wie sie bis zur Regel ``renewal-run-demo-v1`` ohne eine Person entstand."""
+    with closing(store.open_store()) as db, db:
+        end, now = renewals.agreed_end(db, policy_id), store.clock.utc_now()
+        renewals.record(db, policy_id, holders.holder_at(db, policy_id, end), "rejected", end, {
+            "reason": "Annahmeregel", "ruleset": "phv-renewal-demo-v1", "acceptance_ruleset": "phv-acceptance-demo-v2", "details": {}}, now)
 
 
 class HolderCase(unittest.TestCase):

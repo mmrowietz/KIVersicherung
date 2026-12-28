@@ -15,7 +15,7 @@ from .tariff_store import (change_tariff, policy_conditions, tariff_options)
 from .adjustment_store import (preview as preview_adjustment, approve_adjustment, reject_adjustment, list_adjustments, adjustment_details)
 from .consent_store import (instant_decision, change_instant_decision, withdraw_instant_decision, change_claim_instant_decision)
 from .mail_store import (mail_settings, change_mail_settings, request_mail_code, confirm_mail_address, record_mail_return)
-from .delivery_store import (list_deliveries, retry_delivery, close_delivery, document_deliveries, UnknownDelivery)
+from .delivery_store import (open_documents, list_deliveries, retry_delivery, close_delivery, document_deliveries, UnknownDelivery)
 from .review_store import list_reviews, close_review, UnknownReview
 from .information_store import provide as provide_information
 from .offer_store import create_offer, get_offer, list_offers, require_open, UnknownOffer

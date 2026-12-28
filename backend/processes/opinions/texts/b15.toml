@@ -14,12 +14,12 @@ Zwei Grenzen gelten. Teilt die App schon mit der Eingangsbestätigung mit, dass 
 '''
 
 facts = '''
-Kunden melden im Portal, Mitarbeitende erfassen Meldungen per Telefon und Post. Die App legt Schaden und Teilschäden mit den unveränderten Angaben an, prüft Vertrag und Leistungsgrenze am Schadentag und bestätigt den Eingang. Das Schreiben nennt je Teilschaden den Befund. Ohne Schutz steht darin, dass nach heutigem Stand keine Leistung möglich ist, und der Weg zum Einspruch.
+Kunden melden im Portal, Mitarbeitende erfassen Meldungen per Telefon und Post. Die App legt Schaden und Teilschäden mit den unveränderten Angaben an, prüft Vertrag und Leistungsgrenze am Schadentag und bestätigt den Eingang. Das Schreiben nennt je Teilschaden den Befund. Fehlt der Schutz, nennt es das einen vorläufigen Befund, den eine Person prüft und entscheidet. Es bittet, falsche oder fehlende Angaben zu ergänzen.
 Danach fragt ein Dialog nach festen Regeln, was genau geschehen ist, und ordnet eindeutige Fälle einer Leistung zu. Kunden können ergänzen und in eine Sofortbearbeitung durch KI einwilligen. Mitarbeitende können Vertrag, Schadentag oder Schadenart ändern und interne Notizen schreiben.
 '''
 
 counter = '''
-Man kann schon den ersten Hinweis „kein Versicherungsschutz“ als automatische Ablehnung ansehen. Viele Kunden geben danach auf. Dafür spricht, dass der Hinweis einen Weg zum Einspruch nennt wie eine Entscheidung. Dagegen spricht, dass der Vorgang offen bleibt und eine Person noch entscheidet. Der Text sollte diesen Zweifel beseitigen.
+Man kann schon den ersten Hinweis „kein Versicherungsschutz“ als automatische Ablehnung ansehen. Viele Kunden geben danach auf. Dagegen spricht, dass der Vorgang offen bleibt und eine Person noch entscheidet. Das Schreiben sagt das ausdrücklich und ist weder Zusage noch Ablehnung.
 '''
 
 minimum = '''
@@ -36,10 +36,9 @@ Dass nur Mitarbeitende die Zuordnung ändern können, ist eine eigene Regel. Ein
 '''
 
 changes = '''
-1. Im Bestätigungsschreiben klar sagen, dass ein fehlender Schutz ein vorläufiger Befund ist und eine Person noch entscheidet. Heute steht dort, dass nach heutigem Stand keine Leistung möglich ist.
-2. Berichtigt der Kunde selbst Schadentag oder Schadenart, neu prüfen, ohne dass Mitarbeitende eingreifen müssen.
-3. Fehlende Angaben automatisch nachfragen und an offene Fragen erinnern.
-4. Auch Meldungen per Telefon und Post annehmen. Das Portal darf nicht der einzige Weg sein.
+1. Berichtigt der Kunde selbst Schadentag oder Schadenart, neu prüfen, ohne dass Mitarbeitende eingreifen müssen.
+2. Fehlende Angaben automatisch nachfragen und an offene Fragen erinnern.
+3. Auch Meldungen per Telefon und Post annehmen. Das Portal darf nicht der einzige Weg sein.
 '''
 
 open_points = '''

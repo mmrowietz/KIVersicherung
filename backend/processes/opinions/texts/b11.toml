@@ -1,6 +1,6 @@
 written_on = "2026-12-27"
 model = "claude-opus-5-6"
-subject = "5331cc567a051b67"
+subject = "33aea8b70b55a7e2"
 certainty = "high"
 builds_on = ["G1", "G2", "G3"]
 
@@ -16,6 +16,7 @@ Eine Regel darf Fristen berechnen, den Fall aufbereiten, das Schreiben erstellen
 facts = '''
 Mitarbeitende wählen Vertrag und Zeitpunkt. Die App zeigt den Fall aufbereitet nach festen Regeln und passende Begründungen aus einem geprüften Katalog. Keine ist vorausgewählt. Freitext ist nur möglich, wenn keine passt.
 Ordentlich kündigen kann der Versicherer nur zum Ende eines Versicherungsjahres. Nach einem Schaden geht es, wenn in den letzten 30 Tagen über eine Leistung an den heutigen Kunden entschieden wurde. Die App prüft die Fristen, erstellt das Schreiben und beendet den Vertrag.
+Findet eine Regel vor dem Ende einer befristeten Laufzeit einen Grund gegen die Verlängerung, weist die App darauf hin (Gutachten B8). Auch dann entscheidet eine Person.
 Das ist die Kündigung nach Ermessen. Die Kündigung wegen Zahlungsverzugs behandelt das Gutachten B10.
 '''
 

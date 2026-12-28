@@ -66,7 +66,7 @@ SUBJECTS = {item.code: item for item in (
     Subject("contract", "Vertrag", (
         State("none", "Kein Vertrag", "Zum Antrag ist noch kein Vertrag angelegt."),
         State("active", "Aktiv", "Vertrag läuft, kein Ende durch Kündigung, Todesfall oder abgelehnte Verlängerung erfasst."),
-        State("expiring", "Läuft aus", "Verlängerung abgelehnt, der Vertrag endet zum vereinbarten Tag."),
+        State("expiring", "Läuft aus", "Eine frühere Regel hat die Verlängerung abgelehnt, der Vertrag endet zum vereinbarten Tag. Heute muss eine Person rechtzeitig kündigen."),
         State("cancelled_customer", "Vom Kunden gekündigt", "Vertragsende durch den Kunden erfasst, auch wenn es noch bevorsteht."),
         State("cancelled_insurer", "Vom Versicherer gekündigt", "Vertragsende durch den Versicherer erfasst, auch wenn es noch bevorsteht."),
         State("ended_death", "Durch Todesfall beendet", "Vertrag endet mit Ablauf des Todestags."),
@@ -162,10 +162,14 @@ SUBJECTS = {item.code: item for item in (
         State("active", "Gesperrt", "Für den Vertrag entsteht keine Mahnung."),
     ), "Eine befristete Sperre endet auch ohne Vorgang mit ihrem letzten Tag."),
     Subject("termination_proposal", "Kündigungsvorschlag", (
-        State("none", "Kein Vorschlag", "Das Mahnverfahren ist nicht abgeschlossen."),
-        State("open", "Offen", "Eine Person muss entscheiden."),
+        State("none", "Kein Vorschlag", "Kein Mahnverfahren ist abgeschlossen, und nichts spricht gegen die Verlängerung."),
+        State("open", "Offen", "Eine Person muss entscheiden. Ohne Entscheidung besteht der Vertrag fort."),
         State("approved", "Umgesetzt", "Der Versicherer hat gekündigt."),
-        State("rejected", "Abgelehnt", "Für dasselbe Mahnverfahren entsteht kein neuer Vorschlag."),
+        State("rejected", "Abgelehnt", "Für dasselbe Mahnverfahren oder Vertragsende entsteht kein neuer Vorschlag."),
+    )),
+    Subject("receipt", "Zugang der letzten Mahnung", (
+        State("none", "Nicht nachgewiesen", "Ohne Nachweis folgt aus der Mahnung keine Kündigung."),
+        State("proven", "Nachgewiesen", "Der Kunde hat das Schreiben geöffnet, oder die Post hat die Zustellung gemeldet."),
     )),
     Subject("adjustment_run", "Beitragsanpassung", (
         State("none", "Keine Vorschau", "Für den Tarif ist keine Anpassung vorbereitet."),

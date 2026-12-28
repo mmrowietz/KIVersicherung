@@ -1,6 +1,13 @@
 from ...database.specifications.types import WorkflowSpec, step
 
-SPEC = WorkflowSpec("renewal", "2", (
+SPEC = WorkflowSpec("renewal", "3", (
+    step("propose", "implemented", "atomic", "Gründe gegen die Verlängerung suchen und einer Person vorlegen.",
+         reads=("products", "policies", "policy_versions", "policy_changes", "policy_intervals", "application_prices", "customers", "customer_merges",
+                "customer_intervals", "change_reviews", "change_cases", "privacy_requests", "termination_proposals", "claims", "claim_decisions"),
+         appends=("termination_proposals", "job_runs"), revises=("job_runs",),
+         rules=("Regel phv-renewal-demo-v2: ab 130 Tagen vor dem Ende, solange eine ordentliche Kündigung noch rechtzeitig zugehen kann.",
+                "Je Vertragsende und Kunde ein Vorschlag. Kündigung oder Ablehnung siehe insurer-cancellation.",
+                "Entscheidet niemand rechtzeitig, verlängert sich der Vertrag.")),
     step("review", "implemented", "atomic", "Fällige Vertragsenden bestimmen und die bisherige Laufzeit abrechnen.",
          reads=("policies", "policy_versions", "policy_changes", "policy_intervals", "change_reviews", "change_cases",
                 "privacy_requests", "erasure_runs"),
@@ -11,11 +18,12 @@ SPEC = WorkflowSpec("renewal", "2", (
          reads=("products", "policy_versions", "policy_intervals", "policy_changes", "application_prices", "customers",
                 "customer_merges"),
          appends=("change_reviews",),
-         rules=("Alter und Versicherungsnehmer zum Verlängerungstag.", "Eine Ablehnung bleibt mit Grund und Regelversion gespeichert.")),
+         rules=("Alter und Versicherungsnehmer zum Verlängerungstag.", "Gründe dagegen bleiben mit Regelversion gespeichert, verhindern die Verlängerung aber nicht.")),
     step("renew", "implemented", "atomic", "Neuen Zeitraum als Vertragsänderung erfassen und den Beitrag neu berechnen.",
          reads=("policy_versions", "policy_intervals", "customer_intervals", "customer_versions"),
          appends=("policy_changes", "policy_versions", "policy_prices", "change_reviews", "events"), projects=("policy_intervals",),
-         rules=("Vorgang contract_renewal oder contract_expiry der Produktversion.",
+         rules=("Vorgang contract_renewal der Produktversion, höchstens ein Jahr (§ 11 Abs. 1 VVG).",
+                "Bietet der Tarif für das neue Alter keinen Beitrag, gilt das bisherige Alter weiter.",
                 "Gemeldete Umzüge im neuen Zeitraum werden übernommen."),
          events=("PolicyRenewed", "PolicyChanged")),
     step("notify", "implemented", "atomic", "Mitteilung und Rechnung in derselben Transaktion erstellen.",
