@@ -330,6 +330,14 @@ SUBJECTS = {item.code: item for item in (
         State("none", "Kein Bericht", "Für den Monat ist noch kein Bericht gespeichert."),
         State("stored", "Gespeichert", "Die Kennzahlen des Monats stehen fest."),
     )),
+    Subject("worklist_deputy", "Vertretung im Arbeitskorb", (
+        State("none", "Nicht benannt", "Erinnerungen gehen an die Geschäftsleitung."),
+        State("assigned", "Benannt", "Die Vertretung wird an nahe Fristen erinnert."),
+    )),
+    Subject("worklist_reminder", "Erinnerung an eine Frist", (
+        State("none", "Keine", "Die Frist ist noch nicht nah oder der Fall hat keine."),
+        State("sent", "Festgehalten", "Fall, Frist und Vertretung sind gespeichert."),
+    )),
     Subject("legal_opinion", "Fassung eines Gutachtens zur Automatisierung", (
         State("none", "Kein Gutachten", "Zum Prozess ist kein Gutachten gespeichert."),
         State("proposed", "Vorschlag", "KI-erstellter Text mit geprüften Zitaten wartet auf Freigabe."),

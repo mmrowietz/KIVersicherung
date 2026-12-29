@@ -8,7 +8,7 @@ from dataclasses import dataclass
 CONCLUSION, INVITATIONS, RENEWALS, ADJUSTMENTS = "application-conclusion", "portal-invitations", "contract-renewals", "premium-adjustments"
 INVOICES, DUNNING, PROPOSALS, WITHDRAWALS, REFUNDS = "follow-up-invoices", "dunning", "termination-proposals", "withdrawal-check", "withdrawal-refunds"
 EVENTS, DELIVERY, MAIL, MAILBOX, DISPUTES = "event-decisions", "document-delivery", "mail-hints", "mailbox", "disputes"
-EXPERIMENTS, OVERSIGHT = "experiments", "automation-oversight"
+EXPERIMENTS, OVERSIGHT, WORKLIST = "experiments", "automation-oversight", "worklist-reminders"
 LEGAL, OPINIONS, AGENT, MARKET = "legal-updates", "legal-opinions", "legal-agent", "market-updates"
 
 
@@ -72,6 +72,8 @@ PROCESSES = {item.code: item for item in (
             ("experiment_end", "experiment_evaluation", "experiment_data_deletion"), "#/experiments"),
     Process(OVERSIGHT, "Automatische Abläufe beobachten", "Zieht Stichproben und erstellt den monatlichen Bericht für die Geschäftsleitung.",
             "Es entstehen weder Stichproben noch Berichte.", "§§ 23, 29 VAG", ("G2", "B33"), ("automation_sample_draw", "automation_report"), "#/oversight"),
+    Process(WORKLIST, "An Fristen erinnern", "Erinnert die Vertretung drei Werktage vor Ablauf einer Frist im Arbeitskorb.",
+            "Es entstehen keine Erinnerungen. Fristen stehen weiter im Arbeitskorb.", "§ 23 VAG", ("B33",), ("worklist_reminder",), "#/worklist"),
     Process(LEGAL, "Rechtsquellen abgleichen", "Ruft Gesetze, Urteile und Positionen der Aufsicht ab.", "Der Bestand altert. Mitarbeitende können einen Abruf selbst starten.",
             "§ 29 VAG", ("B30",), ("legal_source_update", "legal_decision_withdrawal"), "#/legal/aktualisierung"),
     Process(OPINIONS, "Gutachten übernehmen", "Prüft Zitate neuer Gutachten und legt die Texte zur Freigabe vor.", "Neue Fassungen werden nicht übernommen.", "§ 29 VAG", ("B31",),

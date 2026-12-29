@@ -4,7 +4,7 @@ from contextlib import closing
 
 from ..automation import rules as event_rules
 from ..automation import worker
-from ..database import access_store, adjustment_store, attachment_store, clock, conclusion_store, conversation_store, delivery_store, dispute_store, experiment_store, mail_store, oversight_store, proceeding_store, recovery_store, refund_store, renewal_store, settlement, termination_store, withdrawal_store
+from ..database import access_store, adjustment_store, attachment_store, clock, conclusion_store, conversation_store, delivery_store, dispute_store, experiment_store, mail_store, oversight_store, proceeding_store, recovery_store, refund_store, renewal_store, settlement, termination_store, withdrawal_store, worklist_store
 from ..database.store import open_store
 from ..modules.billing import dunning, refunds
 from ..modules.billing import service as billing
@@ -12,6 +12,7 @@ from ..modules.disputes import recoveries
 from ..modules.documents import deliveries
 from ..modules.oversight import journal as oversight
 from ..modules.oversight import register, sampling
+from ..modules.worklist.register import VERSION as WORKLIST_VERSION
 from ..processes.portal_access import service as portal_access
 
 CONCLUSION_JOB = "application-conclusion"
@@ -29,6 +30,7 @@ MAILBOX_JOB = "mailbox"
 DISPUTE_JOB = "disputes"
 EXPERIMENT_JOB = "experiments"
 OVERSIGHT_JOB = register.OVERSIGHT
+WORKLIST_JOB = register.WORKLIST
 CHECK_SECONDS = 3600
 
 
@@ -250,6 +252,15 @@ def run_oversight(today=None, path=None):
     return _supervise(OVERSIGHT_JOB, sampling.RULES.version, (lambda: oversight_store.supervise(today, path),), today, path)
 
 
+def run_worklist(today=None, path=None):
+    """Erinnert die Vertretung an Fälle im Arbeitskorb, deren Frist bald endet."""
+    def check():
+        checked, sent = worklist_store.remind(today, path)
+        return checked, sent, 0
+
+    return _supervise(WORKLIST_JOB, WORKLIST_VERSION, (check,), today, path)
+
+
 # Verlängerungen zuerst: Danach berechnet die Folgerechnung den neuen Zeitraum nicht noch einmal.
 # Anpassungen vor der Folgerechnung, damit diese den neuen Beitrag verwendet.
 # Versand nach allen Läufen, die Dokumente erstellen. Er sendet den Hinweis dazu, danach folgen Hinweise auf Nachrichten.
@@ -257,7 +268,7 @@ def run_oversight(today=None, path=None):
 # Abschlüsse vor allen anderen, damit neue Verträge am selben Tag berücksichtigt werden.
 JOBS = ((CONCLUSION_JOB, run_conclusions), (ACCESS_JOB, run_invitations), (RENEWAL_JOB, run_renewals), (ADJUSTMENT_JOB, run_adjustments), (JOB, run), (DUNNING_JOB, run_dunning), (PROPOSAL_JOB, run_proposals),
         (REFUND_JOB, run_refunds), (EVENT_JOB, run_events), (DELIVERY_JOB, run_deliveries), (MAIL_JOB, run_mail_hints), (MAILBOX_JOB, run_mailbox), (DISPUTE_JOB, run_disputes), (EXPERIMENT_JOB, run_experiments),
-        (OVERSIGHT_JOB, run_oversight))
+        (WORKLIST_JOB, run_worklist), (OVERSIGHT_JOB, run_oversight))
 
 
 def run_all(today=None, path=None):
@@ -295,6 +306,8 @@ def summary(result):
     if result["job"] == OVERSIGHT_JOB:
         return (f"Tageslauf: {result['checked']} automatische Entscheidungen betrachtet, {result['created']} Stichproben und Berichte erstellt, "
                 f"{result['failed']} Fehler.")
+    if result["job"] == WORKLIST_JOB:
+        return f"Tageslauf: {result['checked']} Fälle mit naher Frist, {result['created']} Erinnerungen erstellt, {result['failed']} Fehler."
     if result["job"] == CONCLUSION_JOB:
         return (f"Tageslauf: {result['checked']} offene Anträge geprüft, {result['created']} Schritte ausgeführt, "
                 f"{result['failed']} Fehler.")

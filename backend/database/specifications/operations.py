@@ -612,6 +612,16 @@ OPERATIONS = (
                     "Annahmeregeln der neuen Version mit dem Alter am Wechseltag. Ablehnungen speichern."),
              events=("PolicyChanged", "PolicyChangeRevised")),
     ), False),
+    WorkflowSpec("worklist", "1", (
+        step("list", "implemented", "atomic", "Alle offenen Fälle aus den Fachbeständen nach Frist zusammenstellen. Der Korb speichert keine Fälle.",
+             reads=("worklist_deputies", "worklist_reminders", "claims", "disputes", "conversations", "recoveries", "premium_adjustments", "termination_proposals",
+                    "deliveries", "automation", "case_reasons", "decision_reasons", "automation_controls", "automation_samples", "legal_opinions", "legal_interpretations", "legal_findings",
+                    "experiment_register", "market_sources", "withdrawals", "accounts")),
+        step("assign", "implemented", "atomic", "Vertretung je Art von Fall speichern, nur mit der Rolle management.", reads=("accounts",), appends=("worklist_deputies",)),
+        step("remind", "implemented", "atomic", "Drei Werktage vor Fristablauf eine Erinnerung an die Vertretung festhalten.",
+             reads=("worklist_deputies", "worklist_reminders", "automation_controls"), appends=("worklist_reminders", "job_runs"), revises=("job_runs",),
+             rules=("Regel arbeitskorb-demo-v1, je Fall und Frist einmal.", "Ein angehaltener Ablauf erstellt keine Erinnerungen.")),
+    ), False),
     WorkflowSpec("premium-adjustment", "2", (
         step("preview", "implemented", "atomic", "Prozentsatz, Stichtag, Bestand und erwartete Beiträge festhalten.",
              reads=("customers", "customer_merges", "policies", "policy_versions", "policy_changes", "policy_intervals",

@@ -74,7 +74,7 @@ Die übrigen Gutachten verweisen darauf und behandeln nur, was beim jeweiligen P
 | B30 | Recht beobachten und auslegen | 8 | `legal_source_update`, `legal_fetch_rate_change`, `legal_decision_withdrawal`, `position_classification`, `position_classification_release`, `legal_interpretation_proposal`, `legal_interpretation_release`, `legal_interpretation_rejection` |
 | B31 | Prozesse und Begründungen rechtlich prüfen, auch mit KI | 19 | `compliance_assessment`, `process_draft`, `compliance_review`, `compliance_finding_proposal`, `compliance_approval`, `compliance_rejection`, `agent_order`, `agent_run`, `model_check`, `prediction_set_creation`, `model_prediction`, `legal_opinion_proposal`, `legal_opinion_release`, `legal_opinion_rejection`, `decision_reason_proposal`, `decision_reason_release`, `decision_reason_rejection`, `decision_reason_retirement`, `reason_gap_dismissal` |
 | B32 | Berichte an die Aufsicht | 2 | `supervisory_report_draft`, `supervisory_report_approval` |
-| B33 | Automatische Abläufe beaufsichtigen | 7 | `automation_owner_assignment`, `automation_pause`, `automation_resume`, `automation_rule_release`, `automation_sample_draw`, `automation_sample_review`, `automation_report` |
+| B33 | Automatische Abläufe beaufsichtigen | 9 | `automation_owner_assignment`, `automation_pause`, `automation_resume`, `automation_rule_release`, `automation_sample_draw`, `automation_sample_review`, `automation_report`, `worklist_deputy_assignment`, `worklist_reminder` |
 
 ### Fehlende versicherungstypische Prozesse
 
@@ -183,7 +183,7 @@ Beim Schreiben der übrigen 54 Gutachten wurden alle 60 noch einmal verglichen: 
 
 ## Ergebnisse aus Schritt 42
 
-Alle 222 Vorgänge sind eingestuft: **167 brauchen keinen Menschen**, 4 nur auf Verlangen, 34 in bestimmten Fällen, 7 in jedem Fall, 9 eine bestimmte Funktion, einer ist ungeklärt. Das ist die Rechtslage nach Ansicht der Gutachten und nicht der heutige Ablauf.
+Alle 224 Vorgänge sind eingestuft: **168 brauchen keinen Menschen**, 4 nur auf Verlangen, 34 in bestimmten Fällen, 7 in jedem Fall, 10 eine bestimmte Funktion, einer ist ungeklärt. Das ist die Rechtslage nach Ansicht der Gutachten und nicht der heutige Ablauf.
 
 | Stufe | Vorgänge |
 | --- | --- |
@@ -346,7 +346,7 @@ Automatisierungen selbst sind nicht Teil dieses Vorhabens. Sie werden danach ein
 6. Vom Vorgang zum Gutachten und zurück führt je ein Link.
 7. Kein Gutachten ändert von sich aus einen Ablauf.
 
-Die Technik erfüllt die Punkte 1 und 3 bis 7, geprüft in `tests/test_gutachten.py`, `tests/test_vorgangspfade_allgemein.py` und `tests/legal-opinions.test.mjs`. Punkt 2 prüft jeder Text bei der Übernahme. Seit Schritt 42 sind alle Vorgänge eingestuft, derzeit 222.
+Die Technik erfüllt die Punkte 1 und 3 bis 7, geprüft in `tests/test_gutachten.py`, `tests/test_vorgangspfade_allgemein.py` und `tests/legal-opinions.test.mjs`. Punkt 2 prüft jeder Text bei der Übernahme. Seit Schritt 42 sind alle Vorgänge eingestuft, derzeit 224.
 
 **Menschliche Beteiligung:** Die Übernahme läuft ohne Menschen. Für die Freigabe verlangt kein Gesetz eine Person. Sie bleibt, weil ein KI-Text sonst ungeprüft Grundlage für neue Automatisierungen würde (E33).
 

@@ -201,6 +201,10 @@ def _general(db, today):
         yield "automation_sample", row["id"], row["outcome"] or "open"
     for row in rows("SELECT id FROM automation_reports"):
         yield "automation_report", row["id"], "stored"
+    for row in rows("SELECT kind FROM worklist_deputies"):
+        yield "worklist_deputy", row["kind"], "assigned"
+    for row in rows("SELECT id FROM worklist_reminders"):
+        yield "worklist_reminder", row["id"], "sent"
     for row in rows("SELECT o.event_id, d.outcome, c.id AS closed FROM event_outbox o LEFT JOIN action_decisions d ON d.event_id = o.event_id "
                     "LEFT JOIN action_decision_closures c ON c.decision_id = d.id"):
         yield "contract_event", row["event_id"], "closed" if row["closed"] else row["outcome"] or "pending"

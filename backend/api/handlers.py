@@ -4,7 +4,7 @@ from urllib.parse import unquote
 
 from ..auth import service as auth
 from ..automation.store import history
-from ..database import analysis_store, applications, clock, experiment_store, explorer, legal_store, market_store, oversight_store
+from ..database import analysis_store, applications, clock, experiment_store, explorer, legal_store, market_store, oversight_store, worklist_store
 from ..database.calculation_history import record_calculation
 from ..database.specifications.catalog import specification_catalog
 from ..database.store import open_store
@@ -681,6 +681,19 @@ def release_process_rules(request):
 def review_process_sample(request):
     values = _fields(request, ("outcome",), ("note",))
     return {"sample": _oversee(oversight_store.review_sample, _number(request, "Stichprobe nicht gefunden."), values["outcome"], values.get("note"), request.user["username"])}
+
+
+def worklist(request):
+    return worklist_store.overview() | {"can_assign": _leads(request)}
+
+
+def assign_worklist_deputy(request):
+    _require_management(request)
+    values = _fields(request, ("deputy",))
+    try:
+        return worklist_store.assign_deputy(request.params[0], values["deputy"], request.user["username"]) | {"can_assign": True}
+    except worklist_store.UnknownKind as error:
+        raise NotFound(str(error)) from None
 
 
 def _claim(load, *args, **options):

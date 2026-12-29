@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from ..modules.products.states import Transition as T
 from ..modules.products.states import paths
 
-VERSION = "uebergreifend-vorfaelle-v22"
+VERSION = "uebergreifend-vorfaelle-v23"
 CATEGORIES = ("application", "customer", "billing", "termination", "change", "claim", "operation", "account", "experiment", "market", "development", "compliance")
 INITIATORS = ("customer", "insurer", "third_party", "user")  # user: Inhaber eines Kontos
 NOW = "Sofort mit der Erfassung"
@@ -691,6 +691,12 @@ EVENTS = (
     GeneralEvent("automation_report", "Monatsbericht für die Geschäftsleitung", "compliance", "insurer",
                  ("Kennzahlen je Ablauf für den Vormonat festhalten, nie je Mitarbeitendem.", "Abläufe ohne verantwortliche Person nennen."),
                  (T("automation_report", ("none",), "stored"),), "Mit dem ersten Tageslauf eines Monats"),
+    GeneralEvent("worklist_deputy_assignment", "Vertretung für den Arbeitskorb", "compliance", "insurer",
+                 ("Vertretung je Art von Fall mit Zeitpunkt speichern. Frühere Einträge bleiben erhalten.",),
+                 (T("worklist_deputy", ("none", "assigned"), "assigned"),), preconditions=(_MANAGEMENT, "Aktives Konto der internen Steuerung")),
+    GeneralEvent("worklist_reminder", "Erinnerung an eine nahe Frist", "compliance", "insurer",
+                 ("Fall, Frist und Vertretung festhalten, je Fall und Frist einmal.", "Ohne benannte Vertretung steht die Erinnerung für die Geschäftsleitung im Arbeitskorb."),
+                 (T("worklist_reminder", ("none",), "sent"),), "Drei Werktage vor Ablauf einer Frist im Arbeitskorb"),
     GeneralEvent("agent_order", "Auftrag an den KI-Agenten", "compliance", "insurer",
                  ("Prüfauftrag oder Vorschrift für den Agenten vormerken.", "Ein wartender Auftrag zum selben Ziel wird nicht doppelt angelegt."),
                  (T("agent_order", ("none",), "waiting"),), preconditions=("Das eingestellte Modell hat die Prüffälle bestanden", "Prüfgegenstand und Vorschriften sind unverändert")),
