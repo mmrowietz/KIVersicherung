@@ -387,6 +387,8 @@ WITHOUT_PERSON = {
     "automation_switches": "Anhalten und Fortsetzen ohne Angaben zur Person",
     "automation_releases": "Freigaben von Regelversionen",
     "automation_reports": "Kennzahlen ohne Angaben zur Person",
+    "worklist_deputies": "Vertretung je Art von Fall",
+    "worklist_reminders": "Erinnerungen mit Kennung des Falls, ohne Angaben zur Person",
     "premium_adjustments": "Prozentsatz und Stichtag je Tarif",
     "premium_adjustment_decisions": "Freigaben ohne Angaben zur Person",
     "erasure_runs": "Läufe ohne Angaben zur Person",

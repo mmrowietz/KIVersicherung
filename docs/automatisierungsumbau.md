@@ -1,6 +1,6 @@
 # Umbauplan: so wenig menschlicher Aufwand wie erlaubt
 
-Stand 28. Dezember 2026. **Status: freigegeben am 28. Dezember 2026. Schritte 46 und 47 umgesetzt.** Eintrag `AP-47` in der [Änderungsplanung](aenderungsplanung.md).
+Stand 28. Dezember 2026. **Status: freigegeben am 28. Dezember 2026. Schritte 46 bis 48 umgesetzt.** Eintrag `AP-47` in der [Änderungsplanung](aenderungsplanung.md).
 
 **Annahme:** Die [Gutachten](automatisierungsgutachten.md) sind inhaltlich richtig. Freigegeben ist noch keines. Der Plan ersetzt weder die Freigabe durch die Rolle `legal` noch die juristische Prüfung vor einem echten Betrieb (E33).
 
@@ -113,6 +113,8 @@ Umfang wie im [Umsetzungsplan](umsetzungsplan.md): S, M, L. „Rang“ verweist 
 - Keine gemeinsame Freigabe mehrerer Fälle und keine vorausgewählte Entscheidung.
 
 **Abnahme:** Jede verbleibende menschliche Entscheidung aus den Gutachten erscheint im Korb oder hat eine begründete Ausnahme. Für den Normalfall reicht eine Seite. Die bisherigen Fachseiten bleiben erreichbar.
+
+**Umgesetzt am 29. Dezember 2026.** Die Seite eines Falls ist die vorhandene Fachseite mit Aufbereitung und Begründungen, darüber Grund und Frist. Einzelheiten: [Arbeitskorb](arbeitskorb.md).
 
 ### 49. Kunden erledigen mehr im Portal
 

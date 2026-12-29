@@ -78,6 +78,8 @@ DATASETS = (
     DataSet("automation_controls", ("automation_owners", "automation_switches", "automation_releases"), "append",
             "Zuständige, Schalter und freigegebene Regelversionen je automatischem Ablauf"),
     DataSet("automation_samples", ("automation_samples", "automation_sample_results"), "append", "Stichproben aus automatischen Entscheidungen und ihre Prüfung"),
+    DataSet("worklist_deputies", ("worklist_deputies",), "append", "Vertretung je Art von Fall im Arbeitskorb"),
+    DataSet("worklist_reminders", ("worklist_reminders",), "append", "Erinnerungen an nahe Fristen, ohne Angaben zu Personen"),
     DataSet("automation_reports", ("automation_reports",), "append", "Monatsberichte mit Kennzahlen je Ablauf, ohne Angaben zu Mitarbeitenden"),
     DataSet("job_runs", ("job_runs", "job_run_items"), "history", "Zeitgesteuerte Läufe mit Ergebnis je Vertrag"),
     DataSet("documents", ("documents", "document_deliveries"), "append", "Dokumente mit ihrem Versandauftrag: Versicherungsscheine, Nachträge, Mahnungen, Kündigungsbestätigungen und Rechnungsdokumente"),

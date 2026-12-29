@@ -29,7 +29,7 @@ from backend.api import handlers
 from backend.auth import __main__ as cli
 from backend.auth import service as auth
 from backend.database import applications as store
-from backend.database import access_store, analysis_store, conclusion_store, experiment_store, legal_store, market_store, oversight_store, withdrawal_store
+from backend.database import access_store, analysis_store, conclusion_store, experiment_store, legal_store, market_store, oversight_store, worklist_store, withdrawal_store
 from backend.database.paths import contracts_path, data_dir
 from backend.jobs import daily, erasure, legal_agent, legal_decisions, legal_import, legal_opinions, legal_positions, legal_prediction, market_fetch, rulesets
 from backend.modules.billing import dunning
@@ -571,6 +571,21 @@ class OversightProcessTests(ProcessCase):
         for number, outcome in zip(samples_drawn, ("correct", "deviation"), strict=False):
             with self.step("automation_sample_review"):
                 oversight_store.review_sample(number, outcome, "Frist falsch", "anna")
+        self.assert_complete()
+
+
+class WorklistProcessTests(ProcessCase):
+    codes = ("worklist_deputy_assignment", "worklist_reminder")
+
+    def test_every_path(self):
+        self.apply_for("Berta", customer=self.person("Berta"))
+        store.start_conversation(self.rows("SELECT id FROM customers")[0]["id"], "general", "Frage", "Text", "berta", by_customer=True)
+        with patch.object(worklist_store.auth, "staff_names", lambda *_: ["anna", "bernd"]):
+            for deputy in ("anna", "bernd"):
+                with self.step("worklist_deputy_assignment"):
+                    worklist_store.assign_deputy("mailbox", deputy, "chefin")
+        with self.step("worklist_reminder"):
+            worklist_store.remind("2099-01-01")
         self.assert_complete()
 
 

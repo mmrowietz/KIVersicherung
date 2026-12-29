@@ -236,7 +236,7 @@ const messages = { dialogue: 'Antwort gespeichert.', completion: 'Schadendialog 
   'advance-request': 'Verlangen gespeichert.', grant: 'Abschlag gewährt. Bitte die Zahlung vorschlagen.', refuse: 'Ablehnung gespeichert.',
   approve: 'Zahlung freigegeben und gebucht.', reject: 'Zahlung abgelehnt.', repayments: 'Rückzahlung gebucht.' };
 
-export async function mountClaims(root) {
+export async function mountClaims(root, id) {
   root.innerHTML = `<div class="page-heading"><h1>Schäden</h1><p>Meldungen erfassen, prüfen, je Teilschaden entscheiden und Zahlungen freigeben.</p></div>
     <p role="status" aria-live="polite"></p>
     <section class="detail-panel" data-claim-view hidden></section>
@@ -294,6 +294,7 @@ export async function mountClaims(root) {
   });
   try {
     await load();
+    if (id) show((await request(`${BASE}/${encodeURIComponent(id)}`)).claim);
     find('[data-report]').innerHTML = reportForm(kinds, policyField);
   } catch (error) { status.textContent = error.message; }
 }

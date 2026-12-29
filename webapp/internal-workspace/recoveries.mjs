@@ -119,7 +119,7 @@ export function recoveryBody(action, fields) {
 const messages = { proposal: 'Vorschlag gespeichert. Eine zweite Person gibt ihn frei.', approval: 'Freigegeben. Bitte reichen Sie außerhalb der App ein.', rejection: 'Abgelehnt.',
   withdrawal: 'Zurückgezogen.', filing: 'Einreichung gespeichert. Das Verfahren ist eröffnet.' };
 
-export async function mountRecoveries(root) {
+export async function mountRecoveries(root, id) {
   root.innerHTML = `<div class="page-heading"><h1>Forderungen</h1><p>Offene Beiträge und Rückforderungen gerichtlich geltend machen.</p></div>
     <p role="status" aria-live="polite"></p><section class="detail-panel" data-view hidden></section><div data-overview></div>`;
   const status = root.querySelector('[role="status"]'), view = root.querySelector('[data-view]'), overview = root.querySelector('[data-overview]');
@@ -150,5 +150,8 @@ export async function mountRecoveries(root) {
     show(recovery);
     status.textContent = (path ? proceedingMessages : messages)[action];
   });
-  await load().catch((error) => { status.textContent = error.message; });
+  try {
+    await load();
+    if (id) show((await request(`${BASE}/${encodeURIComponent(id)}`)).recovery);
+  } catch (error) { status.textContent = error.message; }
 }

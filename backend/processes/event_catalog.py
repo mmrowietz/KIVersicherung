@@ -46,6 +46,7 @@ ROUTE_EVENTS = {
     "preview_adjustment": ("adjustment_preview",), "approve_adjustment": ("adjustment_approval",), "reject_adjustment": ("adjustment_rejection",),
     "assign_process_owner": ("automation_owner_assignment",), "pause_process": ("automation_pause",), "resume_process": ("automation_resume",),
     "release_process_rules": ("automation_rule_release",), "review_process_sample": ("automation_sample_review",),
+    "assign_worklist_deputy": ("worklist_deputy_assignment",),
     "report_claim": ("claim_report", "instant_decision_change"), "supplement_claim": ("claim_supplement",), "add_claim_item": ("claim_item_report",),
     "add_claim_note": ("claim_note",), "assign_claim": ("claim_reassignment",), "start_claim_review": ("claim_review",),
     "answer_claim_question": ("claim_dialogue_answer",), "complete_claim_dialogue": ("claim_dialogue_completion",),
@@ -115,6 +116,7 @@ JOB_EVENTS = {
     daily.MAILBOX_JOB: ("conversation_supervision", "file_check"), daily.DISPUTE_JOB: ("dispute_supervision", "proceeding_supervision", "recovery_lapse"),
     daily.EXPERIMENT_JOB: ("experiment_end", "experiment_evaluation", "experiment_data_deletion"),
     daily.OVERSIGHT_JOB: ("automation_sample_draw", "automation_report"),
+    daily.WORKLIST_JOB: ("worklist_reminder",),
 }
 AUTH_EVENTS = {"login": ("login",), "logout": ("logout",), "password": ("password_change",)}  # /api/auth/…
 

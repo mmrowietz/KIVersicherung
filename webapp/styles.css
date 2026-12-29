@@ -147,6 +147,7 @@ h2 { font-size: clamp(23px, 2.2vw, 30px); letter-spacing: -.035em; line-height: 
 .filter { border: 1px solid var(--line); background: white; color: #52635a; padding: 8px 13px; border-radius: 20px; font-size: 13px; font-weight: 600; }
 .filter.selected { color: white; background: var(--accent); border-color: var(--accent); }
 .filter:hover:not(.selected) { background: #e8eee8; }
+a.filter { display: inline-block; }
 .search { display: flex; align-items: center; gap: 8px; padding: 0 12px; min-height: 39px; border: 1px solid var(--line); background: white; border-radius: 10px; color: #66776c; }
 .search svg { width: 18px; height: 18px; flex: none; }
 .search input { width: 150px; border: 0; outline: 0; color: #23332d; background: transparent; font-size: 14px; }

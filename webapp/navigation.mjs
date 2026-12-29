@@ -16,10 +16,10 @@ export function parseRoute(hash) {
   if (path === 'premium-adjustments') return { page: 'premium-adjustments' };
   if (path === 'event-reviews') return { page: 'event-reviews' };
   if (path === 'oversight') return { page: 'oversight' };
+  if (path === 'worklist') return { page: 'worklist' };
   if (path === 'decision-reasons') return { page: 'decision-reasons' };
-  if (path === 'disputes') return { page: 'disputes' };
-  if (path === 'recoveries') return { page: 'recoveries' };
-  if (path === 'mailbox') return { page: 'mailbox' };
+  const file = /^(claims|disputes|recoveries|mailbox)(?:\/([\w-]+))?$/.exec(path);
+  if (file) return file[2] ? { page: file[1], id: file[2] } : { page: file[1] };
   const staff = /^staff-tasks(?:\/([a-z-]+))?$/.exec(path);
   if (staff) return { page: 'staff-tasks', id: staff[1] };
   if (path === 'deliveries') return { page: 'deliveries' };
@@ -29,7 +29,6 @@ export function parseRoute(hash) {
   const marketProduct = /^market-products(?:\/(\d+))?$/.exec(path);
   if (marketProduct) return { page: 'market-products', id: marketProduct[1] };
   if (path === 'market-landscape') return { page: 'market-landscape' };
-  if (path === 'claims') return { page: 'claims' };
   if (path === 'legal/aktualisierung') return { page: 'legal', updates: true };
   if (path === 'legal/ki-agent') return { page: 'legal', agent: true };
   const prediction = /^legal\/ki-agent\/vorhersage\/(\d+)$/.exec(path);

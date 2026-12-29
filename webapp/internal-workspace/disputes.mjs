@@ -70,7 +70,7 @@ const BODIES = { assessment: assessmentBody, decision: remedyBody };
 const messages = { statements: 'Angaben gespeichert.', withdrawal: 'Rücknahme gespeichert und bestätigt.', assignment: 'Zuständigkeit gespeichert.', question: 'Frage gesendet.',
   'interim-notice': 'Zwischenbescheid gesendet.', assessment: 'Bewertung gespeichert.', decision: 'Entschieden. Die Antwort ist als Schreiben erstellt.' };
 
-export async function mountDisputes(root) {
+export async function mountDisputes(root, id) {
   root.innerHTML = `<div class="page-heading"><h1>Einsprüche</h1><p>Einsprüche und Beschwerden der Kunden, überfällige und eilige zuerst.</p></div>
     <p role="status" aria-live="polite"></p>
     <section class="detail-panel" data-view hidden></section>
@@ -134,5 +134,6 @@ export async function mountDisputes(root) {
     customer.innerHTML = '<option value="">Antrag ohne Kunden</option>' + customers.map((item) =>
       `<option value="${escapeHtml(item.id)}">${escapeHtml(`${item.first_name} ${item.last_name}`)}</option>`).join('');
     await loadDecisions();
+    if (id) show((await request(`${BASE}/${encodeURIComponent(id)}`)).dispute);
   } catch (error) { status.textContent = error.message; }
 }

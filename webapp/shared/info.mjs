@@ -49,6 +49,7 @@ export const PAGES = {
   'internal/premium-adjustments': ['Beitragsanpassung', 'Die Vorschau zeigt die Wirkung auf den Bestand. Erst wenn zwei Personen der Geschäftsleitung zugestimmt haben, setzt der Tageslauf neue Beiträge um.'],
   'internal/deliveries': ['Versand', 'Der Tageslauf stellt Schreiben im Portal oder per Post zu. Nach drei gescheiterten Versuchen klärt eine Person den Fall.'],
   'internal/event-reviews': ['Prüfliste', 'Hier landen Vertragsereignisse, die eine Regel nicht eindeutig auswerten konnte.'],
+  'internal/worklist': ['Arbeitskorb', 'Jeder Fall, den eine Person entscheiden muss, mit seiner Frist. Er verschwindet, sobald der Grund entfällt. Entschieden wird auf der Seite des Falls.'],
   'internal/oversight': ['Automatische Abläufe', 'Jeder Ablauf, der ohne Menschen arbeitet, steht hier mit Regel, Zuständigen und Kennzahlen. Angehaltene Abläufe entscheiden nichts, ihre Fälle bleiben gespeichert.', 'Zuständige benennt die Geschäftsleitung. Anhalten, fortsetzen und neue Regeln freigeben dürfen auch die Zuständigen selbst.'],
   'internal/decision-reasons': ['Begründungen', 'Wer über einen Schaden oder eine Kündigung entscheidet, wählt die Begründung aus diesem Katalog. Die Rolle legal gibt neue Texte frei.', 'Passt keine Begründung, schreibt die Person einen Freitext. Er erscheint hier als Lücke.'],
   'internal/market-products': ['Marktprodukte', 'Der Katalog enthält öffentliche Angaben anderer Versicherer mit Quelle und Abrufdatum. Eigene Tarife sind davon getrennt.'],

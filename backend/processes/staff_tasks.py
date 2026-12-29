@@ -5,7 +5,7 @@ Welche Vorgänge Mitarbeitende auslösen, folgt aus den freigegebenen Routen. Je
 """
 from dataclasses import dataclass
 
-VERSION, AS_OF = "mitarbeit-v19", "2026-12-29"
+VERSION, AS_OF = "mitarbeit-v20", "2026-12-29"
 NOTICE = ("Vorläufige Einschätzung anhand der gespeicherten Rechtstexte, nicht juristisch geprüft. "
           "Verbindlich wird sie erst mit einem Befund, den die Rolle „legal“ freigibt.")
 AREAS = {"application": "Angebot, Antrag und Abschluss", "customer": "Kunde und Datenschutz", "change": "Änderung am Vertrag", "term": "Laufzeit",
@@ -326,6 +326,9 @@ TASKS = (
          "Stichproben und Monatsbericht entstehen nach Regeln.",
          "Keine. Kennzahlen, Auswahl der Fälle und Bericht entstehen schon ohne Mitarbeitende.", "Benennung, Eingriff, Freigabe und Beurteilung der Stichproben.", "conditions",
          "Die Aufsicht erwartet verantwortliche Personen, die bei Bedarf eingreifen können, und eine informierte Geschäftsleitung. Eine Regel kann sich nicht selbst beaufsichtigen.", "§§ 23, 29 VAG"),
+    Task("worklist", "compliance", "Vertretung im Arbeitskorb benennen", ("worklist_deputy_assignment",), "required", "human",
+         "Die Geschäftsleitung benennt je Art von Fall eine Vertretung.", "Erinnerungen entstehen von selbst.", "Die Benennung.", "conditions",
+         "Zuständigkeiten sind klar zuzuweisen.", "§ 23 VAG"),
     Task("supervisory-report", "compliance", "Berichte an die Aufsicht", ("supervisory_report_draft", "supervisory_report_approval"), "required", "human",
          "Noch nicht umgesetzt.", "Der Entwurf entsteht aus dem Bestand.", "Prüfung und Freigabe.", "conditions",
          "Berichte müssen vollständig, aktuell und genau sein. Dafür steht das Unternehmen ein.", "§ 43 VAG", ("Entscheidung E11",)),

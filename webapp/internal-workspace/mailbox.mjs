@@ -54,7 +54,7 @@ export function conversationView(item) {
 
 const messages = { messages: 'Nachricht gesendet.', notes: 'Notiz gespeichert.', assignment: 'Zuständigkeit gespeichert.', close: 'Anliegen abgeschlossen.', start: 'Nachricht gesendet.' };
 
-export async function mountMailbox(root) {
+export async function mountMailbox(root, id) {
   root.innerHTML = `<div class="page-heading"><h1>Postfach</h1><p>Nachrichten der Kunden nach Frist beantworten.</p></div>
     <p role="status" aria-live="polite"></p>
     <section class="detail-panel" data-view hidden></section>
@@ -108,5 +108,6 @@ export async function mountMailbox(root) {
     const [, { customers }] = await Promise.all([load(), request('/api/internal/customers')]);
     customer.innerHTML = '<option value="">Bitte wählen</option>' + customers.map((item) =>
       `<option value="${escapeHtml(item.id)}">${escapeHtml(`${item.first_name} ${item.last_name}`)}</option>`).join('');
+    if (id) show((await request(`${BASE}/${encodeURIComponent(id)}`)).conversation);
   } catch (error) { status.textContent = error.message; }
 }

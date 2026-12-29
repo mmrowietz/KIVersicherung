@@ -35,7 +35,7 @@ AREAS = (
     Area("operations", "Ereignisse und Tageslauf", "Vertragsereignisse, ihre automatische Auswertung und die täglichen Läufe.",
          ("events", "automation", "job_runs")),
     Area("oversight", "Aufsicht über Automatik", "Wer verantwortet welchen Ablauf, was ist angehalten oder freigegeben, und was ergaben Stichproben?",
-         ("automation_controls", "automation_samples", "automation_reports")),
+         ("automation_controls", "automation_samples", "automation_reports", "worklist_deputies", "worklist_reminders")),
     Area("accounts", "Konten", "Zugänge und Anmeldungen in einer eigenen Datenbank.", ("accounts",)),
     Area("compliance", "Aufsicht und Recht", "Rechtsquellen im amtlichen Wortlaut, Interpretationen, Prüfbefunde, Gutachten und geplante Berichte.", ("legal_sources", "legal_decisions", "legal_positions", "legal_fetch_rates", "legal_classifications", "legal_interpretations", "legal_runs", "legal_run_orders", "legal_reviews", "legal_findings", "legal_opinions", "legal_agent", "legal_model_checks", "legal_predictions", "reports")),
     Area("experiments", "Experimente", "Messung von Elementen der Kundensicht unter Pseudonym. Nicht im Explorer einsehbar.", ("experiment_register", "experiment_data")),

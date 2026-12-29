@@ -14,6 +14,7 @@ import { pageKey, watchPage } from './shared/info.mjs';
 import { internalLinks } from './internal-workspace/navigation.mjs';
 import { mountReasonCatalog } from './internal-workspace/reason-catalog.mjs';
 import { mountOversight } from './internal-workspace/oversight.mjs';
+import { caseBanner, mountWorklist } from './internal-workspace/worklist.mjs';
 import { mountEventReviews } from './internal-workspace/event-reviews.mjs';
 import { mountDeliveries } from './internal-workspace/deliveries.mjs';
 import { mountPremiumAdjustments } from './internal-workspace/premium-adjustments.mjs';
@@ -212,6 +213,7 @@ function internalOverview() {
     ['#/deliveries', 'Versand', 'Zustellung der Dokumente verfolgen und klären.', 'file'],
     ['#/event-reviews', 'Prüfliste', 'Unklare Vertragsereignisse prüfen und abschließen.', 'flow'],
     ['#/decision-reasons', 'Begründungen', 'Begründungen für Entscheidungen pflegen und freigeben.', 'file'],
+    ['#/worklist', 'Arbeitskorb', 'Alle Fälle, die eine Person brauchen, nach Frist.', 'flow'],
     ['#/oversight', 'Automatische Abläufe', 'Abläufe anhalten, Regeln freigeben und Stichproben prüfen.', 'flow'],
     ['#/work-customers', 'Kundenverwaltung', 'Kundendaten und Historien bearbeiten.', 'people'],
     ['#/work-products', 'Produktverwaltung', 'Tarif und Produktregeln einsehen.', 'coins'],
@@ -295,7 +297,7 @@ function renderRoute() {
     window.scrollTo(0, 0);
     return;
   }
-  const title = route.page === 'overview' ? 'Übersicht' : route.page === 'mailbox' ? 'Postfach' : route.page === 'disputes' ? 'Einsprüche' : route.page === 'recoveries' ? 'Forderungen' : route.page === 'staff-tasks' ? 'Mitarbeiterbeteiligung' : route.page === 'modules' ? 'Modulkatalog' : route.page === 'product-catalog' ? 'Sparten und Produkte' : ['processes', 'process'].includes(route.page) ? 'Prozesswege' : ['events', 'event', 'event-state'].includes(route.page) ? 'Vorgangskatalog' : route.page === 'architecture' ? 'Datenarchitektur' : route.page === 'automation' ? 'Automatisierung' : route.page === 'applications' ? 'Neuanträge' : route.page === 'policies' ? 'Policenverwaltung' : route.page === 'premium-adjustments' ? 'Beitragsanpassung' : route.page === 'claims' ? 'Schäden' : route.page === 'legal' ? 'Rechtsdatenbank' : route.page === 'market' ? 'Marktvergleich' : route.page === 'market-landscape' ? 'Privathaftpflicht im Überblick' : route.page === 'market-products' ? 'Marktprodukte' : route.page === 'product-development' ? 'Produktentwicklung' : route.page === 'experiments' ? 'Experimente' : route.page === 'deliveries' ? 'Versand' : route.page === 'event-reviews' ? 'Prüfliste' : route.page === 'decision-reasons' ? 'Begründungen' : route.page === 'oversight' ? 'Automatische Abläufe' : route.page === 'database' ? 'Datenbank-Explorer' : module?.name || 'Seite nicht gefunden';
+  const title = route.page === 'overview' ? 'Übersicht' : route.page === 'worklist' ? 'Arbeitskorb' : route.page === 'mailbox' ? 'Postfach' : route.page === 'disputes' ? 'Einsprüche' : route.page === 'recoveries' ? 'Forderungen' : route.page === 'staff-tasks' ? 'Mitarbeiterbeteiligung' : route.page === 'modules' ? 'Modulkatalog' : route.page === 'product-catalog' ? 'Sparten und Produkte' : ['processes', 'process'].includes(route.page) ? 'Prozesswege' : ['events', 'event', 'event-state'].includes(route.page) ? 'Vorgangskatalog' : route.page === 'architecture' ? 'Datenarchitektur' : route.page === 'automation' ? 'Automatisierung' : route.page === 'applications' ? 'Neuanträge' : route.page === 'policies' ? 'Policenverwaltung' : route.page === 'premium-adjustments' ? 'Beitragsanpassung' : route.page === 'claims' ? 'Schäden' : route.page === 'legal' ? 'Rechtsdatenbank' : route.page === 'market' ? 'Marktvergleich' : route.page === 'market-landscape' ? 'Privathaftpflicht im Überblick' : route.page === 'market-products' ? 'Marktprodukte' : route.page === 'product-development' ? 'Produktentwicklung' : route.page === 'experiments' ? 'Experimente' : route.page === 'deliveries' ? 'Versand' : route.page === 'event-reviews' ? 'Prüfliste' : route.page === 'decision-reasons' ? 'Begründungen' : route.page === 'oversight' ? 'Automatische Abläufe' : route.page === 'database' ? 'Datenbank-Explorer' : module?.name || 'Seite nicht gefunden';
   document.querySelector('#current-page').textContent = title;
   document.title = title + ' | KIVersicherung';
   if (route.page === 'overview') internalOverview();
@@ -336,6 +338,10 @@ function renderRoute() {
   else if (route.page === 'decision-reasons') {
     content.innerHTML = '<div id="decision-reasons-view"></div>';
     mountReasonCatalog(content.querySelector('#decision-reasons-view'));
+  }
+  else if (route.page === 'worklist') {
+    content.innerHTML = '<div id="worklist-view"></div>';
+    mountWorklist(content.querySelector('#worklist-view'));
   }
   else if (route.page === 'oversight') {
     content.innerHTML = '<div id="oversight-view"></div>';
@@ -385,19 +391,19 @@ function renderRoute() {
   }
   else if (route.page === 'disputes') {
     content.innerHTML = '<div id="disputes-view"></div>';
-    mountDisputes(content.querySelector('#disputes-view'));
+    mountDisputes(content.querySelector('#disputes-view'), route.id);
   }
   else if (route.page === 'recoveries') {
     content.innerHTML = '<div id="recoveries-view"></div>';
-    mountRecoveries(content.querySelector('#recoveries-view'));
+    mountRecoveries(content.querySelector('#recoveries-view'), route.id);
   }
   else if (route.page === 'mailbox') {
     content.innerHTML = '<div id="mailbox-view"></div>';
-    mountMailbox(content.querySelector('#mailbox-view'));
+    mountMailbox(content.querySelector('#mailbox-view'), route.id);
   }
   else if (route.page === 'claims') {
     content.innerHTML = '<div id="claims-view"></div>';
-    mountClaims(content.querySelector('#claims-view'));
+    mountClaims(content.querySelector('#claims-view'), route.id);
   }
   else if (route.page === 'automation') {
     content.innerHTML = '<div id="automation-view"></div>';
@@ -405,6 +411,7 @@ function renderRoute() {
   }
   else if (module) modulePage(module);
   else content.innerHTML = '<div class="notice"><h1>Seite nicht gefunden</h1><a href="#/overview">Zur Übersicht</a></div>';
+  if (route.area === 'internal' && route.page !== 'worklist') caseBanner(content, location.hash);
   window.scrollTo(0, 0);
 }
 

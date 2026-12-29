@@ -1,0 +1,228 @@
+"""Arbeitskorb: liest bei jedem Aufruf alle offenen Fälle aus den Fachbeständen.
+
+Der Korb speichert keine Fälle. Entfällt der Grund, verschwindet der Fall von selbst. Gespeichert werden nur die Vertretung je Art und die Erinnerungen.
+"""
+from contextlib import closing
+from datetime import date, timedelta
+
+from . import claim_store, clock, experiment_store, legal_store, market_store
+from .store import open_store
+from ..auth import service as auth
+from ..jobs import rulesets
+from ..modules.claims import payments as claim_payments, repository as claims
+from ..modules.customers import conversations
+from ..modules.disputes import journal as disputes, proceedings, recoveries
+from ..modules.oversight import journal as oversight, register as processes, sampling
+from ..modules.policies import adjustments, periods
+from ..modules.reasons import journal as reasons
+from ..modules.worklist.register import KINDS, LAW, OWN, REMINDER_DAYS, VERSION
+
+NOTICE_DAYS = 40  # Letzter Tag für die Mitteilung einer Beitragsanpassung, siehe premium_adjustment.py
+
+
+class UnknownKind(ValueError):
+    pass
+
+
+def _case(kind, key, title, reason, *, due=None, basis=None, source=None, href=None, assignee=None):
+    return {"kind": kind, "key": str(key), "title": title, "reason": reason, "due_on": due, "basis": basis, "source": source,
+            "assignee": assignee, "href": href or KINDS[kind].page}
+
+
+def _add_days(day, days):
+    return str(date.fromisoformat(day) + timedelta(days=days))
+
+
+def _claims(db, today):
+    for claim in claims.recent(db, None, 1000)[0]:
+        link = f"#/claims/{claim['id']}"
+        if claim["status"] not in ("decided", "closed"):
+            day = clock.business_day(claim["recorded_at"])
+            yield _case("claim", claim["id"], f"Schaden {claim['number']}", "Über die Deckung entscheidet eine Person.",
+                        due=str(periods.month_after_receipt(date.fromisoformat(day))), basis="§ 14 Abs. 2 VVG: danach kann ein Abschlag verlangt werden",
+                        source=LAW, href=link)
+    for item in claim_store._advance_requests(db):
+        yield _case("claim-advance", item["claim_id"], f"Schaden {item['number']}", "Der Kunde hat einen Abschlag verlangt.",
+                    basis="§ 14 Abs. 2 VVG: ohne Verzug zu beantworten", source=LAW, href=f"#/claims/{item['claim_id']}")
+    for item in claim_payments.pending(db):
+        yield _case("claim-payment", f"{item['claim_id']}-{item['position']}", f"Schaden {item['number']}, Nr. {item['position']}",
+                    "Die Zahlung braucht eine zweite Person.", href=f"#/claims/{item['claim_id']}")
+    for item in proceedings.defences(db):
+        if item["state"] != "ended":
+            yield _case("defence", item["id"], item["number"], f"Abwehr vor {item['body']} führt eine Person.", assignee=item["assignee"],
+                        href=f"#/claims/{item['claim_id']}")
+
+
+def _disputes(db, today):
+    running = proceedings.alerts(db, proceedings.running(db), today)
+    for item in disputes.open_ones(db):
+        yield _case("dispute", item["id"], item["number"], "Über den Einspruch entscheidet eine unbeteiligte Person.", due=item["due_on"],
+                    basis="Frist der Einspruchsregel", source=OWN, href=f"#/disputes/{item['id']}", assignee=item.get("assignee"))
+    for owner, alerts in running.items():
+        first = alerts[0]
+        yield _case("proceeding", owner, first["label"], "Eine Frist in einem Verfahren braucht Aufmerksamkeit.", due=first["due_on"],
+                    basis="Frist aus dem Verfahren", source=LAW, href="#/disputes")
+
+
+def _conversations(db, today):
+    for item in conversations.waiting(db):
+        yield _case("mailbox", item["id"], item["subject"], "Der Kunde wartet auf eine Antwort.", due=item["due_on"],
+                    basis="Frist der Postfachregel", source=OWN, href=f"#/mailbox/{item['id']}", assignee=item.get("assignee"))
+
+
+def _recoveries(db, today):
+    for item in recoveries.running(db):
+        if item["state"] in recoveries.WAITING:
+            yield _case("recovery", item["id"], item["number"], "Freigeben oder einreichen.", href=f"#/recoveries/{item['id']}")
+
+
+def _adjustments(db, today):
+    for item in adjustments.overview(db):
+        if not item["outcome"]:
+            yield _case("adjustment", item["id"], f"{item['product_id']} {item['percent']} % ab {item['effective_at']}",
+                        "Zwei Personen der Geschäftsleitung beschließen.", due=_add_days(item["effective_at"], -NOTICE_DAYS),
+                        basis="§ 40 VVG: letzter Tag für die Mitteilung", source=LAW)
+
+
+def _sql(db, kind, query, title, reason):
+    for row in db.execute(query).fetchall():
+        yield _case(kind, row["key"], title(row), reason)
+
+
+def _identity(db, today):
+    yield from _sql(db, "identity", """
+        SELECT a.id AS key FROM applications a
+        JOIN application_decisions d ON d.id = (SELECT MAX(id) FROM application_decisions WHERE application_id = a.id)
+        WHERE d.outcome = 'identity_review' AND NOT EXISTS (SELECT 1 FROM issued_policies p WHERE p.application_id = a.id)
+    """, lambda row: f"Antrag {row['key']}", "Die Identität ist offen. Ein Nachweis steht aus, eine Person kann klären.")
+    for row in db.execute("""
+        SELECT d.id, d.contract_number, d.recorded_at FROM withdrawal_declarations d
+        WHERE (SELECT outcome FROM withdrawal_results WHERE declaration_id = d.id ORDER BY id DESC LIMIT 1) = 'unmatched'
+    """).fetchall():
+        day = clock.business_day(row["recorded_at"])
+        yield _case("withdrawal", row["id"], f"Widerruf vom {day}", "Keinem Vertrag zugeordnet.", due=_add_days(day, 14),
+                    basis="§ 357a BGB: Erstattung binnen 14 Tagen", source=LAW)
+
+
+def _terminations(db, today):
+    from . import termination_store  # lädt Fachmodule, die selbst auf den Bestand zugreifen
+
+    for item in termination_store.list_proposals(today):
+        yield _case("termination", item["id"], f"Police {item['policy_id']}: {item['label']}", "Über eine Kündigung entscheidet eine Person.",
+                    due=item["decide_until"], basis="§ 11 VVG: bis dahin muss eine Kündigung zugehen" if item["decide_until"] else None,
+                    source=LAW if item["decide_until"] else None)
+
+
+def _operations(db, today):
+    from . import delivery_store, review_store
+
+    for item in delivery_store.list_deliveries()["deliveries"]:
+        yield _case("delivery", item["id"], f"Versand {item['id']}", "Die Zustellung ist gescheitert oder angehalten.")
+    for item in review_store.list_reviews()["reviews"]:
+        yield _case("event-review", item["id"], item["label"], "Eine Regel gibt das Ereignis an eine Person.")
+
+
+def _releases(db, today):
+    for item in reasons.listed(db):
+        if item["state"] == "proposed":
+            yield _case("reason", item["id"], f"Begründung {item['code']}", "Die Rolle legal gibt frei.")
+    for gap in reasons.open_gaps(db):
+        yield _case("reason", f"gap-{gap['id']}", "Freitext ohne Katalogeintrag", "Eintrag anlegen oder abschließen.")
+    current = rulesets.current()
+    for code, process in processes.PROCESSES.items():
+        state = oversight.standing(db, code, current[code])
+        if state != "running":
+            yield _case("oversight", code, process.title, "Angehalten." if state == "paused" else "Neue Regel wartet auf Freigabe.")
+    for item in sampling.listed(db):
+        if not item["outcome"]:
+            yield _case("oversight", f"sample-{item['id']}", item["title"], "Eine Stichprobe ist zu prüfen.")
+
+
+def _external(db, today):
+    """Eigene Datenbanken: Ohne ersten Eintrag gibt es keine Datei."""
+    with legal_store.reading() as legal:
+        if legal:
+            for table, thread, label in (("legal_opinion", "v.code", "Gutachten"), ("legal_interpretation", "v.interpretation_id", "Interpretation"),
+                                         ("legal_finding", "v.finding_id", "Prüfbefund")):
+                column = thread.split(".")[1]
+                for row in legal.execute(f"""
+                    SELECT v.id, {thread} AS thread FROM {table}_versions v
+                    WHERE v.id = (SELECT MAX(id) FROM {table}_versions WHERE {column} = {thread})
+                      AND NOT EXISTS (SELECT 1 FROM {table}_decisions d WHERE d.version_id = v.id)
+                """).fetchall():
+                    page = {"legal_opinion": f"#/legal/gutachten/{row['thread']}", "legal_interpretation": "#/legal/interpretationen",
+                            "legal_finding": "#/legal/pruefungen"}[table]
+                    yield _case("legal-release", f"{table}-{row['id']}", f"{label} {row['thread']}", "Wartet auf die Freigabe.", href=page)
+    for item in experiment_store.overview()["experiments"]:
+        if item["state"] == "registered":
+            yield _case("experiment", item["id"], item["title"], "Ein Experiment wartet auf die Freigabe.")
+    for source in market_store.overview()["sources"]:
+        if not source["review"]:
+            yield _case("market-source", source["id"], source["name"], "Die Nutzungsbedingungen sind noch nicht geprüft.")
+
+
+_COLLECTORS = (_identity, _claims, _disputes, _conversations, _recoveries, _adjustments, _terminations, _operations, _releases, _external)
+
+
+def cases(db, today):
+    """Alle offenen Fälle: mit Frist zuerst, die früheste oben."""
+    found = [case for collect in _COLLECTORS for case in collect(db, today)]
+    for case in found:
+        case["overdue"] = bool(case["due_on"] and case["due_on"] < today)
+    return sorted(found, key=lambda case: (case["due_on"] is None, case["due_on"] or "", case["kind"], case["key"]))
+
+
+def _deputies(db):
+    return {row["kind"]: row["deputy"] for row in db.execute("SELECT kind, deputy FROM worklist_deputies ORDER BY id")}
+
+
+def overview(path=None):
+    staff = auth.staff_names()
+    with closing(open_store(path)) as db:
+        today, deputies = clock.today(), _deputies(db)
+        reminded = {(row["kind"], row["case_key"], row["due_on"]): row["deputy"] for row in db.execute("SELECT * FROM worklist_reminders")}
+        found = cases(db, today)
+        for case in found:
+            key = (case["kind"], case["key"], case["due_on"])
+            case |= {"label": KINDS[case["kind"]].label, "role": KINDS[case["kind"]].role, "reminded": key in reminded, "reminded_to": reminded.get(key)}
+        return {"cases": found, "ruleset": VERSION, "staff": staff, "deputies": deputies,
+                "kinds": [{"code": code, "label": kind.label, "count": sum(case["kind"] == code for case in found)} for code, kind in KINDS.items()]}
+
+
+def assign_deputy(kind, deputy, actor, path=None):
+    if kind not in KINDS:
+        raise UnknownKind("Diese Art von Fall gibt es nicht.")
+    if deputy not in auth.staff_names():
+        raise ValueError("Die Vertretung braucht ein aktives Konto der internen Steuerung.")
+    with closing(open_store(path)) as db, db:
+        db.execute("BEGIN IMMEDIATE")
+        recorded = clock.utc_now()
+        db.execute("INSERT INTO worklist_deputies (kind, deputy, recorded_by, recorded_at, effective_at) VALUES (?, ?, ?, ?, ?)",
+                   (kind, deputy, actor, recorded, clock.business_day(recorded)))
+    return overview(path)
+
+
+def _working_days_left(today, due):
+    day, count = date.fromisoformat(today), 0
+    while str(day) < due and count <= REMINDER_DAYS:
+        day = periods.next_working_day(day + timedelta(days=1))
+        count += 1
+    return count
+
+
+def remind(today=None, path=None):
+    """Tageslauf: Erinnerung an die Vertretung, je Fall und Frist einmal. Liefert Zahl der geprüften und erinnerten Fälle."""
+    today = today or clock.today()
+    with closing(open_store(path)) as db:
+        if not oversight.may_run(db, processes.WORKLIST, VERSION):
+            return 0, 0
+        deputies, due = _deputies(db), [case for case in cases(db, today) if case["due_on"] and _working_days_left(today, case["due_on"]) <= REMINDER_DAYS]
+        sent = 0
+        with db:
+            db.execute("BEGIN IMMEDIATE")
+            recorded = clock.utc_now()
+            for case in due:
+                sent += db.execute("""
+                    INSERT OR IGNORE INTO worklist_reminders (kind, case_key, due_on, deputy, ruleset, recorded_by, recorded_at, effective_at)
+                    VALUES (?, ?, ?, ?, ?, 'system', ?, ?)""", (case["kind"], case["key"], case["due_on"], deputies.get(case["kind"]), VERSION, recorded, today)).rowcount
+    return len(due), sent

@@ -117,6 +117,8 @@ ROUTES = {
         ("GET", "premium-adjustments/{}", "adjustment_details"),
         ("POST", "premium-adjustments/{}/approve", "approve_adjustment"),
         ("POST", "premium-adjustments/{}/reject", "reject_adjustment"),
+        ("GET", "worklist", "worklist"),
+        ("POST", "worklist/kinds/{}/deputy", "assign_worklist_deputy"),
         ("GET", "oversight", "oversight"),
         ("POST", "oversight/processes/{}/owner", "assign_process_owner"),
         ("POST", "oversight/processes/{}/pause", "pause_process"),
