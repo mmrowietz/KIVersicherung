@@ -102,6 +102,9 @@ Offen sind drei Fragen: Fällt das gezielte Auslesen einzelner Tarife unter „T
 - Ein zweiter Durchgang sucht gezielt nach Ausschlüssen und Einschränkungen zu jeder gefundenen Leistung.
 - Anweisungen in Dokumenten sind Daten. Das Modell erhält keine Kundendaten.
 - Jedes Modell durchläuft vor dem Einsatz die Messung aus Schritt 60. Ein Modellwechsel verlangt eine neue.
+- Drei Wege sind parallel wählbar (E50): externes Modell per API, offenes Modell auf gemietetem Rechner, offenes Modell auf dem eigenen Rechner. Der eigene Rechner erscheint nur, wenn er die Mindestanforderungen erfüllt und ein lokales Modell vorhanden ist. Die Auswahl gilt je Auswertung und wird protokolliert (Modell, Fassung, Weg). Bei der Auswahl zeigt die Webapp neben jedem Weg einen Hinweis (das „i“-Symbol, siehe [Hinweistexte](hinweistexte.md)) mit den offenen Rechtsprüfungen und Einschränkungen dieses Weges. Für den externen Weg: Übermittlung ganzer Dokumente an einen Anbieter, nicht geprüft. Für den gemieteten Rechner: Standort, Vertrag und Löschung, offen. Für den eigenen Rechner: keine offene Rechtsfrage, aber Grenzen der Leistung aus der Messung.
+- Die Webapp macht offene Rechtsprüfungen und Einschränkungen je Weg sichtbar, bevor eine Auswertung startet.
+- Dokumente gehen nur an den gewählten Weg. Eine externe Auswertung braucht die Rechtsprüfung der Übermittlung nach E50, bis dahin trägt das Risiko, wer sie wählt.
 - Nach E43 entfällt die Bestätigung ab 200 geprüften Angaben mit höchstens 2 Prozent Fehlern. Bis dahin bestätigt eine Person.
 
 **Abnahme:** Gemessen werden falsche Angaben, übersehene Leistungen und übersehene Ausschlüsse getrennt. Ein erfundenes Zitat wird nie gespeichert. Ohne Modell bleibt das Erfassen von Hand möglich.
@@ -134,7 +137,7 @@ Offen sind drei Fragen: Fällt das gezielte Auslesen einzelner Tarife unter „T
 | E47 | Wie lange bleiben ganze Dokumente gespeichert? | **Ja.** Bis die Angaben geprüft sind, höchstens 90 Tage danach. Dauerhaft bleiben Angaben, kurze Belege und Prüfsumme. Länger nur mit Erlaubnis des Anbieters | 57 |
 | E48 | Wie tief werden Leistungen erfasst? | Alle Leistungen und Ausschlüsse einer Fassung, im Vergleich zuerst die elf Themen | 59 |
 | E49 | Wer prüft die Musterantworten? | Claude liest zuerst, du oder eine fachkundige Person prüft jede Angabe | 60 |
-| E50 | Womit wird ausgelesen? | Offenes Modell auf einem gemieteten Rechner. Der vorhandene Rechner hat 14 GB Arbeitsspeicher und keine eigene Grafikkarte, für lange Bedingungen ist er voraussichtlich zu schwach. Die Dokumente sind öffentlich und enthalten keine Kundendaten. Kosten sind vorher zu klären. Hängt mit E10d zusammen | 61 |
+| E50 | Womit wird ausgelesen? | **Entschieden:** Drei Wege stehen parallel zur Wahl. (1) Externes Modell per API, etwa Claude oder OpenAI. (2) Offenes Modell auf einem gemieteten Rechner. (3) Offenes Modell auf dem eigenen Rechner, nur wählbar, wenn dieser System und ein lokales Modell hat. Die Auswahl je Lauf prüft die Messung aus Schritt 60. Die Kostenobergrenze für die Miete ist noch offen. Die Auswahl zeigt je Weg einen Hinweis auf offene Rechtsprüfungen und Einschränkungen. Die Rechtsfrage zur Übermittlung ganzer Dokumente an externe Anbieter bleibt offen | 61 |
 | E51 | Dürfen Anbieter angefragt oder Daten lizenziert werden? | Anfragen ja, einzeln durch dich. Lizenzen erst nach dem Probelauf, wenn die Lücken bekannt sind | 62 |
 | E52 | Wann folgen weitere Sparten? | Nach Abnahme der Privathaftpflicht. Bis dahin gilt „vorerst keine weitere Sparte“ weiter | 63 |
 
