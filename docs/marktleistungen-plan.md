@@ -139,7 +139,7 @@ Offen sind drei Fragen: Fällt das gezielte Auslesen einzelner Tarife unter „T
 | E49 | Wer prüft die Musterantworten? | **Entschieden: Option A.** Du prüfst jede Angabe selbst. Kein Gesetz verlangt eine Person für das Auslesen öffentlicher Produktangaben. Die Prüfung von Hand ist eine Qualitätsentscheidung. Als Folgeschritt nach dem Probelauf: Vergleich zweier Modellfamilien, bei Widerspruch prüft eine Person. Die Trefferquote misst eine von Hand geprüfte Stichprobe | 60 |
 | E50 | Womit wird ausgelesen? | **Entschieden:** Drei Wege stehen parallel zur Wahl. (1) Externes Modell per API, etwa Claude oder OpenAI. (2) Offenes Modell auf einem gemieteten Rechner. (3) Offenes Modell auf dem eigenen Rechner, nur wählbar, wenn dieser System und ein lokales Modell hat. Die Auswahl je Lauf prüft die Messung aus Schritt 60. Die Kostenobergrenze für die Miete ist noch offen. Die Auswahl zeigt je Weg einen Hinweis auf offene Rechtsprüfungen und Einschränkungen. Die Rechtsfrage zur Übermittlung ganzer Dokumente an externe Anbieter bleibt offen | 61 |
 | E51 | Dürfen Anbieter angefragt oder Daten lizenziert werden? | **Entschieden:** Keine Anfragen an Anbieter und keine Lizenzdaten. Lücken bleiben sichtbar mit Grund. Geschlossen werden sie nur durch öffentlich zugängliche Dokumente, die über freigegebene Quellen oder manuellen Upload kommen | 62 |
-| E52 | Wann folgen weitere Sparten? | Nach Abnahme der Privathaftpflicht. Bis dahin gilt „vorerst keine weitere Sparte“ weiter | 63 |
+| E52 | Wann folgen weitere Sparten? | **Entschieden:** Erst nach Abnahme der Privathaftpflicht (Schritt 63). Bis dahin gilt „vorerst keine weitere Sparte“ (AP-38) | 63 |
 
 ## Übergangslösung
 
