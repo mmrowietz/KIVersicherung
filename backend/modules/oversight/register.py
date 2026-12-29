@@ -10,6 +10,8 @@ INVOICES, DUNNING, PROPOSALS, WITHDRAWALS, REFUNDS = "follow-up-invoices", "dunn
 EVENTS, DELIVERY, MAIL, MAILBOX, DISPUTES = "event-decisions", "document-delivery", "mail-hints", "mailbox", "disputes"
 EXPERIMENTS, OVERSIGHT, WORKLIST = "experiments", "automation-oversight", "worklist-reminders"
 LEGAL, OPINIONS, AGENT, MARKET = "legal-updates", "legal-opinions", "legal-agent", "market-updates"
+DEFERRALS, DISPUTE_REMEDIES, JUDGMENT_PAYMENTS, RECOVERY_PROPOSALS = "payment-deferrals", "dispute-remedies", "judgment-payments", "recovery-proposals"
+DELIVERY_RETRIES, REVIEW_CLOSURE, ERASURE = "delivery-retries", "event-review-closure", "erasure-runs"
 
 
 @dataclass(frozen=True)
@@ -83,4 +85,21 @@ PROCESSES = {item.code: item for item in (
     Process(MARKET, "Marktquellen abrufen", "Ruft freigegebene Seiten und das Verzeichnis der Anbieter ab und schlägt erkannte Tarife vor.",
             "Der Marktkatalog altert. Mitarbeitende können einzelne Seiten selbst abrufen.", "§ 23 VAG", ("B28",),
             ("market_fetch", "market_register_import", "market_tariff_recognition"), "#/market-products"),
+    Process(DEFERRALS, "Zahlungsaufschub zusagen", "Sagt einen kurzen Aufschub zu und gibt jeden anderen Antrag an eine Person. Lehnt nie ab.",
+            "Jeder Antrag geht als Anliegen an eine Person.", "§ 38 VVG; Art. 22 DSGVO", ("G1", "B13"), ("payment_deferral",), "#/mailbox", True),
+    Process(DISPUTE_REMEDIES, "Eindeutige Einsprüche anerkennen", "Gibt einem Einspruch statt, wenn der angegriffene Punkt nachweislich erledigt ist. Weist nie zurück.",
+            "Jeden Einspruch entscheidet eine unbeteiligte Person.", "Art. 22 DSGVO", ("G1", "B20"), ("dispute_decision",), "#/disputes", True),
+    Process(JUDGMENT_PAYMENTS, "Urteile zur Zahlung vorschlagen", "Setzt ein rechtskräftiges Urteil mit festem Betrag um. Die Zahlung gibt eine Person frei.",
+            "Die zuständige Person setzt jedes Urteil selbst um.", "§ 106 VVG", ("B21",),
+            ("proceeding_implementation", "claim_decision", "claim_payment_proposal"), "#/disputes", True),
+    Process(RECOVERY_PROPOSALS, "Mahnbescheide vorschlagen", "Schlägt überfällige Beiträge nach festen Merkmalen vor. Eine sachkundige Person gibt frei.",
+            "Es entstehen keine Vorschläge. Der Arbeitskorb nennt drohende Verjährungen weiter.", "§§ 195, 199, 204 BGB; § 2 RDG", ("B14",),
+            ("recovery_proposal",), "#/recoveries", True),
+    Process(DELIVERY_RETRIES, "Versand wiederholen", "Gibt einen gescheiterten Versand nach drei Tagen einmal neu frei, dann per Post.", "Gescheiterte Schreiben warten auf eine Person.",
+            "§ 126b BGB", ("B22",), ("delivery_retry",), "#/deliveries"),
+    Process(REVIEW_CLOSURE, "Prüfliste nachhalten", "Schließt Einträge, deren fehlendes Dokument inzwischen vorliegt.", "Einträge bleiben für eine Person stehen.",
+            "§ 23 VAG", ("B24",), ("event_review_closure",), "#/event-reviews"),
+    Process(ERASURE, "Löschlauf", "Löscht monatlich nach festem Plan, mit Sicherung und Obergrenze.",
+            "Es wird nichts von selbst gelöscht. Ein Admin kann Läufe weiter ansehen und freigeben.", "Art. 17 DSGVO; § 35 BDSG", ("B23",),
+            ("erasure_preview", "erasure_approval", "erasure_rejection"), "/verwaltung#/erasure"),
 )}

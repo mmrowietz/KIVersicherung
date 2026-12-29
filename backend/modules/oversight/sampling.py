@@ -8,7 +8,8 @@ from .journal import insert
 from ...database.clock import business_day, day_start
 
 DECISIONS = {"accepted": "Angenommen", "eligible": "Annahmefähig", "rejected": "Abgelehnt", "expired": "Beendet", "repeated": "Bereits widerrufen",
-             "unmatched": "Keinem Vertrag zugeordnet"}
+             "unmatched": "Keinem Vertrag zugeordnet",
+             "granted": "Zugesagt", "implemented": "Umgesetzt", "proposed": "Vorgeschlagen"}
 OUTCOMES = {"correct": "Richtig entschieden", "deviation": "Abweichung"}
 
 
@@ -28,6 +29,9 @@ RULES = SampleRules("stichprobe-demo-v1")
 _ITEMS = ("job_run_items", """
     SELECT i.id, i.policy_id, NULL AS application_id, NULL AS decision, i.detail AS summary, i.recorded_at
     FROM job_run_items i JOIN job_runs r ON r.id = i.run_id WHERE i.outcome = 'created' AND r.job = :process""")
+_RULE_DECISIONS = ("rule_decisions", """
+    SELECT d.id, d.policy_id, d.application_id, d.outcome AS decision, d.summary, d.recorded_at
+    FROM rule_decisions d WHERE d.process = :process AND d.outcome <> 'referred'""")
 # Tabelle und Abfrage der Entscheidungen je Ablauf. Der Wortlaut wird nur gelesen und nicht in die Stichprobe kopiert.
 SOURCES = {
     register.CONCLUSION: ("application_decisions", """
@@ -39,6 +43,7 @@ SOURCES = {
                w.outcome AS decision, w.reason AS summary, w.recorded_at
         FROM withdrawal_results w WHERE :process = :process"""),
     **dict.fromkeys((register.RENEWALS, register.ADJUSTMENTS, register.INVOICES, register.DUNNING, register.PROPOSALS, register.REFUNDS), _ITEMS),
+    **dict.fromkeys((register.DEFERRALS, register.DISPUTE_REMEDIES, register.JUDGMENT_PAYMENTS, register.RECOVERY_PROPOSALS), _RULE_DECISIONS),
 }
 
 

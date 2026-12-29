@@ -200,6 +200,19 @@ def account(db, policy_id, today, customer_id=None):
     }
 
 
+def open_on(db, policy_id, customer_id, day):
+    """Offener Betrag je Forderung nach dem, was am ``day`` schon eingegangen war.
+
+    Es zählen nur Zahlungen mit diesem oder früherem Wertstellungstag, auch wenn sie erst später gebucht wurden, und nie zurückgebuchte.
+    Gutschriften, die nach dem Tag erstellt wurden, zählen nicht. Für die Gegenwart gilt ``account``.
+    """
+    invoices, payments = _rows(db, policy_id, customer_id)
+    entries = _entries([i for i in invoices if Decimal(i["amount"]) >= 0 or business_day(i["recorded_at"]) <= day],
+                       [p for p in payments if p["effective_at"] <= day or p["related_payment_id"]])
+    _allocate(entries, burdens.by_charge(db, policy_id))
+    return {entry["id"]: entry["open"] for entry in entries if entry["open"] > 0}
+
+
 def _insert(db, **values):
     values["id"] = str(uuid4())
     db.execute(f"INSERT INTO payments ({', '.join(values)}) VALUES ({', '.join('?' for _ in values)})",

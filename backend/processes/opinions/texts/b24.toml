@@ -1,6 +1,6 @@
-written_on = "2026-12-27"
-model = "claude-opus-5-6"
-subject = "92b4ead164a4405c"
+written_on = "2026-12-29"
+model = "claude-sonnet-5-6"
+subject = "4b36b60ae8cf3e08"
 certainty = "high"
 builds_on = ["G2"]
 
@@ -14,7 +14,7 @@ Das Unternehmen muss die Kontrollen insgesamt wirksam halten und auffällige Mus
 '''
 
 facts = '''
-Der Tageslauf prüft Vertragsereignisse und vergleicht die erwarteten mit den vorhandenen Dokumenten. Fehlt etwas, entsteht ein Eintrag in der Prüfliste. Mitarbeitende schließen ihn mit einer Begründung. Am Vertrag ändert sich nichts.
+Der Tageslauf prüft Vertragsereignisse und vergleicht die erwarteten mit den vorhandenen Dokumenten. Fehlt etwas, entsteht ein Eintrag in der Prüfliste. Liegt das Dokument inzwischen vor, schließt eine Regel den Eintrag. Sonst schließen Mitarbeitende ihn mit einer Begründung. Am Vertrag ändert sich nichts.
 '''
 
 counter = '''

@@ -136,6 +136,7 @@ Diese Vorgänge gelten für alle Sparten. Ihr Ablauf führt die Folgen selbst au
 | Rechnung, Zahlung und Mahnung | `refund_account` Konto für eine Erstattung | Kunde | umgesetzt |
 | Rechnung, Zahlung und Mahnung | `refund_payout` Auszahlung einer Erstattung | Versicherer | umgesetzt |
 | Rechnung, Zahlung und Mahnung | `dunning_notice` Mahnung | Versicherer | umgesetzt |
+| Rechnung, Zahlung und Mahnung | `payment_deferral` Bitte um [Zahlungsaufschub](folgearbeiten.md) | Kunde | umgesetzt |
 | Rechnung, Zahlung und Mahnung | `dunning_hold_placement` Mahnsperre setzen | Versicherer | umgesetzt |
 | Rechnung, Zahlung und Mahnung | `dunning_hold_release` Mahnsperre aufheben | Versicherer | umgesetzt |
 | Rechnung, Zahlung und Mahnung | `invoice_waiver` Verzicht auf Beitrag nach einem Einspruch oder einer eigenen Klage | Versicherer | umgesetzt |

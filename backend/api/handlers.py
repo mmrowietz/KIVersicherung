@@ -466,6 +466,12 @@ def change_payment_frequency(request):
                                                  payload.get("reason"))
 
 
+def request_payment_deferral(request):
+    payload = _payload(request, ("until",))
+    return {"deferral": applications.request_payment_deferral(request.params[0], payload["until"], request.user["username"],
+                                                              customer_id=request.user["customer_id"])}
+
+
 def grant_mandate(request):
     payload = _payload(request, ("account_holder", "iban"))
     return {"mandate": applications.grant_mandate(request.params[0], payload["account_holder"], payload["iban"],

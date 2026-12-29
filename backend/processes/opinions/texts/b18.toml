@@ -1,5 +1,5 @@
-written_on = "2026-12-27"
-model = "claude-opus-5-6"
+written_on = "2026-12-29"
+model = "claude-sonnet-5-6"
 subject = "45d4f8c701745b00"
 certainty = "medium"
 builds_on = ["G1", "G2"]
@@ -15,7 +15,7 @@ Eine Person ist nötig, wenn eine fällige Zahlung angehalten oder verweigert we
 '''
 
 facts = '''
-Nach der Entscheidung über den Schaden schlägt eine Person die Zahlung mit Empfänger vor. Eine zweite gibt frei oder lehnt mit Begründung ab. Das gilt für jeden Betrag. Mit der Freigabe bucht die App die Zahlung, passt die Reserve an und informiert den Kunden. Eine Bank ist nicht angebunden.
+Nennt die Person bei der Entscheidung über den Schaden den Empfänger, entsteht der Zahlungsvorschlag von selbst, sonst schlägt eine Person die Zahlung vor. Auch ein rechtskräftiges Urteil mit festem Betrag führt zum Vorschlag. Eine zweite gibt frei oder lehnt mit Begründung ab. Das gilt für jeden Betrag. Mit der Freigabe bucht die App die Zahlung, passt die Reserve an und informiert den Kunden. Eine Bank ist nicht angebunden.
 Wurde mehr gezahlt als später entschieden, entsteht eine Rückforderung. Mitarbeitende buchen eingehende Rückzahlungen. Ein Verzicht ist nur nach dem Ergebnis einer eigenen Klage möglich.
 '''
 

@@ -2,7 +2,7 @@
 from dataclasses import dataclass
 from decimal import Decimal
 
-from . import models
+from . import models, payments
 from ..reasons import choices
 
 OUTCOMES = {"full": "Leistung", "partial": "Teilleistung", "rejected": "Ablehnung", "closed": "Ohne Entscheidung geschlossen"}
@@ -19,12 +19,13 @@ class Decision:
     reason: str | None
     amount: str | None = None
     choice: dict | None = None  # Wahl aus dem Begründungskatalog, bis sie zum Wortlaut wird
+    payment: dict | None = None  # Empfänger, mit dem der Zahlungsvorschlag zugleich entsteht
 
     @classmethod
     def read(cls, values, own_reason=None):
         """``own_reason``: fester Wortlaut statt einer Wahl aus dem Katalog, etwa nach einem Einspruch."""
         required = _REQUIRED - {"reason"} if own_reason else _REQUIRED
-        if not isinstance(values, dict) or not required <= set(values) <= required | {"amount"}:
+        if not isinstance(values, dict) or not required <= set(values) <= required | {"amount", "payment"}:
             raise ValueError("Jede Entscheidung benötigt Teilschaden, Deckungsprüfung, Ergebnis und Begründung.")
         if type(values["position"]) is not int or type(values["assessment_id"]) is not int:
             raise ValueError("Teilschaden und Deckungsprüfung werden als Nummer angegeben.")
@@ -34,8 +35,13 @@ class Decision:
         amount = models.amount(values.get("amount"), "Der Betrag")
         if (outcome in PAYABLE) != (amount is not None) or (amount is not None and Decimal(amount) <= 0):
             raise ValueError("Ein Betrag über null gehört genau zu Leistung und Teilleistung.")
+        payment = values.get("payment")
+        if payment is not None:
+            if outcome not in PAYABLE or not isinstance(payment, dict) or not {"recipient"} <= set(payment) <= {"recipient", "recipient_name"}:
+                raise ValueError("Ein Empfänger gehört nur zu Leistung und Teilleistung.")
+            payment = payments.recipient(payment["recipient"], payment.get("recipient_name"))
         return cls(values["position"], values["assessment_id"], outcome, own_reason, amount,
-                   None if own_reason else choices.read(values["reason"]))
+                   None if own_reason else choices.read(values["reason"]), payment)
 
 
 def read_all(values):

@@ -1,4 +1,4 @@
-"""Eigene Klagen und Mahnbescheide: Forderungen, Freigabe durch eine zweite Person, Verlauf, Verzicht, Trennung und Datenschutz."""
+"""Eigene Klagen und Mahnbescheide: Forderungen, Freigabe, Verlauf, Verzicht, Trennung und Datenschutz."""
 import sqlite3
 import tempfile
 import unittest
@@ -226,10 +226,10 @@ class ApprovalTests(RecoveryCase):
             store.propose_recovery(self.pid, self.ada, "recovery", " ", [entry["items"][0]["key"]], "anna")
         self.assertEqual(self.count("recoveries"), 0)
 
-    def test_only_a_second_legal_person_approves(self):
+    def test_only_a_legal_person_approves(self):
         self.dunned()
         item = self.suggest(actor="bernd")
-        for actor in ("bernd", "carla", "technik", "fehlt"):
+        for actor in ("carla", "technik", "fehlt"):
             with self.subTest(actor), self.assertRaises(ValueError):
                 store.approve_recovery(item["id"], actor)
         with self.assertRaisesRegex(ValueError, "zurückziehen"):
@@ -244,8 +244,11 @@ class ApprovalTests(RecoveryCase):
             self.review(claim, "bernd")
             self.decide(store.claim_details(claim["id"]), self.entry(claim, outcome="partial", amount="50", reason="Neu"), actor="bernd")
         item = self.suggest("recovery")
-        with self.assertRaisesRegex(ValueError, "zweite Person"):
+        with self.assertRaisesRegex(ValueError, "nicht über den Schaden"):
             store.approve_recovery(item["id"], "bernd")
+        with self.assertRaisesRegex(sqlite3.IntegrityError, "did not decide"):
+            self.execute("INSERT INTO recovery_decisions (recovery_id, outcome, recorded_by, recorded_at, effective_at) VALUES (?, 'approved', 'bernd', '9', '9')",
+                         item["id"])
         self.assertEqual(store.approve_recovery(item["id"], "dora")["state"], "approved")
 
     def test_rejected_and_withdrawn_proposals_can_be_repeated(self):
@@ -594,7 +597,7 @@ class DatabaseTests(RecoveryCase):
         opening = """INSERT INTO proceedings (id, number, recovery_id, kind, claimed_amount, venue, residence, instance, opened_by, body, subject, received_on, ruleset, recorded_by, recorded_at, effective_at)
             VALUES ('x', 'x', ?, 'recovery', ?, ?, 'x', 1, 'insurer', 'x', 'x', '1', 'x', 'x', '9', '9')"""
         for sql, params, message in (
-                (decision, (item["id"], "approved", None, "bernd"), "second person"), (decision, (item["id"], "rejected", None, "dora"), "CHECK"),
+                (decision, (item["id"], "rejected", None, "dora"), "CHECK"),
                 (opening, (item["id"], "5", "x"), "needs approval"), (opening, (item["id"], None, "x"), "CHECK|approval"),
                 ("UPDATE recoveries SET route = 'recovery'", (), "final"), ("DELETE FROM recovery_items", (), "final"), ("UPDATE recovery_items SET amount = '1'", (), "final")):
             with self.subTest(sql=sql[:50], params=params), self.assertRaisesRegex(sqlite3.IntegrityError, message):

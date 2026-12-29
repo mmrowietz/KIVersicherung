@@ -1,20 +1,27 @@
 """Löschlauf über Vertragsbestand, Berechnungen, Konten und Sicherungen.
 
-Er wird nur durch einen Admin ausgelöst: erst Vorschau, dann Freigabe. Der Tageslauf ruft ihn nicht auf.
+Der Tageslauf führt ihn einmal im Monat nach fester Regel aus, mit Sicherung und Obergrenze (E39). Ein Admin kann weiter selbst
+eine Vorschau anlegen und freigeben.
 """
 import sqlite3
 from contextlib import closing
-from datetime import datetime
+from datetime import datetime, timezone
+from pathlib import Path
 
 from ..auth import access_codes
 from ..auth import service as auth
+from . import rulesets
 from ..database import attachment_store, clock, experiment_store, information_store, mail_store
-from ..database.paths import calculations_path, data_dir
+from ..database.paths import auth_path, calculations_path, contracts_path, data_dir
 from ..database.store import open_store
 from ..modules.customers import identity
 from ..modules.customers.privacy import erasure_journal, inventory, retention
 from ..modules.documents import outbox
 from ..modules.offers import repository as offers
+from ..modules.followups import journal
+from ..modules.followups.rules import ERASURE as LIMITS
+from ..modules.oversight import journal as oversight
+from ..modules.oversight import register
 from ..modules.policies import withdrawals
 
 RULES = retention.RULES
@@ -65,18 +72,79 @@ def _general_items(db, today):
         {"kind": "backup", "file_name": name, "trigger_at": backups} for name in _old_backups(backups)]
 
 
+def _due(db, today):
+    """Was heute löschbar ist: allgemeine Daten und Einheiten mit Bezug zu einem Kunden."""
+    general = _general_items(db, today)
+    units = [{key: getattr(unit, key) for key in ("kind", "customer_id", "policy_id", "application_id", "trigger_at", "erasable_from")}
+             for unit in retention.all_units(db, today) if unit.due(today)]
+    return general, units
+
+
 def preview(actor, path=None):
     """Speichert, was heute löschbar wäre. Es wird nichts gelöscht."""
     recorded = clock.utc_now()
     today = clock.business_day(recorded)
     with closing(open_store(path)) as db, db:
         db.execute("BEGIN IMMEDIATE")
-        general = _general_items(db, today)
-        units = [{key: getattr(unit, key) for key in ("kind", "customer_id", "policy_id", "application_id", "trigger_at",
-                                                      "erasable_from")}
-                 for unit in retention.all_units(db, today) if unit.due(today)]
+        general, units = _due(db, today)
         run_id = erasure_journal.create(db, RULES.version, general + units, actor, recorded, today)
     return {"run_id": run_id, "items": len(general) + len(units)}
+
+
+def _secure(path):
+    """Sichert alle Bestände vor dem Löschen. Die Sicherung fällt später unter die Frist für Sicherungen."""
+    _backup_dir().mkdir(exist_ok=True)
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%f")
+    for source in (Path(path) if path else contracts_path(), calculations_path(), auth_path()):
+        if source.is_file():
+            with closing(sqlite3.connect(source, timeout=10)) as db, closing(sqlite3.connect(_backup_dir() / f"{source.stem}-loeschlauf-{stamp}.db")) as copy:
+                db.backup(copy)
+
+
+def _scheduled(db, today):
+    """Der Lauf der Regel in diesem Monat mit seiner Entscheidung, sonst ``None``."""
+    row = db.execute("SELECT id FROM erasure_runs WHERE recorded_by = ? AND substr(effective_at, 1, 7) = ? ORDER BY id DESC LIMIT 1",
+                     (journal.ACTOR, today[:7])).fetchone()
+    return row and (row["id"], erasure_journal.decision(db, row["id"]))
+
+
+def _record(path, run_id, outcome, summary, inputs):
+    with closing(open_store(path)) as db, db:
+        db.execute("BEGIN IMMEDIATE")
+        journal.record(db, register.ERASURE, rulesets.current()[register.ERASURE], "erasure_run", run_id, outcome, summary, inputs,
+                       "Art. 17 DSGVO; § 35 BDSG", clock.utc_now())
+
+
+def scheduled(path=None):
+    """Der Lauf des Monats nach Regel. Liefert die Zahl der fälligen, gelöschten und gescheiterten Einträge."""
+    ruleset = rulesets.current()[register.ERASURE]
+    with closing(open_store(path)) as db:
+        today = clock.today()
+        if not oversight.may_run(db, register.ERASURE, ruleset):
+            return 0, 0, 0
+        known = _scheduled(db, today)
+        if known:
+            run_id, decided = known
+            if not (decided and decided["outcome"] == "approved" and erasure_journal.pending(db, run_id)):
+                return 0, 0, 0
+        else:
+            general, units = _due(db, today)
+            if not general and not units:
+                return 0, 0, 0
+    if not known:
+        run_id = preview(journal.ACTOR, path)["run_id"]
+        with closing(open_store(path)) as db:
+            units = sum(item["kind"] in _SCOPES for item in erasure_journal.pending(db, run_id))
+        if units > LIMITS.max_units:
+            reason = f"{units} Verträge, Anträge und Kunden liegen über der Obergrenze von {LIMITS.max_units} je Lauf. Es wurde nichts gelöscht."
+            reject(run_id, reason, journal.ACTOR, path)
+            _record(path, run_id, "aborted", reason, {"units": units, "limit": LIMITS.max_units})
+            return units, 0, 1
+    _secure(path)
+    result = approve(run_id, journal.ACTOR, path)
+    _record(path, run_id, "executed", f"{result['erased']} Einträge gelöscht, {result['skipped']} übersprungen, {result['failed']} gescheitert.",
+            {key: result[key] for key in ("erased", "skipped", "failed")})
+    return sum(result[key] for key in ("erased", "skipped", "failed")), result["erased"], result["failed"]
 
 
 def _erase_unit(db, item, today):

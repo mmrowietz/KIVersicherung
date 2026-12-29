@@ -6,7 +6,7 @@ Schritt 25, dritter Teil (Anforderung A14), Umfang nach E18. Zahlt ein Kunde tro
 
 1. Geltend gemacht werden nur offene Beiträge aus einem abgeschlossenen Mahnverfahren und offene Rückforderungen aus einem Schaden. Die Beträge ermittelt das System, niemand gibt sie ein.
 2. Ausgeschlossen sind Forderungen mit offenem Einspruch oder Verfahren, mit Mahnsperre oder Todesfallmeldung und solche, die schon geltend gemacht sind.
-3. Ohne Freigabe durch eine zweite Person mit der Rolle `legal` wird nichts eingereicht. Sie darf den Vorschlag nicht gemacht und bei einer Rückforderung nicht über den Schaden entschieden haben. Das prüft auch die Datenbank.
+3. Ohne Freigabe durch eine Person mit der Rolle `legal` wird nichts eingereicht. Sie darf bei einer Rückforderung nicht über den Schaden entschieden haben. Das prüft auch die Datenbank. Seit [Schritt 50](folgearbeiten.md) darf sie den Vorschlag selbst gemacht haben (E40).
 4. Bei der Einreichung prüft das System alle Voraussetzungen erneut. Der eingereichte Betrag übersteigt nie den freigegebenen. Zwischenzeitliche Zahlungen mindern ihn.
 5. Die Einreichung nennt das Gericht am Wohnsitz des Kunden (§ 215 Abs. 1 VVG). Ändert sich der Wohnsitz nach dem Öffnen der Akte, ist die Angabe neu zu prüfen.
 6. Nach einem Widerspruch gegen den Mahnbescheid klagt der Versicherer nur mit einem neuen Vorschlag und einer neuen Freigabe. Betreibt der Kunde das streitige Verfahren oder legt er Einspruch gegen den Vollstreckungsbescheid ein, geht es ohne Freigabe weiter.
@@ -21,7 +21,7 @@ Schritt 25, dritter Teil (Anforderung A14), Umfang nach E18. Zahlt ein Kunde tro
 ## Ablauf
 
 1. Unter **Forderungen** stehen alle durchsetzbaren Forderungen je Kunde und Vertrag oder Schaden. Interne Konten wählen Forderungen und den Weg und begründen den Vorschlag.
-2. Eine zweite Person mit der Rolle `legal` gibt frei oder lehnt ab. Bis zur Einreichung lässt sich ein Vorschlag zurückziehen.
+2. Mahnbescheide über Beiträge schlägt auch eine [Regel](folgearbeiten.md) im Tageslauf vor. Eine Person mit der Rolle `legal` gibt frei oder lehnt ab. Bis zur Einreichung lässt sich ein Vorschlag zurückziehen.
 3. Der Antrag oder die Klage geht außerhalb der App an das Gericht. Danach trägt jemand mit der Rolle `legal` Gericht und Tag ein. Erst damit entsteht das Verfahren mit Zuständigkeit und Kostenreserve.
 4. Fristen, Einträge, Kosten, Ergebnis, Wirksamkeit und Rechtsmittel laufen wie bei jedem [Verfahren](verfahren.md).
 5. Was dem Versicherer nicht zusteht, erlässt die Umsetzung. Zum Ende erhält der Kunde ein Schreiben mit Ergebnis und noch offenem Betrag.

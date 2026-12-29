@@ -35,7 +35,7 @@ export async function mountErasure(root, message = '') {
   try {
     const { runs } = await request('erasure-runs');
     root.innerHTML = '<div class="page-heading"><h1>Löschläufe</h1><p>Nach Ablauf der Aufbewahrungsfristen. ' +
-      'Eine Vorschau löscht nichts, erst die Freigabe.</p></div><p role="status"></p>' +
+      'Eine Regel führt den Lauf einmal im Monat mit Sicherung und Obergrenze aus. Eine Vorschau von Hand löscht nichts, erst die Freigabe.</p></div><p role="status"></p>' +
       '<section class="detail-panel"><form class="application-form" data-erasure="preview">' +
       '<button class="primary-button">Vorschau erstellen</button></form></section>' +
       '<section class="detail-panel"><h2>Läufe</h2>' + (runs.map((run, n) => runCard(run, n === 0)).join('') ||

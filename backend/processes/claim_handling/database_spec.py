@@ -3,7 +3,7 @@ from ...database.specifications.types import WorkflowSpec, step
 _CONTRACT = ("customers", "customer_merges", "policies", "policy_versions", "policy_changes", "policy_intervals", "application_prices",
              "products", "privacy_requests", "erasure_runs")
 
-SPEC = WorkflowSpec("claim-handling", "10", (
+SPEC = WorkflowSpec("claim-handling", "11", (
     step("intake", "implemented", "atomic", "Meldung mit Teilschäden und Eingangsbestätigung speichern, später Teilschäden, Ergänzungen und interne Notizen.",
          reads=(*_CONTRACT, "claims", "attachments", "claim_reserves", "customer_versions", "customer_intervals", "billing", "payments", "dunning", "deliveries", "instant_decision_consents"),
          appends=("claims", "claim_reserves", "documents", "instant_decision_consents"),
@@ -32,13 +32,14 @@ SPEC = WorkflowSpec("claim-handling", "10", (
          rules=("Vorgang claim_review der Produktversion am Schadentag.", "Jede Übernahme bleibt gespeichert.")),
     step("decision", "implemented", "atomic", "Entscheidungen je Teilschaden mit Schreiben an den Kunden speichern.",
          reads=(*_CONTRACT, "claims", "attachments", "claim_decisions", "claim_reserves", "claim_payments", "customer_versions", "customer_intervals", "decision_reasons"),
-         appends=("claim_decisions", "claim_reserves", "documents", "case_reasons"),
+         appends=("claim_decisions", "claim_reserves", "documents", "case_reasons", "claim_payments"),
          rules=("Vorgang claim_decision. Nur die prüfende Person entscheidet.",
                 "Regel case-preparation-demo-v1: Die Aufbereitung entsteht aus dem aktuellen Stand. Die Entscheidung nennt ihre Prüfsumme.",
                 "Begründung aus dem freigegebenen Katalog, Freitext nur mit der Angabe, was fehlt.",
                 "Leistung nur mit Versicherungsschutz und unveränderter Deckung.",
                 "Leistungsgrenze je Schaden und Leistungsart über alle Teilschäden.",
-                "Eine Entscheidung gilt, solange ihre Deckungsprüfung die neueste ist.")),
+                "Eine Entscheidung gilt, solange ihre Deckungsprüfung die neueste ist.",
+                "Nennt die Person den Empfänger, entsteht der Zahlungsvorschlag mit der Entscheidung (B18). Die Freigabe bleibt bei einer zweiten Person.")),
     step("advance", "implemented", "atomic", "Verlangen eines Abschlags nach einem Monat speichern, den Mindestbetrag gewähren oder mit Grund ablehnen.",
          reads=(*_CONTRACT, "claims", "attachments", "claim_decisions", "claim_reserves", "claim_payments", "customer_versions", "customer_intervals", "decision_reasons"),
          appends=("claim_decisions", "claim_reserves", "documents", "case_reasons"),

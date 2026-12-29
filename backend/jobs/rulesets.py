@@ -13,6 +13,8 @@ def current():
     from ..modules.market import page_text, register_file, tariff_rules
     from ..modules.oversight import register, sampling
     from ..modules.worklist.register import VERSION as worklist
+    from ..modules.followups import rules as followups
+    from ..modules.customers.privacy import retention
 
     return {
         register.CONCLUSION: conclusion_store.RULES.version, register.INVITATIONS: access_store.RULES.version, register.RENEWALS: renewal_store.RULESET,
@@ -25,4 +27,8 @@ def current():
         register.WORKLIST: worklist,
         register.LEGAL: updates.RULESET, register.OPINIONS: opinions.RULESET, register.AGENT: agent.RULESET,
         register.MARKET: f"{register_file.VERSION}, {page_text.VERSION}, {tariff_rules.VERSION}",
+        register.DEFERRALS: followups.DEFERRALS.version, register.DISPUTE_REMEDIES: followups.REMEDIES,
+        register.JUDGMENT_PAYMENTS: followups.JUDGMENTS, register.RECOVERY_PROPOSALS: followups.RECOVERY_PROPOSALS.version,
+        register.DELIVERY_RETRIES: followups.RETRIES.version, register.REVIEW_CLOSURE: followups.REVIEWS,
+        register.ERASURE: f"{followups.ERASURE.version}, {retention.RULES.version}",
     }

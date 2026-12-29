@@ -33,7 +33,7 @@ AREAS = (
     Area("mailbox", "Postfach und Dateien", "Nachrichten zwischen Kunde und Versicherer und hochgeladene Dateien.", ("conversations", "attachments")),
     Area("privacy", "Datenschutz", "Auskunft, Sperre und Löschläufe.", ("privacy_requests", "erasure_runs")),
     Area("operations", "Ereignisse und Tageslauf", "Vertragsereignisse, ihre automatische Auswertung und die täglichen Läufe.",
-         ("events", "automation", "job_runs")),
+         ("events", "automation", "job_runs", "rule_decisions")),
     Area("oversight", "Aufsicht über Automatik", "Wer verantwortet welchen Ablauf, was ist angehalten oder freigegeben, und was ergaben Stichproben?",
          ("automation_controls", "automation_samples", "automation_reports", "worklist_deputies", "worklist_reminders")),
     Area("accounts", "Konten", "Zugänge und Anmeldungen in einer eigenen Datenbank.", ("accounts",)),

@@ -120,6 +120,7 @@ BASES = {
     "automation_samples": ("{r}.recorded_at", "{r}.effective_at"),
     "automation_sample_results": ("{r}.recorded_at", "{r}.effective_at"),
     "automation_reports": ("{r}.recorded_at", "{r}.effective_at"),
+    "rule_decisions": ("{r}.recorded_at", "{r}.effective_at"),
     "worklist_deputies": ("{r}.recorded_at", "{r}.effective_at"),
     "worklist_reminders": ("{r}.recorded_at", "{r}.effective_at"),
     "premium_adjustment_approvals": ("{r}.recorded_at", "{r}.effective_at"),

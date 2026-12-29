@@ -142,16 +142,26 @@ def start_conversation(customer_id, topic, subject, content, actor, *, by_custom
     viewer = customer_id if by_customer else None
     with closing(open_store(path)) as db, db:
         db.execute("BEGIN IMMEDIATE")
-        recorded, owner = clock.utc_now(), _owner(db, customer_id)
-        today = clock.business_day(recorded)
-        sender = _sender(db, owner, viewer, today)
-        chosen = _topics(db, owner, today).get(topic) if isinstance(topic, str) else None
-        if chosen is None:
-            raise ValueError("Bitte wählen Sie aus, worum es geht.")
-        _require_new(db, owner, chosen[0], subject, content, sender)
-        conversation_id = conversations.create(db, owner, chosen[0], subject, actor, recorded)
-        _message(db, conversation_id, content, actor, sender, recorded)
+        conversation_id = _open(db, customer_id, viewer, topic, subject, content, actor, clock.utc_now())
         return _details(db, conversation_id, viewer)
+
+
+def _open(db, customer_id, viewer, topic, subject, content, actor, recorded):
+    owner = _owner(db, customer_id)
+    today = clock.business_day(recorded)
+    sender = _sender(db, owner, viewer, today)
+    chosen = _topics(db, owner, today).get(topic) if isinstance(topic, str) else None
+    if chosen is None:
+        raise ValueError("Bitte wählen Sie aus, worum es geht.")
+    _require_new(db, owner, chosen[0], subject, content, sender)
+    conversation_id = conversations.create(db, owner, chosen[0], subject, actor, recorded)
+    _message(db, conversation_id, content, actor, sender, recorded)
+    return conversation_id
+
+
+def open_in(db, customer_id, topic, subject, content, actor, recorded):
+    """Anliegen des Kunden innerhalb eines anderen Vorgangs, etwa wenn eine Regel an eine Person abgibt."""
+    return _open(db, customer_id, customer_id, topic, subject, content, actor, recorded)
 
 
 def _write(conversation_id, action, customer_id, path):

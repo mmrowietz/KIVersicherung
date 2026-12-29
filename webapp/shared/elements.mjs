@@ -82,6 +82,7 @@ export const ELEMENTS = [
   ['portal.policy.tariff_change_form', 'fixed', 'Vertrag: Tarif wechseln'],
   ['portal.policy.frequency_form', 'open', 'Vertrag: Zahlweise ändern'],
   ['portal.policy.mandate_form', 'fixed', 'Vertrag: Lastschriftmandat erteilen'],
+  ['portal.policy.deferral_form', 'fixed', 'Vertrag: Zahlungsaufschub erbitten'],
   ['portal.policy.mandate_revoke_form', 'rights', 'Vertrag: Mandat widerrufen'],
   ['portal.policy.termination_form', 'rights', 'Vertrag: kündigen'],
   ['portal.policy.increase_termination_form', 'rights', 'Vertrag: wegen Beitragserhöhung kündigen'],

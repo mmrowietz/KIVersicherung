@@ -1,6 +1,6 @@
-written_on = "2026-12-27"
-model = "claude-opus-5-6"
-subject = "84151d97af4a3969"
+written_on = "2026-12-29"
+model = "claude-sonnet-5-6"
+subject = "fda82e3615aff06a"
 certainty = "medium"
 builds_on = ["G1", "G2"]
 
@@ -15,7 +15,7 @@ Sperren begünstigen den Kunden und dürfen nach Regel entstehen. Wer eine zuges
 '''
 
 facts = '''
-Der Tageslauf prüft überfällige Beträge und erstellt Mahnungen mit einer neuen Frist von 14 Tagen. Er mahnt nicht bei Mahnsperre, gemeldetem Todesfall oder offenem Einspruch. Die letzte Mahnung geht zusätzlich als Brief mit Zustellnachweis hinaus, wenn der Kunde sie noch nicht im Portal geöffnet hat. Ohne Nachweis des Zugangs läuft ihre Frist nicht ab. Brief und Nachweis sind in der Demo simuliert. Mitarbeitende setzen Sperren mit Begründung und Enddatum und heben sie auf.
+Der Tageslauf prüft überfällige Beträge und erstellt Mahnungen mit einer neuen Frist von 14 Tagen. Er mahnt nicht bei Mahnsperre, gemeldetem Todesfall oder offenem Einspruch. Die letzte Mahnung geht zusätzlich als Brief mit Zustellnachweis hinaus, wenn der Kunde sie noch nicht im Portal geöffnet hat. Ohne Nachweis des Zugangs läuft ihre Frist nicht ab. Brief und Nachweis sind in der Demo simuliert. Bittet der Kunde im Portal um einen Zahlungsaufschub von höchstens 30 Tagen, setzt eine Regel die Sperre einmal in zwölf Monaten selbst, wenn kein Verfahren zur Kündigung läuft. Sonst entscheidet eine Person, die Regel lehnt nie ab. Mitarbeitende setzen weitere Sperren mit Begründung und Enddatum und heben sie auf.
 Auf Beiträge verzichtet der Versicherer nur, nachdem eine Person einen Einspruch entschieden hat oder ein Gericht geurteilt hat. Die App bucht den Verzicht, schließt das Mahnverfahren und schreibt dem Kunden.
 Die Kündigung wegen Zahlungsverzugs ist nicht Teil dieses Gutachtens (Gutachten B10).
 '''
@@ -101,6 +101,13 @@ title = ""
 level = "2"
 reason = "Zum vereinbarten Ende genügt die Regel. Eine vorzeitige Aufhebung nimmt eine Zusage zurück und eröffnet den Weg zum Verlust des Schutzes [1]. Darüber entscheidet eine Person."
 provisions = "Art. 22 DSGVO; § 38 VVG"
+
+[[ratings]]
+event = "payment_deferral"
+title = ""
+level = "0"
+reason = "Der zugesagte Aufschub setzt nur eine Sperre und nützt dem Kunden. Eine Regel sagt zu oder gibt die Bitte an eine Person weiter. Sie lehnt nichts ab, Art. 22 DSGVO greift deshalb nicht [9]."
+provisions = "§ 38 VVG; Art. 22 DSGVO"
 
 [[ratings]]
 event = "invoice_waiver"

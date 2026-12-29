@@ -74,6 +74,8 @@ function decisionFields(item, preparation) {
     <label>Entscheidung <select name="outcome"><option value="">${item.decision ? 'Unverändert' : 'Noch offen'}</option>${
     options.map(([code, label]) => `<option value="${code}">${label}</option>`).join('')}</select></label>
     <label>Betrag in EUR <input name="amount" inputmode="decimal" pattern="[0-9]{1,9}([.,][0-9]{1,2})?"></label>
+    ${options.some(([code]) => code === 'full') ? `<label>Zahlung an <select name="payee"><option value="">Später vorschlagen</option><option value="customer">Kunde</option><option value="claimant">Geschädigte Person</option></select></label>
+    <label>Name der geschädigten Person <input name="payee_name" maxlength="200" value="${escapeHtml(item.claimant)}"></label>` : '<input type="hidden" name="payee" value=""><input type="hidden" name="payee_name" value="">'}
     ${reasonPicker(preparation, item.position, 'claim_decision')}</fieldset>`;
 }
 
@@ -202,9 +204,11 @@ export function pendingRows(payments) {
 
 /** Leere Teilschäden entfallen. Angaben ohne gewähltes Ergebnis gehen mit, damit der Server darauf hinweist. */
 function decisionBodies(form) {
-  const [assessments, chosen, amounts] = ['assessment_id', 'outcome', 'amount'].map((name) => form.getAll(name));
+  const [assessments, chosen, amounts, payees, names] = ['assessment_id', 'outcome', 'amount', 'payee', 'payee_name'].map((name) => form.getAll(name));
+  const payment = (index) => payees[index] && ['full', 'partial'].includes(chosen[index])
+    && { payment: { recipient: payees[index], ...(payees[index] === 'claimant' && { recipient_name: (names[index] || '').trim() }) } };
   return form.getAll('position').map((position, index) => ({ position: Number(position), assessment_id: Number(assessments[index]),
-    outcome: chosen[index], reason: readReason(form, position), ...(amounts[index].trim() && { amount: amounts[index].trim().replace(',', '.') }) }))
+    outcome: chosen[index], reason: readReason(form, position), ...(amounts[index].trim() && { amount: amounts[index].trim().replace(',', '.') }), ...payment(index) }))
     .filter((item) => item.outcome || item.amount || item.reason);
 }
 

@@ -4,10 +4,14 @@ from contextlib import closing
 from . import claim_store, clock, defence_store, dispute_decisions, dispute_remedies, dispute_store, proceeding_opening, recovery_result, recovery_view
 from .store import encode, open_store
 from ..modules.billing.payments import positive_amount
-from ..modules.claims import models
+from ..modules.claims import models, payments, repository as claims
 from ..modules.customers import identity
 from ..modules.customers.privacy import erasure_journal, measures
 from ..modules.disputes import journal, proceedings
+from ..modules.followups import journal as rule_journal
+from ..modules.followups.rules import JUDGMENTS as JUDGMENT_RULESET
+from ..modules.oversight import journal as oversight
+from ..modules.oversight.register import JUDGMENT_PAYMENTS as JUDGMENTS
 
 RULES = proceedings.RULES
 NO_REMEDY = {"kind": "none"}  # Ausdrückliche Wahl, wenn keine ausführbare Abhilfe zum Ergebnis passt
@@ -191,7 +195,38 @@ def record_proceeding_effect(proceeding_id, basis, content, occurred_on, actor, 
         proceedings.add(db, proceeding_id, "effect", actor, recorded, ends=ends, basis=basis, content=content, occurred_on=day)
         if ends:
             _letter(db, item, item["outcome"], recorded)
+        elif basis == "final":
+            _rule_judgment(db, proceeding_id, actor, recorded, today)
     return _act(proceeding_id, action, path, responsible=actor)
+
+
+def _rule_judgment(db, proceeding_id, actor, recorded, today):
+    """Setzt ein rechtskräftiges Urteil mit festem Betrag zu genau einem Teilschaden um und schlägt die Zahlung vor (B21).
+
+    Gelingt das nicht, bleibt das Urteil bei der zuständigen Person. ``actor`` hat die Rechtskraft festgehalten, die Zahlung gibt eine andere Person frei.
+    """
+    item, linked = proceedings.find(db, proceeding_id), proceedings.item_ids(db, proceeding_id)
+    if not (item["claim_id"] and item["state"] == "effective" and item["outcome"] in ("upheld", "partly_upheld")
+            and item["amount"] is not None and len(linked) == 1 and oversight.may_run(db, JUDGMENTS, JUDGMENT_RULESET)):
+        return
+    claim = claims.get(db, item["claim_id"])
+    part = next(entry for entry in claim["items"] if entry["id"] == linked[0])
+    name = item["claimant"] or part["claimant"]
+    if part["outcome"] != "insured" or not name:
+        return
+    db.execute("SAVEPOINT judgment_rule")
+    try:
+        proceedings.require_ready_to_end(db, proceeding_id, today)
+        _implement_defence(db, item, {str(part["position"]): item["amount"]}, "Das Urteil ist rechtskräftig. Wir setzen es wie festgestellt um.",
+                           actor, recorded)
+        claim_store.propose_with_decision(db, claim["id"], part["position"], payments.recipient("claimant", name), actor, recorded)
+        rule_journal.record(db, JUDGMENTS, JUDGMENT_RULESET, "proceeding", proceeding_id, "implemented",
+                            f"Urteil über {item['amount']} umgesetzt und Zahlung vorgeschlagen.",
+                            {"claim_id": claim["id"], "position": part["position"], "amount": item["amount"], "recorded_by": actor},
+                            "§ 106 VVG", recorded, policy_id=claim["policy_id"])
+    except ValueError:  # Etwa eine überschrittene Leistungsgrenze oder eine offene Frist: Die Person setzt um.
+        db.execute("ROLLBACK TO judgment_rule")
+    db.execute("RELEASE judgment_rule")
 
 
 def _implement_defence(db, item, amounts, content, actor, recorded):

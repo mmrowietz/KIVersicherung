@@ -1,4 +1,4 @@
-"""Eigene Klagen und Mahnbescheide: vorschlagen, durch eine zweite Person freigeben und die Einreichung festhalten, je in einer Transaktion.
+"""Eigene Klagen und Mahnbescheide: vorschlagen, durch eine sachkundige Person freigeben und die Einreichung festhalten, je in einer Transaktion.
 
 Nichts davon erreicht ein Gericht. Den Verlauf danach führt ``proceeding_store``.
 """
@@ -92,13 +92,13 @@ def _require_legal(db, recovery, actor):
 
 
 def approve_recovery(recovery_id, actor, path=None):
-    """Freigabe durch eine zweite Person. Sie gilt höchstens für den vorgeschlagenen Betrag."""
+    """Freigabe durch eine sachkundige Person (E40). Sie gilt höchstens für den vorgeschlagenen Betrag."""
     def action(db, recovery, recorded, today):
         _require_legal(db, recovery, actor)
         deciders = set() if recovery["claim_id"] is None else {
             part["decided_by"] for part in claims.get(db, recovery["claim_id"])["items"] if f"claim_item:{part['id']}" in {item["key"] for item in recovery["items"]}}
-        if actor == recovery["recorded_by"] or actor in deciders:
-            raise ValueError("Die Freigabe benötigt eine zweite Person, die weder vorgeschlagen noch über den Schaden entschieden hat.")
+        if actor in deciders:
+            raise ValueError("Die Freigabe benötigt eine Person, die nicht über den Schaden entschieden hat.")
         claimable(db, recovery, today)
         recoveries.decide(db, recovery_id, "approved", None, actor, recorded)
     return _act(recovery_id, ("open",), action, path)

@@ -11,6 +11,7 @@ from .payment_store import (record_payment, record_payout, reverse_payment, poli
 from .termination_store import (insurer_cancel, insurer_case, insurer_options, list_proposals, reject_proposal)
 from .reason_store import (overview as reason_overview, propose as propose_reason, release as release_reason, reject as reject_reason, retire as retire_reason,
                            dismiss_gap as dismiss_reason_gap, UnknownReason)
+from .deferral_store import request_deferral as request_payment_deferral
 from .tariff_store import (change_tariff, policy_conditions, tariff_options)
 from .adjustment_store import (preview as preview_adjustment, approve_adjustment, reject_adjustment, list_adjustments, adjustment_details)
 from .consent_store import (instant_decision, change_instant_decision, withdraw_instant_decision, change_claim_instant_decision)

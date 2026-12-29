@@ -1,6 +1,6 @@
-written_on = "2026-12-27"
-model = "claude-opus-5-6"
-subject = "24c0fdd5c6b16bae"
+written_on = "2026-12-29"
+model = "claude-sonnet-5-6"
+subject = "d4b94925d60251ca"
 certainty = "high"
 builds_on = ["G1", "G2", "G3"]
 
@@ -16,7 +16,7 @@ Annahme, Bestätigung, Zuteilung, Fristen und Schutz während des Verfahrens dar
 
 facts = '''
 Kunden legen im Portal Einspruch ein. Mitarbeitende erfassen, was auf anderem Weg kommt. Form und Verspätung hindern den Eingang nicht. Die App bestätigt am selben Tag, setzt eine Antwortfrist von 14 Tagen, hält Mahnung und Kündigung zu bestrittenen Beträgen an und sperrt die Löschung.
-Eine Regel weist den Fall einer Person zu, die an der Entscheidung nicht beteiligt war, bei Kündigungen mit der Rolle legal. Diese Person beurteilt jeden Prüfpunkt, kann nachfragen, einen Zwischenbescheid senden und entscheidet. Die App führt die Abhilfe aus und schreibt eine begründete Antwort. Nach Fristablauf geht der Fall an eine andere Person.
+Ist der angegriffene Punkt nachweislich erledigt, gibt eine Regel sofort statt. Sie weist nie zurück. Sonst weist eine Regel den Fall einer Person zu, die an der Entscheidung nicht beteiligt war, bei Kündigungen mit der Rolle legal. Diese Person beurteilt jeden Prüfpunkt, kann nachfragen, einen Zwischenbescheid senden und entscheidet. Die App führt die Abhilfe aus und schreibt eine begründete Antwort. Nach Fristablauf geht der Fall an eine andere Person.
 '''
 
 counter = '''

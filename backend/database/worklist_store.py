@@ -5,13 +5,14 @@ Der Korb speichert keine Fälle. Entfällt der Grund, verschwindet der Fall von 
 from contextlib import closing
 from datetime import date, timedelta
 
-from . import claim_store, clock, experiment_store, legal_store, market_store
+from . import claim_store, clock, experiment_store, legal_store, market_store, receivables, recovery_statement
 from .store import open_store
 from ..auth import service as auth
 from ..jobs import rulesets
 from ..modules.claims import payments as claim_payments, repository as claims
 from ..modules.customers import conversations
 from ..modules.disputes import journal as disputes, proceedings, recoveries
+from ..modules.followups import journal as rule_journal
 from ..modules.oversight import journal as oversight, register as processes, sampling
 from ..modules.policies import adjustments, periods
 from ..modules.reasons import journal as reasons
@@ -70,10 +71,23 @@ def _conversations(db, today):
                     basis="Frist der Postfachregel", source=OWN, href=f"#/mailbox/{item['id']}", assignee=item.get("assignee"))
 
 
+def _limitation_day(limitations):
+    """Frühester Tag der Verjährung, vor dem gewarnt wird."""
+    return min((entry["on"] for entry in limitations if entry["warn"]), default=None)
+
+
 def _recoveries(db, today):
     for item in recoveries.running(db):
         if item["state"] in recoveries.WAITING:
-            yield _case("recovery", item["id"], item["number"], "Freigeben oder einreichen.", href=f"#/recoveries/{item['id']}")
+            day = _limitation_day(recovery_statement.limitation(db, part, today) for part in item["items"])
+            yield _case("recovery", item["id"], item["number"], "Freigeben oder einreichen.", href=f"#/recoveries/{item['id']}",
+                        due=day, basis=day and "§ 195 BGB: danach verjährt die Forderung", source=day and LAW)
+    for entry in receivables.available(db, today):
+        day = _limitation_day(part["limitation"] for part in entry["items"])
+        if day:
+            owner = entry["claim_id"] or f"{entry['policy_id']}-{entry['customer_id']}"
+            yield _case("recovery", f"limitation-{owner}", f"Forderung zu Vertrag {entry['policy_id']}", "Die Forderung verjährt bald.",
+                        due=day, basis="§ 195 BGB: danach verjährt die Forderung", source=LAW, href="#/recoveries")
 
 
 def _adjustments(db, today):
@@ -161,7 +175,15 @@ def _external(db, today):
             yield _case("market-source", source["id"], source["name"], "Die Nutzungsbedingungen sind noch nicht geprüft.")
 
 
-_COLLECTORS = (_identity, _claims, _disputes, _conversations, _recoveries, _adjustments, _terminations, _operations, _releases, _external)
+def _erasure(db, today):
+    """Ein Löschlauf der Regel, der über der Obergrenze lag, bis es eine neuere Vorschau gibt."""
+    row = db.execute("""SELECT r.id FROM erasure_runs r JOIN erasure_run_decisions d ON d.run_id = r.id
+        WHERE d.outcome = 'rejected' AND d.recorded_by = ? AND r.id = (SELECT MAX(id) FROM erasure_runs)""", (rule_journal.ACTOR,)).fetchone()
+    if row:
+        yield _case("erasure", row["id"], f"Löschlauf {row['id']}", "Zu viele Einträge für einen Lauf der Regel. Es wurde nichts gelöscht.")
+
+
+_COLLECTORS = (_erasure, _identity, _claims, _disputes, _conversations, _recoveries, _adjustments, _terminations, _operations, _releases, _external)
 
 
 def cases(db, today):

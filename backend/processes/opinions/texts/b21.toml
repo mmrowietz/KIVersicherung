@@ -1,6 +1,6 @@
-written_on = "2026-12-27"
-model = "claude-opus-5-6"
-subject = "9eee88c929069e42"
+written_on = "2026-12-29"
+model = "claude-sonnet-5-6"
+subject = "ac9e5ba8ee814aad"
 certainty = "medium"
 builds_on = ["G1", "G2"]
 
@@ -16,7 +16,7 @@ Eine Person ist nötig, wo etwas bewertet oder erklärt wird: Vergleich, Anerken
 facts = '''
 Mitarbeitende erfassen Verfahren mit Stelle, Aktenzeichen, Gegenstand und Eingang. Die App bestimmt eine zuständige Person mit der Rolle legal, schützt den Kunden vor Mahnung und Löschung und bildet eine Reserve. Schriftsätze, Termine und Kosten werden eingetragen.
 Fristen trägt eine Person aus dem Schreiben ein, eine zweite gibt dasselbe Datum unabhängig ein. Die App rechnet Fristen nicht selbst aus. Sie erinnert 14, 7, 3 und 1 Tag vorher und am Tag selbst.
-Die zuständige Person hält Ergebnis und Wirksamkeit fest und setzt es um. Zahlungen brauchen weiter eine zweite Person.
+Die zuständige Person hält Ergebnis und Wirksamkeit fest und setzt es um. Ein rechtskräftiges Urteil mit festem Betrag zu genau einem Teilschaden setzt eine Regel um. Zahlungen brauchen weiter eine zweite Person.
 '''
 
 counter = '''

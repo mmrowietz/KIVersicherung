@@ -179,6 +179,14 @@ def file_dispute(decision, content, actor, *, customer_id=None, application_id=N
         journal.add(db, dispute_id, "statement", "customer", actor, recorded, content=content, channel=channel, received_on=received_on)
         assign_by_rule(db, dispute_id, recorded)
         letter(db, journal.find(db, dispute_id), "receipt", recorded)
+        from . import dispute_rule_store  # Lädt dieses Modul für das Antwortschreiben
+        db.execute("SAVEPOINT remedy_rule")
+        try:
+            dispute_rule_store.settle(db, dispute_id, recorded)
+        except Exception as error:  # Die Regel darf die Annahme des Einspruchs nie verhindern.
+            db.execute("ROLLBACK TO remedy_rule")
+            print(f"Einspruch {dispute_id}: {type(error).__name__}, eine Person entscheidet.")
+        db.execute("RELEASE remedy_rule")
         return details(db, dispute_id, viewer)
 
 

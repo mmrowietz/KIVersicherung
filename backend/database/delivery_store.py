@@ -1,5 +1,6 @@
 """Dokumentenversand: Weg wählen, fällige Aufträge abarbeiten und gescheiterte klären."""
 from contextlib import closing
+from datetime import date
 
 from . import clock, mail_store
 from .store import open_store
@@ -10,6 +11,10 @@ from ..modules.customers import identity, mail_addresses
 from ..modules.customers.privacy import measures
 from ..modules.documents import channels, deliveries, receipts
 from ..modules.documents.service import INFORMATIVE_KINDS, INTERNAL_KINDS
+from ..modules.followups import journal as rule_journal
+from ..modules.followups.rules import RETRIES
+from ..modules.oversight import journal as oversight
+from ..modules.oversight.register import DELIVERY_RETRIES
 
 LIMIT = 100
 
@@ -23,8 +28,13 @@ def _held(db, delivery):
     return delivery["kind"] not in INTERNAL_KINDS and measures.portal_locked(db, delivery["customer_id"])
 
 
+_RULE_RETRY = "SELECT 1 FROM document_delivery_decisions WHERE delivery_id = ? AND action = 'retry' AND recorded_by = ?"
+
+
 def _route(db, delivery, today):
     """Weg und Hinweis per E-Mail. Ein Schreiben, dessen Zugang nötig ist, braucht eine bestätigte Adresse und einen Hinweis, sonst geht es per Post."""
+    if db.execute(_RULE_RETRY, (delivery["id"], rule_journal.ACTOR)).fetchone():
+        return "post", None, ", weil der erste Weg gescheitert ist"
     if delivery["kind"] in INTERNAL_KINDS or not auth.has_customer_access(identity.members(db, delivery["customer_id"])):
         return "post", None, ""
     if delivery["kind"] not in INFORMATIVE_KINDS and mail_addresses.state(db, delivery["customer_id"], today) != "confirmed":
@@ -109,6 +119,42 @@ def _decide(delivery_id, action, allowed, reason, actor, path):
             raise ValueError(f"Das ist bei diesem Stand nicht möglich: {deliveries.STATES[state]}.")
         deliveries.decide(db, found[0], action, reason, actor, clock.utc_now())
     return list_deliveries(path)
+
+
+def _retry_by_rule(db, delivery_id, today, recorded):
+    """Gibt einen gescheiterten Versand einmal neu frei, dann per Post (B22). Ein veränderter Inhalt bleibt bei einer Person."""
+    found = deliveries.open_orders(db, delivery_id)
+    if not found or not oversight.may_run(db, DELIVERY_RETRIES, RETRIES.version):
+        return False
+    delivery = found[0]
+    last = db.execute("SELECT MAX(effective_at) FROM document_delivery_attempts WHERE delivery_id = ?", (delivery_id,)).fetchone()[0]
+    if _current(db, delivery)["state"] != "failed" or _held(db, delivery) or delivery["failure"] == "checksum" \
+            or (date.fromisoformat(today) - date.fromisoformat(last)).days < RETRIES.after_days \
+            or db.execute(_RULE_RETRY, (delivery_id, rule_journal.ACTOR)).fetchone():
+        return False
+    reason = f"Nach {RETRIES.after_days} Tagen einmal neu versucht, per Post."
+    deliveries.decide(db, delivery, "retry", reason, rule_journal.ACTOR, recorded)
+    rule_journal.record(db, DELIVERY_RETRIES, RETRIES.version, "delivery", delivery_id, "retried", reason,
+                        {"document_id": delivery["document_id"], "failure": delivery["failure"], "last_attempt": last}, "§ 126b BGB",
+                        recorded, policy_id=delivery["policy_id"])
+    return True
+
+
+def retry_failed(today=None, path=None):
+    """Tageslauf: Liefert die Zahl der geprüften Aufträge, der neu freigegebenen und der Fehler."""
+    changed = failed = 0
+    with closing(open_store(path)) as db:
+        day = today or clock.today()
+        found = [item["id"] for item in deliveries.open_orders(db) if _current(db, item)["state"] == "failed"]
+        for delivery_id in found:
+            try:
+                with db:
+                    db.execute("BEGIN IMMEDIATE")
+                    changed += _retry_by_rule(db, delivery_id, day, clock.utc_now())
+            except Exception as error:  # Ein fehlerhafter Auftrag hält die übrigen nicht auf.
+                failed += 1
+                print(f"Versandauftrag {delivery_id}: {type(error).__name__}, wird wiederholt.")
+    return len(found), changed, failed
 
 
 def retry_delivery(delivery_id, reason, actor, path=None):

@@ -25,7 +25,7 @@ Die Seite `/technik#/staff-tasks` zeigt, an welchen Abläufen Mitarbeitende noch
 | Bleibt beim Menschen | Unklare Identität klären, [Einsprüche](einsprueche.md) bearbeiten, Beiträge im Bestand anpassen, ordentliche Kündigung und Kündigung nach einem Schaden, Rollen vergeben, [Experimente](experimente.md) freigeben, [Produktentwicklung](produktentwicklung.md), Berichte an die Aufsicht |
 | Läuft schon ohne | Antrag, Kundendaten, Vertragsänderungen, Kündigung, Schadenmeldung und Eingang von Einsprüchen |
 
-**Als Nächstes sinnvoll:** Zahlungen aus Kontoauszügen buchen, Guthaben auszahlen, strukturierte Datenauskunft im Portal und der automatische Vorschlag für Schadenzahlungen. Sie sparen wiederkehrende Arbeit und haben keine offene Rechtsfrage. Die Umsetzung ist noch nicht beschlossen.
+**Als Nächstes sinnvoll:** Zahlungen aus Kontoauszügen buchen, Guthaben auszahlen und die strukturierte Datenauskunft im Portal. Sie sparen wiederkehrende Arbeit und haben keine offene Rechtsfrage. Sie sind im [Umbauplan](automatisierungsumbau.md) in den Schritten 49 und 51 eingeordnet. Folgearbeiten wie den Zahlungsvorschlag erledigen seit Schritt 50 [Regeln](folgearbeiten.md).
 
 **Offene Rechtsfragen:** Kündigung wegen Zahlungsverzugs ohne menschliche Entscheidung (Art. 22 DSGVO) und Todesfall (Nachweis der Erben). Beide behandeln inzwischen die Gutachten B10 und B6, freigegeben sind sie noch nicht. Beim [Marktkatalog](marktkatalog.md) fehlt die Rechtsprüfung je Quelle, bei [Experimenten](experimente.md) die Prüfung aus E25. Vorschläge zur Schadenzahlung berühren außerdem die Entscheidung E8.
 

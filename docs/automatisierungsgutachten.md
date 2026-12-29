@@ -54,7 +54,7 @@ Die übrigen Gutachten verweisen darauf und behandeln nur, was beim jeweiligen P
 | B10 | Kündigung wegen Zahlungsverzugs | 5 | `payment_default`, `first_premium_rescission`, `payment_default_cure`, `termination_proposal`, `termination_proposal_rejection` |
 | B11 | Ordentliche Kündigung und Kündigung nach Schaden durch den Versicherer | 2 | `insurer_ordinary`, `insurer_after_claim` |
 | B12 | Rechnung, Zahlung und Guthaben | 7 | `invoice_creation`, `payment_receipt`, `payment_reversal`, `payment_payout`, `refund_order`, `refund_account`, `refund_payout` |
-| B13 | Mahnung, Mahnsperre und Erlass | 4 | `dunning_notice`, `dunning_hold_placement`, `dunning_hold_release`, `invoice_waiver` |
+| B13 | Mahnung, Mahnsperre und Erlass | 5 | `dunning_notice`, `dunning_hold_placement`, `dunning_hold_release`, `payment_deferral`, `invoice_waiver` |
 | B14 | Offene Forderungen gerichtlich geltend machen | 6 | `recovery_proposal`, `recovery_approval`, `recovery_rejection`, `recovery_withdrawal`, `recovery_lapse`, `recovery_filing` |
 | B15 | Schaden melden und ergänzen | 8 | `claim_report`, `claim_item_report`, `claim_reassignment`, `claim_supplement`, `claim_note`, `claim_dialogue_answer`, `claim_dialogue_completion`, `instant_decision_change` |
 | B16 | Schaden prüfen und Deckung bestimmen | 4 | `claim_review`, `claim_coverage_assignment`, `claim_analysis`, `claim_analysis_review` |
@@ -183,7 +183,7 @@ Beim Schreiben der übrigen 54 Gutachten wurden alle 60 noch einmal verglichen: 
 
 ## Ergebnisse aus Schritt 42
 
-Alle 224 Vorgänge sind eingestuft: **168 brauchen keinen Menschen**, 4 nur auf Verlangen, 34 in bestimmten Fällen, 7 in jedem Fall, 10 eine bestimmte Funktion, einer ist ungeklärt. Das ist die Rechtslage nach Ansicht der Gutachten und nicht der heutige Ablauf.
+Alle 225 Vorgänge sind eingestuft: **169 brauchen keinen Menschen**, 4 nur auf Verlangen, 34 in bestimmten Fällen, 7 in jedem Fall, 10 eine bestimmte Funktion, einer ist ungeklärt. Das ist die Rechtslage nach Ansicht der Gutachten und nicht der heutige Ablauf.
 
 | Stufe | Vorgänge |
 | --- | --- |
@@ -346,7 +346,7 @@ Automatisierungen selbst sind nicht Teil dieses Vorhabens. Sie werden danach ein
 6. Vom Vorgang zum Gutachten und zurück führt je ein Link.
 7. Kein Gutachten ändert von sich aus einen Ablauf.
 
-Die Technik erfüllt die Punkte 1 und 3 bis 7, geprüft in `tests/test_gutachten.py`, `tests/test_vorgangspfade_allgemein.py` und `tests/legal-opinions.test.mjs`. Punkt 2 prüft jeder Text bei der Übernahme. Seit Schritt 42 sind alle Vorgänge eingestuft, derzeit 224.
+Die Technik erfüllt die Punkte 1 und 3 bis 7, geprüft in `tests/test_gutachten.py`, `tests/test_vorgangspfade_allgemein.py` und `tests/legal-opinions.test.mjs`. Punkt 2 prüft jeder Text bei der Übernahme. Seit Schritt 42 sind alle Vorgänge eingestuft, derzeit 225.
 
 **Menschliche Beteiligung:** Die Übernahme läuft ohne Menschen. Für die Freigabe verlangt kein Gesetz eine Person. Sie bleibt, weil ein KI-Text sonst ungeprüft Grundlage für neue Automatisierungen würde (E33).
 

@@ -1,7 +1,7 @@
 """Arten von Fällen im Arbeitskorb, die Aufgaben, die sie abdecken, und die begründeten Ausnahmen."""
 from dataclasses import dataclass
 
-VERSION = "arbeitskorb-demo-v1"
+VERSION = "arbeitskorb-demo-v2"
 REMINDER_DAYS = 3  # Werktage vor Fristablauf
 LAW, OWN = "law", "own"
 
@@ -33,6 +33,7 @@ KINDS = {
     "legal-release": Kind("Rechtstext freigeben", ("legal-review",), "#/legal", "legal"),
     "experiment": Kind("Experiment freigeben", ("experiments",), "#/experiments"),
     "market-source": Kind("Fremde Quelle prüfen", ("market-catalog",), "#/market", "legal"),
+    "erasure": Kind("Abgebrochenen Löschlauf prüfen", ("erasure",), "/verwaltung#/erasure", "admin"),
     "oversight": Kind("Automatischen Ablauf beaufsichtigen", ("automation-oversight",), "#/oversight"),
 }
 
@@ -41,13 +42,12 @@ EXEMPT = {
     "birth-date-correction": "Beginnt mit dem Verlangen eines Kunden, das eine Person sofort erfasst. Ein offener Fall entsteht nicht.",
     "customer-merge": "Entsteht aus einer Person, die zwei Datensätze vergleicht. Verdachtsfälle zeigt die Kundenverwaltung.",
     "disclosure": "Wird auf Verlangen sofort erstellt, ein offener Fall wird nicht gespeichert.",
-    "erasure": "Löschläufe plant ein Admin in der Kontenverwaltung, sie gehören nicht zur internen Steuerung.",
     "processing-restriction": "Wird auf Verlangen sofort gesetzt oder aufgehoben.",
     "erasure-hold": "Wird von einer Person aus eigenem Anlass gesetzt.",
     "holder-change": "Wird auf Verlangen beider Kunden erfasst und sofort geprüft, ein offener Fall wird nicht gespeichert.",
     "death": "Die Meldung erfasst eine Person, ihre Folgen laufen sofort. Offene Nachfragen erscheinen als Anliegen im Postfach.",
     "payment-entry": "Buchungen folgen einem Zahlungseingang, für den es noch keine Schnittstelle gibt (Schritt 51).",
-    "credit-payout": "Wird von einer Person ausgelöst. Guthaben ohne Auftrag sind noch nicht erhoben (Schritt 50).",
+    "credit-payout": "Wird von einer Person ausgelöst. Guthaben ohne Auftrag sind noch nicht erhoben.",
     "dunning-hold": "Wird von einer Person aus eigenem Anlass gesetzt.",
     "claim-repayment": "Buchung eines Geldeingangs, für den es noch keine Schnittstelle gibt (Schritt 51).",
     "staff-accounts": "Kontenverwaltung durch die Rolle admin, getrennt vom Fachbetrieb.",

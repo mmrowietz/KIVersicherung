@@ -1,6 +1,6 @@
 # Umbauplan: so wenig menschlicher Aufwand wie erlaubt
 
-Stand 28. Dezember 2026. **Status: freigegeben am 28. Dezember 2026. Schritte 46 bis 48 umgesetzt.** Eintrag `AP-47` in der [Änderungsplanung](aenderungsplanung.md).
+Stand 28. Dezember 2026. **Status: freigegeben am 28. Dezember 2026. Schritte 46 bis 48 und 50 umgesetzt, Schritt 50 ohne das Nacherzeugen fehlender Dokumente.** Eintrag `AP-47` in der [Änderungsplanung](aenderungsplanung.md).
 
 **Annahme:** Die [Gutachten](automatisierungsgutachten.md) sind inhaltlich richtig. Freigegeben ist noch keines. Der Plan ersetzt weder die Freigabe durch die Rolle `legal` noch die juristische Prüfung vor einem echten Betrieb (E33).
 
@@ -133,6 +133,8 @@ Umfang wie im [Umsetzungsplan](umsetzungsplan.md): S, M, L. „Rang“ verweist 
 - **Löschlauf** nach festem Plan (B23).
 
 **Abnahme:** Jede Regel ist versioniert und protokolliert. Keine Regel lehnt etwas ab oder verschlechtert die Lage eines Kunden. Ein Löschlauf über der Obergrenze bricht ab, ohne etwas zu löschen.
+
+**Stand 29. Dezember 2026:** umgesetzt, siehe [Folgearbeiten](folgearbeiten.md). Offen ist das Nacherzeugen fehlender Dokumente. Die Regel schließt Einträge der Prüfliste nur, wenn das Dokument vorliegt.
 
 ### 51. Bankdaten und Sanktionsprüfung
 
