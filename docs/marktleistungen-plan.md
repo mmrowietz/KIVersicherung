@@ -91,7 +91,7 @@ Offen sind drei Fragen: Fällt das gezielte Auslesen einzelner Tarife unter „T
 ### 60. Probelauf mit geprüften Musterantworten
 
 - Fünf bis zehn freigegebene Websites, darunter HUK-COBURG und ADAC (E29).
-- Bedingungen von mindestens zehn Tarifen vollständig erfassen. Eine zweite Lesung prüft jede Angabe. Das ergibt den Prüfmaßstab für Schritt 61.
+- Bedingungen von mindestens zehn Tarifen vollständig erfassen. Du prüfst jede Angabe (E49, Option A). Ein Vergleich zweier Modellfamilien ist ein Folgeschritt nach dem Probelauf, bei Widerspruch prüft eine Person. Das ergibt den Prüfmaßstab für Schritt 61.
 - Den vorhandenen Abruf erstmals mit echten Seiten testen und Fehler beheben.
 
 **Abnahme:** Jede Angabe hat einen geprüften Beleg. Der Bericht nennt je Website, was gefunden wurde, was fehlt und warum. Die fünf vorhandenen Tarife sind gegen ihre Bedingungen geprüft, Abweichungen zur Produktseite sind genannt.
@@ -136,7 +136,7 @@ Offen sind drei Fragen: Fällt das gezielte Auslesen einzelner Tarife unter „T
 | E46 | Darf die App `robots.txt`, Vorbehalt und Nutzungsbedingungen vor der Freigabe selbst lesen? | **Ja.** Nur diese Seiten und höchstens einmal im Monat. Sonst müsste eine Person jede Website von Hand durchsuchen | 57 |
 | E47 | Wie lange bleiben ganze Dokumente gespeichert? | **Ja.** Bis die Angaben geprüft sind, höchstens 90 Tage danach. Dauerhaft bleiben Angaben, kurze Belege und Prüfsumme. Länger nur mit Erlaubnis des Anbieters | 57 |
 | E48 | Wie tief werden Leistungen erfasst? | **Entschieden: Option C.** Das Datenmodell enthält alle Felder der vollen Erfassung (Gegenstand, Personen, Grenzen je Schaden, Person und Jahr, Selbstbeteiligung, Voraussetzungen, Ausschlüsse, Zusatzbausteine). Ein Tarif darf mit leeren Feldern gespeichert werden. Leere Felder bleiben als „nicht bekannt“ sichtbar. Gefüllt wird zuerst, was für den Vergleich zählt: Grenzen, Selbstbeteiligung, wichtigste Ausschlüsse. Voraussetzungen und Zusatzbausteine folgen ab Schritt 61 | 59 |
-| E49 | Wer prüft die Musterantworten? | Claude liest zuerst, du oder eine fachkundige Person prüft jede Angabe | 60 |
+| E49 | Wer prüft die Musterantworten? | **Entschieden: Option A.** Du prüfst jede Angabe selbst. Kein Gesetz verlangt eine Person für das Auslesen öffentlicher Produktangaben. Die Prüfung von Hand ist eine Qualitätsentscheidung. Als Folgeschritt nach dem Probelauf: Vergleich zweier Modellfamilien, bei Widerspruch prüft eine Person. Die Trefferquote misst eine von Hand geprüfte Stichprobe | 60 |
 | E50 | Womit wird ausgelesen? | **Entschieden:** Drei Wege stehen parallel zur Wahl. (1) Externes Modell per API, etwa Claude oder OpenAI. (2) Offenes Modell auf einem gemieteten Rechner. (3) Offenes Modell auf dem eigenen Rechner, nur wählbar, wenn dieser System und ein lokales Modell hat. Die Auswahl je Lauf prüft die Messung aus Schritt 60. Die Kostenobergrenze für die Miete ist noch offen. Die Auswahl zeigt je Weg einen Hinweis auf offene Rechtsprüfungen und Einschränkungen. Die Rechtsfrage zur Übermittlung ganzer Dokumente an externe Anbieter bleibt offen | 61 |
 | E51 | Dürfen Anbieter angefragt oder Daten lizenziert werden? | Anfragen ja, einzeln durch dich. Lizenzen erst nach dem Probelauf, wenn die Lücken bekannt sind | 62 |
 | E52 | Wann folgen weitere Sparten? | Nach Abnahme der Privathaftpflicht. Bis dahin gilt „vorerst keine weitere Sparte“ weiter | 63 |
