@@ -131,6 +131,7 @@ Neue Tabellen in `market.db`: `market_register_imports`, `market_insurers`, `mar
 
 ## Offen
 
+- **Leistungen aus Bedingungen:** Der regelmäßige Abruf holt bisher nur Produktseiten. Den Ausbau beschreibt der [Plan zu den Marktleistungen](marktleistungen-plan.md) (`AP-48`, Vorschlag).
 - **Rechtsprüfung je Quelle:** unverändert nötig, siehe [Marktplanung](produktkatalog-markt.md#rechtliche-fragen-zu-prüfen). Keine Quelle ist freigegeben.
 - **Erster echter Abruf:** Das Format des CSV-Exports folgt den Spalten der Registerseite. Mit einer echten Datei ist es noch nicht geprüft.
 - **Vergleichsthemen weiterer Sparten** (`AP-38`): je Sparte Merkmale und Fälle festlegen. Zurückgestellt, vorerst beginnt keine weitere Sparte (Entscheidung vom 26. Dezember 2026).
