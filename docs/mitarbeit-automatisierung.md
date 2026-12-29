@@ -1,6 +1,6 @@
 # Mitarbeiterbeteiligung und Automatisierung
 
-Die Seite `/technik#/staff-tasks` zeigt, an welchen Abläufen Mitarbeitende noch mitwirken, was sich mit festen Regeln automatisieren lässt und welche Rechtsfragen dabei offen sind. Stand der Einschätzungen ist der 26. Dezember 2026.
+Die Seite `/technik#/staff-tasks` zeigt, an welchen Abläufen Mitarbeitende noch mitwirken, was sich mit festen Regeln automatisieren lässt und welche Rechtsfragen dabei offen sind. Stand der Einschätzungen ist der 29. Dezember 2026.
 
 **Die Rechtseinschätzungen sind vorläufig und nicht juristisch geprüft.** Sie stützen sich auf die Texte in der [Rechtsdatenbank](rechtsdatenbank.md). Verbindlich wird eine Einschätzung erst mit einem Befund, den die Rolle `legal` freigibt. Die Übersicht schaltet keine Automatisierung frei.
 
@@ -16,7 +16,7 @@ Die Seite `/technik#/staff-tasks` zeigt, an welchen Abläufen Mitarbeitende noch
 
 ## Ergebnis
 
-40 Aufgaben, davon 30 nur mit Mitarbeitenden möglich. 62 von 210 umgesetzten Vorgängen laufen ohne sie, 36 weitere lösen Mitarbeitende nur ersatzweise oder ausnahmsweise aus.
+41 Aufgaben, davon 31 nur mit Mitarbeitenden möglich. 65 von 218 umgesetzten Vorgängen laufen ohne sie, 36 weitere lösen Mitarbeitende nur ersatzweise oder ausnahmsweise aus.
 
 | Einstufung | Aufgaben |
 | --- | --- |

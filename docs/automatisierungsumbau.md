@@ -1,8 +1,8 @@
 # Umbauplan: so wenig menschlicher Aufwand wie erlaubt
 
-Stand 28. Dezember 2026. **Status: freigegeben am 28. Dezember 2026, noch nicht umgesetzt.** Eintrag `AP-47` in der [Änderungsplanung](aenderungsplanung.md).
+Stand 28. Dezember 2026. **Status: freigegeben am 28. Dezember 2026. Schritte 46 und 47 umgesetzt.** Eintrag `AP-47` in der [Änderungsplanung](aenderungsplanung.md).
 
-**Annahme:** Die 60 [Gutachten](automatisierungsgutachten.md) sind inhaltlich richtig. Freigegeben ist noch keines. Der Plan ersetzt weder die Freigabe durch die Rolle `legal` noch die juristische Prüfung vor einem echten Betrieb (E33).
+**Annahme:** Die [Gutachten](automatisierungsgutachten.md) sind inhaltlich richtig. Freigegeben ist noch keines. Der Plan ersetzt weder die Freigabe durch die Rolle `legal` noch die juristische Prüfung vor einem echten Betrieb (E33).
 
 ## Was die Gutachten bedeuten
 
@@ -25,9 +25,9 @@ Neben sechs reinen Ersatzwegen (Mitarbeitende erfassen etwas für Kunden) gibt e
 | Bestimmte Funktion | 3 | Beitragsanpassung, Rechtsfreigaben, Aufsichtsberichte |
 | Ungeklärt | 1 | Marktkatalog, wegen der Freigabe fremder Websites |
 
-**Neu hinzu kommt Arbeit an anderer Stelle:** die Entscheidung über eine Nichtverlängerung (umgesetzt), die Aufsicht über jeden Ablauf mit Stichproben sowie Beschlüsse der Geschäftsleitung.
+**Neu hinzu kommt Arbeit an anderer Stelle:** die Entscheidung über eine Nichtverlängerung (umgesetzt), die Aufsicht über jeden Ablauf mit Stichproben sowie Beschlüsse der Geschäftsleitung (beides umgesetzt).
 
-Wie viel Zeit das spart, lässt sich nicht beziffern, weil Fallzahlen und Bearbeitungszeiten fehlen. Schritt 47 beginnt mit der Messung.
+Wie viel Zeit das spart, lässt sich nicht beziffern, weil Fallzahlen und Bearbeitungszeiten fehlen. Seit Schritt 47 misst die App Fallzahlen, Dauer und den Anteil ohne Menschen je Ablauf.
 
 ## Zielbild je Bereich
 
@@ -102,6 +102,8 @@ Umfang wie im [Umsetzungsplan](umsetzungsplan.md): S, M, L. „Rang“ verweist 
 - **Rolle Geschäftsleitung:** Beitragsanpassungen beschließen zwei leitende Personen (B7, N18). Sie erhalten regelmäßig einen Bericht.
 
 **Abnahme:** Jeder automatische Ablauf steht im Verzeichnis, sonst schlägt ein Test fehl. Ein angehaltener Ablauf entscheidet nichts mehr und verliert keinen Fall. Eine einzelne Person kann keine Beitragsanpassung beschließen.
+
+**Umgesetzt am 29. Dezember 2026.** Zusätzlich hält ein angehaltener Abschluss auch die Prüfung beim Eingang eines Antrags zurück. Einzelheiten: [Aufsicht über automatische Abläufe](aufsicht-automatik.md), [Beitragsanpassung](beitragsanpassung.md).
 
 ### 48. Ein Arbeitskorb für alle Entscheidungen
 

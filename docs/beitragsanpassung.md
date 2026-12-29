@@ -5,7 +5,7 @@ Eine Anpassung ändert die Beiträge laufender Verträge eines Tarifs um einen P
 ## Abnahmekriterien
 
 1. Eine Vorschau legt den Bestand fest und zeigt Anzahl und Beitragswirkung. Sie ändert keinen Vertrag.
-2. Erst die Freigabe durch eine zweite Person macht die Anpassung wirksam. Auch die Datenbank lehnt eine Freigabe durch den Ersteller ab.
+2. Erst die Zustimmung von zwei verschiedenen Personen mit der Rolle `management` macht die Anpassung wirksam (§ 23 VAG, Gutachten B7). Wer die Vorschau erstellt hat, darf eine der beiden sein. Auch die Datenbank lehnt einen Beschluss ohne zwei Zustimmungen ab. Wer zugestimmt hat, entscheidet nicht über einen Einspruch gegen die Anpassung.
 3. Je Vertrag gilt die Anpassung ab dem ersten Versicherungsjahr, das am oder nach dem Stichtag beginnt. Der Beitrag verwendet das Alter an diesem Tag.
 4. Jeder betroffene Kunde erhält eine Mitteilung. Steigt der Beitrag, kann er innerhalb eines Monats nach Zugang zum Anpassungstag kündigen, unabhängig von der üblichen Frist.
 5. Der Tageslauf setzt die Anpassung um. Wiederholte oder parallele Läufe passen keinen Vertrag doppelt an.
@@ -18,7 +18,7 @@ Eine Anpassung ändert die Beiträge laufender Verträge eines Tarifs um einen P
 | --- | --- |
 | Prozentsatz | Höchstens 20 % nach oben oder unten, zwei Nachkommastellen, nicht null. |
 | Stichtag | Ab heute, höchstens ein Jahr im Voraus und frühestens ein Jahr nach der letzten freigegebenen Anpassung desselben Tarifs. |
-| Offene Vorschau | Je Tarif höchstens eine. Sie wird freigegeben oder verworfen. |
+| Offene Vorschau | Je Tarif höchstens eine. Sie wird beschlossen oder verworfen. Nach der ersten Zustimmung bleibt sie offen. Verwerfen darf jede interne Person mit Begründung. |
 | Bestand | Verträge, die vor dem Stichtag begonnen haben und am Anpassungstag in diesem Tarif laufen. Später geschlossene Verträge gehören nicht dazu. |
 | Vorlauf | Mitteilung 60 Tage vor dem Anpassungstag, mindestens 40 Tage: ein Monat für die Sonderkündigung, vier Tage bis zum Zugang und bis zu vier Tage, wenn die Frist an einem Wochenende oder Feiertag endet. Ist es dafür zu spät, gilt die Anpassung ab dem folgenden Versicherungsjahr. |
 | Häufigkeit | Höchstens eine Anpassung je Vertrag und Versicherungsjahr. |
@@ -37,7 +37,7 @@ Alle Werte stehen in `adjustment_rules` der Produktversion. Die Vorgänge `premi
 - `backend/database/adjustment_store.py`: Vorschau, Freigabe und Umsetzung je Vertrag. `policy_store.cancel_after_increase` führt die Sonderkündigung aus.
 - `backend/jobs/daily.py`: Lauf `premium-adjustments`, nach den Verlängerungen und vor den Folgerechnungen.
 - Eine Anpassung ist eine Vertragsänderung (`policy_changes`, Art `adjustment`, mit `adjustment_id`). Der Vertragsstand führt alle Anpassungen in `premium_adjustments`. `tariffs.price` rechnet sie ein.
-- Migration v017: `premium_adjustments`, `premium_adjustment_items` (Bestand der Vorschau) und `premium_adjustment_decisions`. Das Ergebnis je Vertrag steht seit v027 in [`change_reviews`](aenderungspruefungen.md). `policy_premium_calculations.adjustment_factor` hält den verwendeten Faktor fest.
+- Migration v017: `premium_adjustments`, `premium_adjustment_items` (Bestand der Vorschau) und `premium_adjustment_decisions`. Zustimmungen stehen seit v048 in `premium_adjustment_approvals`, frühere Freigaben bleiben gültig. Das Ergebnis je Vertrag steht seit v027 in [`change_reviews`](aenderungspruefungen.md). `policy_premium_calculations.adjustment_factor` hält den verwendeten Faktor fest.
 - `webapp/internal-workspace/premium-adjustments.mjs`: Vorschau und Freigabe unter **Interne Steuerung → Beitragsanpassung**. Die Sonderkündigung steht in der Policenübersicht, auch im Kundenportal.
 
 ## Schnittstellen
@@ -47,7 +47,7 @@ Alle Werte stehen in `adjustment_rules` der Produktversion. Die Vorgänge `premi
 | GET | `/api/internal/premium-adjustments` | Anpassungen mit Summen und Stand |
 | POST | `/api/internal/premium-adjustments` | `product`, `version`, `percent`, `effective_from`, `reason` |
 | GET | `/api/internal/premium-adjustments/{id}` | dazu bis zu 200 Verträge mit Ergebnis |
-| POST | `/api/internal/premium-adjustments/{id}/approve` | leeres Objekt |
+| POST | `/api/internal/premium-adjustments/{id}/approve` | leeres Objekt, Zustimmung einer Person der Geschäftsleitung |
 | POST | `/api/internal/premium-adjustments/{id}/reject` | `reason` |
 | POST | `/api/internal/policies/{id}/special-cancellation` | leeres Objekt, ebenso unter `/api/customer` |
 

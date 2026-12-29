@@ -27,7 +27,7 @@ ROUTE_EVENTS = {
     "public_offer": ("offer_creation",), "offer": ("offer_creation",),
     "accept_public_offer": ("offer_acceptance", *_SUBMISSION), "accept_offer": ("offer_acceptance", *_SUBMISSION),
     "confirm_application": _CONFIRMATION, "confirm_own_application": _CONFIRMATION,
-    "issue": _AFTER, "revoke": ("application_withdrawal",),
+    "issue": ("application_assessment", *_AFTER), "revoke": ("application_withdrawal",),
     "public_withdrawal": _WITHDRAWAL, "withdraw_contract": _WITHDRAWAL,
     "supplement_withdrawal": ("withdrawal_supplement", "application_withdrawal"), "name_refund_account": ("refund_account",),
     "request_access_code": ("portal_code_request",), "activate_access": ("portal_activation",), "link_contract": ("portal_contract_link",),
@@ -44,6 +44,8 @@ ROUTE_EVENTS = {
     "record_payment": ("payment_receipt", "payment_default_cure", "refund_order"), "record_payout": ("payment_payout",), "reverse_payment": ("payment_reversal",),
     "place_dunning_hold": ("dunning_hold_placement",), "release_dunning_hold": ("dunning_hold_release",),
     "preview_adjustment": ("adjustment_preview",), "approve_adjustment": ("adjustment_approval",), "reject_adjustment": ("adjustment_rejection",),
+    "assign_process_owner": ("automation_owner_assignment",), "pause_process": ("automation_pause",), "resume_process": ("automation_resume",),
+    "release_process_rules": ("automation_rule_release",), "review_process_sample": ("automation_sample_review",),
     "report_claim": ("claim_report", "instant_decision_change"), "supplement_claim": ("claim_supplement",), "add_claim_item": ("claim_item_report",),
     "add_claim_note": ("claim_note",), "assign_claim": ("claim_reassignment",), "start_claim_review": ("claim_review",),
     "answer_claim_question": ("claim_dialogue_answer",), "complete_claim_dialogue": ("claim_dialogue_completion",),
@@ -104,7 +106,7 @@ ROUTE_EVENTS = {
     "preview_erasure": ("erasure_preview",), "approve_erasure": ("erasure_approval",), "reject_erasure": ("erasure_rejection",),
 }
 JOB_EVENTS = {
-    daily.CONCLUSION_JOB: ("identity_match", "identity_proof_request", "identity_proof_expiry", "start_confirmation_expiry", "inquiry_closure", *_AFTER),
+    daily.CONCLUSION_JOB: ("application_assessment", "identity_match", "identity_proof_request", "identity_proof_expiry", "start_confirmation_expiry", "inquiry_closure", *_AFTER),
     daily.ACCESS_JOB: ("portal_invitation", "portal_code_request", "portal_code_expiry"),
     daily.RENEWAL_JOB: ("contract_renewal",), daily.ADJUSTMENT_JOB: ("premium_adjustment",),
     daily.JOB: ("invoice_creation",), daily.DUNNING_JOB: ("dunning_notice",), daily.PROPOSAL_JOB: ("termination_proposal", "nonrenewal_proposal"),
@@ -112,6 +114,7 @@ JOB_EVENTS = {
     daily.EVENT_JOB: ("event_evaluation",), daily.DELIVERY_JOB: ("document_delivery", "mail_notice", "receipt_proof"), daily.MAIL_JOB: ("mail_notice",),
     daily.MAILBOX_JOB: ("conversation_supervision", "file_check"), daily.DISPUTE_JOB: ("dispute_supervision", "proceeding_supervision", "recovery_lapse"),
     daily.EXPERIMENT_JOB: ("experiment_end", "experiment_evaluation", "experiment_data_deletion"),
+    daily.OVERSIGHT_JOB: ("automation_sample_draw", "automation_report"),
 }
 AUTH_EVENTS = {"login": ("login",), "logout": ("logout",), "password": ("password_change",)}  # /api/auth/…
 
@@ -134,7 +137,7 @@ AGENT_CLI_EVENTS = ("agent_run", "model_check", "prediction_set_creation", "mode
 
 # Grafische Prozesse und ihre Vorgänge.
 PROCESS_EVENTS = {
-    "policy-issuance": ("premium_calculation", "offer_creation", "offer_acceptance", "application_information", "application_submission", "identity_match", "identity_proof_request",
+    "policy-issuance": ("premium_calculation", "offer_creation", "offer_acceptance", "application_information", "application_submission", "application_assessment", "identity_match", "identity_proof_request",
                         "identity_proof_result", "identity_proof_expiry", "identity_resolution", "start_confirmation_request", "start_confirmation",
                         "start_confirmation_expiry", "inquiry_closure", "application_refusal",
                         "application_assignment", "application_rejection", "contract_issue", "portal_invitation", "withdrawal_declaration", "withdrawal_supplement", "withdrawal_check",

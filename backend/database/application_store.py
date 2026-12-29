@@ -11,6 +11,8 @@ from ..modules.customers import identity, proofs
 from ..modules.customers.privacy import erasure_journal, measures
 from ..modules.customers import repository as customers
 from ..modules.customers.service import FIELDS, birth_dates_conflict, normalize
+from ..modules.oversight import journal as oversight
+from ..modules.oversight.register import CONCLUSION
 from ..modules.policies.change_reviews import TERMINATION
 from ..modules.policies.limits import rule_for
 from ..modules.products.catalog import product_version
@@ -68,24 +70,28 @@ def submit(inputs, quote, start, path=None, *, customer=None, end=None, policy_r
         matches = identity.candidates(db, customer)
         identity.record_request(db, application["id"], customer, start, application["recorded_at"], matches)
         _decision(db, application["id"], start, end, rule, "submitted", "Antrag wurde eingereicht.")
-        exact = [cid for cid, kind in matches.items() if kind == "exact"]
-        if not matches:
-            customer_id = customers.create_customer(db, customer, min(start, clock.today()))
-            identity.record_decision(db, application["id"], customer_id, "new", "Kein passender Kunde gefunden.", start)
-        elif len(exact) == 1 and not any(kind == "historical" for kind in matches.values()):
-            customer_id = exact[0]
-            identity.record_decision(db, application["id"], customer_id, "automatic_existing",
-                                     "Eindeutiger aktueller Volltreffer.", start)
-        else:
-            customer_id = None
-        if customer_id:
-            outcome, reason = _complete_identity(db, application["id"], customer_id, start, end, inputs, quote, rule)
-        else:
-            outcome, reason = "identity_review", "Ähnliche Kunden sind vorhanden."
-            _decision(db, application["id"], start, end, rule, outcome, reason)
+        if oversight.may_run(db, CONCLUSION, proofs.RULES.version):
+            customer_id, outcome, reason = _assess_intake(db, application["id"], customer, matches, start, end, inputs, quote, rule)
+        else:  # Der angehaltene Ablauf entscheidet nichts. Er oder eine Person prüft den Antrag später.
+            customer_id, outcome, reason = None, "submitted", "Antrag wurde eingereicht."
     application.update(calculation_id=calculation_id, customer_id=customer_id, customer=customer, line_id=rule["line"],
                        effective_until=end, status=outcome, reason=reason)
     return application
+
+
+def _assess_intake(db, application_id, customer, matches, start, end, inputs, quote, rule):
+    """Ordnet einen eingereichten Antrag einem Kunden zu und prüft ihn. Bei ähnlichen Kunden bleibt die Identität offen."""
+    exact = [cid for cid, kind in matches.items() if kind == "exact"]
+    if not matches:
+        customer_id = customers.create_customer(db, customer, min(start, clock.today()))
+        identity.record_decision(db, application_id, customer_id, "new", "Kein passender Kunde gefunden.", start)
+    elif len(exact) == 1 and not any(kind == "historical" for kind in matches.values()):
+        customer_id = exact[0]
+        identity.record_decision(db, application_id, customer_id, "automatic_existing", "Eindeutiger aktueller Volltreffer.", start)
+    else:
+        _decision(db, application_id, start, end, rule, "identity_review", "Ähnliche Kunden sind vorhanden.")
+        return None, "identity_review", "Ähnliche Kunden sind vorhanden."
+    return customer_id, *_complete_identity(db, application_id, customer_id, start, end, inputs, quote, rule)
 
 
 def _complete_identity(db, application_id, customer_id, start, end, inputs, quote, rule):

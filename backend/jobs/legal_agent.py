@@ -7,8 +7,9 @@ import argparse
 import threading
 from dataclasses import replace
 
-from ..database import clock, legal_store
+from ..database import clock, legal_store, oversight_store
 from ..modules.law_compliance_reporting.legal import agent, benchmark, model_cases, reviews
+from ..modules.oversight.register import AGENT
 from ..processes import review_subjects
 from . import legal_model
 from .locks import alone
@@ -140,7 +141,7 @@ def run_pending(report=lambda text: None):
         return results
     model = legal_model.configured()
     with alone(LOCK) as free:
-        while free and not _HALT.is_set() and (order := legal_store.next_agent_order()):
+        while free and not _HALT.is_set() and oversight_store.may_run(AGENT, agent.RULESET) and (order := legal_store.next_agent_order()):
             legal_model.check(model)  # Ohne Modellserver bleibt der Auftrag ohne vermerkten Lauf liegen.
             result, detail = _Work(order, model).run()
             results.append(result)

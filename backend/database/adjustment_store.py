@@ -104,20 +104,21 @@ def preview(product, version, percent, effective_from, reason, actor, path=None)
         return adjustments.overview(db, adjustment_id)[0]
 
 
-def _decide(adjustment_id, outcome, reason, actor, path):
+def _decide(adjustment_id, action, path):
     with closing(open_store(path)) as db, db:
         db.execute("BEGIN IMMEDIATE")
-        adjustments.decide(db, adjustment_id, outcome, reason, actor, clock.utc_now())
+        action(db)
         return adjustments.overview(db, adjustment_id)[0]
 
 
 def approve_adjustment(adjustment_id, actor, path=None):
-    """Gibt die Anpassung frei. Der Tageslauf setzt sie je Vertrag um."""
-    return _decide(adjustment_id, "approved", None, actor, path)
+    """Stimmt für die Geschäftsleitung zu. Nach der zweiten Zustimmung setzt der Tageslauf die Anpassung um. Die Rolle prüft die Schnittstelle."""
+    return _decide(adjustment_id, lambda db: adjustments.approve(db, adjustment_id, actor, clock.utc_now()), path)
 
 
 def reject_adjustment(adjustment_id, reason, actor, path=None):
-    return _decide(adjustment_id, "rejected", payments.text_input(reason, "Eine Begründung", required=True), actor, path)
+    reason = payments.text_input(reason, "Eine Begründung", required=True)
+    return _decide(adjustment_id, lambda db: adjustments.decide(db, adjustment_id, "rejected", reason, actor, clock.utc_now()), path)
 
 
 def list_adjustments(path=None):

@@ -97,6 +97,7 @@ Diese Vorgänge gelten für alle Sparten. Ihr Ablauf führt die Folgen selbst au
 | Angebot, Antrag und Abschluss | `offer_acceptance` Annahme eines Angebots | Kunde | umgesetzt |
 | Angebot, Antrag und Abschluss | `application_information` Unterlagen vor dem Antrag | Kunde | umgesetzt |
 | Angebot, Antrag und Abschluss | `application_submission` Antrag | Kunde | umgesetzt |
+| Angebot, Antrag und Abschluss | `application_assessment` Prüfung eines zurückgehaltenen Antrags | Versicherer | umgesetzt |
 | Angebot, Antrag und Abschluss | `identity_resolution` Klärung der Kundenidentität | Versicherer | umgesetzt |
 | Angebot, Antrag und Abschluss | `identity_match` Zuordnung nach späterem Volltreffer | Versicherer | umgesetzt |
 | Angebot, Antrag und Abschluss | `identity_proof_request` Anfrage zum Identitätsnachweis | Versicherer | umgesetzt |
@@ -148,7 +149,7 @@ Diese Vorgänge gelten für alle Sparten. Ihr Ablauf führt die Folgen selbst au
 | Beendigung | `nonrenewal_proposal` [Hinweis auf einen Grund gegen die Verlängerung](vertragsverlaengerung.md) | Versicherer | umgesetzt |
 | Beendigung | `termination_proposal_rejection` Ablehnung eines Kündigungsvorschlags, mit Begründung aus dem Katalog | Versicherer | umgesetzt |
 | Änderung am Vertrag | `adjustment_preview` Vorschau einer Beitragsanpassung | Versicherer | umgesetzt |
-| Änderung am Vertrag | `adjustment_approval` Freigabe einer Beitragsanpassung | Versicherer | umgesetzt |
+| Änderung am Vertrag | `adjustment_approval` Zustimmung zu einer Beitragsanpassung | Versicherer | umgesetzt |
 | Änderung am Vertrag | `adjustment_rejection` Verwerfen einer Beitragsanpassung | Versicherer | umgesetzt |
 | Schaden | `claim_analysis` Automatische Auswertung der Schadenangaben | Versicherer | geplant |
 | Schaden | `claim_analysis_review` Prüfung der automatischen Auswertung | Versicherer | geplant |
@@ -255,6 +256,13 @@ Diese Vorgänge gelten für alle Sparten. Ihr Ablauf führt die Folgen selbst au
 | Recht und Aufsicht | `decision_reason_rejection` Ablehnung einer Begründung | Versicherer | umgesetzt |
 | Recht und Aufsicht | `decision_reason_retirement` Außerkraftsetzen einer Begründung | Versicherer | umgesetzt |
 | Recht und Aufsicht | `reason_gap_dismissal` Abschluss eines Freitexts ohne neuen Eintrag | Versicherer | umgesetzt |
+| Recht und Aufsicht | `automation_owner_assignment` Zuständige für einen automatischen Ablauf, siehe [Aufsicht](aufsicht-automatik.md) | Versicherer | umgesetzt |
+| Recht und Aufsicht | `automation_pause` Automatischen Ablauf anhalten | Versicherer | umgesetzt |
+| Recht und Aufsicht | `automation_resume` Automatischen Ablauf fortsetzen | Versicherer | umgesetzt |
+| Recht und Aufsicht | `automation_rule_release` Freigabe einer neuen Regelversion | Versicherer | umgesetzt |
+| Recht und Aufsicht | `automation_sample_draw` Stichprobe aus automatischen Entscheidungen | Versicherer | umgesetzt |
+| Recht und Aufsicht | `automation_sample_review` Prüfung einer Stichprobe | Versicherer | umgesetzt |
+| Recht und Aufsicht | `automation_report` Monatsbericht für die Geschäftsleitung | Versicherer | umgesetzt |
 | Recht und Aufsicht | `agent_order` Auftrag an den KI-Agenten | Versicherer | umgesetzt |
 | Recht und Aufsicht | `agent_run` Lauf des KI-Agenten | Versicherer | umgesetzt |
 | Recht und Aufsicht | `model_check` Messung eines Sprachmodells | Versicherer | umgesetzt |

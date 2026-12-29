@@ -35,6 +35,7 @@ SUBJECTS = {item.code: item for item in (
     Subject("application", "Antrag", (
         State("none", "Nicht gestellt", "Es liegt noch kein Antrag vor."),
         State("unassigned", "Ohne Kunde", "Altantrag aus der Zeit vor der Kundenzuordnung."),
+        State("submitted", "Eingereicht", "Der automatische Abschluss ist angehalten, der Antrag wartet auf die Prüfung."),
         State("identity_review", "Identität offen", "Ähnliche Kunden sind vorhanden, ein Nachweis steht aus."),
         State("start_confirmation", "Beginn offen", "Angenommen, der Kunde muss den Beginn noch bestätigen."),
         State("expired", "Beendet", "Nachweis oder Bestätigung fehlt nach Ablauf der Frist."),
@@ -173,7 +174,7 @@ SUBJECTS = {item.code: item for item in (
     )),
     Subject("adjustment_run", "Beitragsanpassung", (
         State("none", "Keine Vorschau", "Für den Tarif ist keine Anpassung vorbereitet."),
-        State("pending", "Wartet auf Freigabe", "Bestand und erwartete Beiträge sind festgehalten."),
+        State("pending", "Wartet auf Freigabe", "Bestand und erwartete Beiträge sind festgehalten. Zwei Personen der Geschäftsleitung müssen zustimmen."),
         State("approved", "Freigegeben", "Der Tageslauf setzt die Anpassung je Vertrag um."),
         State("rejected", "Verworfen", "Kein Vertrag wird geändert."),
     )),
@@ -310,6 +311,25 @@ SUBJECTS = {item.code: item for item in (
         State("proposed", "Übernommen", "Daraus entstand ein Vorschlag für den Katalog."),
         State("dismissed", "Erledigt", "Der Katalog braucht keinen weiteren Eintrag."),
     ), "Ein Freitext wird nie selbst zur Vorlage."),
+    Subject("automation", "Automatischer Ablauf", (
+        State("running", "Läuft", "Arbeitet mit einer freigegebenen Regelversion."),
+        State("paused", "Angehalten", "Entscheidet nichts. Fälle warten bei einer Person."),
+        State("unreleased", "Regel nicht freigegeben", "Zur geltenden Regelversion fehlen Test und Freigabe. Der Ablauf entscheidet nichts."),
+    ), "Eine neue Programmversion mit geänderter Regel führt ohne Vorgang zu „Regel nicht freigegeben“."),
+    Subject("automation_owner", "Zuständige für einen Ablauf", (
+        State("none", "Nicht benannt", "Nur die Geschäftsleitung kann den Ablauf anhalten."),
+        State("assigned", "Benannt", "Verantwortliche Person und Vertretung stehen fest."),
+    )),
+    Subject("automation_sample", "Stichprobe", (
+        State("none", "Nicht gezogen", "Der Fall gehört zu keiner Stichprobe."),
+        State("open", "Offen", "Eine Person muss die Entscheidung nachprüfen."),
+        State("correct", "Richtig entschieden", "Die Prüfung ergab keine Abweichung."),
+        State("deviation", "Abweichung", "Die Prüfung ergab eine Abweichung mit Beschreibung."),
+    )),
+    Subject("automation_report", "Bericht über automatische Abläufe", (
+        State("none", "Kein Bericht", "Für den Monat ist noch kein Bericht gespeichert."),
+        State("stored", "Gespeichert", "Die Kennzahlen des Monats stehen fest."),
+    )),
     Subject("legal_opinion", "Fassung eines Gutachtens zur Automatisierung", (
         State("none", "Kein Gutachten", "Zum Prozess ist kein Gutachten gespeichert."),
         State("proposed", "Vorschlag", "KI-erstellter Text mit geprüften Zitaten wartet auf Freigabe."),

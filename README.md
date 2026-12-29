@@ -61,6 +61,8 @@ Leistungsideen und Preise je Leistung erprobt die Seite **Produktentwicklung** a
 
 An welchen Abläufen Mitarbeitende noch beteiligt sind, ob ein Gesetz das verlangt und was sich automatisieren lässt, zeigt [docs/mitarbeit-automatisierung.md](docs/mitarbeit-automatisierung.md).
 
+Wer einen automatischen Ablauf verantwortet, ihn anhält oder neue Regeln freigibt, beschreibt [docs/aufsicht-automatik.md](docs/aufsicht-automatik.md). Zuständige benennt die Rolle `management`, die ein Admin vergibt.
+
 Die technischen und fachlichen Gültigkeitsintervalle sind in [docs/gueltigkeitsintervalle.md](docs/gueltigkeitsintervalle.md) beschrieben. Fachliche Tage folgen der deutschen Zeit, siehe [docs/fachlicher-tag.md](docs/fachlicher-tag.md).
 
 Unter **Datenbank-Explorer** lassen sich die lokalen Datenbanken als Karte, ihre Tabellen und Datensätze lesend ansehen. Siehe [docs/datenbank-explorer.md](docs/datenbank-explorer.md).

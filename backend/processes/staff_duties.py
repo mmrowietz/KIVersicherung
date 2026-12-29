@@ -41,7 +41,7 @@ BY_TASK = {
     "contract-change-entry": Duty("none", "Die Pflicht zur Beratung während der Laufzeit nennt keine Person.", "§ 6 VVG"),
     "holder-change": Duty("cases", "Nötig ist die Zustimmung der Beteiligten. " + _REFUSAL, "§§ 311, 415 BGB; Art. 22 Abs. 3 DSGVO"),
     "death": Duty("open", "Nicht geprüft ist, welcher Nachweis der Erben genügt und wer ihn beurteilen muss. Das Erbrecht fehlt im Bestand."),
-    "premium-adjustment": Duty("open", "Das Gesetz verlangt eine umsichtige Leitung. Ob daraus eine Entscheidung von Personen je Anpassung folgt, ist nicht geprüft.", "§ 40 VVG; § 23 VAG"),
+    "premium-adjustment": Duty("required", "Nach der Auslegung der BaFin müssen an jeder wesentlichen Entscheidung zwei Personen mitwirken, die das Unternehmen leiten. Eine Anpassung des Bestands zählt nach dieser Einschätzung dazu (Gutachten B7).", "§ 23 VAG"),
     "payment-entry": Duty("none", "Verlangt sind Kontrollen, keine Buchung von Hand.", "§ 29 VAG"),
     "credit-payout": Duty("none", "Verlangt sind Kontrollen, keine Auszahlung von Hand.", "§ 39 VVG; § 29 VAG"),
     "recoveries": Duty("open", "Den Mahnantrag darf auch eine Maschine bearbeiten. Ungeklärt sind die Vertretung vor Gericht (§§ 78 und 79 der Zivilprozessordnung, nicht im Bestand) und ob der Entschluss zur Klage unter "
@@ -60,6 +60,7 @@ BY_TASK = {
     "claim-repayment": Duty("none", "Verlangt sind Kontrollen, keine Buchung von Hand.", "§ 29 VAG"),
     "delivery-exceptions": Duty("none", "Eine Erklärung muss zugehen. Wer den Versand klärt, ist nicht geregelt.", "§ 130 BGB"),
     "event-reviews": Duty("none", "Verlangt ist ein internes Kontrollsystem, nicht diese Liste. Sie ist eine eigene Kontrolle.", "§§ 23, 29 VAG"),
+    "automation-oversight": Duty("required", "Nach der Auslegung der BaFin braucht jeder automatische Ablauf verantwortliche Personen, die bei Bedarf eingreifen können (Gutachten G2 und B33).", "§ 23 VAG"),
     "staff-accounts": Duty("open", "Zugriffsrechte sind zu beschränken und gründlich zu verwalten. Ob jede Vergabe eine Person verlangt, ist nicht geprüft.", "Art. 9 DORA; Art. 32 DSGVO"),
     "experiments": Duty("open", "Die Rechtsprüfung aus E25 steht aus. Die Freigabe durch zwei Personen ist eine eigene Festlegung.", "Art. 35 DSGVO"),
     "market-catalog": Duty("open", "Die Freigabe jeder Quelle durch die Rolle „legal“ ist eine eigene Festlegung. Ob der Abruf selbst zulässig ist, ist offen, das Urheberrecht fehlt im Bestand."),

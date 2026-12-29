@@ -13,6 +13,7 @@ from api_client import USERS, request
 from demo_customers import DEMO_CUSTOMER
 from holder_case import BERTA, RISK, HolderCase
 import reasons
+from oversight_case import approve
 from backend.database import applications as store
 from backend.jobs import daily
 from backend.modules.documents import service as documents
@@ -52,7 +53,7 @@ class AdjustmentCase(HolderCase):
 
     def approved(self, *args, **options):
         adjustment = self.propose(*args, **options)
-        return store.approve_adjustment(adjustment["id"], "bernd")
+        return approve(adjustment["id"])
 
     def run_at(self, day, job=daily.run_adjustments):
         with self.at(day):
@@ -108,14 +109,17 @@ class PreviewTests(AdjustmentCase):
         self.assertEqual(self.run_at(self.near(-39))["checked"], 0)
         self.assertEqual((self.results(), self.premium_at(self.year)), ([], self.premium))
 
-    def test_approval_needs_a_second_person_once(self):
+    def test_approval_needs_two_persons_once(self):
         adjustment = self.propose()
+        first = store.approve_adjustment(adjustment["id"], "anna")
+        self.assertEqual((first["decided_by"], first["approvals"]), (None, ["anna"]))
         with self.assertRaisesRegex(ValueError, "zweite Person"):
             store.approve_adjustment(adjustment["id"], "anna")
+        self.assertEqual(self.run_at(self.near(-40))["checked"], 0)
         with closing(store.open_store()) as db, self.assertRaises(sqlite3.IntegrityError):
             db.execute("""INSERT INTO premium_adjustment_decisions (adjustment_id, outcome, recorded_by, recorded_at, effective_at)
                           VALUES (?, 'approved', 'anna', '2027-01-01', '2027-01-01')""", (adjustment["id"],))
-        store.approve_adjustment(adjustment["id"], "bernd")
+        self.assertEqual(store.approve_adjustment(adjustment["id"], "bernd")["approvals"], ["anna", "bernd"])
         for decide in (lambda: store.approve_adjustment(adjustment["id"], "carla"),
                        lambda: store.reject_adjustment(adjustment["id"], "Zu spät", "carla")):
             with self.assertRaisesRegex(ValueError, "bereits entschieden"):
@@ -438,7 +442,7 @@ class AgeTests(AdjustmentCase):
         self.assertEqual(self.premium, tariff(age=29))
         result = self.propose()
         self.assertEqual((result["increases"], D(result["total"])), (0, tariff("1.05", age=30)))
-        store.approve_adjustment(result["id"], "bernd")
+        approve(result["id"])
         self.run_at(self.near(-60))
         self.assertEqual((self.premium_at(self.year), self.results()[0]["terminable_until"]), (tariff("1.05", age=30), None))
 
@@ -475,7 +479,7 @@ class FixedTermTests(AdjustmentCase):
         result = self.propose(start=self.near(10))
         following = str(one_year_later(date.fromisoformat(self.year)))
         self.assertEqual([i["effective_at"] for i in store.adjustment_details(result["id"])["items"]], [following])
-        store.approve_adjustment(result["id"], "bernd")
+        approve(result["id"])
         self.run_at(self.near(-30), daily.run_all)
         self.run_at(self.near(-60, following), daily.run_all)
         self.run_at(self.near(-30, following), daily.run_all)
@@ -498,7 +502,7 @@ class FixedTermTests(AdjustmentCase):
 
 
 class ApiTests(AdjustmentCase):
-    def test_internal_workflow_with_two_accounts(self):
+    def test_internal_workflow_with_two_leading_persons(self):
         base = "/api/internal/premium-adjustments"
         anna, bernd = (dict(USERS["internal"], username=name) for name in ("anna", "bernd"))
         body = {"product": "phv-demo", "version": "demo-2", "percent": "5", "effective_from": str(today()), "reason": "Kosten"}
@@ -508,7 +512,12 @@ class ApiTests(AdjustmentCase):
         created = request(base, body, anna)
         self.assertEqual(created.status, 200, created.wfile.getvalue())
         number = created.json()["adjustment"]["id"]
-        self.assertEqual(request(f"{base}/{number}/approve", {}, anna).status, 400)
+        self.assertEqual(request(f"{base}/{number}/approve", {}, anna).status, 403)
+        self.assertFalse(request(base, None, anna).json()["can_approve"])
+        carla, bernd = (dict(user, roles=["internal", "management"]) for user in (dict(anna, username="carla"), bernd))
+        self.assertTrue(request(base, None, carla).json()["can_approve"])
+        self.assertIsNone(request(f"{base}/{number}/approve", {}, carla).json()["adjustment"]["decided_by"])
+        self.assertEqual(request(f"{base}/{number}/approve", {}, carla).status, 400)
         self.assertEqual(request(f"{base}/{number}/approve", {}, bernd).json()["adjustment"]["decided_by"], "bernd")
         self.assertEqual(request(f"{base}/{number}/reject", {"reason": "Nein"}, bernd).status, 400)
         self.assertEqual(request(f"{base}/{number}", None, anna).json()["adjustment"]["items"][0]["policy_id"], self.pid)

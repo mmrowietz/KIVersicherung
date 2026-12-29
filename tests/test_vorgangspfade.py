@@ -16,6 +16,7 @@ from state_observer import observe, undeclared
 from test_schadenzahlung import PaymentCase
 from test_todesfall import IBAN, DeathCase
 import reasons
+from oversight_case import approve
 from backend.api import routes
 from backend.api.channels import ROUTES
 from backend.auth import service as auth
@@ -282,7 +283,7 @@ class SpecialCancellationTests(ObservedCase, DeathCase):
         start, year = self.day(0), self.start.replace(year=self.start.year + 1)
         self.assertLess(str(year), self.term_end, start)
         adjustment = store.preview_adjustment("phv-demo", "demo-2", "5", ahead(0), "Höhere Schadenkosten", "anna")
-        store.approve_adjustment(adjustment["id"], "bernd")
+        approve(adjustment["id"])
         notice, decision = str(year - timedelta(days=40)), str(date.fromisoformat(self.term_end) - timedelta(days=30))
         with self.at(notice):
             daily.run_adjustments(notice)
@@ -343,7 +344,7 @@ class CancelledContractTests(ObservedCase, PaymentCase, DeathCase):
                 self.setUp()
                 end()
                 adjustment = store.preview_adjustment("phv-demo", "demo-2", "5", ahead(0), "Höhere Schadenkosten", "anna")
-                store.approve_adjustment(adjustment["id"], "bernd")
+                approve(adjustment["id"])
                 with self.at(str(year - timedelta(days=60))):
                     daily.run_adjustments(str(year - timedelta(days=60)))
                 self.saw(("premium_adjustment", code, code))

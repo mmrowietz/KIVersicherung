@@ -75,6 +75,7 @@ _CONTRACT_CONVERSATIONS = f"""(SELECT id FROM conversations WHERE topic IN ('con
 _DECLARATIONS = f"(SELECT declaration_id FROM withdrawal_results WHERE {_in('application_id', 'applications')})"
 _INQUIRIES = f"inquiry_id IN (SELECT id FROM application_inquiries WHERE {_in('application_id', 'applications')})"
 _REFUNDS = f"order_id IN (SELECT id FROM refund_orders WHERE {_OWN})"
+_SAMPLED = f"({_in('application_id', 'applications')} OR application_id IS NULL AND {_DURING})"
 _MERGED = f"({_in('source_id', 'customers')} OR {_in('target_id', 'customers')})"
 _EITHER = f"({_in('previous_customer_id', 'customers')} OR {_in('customer_id', 'customers')})"
 
@@ -360,6 +361,9 @@ TABLES = (
     Table("action_decision_closures", "contract", "Abschlüsse der Prüfliste", f"""decision_id IN (
         SELECT id FROM action_decisions WHERE event_id IN (SELECT id FROM domain_events WHERE {_DURING_OR_ENDING}))""",
           {"reason": ERASED}, withheld=lambda row: ("reason",)),
+    Table("automation_samples", "contract", "Stichproben aus automatischen Entscheidungen", _SAMPLED),
+    Table("automation_sample_results", "contract", "Prüfung von Stichproben", f"sample_id IN (SELECT id FROM automation_samples WHERE {_SAMPLED})",
+          {"note": ERASED}),
     Table("job_run_items", "contract", "Meldungen des Tageslaufs", f"outcome = 'failed' AND {_DURING}", {"detail": ERASED},
           disclosed=False),
 )
@@ -378,6 +382,11 @@ WITHOUT_PERSON = {
     "event_outbox_history": "Kennungen und Zeitpunkte",
     "action_decisions": "Regelergebnisse ohne Angaben zur Person",
     "job_runs": "Summen der Läufe",
+    "premium_adjustment_approvals": "Zustimmungen ohne Angaben zur Person",
+    "automation_owners": "Zuständige Mitarbeitende je Ablauf",
+    "automation_switches": "Anhalten und Fortsetzen ohne Angaben zur Person",
+    "automation_releases": "Freigaben von Regelversionen",
+    "automation_reports": "Kennzahlen ohne Angaben zur Person",
     "premium_adjustments": "Prozentsatz und Stichtag je Tarif",
     "premium_adjustment_decisions": "Freigaben ohne Angaben zur Person",
     "erasure_runs": "Läufe ohne Angaben zur Person",

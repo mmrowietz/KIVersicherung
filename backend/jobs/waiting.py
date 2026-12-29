@@ -1,0 +1,23 @@
+"""Zahl der Fälle, die auf einen angehaltenen Ablauf warten. Sie gehen nicht verloren, nach der Fortsetzung bearbeitet er sie."""
+from contextlib import closing
+
+from ..automation import worker
+from ..database import access_store, adjustment_store, clock, conclusion_store, delivery_store, refund_store, renewal_store, termination_store, withdrawal_store
+from ..database.store import open_store
+from ..modules.billing import dunning
+from ..modules.billing import service as billing
+from ..modules.oversight import register
+
+_FIND = {register.CONCLUSION: lambda db, today: conclusion_store.open_applications(db), register.WITHDRAWALS: lambda db, today: withdrawal_store.open_declarations(db),
+         register.RENEWALS: renewal_store.policies_due, register.ADJUSTMENTS: adjustment_store.policies_due, register.INVOICES: billing.policies_due_for_follow_up,
+         register.DUNNING: dunning.policies_to_check, register.PROPOSALS: termination_store.policies_to_propose, register.REFUNDS: refund_store.policies_due,
+         register.EVENTS: worker.policies_open, register.DELIVERY: delivery_store.policies_due,
+         register.INVITATIONS: lambda db, today: access_store.portal_access.due(db, None)}
+
+
+def counts(codes, path=None):
+    """Je Ablauf die Zahl der wartenden Anträge, Verträge oder Aufträge. Abläufe ohne solche Fälle fehlen."""
+    if not (chosen := [code for code in codes if code in _FIND]):
+        return {}
+    with closing(open_store(path)) as db:
+        return {code: len(_FIND[code](db, clock.today())) for code in chosen}

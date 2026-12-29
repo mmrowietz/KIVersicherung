@@ -5,7 +5,9 @@ wird nicht übernommen, der nächste Lauf versucht es erneut.
 """
 import argparse
 
-from ..database import clock, legal_store
+from ..database import clock, legal_store, oversight_store
+from ..modules.law_compliance_reporting.legal.opinions import RULESET
+from ..modules.oversight.register import OPINIONS
 from ..processes import opinions
 
 
@@ -42,6 +44,8 @@ def take_over(codes=None):
 def run():
     """Lauf im Server. Ein Fehler hält ihn nicht auf."""
     try:
+        if not oversight_store.may_run(OPINIONS, RULESET):
+            return
         taken, failed = take_over()
     except Exception as error:
         print(f"Gutachten: Übernahme fehlgeschlagen: {type(error).__name__}: {error}", flush=True)

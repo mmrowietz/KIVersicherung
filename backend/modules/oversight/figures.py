@@ -1,0 +1,66 @@
+"""Kennzahlen je Ablauf. Sie nennen nie Mitarbeitende, denn gemessen wird der Ablauf und nicht die Person."""
+from datetime import datetime
+
+from .register import AGENT, CONCLUSION, LEGAL, MARKET, OPINIONS, PROCESSES, PROPOSALS, RENEWALS, WITHDRAWALS
+from .sampling import SOURCES
+
+RULESET = "automatik-kennzahlen-v1"
+_WITHOUT_RUNS = {WITHDRAWALS, LEGAL, OPINIONS, AGENT, MARKET}  # Protokoll außerhalb von job_runs
+_SPAN = "recorded_at >= :start AND recorded_at < :end"
+_DECIDED = f"outcome IN ('accepted', 'eligible', 'rejected', 'expired') AND {_SPAN}"
+# Fälle, in denen im Zeitraum eine Person eingreifen musste
+_BY_PERSON = {
+    CONCLUSION: f"""SELECT COUNT(DISTINCT application_id) FROM application_decisions WHERE {_DECIDED} AND application_id IN (
+        SELECT application_id FROM identity_decisions WHERE outcome IN ('manual_new', 'manual_existing', 'legacy_assignment'))""",
+    RENEWALS: f"""SELECT COUNT(*) FROM termination_proposal_decisions WHERE {_SPAN} AND proposal_id IN (
+        SELECT id FROM termination_proposals WHERE term_end IS NOT NULL)""",
+}
+_CASES = {
+    CONCLUSION: f"SELECT COUNT(DISTINCT application_id) FROM application_decisions WHERE {_DECIDED}",
+    WITHDRAWALS: f"SELECT COUNT(DISTINCT declaration_id) FROM withdrawal_results WHERE {_SPAN}",
+}
+# Widerrufe ohne passenden Vertrag klärt der Kunde oder eine Person
+_BY_PERSON[WITHDRAWALS] = f"""SELECT COUNT(*) FROM withdrawal_results WHERE {_SPAN} AND outcome = 'unmatched' AND id IN (
+    SELECT MAX(id) FROM withdrawal_results GROUP BY declaration_id)"""
+
+
+def _seconds(row):
+    return (datetime.fromisoformat(row["finished_at"]) - datetime.fromisoformat(row["recorded_at"])).total_seconds()
+
+
+def _share(part, whole):
+    return round(100 * part / whole, 1) if whole else None
+
+
+def measure(db, start, end):
+    """Kennzahlen aller Abläufe für Einträge ab ``start`` und vor ``end``."""
+    span, result = {"start": start, "end": end}, {}
+    count = lambda query, **more: db.execute(query, span | more).fetchone()[0]
+    for code in PROCESSES:
+        runs = db.execute(f"SELECT recorded_at, finished_at, checked, created, failed FROM job_runs WHERE job = :job AND {_SPAN}", span | {"job": code}).fetchall()
+        finished = [_seconds(row) for row in runs if row["finished_at"]]
+        cases = count(_CASES.get(code) or f"SELECT COUNT(*) FROM ({SOURCES[code][1]}) WHERE {_SPAN}", process=code) if code in SOURCES else None
+        by_person = count(_BY_PERSON[code]) if code in _BY_PERSON else 0
+        total = cases + (by_person if code == RENEWALS else 0) if cases is not None else None
+        reviewed = dict(db.execute(f"""
+            SELECT outcome, COUNT(*) FROM automation_sample_results WHERE {_SPAN} AND sample_id IN (SELECT id FROM automation_samples WHERE process = :code)
+            GROUP BY outcome""", span | {"code": code}).fetchall())
+        result[code] = {
+            "runs": None if code in _WITHOUT_RUNS else len(runs), "seconds": round(sum(finished) / len(finished), 1) if finished else None, "failed": None if code in _WITHOUT_RUNS else sum(row["failed"] or 0 for row in runs),
+            "cases": total, "without_person": None if total is None or code == PROPOSALS else _share(total - by_person, total),
+            "pauses": count(f"SELECT COUNT(*) FROM automation_switches WHERE process = :code AND state = 'paused' AND {_SPAN}", code=code),
+            "releases": count(f"SELECT COUNT(*) FROM automation_releases WHERE process = :code AND origin = 'person' AND {_SPAN}", code=code),
+            "samples": {"correct": reviewed.get("correct", 0), "deviation": reviewed.get("deviation", 0),
+                        "open": count("SELECT COUNT(*) FROM automation_samples s WHERE process = :code AND recorded_at < :end AND NOT EXISTS ("
+                                      "SELECT 1 FROM automation_sample_results r WHERE r.sample_id = s.id AND r.recorded_at < :end)", code=code)}}
+    return result
+
+
+def deviations(db, start, end):
+    """Wie oft Personen einem Vorschlag der App nicht folgten."""
+    span = {"start": start, "end": end}
+    proposals = db.execute(f"SELECT COUNT(*), COALESCE(SUM(outcome = 'rejected'), 0) FROM termination_proposal_decisions WHERE {_SPAN}", span).fetchone()
+    reasons = db.execute(f"SELECT COUNT(*), COALESCE(SUM(suggested = 0), 0) FROM case_reasons WHERE {_SPAN}", span).fetchone()
+    return [{"code": code, "label": label, "decided": decided, "deviating": other, "share": _share(other, decided)} for code, label, (decided, other) in (
+        ("termination-proposals", "Kündigungsvorschläge, die abgelehnt wurden", proposals),
+        ("decision-reasons", "Begründungen, die nicht vorgeschlagen waren", reasons))]

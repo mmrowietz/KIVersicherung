@@ -37,7 +37,7 @@ TRANSITIONS = {
                        *(Transition("payment_frequency", ("none",), state, f"{label} Zahlweise beantragt")
                          for state, label in _INTERVALS.items()),
                        Transition("invoice", ("none",), "open", "Erstes Versicherungsjahr")),
-    "application_withdrawal": (Transition("application", ("unassigned", "identity_review", "accepted", "start_confirmation", "issued"), "revoked"),
+    "application_withdrawal": (Transition("application", ("unassigned", "submitted", "identity_review", "accepted", "start_confirmation", "issued"), "revoked"),
                                Transition("contract", _CONTRACT, "revoked", "Zum Antrag besteht bereits ein Vertrag"),
                                Transition("refund", ("none",), "ordered", "Guthaben und gültiges Mandat"),
                                Transition("refund", ("none",), "account_missing", "Guthaben ohne bekanntes Konto")),

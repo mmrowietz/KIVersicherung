@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from ..modules.products.states import Transition as T
 from ..modules.products.states import paths
 
-VERSION = "uebergreifend-vorfaelle-v21"
+VERSION = "uebergreifend-vorfaelle-v22"
 CATEGORIES = ("application", "customer", "billing", "termination", "change", "claim", "operation", "account", "experiment", "market", "development", "compliance")
 INITIATORS = ("customer", "insurer", "third_party", "user")  # user: Inhaber eines Kontos
 NOW = "Sofort mit der Erfassung"
@@ -72,6 +72,8 @@ _SECOND_PERSON = "Freigabe durch eine zweite Person"
 _REASON = "Begründung"
 _ADMIN = "Nur mit der Rolle admin"
 _LEGAL = "Nur mit der Rolle legal"
+_MANAGEMENT = "Nur mit der Rolle management"
+_CONTROL = "Verantwortliche Person, ihre Vertretung oder Geschäftsleitung"
 _SOURCES = ("registered", "manual", "approved", "rejected", "blocked")
 _FINDING_AFFECTED = T("compliance_finding", ("released",), "recheck", "Freigegebener Befund ist betroffen")
 _OPINION_AFFECTED = T("legal_opinion", ("released",), "recheck", "Freigegebenes Gutachten ist betroffen")
@@ -98,9 +100,14 @@ EVENTS = (
                   "Antrag und Beitragsberechnung speichern.", "Person mit bestehenden Kunden abgleichen, sonst Kunden anlegen.",
                   "Annahmeregeln und Vertragsgrenze prüfen und die Entscheidung speichern."),
                  (T("application", ("none",), "accepted", "Annahmeregeln und Vertragsgrenze erfüllt"), T("application", ("none",), "rejected", "Annahmeregeln oder Vertragsgrenze nicht erfüllt"),
-                  T("application", ("none",), "identity_review", "Ähnlicher Kunde vorhanden"), _NEW_CUSTOMER,
+                  T("application", ("none",), "identity_review", "Ähnlicher Kunde vorhanden"), T("application", ("none",), "submitted", "Automatischer Abschluss ist angehalten"), _NEW_CUSTOMER,
                   T("application_information", ("provided",), "used", "Antrag aus dem öffentlichen Auftritt")),
                  "Zum beantragten Versicherungsbeginn"),
+    GeneralEvent("application_assessment", "Prüfung eines zurückgehaltenen Antrags", "application", "insurer",
+                 ("Person mit bestehenden Kunden abgleichen, sonst Kunden anlegen.", "Annahmeregeln und Vertragsgrenze prüfen und die Entscheidung speichern."),
+                 (T("application", ("submitted",), "accepted", "Annahmeregeln und Vertragsgrenze erfüllt"), T("application", ("submitted",), "rejected", "Annahmeregeln oder Vertragsgrenze nicht erfüllt"),
+                  T("application", ("submitted",), "identity_review", "Ähnlicher Kunde vorhanden"), _NEW_CUSTOMER),
+                 preconditions=("Der automatische Abschluss war beim Eingang angehalten", "Er läuft wieder, oder eine Person veranlasst die Prüfung")),
     GeneralEvent("identity_resolution", "Klärung der Kundenidentität", "application", "insurer",
                  ("Bestehenden Kunden zuordnen oder Neuanlage bestätigen.", "Annahmeregeln und Vertragsgrenze prüfen und die Entscheidung speichern."),
                  (*_CHECKED, T("customer_record", ("none",), "active", "Neuanlage bestätigt"))),
@@ -256,9 +263,10 @@ EVENTS = (
                  ("Prozentsatz, Stichtag, Bestand und erwartete Beiträge speichern. Kein Vertrag wird geändert.",),
                  (T("adjustment_run", ("none",), "pending"),), "Stichtag innerhalb eines Jahres",
                  ("Höchstens 20 Prozent", "Ein Jahr Abstand zur letzten Anpassung", _REASON)),
-    GeneralEvent("adjustment_approval", "Freigabe einer Beitragsanpassung", "change", "insurer",
-                 ("Freigabe speichern. Danach führt der Tageslauf je Vertrag „Beitragsanpassung im Bestand“ aus.",),
-                 (T("adjustment_run", ("pending",), "approved"),), preconditions=(_SECOND_PERSON,)),
+    GeneralEvent("adjustment_approval", "Zustimmung zu einer Beitragsanpassung", "change", "insurer",
+                 ("Zustimmung mit Person und Zeitpunkt speichern.", "Mit der zweiten Zustimmung ist die Anpassung beschlossen. Danach führt der Tageslauf je Vertrag „Beitragsanpassung im Bestand“ aus."),
+                 (T("adjustment_run", ("pending",), None, "Erste Zustimmung"), T("adjustment_run", ("pending",), "approved", "Zweite Zustimmung")),
+                 preconditions=(_MANAGEMENT, "Jede Person stimmt höchstens einmal zu")),
     GeneralEvent("adjustment_rejection", "Verwerfen einer Beitragsanpassung", "change", "insurer", ("Ablehnung mit Begründung speichern.",),
                  (T("adjustment_run", ("pending",), "rejected"),), preconditions=(_REASON,)),
     GeneralEvent("claim_analysis", "Automatische Auswertung der Schadenangaben", "claim", "insurer",
@@ -660,6 +668,29 @@ EVENTS = (
                  (T("decision_reason", ("released",), "retired"),), preconditions=(_LEGAL, _REASON)),
     GeneralEvent("reason_gap_dismissal", "Freitext ohne neue Begründung erledigen", "compliance", "insurer", ("Festhalten, warum der Katalog keinen Eintrag braucht.",),
                  (T("reason_gap", ("open",), "dismissed"),), preconditions=(_REASON,)),
+    GeneralEvent("automation_owner_assignment", "Zuständige für einen automatischen Ablauf", "compliance", "insurer",
+                 ("Verantwortliche Person und Vertretung mit Zeitpunkt speichern. Frühere Einträge bleiben erhalten.",),
+                 (T("automation_owner", ("none", "assigned"), "assigned"),), preconditions=(_MANAGEMENT, "Zwei verschiedene aktive Konten der internen Steuerung")),
+    GeneralEvent("automation_pause", "Automatischen Ablauf anhalten", "compliance", "insurer",
+                 ("Person, Zeitpunkt und Begründung speichern.", "Der Ablauf entscheidet ab sofort nichts mehr. Offene Fälle bleiben gespeichert und werden gezählt."),
+                 (T("automation", ("running",), "paused"),), preconditions=(_CONTROL, _REASON)),
+    GeneralEvent("automation_resume", "Automatischen Ablauf fortsetzen", "compliance", "insurer",
+                 ("Person, Zeitpunkt und Begründung speichern.", "Wartende Fälle bearbeitet der nächste Lauf."),
+                 (T("automation", ("paused",), "running", "Regelversion ist freigegeben"), T("automation", ("paused",), "unreleased", "Regelversion hat sich inzwischen geändert")),
+                 preconditions=(_CONTROL, _REASON)),
+    GeneralEvent("automation_rule_release", "Freigabe einer neuen Regelversion", "compliance", "insurer",
+                 ("Dokumentierten Test, Folgenabschätzung, Person und Zeitpunkt zur Regelversion speichern.", "Der Ablauf arbeitet ab sofort mit der neuen Version."),
+                 (T("automation", ("unreleased",), "running"),),
+                 preconditions=(_CONTROL, "Test ist dokumentiert", "Folgenabschätzung, wenn der Ablauf über Kunden entscheidet", "Bei einem neuen Ablauf sind seine Gutachten freigegeben")),
+    GeneralEvent("automation_sample_draw", "Stichprobe aus automatischen Entscheidungen", "compliance", "insurer",
+                 ("Je Ablauf einen festen Anteil und mindestens einen Fall im Monat ziehen.", "Verweis auf die Entscheidung mit Regelversion speichern."),
+                 (T("automation_sample", ("none",), "open"),), DAILY),
+    GeneralEvent("automation_sample_review", "Prüfung einer Stichprobe", "compliance", "insurer",
+                 ("Ergebnis, Anmerkung, Person und Zeitpunkt speichern.", "Die Entscheidung über den Kunden ändert sich dadurch nicht."),
+                 (T("automation_sample", ("open",), "correct", "Entscheidung war richtig"), T("automation_sample", ("open",), "deviation", "Entscheidung war falsch oder unvollständig")), preconditions=("Beschreibung bei einer Abweichung",)),
+    GeneralEvent("automation_report", "Monatsbericht für die Geschäftsleitung", "compliance", "insurer",
+                 ("Kennzahlen je Ablauf für den Vormonat festhalten, nie je Mitarbeitendem.", "Abläufe ohne verantwortliche Person nennen."),
+                 (T("automation_report", ("none",), "stored"),), "Mit dem ersten Tageslauf eines Monats"),
     GeneralEvent("agent_order", "Auftrag an den KI-Agenten", "compliance", "insurer",
                  ("Prüfauftrag oder Vorschrift für den Agenten vormerken.", "Ein wartender Auftrag zum selben Ziel wird nicht doppelt angelegt."),
                  (T("agent_order", ("none",), "waiting"),), preconditions=("Das eingestellte Modell hat die Prüffälle bestanden", "Prüfgegenstand und Vorschriften sind unverändert")),
