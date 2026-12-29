@@ -355,7 +355,7 @@ class CustomerProcessTests(ProcessCase):
 class BillingProcessTests(ProcessCase):
     begins_in = 30
     codes = ("invoice_creation", "payment_receipt", "payment_payout", "payment_reversal", "dunning_notice", "dunning_hold_placement",
-             "dunning_hold_release", "termination_proposal", "termination_proposal_rejection", "receipt_proof", "document_opening")
+             "dunning_hold_release", "payment_deferral", "termination_proposal", "termination_proposal_rejection", "receipt_proof", "document_opening")
 
     def pay(self, amount=None):
         return store.record_payment(self.pid, amount or self.account()["balance"], str(TODAY), "tester")["id"]
@@ -386,6 +386,14 @@ class BillingProcessTests(ProcessCase):
         with self.step("dunning_hold_release"):
             store.release_dunning_hold(self.pid, "Geklärt", "tester")
         self.dun(1)
+        day = self.due(2)
+        until = str(date.fromisoformat(day) + timedelta(days=10))
+        for granted in (True, False):  # Die Regel sagt nur einmal in zwölf Monaten zu, danach entscheidet eine Person.
+            with self.at(day), self.step("payment_deferral", today=day):
+                self.assertEqual(store.request_payment_deferral(self.pid, until, "ada", customer_id=self.ada)["granted"], granted)
+            if granted:
+                with self.at(day):
+                    store.release_dunning_hold(self.pid, "Zurückgenommen", "tester")
         with self.step("payment_receipt"):
             self.pay("1.00")
         with self.step("payment_receipt"):

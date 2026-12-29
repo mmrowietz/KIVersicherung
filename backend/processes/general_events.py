@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from ..modules.products.states import Transition as T
 from ..modules.products.states import paths
 
-VERSION = "uebergreifend-vorfaelle-v23"
+VERSION = "uebergreifend-vorfaelle-v24"
 CATEGORIES = ("application", "customer", "billing", "termination", "change", "claim", "operation", "account", "experiment", "market", "development", "compliance")
 INITIATORS = ("customer", "insurer", "third_party", "user")  # user: Inhaber eines Kontos
 NOW = "Sofort mit der Erfassung"
@@ -189,7 +189,7 @@ EVENTS = (
     GeneralEvent("erasure_preview", "Vorschau eines Löschlaufs", "customer", "insurer",
                  ("Fällige Einträge ermitteln und speichern. Es wird nichts gelöscht.",),
                  (T("erasure_run", ("none",), "pending"), T("erasure_run", ("pending",), "outdated", "Neue Vorschau ersetzt die bisherige")),
-                 preconditions=(_ADMIN,)),
+                 preconditions=("Rolle admin oder die Regel des Monatslaufs",)),
     GeneralEvent("erasure_approval", "Freigabe eines Löschlaufs", "customer", "insurer",
                  ("Freigabe festhalten.", "Jeden Eintrag erneut prüfen und in eigener Transaktion löschen oder überspringen.",
                   "Reine Kundenkonten gelöschter Kunden entfernen."),
@@ -199,7 +199,7 @@ EVENTS = (
                   T("account", ("start_password", "active", "disabled"), "none", "Reines Kundenkonto eines gelöschten Kunden"),
                   T("delivery", ("pending", "held", "failed"), "closed", "Dokument ist gelöscht"),
                   T("premium_calculation", ("stored",), "none", "Älter als die Aufbewahrungsfrist")),
-                 preconditions=(_ADMIN, "Neueste Vorschau")),
+                 preconditions=("Rolle admin, oder die Regel nach einer Sicherung und unter der Obergrenze", "Neueste Vorschau")),
     GeneralEvent("erasure_rejection", "Verwerfen eines Löschlaufs", "customer", "insurer", ("Ablehnung mit Begründung festhalten.",),
                  (T("erasure_run", ("pending",), "rejected"),), preconditions=(_ADMIN, "Neueste Vorschau", _REASON)),
     # Widerruf und Erstattung. Die Folgen am Vertrag stehen im Vorgang application_withdrawal der Produktversion.
@@ -246,6 +246,11 @@ EVENTS = (
                  ("Forderung oder letzte Zahlungsfrist ist überfällig", "Keine Mahnsperre und keine Todesfallmeldung", "Kein offener Einspruch gegen einen der Beträge")),
     GeneralEvent("dunning_hold_placement", "Mahnsperre setzen", "billing", "insurer", ("Sperre mit Begründung und optionalem Ende speichern.",),
                  (T("dunning_hold", ("none",), "active"),), preconditions=(_REASON,)),
+    GeneralEvent("payment_deferral", "Bitte um Zahlungsaufschub", "billing", "customer",
+                 ("Nach Regel prüfen: bis 30 Tage, einmal in zwölf Monaten, ohne Verfahren zur Kündigung.", "Bei Zusage Mahnsperre bis zum gewünschten Tag speichern und bestätigen.",
+                  "Sonst ein Anliegen an eine Person anlegen. Die Regel lehnt nie ab."),
+                 (T("dunning_hold", ("none",), "active", "Die Regel sagt zu"), T("conversation", ("none",), "waiting", "Eine Person entscheidet")),
+                 preconditions=("Eigener Vertrag des Versicherungsnehmers", "Der Tag liegt in der Zukunft")),
     GeneralEvent("dunning_hold_release", "Mahnsperre aufheben", "billing", "insurer", ("Ende der Sperre mit Begründung speichern.",),
                  (T("dunning_hold", ("active",), "none"),), preconditions=(_REASON,)),
     # Vorbereitung von Vorgängen am Vertrag
@@ -295,7 +300,7 @@ EVENTS = (
                  ("E-Mail als unzustellbar festhalten.", "Keine weiteren Hinweise an diese Adresse senden.", "Wichtige Schreiben zu diesem Hinweis erneut zum Versand geben, diesmal per Post."),
                  (T("mail_address", ("unconfirmed", "confirmed"), "undeliverable"), T("delivery", ("delivered",), "pending", "Wichtiges Schreiben stand mit diesem Hinweis im Portal")),
                  preconditions=("E-Mail war übergeben", "Rückmeldung ist noch nicht erfasst")),
-    GeneralEvent("delivery_retry", "Erneute Freigabe des Versands", "operation", "insurer", ("Drei weitere Versuche freigeben.",),
+    GeneralEvent("delivery_retry", "Erneute Freigabe des Versands", "operation", "insurer", ("Drei weitere Versuche freigeben. Nach drei Tagen tut das eine Regel einmal selbst, dann per Post.",),
                  (T("delivery", ("failed",), "pending"),), preconditions=(_REASON,)),
     GeneralEvent("delivery_closure", "Versand ohne Zustellung schließen", "operation", "insurer", ("Auftrag mit Begründung schließen.",),
                  (T("delivery", ("failed", "held"), "closed"),), preconditions=(_REASON,)),
@@ -304,7 +309,7 @@ EVENTS = (
                  (T("contract_event", ("pending",), "completed", "Erwartete Dokumente sind entstanden"),
                   T("contract_event", ("pending",), "review", "Import, unbekanntes Ereignis, fehlendes Dokument oder entfallene Kundenänderung")), DAILY),
     GeneralEvent("event_review_closure", "Abschluss eines Eintrags der Prüfliste", "operation", "insurer",
-                 ("Abschluss mit Begründung speichern. Am Vertrag ändert sich nichts.",),
+                 ("Abschluss mit Begründung speichern. Am Vertrag ändert sich nichts.", "Liegt das fehlende Dokument vor, schließt eine Regel den Eintrag."),
                  (T("contract_event", ("review",), "closed"),), preconditions=(_REASON,)),
     # Konten
     GeneralEvent("login", "Anmeldung", "account", "user", ("Passwort prüfen und Versuch festhalten.", "Sitzung anlegen."),
@@ -356,7 +361,7 @@ EVENTS = (
                  (_OPEN_DISPUTE,), preconditions=(_RESPONSIBLE, "Jeder Prüfpunkt der Entscheidungsart ist beurteilt")),
     GeneralEvent("dispute_decision", "Entscheidung über einen Einspruch", "customer", "insurer",
                  ("Abhilfe über den vorhandenen Vorgang ausführen, etwa Rücknahme der Kündigung oder neue Schadenentscheidung.",
-                  "Ergebnis, Abhilfe und Begründung speichern.", "Alle Sperren aus dem Einspruch enden.", "Begründete Antwort mit den weiteren Wegen senden."),
+                  "Ergebnis, Abhilfe und Begründung speichern. Nachweislich erledigten Punkten gibt eine Regel selbst statt.", "Alle Sperren aus dem Einspruch enden.", "Begründete Antwort mit den weiteren Wegen senden."),
                  tuple(T("dispute", _ACTIVE_DISPUTE, result, condition) for result, condition in _DISPUTE_RESULTS.items()),
                  preconditions=(_RESPONSIBLE, "Eigene vollständige Bewertung auf dem Stand der letzten Angaben",
                                 "Keine Zurückweisung, wenn ein Prüfpunkt nicht erfüllt ist", "Abhilfe außer bei Zurückweisung und Beschwerde",
@@ -389,7 +394,7 @@ EVENTS = (
                   T("proceeding", ("effective",), None, "Rechtskraft vor der Umsetzung"), T("proceeding", ("provisional",), "ended", "Rechtskraft nach der Umsetzung"), _COMPLETED),
                  preconditions=(_LAWYER, _NO_DEADLINES)),
     GeneralEvent("proceeding_implementation", "Umsetzung eines Ergebnisses", "customer", "insurer",
-                 ("Folge über den vorhandenen Vorgang ausführen, wie bei einer Abhilfe. Nach einer Klage gegen den Kunden ist das die Schadenentscheidung, nach einer eigenen der Verzicht auf den nicht zugesprochenen Teil.", "Umsetzung mit Erläuterung speichern.", "Den Kunden mit einem Schreiben informieren."),
+                 ("Folge über den vorhandenen Vorgang ausführen, wie bei einer Abhilfe. Nach einer Klage gegen den Kunden ist das die Schadenentscheidung, nach einer eigenen der Verzicht auf den nicht zugesprochenen Teil.", "Umsetzung mit Erläuterung speichern.", "Den Kunden mit einem Schreiben informieren.", "Ein rechtskräftiges Urteil mit festem Betrag zu einem Teilschaden setzt eine Regel um."),
                  (T("proceeding", ("effective",), "provisional", "Nur vorläufig vollstreckbar"), T("proceeding", ("effective",), "ended", "Endgültig wirksam"), _COMPLETED),
                  preconditions=(_LAWYER, "Ergebnis ist wirksam", "Zahlungen brauchen weiter eine zweite Person", _NO_DEADLINES)),
     GeneralEvent("proceeding_appeal", "Rechtsmittel gegen ein Urteil", "customer", "third_party",
@@ -414,14 +419,14 @@ EVENTS = (
                   T("proceeding_deadline", ("unconfirmed", "confirmed"), "missed", "Tag ist ohne Nachweis verstrichen")), DAILY),
     # Eigene Klagen und Mahnbescheide
     GeneralEvent("recovery_proposal", "Vorschlag, eine Forderung gerichtlich geltend zu machen", "billing", "insurer",
-                 ("Forderungen mit heute offenem Betrag, Weg und Begründung speichern.",), (T("recovery", ("none",), "open"),),
+                 ("Forderungen mit heute offenem Betrag, Weg und Begründung speichern. Mahnbescheide über Beiträge schlägt auch eine Regel vor.",), (T("recovery", ("none",), "open"),),
                  preconditions=("Beitrag aus einem abgeschlossenen Mahnverfahren oder Rückforderung nach Ablauf der Zahlungsfrist",
                                 "Kein Einspruch oder Verfahren dagegen, keine Mahnsperre, kein Todesfall, nicht schon geltend gemacht")),
-    GeneralEvent("recovery_approval", "Freigabe einer Klage oder eines Mahnbescheids", "billing", "insurer", ("Freigabe der zweiten Person speichern. Eingereicht wird dabei nichts.",),
+    GeneralEvent("recovery_approval", "Freigabe einer Klage oder eines Mahnbescheids", "billing", "insurer", ("Freigabe speichern. Eingereicht wird dabei nichts.",),
                  (T("recovery", ("open",), "approved"),),
-                 preconditions=("Rolle legal, weder Vorschlag noch Schadenentscheidung stammen von dieser Person", "Forderung ist weiter durchsetzbar")),
+                 preconditions=("Rolle legal, die Schadenentscheidung stammt nicht von dieser Person", "Forderung ist weiter durchsetzbar")),
     GeneralEvent("recovery_rejection", "Ablehnung einer Klage oder eines Mahnbescheids", "billing", "insurer", ("Ablehnung mit Begründung speichern.",),
-                 (T("recovery", ("open",), "rejected"),), preconditions=("Zweite Person mit der Rolle legal",)),
+                 (T("recovery", ("open",), "rejected"),), preconditions=("Rolle legal, wer vorgeschlagen hat, zieht stattdessen zurück",)),
     GeneralEvent("recovery_withdrawal", "Rücknahme eines Klagevorschlags", "billing", "insurer", ("Rücknahme mit Begründung speichern.",),
                  (T("recovery", ("open", "approved"), "withdrawn"),), preconditions=("Noch nichts eingereicht",)),
     GeneralEvent("recovery_lapse", "Verfall eines Klagevorschlags", "billing", "insurer", ("Verfall speichern.",),

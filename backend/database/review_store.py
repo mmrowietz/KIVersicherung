@@ -3,8 +3,12 @@ from contextlib import closing
 
 from . import clock
 from .store import open_store
-from ..automation.rules import LABELS, ORIGINS
+from ..automation.rules import EXPECTED, LABELS, MISSING_DOCUMENT, ORIGINS
 from ..modules.billing.payments import text_input
+from ..modules.followups import journal
+from ..modules.followups.rules import REVIEWS
+from ..modules.oversight import journal as oversight
+from ..modules.oversight.register import REVIEW_CLOSURE
 
 LIMIT = 100
 _OPEN = """
@@ -28,6 +32,46 @@ def list_reviews(path=None):
                 "pending": db.execute("SELECT COUNT(*) FROM event_outbox WHERE processed_at IS NULL").fetchone()[0]}
 
 
+def _completed(db, entry):
+    """Liegen die erwarteten Dokumente inzwischen vor? Es zählen nur Dokumente vor dem nächsten Ereignis des Vertrags."""
+    later = db.execute("SELECT MIN(recorded_at) FROM domain_events WHERE policy_id = ? AND recorded_at > ?",
+                       (entry["policy_id"], entry["recorded_at"])).fetchone()[0]
+    documents = {row[0] for row in db.execute(
+        "SELECT kind FROM documents WHERE policy_id = ? AND recorded_at >= ? AND (? IS NULL OR recorded_at < ?)",
+        (entry["policy_id"], entry["recorded_at"], later, later))}
+    return all(set(group) & documents for group in EXPECTED.get(entry["kind"], ((),)))
+
+
+def close_completed(today=None, path=None):
+    """Tageslauf: Schließt Einträge, deren fehlendes Dokument vorliegt. Liefert die Zahl der geprüften, geschlossenen und Fehler."""
+    changed = failed = 0
+    with closing(open_store(path)) as db:
+        found = db.execute(f"SELECT d.id, e.policy_id, e.kind, e.recorded_at {_OPEN} AND d.reason = ? ORDER BY d.id", (MISSING_DOCUMENT,)).fetchall()
+        for entry in found:
+            try:
+                with db:
+                    db.execute("BEGIN IMMEDIATE")
+                    if not oversight.may_run(db, REVIEW_CLOSURE, REVIEWS) or not db.execute(f"SELECT 1 {_OPEN} AND d.id = ?", (entry["id"],)).fetchone() \
+                            or not _completed(db, entry):
+                        continue
+                    recorded, reason = clock.utc_now(), "Die erwarteten Dokumente liegen inzwischen vor."
+                    _close(db, entry["id"], reason, journal.ACTOR, recorded)
+                    journal.record(db, REVIEW_CLOSURE, REVIEWS, "event_review", entry["id"], "closed", reason, {"kind": entry["kind"]},
+                                   "§ 23 VAG", recorded, policy_id=db.execute("SELECT id FROM issued_policies WHERE id = ?",
+                                                                              (entry["policy_id"],)).fetchone() and entry["policy_id"])
+                    changed += 1
+            except Exception as error:  # Ein fehlerhafter Eintrag hält die übrigen nicht auf.
+                failed += 1
+                print(f"Prüfliste, Eintrag {entry['id']}: {type(error).__name__}, wird wiederholt.")
+    return len(found), changed, failed
+
+
+def _close(db, decision_id, reason, actor, recorded):
+    db.execute("""
+        INSERT INTO action_decision_closures (decision_id, reason, recorded_by, recorded_at, effective_at) VALUES (?, ?, ?, ?, ?)
+    """, (decision_id, reason, actor, recorded, clock.business_day(recorded)))
+
+
 def close_review(decision_id, reason, actor, path=None):
     """Schließt einen Eintrag ab. Am Vertrag ändert sich dadurch nichts."""
     reason = text_input(reason, "Eine Begründung", required=True)
@@ -35,8 +79,5 @@ def close_review(decision_id, reason, actor, path=None):
         db.execute("BEGIN IMMEDIATE")
         if not db.execute(f"SELECT 1 {_OPEN} AND d.id = ?", (decision_id,)).fetchone():
             raise UnknownReview("Offener Eintrag der Prüfliste nicht gefunden.")
-        recorded = clock.utc_now()
-        db.execute("""
-            INSERT INTO action_decision_closures (decision_id, reason, recorded_by, recorded_at, effective_at) VALUES (?, ?, ?, ?, ?)
-        """, (decision_id, reason, actor, recorded, clock.business_day(recorded)))
+        _close(db, decision_id, reason, actor, clock.utc_now())
     return list_reviews(path)

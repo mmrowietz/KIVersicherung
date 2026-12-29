@@ -17,7 +17,7 @@ from backend.auth import service as auth
 from backend.database import applications as store
 from backend.database.calculation_history import record_calculation
 from backend.database.paths import calculations_path, contracts_path, data_dir
-from backend.jobs import daily, erasure
+from backend.jobs import daily, erasure, rulesets
 from backend.modules.customers.privacy import inventory, retention
 from backend.modules.products.demo_tariff import calculate_demo
 
@@ -454,10 +454,15 @@ class RunTests(PrivacyCase):
         self.assertEqual(self.run_erasure()["erased"], 1)
         self.assertEqual(self.found("Testweg", "Beispiel"), set())
 
-    def test_daily_job_never_erases(self):
+    def test_daily_job_erases_only_by_a_released_rule(self):
         self.expired()
-        daily.run_all()
+        with patch("backend.jobs.rulesets.current", return_value=rulesets.current() | {"erasure-runs": "nicht-freigegeben"}):
+            daily.run_all()
         self.assertEqual(self.rows("SELECT * FROM erasure_runs"), [])
+        daily.run_all()
+        self.assertEqual([run["recorded_by"] for run in self.rows("SELECT * FROM erasure_runs")], ["Regel"])
+        self.assertTrue(self.rows("SELECT 1 FROM erasure_results WHERE outcome = 'erased'"))
+        self.assertTrue(list((data_dir() / "backups").glob("automation-loeschlauf-*.db")))
 
 
 class PrivacyApiTests(PrivacyCase):

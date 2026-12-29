@@ -33,6 +33,7 @@ Schritt 48 im [Umbauplan](automatisierungsumbau.md#48-ein-arbeitskorb-für-alle-
 | Rechtstext freigeben | Recht auslegen und Prozesse prüfen | legal | Rolle legal |
 | Experiment freigeben | Experimente freigeben und auswerten | experiments |  |
 | Fremde Quelle prüfen | Marktprodukte erfassen und Quellen prüfen | market | Rolle legal |
+| Abgebrochenen Löschlauf prüfen | Löschersuchen und Löschlauf | Kontenverwaltung | Rolle admin |
 | Automatischen Ablauf beaufsichtigen | Automatische Abläufe beaufsichtigen | oversight |  |
 
 ## Ausnahmen
@@ -44,13 +45,12 @@ Diese Aufgaben erzeugen keinen offenen Fall:
 | Geburtsdatum berichtigen | Beginnt mit dem Verlangen eines Kunden, das eine Person sofort erfasst. Ein offener Fall entsteht nicht. |
 | Doppelte Kunden zusammenführen | Entsteht aus einer Person, die zwei Datensätze vergleicht. Verdachtsfälle zeigt die Kundenverwaltung. |
 | Datenauskunft erstellen | Wird auf Verlangen sofort erstellt, ein offener Fall wird nicht gespeichert. |
-| Löschersuchen und Löschlauf | Löschläufe plant ein Admin in der Kontenverwaltung, sie gehören nicht zur internen Steuerung. |
 | Verarbeitung einschränken | Wird auf Verlangen sofort gesetzt oder aufgehoben. |
 | Löschsperre setzen und aufheben | Wird von einer Person aus eigenem Anlass gesetzt. |
 | Vertrag auf eine andere Person übertragen | Wird auf Verlangen beider Kunden erfasst und sofort geprüft, ein offener Fall wird nicht gespeichert. |
 | Todesfall bearbeiten | Die Meldung erfasst eine Person, ihre Folgen laufen sofort. Offene Nachfragen erscheinen als Anliegen im Postfach. |
 | Zahlungen und Rücklastschriften buchen | Buchungen folgen einem Zahlungseingang, für den es noch keine Schnittstelle gibt (Schritt 51). |
-| Guthaben auszahlen | Wird von einer Person ausgelöst. Guthaben ohne Auftrag sind noch nicht erhoben (Schritt 50). |
+| Guthaben auszahlen | Wird von einer Person ausgelöst. Guthaben ohne Auftrag sind noch nicht erhoben. |
 | Mahnsperre setzen und aufheben | Wird von einer Person aus eigenem Anlass gesetzt. |
 | Rückzahlungen zu Schäden buchen | Buchung eines Geldeingangs, für den es noch keine Schnittstelle gibt (Schritt 51). |
 | Konten und Rechte verwalten | Kontenverwaltung durch die Rolle admin, getrennt vom Fachbetrieb. |

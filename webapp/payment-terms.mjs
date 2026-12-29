@@ -42,3 +42,14 @@ export function submitTerms(request, policyId, action, form) {
   if (action === 'revoke') return request(base + '/mandate/revoke', { reason });
   return request(base + '/mandate', { account_holder: form.get('account_holder'), iban: form.get('iban') });
 }
+
+/** Bitte um Zahlungsaufschub: Eine Regel sagt kurze Aufschübe zu, alles andere entscheidet eine Person. */
+export function deferralForm() {
+  return `<form data-element="portal.policy.deferral_form" class="application-form" data-deferral>
+    <label>Ich möchte erst bis zu diesem Tag zahlen müssen <input name="until" type="date" required></label>
+    <button class="primary-button">Aufschub erbitten</button></form>`;
+}
+
+export const deferralMessage = (deferral) => deferral.granted
+  ? `Zugesagt: Wir mahnen bis ${deferral.until} nicht. Die Beiträge bleiben geschuldet.`
+  : 'Darüber entscheidet eine Person. Ihre Bitte liegt als Anliegen im Postfach, die Antwort kommt dort an.';

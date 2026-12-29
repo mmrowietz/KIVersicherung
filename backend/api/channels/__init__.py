@@ -57,6 +57,7 @@ ROUTES = {
     "customer": (
         ("GET", "policies", "own_policies"), *_POLICY_READ, *_POLICY_WRITE, *_PAYMENT_TERMS,
         ("GET", "policies/{}/account", "policy_own_account"),
+        ("POST", "policies/{}/payment-deferral", "request_payment_deferral"),
         ("POST", "policies/{}/withdraw-cancellation", "withdraw_own_cancellation"),
         ("GET", "policies/{}/withdrawal", "policy_withdrawal"),
         ("POST", "policies/{}/withdrawal", "withdraw_contract"),

@@ -62,7 +62,7 @@ SCOPES = {item.code: item for item in (Scope(*values) for values in (
     ("B12", "Rechnung, Zahlung und Guthaben", "billing",
      ("invoice_creation", "payment_receipt", "payment_reversal", "payment_payout", "refund_order", "refund_account", "refund_payout")),
     ("B13", "Mahnung, Mahnsperre und Erlass", "billing",
-     ("dunning_notice", "dunning_hold_placement", "dunning_hold_release", "invoice_waiver")),
+     ("dunning_notice", "payment_deferral", "dunning_hold_placement", "dunning_hold_release", "invoice_waiver")),
     ("B14", "Offene Forderungen gerichtlich geltend machen", "billing",
      ("recovery_proposal", "recovery_approval", "recovery_rejection", "recovery_withdrawal", "recovery_lapse", "recovery_filing")),
     ("B15", "Schaden melden und ergänzen", "claim",

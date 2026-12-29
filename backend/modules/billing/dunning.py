@@ -214,6 +214,12 @@ def expired_final_notices(db, today, *, proposed=False):
     """, (*stages, today))]
 
 
+def final_notice_open(db, policy_id, customer_id):
+    """Läuft ein Verfahren dieses Kunden, dessen letzte Mahnung schon hinausging?"""
+    return any(not case["ended_at"] and len(case["notices"]) >= len(_VERSIONS[case["ruleset"]].deadlines)
+               for case in _cases(db, policy_id, customer_id))
+
+
 def open_premium(db, policy_id, today, case_ids):
     """Noch offene Beiträge aus diesen Verfahren des heutigen Versicherungsnehmers."""
     current = payments.account(db, policy_id, today)

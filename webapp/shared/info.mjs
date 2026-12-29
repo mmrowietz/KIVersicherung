@@ -17,6 +17,7 @@ export const TERMS = {
   'claim.reserve': ['Reserve', 'Die Reserve ist der Betrag, den der Versicherer für diesen Schaden zurücklegt. Sie ist geschätzt und keine Zusage an den Kunden.'],
   'dispute.file': ['Einspruch', 'Mit einem Einspruch prüft eine Person die Entscheidung neu, die daran nicht beteiligt war. Er kostet nichts und braucht keine besondere Form.', 'Eine Klage oder eine Beschwerde bei der Aufsicht bleibt daneben möglich.'],
   'policy.holder': ['Versicherungsnehmer wechseln', 'Der Vertrag geht ab dem gewählten Tag auf eine andere Person über. Ältere Rechnungen und Schäden bleiben beim bisherigen Versicherungsnehmer.'],
+  'policy.deferral': ['Zahlungsaufschub', 'Sie können bitten, offene Beiträge später zu zahlen. Bis 30 Tage sagt eine Regel einmal in zwölf Monaten zu, wenn kein Verfahren zur Kündigung läuft. Alles andere entscheidet eine Person. Die Beiträge bleiben geschuldet.'],
   'policy.hold': ['Mahnsperre', 'Solange die Sperre gilt, verschickt die App keine Mahnung. Der offene Betrag bleibt geschuldet.'],
   'policy.insurer_termination': ['Kündigung durch den Versicherer', 'Die App schlägt eine Kündigung nur vor, wenn die gesetzlichen Voraussetzungen erfüllt sind. Eine Person entscheidet.', 'Ist der erste Beitrag offen, ist nur der Rücktritt vom Vertrag möglich (§ 37 VVG).'],
   'policy.termination': ['Kündigen', 'Eine Kündigung beendet den Vertrag zu einem späteren Tag. Ein Widerruf hebt ihn dagegen von Anfang an auf und ist nur in der Widerrufsfrist möglich.'],
@@ -70,7 +71,7 @@ export const PAGES = {
   'technical/automation': ['Automatisierung', 'Regeln werten Vertragsereignisse aus. Jede Entscheidung nennt die Version der Regel.'],
   'technical/staff-tasks': ['Mitarbeiterbeteiligung', 'Die Übersicht zeigt, wo Personen eingreifen und ob ein Gesetz das verlangt.'],
   'admin/accounts': ['Konten', 'Rollen bestimmen, welche Bereiche ein Konto sieht. Ein Konto wird gesperrt, nicht gelöscht.'],
-  'admin/erasure': ['Löschläufe', 'Die Vorschau nennt die Daten, deren Aufbewahrungsfrist vorbei ist. Nach der Freigabe lassen sie sich nicht wiederherstellen.'],
+  'admin/erasure': ['Löschläufe', 'Die Vorschau nennt die Daten, deren Aufbewahrungsfrist vorbei ist. Nach der Freigabe lassen sie sich nicht wiederherstellen. Den monatlichen Lauf der Regel führt die App selbst aus, nach einer Sicherung.'],
 };
 
 let count = 0;

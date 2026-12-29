@@ -1,4 +1,4 @@
-"""Forderungssachen: Vorschlag, eine offene Forderung gerichtlich geltend zu machen, und seine Freigabe durch eine zweite Person.
+"""Forderungssachen: Vorschlag, eine offene Forderung gerichtlich geltend zu machen, und seine Freigabe durch eine sachkundige Person.
 
 Das Verfahren selbst führt ``proceedings``. Der Stand folgt aus Entscheidungen und Verfahren.
 """

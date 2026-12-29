@@ -28,6 +28,10 @@ class DefenceCase(Proceedings, DecisionCase):
     def setUp(self):
         super().setUp()
         self.accounts()
+        # Diese Tests prüfen die Umsetzung durch eine Person. Die Urteilsregel prüft tests/test_folgearbeiten.py.
+        held = patch("backend.database.proceeding_store.JUDGMENT_RULESET", "nicht-freigegeben")
+        held.start()
+        self.addCleanup(held.stop)
 
     def sue(self, claim, *positions, actor="anna", **values):
         values = {"body": "Amtsgericht Musterstadt", "subject": "Schadensersatz", "received_on": NOW(), "claimant": VICTIM, **values}

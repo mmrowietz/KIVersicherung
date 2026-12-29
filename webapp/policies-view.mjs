@@ -4,7 +4,7 @@ import { info } from './shared/info.mjs';
 import { handleReasons } from './shared/case-preparation.mjs';
 import { insurerForms, proposalList, submitInsurer } from './insurer-termination.mjs';
 import { accountText, invoiceLabels, paymentForms, submitPayment, taxText } from './payments-view.mjs';
-import { submitTerms, termsForms } from './payment-terms.mjs';
+import { deferralForm, deferralMessage, submitTerms, termsForms } from './payment-terms.mjs';
 import { holderForms, submitHolder } from './holder-change.mjs';
 import { documentButtons, downloadPdf } from './documents-view.mjs';
 import { compareForm, loadComparison, submitTariff } from './tariff-change.mjs';
@@ -162,6 +162,7 @@ export function mountPolicies(root, { customerOnly = false } = {}) {
             <button class="primary-button">Anschrift ändern</button>
           </form></details>` : ''}
         ${p.status === 'transferred' ? '' : '<details data-payment-terms><summary>Zahlweise und Bankverbindung</summary>' + info('account.frequency') + '<div data-terms-forms></div></details>'}
+        ${customerOnly && p.status !== 'transferred' ? '<details><summary>Zahlungsaufschub</summary>' + info('policy.deferral') + deferralForm() + '</details>' : ''}
         ${customerOnly && p.status !== 'transferred' ? '<details data-withdrawals><summary>Vertrag widerrufen</summary>' + info('policy.withdrawal') + '<div data-withdrawal-forms></div></details>' : ''}
         ${customerOnly || perspective.value === 'customer' ? '' : `<details data-payments><summary>Zahlungen und Mahnsperre</summary>${info('policy.hold')}
           <div data-payment-forms></div></details>
@@ -313,6 +314,16 @@ export function mountPolicies(root, { customerOnly = false } = {}) {
           await loadWithdrawal(current);
           if (withdrawal) current.querySelector('.application-result').textContent = withdrawal.confirmation;
           message.textContent = withdrawal ? 'Ihr Widerruf ist eingegangen. ' + withdrawal.reason : 'Konto gespeichert.';
+        } finally { button.disabled = false; }
+        return;
+      }
+      if (form.hasAttribute('data-deferral')) {
+        const button = form.querySelector('button');
+        button.disabled = true; // Ein Doppelklick darf nicht zwei Anliegen anlegen.
+        try {
+          const { deferral } = await request('/api/policies/' + id + '/payment-deferral', { until: f.get('until') });
+          message.textContent = deferralMessage(deferral);
+          await showBilling(card);
         } finally { button.disabled = false; }
         return;
       }

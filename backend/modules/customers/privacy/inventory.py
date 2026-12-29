@@ -364,6 +364,7 @@ TABLES = (
     Table("automation_samples", "contract", "Stichproben aus automatischen Entscheidungen", _SAMPLED),
     Table("automation_sample_results", "contract", "Prüfung von Stichproben", f"sample_id IN (SELECT id FROM automation_samples WHERE {_SAMPLED})",
           {"note": ERASED}),
+    Table("rule_decisions", "contract", "Entscheidungen von Regeln zu Folgearbeiten", _SAMPLED, {"summary": ERASED, "inputs": "{}"}),
     Table("job_run_items", "contract", "Meldungen des Tageslaufs", f"outcome = 'failed' AND {_DURING}", {"detail": ERASED},
           disclosed=False),
 )

@@ -1,6 +1,6 @@
-written_on = "2026-12-27"
-model = "claude-opus-5-6"
-subject = "6386159b1ab34687"
+written_on = "2026-12-29"
+model = "claude-sonnet-5-6"
+subject = "8a1f244056f62786"
 certainty = "medium"
 builds_on = ["G1", "G2"]
 
@@ -15,7 +15,7 @@ Eine Klage führt außerdem immer ein Mensch.
 '''
 
 facts = '''
-Die App nennt durchsetzbare Forderungen: Beiträge nach abgeschlossenem Mahnverfahren und Rückforderungen aus Schäden. Ausgeschlossen sind Fälle mit Einspruch, Mahnsperre oder Todesfall. Eine Person schlägt Klage oder Mahnbescheid vor. Eine zweite mit der Rolle legal gibt frei oder lehnt ab. Sie darf weder den Vorschlag gemacht noch den Schaden entschieden haben.
+Die App nennt durchsetzbare Forderungen: Beiträge nach abgeschlossenem Mahnverfahren und Rückforderungen aus Schäden. Ausgeschlossen sind Fälle mit Einspruch, Mahnsperre oder Todesfall. Eine Regel schlägt Mahnbescheide über Beiträge nach Betrag und Alter vor, Klagen schlägt eine Person vor. Eine Person mit der Rolle legal gibt frei oder lehnt ab. Sie darf den Schaden nicht entschieden haben. Vor der Verjährung warnt der Arbeitskorb.
 Eingereicht wird außerhalb der App. Mitarbeitende tragen Gericht, Tag und Betrag ein. Die App berechnet Zinsen, Gebühr und Verjährung, bestimmt eine zuständige Person und bildet eine Reserve. Nicht genutzte Vorschläge verfallen von selbst.
 '''
 
@@ -34,7 +34,7 @@ Nachweis: Person, Begründung und Stand der Forderung.
 '''
 
 own_rules = '''
-Die zweite Person und die Trennung von Vorschlag, Schadenentscheidung und Freigabe sind eigene Regeln der App. Das Gesetz verlangt eine Person, nicht zwei.
+Die Trennung von Schadenentscheidung und Freigabe ist eine eigene Regel der App. Das Gesetz verlangt eine Person, nicht zwei.
 '''
 
 changes = '''

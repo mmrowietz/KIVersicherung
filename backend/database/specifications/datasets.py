@@ -81,6 +81,7 @@ DATASETS = (
     DataSet("worklist_deputies", ("worklist_deputies",), "append", "Vertretung je Art von Fall im Arbeitskorb"),
     DataSet("worklist_reminders", ("worklist_reminders",), "append", "Erinnerungen an nahe Fristen, ohne Angaben zu Personen"),
     DataSet("automation_reports", ("automation_reports",), "append", "Monatsberichte mit Kennzahlen je Ablauf, ohne Angaben zu Mitarbeitenden"),
+    DataSet("rule_decisions", ("rule_decisions",), "append", "Protokoll der Regeln für Folgearbeiten: Regelversion, Eingaben, Ergebnis und Grundlage"),
     DataSet("job_runs", ("job_runs", "job_run_items"), "history", "Zeitgesteuerte Läufe mit Ergebnis je Vertrag"),
     DataSet("documents", ("documents", "document_deliveries"), "append", "Dokumente mit ihrem Versandauftrag: Versicherungsscheine, Nachträge, Mahnungen, Kündigungsbestätigungen und Rechnungsdokumente"),
     DataSet("reports", (), "planned", "Aufsichtsberichte und Freigaben", True),

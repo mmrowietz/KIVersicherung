@@ -411,6 +411,13 @@ def create_dunning_document(db, policy_id, stage, expected, charges, amount, cur
     ], recorded)
 
 
+def create_deferral_document(db, policy_id, until, customer, recorded):
+    return _store(db, policy_id, "dunning", f"Zahlungsaufschub zu Police {policy_id}", customer, [
+        f"Wir mahnen die offenen Beiträge bis zum {until} nicht.",
+        "Die Beiträge bleiben geschuldet. Nach diesem Tag setzt das Mahnverfahren wieder ein.",
+    ], recorded)
+
+
 def create_dispute_document(db, dispute, decision, recipient, recorded, write, *, internal=False, **contents):
     """Schreiben zu einem Einspruch, siehe ``remedies.lines``. ``internal``: an eine Kontaktperson nach einem Todesfall."""
     _store(db, dispute["policy_id"], "death" if internal else "dispute", remedies.title(dispute, write), recipient,

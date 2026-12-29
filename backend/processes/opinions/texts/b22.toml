@@ -1,6 +1,6 @@
-written_on = "2026-12-27"
-model = "claude-opus-5-6"
-subject = "124574e9f5ce0954"
+written_on = "2026-12-29"
+model = "claude-sonnet-5-6"
+subject = "49b06fb0f6eadc61"
 certainty = "medium"
 builds_on = ["G1", "G2", "G3"]
 
@@ -15,7 +15,7 @@ Eine Person muss lesen, wenn unklar ist, was der Kunde will. Hinter einer freien
 
 facts = '''
 Kunden schreiben im Portal und laden Dateien hoch. Mitarbeitende erfassen, was auf anderem Weg kommt. Eine Regel bestimmt die zuständige Person und erwartet eine Antwort bis zum Ende des dritten Werktags. Antworten, Notizen und Abschluss stammen heute von Mitarbeitenden.
-Dateien werden nach Typ, Größe und aktiven Inhalten geprüft. Schreiben gehen ins Portal oder per Post. Ohne bestätigte E-Mail-Adresse und Hinweis geht ein Schreiben, dessen Zugang nötig ist, per Post. Scheitert ein Versuch, entscheiden Mitarbeitende über weitere Versuche oder schließen den Auftrag.
+Dateien werden nach Typ, Größe und aktiven Inhalten geprüft. Schreiben gehen ins Portal oder per Post. Ohne bestätigte E-Mail-Adresse und Hinweis geht ein Schreiben, dessen Zugang nötig ist, per Post. Nach drei Fehlversuchen gibt eine Regel den Auftrag einmal per Post neu frei. Scheitert auch das, entscheiden Mitarbeitende über weitere Versuche oder schließen den Auftrag.
 '''
 
 counter = '''

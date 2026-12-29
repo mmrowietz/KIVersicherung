@@ -5,7 +5,7 @@ Welche Vorgänge Mitarbeitende auslösen, folgt aus den freigegebenen Routen. Je
 """
 from dataclasses import dataclass
 
-VERSION, AS_OF = "mitarbeit-v20", "2026-12-29"
+VERSION, AS_OF = "mitarbeit-v21", "2026-12-29"
 NOTICE = ("Vorläufige Einschätzung anhand der gespeicherten Rechtstexte, nicht juristisch geprüft. "
           "Verbindlich wird sie erst mit einem Befund, den die Rolle „legal“ freigibt.")
 AREAS = {"application": "Angebot, Antrag und Abschluss", "customer": "Kunde und Datenschutz", "change": "Änderung am Vertrag", "term": "Laufzeit",
@@ -136,8 +136,9 @@ TASKS = (
          "Die Auskunft ist innerhalb eines Monats zu erteilen und darf Rechte anderer Personen nicht beeinträchtigen. Das Portalkonto belegt die Identität. "
          "Die Teilung ist zulässig, wenn der Rest rechtzeitig folgt.", "Art. 12, 15 DSGVO", ("Aufgabe mit Frist für den geprüften Teil",), True),
     Task("erasure", "customer", "Löschersuchen und Löschlauf", ("erasure_request", "erasure_preview", "erasure_approval", "erasure_rejection"), "required", "partly",
-         "Mitarbeitende erfassen das Ersuchen. Ein Admin erstellt die Vorschau und gibt jeden Löschlauf frei, weil er sich nicht umkehren lässt.",
-         "Der Kunde stellt das Ersuchen im Portal. Der Löschlauf startet regelmäßig selbst und löscht Daten, deren Frist abgelaufen ist.",
+         "Mitarbeitende erfassen das Ersuchen. Der Löschlauf läuft einmal im Monat nach Regel, sichert vorher die Datenbanken und bricht über der Obergrenze ab, ohne zu löschen. "
+         "Ein Admin prüft einen abgebrochenen Lauf und kann weiter von Hand einen Lauf erstellen und freigeben.",
+         "Der Kunde stellt das Ersuchen im Portal.",
          "Freigabe neuer Löschregeln, auffälliger Mengen und des ersten Laufs nach einer Regeländerung.", "conditions",
          "Nicht mehr benötigte Daten sind unverzüglich zu löschen, eine fehlende Freigabe darf das nicht verzögern. Aufbewahrungspflichten und Rechtsansprüche gehen vor. "
          "Die Fristen der Demo sind noch nicht rechtlich geprüft.", "Art. 5, 17 DSGVO; § 35 BDSG", ("Geprüfte Löschfristen", "Grenze für auffällige Mengen")),
@@ -154,13 +155,13 @@ TASKS = (
          "Keine weitere Automatisierung. Bestätigung, Frist, Zuständigkeit und Schutz vor Mahnung und Löschung entstehen nach Regel.", "Hilfe für Kunden ohne Portal.", "conditions",
          "Der Weg zu einer Person muss offen und einfach sein. Form und Verspätung dürfen den Eingang nicht verhindern.", "Art. 12, 22 DSGVO"),
     Task("dispute-handling", "customer", "Einsprüche bearbeiten und beantworten", ("dispute_assignment", "dispute_question", "dispute_interim_notice", "dispute_assessment", "dispute_decision", "invoice_waiver", "premium_adjustment_reversal"), "required", "human",
-         "Eine Regel weist jeden Fall einer unbeteiligten Person zu, bei Kündigungen mit der Rolle „legal“. Diese Person beurteilt jeden Prüfpunkt, entscheidet und löst die Abhilfe aus. Tatsachen und Fundstellen stellt die App zusammen, Abhilfe und Antwort führt sie aus. Mitarbeitende können die Zuständigkeit ändern.",
-         "Keine für die Entscheidung. Ein KI-Modell kann später Belege vorschlagen.", "Die ganze Entscheidung.", "conditions",
+         "Eine Regel weist jeden Fall einer unbeteiligten Person zu, bei Kündigungen mit der Rolle „legal“. Diese Person beurteilt jeden Prüfpunkt, entscheidet und löst die Abhilfe aus. Tatsachen und Fundstellen stellt die App zusammen, Abhilfe und Antwort führt sie aus. Mitarbeitende können die Zuständigkeit ändern. Ist der angegriffene Punkt nachweislich erledigt, gibt eine Regel dem Einspruch sofort statt.",
+         "Keine für die übrigen Entscheidungen. Ein KI-Modell kann später Belege vorschlagen.", "Die ganze Entscheidung.", "conditions",
          "Wer eine automatische Entscheidung anficht, hat Anspruch auf das Eingreifen einer Person. Diese muss das Ergebnis ändern können und dürfen.", "Art. 22 DSGVO"),
     Task("proceedings", "customer", "Verfahren vor Schlichtung, Aufsicht und Gericht führen",
          ("proceeding_opening", "proceeding_note", "proceeding_assignment", "proceeding_result", "proceeding_effect", "proceeding_implementation", "proceeding_appeal",
           "proceeding_cost", "deadline_entry", "deadline_confirmation", "deadline_completion", "deadline_cancellation"), "required", "partly",
-         "Mitarbeitende erfassen Verfahren, Schriftsätze, Fristen, Ergebnisse und Kosten. Eine zweite Person bestätigt jede Frist. Zuständigkeit, Schutz des Kunden, Reserve und Erinnerungen folgen Regeln.",
+         "Mitarbeitende erfassen Verfahren, Schriftsätze, Fristen, Ergebnisse und Kosten. Eine zweite Person bestätigt jede Frist. Zuständigkeit, Schutz des Kunden, Reserve und Erinnerungen folgen Regeln. Ein rechtskräftiges Urteil mit festem Betrag zu einem Teilschaden setzt eine Regel um und schlägt die Zahlung vor.",
          "Posteingang aus Gericht und Schlichtung einlesen und Fristen vorschlagen. Zwei Personen bestätigen sie weiter.",
          "Prozessführung, Bewertung, Fristbestätigung und jede Umsetzung eines Ergebnisses.", "conditions",
          "Eine versäumte Frist lässt sich nur unter engen Voraussetzungen heilen. Eine Erkennung darf die Kontrolle durch Menschen deshalb nicht ersetzen.", "§§ 214, 215 VVG"),
@@ -206,14 +207,14 @@ TASKS = (
          "Der Kunde erhält, was ihm zusteht. Endet der Vertrag vorzeitig, darf der Versicherer nur den Beitrag bis zum Ende behalten.", "§ 39 VVG; § 29 VAG", (), True),
     Task("recoveries", "billing", "Offene Forderungen gerichtlich geltend machen",
          ("recovery_proposal", "recovery_approval", "recovery_rejection", "recovery_withdrawal", "recovery_filing", "claim_reclaim_waiver"), "required", "partly",
-         "Das System nennt durchsetzbare Forderungen und ihre Beträge. Eine Person schlägt Mahnbescheid oder Klage vor, eine zweite gibt frei, und die Einreichung geschieht außerhalb der App.",
-         "Vorschläge entstehen nach Regeln aus Betrag, Alter und Erfolgsaussicht. Vordrucke werden ausgefüllt vorbereitet.",
+         "Eine Regel schlägt Mahnbescheide über Beiträge nach Betrag und Alter vor. Klagen schlägt eine Person vor. Eine Person mit der Rolle „legal“ gibt frei, und die Einreichung geschieht außerhalb der App. Vor der Verjährung warnt der Arbeitskorb.",
+         "Vordrucke werden ausgefüllt vorbereitet.",
          "Freigabe, Wahl des Gerichts, Einreichung und jede Prozesshandlung.", "conditions",
          "Eine Klage gegen einen Kunden wirkt erheblich. Vollständig automatisiert dürfte über sie nicht entschieden werden. Das Gericht am Wohnsitz ist ausschließlich zuständig, die Verjährung prüft ein Mensch.",
          "§ 215 VVG; Art. 22 DSGVO; §§ 195, 199 BGB"),
     Task("dunning-hold", "billing", "Mahnsperre setzen und aufheben", ("dunning_hold_placement", "dunning_hold_release"), "required", "partly",
-         "Ein Einspruch gegen eine Rechnung oder Mahnung hält das Mahnverfahren schon von selbst an. Mitarbeitende sperren aus anderen Gründen.", "Eine vereinbarte Stundung setzt die Sperre mit ihrem Enddatum.",
-         "Die Zusage einer Stundung und Sperren im Einzelfall.", "clear", "Die Sperre begünstigt den Kunden. Nach ihrem Ende braucht eine Kündigung wieder eine wirksame Frist.", "§ 38 VVG", ("Regeln für Stundungen",)),
+         "Ein Einspruch gegen eine Rechnung oder Mahnung hält das Mahnverfahren von selbst an. Bis 30 Tage und einmal in zwölf Monaten sagt eine Regel den Aufschub im Portal zu, die Sperre endet von selbst. Mitarbeitende entscheiden alle anderen Bitten und sperren im Einzelfall.", "Keine weitere Automatisierung.",
+         "Längere oder wiederholte Aufschübe und Sperren im Einzelfall.", "clear", "Die Sperre begünstigt den Kunden. Nach ihrem Ende braucht eine Kündigung wieder eine wirksame Frist.", "§ 38 VVG"),
     # Beendigung
     Task("cancellation-entry", "termination", "Kündigungen für Kunden erfassen", ("customer_cancellation", "special_cancellation", "customer_after_claim", "cancellation_withdrawal"), "channel", "done",
          "Mitarbeitende erfassen Kündigungen, die nicht über das Portal kommen, und nehmen Kündigungen des Versicherers zurück.",
@@ -261,8 +262,8 @@ TASKS = (
          "Der Versicherer schuldet Prüfung, Abwehr und Freistellung. Nach bindender Feststellung bleiben zwei Wochen für die Freistellung. Interessen des Kunden und des Versicherers können sich widersprechen.",
          "§§ 100, 101, 106, 111 VVG"),
     Task("claim-payment", "claim", "Schadenzahlungen vorschlagen und freigeben", ("claim_payment_proposal", "claim_payment_approval", "claim_payment_rejection"), "required", "partly",
-         "Eine Person schlägt die Zahlung vor, eine zweite gibt sie frei. So ist es seit Entscheidung E8 für jeden Betrag festgelegt.",
-         "Der Vorschlag entsteht mit der Entscheidung von selbst. Eine zweite Person gibt weiter frei. Bei automatisch anerkannten Kleinschäden ersetzt die Regel beide Schritte.",
+         "Nennt die entscheidende Person den Empfänger, entsteht der Vorschlag mit der Entscheidung, sonst schlägt eine Person die Zahlung vor. Eine zweite gibt sie frei. So ist es seit Entscheidung E8 für jeden Betrag festgelegt.",
+         "Eine zweite Person gibt weiter frei. Bei automatisch anerkannten Kleinschäden ersetzt die Regel beide Schritte.",
          "Freigabe aller übrigen Zahlungen.", "conditions",
          "Kein geprüftes Gesetz verlangt zwei Personen je Schadenzahlung. Gefordert sind ein wirksames Kontrollsystem und getrennte Zuständigkeiten. "
          "Das Vier-Augen-Prinzip der Aufsicht betrifft wesentliche Entscheidungen der Leitung.", "§ 14 VVG; §§ 23, 29 VAG", ("Bestätigung oder Änderung von E8", "Konto des Empfängers erfassen"), True),
@@ -271,13 +272,13 @@ TASKS = (
          "clear", "Buchen ist keine Entscheidung über den Kunden, die Rückforderung schon.", "§ 29 VAG", ("Kontoauszüge einlesen",)),
     # Dokumente und Prüflisten
     Task("delivery-exceptions", "operation", "Gescheiterten Versand klären", ("delivery_retry", "delivery_closure", "mail_return"), "exception", "partly",
-         "Der Tageslauf versendet und wiederholt. Mitarbeitende geben gescheiterte Schreiben erneut frei oder schließen sie. Unzustellbare E-Mails tragen sie ein, solange kein Mailserver sie meldet.",
+         "Der Tageslauf versendet, wiederholt und gibt einen gescheiterten Auftrag nach drei Tagen einmal per Post neu frei. Mitarbeitende geben gescheiterte Schreiben erneut frei oder schließen sie. Unzustellbare E-Mails tragen sie ein, solange kein Mailserver sie meldet.",
          "Der Mailserver meldet unzustellbare E-Mails selbst. Eine geänderte Anschrift löst einen neuen Versuch aus. Das Portal bittet den Kunden, seine Anschrift zu bestätigen.",
          "Suche nach der Anschrift und Abschluss ohne Zustellung.", "conditions",
          "Kündigungen und Mahnfristen wirken erst mit dem Zugang. Ein geschlossener Versand darf keine Frist auslösen.", "§ 130 BGB; § 38 VVG"),
     Task("event-reviews", "operation", "Prüfliste abarbeiten", ("event_review_closure",), "exception", "partly",
-         "Eine Regel wertet jedes Vertragsereignis aus. Unklare Fälle schließen Mitarbeitende mit Begründung ab.",
-         "Fehlt nur ein Dokument, erzeugt die App es nach und schließt den Eintrag.", "Importe, unbekannte Ereignisse und entfallene Kundenänderungen.", "clear",
+         "Eine Regel wertet jedes Vertragsereignis aus und schließt Einträge, deren fehlendes Dokument inzwischen vorliegt. Unklare Fälle schließen Mitarbeitende mit Begründung ab.",
+         "Fehlt ein Dokument, erzeugt die App es nach.", "Importe, unbekannte Ereignisse und entfallene Kundenänderungen.", "clear",
          "Der Abschluss ändert den Vertrag nicht. Die Liste ist selbst eine Kontrolle der automatischen Abläufe und sollte bleiben.", "§§ 23, 29 VAG"),
     # Konten
     Task("staff-accounts", "account", "Konten und Rechte verwalten", ("account_creation", "account_role_change", "account_disabling", "account_enabling", "password_reset"), "required", "human",

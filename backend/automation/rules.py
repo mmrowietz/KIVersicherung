@@ -28,6 +28,9 @@ EXPECTED = {
 CUSTOMER_CHANGES = ("family", "address", "tariff", "holder")
 
 
+MISSING_DOCUMENT = "Zum Vorgang fehlt ein erwartetes Dokument."
+
+
 def decide(kind, origin, documents=(), lapsed=None):
     """``documents``: Dokumentarten desselben Vorgangs. ``lapsed``: Art einer dadurch entfallenen Änderung."""
     if kind not in EXPECTED:
@@ -35,7 +38,7 @@ def decide(kind, origin, documents=(), lapsed=None):
     if origin not in ("regular", "correction"):
         return "manual_review", "review", "Import oder Sonderfall erfordert fachliche Prüfung."
     if not all(set(group) & set(documents) for group in EXPECTED[kind]):
-        return "manual_review", "review", "Zum Vorgang fehlt ein erwartetes Dokument."
+        return "manual_review", "review", MISSING_DOCUMENT
     if lapsed in CUSTOMER_CHANGES:
         return "manual_review", "review", "Eine vom Kunden veranlasste Änderung ist entfallen. Kein Schreiben weist darauf hin."
     return "none", "completed", "Alle erwarteten Dokumente sind im Vorgang entstanden."

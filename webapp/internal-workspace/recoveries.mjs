@@ -1,4 +1,4 @@
-/** Eigene Mahnbescheide und Klagen: durchsetzbare Forderungen, Vorschlag, Freigabe durch eine zweite Person und Verfahren. */
+/** Eigene Mahnbescheide und Klagen: durchsetzbare Forderungen, Vorschlag, Freigabe und Verfahren. */
 import { escapeHtml, handleForms, request } from '../shared/claims.mjs';
 import { today } from '../shared/dates.mjs';
 import { momentOf } from '../shared/mailbox.mjs';
@@ -84,7 +84,7 @@ function filedStatement({ statement: s }) {
 function steps(item) {
   const withdrawal = `<details><summary>Vorschlag zurückziehen</summary><form class="application-form" data-claim="withdrawal">${reason('Grund')}<button class="filter">Zurückziehen</button></form></details>`;
   if (item.state === 'open') {
-    return `<h3>Freigabe</h3><p class="scope-note">Nötig ist eine zweite Person mit der Rolle „legal“. Sie hat weder den Vorschlag gemacht noch über den Schaden entschieden.</p>
+    return `<h3>Freigabe</h3><p class="scope-note">Nötig ist eine Person mit der Rolle „legal“, die nicht über den Schaden entschieden hat.</p>
       <form class="application-form" data-claim="approval"><button class="primary-button">Freigeben</button></form>
       <details><summary>Ablehnen</summary><form class="application-form" data-claim="rejection">${reason('Begründung')}<button class="filter">Vorschlag ablehnen</button></form></details>${withdrawal}`;
   }
@@ -116,7 +116,7 @@ export function recoveryBody(action, fields) {
   return fields;
 }
 
-const messages = { proposal: 'Vorschlag gespeichert. Eine zweite Person gibt ihn frei.', approval: 'Freigegeben. Bitte reichen Sie außerhalb der App ein.', rejection: 'Abgelehnt.',
+const messages = { proposal: 'Vorschlag gespeichert. Er wartet auf Freigabe.', approval: 'Freigegeben. Bitte reichen Sie außerhalb der App ein.', rejection: 'Abgelehnt.',
   withdrawal: 'Zurückgezogen.', filing: 'Einreichung gespeichert. Das Verfahren ist eröffnet.' };
 
 export async function mountRecoveries(root, id) {

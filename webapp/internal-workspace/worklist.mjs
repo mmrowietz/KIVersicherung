@@ -4,7 +4,7 @@ import { escapeHtml, request } from '../shared/claims.mjs';
 const BASE = '/api/internal/worklist';
 const CHOSEN = 'worklist-case';
 const SOURCE = { law: 'gesetzliche Frist', own: 'eigene Frist' };
-const ROLES = { management: 'Rolle management nötig', legal: 'Rolle legal nötig' };
+const ROLES = { management: 'Rolle management nötig', legal: 'Rolle legal nötig', admin: 'Rolle admin nötig' };
 
 export const dueText = (item) => !item.due_on ? 'Ohne Frist'
   : `${item.overdue ? 'Überfällig seit' : 'Bis'} ${item.due_on} (${SOURCE[item.source]}: ${item.basis})`;

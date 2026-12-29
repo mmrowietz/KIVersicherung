@@ -6,7 +6,7 @@
 2. Ein Löschersuchen wird immer gespeichert. Bei laufendem Vertrag wird es abgelehnt, sonst wird die Verarbeitung bis zur Löschung eingeschränkt.
 3. Eine Einschränkung sperrt Portalzugang und Änderungen und blendet Anschrift, E-Mail und Geburtsdatum aus. Sie ist mit Begründung aufhebbar.
 4. Eine Löschsperre verhindert jede Löschung zum Kunden, bis sie aufgehoben wird.
-5. Ein Löschlauf entsteht nur auf Anforderung, zeigt zuerst eine Vorschau und wirkt erst nach Freigabe durch einen Admin. Er startet nie von selbst.
+5. Ein Löschlauf zeigt zuerst eine Vorschau. Von Hand wirkt er erst nach Freigabe durch einen Admin. Die [Regel des Monatslaufs](folgearbeiten.md) gibt ihn selbst frei, sichert vorher und bricht über der Obergrenze ab, ohne zu löschen (E39).
 6. Jeder Eintrag wird bei der Ausführung erneut geprüft. Neu hinzugekommene Fälle werden nicht gelöscht, inzwischen gesperrte übersprungen.
 7. Danach ist in den Datenbankdateien kein Personenbezug des Kunden auffindbar. Zeitintervalle, Beträge und Entscheidungen bleiben gültig.
 8. Bei einem übertragenen Vertrag werden nur die Daten des Kunden gelöscht, dessen Frist abgelaufen ist. Der Vertrag des anderen bleibt änderbar.

@@ -1,6 +1,7 @@
 """Schadenmeldung, Nachmeldung von Teilschäden, Ergänzung, Vertragszuordnung, Notiz, Prüfung und Entscheidung, je in einer Transaktion."""
 from contextlib import closing
 from dataclasses import replace
+from decimal import Decimal
 
 from . import case_store, clock, consequences, defence_view
 from .store import open_store
@@ -327,7 +328,18 @@ def decide_claim(claim_id, items, preparation, actor, path=None):
                    for entry in decisions.known(claim["items"], entries)}
         decided = [replace(entry, reason=reasons[entry.position]["text"], choice=None) for entry in entries]
         decide(db, claim, decided, actor, recorded, {"case": case, "reasons": reasons})
+        for entry in decided:
+            if entry.payment:
+                propose_with_decision(db, claim_id, entry.position, entry.payment, actor, recorded)
     return write_claim(claim_id, action, path=path)
+
+
+def propose_with_decision(db, claim_id, position, recipient, actor, recorded):
+    """Der Zahlungsvorschlag folgt aus der Entscheidung (B18). Die Freigabe braucht weiter eine zweite Person."""
+    claim = repository.get(db, claim_id)
+    item = payments.item_at(claim, position)
+    if Decimal(item["payable"]) > 0:
+        apply_event(db, "claim_payment_proposal", claim, recorded, {"item": item, "recipient": recipient, "actor": actor})
 
 
 def decide(db, claim, decided, actor, recorded, basis=None):

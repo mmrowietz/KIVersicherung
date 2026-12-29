@@ -36,6 +36,13 @@ Schritt 47 im [Umbauplan](automatisierungsumbau.md#47-aufsicht-über-automatisch
 | `legal-opinions` | Gutachten übernehmen | nein | § 29 VAG | Neue Fassungen werden nicht übernommen. |
 | `legal-agent` | KI-Agent für Rechtsfragen | nein | Art. 4 KI-Verordnung; § 29 VAG | Aufträge warten. |
 | `market-updates` | Marktquellen abrufen | nein | § 23 VAG | Der Marktkatalog altert. Mitarbeitende können einzelne Seiten selbst abrufen. |
+| `payment-deferrals` | Zahlungsaufschub zusagen | ja | § 38 VVG; Art. 22 DSGVO | Jeder Antrag geht als Anliegen an eine Person. |
+| `dispute-remedies` | Eindeutige Einsprüche anerkennen | ja | Art. 22 DSGVO | Jeden Einspruch entscheidet eine unbeteiligte Person. |
+| `judgment-payments` | Urteile zur Zahlung vorschlagen | ja | § 106 VVG | Die zuständige Person setzt jedes Urteil selbst um. |
+| `recovery-proposals` | Mahnbescheide vorschlagen | ja | §§ 195, 199, 204 BGB; § 2 RDG | Es entstehen keine Vorschläge. Der Arbeitskorb nennt drohende Verjährungen weiter. |
+| `delivery-retries` | Versand wiederholen | nein | § 126b BGB | Gescheiterte Schreiben warten auf eine Person. |
+| `event-review-closure` | Prüfliste nachhalten | nein | § 23 VAG | Einträge bleiben für eine Person stehen. |
+| `erasure-runs` | Löschlauf | nein | Art. 17 DSGVO; § 35 BDSG | Es wird nichts von selbst gelöscht. Ein Admin kann Läufe weiter ansehen und freigeben. |
 
 Die Angaben stehen in `backend/modules/oversight/register.py`, die geltenden Regelversionen in `backend/jobs/rulesets.py`.
 
