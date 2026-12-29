@@ -128,10 +128,10 @@ Offen sind drei Fragen: Fällt das gezielte Auslesen einzelner Tarife unter „T
 
 ## Entscheidungen
 
-| Nr. | Frage | Empfehlung | Vor Schritt |
+| Nr. | Frage | Entscheidung | Vor Schritt |
 | --- | --- | --- | --- |
-| E46 | Darf die App `robots.txt`, Vorbehalt und Nutzungsbedingungen vor der Freigabe selbst lesen? | Ja, nur diese Seiten und höchstens einmal im Monat. Sonst müsste eine Person jede Website von Hand durchsuchen | 57 |
-| E47 | Wie lange bleiben ganze Dokumente gespeichert? | Bis die Angaben geprüft sind, höchstens 90 Tage danach. Dauerhaft bleiben Angaben, kurze Belege und Prüfsumme. Länger nur mit Erlaubnis des Anbieters | 57 |
+| E46 | Darf die App `robots.txt`, Vorbehalt und Nutzungsbedingungen vor der Freigabe selbst lesen? | **Ja.** Nur diese Seiten und höchstens einmal im Monat. Sonst müsste eine Person jede Website von Hand durchsuchen | 57 |
+| E47 | Wie lange bleiben ganze Dokumente gespeichert? | **Ja.** Bis die Angaben geprüft sind, höchstens 90 Tage danach. Dauerhaft bleiben Angaben, kurze Belege und Prüfsumme. Länger nur mit Erlaubnis des Anbieters | 57 |
 | E48 | Wie tief werden Leistungen erfasst? | Alle Leistungen und Ausschlüsse einer Fassung, im Vergleich zuerst die elf Themen | 59 |
 | E49 | Wer prüft die Musterantworten? | Claude liest zuerst, du oder eine fachkundige Person prüft jede Angabe | 60 |
 | E50 | Womit wird ausgelesen? | Offenes Modell auf einem gemieteten Rechner. Der vorhandene Rechner hat 14 GB Arbeitsspeicher und keine eigene Grafikkarte, für lange Bedingungen ist er voraussichtlich zu schwach. Die Dokumente sind öffentlich und enthalten keine Kundendaten. Kosten sind vorher zu klären. Hängt mit E10d zusammen | 61 |
