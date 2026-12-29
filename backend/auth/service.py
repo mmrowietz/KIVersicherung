@@ -16,6 +16,7 @@ SESSION_LIFETIME = timedelta(hours=8)
 LOCK_WINDOW = timedelta(minutes=15)
 MAX_FAILURES = 5
 MIN_PASSWORD = 12
+LETTER_ACTOR = "portal-code"  # Einträge, die ein Code aus einem Brief ausgelöst hat
 
 
 def _now():
@@ -244,6 +245,20 @@ def login(username, password):
 
 def _token_hash(token):
     return hashlib.sha256(token.encode()).hexdigest()
+
+
+def session_reference(token):
+    """Kennung einer Sitzung für andere Bestände. Aus ihr lassen sich weder Token noch der hier gespeicherte Hashwert ableiten."""
+    return hashlib.sha256(f"portal-confirmation:{token}".encode()).hexdigest() if token else None
+
+
+def password_letter_at(username):
+    """Zeitpunkt, zu dem das Passwort zuletzt mit einem Code aus einem Brief gesetzt wurde, sonst ``None``."""
+    if not auth_path().is_file():
+        return None
+    with closing(_open()) as db:
+        return db.execute("SELECT MAX(recorded_at) FROM account_events WHERE username = ? AND actor = ? AND action IN ('created', 'password_reset')",
+                          (username, LETTER_ACTOR)).fetchone()[0]
 
 
 def session_user(token):

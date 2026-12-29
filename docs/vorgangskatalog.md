@@ -114,6 +114,7 @@ Diese Vorgänge gelten für alle Sparten. Ihr Ablauf führt die Folgen selbst au
 | Angebot, Antrag und Abschluss | `withdrawal_supplement` Berichtigung einer Widerrufserklärung | Kunde | umgesetzt |
 | Angebot, Antrag und Abschluss | `withdrawal_check` Wiederholte Prüfung eines Widerrufs | Versicherer | umgesetzt |
 | Kunde und Datenschutz | `customer_change` Änderung von Kundendaten | Kunde | umgesetzt |
+| Kunde und Datenschutz | `birth_date_preview` Vorschau einer Berichtigung des Geburtsdatums | Kunde | umgesetzt |
 | Kunde und Datenschutz | `mail_preference_change` Hinweise per E-Mail an- oder abschalten | Kunde | umgesetzt |
 | Kunde und Datenschutz | `mail_code_request` Code zur Bestätigung der E-Mail-Adresse | Kunde | umgesetzt |
 | Kunde und Datenschutz | `mail_confirmation` Bestätigung der E-Mail-Adresse | Kunde | umgesetzt |
@@ -121,7 +122,7 @@ Diese Vorgänge gelten für alle Sparten. Ihr Ablauf führt die Folgen selbst au
 | Kunde und Datenschutz | `customer_merge_reversal` Rücknahme einer Zusammenführung | Versicherer | umgesetzt |
 | Kunde und Datenschutz | `customer_disclosure` Auskunft über gespeicherte Daten | Kunde | umgesetzt |
 | Kunde und Datenschutz | `erasure_request` Löschersuchen | Kunde | umgesetzt |
-| Kunde und Datenschutz | `processing_restriction` Einschränkung der Verarbeitung | Versicherer | umgesetzt |
+| Kunde und Datenschutz | `processing_restriction` Einschränkung der Verarbeitung | Kunde | umgesetzt |
 | Kunde und Datenschutz | `processing_release` Aufhebung der Einschränkung | Versicherer | umgesetzt |
 | Kunde und Datenschutz | `erasure_hold_placement` Löschsperre setzen | Versicherer | umgesetzt |
 | Kunde und Datenschutz | `erasure_hold_release` Löschsperre aufheben | Versicherer | umgesetzt |
@@ -206,6 +207,8 @@ Diese Vorgänge gelten für alle Sparten. Ihr Ablauf führt die Folgen selbst au
 | Konten und Anmeldung | `portal_activation` Zugang einrichten oder Passwort neu setzen | Kunde | umgesetzt |
 | Konten und Anmeldung | `portal_code_expiry` Ablauf eines Codes | Versicherer | umgesetzt |
 | Konten und Anmeldung | `portal_contract_link` Zuordnung eines weiteren Vertrags | Kunde | umgesetzt |
+| Konten und Anmeldung | `portal_confirmation_request` Code für den zweiten Faktor | Kunde | umgesetzt |
+| Konten und Anmeldung | `portal_confirmation` Zweiter Faktor im Kundenportal | Kunde | umgesetzt |
 | Konten und Anmeldung | `password_reset` Zurücksetzen eines Passworts | Versicherer | umgesetzt |
 | Experimente | `element_catalogue_release` Freigabe der Schutzstufen | Versicherer | umgesetzt |
 | Experimente | `experiment_registration` Eintrag eines Experiments | Versicherer | umgesetzt |

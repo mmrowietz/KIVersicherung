@@ -27,7 +27,7 @@ BY_TASK = {
     "application-entry": Duty("none", "Beratung und Widerruf verlangen eine Form und Dokumentation, aber keine Bearbeitung durch eine Person.", "§§ 6, 8 VVG"),
     "identity-clarification": Duty("cases", _REFUSAL + " Die Klärung einer Identität selbst verlangt keine Person.", "Art. 22 Abs. 3 DSGVO"),
     "customer-data-entry": Duty("none", "Verlangt ist die unverzügliche Berichtigung, nicht wer sie ausführt.", "Art. 16 DSGVO"),
-    "birth-date-correction": Duty("cases", "Die Berichtigung selbst verlangt keine Person. Entsteht dabei eine nachteilige Entscheidung zum Vertrag, gilt der Anspruch auf eine Person.", "Art. 16, 22 DSGVO"),
+    "birth-date-correction": Duty("cases", "Die Berichtigung selbst verlangt keine Person, sie läuft im Portal nach Regel. Entsteht dabei eine nachteilige Entscheidung zum Vertrag, gilt der Anspruch auf eine Person.", "Art. 16, 22 DSGVO"),
     "customer-merge": Duty("none", "Verlangt sind richtige Daten und angemessener Schutz.", "Art. 5, 32 DSGVO"),
     "disclosure": Duty("none", "Verlangt ist die fristgerechte Auskunft ohne Nachteil für andere Personen. Die Durchsicht ist ein Mittel dafür, keine eigene Pflicht.", "Art. 12, 15 DSGVO"),
     "erasure": Duty("none", "Die Freigabe durch einen Admin ist eine eigene Festlegung.", "Art. 17 DSGVO; § 35 BDSG"),

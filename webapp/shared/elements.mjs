@@ -2,7 +2,7 @@
  *  `fixed` erlaubt keine Varianten, `rights` keinen schwereren Weg, `open` freie Varianten.
  *  Bis zur Freigabe durch die Rolle legal gelten alle Elemente als `fixed`. Das Backend liest die Stufen aus dieser Datei, eine Zeile je Element.
  *  Siehe docs/elementkatalog.md und docs/experimente.md. */
-export const VERSION = 'elemente-v3';
+export const VERSION = 'elemente-v4';
 
 export const ELEMENTS = [
   ['public.info.open', 'fixed', 'Hinweis „i“ öffnen, auch im Kundenportal'],
@@ -64,6 +64,19 @@ export const ELEMENTS = [
   ['portal.account.login_form', 'open', 'Anmeldung'],
   ['portal.account.password_form', 'open', 'Passwort ändern'],
   ['portal.profile.change_form', 'rights', 'Kundendaten berichtigen'],
+  ['portal.profile.birth_date_form', 'rights', 'Geburtsdatum: Folgen einer Berichtigung anzeigen'],
+  ['portal.profile.birth_date_confirm', 'fixed', 'Geburtsdatum: Nachweis, Zustimmung und Berichtigung'],
+  ['portal.profile.duplicate_code', 'open', 'Zweiter Datensatz: Code per Post anfordern'],
+  ['portal.privacy.disclosure', 'rights', 'Auskunft über die eigenen Daten abrufen'],
+  ['portal.privacy.read', 'rights', 'Auskunft zum Lesen speichern'],
+  ['portal.privacy.data', 'rights', 'Auskunft als Datei für andere Programme speichern'],
+  ['portal.privacy.erasure_form', 'rights', 'Löschung der eigenen Daten verlangen'],
+  ['portal.privacy.restriction_form', 'rights', 'Einschränkung der Verarbeitung verlangen'],
+  ['portal.privacy.letter', 'rights', 'Bestätigung eines Datenschutzersuchens speichern'],
+  ['portal.confirmation.code_form', 'fixed', 'Zweiter Faktor: Code eingeben'],
+  ['portal.confirmation.mail', 'fixed', 'Zweiter Faktor: Code per E-Mail anfordern'],
+  ['portal.confirmation.letter', 'fixed', 'Zweiter Faktor: Code per Post anfordern'],
+  ['portal.confirmation.cancel', 'fixed', 'Zweiter Faktor: abbrechen'],
   ['portal.profile.mail_hints', 'rights', 'Hinweise per E-Mail an- oder abschalten'],
   ['portal.profile.mail_code_request', 'open', 'E-Mail-Adresse: Code anfordern'],
   ['portal.profile.mail_code_form', 'open', 'E-Mail-Adresse: Code eingeben'],

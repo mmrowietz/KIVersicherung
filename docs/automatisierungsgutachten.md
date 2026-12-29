@@ -45,7 +45,7 @@ Die übrigen Gutachten verweisen darauf und behandeln nur, was beim jeweiligen P
 | B1 | Angebot, Antrag und Annahmeentscheidung | 13 | `premium_calculation`, `offer_creation`, `offer_acceptance`, `application_information`, `application_submission`, `application_assessment`, `inquiry_closure`, `application_refusal`, `application_rejection`, `contract_issue`, `start_confirmation_request`, `start_confirmation`, `start_confirmation_expiry` |
 | B2 | Identität und Zuordnung von Kunden | 8 | `identity_resolution`, `identity_match`, `identity_proof_request`, `identity_proof_result`, `identity_proof_expiry`, `application_assignment`, `customer_merge`, `customer_merge_reversal` |
 | B3 | Widerruf und Rücknahme des Antrags | 4 | `application_withdrawal`, `withdrawal_declaration`, `withdrawal_supplement`, `withdrawal_check` |
-| B4 | Kundendaten und Vertragsdaten ändern | 8 | `customer_change`, `address_change`, `household_change`, `birth_date_correction`, `payment_frequency_change`, `mandate_grant`, `mandate_revocation`, `tariff_change` |
+| B4 | Kundendaten und Vertragsdaten ändern | 9 | `customer_change`, `address_change`, `household_change`, `birth_date_correction`, `birth_date_preview`, `payment_frequency_change`, `mandate_grant`, `mandate_revocation`, `tariff_change` |
 | B5 | Versicherungsnehmer wechseln | 1 | `policyholder_change` |
 | B6 | Todesfall | 3 | `policyholder_death`, `policyholder_death_continuation`, `policyholder_death_retraction` |
 | B7 | Beiträge im Bestand anpassen | 5 | `premium_adjustment`, `premium_adjustment_reversal`, `adjustment_preview`, `adjustment_approval`, `adjustment_rejection` |
@@ -66,7 +66,7 @@ Die übrigen Gutachten verweisen darauf und behandeln nur, was beim jeweiligen P
 | B22 | Nachrichten, Dateien und Versand | 19 | `customer_message`, `insurer_message`, `mail_preference_change`, `mail_code_request`, `mail_confirmation`, `conversation_reading`, `conversation_note`, `conversation_assignment`, `conversation_closure`, `conversation_supervision`, `file_upload`, `file_check`, `document_delivery`, `mail_notice`, `mail_return`, `delivery_retry`, `delivery_closure`, `receipt_proof`, `document_opening` |
 | B23 | Datenauskunft, Löschung und Einschränkung | 9 | `customer_disclosure`, `erasure_request`, `erasure_hold_placement`, `erasure_hold_release`, `erasure_preview`, `erasure_approval`, `erasure_rejection`, `processing_restriction`, `processing_release` |
 | B24 | Ereignisse auswerten und Prüfliste | 2 | `event_evaluation`, `event_review_closure` |
-| B25 | Portalzugang und Anmeldung | 8 | `login`, `logout`, `password_change`, `portal_invitation`, `portal_code_request`, `portal_activation`, `portal_code_expiry`, `portal_contract_link` |
+| B25 | Portalzugang und Anmeldung | 10 | `login`, `logout`, `password_change`, `portal_invitation`, `portal_code_request`, `portal_activation`, `portal_code_expiry`, `portal_contract_link`, `portal_confirmation_request`, `portal_confirmation` |
 | B26 | Konten und Rechte der Mitarbeitenden | 5 | `account_creation`, `account_role_change`, `account_disabling`, `account_enabling`, `password_reset` |
 | B27 | Experimente mit Kunden | 11 | `element_catalogue_release`, `experiment_registration`, `experiment_approval`, `experiment_start`, `experiment_shutdown`, `experiment_end`, `experiment_evaluation`, `experiment_assignment`, `experience_observation`, `experiment_objection`, `experiment_data_deletion` |
 | B28 | Marktbeobachtung und Abruf fremder Seiten | 12 | `market_source_registration`, `market_source_review`, `market_capture`, `market_fetch`, `market_register_import`, `market_provider_import`, `market_page_registration`, `market_page_check`, `market_place_registration`, `market_tariff_recognition`, `market_tariff_decision`, `market_provider_link` |
@@ -183,7 +183,7 @@ Beim Schreiben der übrigen 54 Gutachten wurden alle 60 noch einmal verglichen: 
 
 ## Ergebnisse aus Schritt 42
 
-Alle 225 Vorgänge sind eingestuft: **169 brauchen keinen Menschen**, 4 nur auf Verlangen, 34 in bestimmten Fällen, 7 in jedem Fall, 10 eine bestimmte Funktion, einer ist ungeklärt. Das ist die Rechtslage nach Ansicht der Gutachten und nicht der heutige Ablauf.
+Alle 228 Vorgänge sind eingestuft: **172 brauchen keinen Menschen**, 4 nur auf Verlangen, 34 in bestimmten Fällen, 7 in jedem Fall, 10 eine bestimmte Funktion, einer ist ungeklärt. Das ist die Rechtslage nach Ansicht der Gutachten und nicht der heutige Ablauf.
 
 | Stufe | Vorgänge |
 | --- | --- |
@@ -195,7 +195,7 @@ Alle 225 Vorgänge sind eingestuft: **169 brauchen keinen Menschen**, 4 nur auf 
 
 ### Rangliste der möglichen Automatisierungen
 
-Verglichen wurde je Aufgabe der heutige Ablauf mit der Einstufung. Die Reihenfolge richtet sich zuerst nach der Rechtssicherheit, dann nach dem Nutzen für Kunden und zuletzt nach den Voraussetzungen. **Häufigkeiten sind nicht gemessen**, weil es keinen echten Betrieb gibt. Schritte, Abnahme und Entscheidungen stehen im [Umbauplan](automatisierungsumbau.md), freigegeben am 28. Dezember 2026. Umgesetzt ist aus dieser Liste noch nichts.
+Verglichen wurde je Aufgabe der heutige Ablauf mit der Einstufung. Die Reihenfolge richtet sich zuerst nach der Rechtssicherheit, dann nach dem Nutzen für Kunden und zuletzt nach den Voraussetzungen. **Häufigkeiten sind nicht gemessen**, weil es keinen echten Betrieb gibt. Schritte, Abnahme und Entscheidungen stehen im [Umbauplan](automatisierungsumbau.md), freigegeben am 28. Dezember 2026. Umgesetzt sind Rang 1, 5 und 6 mit [Schritt 49 Teil 1](kundenportal-daten.md) und Teile weiterer Ränge mit [Schritt 50](folgearbeiten.md).
 
 | Rang | Automatisierung | Gutachten | Was beim Menschen bleibt | Vorher nötig |
 | ---: | --- | --- | --- | --- |
@@ -221,12 +221,11 @@ Nicht auf der Liste stehen Kündigungen durch den Versicherer, Klagen, Todesfall
 
 ### Mögliche Abweichungen in der App
 
-Beim Schreiben aufgefallen, noch nicht geändert. Vier weitere hat [Schritt 46](automatisierungsumbau.md#46-abweichungen-vom-gesetz-beheben) behoben: Verlängerung um mehr als ein Jahr, Nichtverlängerung allein durch eine Regel, der Wortlaut der Schadenmeldung und der fehlende Nachweis der letzten Mahnung.
+Beim Schreiben aufgefallen, noch nicht geändert. Den fehlenden zweiten Faktor im Portal (B25, N20) hat [Schritt 49](kundenportal-daten.md) behoben, vier weitere [Schritt 46](automatisierungsumbau.md#46-abweichungen-vom-gesetz-beheben): Verlängerung um mehr als ein Jahr, Nichtverlängerung allein durch eine Regel, der Wortlaut der Schadenmeldung und der fehlende Nachweis der letzten Mahnung.
 
 | Befund | Vorschrift | Gutachten |
 | --- | --- | --- |
 | Beitragsanpassungen gibt irgendeine zweite Person frei und nicht die Geschäftsleitung. Diese Rolle fehlt in der App | § 23 VAG | B7, N18 |
-| Das Portal ist nur mit einem Passwort geschützt | Art. 32 DSGVO, Art. 9 DORA | B25, N20 |
 
 ## Ergebnisse aus Schritt 43
 

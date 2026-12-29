@@ -30,12 +30,13 @@ Schritt 21, zweiter Teil (Anforderung A2, E19). Kunden richten ihr Konto mit ein
 | Auf Wunsch, eigenes Kundenkonto vorhanden | Schreiben mit Code für ein neues Passwort |
 | Zugang gesperrt oder Konto nicht per Brief zu öffnen | Kein Schreiben |
 
-**Weiteren Vertrag zuordnen:** Ein Kunde hat durch abweichende Angaben manchmal zwei Datensätze. Angemeldet gibt er Nummer und Code des anderen Vertrags ein. Stimmen Vorname und Geburtsdatum überein und überschneiden sich keine Verträge, führt die Regel beide zusammen. Sonst bleiben sie getrennt, und der Code bleibt gültig.
+**Weiteren Vertrag zuordnen:** Ein Kunde hat durch abweichende Angaben manchmal zwei Datensätze. Angemeldet gibt er Nummer und Code des anderen Vertrags ein. Stimmen Vorname und Geburtsdatum überein und überschneiden sich keine Verträge, führt die Regel beide zusammen. Sonst bleiben sie getrennt, und der Code bleibt gültig. Vermutet die App einen zweiten Datensatz, [bietet das Portal den Code an](kundenportal-daten.md#dubletten-dubletten-demo-v1).
 
 ## Bedienung und API
 
 - **Öffentlich:** **Zugang einrichten**, auch über die Anmeldeseite erreichbar. Dort lässt sich ein neuer Code anfordern.
 - **Kundenportal:** **Meine Daten** > **Weiteren Vertrag zuordnen**.
+- **Ohne Portal:** Die Seite und die Anmeldung nennen den Weg per Brief.
 - **Interne Steuerung:** **Kundenverwaltung** > **Portalzugang** zeigt Konto, Einladungen, Stand der Codes und Schreiben ohne Code.
 
 | Methode | Pfad | Inhalt |
@@ -66,7 +67,7 @@ Schreiben mit Code liegen in der [simulierten Postablage](automatischer-abschlus
 
 ## Grenzen
 
-- Der Code belegt nur den Zugriff auf die Post. Wer Briefe eines anderen öffnet, kann dessen Zugang einrichten.
+- Der Code belegt nur den Zugriff auf die Post. Wer Briefe eines anderen öffnet, kann dessen Zugang einrichten. Daten und Kontaktwege schützt danach ein [zweiter Faktor](kundenportal-daten.md), der 30 Tage lang nicht per Brief kommt. Nach dem Setzen des Passworts geht ein Sicherheitshinweis per E-Mail hinaus.
 - Wer eine Vertragsnummer kennt, kann den offenen Code durch Fehlversuche sperren. Der Kunde fordert dann einen neuen an.
 - Eine Begrenzung der Anfragen je Herkunft folgt mit Schritt 19. Vorher darf die Seite nicht öffentlich erreichbar sein.
 - Anfragen über dem Limit werden nicht gespeichert.

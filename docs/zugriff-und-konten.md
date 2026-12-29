@@ -69,11 +69,12 @@ python3 -m backend.auth list
 - Dateien der Oberfläche liefert der Server mit `Cache-Control: no-cache`, damit der Browser nach einem Update keine alte Fassung verwendet.
 - Konten, Sitzungen und Anmeldeversuche liegen in `data/auth.db`, getrennt vom Vertragsbestand. Gespeichert werden nur Hashwerte (scrypt für Passwörter).
 - Sitzungen gelten 8 Stunden (Cookie `HttpOnly`, `SameSite=Strict`). Fünf Fehlversuche sperren den Namen 15 Minuten.
+- Kunden bestätigen Änderungen an Kontaktweg, Bankverbindung und Geburtsdatum sowie Datenschutzersuchen mit einem [zweiten Faktor](kundenportal-daten.md). Mitarbeitende haben noch keinen.
 - `KIV_DATA_DIR` verlegt die Datenbanken, `KIV_ALLOWED_HOSTS` ergänzt Hostnamen, `KIV_SECURE_COOKIE=1` setzt das Cookie nur über HTTPS. `KIV_LEGAL_UPDATES=0` schaltet den täglichen [Abruf der Rechtsquellen](rechtsdatenbank.md#tägliche-aktualisierung) aus dem Internet ab, `KIV_MARKET_UPDATES=0` den regelmäßigen [Abruf freigegebener Marktquellen](marktprodukte.md). `KIV_MODEL_URL`, `KIV_MODEL_NAME`, `KIV_MODEL_VERSION` und `KIV_MODEL_KEY` binden das Sprachmodell des [KI-Agenten](ki-agent.md#einrichten) an. `KIV_FILE_SCANNER` nennt den Virenscanner für [Dateianhänge](dateianhaenge.md).
 
 ## Grenzen der Übergangslösung
 
-Der Server spricht HTTP und ist nur an `127.0.0.1` gebunden. Vor öffentlichem Betrieb sind TLS, ein Anmeldedienst (Zielbild: OpenID Connect) mit zweitem Faktor, eine Begrenzung der Anfragerate je Herkunft, Zugriffsprotokolle und feinere Rollen nötig. Wechselauslöser ist der erste Zugriff von außerhalb des Entwicklungsrechners. Die Abnahmetests in `tests/test_zugriffsschutz.py` müssen dann weiter gelten.
+Der Server spricht HTTP und ist nur an `127.0.0.1` gebunden. Vor öffentlichem Betrieb sind TLS, ein Anmeldedienst (Zielbild: OpenID Connect) mit Passkeys für alle Rollen, eine Begrenzung der Anfragerate je Herkunft, Zugriffsprotokolle und feinere Rollen nötig. Wechselauslöser ist der erste Zugriff von außerhalb des Entwicklungsrechners. Die Abnahmetests in `tests/test_zugriffsschutz.py` müssen dann weiter gelten.
 
 ## Datenbankschema
 

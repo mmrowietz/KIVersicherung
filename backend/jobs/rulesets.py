@@ -14,6 +14,7 @@ def current():
     from ..modules.oversight import register, sampling
     from ..modules.worklist.register import VERSION as worklist
     from ..modules.followups import rules as followups
+    from ..modules.customers import self_service
     from ..modules.customers.privacy import retention
 
     return {
@@ -31,4 +32,5 @@ def current():
         register.JUDGMENT_PAYMENTS: followups.JUDGMENTS, register.RECOVERY_PROPOSALS: followups.RECOVERY_PROPOSALS.version,
         register.DELIVERY_RETRIES: followups.RETRIES.version, register.REVIEW_CLOSURE: followups.REVIEWS,
         register.ERASURE: f"{followups.ERASURE.version}, {retention.RULES.version}",
+        register.OWN_REQUESTS: self_service.REQUESTS.version, register.BIRTH_DATES: self_service.BIRTH_DATES.version, register.DUPLICATES: self_service.DUPLICATES.version,
     }

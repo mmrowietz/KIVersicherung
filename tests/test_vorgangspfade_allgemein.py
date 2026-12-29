@@ -15,6 +15,7 @@ from api_client import USERS, agree, request
 from business_time import today
 import legal_samples as samples
 import opinion_samples
+import portal_confirmation
 import test_urteilsvorhersage
 from demo_customers import DEMO_CUSTOMER
 from dunning_case import as_later_premium, dun
@@ -263,6 +264,35 @@ class ConclusionProcessTests(ProcessCase):
         self.assert_complete()
 
 
+class OwnDataProcessTests(ProcessCase):
+    """Zweiter Faktor und eigene Daten im Kundenportal."""
+    begins_in = -100
+    codes = ("portal_confirmation_request", "portal_confirmation", "birth_date_preview")
+
+    def test_every_path(self):
+        user = dict(USERS["customer"], customer_id=self.ada)
+        for _ in range(2):
+            with self.step("portal_confirmation_request"):
+                portal_confirmation.requested_code(user=user)
+        for _ in range(5):
+            with self.step("portal_confirmation"):
+                portal_confirmation.enter("falsch", user=user)
+        code = portal_confirmation.requested_code(user=user)
+        with self.step("portal_confirmation"):
+            portal_confirmation.enter(code, user=user)
+        with self.step("birth_date_preview"):
+            store.preview_own_birth_date(self.ada, "1990-05-01", "ada")
+        self.assert_complete()
+
+    def test_open_cases_go_to_a_person(self):
+        store.place_dunning_hold(self.pid, "Vermerk", "tester")
+        for code, act in (("customer_disclosure", lambda: store.disclose_own_data(self.ada, "ada")), ("erasure_request", lambda: store.request_own_erasure(self.ada, "ada")),
+                          ("processing_restriction", lambda: store.request_own_restriction(self.ada, "accuracy", "ada"))):
+            with self.step(code):
+                act()
+            self.saw(code, ("conversation", "none", "waiting"))
+
+
 class CustomerProcessTests(ProcessCase):
     begins_in = -12 * 365
     codes = ("customer_change", "customer_merge", "customer_merge_reversal", "customer_disclosure", "erasure_request",
@@ -330,7 +360,7 @@ class CustomerProcessTests(ProcessCase):
         run = erasure.preview("chefin")["run_id"]
         with self.step("erasure_approval"):
             erasure.approve(run, "chefin")
-        self.assert_complete(("delivery", "held", "closed"), ("delivery", "failed", "closed"),
+        self.assert_complete(("delivery", "held", "closed"), ("delivery", "failed", "closed"), ("conversation", "none", "waiting"),
                              ("mail_address", "confirmed", "unconfirmed"), ("mail_address", "undeliverable", "unconfirmed"))
 
     def test_open_deliveries_end_with_the_erasure(self):

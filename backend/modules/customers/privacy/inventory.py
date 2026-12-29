@@ -20,6 +20,20 @@ ERASED_HASH = hashlib.sha256(ERASED.encode()).hexdigest()
 ERASED_ACCOUNT = "gelöschtes Konto"
 OTHER_PERSON = "andere Person"
 WITHHELD = "nicht enthalten, kann Angaben zu Dritten enthalten"
+SECURITY = "nicht enthalten, schützt Ihren Zugang"
+SECURITY_COLUMNS = {"salt", "code_hash", "session_ref"}  # Prüfwerte von Codes und Sitzungen
+IN_REVIEW = "wird von einer Person geprüft, kann Angaben zu Dritten enthalten"
+# Spalten mit freiem Text. Im Portal prüft eine Person, was davon intern bleibt.
+FREE_TEXT = {"reason", "request_reason", "note", "reference", "content", "remedy_details", "facts", "fields", "text", "missing"}
+AUTOMATED = {"Regel", "system"}  # Erfasser, hinter denen keine Person steht
+# Freitexte, die der Kunde schon kennt. Jede andere Spalte steht bei ihrer Tabelle in ``staff_text`` oder ``withheld``.
+KNOWN_TEXT = {
+    **dict.fromkeys(("portal_letters", "customer_letters", "documents", "application_letters"), "Schreiben an den Kunden"),
+    **dict.fromkeys(("conversation_entries", "dispute_entries", "claim_statements", "claim_dialogue_entries"), "Angaben des Kunden oder Antwort an ihn"),
+    **dict.fromkeys(("claim_decisions", "claim_advance_answers"), "Steht im Schreiben zur Entscheidung"),
+    "policy_changes": "Steht im Portal bei den Vertragsänderungen",
+    **dict.fromkeys(("proceedings", "proceeding_entries"), "Ergebnis eines Verfahrens, an dem der Kunde beteiligt ist"),
+}
 
 _TIME_COLUMNS = {"technical_valid_from", "technical_valid_to", "business_valid_from", "business_valid_to"}
 _CUSTOMER_COLUMNS = {"customer_id", "previous_customer_id", "source_id", "target_id"}
@@ -75,6 +89,9 @@ _CONTRACT_CONVERSATIONS = f"""(SELECT id FROM conversations WHERE topic IN ('con
 _DECLARATIONS = f"(SELECT declaration_id FROM withdrawal_results WHERE {_in('application_id', 'applications')})"
 _INQUIRIES = f"inquiry_id IN (SELECT id FROM application_inquiries WHERE {_in('application_id', 'applications')})"
 _REFUNDS = f"order_id IN (SELECT id FROM refund_orders WHERE {_OWN})"
+_BY_CUSTOMER = f"policy_id IS NULL AND application_id IS NULL AND {_in('customer_id', 'customers')}"
+_CUSTOMER_SAMPLES = f"source = 'rule_decisions' AND source_id IN (SELECT id FROM rule_decisions WHERE {_BY_CUSTOMER})"
+_CONFIRMATIONS = f"code_id IN (SELECT id FROM portal_confirmation_codes WHERE {_in('customer_id', 'customers')})"
 _SAMPLED = f"({_in('application_id', 'applications')} OR application_id IS NULL AND {_DURING})"
 _MERGED = f"({_in('source_id', 'customers')} OR {_in('target_id', 'customers')})"
 _EITHER = f"({_in('previous_customer_id', 'customers')} OR {_in('customer_id', 'customers')})"
@@ -94,6 +111,7 @@ class Table:
     early: str | None = None
     columns: str = "*"
     section: str | None = None  # Name in der Auskunft, wenn er vom Tabellennamen abweicht
+    staff_text: tuple = ()  # Freitexte, die Mitarbeitende schreiben und der Kunde noch nicht kennt
 
 
 def _reviews(section, scope, label, kind, link, *args, **options):
@@ -183,7 +201,7 @@ TABLES = (
     Table("customer_versions", "customer", "Kundenmerkmale im Zeitverlauf", _in("customer_id", "customers"),
           {**_NAMES, "birth_date": None}),
     Table("customer_change_reasons", "customer", "Gründe für Änderungen der Kundenmerkmale",
-          f"version_id IN (SELECT id FROM customer_versions WHERE {_in('customer_id', 'customers')})", {"reason": ERASED}),
+          f"version_id IN (SELECT id FROM customer_versions WHERE {_in('customer_id', 'customers')})", {"reason": ERASED}, staff_text=("reason",)),
     Table("customer_merges", "customer", "Zusammenführungen", _MERGED, {"reason": ERASED}, withheld=lambda row: ("reason",)),
     Table("customer_merge_reversals", "customer", "Rücknahmen von Zusammenführungen",
           f"merge_id IN (SELECT id FROM customer_merges WHERE {_MERGED})", {"reason": ERASED},
@@ -192,18 +210,27 @@ TABLES = (
           {"reason": ERASED, **{"contact_" + name: _NAMES[name] for name in ADDRESS_FIELDS}},
           withheld=lambda row: ("reason", *("contact_" + name for name in ADDRESS_FIELDS))),
     Table("change_effects", "customer", "Folgen einer Todesfallmeldung", _CHANGE_CASES),
-    Table("customer_privacy_requests", "customer", "Datenschutzersuchen", _in("customer_id", "customers"), {"reason": ERASED}),
+    Table("customer_privacy_requests", "customer", "Datenschutzersuchen", _in("customer_id", "customers"), {"reason": ERASED}, staff_text=("reason",)),
     Table("customer_privacy_measures", "customer", "Einschränkungen und Löschsperren", _in("customer_id", "customers"),
-          {"reason": ERASED}),
+          {"reason": ERASED}, staff_text=("reason",)),
     Table("customer_privacy_measure_endings", "customer", "Aufhebungen von Einschränkungen und Löschsperren",
           f"measure_id IN (SELECT id FROM customer_privacy_measures WHERE {_in('customer_id', 'customers')})",
-          {"reason": ERASED}),
+          {"reason": ERASED}, staff_text=("reason",)),
     Table("portal_invitation_orders", "customer", "Aufträge für Schreiben zum Portalzugang", _in("customer_id", "customers")),
     Table("portal_invitation_results", "customer", "Ergebnis der Aufträge zum Portalzugang",
           f"order_id IN (SELECT id FROM portal_invitation_orders WHERE {_in('customer_id', 'customers')})"),
     Table("portal_letters", "customer", "Schreiben zum Portalzugang", _in("customer_id", "customers"), {"content": ERASED}),
-    Table("mail_preferences", "customer", "Einstellungen zu Hinweisen per E-Mail", _in("customer_id", "customers"), {"reason": ERASED}),
-    Table("instant_decision_consents", "customer", "Einwilligungen in die Sofortbearbeitung durch KI", _in("customer_id", "customers"), {"reason": ERASED}),
+    Table("customer_letters", "customer", "Schreiben zu Zugang und Datenschutz", _in("customer_id", "customers"), {"content": ERASED}),
+    Table("portal_confirmation_codes", "customer", "Codes für den zweiten Faktor", _in("customer_id", "customers"), {"session_ref": None, "salt": None, "code_hash": None},
+          withheld=lambda row: ("session_ref", "salt", "code_hash")),
+    Table("portal_confirmation_entries", "customer", "Eingaben zum zweiten Faktor", _CONFIRMATIONS, {"session_ref": None}, withheld=lambda row: ("session_ref",)),
+    Table("security_notices", "customer", "Hinweise auf Änderungen im Portal", _in("customer_id", "customers")),
+    Table("rule_decisions", "customer", "Entscheidungen von Regeln zu Ihren Daten", _BY_CUSTOMER, {"summary": ERASED, "inputs": "{}"}, section="rule_decisions_customer"),
+    Table("automation_samples", "customer", "Stichproben aus Entscheidungen zu Ihren Daten", _CUSTOMER_SAMPLES, section="automation_samples_customer"),
+    Table("automation_sample_results", "customer", "Prüfung dieser Stichproben", f"sample_id IN (SELECT id FROM automation_samples WHERE {_CUSTOMER_SAMPLES})",
+          {"note": ERASED}, section="automation_sample_results_customer", staff_text=("note",)),
+    Table("mail_preferences", "customer", "Einstellungen zu Hinweisen per E-Mail", _in("customer_id", "customers"), {"reason": ERASED}, staff_text=("reason",)),
+    Table("instant_decision_consents", "customer", "Einwilligungen in die Sofortbearbeitung durch KI", _in("customer_id", "customers"), {"reason": ERASED}, staff_text=("reason",)),
     Table("mail_notices", "customer", "Hinweise per E-Mail", _in("customer_id", "customers")),
     Table("mail_codes", "customer", "Codes zur Bestätigung der E-Mail-Adresse", _in("customer_id", "customers"), {"salt": None, "code_hash": None}, withheld=lambda row: ("salt", "code_hash")),
     Table("mail_code_entries", "customer", "Eingaben zur Bestätigung der E-Mail-Adresse", _MAIL_CODES),
@@ -236,7 +263,7 @@ TABLES = (
           {"postal_code": ERASED, "birth_date": None}),
     Table("application_decisions", "application", "Entscheidungen zum Antrag", _in("application_id", "applications")),
     _reviews("termination_requests", "application", "Widerrufe ohne Vertrag", TERMINATION,
-             f"policy_id IS NULL AND {_in('application_id', 'applications')}", {"reason": ERASED}),
+             f"policy_id IS NULL AND {_in('application_id', 'applications')}", {"reason": ERASED}, staff_text=("request_reason",)),
 
     # Öffentliche Erklärungen kann auch eine andere Person mit ihrer Adresse abgegeben haben. Nicht zugeordnete bereinigt der Löschlauf.
     Table("withdrawal_declarations", "application", "Widerrufserklärungen", f"id IN {_DECLARATIONS}",
@@ -264,15 +291,15 @@ TABLES = (
     _reviews("policy_holder_requests", "contract", "Übertragungen", HOLDER, f"{_in('policy_id', 'policies')} AND {_EITHER}",
              {"reason": ERASED}, withheld=lambda row: ("reason",)),
     _reviews("policy_renewals", "contract", "Entscheidungen zur Vertragsverlängerung", RENEWAL, _OWN),
-    _reviews("policy_tariff_requests", "contract", "Tarifwechsel und ihre Prüfung", TARIFF, _OWN, {"reason": ERASED}),
+    _reviews("policy_tariff_requests", "contract", "Tarifwechsel und ihre Prüfung", TARIFF, _OWN, {"reason": ERASED}, staff_text=("reason",)),
     _reviews("policy_premium_adjustments", "contract", "Beitragsanpassungen", ADJUSTMENT, _OWN),
     Table("premium_adjustment_items", "contract", "Vorschau von Beitragsanpassungen", _DURING),
     Table("policy_premium_calculations", "contract", "Neuberechnungen des Beitrags", _in("change_id", "changes"),
           {"postal_code": ERASED, "birth_date": None}),
-    _reviews("termination_requests", "contract", "Kündigungen und Widerrufe", TERMINATION, _DURING, {"reason": ERASED}),
+    _reviews("termination_requests", "contract", "Kündigungen und Widerrufe", TERMINATION, _DURING, {"reason": ERASED}, staff_text=("request_reason",)),
     Table("termination_proposals", "contract", "Kündigungsvorschläge", _DURING),
     Table("termination_proposal_decisions", "contract", "Entscheidungen zu Kündigungsvorschlägen",
-          f"proposal_id IN (SELECT id FROM termination_proposals WHERE {_DURING})", {"reason": ERASED}),
+          f"proposal_id IN (SELECT id FROM termination_proposals WHERE {_DURING})", {"reason": ERASED}, staff_text=("reason",)),
     Table("cancellation_cures", "contract", "Beträge, deren Zahlung eine Kündigung unwirksam macht", _OWN),
     Table("cancellation_cure_results", "contract", "Ergebnis dieser Zahlungen",
           f"cure_id IN (SELECT id FROM cancellation_cures WHERE {_OWN})"),
@@ -284,20 +311,20 @@ TABLES = (
     Table("invoices", "contract", "Rechnungen", _OWN),
     Table("invoice_installments", "contract", "Raten", _INVOICES),
     Table("invoice_segments", "contract", "Zeitabschnitte der Rechnungen", _INVOICES),
-    Table("payments", "contract", "Zahlungen", _OWN, {"reference": ERASED, "reason": ERASED}, early="recorded_at < :cutoff_at"),
-    Table("payment_frequencies", "contract", "Zahlweise", _DURING, {"reason": ERASED}),
+    Table("payments", "contract", "Zahlungen", _OWN, {"reference": ERASED, "reason": ERASED}, early="recorded_at < :cutoff_at", staff_text=("reference", "reason")),
+    Table("payment_frequencies", "contract", "Zahlweise", _DURING, {"reason": ERASED}, staff_text=("reason",)),
     Table("sepa_mandates", "contract", "Lastschriftmandate", _OWN, {"account_holder": ERASED, "iban": ERASED},
           early="id IN (SELECT mandate_id FROM sepa_mandate_endings WHERE recorded_at < :cutoff_at)"),
     Table("sepa_mandate_endings", "contract", "Ende von Lastschriftmandaten",
-          f"mandate_id IN (SELECT id FROM sepa_mandates WHERE {_OWN})", {"reason": ERASED}, early="recorded_at < :cutoff_at"),
+          f"mandate_id IN (SELECT id FROM sepa_mandates WHERE {_OWN})", {"reason": ERASED}, early="recorded_at < :cutoff_at", staff_text=("reason",)),
     Table("dunning_cases", "contract", "Mahnverfahren", _OWN),
     Table("dunning_case_items", "contract", "Forderungen im Mahnverfahren", _CASES),
     Table("dunning_notices", "contract", "Mahnungen", _CASES),
     Table("dunning_closures", "contract", "Ende von Mahnverfahren", _CASES),
     Table("dunning_holds", "contract", "Mahnsperren", _DURING, {"reason": ERASED}, early="""(last_day < :cutoff
-          OR id IN (SELECT hold_id FROM dunning_hold_releases WHERE recorded_at < :cutoff_at))"""),
+          OR id IN (SELECT hold_id FROM dunning_hold_releases WHERE recorded_at < :cutoff_at))""", staff_text=("reason",)),
     Table("dunning_hold_releases", "contract", "Aufgehobene Mahnsperren",
-          f"hold_id IN (SELECT id FROM dunning_holds WHERE {_DURING})", {"reason": ERASED}, early="recorded_at < :cutoff_at"),
+          f"hold_id IN (SELECT id FROM dunning_holds WHERE {_DURING})", {"reason": ERASED}, early="recorded_at < :cutoff_at", staff_text=("reason",)),
     Table("claims", "contract", "Schäden", f"id IN {_CLAIMS}"),
     Table("claim_statements", "contract", "Angaben zu Schäden", f"claim_id IN {_CLAIMS}",
           {"description": ERASED, "location": ERASED}),
@@ -322,9 +349,9 @@ TABLES = (
     Table("claim_advance_requests", "contract", "Verlangen von Abschlägen", f"claim_id IN {_CLAIMS}"),
     Table("claim_advance_answers", "contract", "Antworten auf verlangte Abschläge",
           f"request_id IN (SELECT id FROM claim_advance_requests WHERE claim_id IN {_CLAIMS})", {"reason": ERASED}),
-    Table("case_preparations", "contract", "Aufbereitungen vor einer Entscheidung", _PREPARED, {"facts": ERASED}),
-    Table("case_reasons", "contract", "Gewählte Begründungen", _REASONED, {"fields": ERASED, "text": ERASED, "missing": ERASED}),
-    Table("case_reason_reviews", "contract", "Prüfung von Freitexten für den Begründungskatalog", f"case_reason_id IN (SELECT id FROM case_reasons WHERE {_REASONED})", {"note": ERASED}),
+    Table("case_preparations", "contract", "Aufbereitungen vor einer Entscheidung", _PREPARED, {"facts": ERASED}, staff_text=("facts",)),
+    Table("case_reasons", "contract", "Gewählte Begründungen", _REASONED, {"fields": ERASED, "text": ERASED, "missing": ERASED}, staff_text=("fields", "text", "missing")),
+    Table("case_reason_reviews", "contract", "Prüfung von Freitexten für den Begründungskatalog", f"case_reason_id IN (SELECT id FROM case_reasons WHERE {_REASONED})", {"note": ERASED}, staff_text=("note",)),
     Table("claim_reserves", "contract", "Reserven für Teilschäden",
           _CLAIM_ITEMS, withheld=lambda row: ("amount",)),
     Table("claim_payments", "contract", "Zahlungen zu Schäden", _CLAIM_ITEMS, {"recipient_name": ERASED},
@@ -363,7 +390,7 @@ TABLES = (
           {"reason": ERASED}, withheld=lambda row: ("reason",)),
     Table("automation_samples", "contract", "Stichproben aus automatischen Entscheidungen", _SAMPLED),
     Table("automation_sample_results", "contract", "Prüfung von Stichproben", f"sample_id IN (SELECT id FROM automation_samples WHERE {_SAMPLED})",
-          {"note": ERASED}),
+          {"note": ERASED}, staff_text=("note",)),
     Table("rule_decisions", "contract", "Entscheidungen von Regeln zu Folgearbeiten", _SAMPLED, {"summary": ERASED, "inputs": "{}"}),
     Table("job_run_items", "contract", "Meldungen des Tageslaufs", f"outcome = 'failed' AND {_DURING}", {"detail": ERASED},
           disclosed=False),
@@ -487,7 +514,14 @@ def erase_usernames(db, usernames):
                            [(ERASED_ACCOUNT, username) for username in usernames])
 
 
-def _public(table, row, who, usernames):
+def _by_person(row, usernames):
+    """Ohne Angabe des Erfassers gilt ein Text als von einer Person geschrieben."""
+    author = row["recorded_by"] if "recorded_by" in row.keys() else None
+    return author not in usernames and author not in AUTOMATED
+
+
+def _public(table, row, who, usernames, held=None):
+    """``held`` sammelt im Portal die Fundstellen, die vor der Herausgabe eine Person prüft."""
     hidden = table.withheld(row)
     result = {}
     for column in row.keys():
@@ -496,10 +530,16 @@ def _public(table, row, who, usernames):
             continue
         if column == "recorded_by" and value not in usernames:
             continue
+        internal = held is not None and value not in (None, "", ERASED, *identity.RULE_TEXTS) and (
+            (column in hidden and column in FREE_TEXT or column in table.staff_text) and _by_person(row, usernames))
+        if internal:
+            held.append((table.section or table.name, table.label, column, str(row["id"] if "id" in row.keys() else row[0])))
         if column in _CUSTOMER_COLUMNS and value is not None and value not in who.customers:
             value = OTHER_PERSON
+        elif internal:
+            value = IN_REVIEW
         elif column in hidden and value is not None:
-            value = WITHHELD
+            value = SECURITY if column in SECURITY_COLUMNS else WITHHELD
         elif column == "iban":
             value = mask_iban(value)
         elif column in ("snapshot", "details") and value:
@@ -508,7 +548,7 @@ def _public(table, row, who, usernames):
     return result
 
 
-def disclose(db, customer_id, usernames=()):
+def disclose(db, customer_id, usernames=(), held=None):
     """Alle gespeicherten Daten der Person nach Bestand, ohne Angaben zu anderen Personen."""
     who = subject(db, identity.members(db, customer_id))
     result = []
@@ -518,5 +558,5 @@ def disclose(db, customer_id, usernames=()):
                               who.params()).fetchall()
             if rows:
                 result.append({"name": table.section or table.name, "label": table.label,
-                               "records": [_public(table, row, who, usernames) for row in rows]})
+                               "records": [_public(table, row, who, usernames, held) for row in rows]})
     return who, result

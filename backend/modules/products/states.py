@@ -228,6 +228,13 @@ SUBJECTS = {item.code: item for item in (
         State("locked", "Gesperrt", "Fünf Fehlversuche haben den Code beendet."),
         State("expired", "Abgelaufen", "Der Code wurde nicht rechtzeitig genutzt."),
     ), "Lässt sich ein Vertrag trotz richtigem Code nicht zuordnen, bleibt der Code gültig."),
+    Subject("portal_confirmation", "Zweiter Faktor im Kundenportal", (
+        State("none", "Kein Code", "Für diese Sitzung wurde kein Code angefordert."),
+        State("open", "Gültig", "Der Code gilt per E-Mail 10 Minuten für eine Sitzung, per Brief 14 Tage."),
+        State("replaced", "Ersetzt", "Ein neuerer Code auf demselben Weg gilt."),
+        State("confirmed", "Bestätigt", "Die Sitzung darf 15 Minuten lang Daten abrufen und Kontaktweg oder Bankverbindung ändern."),
+        State("locked", "Gesperrt", "Fünf Fehlversuche haben den Code beendet."),
+    ), "Code und Bestätigung enden auch ohne Vorgang mit ihrer Frist, die Bestätigung außerdem mit der Sitzung."),
     Subject("conversation", "Anliegen im Postfach", (
         State("none", "Kein Anliegen", "Es gibt noch keine Nachricht."),
         State("waiting", "Wartet auf Antwort", "Der Kunde hat geschrieben oder eine Datei gesendet. Es läuft eine Frist."),

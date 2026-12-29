@@ -30,7 +30,9 @@ export function mountAccess(root) {
     <section class="detail-panel"><h2>Code eingeben</h2><div data-place></div><p role="status" aria-live="polite" data-status></p></section>
     <section class="detail-panel"><h2>Kein Code oder Passwort vergessen?</h2>
       <p>Wir senden Ihnen einen neuen Code an Ihre gespeicherte Anschrift. Er ersetzt den bisherigen.</p>
-      ${requestForm()}<p role="status" aria-live="polite" data-request-status></p></section>`;
+      ${requestForm()}<p role="status" aria-live="polite" data-request-status></p></section>
+    <section class="detail-panel"><h2>Ohne Portal</h2>
+      <p>Sie brauchen kein Portal, um Ihre Rechte zu nutzen. Schreiben Sie uns einen Brief an die Adresse auf Ihren Unterlagen, etwa für eine Kündigung, eine neue Anschrift oder eine Auskunft über Ihre Daten. Eine Person erledigt es für Sie.</p></section>`;
   const place = root.querySelector('[data-place]'), status = root.querySelector('[data-status]');
   let values = {};
   const enter = () => { place.innerHTML = codeForm(values); };

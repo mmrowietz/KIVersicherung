@@ -1,6 +1,6 @@
 written_on = "2026-12-29"
-model = "claude-sonnet-5-6"
-subject = "aa1213da353ed19d"
+model = "claude-opus-5-6"
+subject = "bdf00a55b69f9d06"
 certainty = "high"
 builds_on = ["G1", "G2"]
 
@@ -15,12 +15,15 @@ Dass ein Administrator jeden Löschlauf freigibt, verlangt kein Gesetz.
 '''
 
 facts = '''
-Auskunft, Löschersuchen, Sperren und Einschränkungen erfassen Mitarbeitende mit Begründung. Die App stellt die Auskunft zusammen und lässt Angaben zu Dritten weg. Bei einem Löschersuchen berechnet sie, was sofort und was erst nach Ablauf der Aufbewahrung gelöscht werden kann, und schränkt die Verarbeitung ein.
+Kunden rufen ihre Auskunft im Portal nach einem zweiten Faktor sofort ab, mit allen Pflichtangaben und ohne Angaben zu Dritten. Freie Texte von Mitarbeitenden, die der Kunde noch nicht kennt, hält die Regel einzeln zurück. Die Auskunft nennt sie, und eine Person sieht sie durch.
+Auch Löschersuchen und Einschränkung nimmt das Portal an. Läuft kein Vertrag und ist nichts offen, gilt die Einschränkung sofort, und ein Schreiben bestätigt sie mit dem Tag, ab dem gelöscht wird. In allen anderen Fällen entscheidet eine Person. Die Regel lehnt nie ab.
+Mitarbeitende erfassen dieselben Vorgänge mit Begründung für Kunden ohne Portal. Löschsperren setzen und heben nur sie auf, ebenso heben sie Einschränkungen auf.
 Einen Löschlauf startet einmal im Monat eine Regel. Sie sichert vorher die Datenbanken und bricht über der Obergrenze ab. Ein Administrator kann weiter von Hand eine Vorschau erstellen und freigeben. Vor jeder Löschung prüft die App den Eintrag erneut.
 '''
 
 counter = '''
 Für eine Freigabe des Löschlaufs spricht, dass Löschen endgültig ist. Ein Fehler in der Regel könnte viele Daten vernichten, die noch gebraucht werden. Dagegen steht die Pflicht, unverzüglich zu löschen. Wird die Freigabe vergessen, ist das selbst ein Verstoß. Technische Grenzen und eine Sicherung schützen besser als ein Klick.
+Gegen das Zurückhalten einzelner Texte spricht, dass der Kunde alles sofort verlangen kann. Die Prüfung dauert aber nur so lange wie nötig, ist auf Texte begrenzt, die andere Personen nennen können, und wird offen genannt.
 '''
 
 minimum = '''
@@ -33,20 +36,19 @@ Nachweis: Antrag, Entscheidung, Begründung und Zeitpunkt.
 '''
 
 own_rules = '''
-Die Vorschau und die Freigabe durch einen Administrator sind eigene Regeln. Dasselbe gilt für die Begründung, die Mitarbeitende bei jeder Auskunft angeben. Der Kunde muss seinen Antrag nicht begründen.
+Die Vorschau und die Freigabe durch einen Administrator sind eigene Regeln. Dasselbe gilt für die Begründung, die Mitarbeitende bei jeder Auskunft angeben. Der Kunde muss seinen Antrag nicht begründen. Welche Spalten als freie Texte gelten, legt ebenfalls eine eigene Regel fest.
 '''
 
 changes = '''
-1. Auskunft im Portal anbieten: vollständige Kopie mit allen Pflichtangaben nach der Anmeldung. Das Werkzeug darf den Umfang nicht beschränken.
-2. Löschersuchen und Einschränkung ebenfalls im Portal annehmen und sofort bestätigen.
-3. Löschläufe nach festem Plan ausführen, mit Obergrenze je Lauf, Sicherung und Abbruch bei ungewöhnlichen Mengen. Nur bei einem Abbruch prüft eine Person.
-4. Sperren aus laufenden Verfahren von selbst setzen und aufheben. Andere Sperren mit Grund und Prüftermin versehen.
-5. Vor dem Ende einer Einschränkung den Kunden unterrichten [5].
-6. Unterlagen mit Angaben zu Dritten vor der Herausgabe von einer Person prüfen lassen, soweit die Regel sie nicht sicher trennt.
+1. Vor dem Ende einer Einschränkung den Kunden von selbst unterrichten [5]. Heute muss die Person daran denken.
+2. Die Verarbeitung einzelner bestrittener Daten auch bei laufendem Vertrag sofort einschränken. Heute klärt das eine Person.
+3. Andere Sperren als die aus laufenden Verfahren mit Grund und Prüftermin versehen.
+4. Im echten Betrieb in der Auskunft die tatsächlichen Empfänger nennen.
 '''
 
 open_points = '''
 - Reicht die Anmeldung im Portal immer als Nachweis der Identität, auch kurz nach einer geänderten Anschrift?
+- Reicht es, zurückgehaltene Texte innerhalb eines Monats nachzureichen, wenn die Auskunft sie nennt?
 - Welche internen Vermerke gehören in die Kopie? Dazu wurden keine Urteile ausgewertet.
 '''
 

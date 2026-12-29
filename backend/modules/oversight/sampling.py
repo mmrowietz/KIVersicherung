@@ -9,7 +9,9 @@ from ...database.clock import business_day, day_start
 
 DECISIONS = {"accepted": "Angenommen", "eligible": "Annahmefähig", "rejected": "Abgelehnt", "expired": "Beendet", "repeated": "Bereits widerrufen",
              "unmatched": "Keinem Vertrag zugeordnet",
-             "granted": "Zugesagt", "implemented": "Umgesetzt", "proposed": "Vorgeschlagen"}
+             "granted": "Zugesagt", "implemented": "Umgesetzt", "proposed": "Vorgeschlagen",
+             "provided": "Vollständige Auskunft", "partly": "Auskunft, einzelne Texte in Prüfung", "restricted": "Eingeschränkt", "corrected": "Berichtigt",
+             "data_only": "Nur Kundendaten berichtigt"}
 OUTCOMES = {"correct": "Richtig entschieden", "deviation": "Abweichung"}
 
 
@@ -27,23 +29,24 @@ class SampleRules:
 RULES = SampleRules("stichprobe-demo-v1")
 
 _ITEMS = ("job_run_items", """
-    SELECT i.id, i.policy_id, NULL AS application_id, NULL AS decision, i.detail AS summary, i.recorded_at
+    SELECT i.id, i.policy_id, NULL AS application_id, NULL AS customer_id, NULL AS decision, i.detail AS summary, i.recorded_at
     FROM job_run_items i JOIN job_runs r ON r.id = i.run_id WHERE i.outcome = 'created' AND r.job = :process""")
 _RULE_DECISIONS = ("rule_decisions", """
-    SELECT d.id, d.policy_id, d.application_id, d.outcome AS decision, d.summary, d.recorded_at
+    SELECT d.id, d.policy_id, d.application_id, d.customer_id, d.outcome AS decision, d.summary, d.recorded_at
     FROM rule_decisions d WHERE d.process = :process AND d.outcome <> 'referred'""")
 # Tabelle und Abfrage der Entscheidungen je Ablauf. Der Wortlaut wird nur gelesen und nicht in die Stichprobe kopiert.
 SOURCES = {
     register.CONCLUSION: ("application_decisions", """
-        SELECT d.id, (SELECT id FROM issued_policies WHERE application_id = d.application_id) AS policy_id, d.application_id,
+        SELECT d.id, (SELECT id FROM issued_policies WHERE application_id = d.application_id) AS policy_id, d.application_id, NULL AS customer_id,
                d.outcome AS decision, d.reason AS summary, d.recorded_at
         FROM application_decisions d WHERE d.outcome IN ('accepted', 'eligible', 'rejected', 'expired') AND :process = :process"""),
     register.WITHDRAWALS: ("withdrawal_results", """
-        SELECT w.id, (SELECT id FROM issued_policies WHERE application_id = w.application_id) AS policy_id, w.application_id,
+        SELECT w.id, (SELECT id FROM issued_policies WHERE application_id = w.application_id) AS policy_id, w.application_id, NULL AS customer_id,
                w.outcome AS decision, w.reason AS summary, w.recorded_at
         FROM withdrawal_results w WHERE :process = :process"""),
     **dict.fromkeys((register.RENEWALS, register.ADJUSTMENTS, register.INVOICES, register.DUNNING, register.PROPOSALS, register.REFUNDS), _ITEMS),
-    **dict.fromkeys((register.DEFERRALS, register.DISPUTE_REMEDIES, register.JUDGMENT_PAYMENTS, register.RECOVERY_PROPOSALS), _RULE_DECISIONS),
+    **dict.fromkeys((register.DEFERRALS, register.DISPUTE_REMEDIES, register.JUDGMENT_PAYMENTS, register.RECOVERY_PROPOSALS, register.OWN_REQUESTS,
+                     register.BIRTH_DATES), _RULE_DECISIONS),
 }
 
 
@@ -88,6 +91,6 @@ def listed(db, limit=100):
         ORDER BY r.id IS NOT NULL, CASE WHEN r.id IS NULL THEN s.id END, r.id DESC LIMIT ?""", (limit,)).fetchall():
         case = db.execute(f"SELECT * FROM ({SOURCES[row['process']][1]}) WHERE id = :id", {"process": row["process"], "id": row["source_id"]}).fetchone()
         result.append({key: row[key] for key in ("id", "process", "policy_id", "application_id", "outcome", "note", "reviewed_by", "reviewed_at")}
-                      | {"title": register.PROCESSES[row["process"]].title, "drawn_on": row["effective_at"], "decided_at": case and case["recorded_at"],
+                      | {"title": register.PROCESSES[row["process"]].title, "drawn_on": row["effective_at"], "decided_at": case and case["recorded_at"], "customer_id": case and case["customer_id"],
                          "decision": case and DECISIONS.get(case["decision"], case["decision"]), "summary": case and case["summary"], "outcome_label": OUTCOMES.get(row["outcome"])})
     return result

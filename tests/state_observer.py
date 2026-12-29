@@ -203,6 +203,11 @@ def _general(db, today):
         yield "automation_report", row["id"], "stored"
     for row in rows("SELECT kind FROM worklist_deputies"):
         yield "worklist_deputy", row["kind"], "assigned"
+    for row in rows("""SELECT c.id, (SELECT COUNT(*) FROM portal_confirmation_entries WHERE code_id = c.id AND outcome = 'confirmed') AS right,
+                              (SELECT COUNT(*) FROM portal_confirmation_entries WHERE code_id = c.id AND outcome = 'wrong') AS wrong,
+                              EXISTS (SELECT 1 FROM portal_confirmation_codes n WHERE n.customer_id = c.customer_id AND n.channel = c.channel AND n.recorded_at > c.recorded_at) AS newer
+                       FROM portal_confirmation_codes c WHERE c.outcome = 'sent'"""):
+        yield "portal_confirmation", row["id"], "confirmed" if row["right"] else "locked" if row["wrong"] >= 5 else "replaced" if row["newer"] else "open"
     for row in rows("SELECT id FROM worklist_reminders"):
         yield "worklist_reminder", row["id"], "sent"
     for row in rows("SELECT o.event_id, d.outcome, c.id AS closed FROM event_outbox o LEFT JOIN action_decisions d ON d.event_id = o.event_id "

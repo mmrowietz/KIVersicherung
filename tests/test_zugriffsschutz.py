@@ -6,6 +6,7 @@ from unittest.mock import patch
 
 from api_client import consents, request
 from holder_case import use_empty_store
+from portal_confirmation import confirm
 from backend.auth import service as auth
 from backend.database import applications as store
 from demo_customers import DEMO_CUSTOMER
@@ -75,6 +76,7 @@ class AccessTests(unittest.TestCase):
         self.assertEqual(request(foreign + "/history", headers=customer).status, 404)
         self.assertEqual(request(foreign + "/cancel", {"effective_at": f"{YEAR}-03-01", "reason": "customer_request"},
                                  headers=customer).status, 404)
+        confirm(headers=customer)
         change = {"changes": {"email": "neu@example.test"}, "effective_at": f"{YEAR}-01-01", "reason": "Test"}
         self.assertEqual(request(f"/api/customer/customers/{ids['other']['customer_id']}/changes", change,
                                  headers=customer).status, 404)

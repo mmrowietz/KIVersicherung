@@ -24,7 +24,23 @@ _DISPUTES = (("GET", "disputes", "disputes"),
              ("GET", "disputes/{}", "dispute_details"),
              ("POST", "disputes/{}/statements", "supplement_dispute"),
              ("POST", "disputes/{}/withdrawal", "withdraw_dispute"))
-UPLOADS = {"attach_to_conversation", "attach_to_claim"}
+UPLOADS = {"attach_to_conversation", "attach_to_claim", "attach_birth_date_proof"}
+# Diese Behandlungen verlangen im Kundenbereich den zweiten Faktor. Jede andere schreibende Route des Bereichs steht mit Grund in
+# ``UNCONFIRMED``, sonst schlägt tests/test_kundenportal_daten.py fehl.
+CONFIRMED = {"change_own_customer", "grant_mandate", "name_refund_account", "disclose_own_data", "request_own_erasure", "request_own_restriction",
+             "preview_own_birth_date", "correct_own_birth_date", "attach_birth_date_proof"}
+_BUSINESS = "Eigene Erklärung zu Vertrag oder Anliegen. Sie ändert weder Kontaktweg noch Bankverbindung und gibt keine Auskunft."
+_CODE = "Ist selbst der Nachweis mit einem Code."
+_SETTING = "Einstellung ohne Wirkung auf Kontaktweg, Geld oder Auskunft."
+UNCONFIRMED = {
+    **dict.fromkeys(("cancel", "cancel_after_increase", "cancel_after_claim", "change_policy", "change_tariff", "change_payment_frequency", "revoke_mandate",
+                     "request_payment_deferral", "withdraw_own_cancellation", "withdraw_contract", "report_claim", "supplement_claim", "request_claim_advance",
+                     "add_claim_item", "answer_claim_question", "complete_claim_dialogue", "start_conversation", "send_message", "attach_to_conversation",
+                     "attach_to_claim", "read_conversation", "file_dispute", "supplement_dispute", "withdraw_dispute"), _BUSINESS),
+    **dict.fromkeys(("request_portal_confirmation", "enter_portal_confirmation", "link_contract", "request_mail_code", "confirm_mail_address", "confirm_own_application"), _CODE),
+    **dict.fromkeys(("change_own_mail_settings", "change_own_instant_decision", "change_claim_instant_decision", "object_to_experiments", "observe_experience"), _SETTING),
+    "request_duplicate_code": "Löst nur einen Brief an die schon gespeicherte Anschrift aus.",
+}
 
 _PAYMENT_TERMS = (("POST", "policies/{}/payment-frequency", "change_payment_frequency"),
                   ("POST", "policies/{}/mandate", "grant_mandate"),
@@ -64,6 +80,18 @@ ROUTES = {
         ("POST", "policies/{}/refund-account", "name_refund_account"),
         ("GET", "customers", "own_customers"),
         ("POST", "customers/{}/changes", "change_own_customer"),
+        ("GET", "confirmation", "portal_confirmation"),
+        ("POST", "confirmation/code", "request_portal_confirmation"),
+        ("POST", "confirmation", "enter_portal_confirmation"),
+        ("GET", "privacy", "own_privacy"),
+        ("POST", "privacy/disclosure", "disclose_own_data"),
+        ("POST", "privacy/erasure", "request_own_erasure"),
+        ("POST", "privacy/restriction", "request_own_restriction"),
+        ("POST", "birth-date/preview", "preview_own_birth_date"),
+        ("POST", "birth-date/proof", "attach_birth_date_proof"),
+        ("POST", "birth-date", "correct_own_birth_date"),
+        ("GET", "duplicate", "own_duplicate"),
+        ("POST", "duplicate/code", "request_duplicate_code"),
         ("POST", "applications/{}/confirmation", "confirm_own_application"),
         ("POST", "access/contracts", "link_contract"),
         ("GET", "mail-hints", "own_mail_settings"),

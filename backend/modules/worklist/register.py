@@ -39,10 +39,10 @@ KINDS = {
 
 # Aufgaben ohne eigene Fälle: Eine Person beginnt sie selbst auf Verlangen, es wartet nichts.
 EXEMPT = {
-    "birth-date-correction": "Beginnt mit dem Verlangen eines Kunden, das eine Person sofort erfasst. Ein offener Fall entsteht nicht.",
-    "customer-merge": "Entsteht aus einer Person, die zwei Datensätze vergleicht. Verdachtsfälle zeigt die Kundenverwaltung.",
-    "disclosure": "Wird auf Verlangen sofort erstellt, ein offener Fall wird nicht gespeichert.",
-    "processing-restriction": "Wird auf Verlangen sofort gesetzt oder aufgehoben.",
+    "birth-date-correction": "Den Normalfall erledigt eine Regel im Portal. Was sie nicht zusagt, kommt als Anliegen ins Postfach.",
+    "customer-merge": "Den Normalfall erledigt der Kunde im Portal mit einem Code. Übrige Verdachtsfälle zeigt die Kundenverwaltung.",
+    "disclosure": "Das Portal erteilt sie sofort. Texte, die eine Person durchsieht, kommen als Anliegen ins Postfach.",
+    "processing-restriction": "Das Portal setzt sie sofort. Fälle für eine Person kommen als Anliegen ins Postfach.",
     "erasure-hold": "Wird von einer Person aus eigenem Anlass gesetzt.",
     "holder-change": "Wird auf Verlangen beider Kunden erfasst und sofort geprüft, ein offener Fall wird nicht gespeichert.",
     "death": "Die Meldung erfasst eine Person, ihre Folgen laufen sofort. Offene Nachfragen erscheinen als Anliegen im Postfach.",

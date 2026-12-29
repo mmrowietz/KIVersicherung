@@ -5,7 +5,8 @@ const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (c) =>
 
 const measureNames = { restriction: 'Verarbeitung eingeschränkt', hold: 'Löschsperre' };
 const requestNames = { disclosure: 'Auskunft', erasure: 'Löschersuchen' };
-const outcomes = { provided: 'erteilt', rejected: 'abgelehnt, Vertrag läuft', restricted: 'angenommen, bis zur Löschung eingeschränkt' };
+const outcomes = { provided: 'erteilt', rejected: 'abgelehnt, Vertrag läuft', restricted: 'angenommen, bis zur Löschung eingeschränkt',
+  partly: 'erteilt, einzelne Texte in Prüfung', referred: 'im Portal gestellt, liegt als Anliegen im Postfach' };
 const unitNames = { contract: 'Vertrag', application: 'Antrag', customer: 'Kundendaten' };
 
 function deadlineText(unit) {

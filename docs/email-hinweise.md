@@ -1,6 +1,6 @@
 # E-Mail-Hinweise
 
-Schritt 24 im [Umsetzungsplan](umsetzungsplan.md), Anforderungen A7 und A8 im [Abgleich](anforderungsabgleich.md), Entscheidung E16 vom 25. Dezember 2026. Eine E-Mail weist darauf hin, dass im Kundenportal neue Post liegt. Sie ersetzt kein Schreiben. Lokal geht nichts hinaus.
+Schritt 24 im [Umsetzungsplan](umsetzungsplan.md), Anforderungen A7 und A8 im [Abgleich](anforderungsabgleich.md), Entscheidung E16 vom 25. Dezember 2026. Eine E-Mail weist darauf hin, dass im Kundenportal neue Post liegt. Sie ersetzt kein Schreiben. Lokal geht nichts hinaus. Codes und Sicherheitshinweise zum [zweiten Faktor](kundenportal-daten.md) nutzen denselben Versandweg, lassen sich aber nicht abschalten.
 
 ## Abnahmekriterien
 

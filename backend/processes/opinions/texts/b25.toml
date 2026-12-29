@@ -1,6 +1,6 @@
-written_on = "2026-12-27"
+written_on = "2026-12-29"
 model = "claude-opus-5-6"
-subject = "62a1b4f866bda742"
+subject = "a43d87d9d92339a3"
 certainty = "high"
 builds_on = ["G1", "G2"]
 
@@ -10,17 +10,20 @@ Darf der Zugang zum Kundenportal vollständig ohne Mitarbeitende eingerichtet, v
 
 short_answer = '''
 Ja. Kein geprüftes Gesetz verlangt eine Person. Verlangt sind Maßnahmen, die dem Risiko angemessen sind [1], und starke Verfahren zur Anmeldung [2].
-Der heutige Ablauf ist schon vollständig automatisch. Verbessern lässt er sich bei der Sicherheit, denn ein Passwort allein ist schwach.
+Der heutige Ablauf ist schon vollständig automatisch. Für Auskunft, Kontaktdaten, Bankverbindung und Geburtsdatum verlangt er neben dem Passwort einen zweiten Faktor. Ungewöhnliche Anmeldungen meldet er noch nicht.
 Wer den Zugang nicht nutzen kann oder will, braucht einen anderen Weg zu seinen Rechten.
 '''
 
 facts = '''
 Zu jedem neuen Vertrag schickt die App einen Code an die gespeicherte Anschrift. Damit richtet der Kunde Benutzernamen und Passwort ein. Ein neuer Code lässt sich mit Vertragsnummer und Nachname anfordern. Die Antwort verrät nicht, ob es den Vertrag gibt. Fehlversuche werden begrenzt, Codes verfallen nach 30 Tagen.
 Nach einer geänderten Anschrift bekommt auch die alte eine Nachricht. Weitere Verträge derselben Person ordnet der Kunde mit einem Code zu.
+Vor einer Datenauskunft, einem Löschersuchen und einer Einschränkung sowie vor Änderungen an Kontaktdaten, Bankverbindung und Geburtsdatum gibt der Kunde einen zweiten Code ein. Er kommt per E-Mail und gilt 10 Minuten, oder per Brief und gilt 14 Tage. Ein Brief ist 30 Tage lang ausgeschlossen, wenn auch das Passwort mit einem Code aus einem Brief gesetzt wurde. Die Bestätigung gilt 15 Minuten für eine Sitzung.
+Nach einer solchen Änderung und nach einem neuen Passwort geht eine E-Mail an die bisherige Adresse. Das Portal nennt einen Weg ohne Portal.
 '''
 
 counter = '''
 Man kann fordern, dass eine Person verdächtige Fälle prüft, etwa viele Fehlversuche nach einem Umzug. Die Regel sperrt in solchen Fällen und begrenzt den Schaden sofort. Bleibt der Kunde danach ausgesperrt, hilft ihm der Brief an seine Anschrift.
+Gegen den Code per E-Mail spricht, dass ein Angreifer mit Zugriff auf das Postfach ihn mitlesen kann. Ein Gerät mit Passkey wäre stärker. Der Code erschwert den Zugriff aber deutlich gegenüber einem Passwort allein, und der Hinweis macht einen Missbrauch sichtbar.
 '''
 
 minimum = '''
@@ -28,14 +31,13 @@ Kein Beitrag im Normalfall. Meldet ein Kunde einen fremden Zugriff oder kommt er
 '''
 
 own_rules = '''
-Die Grenzen für Fehlversuche und Codes sowie die Frist von 30 Tagen sind eigene Regeln.
+Die Grenzen für Fehlversuche und Codes, die Frist von 30 Tagen und die Dauer einer Bestätigung sind eigene Regeln. Dasselbe gilt für die Auswahl der Aktionen, die einen zweiten Faktor verlangen.
 '''
 
 changes = '''
-1. Einen zweiten Faktor oder ein Verfahren ohne Passwort anbieten und für das Ändern von Anschrift, Bankverbindung und E-Mail-Adresse verlangen.
-2. Ungewöhnliche Anmeldungen dem Kunden melden.
-3. Im Portal und auf der Anmeldeseite einen Weg ohne Portal nennen.
-4. Einen gemeldeten fremden Zugriff sofort als möglichen Datenschutzvorfall behandeln (Gutachten N21).
+1. Ungewöhnliche Anmeldungen dem Kunden melden.
+2. Im Zielsystem Passkeys über einen Anmeldedienst anbieten und den Code per E-Mail damit ablösen.
+3. Einen gemeldeten fremden Zugriff sofort als möglichen Datenschutzvorfall behandeln (Gutachten N21).
 '''
 
 open_points = '''
@@ -101,6 +103,20 @@ event = "portal_activation"
 title = ""
 level = "0"
 reason = "Vertragsnummer und Code reichen als Nachweis, solange der Code nur per Brief kommt."
+provisions = "Art. 32 DSGVO; Art. 9 DORA"
+
+[[ratings]]
+event = "portal_confirmation_request"
+title = ""
+level = "0"
+reason = "Der Code geht nur an gespeicherte Kontaktwege. Grenzen je Tag und Zeitraum verhindern Missbrauch. Starke Verfahren sind verlangt [2], eine Person nicht."
+provisions = "Art. 32 DSGVO; Art. 9 DORA"
+
+[[ratings]]
+event = "portal_confirmation"
+title = ""
+level = "0"
+reason = "Die Prüfung des Codes ist technisch. Sie schützt vor dem Zugriff mit einem gestohlenen Passwort [1]."
 provisions = "Art. 32 DSGVO; Art. 9 DORA"
 
 [[ratings]]
