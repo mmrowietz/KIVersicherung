@@ -113,7 +113,7 @@ Offen sind drei Fragen: Fällt das gezielte Auslesen einzelner Tarife unter „T
 
 - Je Anbieter und Sparte: bekannte Tarife, vorhandene Fassung, Anteil der erfassten Leistungen und Alter.
 - Grund je Lücke: nicht geprüft, abgelehnt, Vorbehalt, Abruf abgewiesen, nicht veröffentlicht, nur im Tarifrechner, nicht lesbar, noch nicht ausgelesen.
-- Nächster Weg je Grund: Entscheidung, Anfrage beim Anbieter, Hochladen oder lizenzierte Daten. Anfragen entwirft die App, versenden muss sie eine Person.
+- Nächster Weg je Grund: Entscheidung über die Freigabe oder Hochladen eines öffentlich zugänglichen Dokuments (E51). Anfragen an Anbieter und Lizenzdaten sind nicht vorgesehen.
 - Anbieterliste um Vermittler mit eigenen Produkten ergänzen und den Stand von Mai 2023 erneuern.
 
 **Abnahme:** Jeder bekannte Anbieter steht mit Leistungen oder mit genau einem Grund. Die Seite sagt, dass unbekannte Tarife nicht gezählt werden können.
@@ -138,7 +138,7 @@ Offen sind drei Fragen: Fällt das gezielte Auslesen einzelner Tarife unter „T
 | E48 | Wie tief werden Leistungen erfasst? | **Entschieden: Option C.** Das Datenmodell enthält alle Felder der vollen Erfassung (Gegenstand, Personen, Grenzen je Schaden, Person und Jahr, Selbstbeteiligung, Voraussetzungen, Ausschlüsse, Zusatzbausteine). Ein Tarif darf mit leeren Feldern gespeichert werden. Leere Felder bleiben als „nicht bekannt“ sichtbar. Gefüllt wird zuerst, was für den Vergleich zählt: Grenzen, Selbstbeteiligung, wichtigste Ausschlüsse. Voraussetzungen und Zusatzbausteine folgen ab Schritt 61 | 59 |
 | E49 | Wer prüft die Musterantworten? | **Entschieden: Option A.** Du prüfst jede Angabe selbst. Kein Gesetz verlangt eine Person für das Auslesen öffentlicher Produktangaben. Die Prüfung von Hand ist eine Qualitätsentscheidung. Als Folgeschritt nach dem Probelauf: Vergleich zweier Modellfamilien, bei Widerspruch prüft eine Person. Die Trefferquote misst eine von Hand geprüfte Stichprobe | 60 |
 | E50 | Womit wird ausgelesen? | **Entschieden:** Drei Wege stehen parallel zur Wahl. (1) Externes Modell per API, etwa Claude oder OpenAI. (2) Offenes Modell auf einem gemieteten Rechner. (3) Offenes Modell auf dem eigenen Rechner, nur wählbar, wenn dieser System und ein lokales Modell hat. Die Auswahl je Lauf prüft die Messung aus Schritt 60. Die Kostenobergrenze für die Miete ist noch offen. Die Auswahl zeigt je Weg einen Hinweis auf offene Rechtsprüfungen und Einschränkungen. Die Rechtsfrage zur Übermittlung ganzer Dokumente an externe Anbieter bleibt offen | 61 |
-| E51 | Dürfen Anbieter angefragt oder Daten lizenziert werden? | Anfragen ja, einzeln durch dich. Lizenzen erst nach dem Probelauf, wenn die Lücken bekannt sind | 62 |
+| E51 | Dürfen Anbieter angefragt oder Daten lizenziert werden? | **Entschieden:** Keine Anfragen an Anbieter und keine Lizenzdaten. Lücken bleiben sichtbar mit Grund. Geschlossen werden sie nur durch öffentlich zugängliche Dokumente, die über freigegebene Quellen oder manuellen Upload kommen | 62 |
 | E52 | Wann folgen weitere Sparten? | Nach Abnahme der Privathaftpflicht. Bis dahin gilt „vorerst keine weitere Sparte“ weiter | 63 |
 
 ## Übergangslösung
@@ -147,7 +147,7 @@ Die Grundlagen stehen unter [Marktkatalog](marktkatalog.md#übergangslösung). N
 
 ## Risiken
 
-- **Freigaben sind der Engpass.** Verbieten viele Anbieter den Abruf, bleibt der Bestand lückenhaft. Der Probelauf zeigt das früh.
+- **Freigaben sind der Engpass.** Verbieten viele Anbieter den Abruf, bleibt der Bestand lückenhaft. Der Probelauf zeigt das früh. Anfragen und Lizenzdaten sind ausgeschlossen (E51), es gibt also keinen zweiten Weg zu diesen Lücken. Das Ziel „alle Produkte“ bleibt dort unerreichbar, wo Anbieter nichts veröffentlichen.
 - **Rechtsfragen bleiben offen**, bis eine sachkundige Person sie prüft. Der Plan lässt sich mit von Hand geladenen Dokumenten auch dann teilweise nutzen. Auch für sie gelten Urheberrecht und Löschplan.
 - **Bedingungen allein genügen nicht immer.** Grenzen stehen oft erst in der Leistungsübersicht oder im Versicherungsschein. Solche Angaben bleiben „nicht bekannt“.
 - **Veröffentlichung** eines Vergleichs ist nicht Teil des Plans und braucht eine eigene Prüfung.
