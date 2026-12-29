@@ -123,7 +123,8 @@ def deciders(db, kind, decision_id):
     if kind == "premium_adjustment":
         names |= {name for (name,) in db.execute("""
             SELECT recorded_by FROM premium_adjustments WHERE id = ? UNION SELECT recorded_by FROM premium_adjustment_decisions WHERE adjustment_id = ?
-        """, (row["adjustment_id"], row["adjustment_id"]))}
+            UNION SELECT recorded_by FROM premium_adjustment_approvals WHERE adjustment_id = ?
+        """, (row["adjustment_id"],) * 3)}
     return names - {None}
 
 

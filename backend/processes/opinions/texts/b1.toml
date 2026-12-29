@@ -1,6 +1,6 @@
-written_on = "2026-12-27"
+written_on = "2026-12-29"
 model = "claude-opus-5-6"
-subject = "adb48b849fec2bab"
+subject = "70049db7f06360f6"
 certainty = "medium"
 builds_on = ["G1", "G2"]
 
@@ -17,6 +17,7 @@ facts = '''
 Der Kunde rechnet online einen Beitrag, erhält auf Wunsch ein Angebot und bekommt vor dem Antrag alle Unterlagen. Nach dem Antrag gleicht die App die Person mit dem Bestand ab und prüft feste Annahmeregeln, in der Demo ein Mindest- und ein Höchstalter, sowie die Zahl der Verträge je Kunde. Sind sie erfüllt, entsteht der Vertrag zum beantragten Beginn von selbst.
 Sind sie nicht erfüllt, lehnt die App ab. Kurz vor dem Vertragsbeginn prüft sie erneut. Das Schreiben nennt den Grund, sagt, dass eine Regel entschieden hat, und erklärt, wie der Kunde eine Prüfung durch einen Menschen verlangt und Einspruch einlegt.
 Ist der gewünschte Beginn schon verstrichen, bittet die App um eine Bestätigung. Bleibt sie 14 Tage aus, endet der Antrag.
+Ist der Ablauf angehalten, wird ein Antrag nur gespeichert und später geprüft, von der Regel oder auf Veranlassung einer Person.
 Mitarbeitende erfassen nur, was Kunden per Telefon oder Post mitteilen.
 '''
 
@@ -123,6 +124,13 @@ title = ""
 level = "0"
 reason = "Der Kunde gibt die Erklärung ab. Der Eingang ist unverzüglich elektronisch zu bestätigen [13], das kann nur ein System sofort."
 provisions = "Art. 22 DSGVO; § 312i BGB"
+
+[[ratings]]
+event = "application_assessment"
+title = ""
+level = "0"
+reason = "Ist der Ablauf angehalten, wird ein Antrag nur gespeichert. Die spätere Prüfung folgt denselben Regeln wie beim Eingang, für eine Ablehnung gilt also dasselbe [3]."
+provisions = "Art. 22 DSGVO"
 
 [[ratings]]
 event = "inquiry_closure"

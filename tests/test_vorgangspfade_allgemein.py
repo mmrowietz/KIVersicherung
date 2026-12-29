@@ -5,6 +5,7 @@ import sqlite3
 import tempfile
 import unittest
 from contextlib import closing, contextmanager, nullcontext, redirect_stdout
+from dataclasses import replace
 from datetime import date, timedelta
 from pathlib import Path
 from types import SimpleNamespace
@@ -28,9 +29,12 @@ from backend.api import handlers
 from backend.auth import __main__ as cli
 from backend.auth import service as auth
 from backend.database import applications as store
-from backend.database import access_store, analysis_store, conclusion_store, experiment_store, legal_store, market_store, withdrawal_store
+from backend.database import access_store, analysis_store, conclusion_store, experiment_store, legal_store, market_store, oversight_store, withdrawal_store
 from backend.database.paths import contracts_path, data_dir
-from backend.jobs import daily, erasure, legal_agent, legal_decisions, legal_import, legal_opinions, legal_positions, legal_prediction, market_fetch
+from backend.jobs import daily, erasure, legal_agent, legal_decisions, legal_import, legal_opinions, legal_positions, legal_prediction, market_fetch, rulesets
+from backend.modules.billing import dunning
+from backend.modules.oversight import sampling
+from backend.modules.oversight.register import CONCLUSION, DUNNING
 from backend.modules.market import providers
 from backend.modules.documents import channels, file_checks, mail
 from backend.modules.law_compliance_reporting.legal.register import act
@@ -167,6 +171,11 @@ class ApplicationProcessTests(ProcessCase):
         store.advance(late)
         with self.step("application_withdrawal"):
             store.revoke_application(late, "customer_request")
+        oversight_store.switch(CONCLUSION, "paused", "Test", "chefin", True, rulesets.current())
+        with self.step("application_submission"):
+            held = self.apply_for("Emil")["id"]
+        with self.step("application_withdrawal"):
+            store.revoke_application(held, "customer_request")
         self.assert_complete()
         self.assertLessEqual({p for p in declared("contract_issue") if p[0] in ("application", "invoice")}, self.seen["contract_issue"])
         self.assertLessEqual({p for p in declared("application_withdrawal") if p[0] == "application"}, self.seen["application_withdrawal"])
@@ -508,8 +517,60 @@ class AdjustmentProcessTests(ProcessCase):
                              (lambda key: store.approve_adjustment(key, "bernd"), "adjustment_approval")):
             with self.step("adjustment_preview"):
                 key = store.preview_adjustment("phv-demo", "demo-2", "5", str(TODAY), "Höhere Schadenkosten", "anna")["id"]
+            if code == "adjustment_approval":
+                with self.step(code):
+                    store.approve_adjustment(key, "anna")
             with self.step(code):
                 decide(key)
+        self.assert_complete()
+
+
+class HeldApplicationProcessTests(ProcessCase):
+    codes = ("application_assessment",)
+
+    def test_every_path(self):
+        oversight_store.switch(CONCLUSION, "paused", "Test", "chefin", True, rulesets.current())
+        held = []
+        # Neue Person, abgelehnter weiterer Vertrag von Ada und eine ähnliche Person
+        for customer in (self.person("Berta"), DEMO_CUSTOMER, dict(DEMO_CUSTOMER, street="Neuer Weg")):
+            with self.step("application_submission"):
+                held.append(self.apply_for("", customer=customer)["id"])
+        self.saw("application_submission", ("application", "none", "submitted"))
+        self.assertEqual(self.rows("SELECT 1 FROM application_decisions WHERE application_id = ? AND outcome <> 'submitted'", held[0]), [])
+        oversight_store.switch(CONCLUSION, "running", "Test", "chefin", True, rulesets.current())
+        for application in held:
+            with self.step("application_assessment"):
+                self.assertEqual(conclusion_store.advance_once(application), "application_assessment")
+        self.assert_complete()
+
+
+class OversightProcessTests(ProcessCase):
+    codes = ("automation_owner_assignment", "automation_pause", "automation_resume", "automation_rule_release", "automation_sample_draw",
+             "automation_sample_review", "automation_report")
+
+    def control(self, state):
+        oversight_store.switch(DUNNING, state, "Test", "chefin", True, rulesets.current())
+
+    def test_every_path(self):
+        with patch.object(oversight_store.auth, "staff_names", lambda *_: ["anna", "bernd", "carla"]):
+            for owner in ("anna", "bernd"):
+                with self.step("automation_owner_assignment"):
+                    oversight_store.assign_owner(DUNNING, owner, "carla", "chefin")
+        for event, state in (("automation_pause", "paused"), ("automation_resume", "running"), ("automation_pause", "paused")):
+            with self.step(event):
+                self.control(state)
+        with patch.object(dunning, "RULES", replace(dunning.RULES, version="dunning-neu")):
+            with self.step("automation_resume"):
+                self.control("running")
+            with self.step("automation_rule_release"):
+                oversight_store.release_rules(DUNNING, "dunning-neu", "Testreihe", "Keine Nachteile", "chefin", True, rulesets.current(), set())
+        self.apply_for("Berta", customer=self.person("Berta"))
+        with self.step("automation_sample_draw", "automation_report"), patch.object(sampling, "RULES", replace(sampling.RULES, percent=100)):
+            self.assertEqual(oversight_store.supervise()[2], 0)
+        samples_drawn = [row["id"] for row in self.rows("SELECT id FROM automation_samples")]
+        for number, outcome in zip(samples_drawn, ("correct", "deviation"), strict=False):
+            with self.step("automation_sample_review"):
+                oversight_store.review_sample(number, outcome, "Frist falsch", "anna")
         self.assert_complete()
 
 

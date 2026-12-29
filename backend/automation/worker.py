@@ -1,5 +1,7 @@
 """Verarbeitet die Outbox zu nachvollziehbaren Entscheidungen."""
 
+from ..modules.oversight import journal as oversight
+from ..modules.oversight.register import EVENTS
 from .rules import LABELS, RULESET, decide
 from .store import connect, now
 
@@ -56,7 +58,7 @@ def process_next(path=None):
     with connect(path) as db:
         db.execute("BEGIN IMMEDIATE")
         event = db.execute(_OPEN + " ORDER BY e.recorded_at, e.id LIMIT 1").fetchone()
-        if event is None:
+        if event is None or not oversight.may_run(db, EVENTS, RULESET):
             return False
         _process(db, event, now())
         return True

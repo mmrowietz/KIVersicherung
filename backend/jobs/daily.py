@@ -4,12 +4,14 @@ from contextlib import closing
 
 from ..automation import rules as event_rules
 from ..automation import worker
-from ..database import access_store, adjustment_store, attachment_store, clock, conclusion_store, conversation_store, delivery_store, dispute_store, experiment_store, mail_store, proceeding_store, recovery_store, refund_store, renewal_store, settlement, termination_store, withdrawal_store
+from ..database import access_store, adjustment_store, attachment_store, clock, conclusion_store, conversation_store, delivery_store, dispute_store, experiment_store, mail_store, oversight_store, proceeding_store, recovery_store, refund_store, renewal_store, settlement, termination_store, withdrawal_store
 from ..database.store import open_store
 from ..modules.billing import dunning, refunds
 from ..modules.billing import service as billing
 from ..modules.disputes import recoveries
 from ..modules.documents import deliveries
+from ..modules.oversight import journal as oversight
+from ..modules.oversight import register, sampling
 from ..processes.portal_access import service as portal_access
 
 CONCLUSION_JOB = "application-conclusion"
@@ -26,6 +28,7 @@ MAIL_JOB = "mail-hints"
 MAILBOX_JOB = "mailbox"
 DISPUTE_JOB = "disputes"
 EXPERIMENT_JOB = "experiments"
+OVERSIGHT_JOB = register.OVERSIGHT
 CHECK_SECONDS = 3600
 
 
@@ -74,10 +77,23 @@ def _deliveries(db, policy_id, today, recorded):
     return delivery_store.deliver_due(db, policy_id, today, recorded)
 
 
+class _Held(Exception):
+    """Der Ablauf wurde während des Laufs angehalten."""
+
+
+def _held(job, ruleset, path):
+    """Ergebnis eines angehaltenen Laufs. Er gilt als nicht erledigt, der Server versucht ihn stündlich erneut."""
+    state = oversight_store.standing(job, ruleset, path)
+    return None if state == "running" else {"job": job, "run_id": None, "checked": 0, "created": 0, "failed": 0, "held": state}
+
+
 def _run(job, ruleset, find, handle, today, path):
+    if held := _held(job, ruleset, path):
+        return held
     started = clock.utc_now()
     today = clock.effective_date(today or clock.business_day(started))
     created = failed = 0
+    stopped = False
     with closing(open_store(path)) as db:
         with db:
             run_id = db.execute("INSERT INTO job_runs (job, ruleset, recorded_at, effective_at) VALUES (?, ?, ?, ?)",
@@ -88,22 +104,29 @@ def _run(job, ruleset, find, handle, today, path):
             try:
                 with db:
                     db.execute("BEGIN IMMEDIATE")
+                    if not oversight.may_run(db, job, ruleset):
+                        raise _Held
                     results = handle(db, policy_id, today, recorded)
                     for detail, invoice_id in results:
                         _record(db, run_id, policy_id, "created", detail, recorded, today, invoice_id)
                 created += len(results)
+            except _Held:  # Ohne Ende gilt der Lauf als offen und wird nach der Fortsetzung nachgeholt.
+                stopped = True
+                break
             except Exception as error:  # Ein fehlerhafter Vertrag darf die übrigen nicht aufhalten.
                 failed += 1
                 with db:
                     _record(db, run_id, policy_id, "failed", f"{type(error).__name__}: {error}"[:500], recorded, today)
         with db:
             db.execute("UPDATE job_runs SET finished_at = ?, checked = ?, created = ?, failed = ? WHERE id = ?",
-                       (clock.utc_now(), len(policies), created, failed, run_id))
+                       (None if stopped else clock.utc_now(), len(policies), created, failed, run_id))
     return {"job": job, "run_id": run_id, "checked": len(policies), "created": created, "failed": failed}
 
 
 def run_conclusions(today=None, path=None):
     """Führt fällige Schritte offener Anträge aus: Fristablauf, Anfragen zu Altanträgen und gescheiterte Abschlüsse."""
+    if held := _held(CONCLUSION_JOB, conclusion_store.RULES.version, path):
+        return held
     started, steps, failed = clock.utc_now(), 0, 0
     today = clock.effective_date(today or clock.business_day(started))
     with closing(open_store(path)) as db:
@@ -125,6 +148,8 @@ def run_conclusions(today=None, path=None):
 
 def run_invitations(today=None, path=None):
     """Sendet offene Einladungen erneut und beendet abgelaufene Codes."""
+    if held := _held(ACCESS_JOB, access_store.RULES.version, path):
+        return held
     started = clock.utc_now()
     today = clock.effective_date(today or clock.business_day(started))
     with closing(open_store(path)) as db, db:
@@ -179,6 +204,8 @@ def run_events(today=None, path=None):
 
 def _supervise(job, ruleset, checks, today, path):
     """Lauf ohne Bezug zu einzelnen Verträgen. Jede Prüfung liefert die Zahl der geprüften, geänderten und gescheiterten Einträge."""
+    if held := _held(job, ruleset, path):
+        return held
     started = clock.utc_now()
     today = clock.effective_date(today or clock.business_day(started))
     with closing(open_store(path)) as db, db:
@@ -218,12 +245,19 @@ def run_experiments(today=None, path=None):
     return _supervise(EXPERIMENT_JOB, experiment_store.RULES.version, (lambda: experiment_store.supervise(today),), today, path)
 
 
+def run_oversight(today=None, path=None):
+    """Zieht Stichproben aus automatischen Entscheidungen und erstellt den Monatsbericht für die Geschäftsleitung."""
+    return _supervise(OVERSIGHT_JOB, sampling.RULES.version, (lambda: oversight_store.supervise(today, path),), today, path)
+
+
 # Verlängerungen zuerst: Danach berechnet die Folgerechnung den neuen Zeitraum nicht noch einmal.
 # Anpassungen vor der Folgerechnung, damit diese den neuen Beitrag verwendet.
 # Versand nach allen Läufen, die Dokumente erstellen. Er sendet den Hinweis dazu, danach folgen Hinweise auf Nachrichten.
+# Die Aufsicht zuletzt, damit sie die Entscheidungen des Tages sieht.
 # Abschlüsse vor allen anderen, damit neue Verträge am selben Tag berücksichtigt werden.
 JOBS = ((CONCLUSION_JOB, run_conclusions), (ACCESS_JOB, run_invitations), (RENEWAL_JOB, run_renewals), (ADJUSTMENT_JOB, run_adjustments), (JOB, run), (DUNNING_JOB, run_dunning), (PROPOSAL_JOB, run_proposals),
-        (REFUND_JOB, run_refunds), (EVENT_JOB, run_events), (DELIVERY_JOB, run_deliveries), (MAIL_JOB, run_mail_hints), (MAILBOX_JOB, run_mailbox), (DISPUTE_JOB, run_disputes), (EXPERIMENT_JOB, run_experiments))
+        (REFUND_JOB, run_refunds), (EVENT_JOB, run_events), (DELIVERY_JOB, run_deliveries), (MAIL_JOB, run_mail_hints), (MAILBOX_JOB, run_mailbox), (DISPUTE_JOB, run_disputes), (EXPERIMENT_JOB, run_experiments),
+        (OVERSIGHT_JOB, run_oversight))
 
 
 def run_all(today=None, path=None):
@@ -256,6 +290,11 @@ def start_background():
 
 
 def summary(result):
+    if result.get("held"):
+        return f"Tageslauf: {register.PROCESSES[result['job']].title}, nicht ausgeführt. {oversight.STATES[result['held']]}."
+    if result["job"] == OVERSIGHT_JOB:
+        return (f"Tageslauf: {result['checked']} automatische Entscheidungen betrachtet, {result['created']} Stichproben und Berichte erstellt, "
+                f"{result['failed']} Fehler.")
     if result["job"] == CONCLUSION_JOB:
         return (f"Tageslauf: {result['checked']} offene Anträge geprüft, {result['created']} Schritte ausgeführt, "
                 f"{result['failed']} Fehler.")

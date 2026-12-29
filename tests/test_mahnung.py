@@ -11,6 +11,7 @@ from unittest.mock import patch
 from business_time import today
 from api_client import USERS, request
 from demo_customers import DEMO_CUSTOMER
+from oversight_case import release
 from dunning_case import as_later_premium, dun
 from holder_case import use_empty_store
 from backend.database import applications as store
@@ -94,6 +95,7 @@ class DunningTests(unittest.TestCase):
     def test_procedures_under_the_former_rule_get_a_letter_with_the_consequences(self):
         as_later_premium(self)
         former = dunning_rules.DunningRules("dunning-demo-v1", (14, 14))
+        release("dunning", former.version)
         with patch.object(dunning, "RULES", former), patch.dict(dunning._VERSIONS, {former.version: former}):
             dun(self.day(1), self.day(16))
         self.assertEqual(self.cases(60)[0]["status"], "running")
@@ -202,7 +204,7 @@ class DunningTests(unittest.TestCase):
     def test_daily_run_covers_all_jobs(self):
         self.assertEqual([r["job"] for r in daily.run_if_due()], ["application-conclusion", "portal-invitations", "contract-renewals", "premium-adjustments", "follow-up-invoices", "dunning",
                                                                     "termination-proposals", "withdrawal-refunds",
-                                                           "event-decisions", "document-delivery", "mail-hints", "mailbox", "disputes", "experiments"])
+                                                           "event-decisions", "document-delivery", "mail-hints", "mailbox", "disputes", "experiments", "automation-oversight"])
         self.assertIsNone(daily.run_if_due())
         for result in daily.run_all():
             self.assertIn("0 Fehler", daily.summary(result))

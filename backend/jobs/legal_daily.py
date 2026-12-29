@@ -7,8 +7,10 @@ import argparse
 import os
 import threading
 
-from ..database import clock, legal_store
+from ..database import clock, legal_store, oversight_store
+from ..modules.law_compliance_reporting.legal import updates
 from ..modules.law_compliance_reporting.legal.updates import FEEDS
+from ..modules.oversight.register import LEGAL
 from . import legal_decisions, legal_import, legal_opinions, legal_positions, locks
 from .legal_web import HALT, Halted
 
@@ -176,6 +178,8 @@ def _fetch(feeds, report, order):
 
 def run_due(report=lambda result: None):
     """Abrufe, die heute noch fehlen. Beschäftigte Anbieter prüft der nächste Durchgang wieder."""
+    if not oversight_store.may_run(LEGAL, updates.RULESET):
+        return []
     if feeds := legal_store.due_feeds(clock.utc_now()):
         return run_feeds(feeds, report)
     _analyse()

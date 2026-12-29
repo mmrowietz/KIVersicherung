@@ -1,4 +1,4 @@
-/** Beitragsanpassung im Bestand: Vorschau erstellen, durch eine zweite Person freigeben, Umsetzung verfolgen. */
+/** Beitragsanpassung im Bestand: Vorschau erstellen, durch zwei Personen der Geschäftsleitung beschließen, Umsetzung verfolgen. */
 import { dayOf, today } from '../shared/dates.mjs';
 const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (c) =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -27,14 +27,14 @@ export function previewForm(versions, today) {
 }
 
 function stateText(item) {
-  if (!item.outcome) return 'wartet auf Freigabe durch eine zweite Person';
+  if (!item.outcome) return item.approvals.length ? `eine Zustimmung von ${item.approvals.join(', ')}, eine zweite fehlt` : 'wartet auf die Zustimmung von zwei Personen der Geschäftsleitung';
   if (item.outcome === 'rejected') return `verworfen von ${item.decided_by}: ${item.decision_reason}`;
-  return `freigegeben von ${item.decided_by}, ${item.adjusted} angepasst, ${item.skipped} entfallen, ` +
+  return `beschlossen von ${item.approvals.join(' und ') || item.decided_by}, ${item.adjusted} angepasst, ${item.skipped} entfallen, ` +
     `${item.policies - item.adjusted - item.skipped} offen`;
 }
 
-export function adjustmentCard(item, username) {
-  const own = item.recorded_by === username;
+export function adjustmentCard(item, username, canApprove) {
+  const own = item.approvals.includes(username);
   return `<article class="application-card" data-id="${escapeHtml(item.id)}">
     <h3>Anpassung ${escapeHtml(item.id)}: Tarif ${escapeHtml(item.product_version)}, ${escapeHtml(item.percent)} %</h3>
     <p>${escapeHtml(`Stichtag ${item.effective_at} · erstellt von ${item.recorded_by} am ${dayOf(item.recorded_at)} · ${stateText(item)}`)}</p>
@@ -42,8 +42,8 @@ export function adjustmentCard(item, username) {
     <p>${escapeHtml(`Vorschau: ${item.policies} Verträge, ${item.increases} davon mit höherem Beitrag`)}</p>
     <p>${escapeHtml(`Jahresbeiträge: ${item.previous_total} auf ${item.total} ${item.currency}, Unterschied ${item.difference} ${item.currency}`)}</p>
     <button type="button" class="filter" data-contracts>Verträge anzeigen</button><div data-contract-list></div>
-    ${item.outcome ? '' : `${own ? '<p>Die Freigabe muss durch eine andere Person erfolgen.</p>' :
-    '<form class="application-form" data-adjustment="approve"><button class="primary-button">Anpassung freigeben</button></form>'}
+    ${item.outcome ? '' : `${!canApprove ? '<p>Zustimmen kann nur die Geschäftsleitung.</p>' : own ? '<p>Sie haben zugestimmt. Den Beschluss braucht eine weitere Person der Geschäftsleitung.</p>' :
+    '<form class="application-form" data-adjustment="approve"><button class="primary-button">Der Anpassung zustimmen</button></form>'}
     <form class="application-form" data-adjustment="reject"><label>Begründung <input name="reason" required maxlength="200"></label>
       <button class="filter">Vorschau verwerfen</button></form>`}</article>`;
 }
@@ -69,16 +69,16 @@ export function submitAdjustment(send, action, id, form) {
 }
 
 const messages = { preview: 'Vorschau erstellt. Es wurde kein Vertrag geändert.', reject: 'Vorschau verworfen.',
-  approve: 'Freigegeben. Der Tageslauf setzt die Anpassung je Vertrag um.' };
+  approve: 'Zustimmung gespeichert.' };
 
 export async function mountPremiumAdjustments(root, username, message = '') {
   try {
-    const [{ adjustments }, { versions }] = await Promise.all([request(BASE), request('/api/internal/products/versions')]);
+    const [{ adjustments, can_approve: canApprove }, { versions }] = await Promise.all([request(BASE), request('/api/internal/products/versions')]);
     root.innerHTML = `<div class="page-heading"><h1>Beitragsanpassung</h1>
       <p>Je Vertrag ab dem ersten Versicherungsjahr am oder nach dem Stichtag. Die Vorschau ändert keinen Vertrag.</p></div>
       <p role="status" aria-live="polite"></p>
       <section class="detail-panel"><h2>Neue Vorschau</h2>${previewForm(versions, today())}</section>
-      <section class="detail-panel"><h2>Anpassungen</h2>${adjustments.map((item) => adjustmentCard(item, username)).join('')
+      <section class="detail-panel"><h2>Anpassungen</h2>${adjustments.map((item) => adjustmentCard(item, username, canApprove)).join('')
         || '<p>Noch keine Beitragsanpassung.</p>'}</section>`;
     const status = root.querySelector('[role="status"]');
     status.textContent = message;

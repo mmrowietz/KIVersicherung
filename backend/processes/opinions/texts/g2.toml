@@ -1,4 +1,4 @@
-written_on = "2026-12-27"
+written_on = "2026-12-29"
 model = "claude-opus-5-6"
 subject = "39ebc63d6857fd4b"
 certainty = "high"
@@ -17,8 +17,9 @@ Eine zweite Person bei jeder Zahlung schreibt das ausgewertete Recht nicht vor. 
 '''
 
 facts = '''
-Die App führt je Tag automatische Läufe aus und protokolliert sie. Regeln sind versioniert, Entscheidungen werden mit Regelstand gespeichert. Vorgänge und Folgen stehen im Vorgangskatalog. Rollen trennen Sachbearbeitung, Technik, Recht und Aufsicht.
-Nicht abgebildet sind Geschäftsleitung, Schlüsselfunktionen und eine benannte verantwortliche Person je automatischem Ablauf. Das Gutachten unterstellt ein beaufsichtigtes Erstversicherungsunternehmen für Schaden und Haftpflicht. Reale Erleichterungen für kleine Unternehmen sind nicht geprüft.
+Die App führt je Tag automatische Läufe aus und protokolliert sie. Regeln sind versioniert, Entscheidungen werden mit Regelstand gespeichert. Vorgänge und Folgen stehen im Vorgangskatalog. Rollen trennen Sachbearbeitung, Technik, Recht und Geschäftsleitung.
+Ein Verzeichnis nennt jeden automatischen Ablauf. Je Ablauf lassen sich eine verantwortliche Person und eine Vertretung benennen, die ihn anhalten und neue Regeln freigeben können. Stichproben und ein monatlicher Bericht entstehen von selbst (Gutachten B33).
+Nicht abgebildet sind die Schlüsselfunktionen und eine unabhängige Bewertung der Abläufe. Das Gutachten unterstellt ein beaufsichtigtes Erstversicherungsunternehmen für Schaden und Haftpflicht. Reale Erleichterungen für kleine Unternehmen sind nicht geprüft.
 '''
 
 counter = '''
@@ -40,11 +41,9 @@ Die App verlangt bei Schadenzahlungen eine zweite Person (Entscheidung E8) und t
 '''
 
 changes = '''
-1. Je automatischem Ablauf eine verantwortliche Person und eine Stellvertretung speichern.
-2. Einen Schalter zum Anhalten je Ablauf vorsehen, mit Begründung und Protokoll.
-3. Einen Bericht für die Geschäftsleitung erzeugen: Abläufe, Fallzahlen, Abweichungen, Störungen, Änderungen der Regeln.
-4. Stichproben automatisch ziehen und ihr Ergebnis speichern. Abweichungen je Ablauf auswerten, nicht je Mitarbeitenden.
-5. Neue oder geänderte Regeln erst nach dokumentiertem Test und Freigabe einsetzen.
+1. Für jeden Ablauf tatsächlich eine verantwortliche Person und eine Vertretung benennen. Die App weist auf fehlende hin.
+2. Eine unabhängige Bewertung der Abläufe in festen Abständen einplanen und ihr Ergebnis speichern.
+3. Schlüsselfunktionen mit benannten Personen abbilden (Gutachten N18).
 '''
 
 open_points = '''
@@ -69,7 +68,7 @@ title = "Welche Bedingungen gelten für einen automatischen Ablauf?"
 text = '''
 Die BaFin nennt drei Bedingungen: Die Abläufe sind identifizierbar und nachvollziehbar dokumentiert, verantwortliche Personen können bei Bedarf eingreifen, und die gesamte Geschäftsleitung kennt die Grundzüge [2]. Dazu kommen Qualitätssicherung vor dem Start und im Betrieb [3] sowie eine regelmäßige unabhängige Bewertung [8].
 Umfangreiche Kontrollen nach jedem einzelnen Schritt sind in der Regel nicht nötig. Besonders risikoreiche Schritte müssen aber regelmäßig kontrolliert werden [4].
-Der Vorgangskatalog, die versionierten Regeln und die Protokolle der App erfüllen die Dokumentation weitgehend. Es fehlen die benannte Person, die Möglichkeit zum Anhalten und die Stichprobe.
+Der Vorgangskatalog, die versionierten Regeln und die Protokolle der App erfüllen die Dokumentation weitgehend. Benannte Personen, Schalter und Stichproben gibt es ebenfalls. Es fehlt die unabhängige Bewertung.
 '''
 result = '''
 Nach dem Aufsichtsrecht überwacht der Mensch den Ablauf und nicht den Einzelfall. Dafür muss er benannt, informiert und handlungsfähig sein. Eine Entscheidung im Einzelfall kann das Datenschutzrecht zusätzlich verlangen.

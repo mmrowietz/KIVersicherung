@@ -1,4 +1,4 @@
-written_on = "2026-12-27"
+written_on = "2026-12-29"
 model = "claude-opus-5-6"
 subject = "a50c01d06b4d07e5"
 certainty = "high"
@@ -14,7 +14,7 @@ Eine KI kann keine dieser Aufgaben übernehmen. Sie kann aber vorbereiten, über
 '''
 
 facts = '''
-Die App kennt Rollen wie intern, legal, technisch und Verwaltung. Geschäftsleitung, Compliance, Risikocontrolling, versicherungsmathematische Funktion und Revision gibt es nicht als eigene Rollen.
+Die App kennt Rollen wie intern, legal, technisch und Verwaltung, dazu die Geschäftsleitung. Zwei ihrer Mitglieder beschließen über eine Beitragsanpassung, und sie erhält monatlich einen Bericht über automatische Abläufe. Compliance, Risikocontrolling, versicherungsmathematische Funktion und Revision gibt es nicht als eigene Rollen.
 '''
 
 counter = '''
@@ -35,8 +35,8 @@ Die Rollen legal und admin sind eigene Einteilungen der App und ersetzen keine S
 '''
 
 changes = '''
-1. Rollen für Geschäftsleitung und jede Schlüsselfunktion einführen und mit Personen besetzen.
-2. Wesentliche Entscheidungen festlegen und dafür zwei Freigaben aus der Leitung verlangen.
+1. Rollen für jede Schlüsselfunktion einführen und mit Personen besetzen.
+2. Weitere wesentliche Entscheidungen festlegen und dafür wie bei der Beitragsanpassung zwei Zustimmungen aus der Leitung verlangen.
 3. Berichte der Funktionen automatisch vorbereiten und ihre Beratung dokumentieren.
 4. Der Revision lesenden Zugriff auf alle Protokolle geben, ohne eigene Schreibrechte.
 5. Unvereinbare Rollen technisch ausschließen, zum Beispiel Revision und laufende Bearbeitung.

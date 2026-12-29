@@ -1,0 +1,159 @@
+written_on = "2026-12-29"
+model = "claude-opus-5-6"
+subject = "5cc64864e88ca185"
+certainty = "medium"
+builds_on = ["G1", "G2"]
+
+question = '''
+Welche Aufgaben haben Menschen bei der Aufsicht über Abläufe, die ohne sie entscheiden, und was darf daran selbst automatisch sein?
+'''
+
+short_answer = '''
+Je Ablauf braucht es verantwortliche Personen, die bei Bedarf eingreifen können, und eine Geschäftsleitung, die in Grundzügen informiert ist [1]. Neue Regeln brauchen vor dem Einsatz eine Prüfung, laufende eine Kontrolle [2].
+Benennen, freigeben, fortsetzen und Stichproben beurteilen bleiben bei Menschen. Auswahl der Stichproben, Kennzahlen und Bericht dürfen automatisch entstehen.
+'''
+
+facts = '''
+Ein Verzeichnis nennt jeden automatischen Ablauf mit Zweck, Regelversion und Rechtsgrundlage. Die Geschäftsleitung benennt eine verantwortliche Person und eine Vertretung. Diese drei Stellen können den Ablauf mit Begründung anhalten und fortsetzen. Ein angehaltener Ablauf entscheidet nichts, seine Fälle bleiben gespeichert.
+Ändert sich eine Regel, ruht der Ablauf, bis eine dieser Personen den Test beschreibt und freigibt. Entscheidet er über Kunden, gehört eine Beschreibung der Folgen dazu.
+Eine Regel zieht 5 Prozent der automatischen Entscheidungen und mindestens eine je Ablauf und Monat. Mitarbeitende halten fest, ob die Entscheidung richtig war. Einmal im Monat entsteht ein Bericht mit Fallzahlen, Dauer, Anteil ohne Menschen, Fehlern und Abweichungen, nie je Mitarbeitendem.
+'''
+
+counter = '''
+Das Rundschreiben ist eine Auslegung der BaFin und kein Gesetz. Umfang und Form der Aufsicht darf das Unternehmen nach seinem Risiko bestimmen. Kontrollen nach jedem Schritt sind in der Regel nicht nötig [4]. Man könnte deshalb für einfache Abläufe wie den Hinweis auf neue Post ganz auf eine benannte Person verzichten. Dagegen spricht, dass die BaFin die Anforderung für alle automatisierten Abläufe nennt [1].
+'''
+
+minimum = '''
+Auslöser: Einführung oder Änderung einer Regel, Störung, gezogene Stichprobe, Monatsbericht.
+Person: verantwortliche Person oder Vertretung je Ablauf, für Benennung und Bericht die Geschäftsleitung.
+Angaben: Regelversion, Testergebnis, Folgen für Kunden, wartende Fälle, Kennzahlen und Abweichungen.
+Handlung: freigeben, anhalten, fortsetzen, Stichprobe beurteilen, Regel ändern lassen.
+Frist: Freigabe vor dem Einsatz, Eingriff sofort, Stichproben laufend.
+Nachweis: Person, Zeitpunkt, Begründung und Regelversion.
+'''
+
+own_rules = '''
+Der Anteil von 5 Prozent, die Stichprobe je Monat und der monatliche Bericht sind eigene Festlegungen. Die ausgewerteten Quellen nennen keine Zahl. Auch die Vertretung ist eine eigene Regel.
+'''
+
+changes = '''
+1. Stichproben durch jemanden beurteilen lassen, der den Ablauf nicht selbst verantwortet.
+2. Die unabhängige Bewertung der Aufsicht selbst [3] planen und ihr Ergebnis speichern.
+3. Grenzwerte festlegen, bei denen sich ein Ablauf von selbst anhält.
+4. Festhalten, dass die Geschäftsleitung den Bericht gelesen hat.
+'''
+
+open_points = '''
+- Welche Größe eine Stichprobe haben muss, ist nach Risiko je Ablauf festzulegen.
+- Ob die Freitexte zu Test und Folgen eine Folgenabschätzung nach Art. 35 DSGVO ersetzen, ist nicht geprüft. Sie sind als Hinweis darauf gedacht (Gutachten N21).
+- Die Mitbestimmung bei technischer Überwachung ist nicht geprüft, das Betriebsverfassungsgesetz fehlt in der Rechtsdatenbank.
+'''
+
+[[sections]]
+title = "Warum genügt ein Schalter nicht?"
+text = '''
+Die BaFin verlangt drei Dinge zugleich: nachvollziehbar dokumentierte Abläufe, verantwortliche Personen mit der Möglichkeit einzugreifen und eine informierte Geschäftsleitung [1]. Ein Schalter ohne benannte Person hätte niemanden, der ihn rechtzeitig betätigt. Eine Person ohne Kennzahlen wüsste nicht, wann.
+'''
+result = '''
+Verzeichnis, Zuständigkeit, Schalter und Bericht gehören zusammen.
+'''
+
+[[sections]]
+title = "Ersetzt die Aufsicht die Person im Einzelfall?"
+text = '''
+Nein. Das Verbot automatisierter Entscheidungen [6] schützt den einzelnen Kunden. Eine Stichprobe erreicht nur wenige Fälle und kommt nach der Entscheidung. Belastende Entscheidungen brauchen deshalb weiter eine Person, soweit das Gutachten zum jeweiligen Vorgang das verlangt (Gutachten G1).
+'''
+result = '''
+Die Aufsicht macht einen zulässigen Ablauf beherrschbar, aber keinen unzulässigen zulässig.
+'''
+
+[[ratings]]
+event = "automation_owner_assignment"
+title = ""
+level = "4"
+reason = "Wer einen Ablauf verantwortet, legt die Leitung fest. Das gehört zur klaren Zuweisung der Zuständigkeiten [5]."
+provisions = "§ 23 VAG"
+
+[[ratings]]
+event = "automation_pause"
+title = ""
+level = "2"
+reason = "Eine verantwortliche Person muss bei Bedarf eingreifen können [1]. Zusätzlich darf eine Regel einen gestörten Ablauf selbst anhalten."
+provisions = "§ 23 VAG"
+
+[[ratings]]
+event = "automation_resume"
+title = ""
+level = "4"
+reason = "Ob die Störung behoben ist, beurteilt die Person, die den Ablauf verantwortet [1]."
+provisions = "§ 23 VAG"
+
+[[ratings]]
+event = "automation_rule_release"
+title = ""
+level = "4"
+reason = "Vor dem Einsatz ist die Qualität zu sichern [2]. Den Test darf ein Programm ausführen, für das Ergebnis steht die verantwortliche Person ein."
+provisions = "§ 23 VAG"
+
+[[ratings]]
+event = "automation_sample_draw"
+title = ""
+level = "0"
+reason = "Die Auswahl nach einer festen Regel ist gleichmäßiger als eine Auswahl durch Personen und entscheidet nichts [2]."
+provisions = "§ 23 VAG"
+
+[[ratings]]
+event = "automation_sample_review"
+title = ""
+level = "3"
+reason = "Die Kontrolle im laufenden Betrieb [2] wäre wirkungslos, wenn dieselbe Regel ihr eigenes Ergebnis bestätigt."
+provisions = "§ 23 VAG"
+
+[[ratings]]
+event = "automation_report"
+title = ""
+level = "0"
+reason = "Der Bericht fasst gespeicherte Zahlen zusammen. Kenntnis nehmen und handeln muss die Leitung selbst [1]."
+provisions = "§ 23 VAG"
+
+[[sources]]
+kind = "position"
+id = "bafin-rs-rundschreiben-09-25-va"
+place = "79"
+direction = "limits"
+quote = '''dass alle automatisierten Geschäftsabläufe identifizierbar und nachvollziehbar dokumentiert sind, Möglichkeiten für verantwortliche Personen bestehen, bei Bedarf einzugreifen, und sichergestellt wird, dass die gesamte Geschäftsleitung in Grundzügen über die Einrichtung, die Ausgestaltung und die Funktionsfähigkeit der automatisierten Geschäftsabläufe informiert ist'''
+
+[[sources]]
+kind = "position"
+id = "bafin-rs-rundschreiben-09-25-va"
+place = "80"
+direction = "limits"
+quote = '''Die automatisierten Geschäftsabläufe müssen dem Risikoprofil angemessen auf operativer Ebene qualitätsgesichert werden. Dazu sind Prozesse sowohl vor Inbetriebnahme, als auch im laufenden Betrieb vorzusehen.'''
+
+[[sources]]
+kind = "position"
+id = "bafin-rs-rundschreiben-09-25-va"
+place = "81"
+direction = "limits"
+quote = '''Die mit den automatisierten Geschäftsabläufen verbundenen Entwicklungs-, Steuerungs- und Überwachungsprozesse müssen regelmäßig und in einer dem Risikoprofil angemessenen Weise unabhängig bewertet werden.'''
+
+[[sources]]
+kind = "position"
+id = "bafin-rs-rundschreiben-09-25-va"
+place = "39"
+direction = "supports"
+quote = '''Im Hinblick auf die Kontrollaktivitäten ist es in der Regel nicht erforderlich, nach jedem einzelnen Prozessschritt umfangreiche Kontrollen durchzuführen. In jedem Fall sind jedoch besonders mit Risiken einhergehende Prozessschritte zu identifizieren und regelmäßig zu kontrollieren.'''
+
+[[sources]]
+kind = "provision"
+act = "vag"
+key = "p23"
+direction = "limits"
+quote = '''eine angemessene, transparente Organisationsstruktur mit einer klaren Zuweisung und einer angemessenen Trennung der Zuständigkeiten'''
+
+[[sources]]
+kind = "provision"
+act = "dsgvo"
+key = "art22"
+direction = "limits"
+quote = '''nicht einer ausschließlich auf einer automatisierten Verarbeitung — einschließlich Profiling — beruhenden Entscheidung unterworfen zu werden'''

@@ -11,6 +11,8 @@ from .store import open_store
 from ..modules.billing import payments, refunds
 from ..modules.customers import identity
 from ..modules.documents import service as documents
+from ..modules.oversight import journal as oversight
+from ..modules.oversight.register import WITHDRAWALS
 from ..modules.policies import cancellations, holders, tariffs, withdrawals
 from ..modules.policies.limits import rule_for
 from ..modules.products.catalog import product_version
@@ -158,6 +160,8 @@ def _evaluate(reference, path=None):
     """Entscheidet über eine Erklärung nach ihren letzten Angaben. Eine zugeordnete Erklärung wird nicht erneut geprüft."""
     with closing(open_store(path)) as db, db:
         db.execute("BEGIN IMMEDIATE")
+        if not oversight.may_run(db, WITHDRAWALS, MATCH_RULESET):
+            return None
         declaration = db.execute("SELECT * FROM withdrawal_declarations WHERE id = ?", (reference,)).fetchone()
         if db.execute("SELECT 1 FROM withdrawal_results WHERE declaration_id = ? AND outcome <> 'unmatched'", (reference,)).fetchone():
             return None
@@ -252,15 +256,22 @@ def policy_withdrawal(policy_id, customer_id=None, path=None):
                 "refund": refunds.overview(db, policy_id, row["customer_id"], today)}
 
 
+def open_declarations(db):
+    """Erklärungen, deren Prüfung beim Eingang scheiterte oder angehalten war."""
+    return [row[0] for row in db.execute("""
+        SELECT d.id FROM withdrawal_declarations d WHERE (SELECT COUNT(*) FROM withdrawal_results r WHERE r.declaration_id = d.id)
+            < 1 + (SELECT COUNT(*) FROM withdrawal_supplements s WHERE s.declaration_id = d.id)
+          AND NOT EXISTS (SELECT 1 FROM withdrawal_results r WHERE r.declaration_id = d.id AND r.outcome <> 'unmatched')
+        ORDER BY d.recorded_at, d.id
+    """)]
+
+
 def evaluate_open(path=None):
-    """Wiederholt Prüfungen, die beim Eingang scheiterten. Liefert die Zahl der weiter offenen Erklärungen."""
+    """Wiederholt offene Prüfungen. Liefert die Zahl der weiter offenen Erklärungen."""
     with closing(open_store(path)) as db:
-        open_ones = [row[0] for row in db.execute("""
-            SELECT d.id FROM withdrawal_declarations d WHERE (SELECT COUNT(*) FROM withdrawal_results r WHERE r.declaration_id = d.id)
-                < 1 + (SELECT COUNT(*) FROM withdrawal_supplements s WHERE s.declaration_id = d.id)
-              AND NOT EXISTS (SELECT 1 FROM withdrawal_results r WHERE r.declaration_id = d.id AND r.outcome <> 'unmatched')
-            ORDER BY d.recorded_at, d.id
-        """)]
+        if not oversight.may_run(db, WITHDRAWALS, MATCH_RULESET):
+            return 0
+        open_ones = open_declarations(db)
     return sum(_try(reference, path) is None for reference in open_ones)
 
 

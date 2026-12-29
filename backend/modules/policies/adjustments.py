@@ -1,7 +1,8 @@
-"""Protokoll der Beitragsanpassungen: Vorschau, Freigabe und Ergebnis je Vertrag."""
+"""Protokoll der Beitragsanpassungen: Vorschau, Beschluss durch zwei Personen der Geschäftsleitung und Ergebnis je Vertrag."""
 from . import change_reviews
 from ...database.clock import business_day
 
+APPROVALS = 2  # Nach § 23 VAG in der Auslegung der BaFin, siehe Gutachten B7
 _RESULTS = change_reviews.ADJUSTMENT.rows
 _VALID = "change_id NOT IN (SELECT change_id FROM policy_change_withdrawals)"  # Nach einem Einspruch zurückgenommene zählen nicht mehr.
 _PENDING = """
@@ -48,12 +49,29 @@ def last_approved_day(db, product_id, product_version):
     """, (product_id, product_version)).fetchone()[0]
 
 
-def decide(db, adjustment_id, outcome, reason, actor, recorded):
-    adjustment = get(db, adjustment_id)
+def approvals(db, adjustment_id):
+    return [row[0] for row in db.execute("SELECT recorded_by FROM premium_adjustment_approvals WHERE adjustment_id = ? ORDER BY id", (adjustment_id,))]
+
+
+def approve(db, adjustment_id, actor, recorded):
+    """Hält eine Zustimmung fest. Erst die zweite Person beschließt die Anpassung, auch die Datenbank prüft das."""
+    _undecided(db, adjustment_id)
+    if actor in approvals(db, adjustment_id):
+        raise ValueError("Sie haben bereits zugestimmt. Den Beschluss braucht eine zweite Person der Geschäftsleitung.")
+    db.execute("INSERT INTO premium_adjustment_approvals (adjustment_id, recorded_by, recorded_at, effective_at) VALUES (?, ?, ?, ?)",
+               (adjustment_id, actor, recorded, business_day(recorded)))
+    if len(approvals(db, adjustment_id)) >= APPROVALS:
+        decide(db, adjustment_id, "approved", None, actor, recorded)
+
+
+def _undecided(db, adjustment_id):
+    get(db, adjustment_id)
     if db.execute("SELECT 1 FROM premium_adjustment_decisions WHERE adjustment_id = ?", (adjustment_id,)).fetchone():
         raise ValueError("Über diese Beitragsanpassung wurde bereits entschieden.")
-    if outcome == "approved" and adjustment["recorded_by"] == actor:
-        raise ValueError("Die Freigabe muss durch eine zweite Person erfolgen.")
+
+
+def decide(db, adjustment_id, outcome, reason, actor, recorded):
+    _undecided(db, adjustment_id)
     db.execute("""
         INSERT INTO premium_adjustment_decisions (adjustment_id, outcome, reason, recorded_by, recorded_at, effective_at)
         VALUES (?, ?, ?, ?, ?, ?)
@@ -123,6 +141,7 @@ def overview(db, adjustment_id=None):
         results = dict(db.execute(
             "SELECT outcome, COUNT(*) FROM change_reviews WHERE adjustment_id = ? GROUP BY outcome", (row["id"],)).fetchall())
         cents = lambda value: f"{'-' if value < 0 else ''}{abs(value) // 100}.{abs(value) % 100:02d}"
+        row["approvals"] = approvals(db, row["id"])
         row.update(policies=totals["policies"], increases=totals["increases"], currency=totals["currency"],
                    previous_total=cents(totals["previous"]), total=cents(totals["adjusted"]),
                    difference=cents(totals["adjusted"] - totals["previous"]),

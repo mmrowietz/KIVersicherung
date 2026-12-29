@@ -1,0 +1,84 @@
+"""Verzeichnis der automatischen Abläufe, siehe docs/aufsicht-automatik.md.
+
+Jeder Vorgang, den eine Regel ohne Zutun einer Person auslöst, gehört zu mindestens einem Ablauf. Das prüft
+``tests/test_aufsicht_automatik.py``. Regelversionen stehen in ``backend/jobs/rulesets.py``, Zuständige in der Datenbank.
+"""
+from dataclasses import dataclass
+
+CONCLUSION, INVITATIONS, RENEWALS, ADJUSTMENTS = "application-conclusion", "portal-invitations", "contract-renewals", "premium-adjustments"
+INVOICES, DUNNING, PROPOSALS, WITHDRAWALS, REFUNDS = "follow-up-invoices", "dunning", "termination-proposals", "withdrawal-check", "withdrawal-refunds"
+EVENTS, DELIVERY, MAIL, MAILBOX, DISPUTES = "event-decisions", "document-delivery", "mail-hints", "mailbox", "disputes"
+EXPERIMENTS, OVERSIGHT = "experiments", "automation-oversight"
+LEGAL, OPINIONS, AGENT, MARKET = "legal-updates", "legal-opinions", "legal-agent", "market-updates"
+
+
+@dataclass(frozen=True)
+class Process:
+    code: str
+    title: str
+    purpose: str
+    held: str        # Was während des Anhaltens geschieht
+    provisions: str  # Rechtliche Grundlage der Einschätzung
+    opinions: tuple[str, ...]
+    events: tuple[str, ...]
+    page: str        # Arbeitsbereich, in dem eine Person wartende Fälle findet
+    decides: bool = False  # Entscheidet über Rechte oder Geld einzelner Kunden
+
+    def __post_init__(self):
+        if not all((self.code, self.title, self.purpose, self.held, self.provisions, self.opinions, self.events, self.page)):
+            raise ValueError(f"Die Angaben zum Ablauf {self.code} sind unvollständig.")
+
+
+PROCESSES = {item.code: item for item in (
+    Process(CONCLUSION, "Anträge abschließen", "Entscheidet nach den Annahmeregeln über Anträge und stellt den Vertrag aus.",
+            "Anträge bleiben gespeichert. Neue Anträge werden nicht geprüft. Mitarbeitende können Anträge einzeln prüfen und abschließen.", "Art. 22 DSGVO; § 1 VVG", ("G1", "B1", "B2"),
+            ("application_assessment", "identity_match", "identity_proof_request", "identity_proof_expiry", "start_confirmation_request", "start_confirmation_expiry", "inquiry_closure",
+             "application_refusal", "application_rejection", "contract_issue"), "#/applications", True),
+    Process(INVITATIONS, "Zum Portal einladen", "Versendet Codes für den Zugang zum Kundenportal und beendet abgelaufene Codes.",
+            "Einladungen bleiben offen und gehen nach der Fortsetzung hinaus.", "Art. 32 DSGVO", ("B25",),
+            ("portal_invitation", "portal_code_request", "portal_code_expiry"), "#/deliveries"),
+    Process(RENEWALS, "Verträge verlängern", "Verlängert befristete Verträge um höchstens ein Jahr.",
+            "Verträge werden nicht verlängert. Vor ihrem Ende muss der Ablauf weiterlaufen, sonst fehlt die Verlängerung.", "§ 11 VVG", ("G1", "B8"),
+            ("contract_renewal",), "#/policies", True),
+    Process(ADJUSTMENTS, "Beiträge anpassen", "Setzt eine Anpassung, die zwei Personen der Geschäftsleitung beschlossen haben, je Vertrag um.",
+            "Kein Beitrag ändert sich. Mitteilungen gehen nicht hinaus.", "§ 40 VVG; § 23 VAG", ("G1", "B7"), ("premium_adjustment",), "#/premium-adjustments", True),
+    Process(INVOICES, "Folgerechnungen erstellen", "Erstellt je Versicherungsjahr oder Rate die Rechnung.", "Fällige Rechnungen entstehen nach der Fortsetzung.", "§ 33 VVG", ("B12",),
+            ("invoice_creation",), "#/policies", True),
+    Process(DUNNING, "Mahnen", "Mahnt überfällige Beiträge in zwei Stufen.", "Es entsteht keine Mahnung. Zahlungen werden weiter gebucht.", "§ 38 VVG", ("G1", "B13"),
+            ("dunning_notice",), "#/policies", True),
+    Process(PROPOSALS, "Kündigungen vorschlagen", "Legt einer Person Gründe für eine Kündigung vor. Er kündigt nie selbst.",
+            "Es entstehen keine Vorschläge. Mitarbeitende können Voraussetzungen je Vertrag selbst prüfen.", "§§ 11, 38 VVG; Art. 22 DSGVO", ("G1", "B8", "B10"),
+            ("termination_proposal", "nonrenewal_proposal"), "#/policies"),
+    Process(WITHDRAWALS, "Widerrufe prüfen", "Ordnet Widerrufe einem Vertrag zu und entscheidet nach der Frist.",
+            "Der Eingang wird weiter sofort bestätigt und zählt für die Frist. Mitarbeitende können je Antrag entscheiden.", "§§ 8, 9 VVG; § 355 BGB", ("G1", "B3"),
+            ("withdrawal_check", "application_withdrawal"), "#/applications", True),
+    Process(REFUNDS, "Erstattungen auszahlen", "Bildet nach einem Widerruf den Auftrag zur Erstattung und zahlt ihn aus.",
+            "Es wird nichts ausgezahlt. Die gesetzliche Frist für die Erstattung läuft weiter.", "§§ 8, 9 VVG; § 357a BGB", ("B3", "B12"),
+            ("refund_order", "refund_payout", "payment_default_cure"), "#/policies", True),
+    Process(EVENTS, "Vertragsereignisse auswerten", "Prüft, ob zu jedem Ereignis die erwarteten Folgen vorliegen, und füllt sonst die Prüfliste.",
+            "Ereignisse bleiben in der Warteschlange.", "§ 23 VAG", ("B24",), ("event_evaluation",), "#/event-reviews"),
+    Process(DELIVERY, "Dokumente versenden", "Stellt Schreiben im Portal oder per Post zu und hält den Zugang der letzten Mahnung fest.",
+            "Schreiben bleiben im Versand offen. Fristen, die mit dem Zugang beginnen, beginnen später.", "§ 126b BGB; § 38 VVG", ("B22",),
+            ("document_delivery", "receipt_proof", "mail_notice"), "#/deliveries"),
+    Process(MAIL, "Auf neue Post hinweisen", "Weist per E-Mail auf ungelesene Nachrichten im Portal hin.", "Es gehen keine Hinweise hinaus. Nachrichten stehen weiter im Portal.",
+            "Art. 6 DSGVO", ("B22",), ("mail_notice",), "#/mailbox"),
+    Process(MAILBOX, "Postfach überwachen", "Prüft hochgeladene Dateien und meldet überfällige Anliegen.", "Zuständigkeiten und Fristen prüft die Person im Postfach selbst.",
+            "§ 23 VAG; Art. 32 DSGVO", ("B22",), ("conversation_supervision", "file_check"), "#/mailbox"),
+    Process(DISPUTES, "Einsprüche und Verfahren überwachen", "Sichert Zuständigkeiten, erinnert an Fristen und lässt ausgeglichene Klagevorschläge verfallen.",
+            "Fristen laufen weiter. Ohne Erinnerung muss die zuständige Person sie selbst verfolgen.", "§ 23 VAG", ("B20", "B21"),
+            ("dispute_supervision", "proceeding_supervision", "recovery_lapse"), "#/disputes"),
+    Process(EXPERIMENTS, "Experimente beenden und auswerten", "Hält das Ende der Laufzeit fest, wertet aus und löscht einzelne Daten nach der Frist.",
+            "Auswertung und Löschung verzögern sich. Ein laufendes Experiment lässt sich weiter abschalten.", "Art. 5, 6 DSGVO", ("B27",),
+            ("experiment_end", "experiment_evaluation", "experiment_data_deletion"), "#/experiments"),
+    Process(OVERSIGHT, "Automatische Abläufe beobachten", "Zieht Stichproben und erstellt den monatlichen Bericht für die Geschäftsleitung.",
+            "Es entstehen weder Stichproben noch Berichte.", "§§ 23, 29 VAG", ("G2", "B33"), ("automation_sample_draw", "automation_report"), "#/oversight"),
+    Process(LEGAL, "Rechtsquellen abgleichen", "Ruft Gesetze, Urteile und Positionen der Aufsicht ab.", "Der Bestand altert. Mitarbeitende können einen Abruf selbst starten.",
+            "§ 29 VAG", ("B30",), ("legal_source_update", "legal_decision_withdrawal"), "#/legal/aktualisierung"),
+    Process(OPINIONS, "Gutachten übernehmen", "Prüft Zitate neuer Gutachten und legt die Texte zur Freigabe vor.", "Neue Fassungen werden nicht übernommen.", "§ 29 VAG", ("B31",),
+            ("legal_opinion_proposal",), "#/legal"),
+    Process(AGENT, "KI-Agent für Rechtsfragen", "Beantwortet Aufträge mit einem selbst betriebenen Modell. Er speichert nur Entwürfe.", "Aufträge warten.",
+            "Art. 4 KI-Verordnung; § 29 VAG", ("G3", "B31"), ("agent_run",), "#/legal/ki-agent"),
+    Process(MARKET, "Marktquellen abrufen", "Ruft freigegebene Seiten und das Verzeichnis der Anbieter ab und schlägt erkannte Tarife vor.",
+            "Der Marktkatalog altert. Mitarbeitende können einzelne Seiten selbst abrufen.", "§ 23 VAG", ("B28",),
+            ("market_fetch", "market_register_import", "market_tariff_recognition"), "#/market-products"),
+)}

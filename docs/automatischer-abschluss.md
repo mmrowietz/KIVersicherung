@@ -38,7 +38,7 @@ Antrag -> Person eindeutig? -> Annahmeregeln, Vertragsgrenze -> Beginn ab heute?
 
 **Altanträge** aus der Zeit vor dieser Regel erhalten mit dem nächsten Tageslauf eine Anfrage und enden ohne Bestätigung nach 14 Tagen. Altanträge ohne Kunden bleiben in der internen Zuordnung.
 
-**Schritte:** Jeder Schritt ist eine eigene Transaktion, siehe `backend/database/conclusion_store.py`. Nach dem Antrag laufen alle Schritte sofort. Der Lauf `application-conclusion` im [Tageslauf](tageslauf.md) führt Fristabläufe und gescheiterte Schritte aus.
+**Schritte:** Jeder Schritt ist eine eigene Transaktion, siehe `backend/database/conclusion_store.py`. Nach dem Antrag laufen alle Schritte sofort. Der Lauf `application-conclusion` im [Tageslauf](tageslauf.md) führt Fristabläufe und gescheiterte Schritte aus. Ist der Ablauf [angehalten](aufsicht-automatik.md), wird ein neuer Antrag nur gespeichert (`submitted`) und erst später geprüft.
 
 ## Bedienung und API
 

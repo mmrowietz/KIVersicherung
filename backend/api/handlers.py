@@ -4,11 +4,11 @@ from urllib.parse import unquote
 
 from ..auth import service as auth
 from ..automation.store import history
-from ..database import analysis_store, applications, clock, experiment_store, explorer, legal_store, market_store
+from ..database import analysis_store, applications, clock, experiment_store, explorer, legal_store, market_store, oversight_store
 from ..database.calculation_history import record_calculation
 from ..database.specifications.catalog import specification_catalog
 from ..database.store import open_store
-from ..jobs import erasure, legal_agent, legal_daily, legal_opinions, market_fetch, market_register
+from ..jobs import erasure, legal_agent, legal_daily, legal_opinions, market_fetch, market_register, rulesets, waiting
 from ..modules.billing import dunning, payments
 from ..modules.billing import service as billing
 from ..modules.catalog import module_catalog
@@ -594,7 +594,7 @@ def cancel_after_claim(request):
 
 
 def premium_adjustments(request):
-    return {"adjustments": applications.list_adjustments()}
+    return {"adjustments": applications.list_adjustments(), "can_approve": _leads(request)}
 
 
 def preview_adjustment(request):
@@ -610,7 +610,17 @@ def adjustment_details(request):
     return {"adjustment": applications.adjustment_details(_adjustment_id(request))}
 
 
+def _leads(request):
+    return "management" in request.user["roles"]
+
+
+def _require_management(request):
+    if not _leads(request):
+        raise Forbidden("Das ist der Geschäftsleitung vorbehalten.")
+
+
 def approve_adjustment(request):
+    _require_management(request)
     _fields(request, ())
     return {"adjustment": applications.approve_adjustment(_adjustment_id(request), request.user["username"])}
 
@@ -618,6 +628,59 @@ def approve_adjustment(request):
 def reject_adjustment(request):
     return {"adjustment": applications.reject_adjustment(
         _adjustment_id(request), _fields(request, ("reason",))["reason"], request.user["username"])}
+
+
+def _released_opinions():
+    return {item["code"] for item in _opinions()["opinions"] if item["state"]["id"] == "released"}
+
+
+def oversight(request):
+    found = oversight_store.overview(rulesets.current())
+    held = waiting.counts([item["code"] for item in found["processes"] if item["state"] != "running"])
+    for item in found["processes"]:
+        responsible = [person["name"] for person in (item["owner"] or {}).values()]
+        item["waiting"] = held.get(item["code"])
+        item["can_control"] = _leads(request) or request.user["username"] in responsible
+    return found | {"can_assign": _leads(request)}
+
+
+def _oversee(action, *values):
+    try:
+        return action(*values)
+    except oversight_store.UnknownProcess as error:
+        raise NotFound(str(error)) from None
+    except oversight_store.NotResponsible as error:
+        raise Forbidden(str(error)) from None
+
+
+def assign_process_owner(request):
+    _require_management(request)
+    values = _fields(request, ("owner", "deputy"))
+    return {"process": _oversee(oversight_store.assign_owner, request.params[0], values["owner"], values["deputy"], request.user["username"])}
+
+
+def _switch_process(request, state):
+    reason = _fields(request, ("reason",))["reason"]
+    return {"process": _oversee(oversight_store.switch, request.params[0], state, reason, request.user["username"], _leads(request), rulesets.current())}
+
+
+def pause_process(request):
+    return _switch_process(request, "paused")
+
+
+def resume_process(request):
+    return _switch_process(request, "running")
+
+
+def release_process_rules(request):
+    values = _fields(request, ("ruleset", "test"), ("impact",))
+    return {"process": _oversee(oversight_store.release_rules, request.params[0], values["ruleset"], values["test"], values.get("impact"),
+                                request.user["username"], _leads(request), rulesets.current(), _released_opinions())}
+
+
+def review_process_sample(request):
+    values = _fields(request, ("outcome",), ("note",))
+    return {"sample": _oversee(oversight_store.review_sample, _number(request, "Stichprobe nicht gefunden."), values["outcome"], values.get("note"), request.user["username"])}
 
 
 def _claim(load, *args, **options):

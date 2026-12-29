@@ -76,6 +76,8 @@ class ReviewCase(HolderCase):
         for number in (1, 2, 3):
             self.add(db, "premium_adjustments", id=number, product_id="privathaftpflicht", product_version="demo-2", percent="5",
                      ruleset="regel-v1", reason="Test", recorded_by="a", recorded_at=AT.format(1), effective_at="2026-04-01")
+        for person in ("b", "c"):
+            self.add(db, "premium_adjustment_approvals", adjustment_id=1, recorded_by=person, recorded_at=AT.format(2), effective_at="2026-03-02")
         self.add(db, "premium_adjustment_decisions", adjustment_id=1, outcome="approved", recorded_by="b", recorded_at=AT.format(2),
                  effective_at="2026-03-02")
         adjustment = dict(checked, policy_id=self.pid, customer_id=self.ada)

@@ -1,6 +1,6 @@
-written_on = "2026-12-27"
+written_on = "2026-12-29"
 model = "claude-opus-5-6"
-subject = "916291a1a3c752c3"
+subject = "db9a2339c59fc882"
 certainty = "medium"
 builds_on = ["G1", "G2"]
 
@@ -14,7 +14,7 @@ Alles danach darf eine Regel erledigen: berechnen, mitteilen, Fristen einhalten,
 '''
 
 facts = '''
-Mitarbeitende erstellen eine Vorschau mit Prozentsatz, Stichtag und Folgen für den Bestand. Möglich sind höchstens 20 Prozent und eine Anpassung je Jahr. Eine zweite Person gibt frei oder verwirft. Danach passt der Tageslauf jeden Vertrag zum Beginn des nächsten Versicherungsjahres an und schickt die Mitteilung. Steigt der Beitrag, nennt sie das Sonderkündigungsrecht.
+Mitarbeitende erstellen eine Vorschau mit Prozentsatz, Stichtag und Folgen für den Bestand. Möglich sind höchstens 20 Prozent und eine Anpassung je Jahr. Zwei verschiedene Personen mit der Rolle Geschäftsleitung müssen zustimmen, verwerfen darf jede interne Person. Beides hält die App mit Person und Zeitpunkt fest. Danach passt der Tageslauf jeden Vertrag zum Beginn des nächsten Versicherungsjahres an und schickt die Mitteilung. Steigt der Beitrag, nennt sie das Sonderkündigungsrecht.
 Hat ein Einspruch gegen die Anpassung Erfolg, nimmt die App sie für diesen Vertrag zurück.
 '''
 
@@ -32,14 +32,13 @@ Nachweis: Beschluss mit Begründung und Unterlagen.
 '''
 
 own_rules = '''
-Die Obergrenze von 20 Prozent und der Abstand von einem Jahr sind eigene Grenzen des Produkts. Die zweite Person bei der Freigabe entspricht dem Gedanken der Aufsicht, ersetzt die Geschäftsleitung aber nicht.
+Die Obergrenze von 20 Prozent und der Abstand von einem Jahr sind eigene Grenzen des Produkts. Dass jede Anpassung unabhängig von ihrer Höhe zwei leitende Personen braucht, ist ebenfalls eine eigene Festlegung.
 '''
 
 changes = '''
-1. Die Freigabe an die Geschäftsleitung binden und den Beschluss festhalten. Heute genügt eine beliebige zweite Person mit der passenden Rolle.
-2. Bei der Vorschau prüfen, ob die Voraussetzungen der Klausel vorliegen, und die Berechnung beifügen.
-3. Die Vorschau darf regelmäßig von selbst entstehen.
-4. Den Nachweis des Zugangs der Mitteilung je Kunde speichern und ohne ihn nicht erhöhen.
+1. Bei der Vorschau prüfen, ob die Voraussetzungen der Klausel vorliegen, und die Berechnung beifügen.
+2. Die Vorschau darf regelmäßig von selbst entstehen.
+3. Den Nachweis des Zugangs der Mitteilung je Kunde speichern und ohne ihn nicht erhöhen.
 '''
 
 open_points = '''

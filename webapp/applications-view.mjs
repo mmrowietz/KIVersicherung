@@ -86,7 +86,7 @@ export function mountApplications(root) {
         <button type="button" class="primary-button" data-letters="${escapeHtml(a.id)}">Schreiben anzeigen</button>
         <pre class="application-decisions"></pre><div class="application-letters"></div>
         ${a.possible_duplicate ? '<p class="scope-note">Möglicherweise doppelter Kunde: Bei der Neuanlage gab es ähnliche Kunden.</p>' : ''}
-        ${['accepted', 'issued', 'identity_review', 'start_confirmation'].includes(a.status) ? `
+        ${['submitted', 'accepted', 'issued', 'identity_review', 'start_confirmation'].includes(a.status) ? `
           <details><summary>Widerruf erfassen</summary>
             <form data-revoke="${escapeHtml(a.id)}" class="application-form">
               ${reasonSelect(versions.find((v) => v.product === a.quote.product && v.version === a.quote.version), 'withdrawal')}
@@ -96,7 +96,9 @@ export function mountApplications(root) {
         ${a.status === 'identity_review' ? `
           <button type="button" class="primary-button" data-identity="${escapeHtml(a.id)}">Identität prüfen</button>
           <div class="identity-review"></div>
-        ` : ['revoked', 'expired'].includes(a.status) ? '' : !a.customer_id ? `
+        ` : ['revoked', 'expired'].includes(a.status) ? '' : a.status === 'submitted' ? `
+          <p class="scope-note">Der automatische Abschluss ist angehalten.</p>
+          <button type="button" class="primary-button" data-issue="${escapeHtml(a.id)}">Antrag prüfen und abschließen</button>` : !a.customer_id ? `
           <form data-assign="${escapeHtml(a.id)}" class="application-form">
             ${customerFields(true)}
             <button type="submit" class="primary-button">Altkunden zuordnen</button>

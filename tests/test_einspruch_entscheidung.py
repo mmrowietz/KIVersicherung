@@ -412,7 +412,12 @@ class AdjustmentTests(Reviews, AdjustmentCase):
             daily.run(self.near(-20))
             store.change_policy(self.pid, {"children": 1}, self.near(30), "Geburt")
             item = self.object(self.keys("premium_adjustment")[0])
-            self.assertEqual(self.staff(item)["staff"], ["carla", "dora"])
+            self.assertEqual(self.staff(item)["staff"], ["dora"])  # Bernd und Carla haben die Anpassung beschlossen
+            self.assess(item)
+            for approver in ("bernd", "carla"):
+                with self.subTest(approver), self.assertRaisesRegex(sqlite3.DatabaseError, "involved person"):
+                    self.execute("INSERT INTO dispute_decisions (dispute_id, assessment_id, outcome, ruleset, recorded_by, recorded_at, effective_at) "
+                                 "SELECT dispute_id, id, 'rejected', 'x', ?, recorded_at, effective_at FROM dispute_assessments", approver)
             self.assertIn("5.00 %, Jahresbeitrag von", str(self.staff(item)["checklist"]))
             self.settle(item, "granted", "reverse_adjustment")
             self.assertIn("Wir nehmen die Anpassung um 5", self.answer())

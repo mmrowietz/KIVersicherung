@@ -8,7 +8,7 @@ from datetime import date, timedelta
 
 from . import application_calculations as calculations
 from . import clock, settlement
-from .application_store import _application_row, _complete_identity, _issue
+from .application_store import _application_row, _assess_intake, _complete_identity, _issue
 from .calculation_history import record_calculation
 from .rules_store import _application, _assess, _decision
 from .store import open_store
@@ -17,6 +17,8 @@ from ..modules.customers import repository as customers
 from ..modules.customers.privacy import erasure_journal, measures
 from ..modules.customers.service import birth_dates_conflict
 from ..modules.documents import application_letters as letters
+from ..modules.oversight import journal as oversight
+from ..modules.oversight.register import CONCLUSION
 from ..modules.policies.limits import rule_for
 from ..modules.products.pricing import price
 
@@ -137,6 +139,11 @@ def _step(db, application_id, today, recorded, by_staff=False):
     if inquiry and WAITING.get(state) != inquiry["kind"]:
         _close(db, inquiry, "obsolete", recorded)
         return "inquiry_closure"
+    if state == "submitted":  # Der Ablauf war beim Eingang angehalten.
+        app, submitted = _application(row, db), identity.request_details(db, application_id)["submitted"]
+        _assess_intake(db, application_id, submitted, identity.candidates(db, submitted), row["effective_at"], row["effective_until"], app["inputs"], app["quote"],
+                       rule_for(app["quote"]["product"], app["quote"]["version"]))
+        return "application_assessment"
     if state == "identity_review":
         return _identity_step(db, row, inquiry, today, recorded)
     if state == "accepted":
@@ -174,6 +181,8 @@ def advance_once(application_id, path=None, *, by_staff=False):
     """Der nächste fällige Schritt in eigener Transaktion. ``by_staff``: Mitarbeitende haben den Altantrag geprüft."""
     with closing(open_store(path)) as db, db:
         db.execute("BEGIN IMMEDIATE")
+        if not by_staff and not oversight.may_run(db, CONCLUSION, RULES.version):
+            return None  # Der Antrag bleibt offen, bis der Ablauf weiterläuft oder eine Person ihn abschließt.
         recorded = clock.utc_now()
         return _step(db, application_id, clock.business_day(recorded), recorded, by_staff)
 
@@ -205,7 +214,7 @@ def issue_by_staff(application_id, path=None):
     """Einzelfall in der internen Steuerung. Es gelten dieselben Regeln, nur die Anfrage zu Altanträgen entfällt."""
     with closing(open_store(path)) as db:
         state = _state(db, _application_row(db, application_id)["id"])
-    if state != "accepted":
+    if state not in ("accepted", "submitted"):
         raise ValueError({"issued": "Für diesen Antrag wurde bereits eine Police erstellt.", None: "Die Kundenidentität muss zuerst geklärt werden.",
                           "identity_review": "Die Kundenidentität muss zuerst geklärt werden.",
                           "start_confirmation": "Der Kunde muss zuerst den Beginn bestätigen."}.get(state, "Der Antrag ist beendet."))
@@ -306,7 +315,7 @@ def open_applications(db):
         SELECT a.id FROM applications a
         LEFT JOIN application_decisions d ON d.id = (SELECT MAX(id) FROM application_decisions WHERE application_id = a.id)
         LEFT JOIN issued_policies p ON p.application_id = a.id
-        WHERE p.id IS NULL AND (d.outcome IN ('identity_review', 'accepted', 'eligible', 'start_confirmation')
+        WHERE p.id IS NULL AND (d.outcome IN ('submitted', 'identity_review', 'accepted', 'eligible', 'start_confirmation')
                 OR (d.outcome = 'expired' OR d.outcome = 'rejected' AND EXISTS (SELECT 1 FROM application_intakes n WHERE n.application_id = a.id))
                     AND NOT EXISTS (SELECT 1 FROM application_letters l WHERE l.application_id = a.id AND l.kind = 'refusal'))
            OR EXISTS (SELECT 1 FROM application_inquiries i WHERE i.application_id = a.id

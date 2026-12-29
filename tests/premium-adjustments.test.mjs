@@ -6,7 +6,7 @@ import { areaLocation } from '../webapp/shared/areas.mjs';
 
 const item = { id: 3, product_version: 'demo-2', percent: '5.00', effective_at: '2027-02-01', recorded_by: 'anna', recorded_at: '2027-01-02T00:00:00+00:00',
   reason: '<Kosten>', policies: 4, increases: 3, previous_total: '200.00', total: '210.00', difference: '10.00', currency: 'EUR',
-  outcome: null, adjusted: 0, skipped: 0 };
+  outcome: null, adjusted: 0, skipped: 0, approvals: [] };
 
 test('Beitragsanpassung gehört zur internen Steuerung', () => {
   assert.deepEqual(areaLocation('/intern', '#/premium-adjustments'), { area: 'internal', page: 'premium-adjustments' });
@@ -14,21 +14,24 @@ test('Beitragsanpassung gehört zur internen Steuerung', () => {
   assert.equal(areaLocation('/kundenportal', '#/premium-adjustments').page, 'not-found');
 });
 
-test('Vorschau zeigt Anzahl und Beitragswirkung, freigeben kann nur eine zweite Person', () => {
-  const other = adjustmentCard(item, 'bernd');
+test('Vorschau zeigt Anzahl und Beitragswirkung, beschließen können nur zwei Personen der Geschäftsleitung', () => {
+  const other = adjustmentCard(item, 'bernd', true);
   assert.match(other, /4 Verträge, 3 davon mit höherem Beitrag/);
   assert.match(other, /200\.00 auf 210\.00 EUR, Unterschied 10\.00 EUR/);
   assert.match(other, /&lt;Kosten&gt;/);
   assert.match(other, /data-adjustment="approve"/);
-  const own = adjustmentCard(item, 'anna');
+  assert.match(adjustmentCard(item, 'carla', false), /nur die Geschäftsleitung/);
+  assert.doesNotMatch(adjustmentCard(item, 'carla', false), /data-adjustment="approve"/);
+  const own = adjustmentCard({ ...item, approvals: ['anna'] }, 'anna', true);
+  assert.match(own, /eine Zustimmung von anna, eine zweite fehlt/);
   assert.doesNotMatch(own, /data-adjustment="approve"/);
-  assert.match(own, /andere Person/);
+  assert.match(own, /weitere Person/);
   assert.match(own, /data-adjustment="reject"/);
 });
 
 test('Nach der Entscheidung ist nur noch der Stand sichtbar', () => {
-  const approved = adjustmentCard({ ...item, outcome: 'approved', decided_by: 'bernd', adjusted: 2, skipped: 1 }, 'carla');
-  assert.match(approved, /freigegeben von bernd, 2 angepasst, 1 entfallen, 1 offen/);
+  const approved = adjustmentCard({ ...item, outcome: 'approved', decided_by: 'bernd', approvals: ['anna', 'bernd'], adjusted: 2, skipped: 1 }, 'carla');
+  assert.match(approved, /beschlossen von anna und bernd, 2 angepasst, 1 entfallen, 1 offen/);
   assert.doesNotMatch(approved, /<form/);
   const rejected = adjustmentCard({ ...item, outcome: 'rejected', decided_by: 'bernd', decision_reason: 'Zu hoch' }, 'carla');
   assert.match(rejected, /verworfen von bernd: Zu hoch/);

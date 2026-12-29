@@ -8,8 +8,10 @@ from datetime import datetime, timedelta, timezone
 
 from ..database.paths import auth_path
 
-# ``legal`` öffnet keinen eigenen Bereich, sondern erlaubt in der internen Steuerung die Freigabe rechtlicher Einordnungen.
-ROLES = ("admin", "customer", "internal", "legal", "technical")
+# ``legal`` und ``management`` öffnen keinen eigenen Bereich, sondern erlauben in der internen Steuerung weitere Entscheidungen: die Freigabe
+# rechtlicher Einordnungen und Beschlüsse der Geschäftsleitung.
+ROLES = ("admin", "customer", "internal", "legal", "management", "technical")
+WITH_INTERNAL = ("legal", "management")
 SESSION_LIFETIME = timedelta(hours=8)
 LOCK_WINDOW = timedelta(minutes=15)
 MAX_FAILURES = 5
@@ -86,8 +88,8 @@ def _check_roles(roles, customer_id):
         raise ValueError("Unbekannte Rolle.")
     if ("customer" in roles) != bool(customer_id):
         raise ValueError("Ein Kundenkonto benötigt genau dann eine Kunden-ID, wenn es die Rolle customer hat.")
-    if "legal" in roles and "internal" not in roles:
-        raise ValueError("Die Rolle legal setzt die Rolle internal voraus.")
+    if "internal" not in roles and (alone := [role for role in WITH_INTERNAL if role in roles]):
+        raise ValueError(f"Die Rolle {alone[0]} setzt die Rolle internal voraus.")
     return roles
 
 

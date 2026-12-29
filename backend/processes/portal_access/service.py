@@ -1,11 +1,14 @@
 """Versand der Einladungen: direkt nach dem Abschluss und erneut im Tageslauf."""
-from ...database import access_store
+from ...database import access_store, oversight_store
+from ...modules.oversight.register import INVITATIONS
 
 
 def send_due(path=None, policy_id=None):
     """Sendet alle offenen Einladungen oder nur die zu einem Vertrag. Ein Fehler betrifft nur seinen Auftrag, der offen bleibt."""
     done, failed = {}, 0
     for order_id in access_store.due_orders(path, policy_id):
+        if not oversight_store.may_run(INVITATIONS, access_store.RULES.version, path):
+            break
         try:
             outcome = access_store.send(order_id, path)
         except Exception as error:

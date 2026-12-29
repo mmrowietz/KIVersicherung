@@ -35,7 +35,7 @@ Stand 26. Dezember 2026. **Status: Vorschlag, noch nicht freigegeben.** Grundlag
 | 33 | Chatbot: Website, dann Portal | AP-28 | L | 26, 29 | E10d, E12, E26 |
 | 34 | Marktpreise, Tarifnachbau, Preis je Leistung | AP-30 (Teil 2) | L | 31 | E24 |
 | 35 | As-if-Auswertung und Schadenkosten je Leistung | AP-29 (Teil 2) | L | 30, 26 | E27 |
-| 46–56 | **46 umgesetzt.** Umbau auf wenig menschlichen Aufwand, [eigener Plan](automatisierungsumbau.md#schritte) mit Umfang, Abhängigkeiten und Abnahme je Schritt | AP-47 | M bis L | siehe Plan | E37 bis E45 |
+| 46–56 | **46 und 47 umgesetzt.** Umbau auf wenig menschlichen Aufwand, [eigener Plan](automatisierungsumbau.md#schritte) mit Umfang, Abhängigkeiten und Abnahme je Schritt | AP-47 | M bis L | siehe Plan | E37 bis E45 |
 
 Die Schritte 27 bis 31 brauchen weder ein KI-Modell noch Ausgaben. Schritt 29 kann vor 28 beginnen, falls die Produktseite wichtiger ist als der Auftritt. Jeder Schritt ist ein Pull Request. Schritt 33 wird geteilt.
 

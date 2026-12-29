@@ -1,6 +1,6 @@
 from ...database.specifications.types import WorkflowSpec, step
 
-SPEC = WorkflowSpec("policy-issuance", "4", (
+SPEC = WorkflowSpec("policy-issuance", "5", (
     step("customer", "implemented", "separate", "Kundenangaben kommen mit dem Antrag. Fehlt die Eindeutigkeit, weist sich der Kunde nach.",
          reads=("customers", "customer_versions", "customer_intervals", "customer_merges", "privacy_requests", "applications", "identity_review", "application_inquiries"),
          appends=("customers", "customer_versions", "identity_review", "assignments", "application_inquiries", "application_decisions", "application_prices"),
@@ -19,7 +19,7 @@ SPEC = WorkflowSpec("policy-issuance", "4", (
          appends=("applications", "application_information", "application_prices", "application_inquiries", "identity_review", "assignments", "application_decisions",
                   "customers", "customer_versions"),
          projects=("customer_intervals",), rules=("Bei Neuanlage Kundenidentität vergeben.",
-         "Jede Beitragsberechnung bleibt erhalten.",
+         "Jede Beitragsberechnung bleibt erhalten.", "Ist application-conclusion angehalten, wird nur gespeichert. Zuordnung und Prüfung folgen später.",
          "Aus dem öffentlichen Auftritt nur mit passenden, unverbrauchten Unterlagen und bestätigtem Erhalt, bei frühem Beginn mit gesonderter Zustimmung.")),
     step("review", "implemented", "atomic", "Prüfung bei Einreichung und erneut vor Policierung. Verstrichenen Beginn bestätigen lassen.",
          reads=("applications", "application_prices", "products", "policy_intervals", "assignments", "application_inquiries"),

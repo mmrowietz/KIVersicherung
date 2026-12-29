@@ -5,7 +5,7 @@ Welche Vorgänge Mitarbeitende auslösen, folgt aus den freigegebenen Routen. Je
 """
 from dataclasses import dataclass
 
-VERSION, AS_OF = "mitarbeit-v18", "2026-12-28"
+VERSION, AS_OF = "mitarbeit-v19", "2026-12-29"
 NOTICE = ("Vorläufige Einschätzung anhand der gespeicherten Rechtstexte, nicht juristisch geprüft. "
           "Verbindlich wird sie erst mit einem Befund, den die Rolle „legal“ freigibt.")
 AREAS = {"application": "Angebot, Antrag und Abschluss", "customer": "Kunde und Datenschutz", "change": "Änderung am Vertrag", "term": "Laufzeit",
@@ -24,7 +24,7 @@ LEGAL = {"clear": ("Keine Hürde erkannt", "Es gelten nur die allgemeinen Anford
 
 # Vorgänge, die auch nach einer internen Eingabe allein eine Regel auslöst.
 BY_RULE = {
-    **dict.fromkeys(("identity_proof_request", "identity_proof_expiry", "start_confirmation_request", "inquiry_closure", "application_refusal",
+    **dict.fromkeys(("identity_proof_request", "identity_proof_expiry", "start_confirmation_request", "inquiry_closure", "application_refusal", "application_assessment",
                      "application_rejection", "contract_issue", "portal_invitation"), "Schritt des automatischen Abschlusses"),
     "refund_order": "Folge einer gebuchten Zahlung", "payment_default_cure": "Folge einer gebuchten Zahlung",
     **dict.fromkeys(("legal_source_update", "legal_decision_withdrawal"), "Läuft täglich von selbst, ein Start in der Webapp zieht den Abruf nur vor"),
@@ -188,7 +188,7 @@ TASKS = (
          "Eine falsche Meldung beendet den Schutz eines lebenden Kunden, eine ungeprüfte Meldung darf das nicht auslösen. Zu klären sind der Nachweis der Erben und "
          "der Zeitpunkt, bis zu dem der Beitrag zusteht. Das Erbrecht fehlt noch in der Rechtsdatenbank.", "§ 80 VVG; Art. 5, 22 DSGVO", ("Erbrecht in die Rechtsdatenbank aufnehmen",)),
     Task("premium-adjustment", "change", "Beiträge im Bestand anpassen", ("adjustment_preview", "adjustment_approval", "adjustment_rejection"), "required", "human",
-         "Mitarbeitende erstellen eine Vorschau und geben sie frei. Die Anpassung selbst führt der Tageslauf aus.", "Nur die Vorschau kann regelmäßig von selbst entstehen.",
+         "Mitarbeitende erstellen eine Vorschau. Zwei Personen der Geschäftsleitung stimmen zu. Die Anpassung selbst führt der Tageslauf aus.", "Nur die Vorschau kann regelmäßig von selbst entstehen.",
          "Entscheidung, ob und wie stark der Bestand angepasst wird.", "conditions",
          "Die Entscheidung betrifft alle Verträge und gehört zur Leitung und Risikosteuerung. Der Kunde muss mindestens einen Monat vorher informiert werden und darf kündigen. "
          "Die Anpassungsklausel selbst muss der Inhaltskontrolle standhalten.", "§ 40 VVG; § 307 BGB; §§ 23, 26 VAG"),
@@ -320,6 +320,12 @@ TASKS = (
          "Eine KI fasst ähnliche Freitexte zusammen und entwirft daraus einen Vorschlag.", "Jede Freigabe.", "conditions",
          "Der Text begründet Entscheidungen gegenüber Kunden. Ein Freitext kann Angaben zu Personen enthalten und wird deshalb nie automatisch zur Vorlage.",
          "§§ 23, 29 VAG; Art. 5 DSGVO", ("Schritt 45",)),
+    Task("automation-oversight", "compliance", "Automatische Abläufe beaufsichtigen",
+         ("automation_owner_assignment", "automation_pause", "automation_resume", "automation_rule_release", "automation_sample_review"), "required", "human",
+         "Die Geschäftsleitung benennt je Ablauf eine verantwortliche Person und eine Vertretung. Diese halten ihn bei Bedarf an und geben neue Regeln nach einem Test frei. Mitarbeitende prüfen Stichproben. "
+         "Stichproben und Monatsbericht entstehen nach Regeln.",
+         "Keine. Kennzahlen, Auswahl der Fälle und Bericht entstehen schon ohne Mitarbeitende.", "Benennung, Eingriff, Freigabe und Beurteilung der Stichproben.", "conditions",
+         "Die Aufsicht erwartet verantwortliche Personen, die bei Bedarf eingreifen können, und eine informierte Geschäftsleitung. Eine Regel kann sich nicht selbst beaufsichtigen.", "§§ 23, 29 VAG"),
     Task("supervisory-report", "compliance", "Berichte an die Aufsicht", ("supervisory_report_draft", "supervisory_report_approval"), "required", "human",
          "Noch nicht umgesetzt.", "Der Entwurf entsteht aus dem Bestand.", "Prüfung und Freigabe.", "conditions",
          "Berichte müssen vollständig, aktuell und genau sein. Dafür steht das Unternehmen ein.", "§ 43 VAG", ("Entscheidung E11",)),

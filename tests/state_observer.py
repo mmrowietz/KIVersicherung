@@ -19,6 +19,8 @@ from backend.modules.disputes import journal as disputes
 from backend.modules.disputes import proceedings, recoveries
 from backend.modules.customers.privacy import erasure_journal, measures
 from backend.modules.documents import deliveries, receipts
+from backend.jobs import rulesets
+from backend.modules.oversight import journal as oversight
 from backend.modules.policies import holders, renewals
 from backend.modules.products.states import SUBJECTS
 from backend.modules.reasons import journal as reason_journal
@@ -192,6 +194,13 @@ def _general(db, today):
             ("adjustment_run", "premium_adjustments", "premium_adjustment_decisions", "adjustment_id", "pending")):
         for row in rows(f"SELECT t.id, d.outcome FROM {table} t LEFT JOIN {decisions} d ON d.{key} = t.id"):
             yield subject, row["id"], row["outcome"] or start
+    for code, ruleset in rulesets.current().items():
+        yield "automation", code, oversight.standing(db, code, ruleset)
+        yield "automation_owner", code, "assigned" if oversight.last_owner(db, code) else "none"
+    for row in rows("SELECT s.id, r.outcome FROM automation_samples s LEFT JOIN automation_sample_results r ON r.sample_id = s.id"):
+        yield "automation_sample", row["id"], row["outcome"] or "open"
+    for row in rows("SELECT id FROM automation_reports"):
+        yield "automation_report", row["id"], "stored"
     for row in rows("SELECT o.event_id, d.outcome, c.id AS closed FROM event_outbox o LEFT JOIN action_decisions d ON d.event_id = o.event_id "
                     "LEFT JOIN action_decision_closures c ON c.decision_id = d.id"):
         yield "contract_event", row["event_id"], "closed" if row["closed"] else row["outcome"] or "pending"

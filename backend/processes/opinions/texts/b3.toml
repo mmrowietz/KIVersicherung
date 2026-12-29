@@ -1,6 +1,6 @@
-written_on = "2026-12-27"
+written_on = "2026-12-29"
 model = "claude-opus-5-6"
-subject = "4605b3a94bdf22bd"
+subject = "39f79db08d8151e0"
 certainty = "high"
 builds_on = ["G1", "G2"]
 
@@ -16,6 +16,7 @@ Eine Person ist nur auf Verlangen nötig, wenn die App den Widerruf wegen Frista
 facts = '''
 Kunden widerrufen online über eine eigene Funktion oder im Portal. Die App speichert die Erklärung mit der Eingangszeit, bestätigt sie sofort, ordnet sie über Name und Nummer zu und prüft die Frist. Vor dem Vertragsschluss gilt die Rücknahme jederzeit. Danach zählt die Frist des Produkts ab Zugang von Versicherungsschein und Belehrung.
 Ist der Widerruf wirksam, hebt die App den Vertrag auf, rechnet den Beitrag ab und beauftragt die Erstattung innerhalb von 30 Tagen. Ist die Frist abgelaufen, lehnt sie mit Begründung ab. Findet sie keinen Vertrag, kann der Kunde Name oder Nummer 14 Tage lang berichtigen, und der erste Eingang zählt weiter.
+Ist die Prüfung angehalten, bestätigt die App weiter den Eingang. Sein Zeitpunkt zählt für die Frist, die Entscheidung folgt später.
 Widerrufe per Post tragen Mitarbeitende ein.
 '''
 
