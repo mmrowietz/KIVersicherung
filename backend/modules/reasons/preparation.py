@@ -37,6 +37,8 @@ _TERMINATION = (
     ("rescission-unpaid", lambda c: "first_premium_rescission" in c["allowed"], "Das Mahnverfahren zum Erstbeitrag ist abgeschlossen."),
     ("keep-open-concern", lambda c: c["proposed"] and c["concern"], "Eine Nachricht des Kunden wartet auf Antwort."),
     ("keep-small-amount", lambda c: c["proposed"] and c["open"] is not None and c["open"] < SMALL_AMOUNT, f"Offen sind weniger als {SMALL_AMOUNT} EUR."),
+    ("ordinary-no-renewal", lambda c: c["renewal"] and "insurer_ordinary" in c["allowed"], "Eine Regel hat einen Grund gegen die Verlängerung gefunden."),
+    ("keep-renewal", lambda c: c["renewal"], "Die Regel gibt nur einen Hinweis. Der Vertrag darf sich trotzdem verlängern."),
     ("keep-payment-promised", lambda c: c["proposed"], "Hat der Kunde eine Zahlung zugesagt, kommt eine Ablehnung in Betracht."),
 )
 
@@ -138,18 +140,23 @@ def of_termination(policy_id, stand, reasons):
     """``stand`` enthält, was der Vertragsbestand zur Beendigung sagt, siehe ``case_store``."""
     open_premium, notice = stand["open_premium"], stand["last_notice"]
     allowed = [event for event in stand["events"] if event["allowed"]]
-    codes = [event["code"] for event in stand["events"]] + (["termination_proposal_rejection"] if stand["proposed"] else [])
-    context = {"allowed": {event["code"] for event in allowed}, "proposed": stand["proposed"], "concern": stand["concern"],
+    renewal, receipt = stand["renewal"], stand["receipt"]
+    codes = [event["code"] for event in stand["events"]] + (["termination_proposal_rejection"] if stand["proposed"] or renewal else [])
+    context = {"allowed": {event["code"] for event in allowed}, "proposed": stand["proposed"], "renewal": renewal, "concern": stand["concern"],
                "open": open_premium and Decimal(open_premium["amount"])}
-    values = {"open_premium": open_premium and _money(open_premium["amount"], open_premium["currency"])}
+    values = {"open_premium": open_premium and _money(open_premium["amount"], open_premium["currency"]), "renewal_finding": renewal and renewal["reason"]}
     facts = _facts(
         ("Vertragsbeginn", stand["start"]), ("Vereinbartes Ende", stand["agreed_end"] or "unbefristet"),
+        ("Gegen die Verlängerung spricht", renewal and renewal["reason"]),
         ("Überfällig", _money(stand["overdue"], stand["currency"])), ("Davon aus abgeschlossenem Mahnverfahren", values["open_premium"]),
         ("Letzte Mahnung", notice and f"Stufe {notice['stage']} vom {notice['effective_at']}, Frist bis {notice['deadline']}"),
+        ("Zugang der letzten Mahnung", notice and (f"am {receipt['received_on']} nachgewiesen, {receipt['source_label']}" if receipt else "nicht nachgewiesen")),
         ("Mahnsperre", "Ja" if stand["hold"] else "Nein"), ("Gemeldete Schäden", f"{stand['claims']}, davon offen: {stand['open_claims']}"),
         ("Zulässig nach den Regeln", ", ".join(event["label"] for event in allowed) or "keine Beendigung"))
     questions = [text for text, holds in (
         ("Eine Nachricht des Kunden wartet auf Antwort.", stand["concern"]), ("Zum Vertrag ist ein Einspruch offen.", stand["dispute"]),
-        ("Zum Vertrag ist ein Schaden offen.", stand["open_claims"])) if holds]
+        ("Zum Vertrag ist ein Schaden offen.", stand["open_claims"]),
+        ("Passt ein anderer Tarif? Beruht der Grund auf dem Alter, muss er statistisch belegt sein (§ 20 AGG).", renewal)) if holds]
     target = _target("contract", "Vertrag", codes, [], [], _TERMINATION, context, reasons, values, {})
-    return _complete({"ruleset": RULESET, "claim_id": None, "policy_id": policy_id, "facts": facts, "deadlines": [], "questions": questions, "targets": [target]}, reasons)
+    return _complete({"ruleset": RULESET, "claim_id": None, "policy_id": policy_id, "facts": facts, "questions": questions, "targets": [target],
+                      "deadlines": [{"label": "Letzter Tag für eine Kündigung zum Vertragsende (§ 11 VVG), danach verlängert sich der Vertrag", "day": renewal["decide_until"]}] if renewal else []}, reasons)

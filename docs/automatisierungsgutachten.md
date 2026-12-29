@@ -49,7 +49,7 @@ Die übrigen Gutachten verweisen darauf und behandeln nur, was beim jeweiligen P
 | B5 | Versicherungsnehmer wechseln | 1 | `policyholder_change` |
 | B6 | Todesfall | 3 | `policyholder_death`, `policyholder_death_continuation`, `policyholder_death_retraction` |
 | B7 | Beiträge im Bestand anpassen | 5 | `premium_adjustment`, `premium_adjustment_reversal`, `adjustment_preview`, `adjustment_approval`, `adjustment_rejection` |
-| B8 | Verlängerung und Ablauf | 2 | `contract_renewal`, `contract_expiry` |
+| B8 | Verlängerung und Ablauf | 2 | `contract_renewal`, `nonrenewal_proposal` |
 | B9 | Kündigung durch den Kunden | 4 | `customer_cancellation`, `customer_after_claim`, `special_cancellation`, `cancellation_withdrawal` |
 | B10 | Kündigung wegen Zahlungsverzugs | 5 | `payment_default`, `first_premium_rescission`, `payment_default_cure`, `termination_proposal`, `termination_proposal_rejection` |
 | B11 | Ordentliche Kündigung und Kündigung nach Schaden durch den Versicherer | 2 | `insurer_ordinary`, `insurer_after_claim` |
@@ -63,7 +63,7 @@ Die übrigen Gutachten verweisen darauf und behandeln nur, was beim jeweiligen P
 | B19 | Klagen gegen Kunden abwehren | 1 | `claim_defence` |
 | B20 | Einsprüche und Beschwerden | 9 | `dispute_filing`, `dispute_supplement`, `dispute_withdrawal`, `dispute_assignment`, `dispute_question`, `dispute_interim_notice`, `dispute_assessment`, `dispute_decision`, `dispute_supervision` |
 | B21 | Verfahren vor Schlichtung, Aufsicht und Gericht | 13 | `proceeding_opening`, `proceeding_note`, `proceeding_assignment`, `proceeding_result`, `proceeding_effect`, `proceeding_implementation`, `proceeding_appeal`, `proceeding_cost`, `proceeding_supervision`, `deadline_entry`, `deadline_confirmation`, `deadline_completion`, `deadline_cancellation` |
-| B22 | Nachrichten, Dateien und Versand | 17 | `customer_message`, `insurer_message`, `mail_preference_change`, `mail_code_request`, `mail_confirmation`, `conversation_reading`, `conversation_note`, `conversation_assignment`, `conversation_closure`, `conversation_supervision`, `file_upload`, `file_check`, `document_delivery`, `mail_notice`, `mail_return`, `delivery_retry`, `delivery_closure` |
+| B22 | Nachrichten, Dateien und Versand | 19 | `customer_message`, `insurer_message`, `mail_preference_change`, `mail_code_request`, `mail_confirmation`, `conversation_reading`, `conversation_note`, `conversation_assignment`, `conversation_closure`, `conversation_supervision`, `file_upload`, `file_check`, `document_delivery`, `mail_notice`, `mail_return`, `delivery_retry`, `delivery_closure`, `receipt_proof`, `document_opening` |
 | B23 | Datenauskunft, Löschung und Einschränkung | 9 | `customer_disclosure`, `erasure_request`, `erasure_hold_placement`, `erasure_hold_release`, `erasure_preview`, `erasure_approval`, `erasure_rejection`, `processing_restriction`, `processing_release` |
 | B24 | Ereignisse auswerten und Prüfliste | 2 | `event_evaluation`, `event_review_closure` |
 | B25 | Portalzugang und Anmeldung | 8 | `login`, `logout`, `password_change`, `portal_invitation`, `portal_code_request`, `portal_activation`, `portal_code_expiry`, `portal_contract_link` |
@@ -182,19 +182,19 @@ Beim Schreiben der übrigen 54 Gutachten wurden alle 60 noch einmal verglichen: 
 
 ## Ergebnisse aus Schritt 42
 
-Alle 212 Vorgänge sind eingestuft: **161 brauchen keinen Menschen**, 4 nur auf Verlangen, 33 in bestimmten Fällen, 7 in jedem Fall, 6 eine bestimmte Funktion, einer ist ungeklärt. Das ist die Rechtslage nach Ansicht der Gutachten und nicht der heutige Ablauf.
+Alle 214 Vorgänge sind eingestuft: **164 brauchen keinen Menschen**, 4 nur auf Verlangen, 33 in bestimmten Fällen, 6 in jedem Fall, 6 eine bestimmte Funktion, einer ist ungeklärt. Das ist die Rechtslage nach Ansicht der Gutachten und nicht der heutige Ablauf.
 
 | Stufe | Vorgänge |
 | --- | --- |
 | Bestimmte Funktion | Beitragsanpassung freigeben (B7), Auslegungen und Einordnungen freigeben (B30), Prüfbefunde und Gutachten freigeben (B31), Bericht an die Aufsicht genehmigen (B32) |
-| In jedem Fall | Kündigung und Rücktritt wegen Zahlungsverzugs (B10), ordentliche Kündigung und Kündigung nach Schaden (B11), Nichtverlängerung durch den Versicherer (B8), Klage oder Mahnbescheid freigeben (B14), Klagen gegen Kunden abwehren (B19) |
+| In jedem Fall | Kündigung und Rücktritt wegen Zahlungsverzugs (B10), ordentliche Kündigung, auch statt einer Verlängerung (B8), und Kündigung nach Schaden (B11), Klage oder Mahnbescheid freigeben (B14), Klagen gegen Kunden abwehren (B19) |
 | In bestimmten Fällen | Unklare Identität und Dubletten (B2), Geburtsdatum mit Folgen für den Vertrag (B4), Todesfall (B6), Mahnsperre vorzeitig aufheben (B13), unklare oder verneinte Deckung (B15, B16), Ablehnung, Kürzung und Abschlag (B17), Zahlung verweigern (B18), Einspruch zurückweisen (B20), Vergleich, Rechtsmittel und Fristen (B21), unklare Nachrichten (B22), Datenschutzantrag ablehnen (B23), besondere Rechte vergeben (B26), Tests mit Kunden abwägen (B27) |
 | Auf Verlangen | Antrag ablehnen (B1), Antrag ohne Identitätsnachweis beenden (B2), Widerruf ablehnen (B3), Wechsel des Versicherungsnehmers (B5) |
 | Ungeklärt | Fremde Website zum Abruf freigeben (B28), weil Urheberrecht und Schutz von Datenbanken in der Rechtsdatenbank fehlen |
 
 ### Rangliste der möglichen Automatisierungen
 
-Verglichen wurde je Aufgabe der heutige Ablauf mit der Einstufung. Die Reihenfolge richtet sich zuerst nach der Rechtssicherheit, dann nach dem Nutzen für Kunden und zuletzt nach den Voraussetzungen. **Häufigkeiten sind nicht gemessen**, weil es keinen echten Betrieb gibt. Schritte, Abnahme und Entscheidungen stehen im [Umbauplan](automatisierungsumbau.md), freigegeben am 28. Dezember 2026. Umgesetzt ist davon noch nichts.
+Verglichen wurde je Aufgabe der heutige Ablauf mit der Einstufung. Die Reihenfolge richtet sich zuerst nach der Rechtssicherheit, dann nach dem Nutzen für Kunden und zuletzt nach den Voraussetzungen. **Häufigkeiten sind nicht gemessen**, weil es keinen echten Betrieb gibt. Schritte, Abnahme und Entscheidungen stehen im [Umbauplan](automatisierungsumbau.md), freigegeben am 28. Dezember 2026. Umgesetzt ist aus dieser Liste noch nichts.
 
 | Rang | Automatisierung | Gutachten | Was beim Menschen bleibt | Vorher nötig |
 | ---: | --- | --- | --- | --- |
@@ -220,15 +220,11 @@ Nicht auf der Liste stehen Kündigungen durch den Versicherer, Klagen, Todesfall
 
 ### Mögliche Abweichungen in der App
 
-Beim Schreiben aufgefallen, noch nicht geändert:
+Beim Schreiben aufgefallen, noch nicht geändert. Vier weitere hat [Schritt 46](automatisierungsumbau.md#46-abweichungen-vom-gesetz-beheben) behoben: Verlängerung um mehr als ein Jahr, Nichtverlängerung allein durch eine Regel, der Wortlaut der Schadenmeldung und der fehlende Nachweis der letzten Mahnung.
 
 | Befund | Vorschrift | Gutachten |
 | --- | --- | --- |
-| Die Regel für Verlängerungen lässt bis zu fünf Jahre zu. Erlaubt ist höchstens ein Jahr. Das Demoprodukt nutzt ein Jahr und ist nicht betroffen | § 11 Abs. 1 VVG | B8 |
-| Verlängert der Versicherer nicht, entscheidet heute allein eine Regel | Art. 22 DSGVO | B8 |
 | Beitragsanpassungen gibt irgendeine zweite Person frei und nicht die Geschäftsleitung. Diese Rolle fehlt in der App | § 23 VAG | B7, N18 |
-| Das Schreiben zur Schadenmeldung kann wie eine Ablehnung klingen, wenn die vorläufige Prüfung keine Deckung findet | Art. 22 DSGVO | B15 |
-| Der Zugang der letzten Mahnung wird nach dem Versand angenommen und nicht nachgewiesen | § 38 VVG | B13 |
 | Das Portal ist nur mit einem Passwort geschützt | Art. 32 DSGVO, Art. 9 DORA | B25, N20 |
 
 ## Ergebnisse aus Schritt 43
@@ -349,7 +345,7 @@ Automatisierungen selbst sind nicht Teil dieses Vorhabens. Sie werden danach ein
 6. Vom Vorgang zum Gutachten und zurück führt je ein Link.
 7. Kein Gutachten ändert von sich aus einen Ablauf.
 
-Die Technik erfüllt die Punkte 1 und 3 bis 7, geprüft in `tests/test_gutachten.py`, `tests/test_vorgangspfade_allgemein.py` und `tests/legal-opinions.test.mjs`. Punkt 2 prüft jeder Text bei der Übernahme. Seit Schritt 42 sind alle 212 Vorgänge eingestuft.
+Die Technik erfüllt die Punkte 1 und 3 bis 7, geprüft in `tests/test_gutachten.py`, `tests/test_vorgangspfade_allgemein.py` und `tests/legal-opinions.test.mjs`. Punkt 2 prüft jeder Text bei der Übernahme. Seit Schritt 42 sind alle Vorgänge eingestuft, derzeit 214.
 
 **Menschliche Beteiligung:** Die Übernahme läuft ohne Menschen. Für die Freigabe verlangt kein Gesetz eine Person. Sie bleibt, weil ein KI-Text sonst ungeprüft Grundlage für neue Automatisierungen würde (E33).
 

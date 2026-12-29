@@ -1,4 +1,4 @@
-"""Verlängerung und Auslaufen befristeter Verträge."""
+"""Verlängerung befristeter Verträge und Vorschläge, sie nicht zu verlängern."""
 import sqlite3
 import threading
 import unittest
@@ -11,7 +11,7 @@ from unittest.mock import patch
 from business_time import today
 from api_client import USERS, request
 from demo_customers import DEMO_CUSTOMER
-from holder_case import BERTA, RISK, HolderCase
+from holder_case import BERTA, RISK, HolderCase, formerly_rejected
 import reasons
 from backend.database import applications as store
 from backend.jobs import daily
@@ -132,16 +132,21 @@ class RenewalTests(RenewalCase):
         with self.assertRaisesRegex(ValueError, "vereinbarten Vertragsende"):
             store.cancel(old, self.term_end, reason="customer_request")
 
-    def test_new_contract_of_the_customer_lets_the_old_one_expire(self):
+    def test_a_rule_alone_never_ends_the_contract(self):
         self.other_contract(self.near(100))
         self.renew()
         decision, = self.decisions()
-        self.assertEqual((decision["outcome"], decision["change_id"], decision["renewed_until"]), ("rejected", None, None))
-        self.assertIn("zulässige Anzahl", decision["decision_reason"])
-        self.assertEqual((len(self.premiums()), self.policy()["effective_until"], self.policy()["renews"]), (1, self.term_end, False))
-        self.assertIn(self.term_end, self.letters("expiry")[0]["content"])
+        self.assertEqual((decision["outcome"], decision["renewed_until"]), ("renewed", self.until))
+        for text in ("nicht gekündigt", "zulässige Anzahl"):
+            self.assertIn(text, decision["decision_reason"])
+        self.assertEqual((len(self.premiums()), self.policy()["effective_until"], self.policy()["renews"]), (2, self.until, True))
+        self.assertEqual(self.policy(self.near(1))["status"], "active")
+
+    def test_formerly_rejected_renewals_stay_rejected(self):
+        with self.at(self.near(-30)):
+            formerly_rejected(self.pid)
         self.assertEqual(self.renew(-20)["checked"], 0)
-        self.assertEqual(self.policy(self.near(1))["status"], "ended")
+        self.assertEqual((self.policy()["renews"], self.policy(self.near(1))["status"]), (False, "ended"))
 
     def test_disclosure_contains_the_decision(self):
         self.renew()
@@ -186,17 +191,91 @@ class AgeTests(RenewalCase):
 class MaximumAgeTests(RenewalCase):
     risk = dict(RISK, age=89, birth_date=birthday(90))
 
-    def test_acceptance_rules_apply_again(self):
+    def test_acceptance_rules_only_give_a_hint(self):
         self.renew()
         decision, = self.decisions()
-        self.assertEqual((decision["outcome"], decision["acceptance_ruleset"]), ("rejected", "phv-acceptance-demo-v2"))
-        self.assertIn("Höchstalter", self.letters("expiry")[0]["content"])
+        self.assertEqual((decision["outcome"], decision["acceptance_ruleset"]), ("renewed", "phv-acceptance-demo-v2"))
+        self.assertIn("Höchstalter", decision["decision_reason"])
 
-    def test_tariff_without_a_premium_rejects(self):
+    def test_beyond_the_tariff_the_former_age_stays(self):
+        with patch("backend.modules.policies.tariffs.has_price", return_value=False):
+            self.renew()
+        self.assertEqual((self.premiums()[1]["amount"], self.policy()["effective_until"]), (str(self.premium), self.until))
+
+    def test_tariff_without_a_premium_only_gives_a_hint(self):
         with patch("backend.database.renewal_store.calculate_version", side_effect=ValueError("Ohne Tarif.")), patch(
                 "backend.database.renewal_store._assess", return_value=({"ruleset": "r"}, "accepted", "", {})):
             self.renew()
+        self.assertEqual(self.decisions()[0]["outcome"], "renewed")
         self.assertIn("Ohne Tarif.", self.decisions()[0]["decision_reason"])
+
+
+class ProposalTests(RenewalCase):
+    """Ada hat ab dem 100. Tag nach dem Ende einen weiteren Vertrag. Eine Person entscheidet, ob dieser hier endet."""
+    def setUp(self):
+        super().setUp()
+        self.other_contract(self.near(100))
+
+    def propose(self, days):
+        return self.renew(days, daily.run_proposals)["created"]
+
+    def listed(self, days):
+        with self.at(self.near(days)):
+            return store.list_proposals()
+
+    def test_person_decides_in_time(self):
+        self.assertEqual((self.propose(-131), self.propose(-130), self.propose(-129)), (0, 1, 0))
+        proposal, = self.listed(-129)
+        self.assertEqual((proposal["policy_id"], proposal["cause"], proposal["code"], proposal["earliest"]),
+                         (self.pid, "renewal", "insurer_ordinary", self.term_end))
+        self.assertIn("zulässige Anzahl", proposal["finding"])
+        self.assertIn("ordinary-no-renewal", [item["code"] for item in proposal["preparation"]["reasons"]])
+        self.assertEqual(proposal["preparation"]["deadlines"][0]["day"], proposal["decide_until"])
+        self.assertLessEqual(proposal["decide_until"], self.near(-90))
+        with self.at(proposal["decide_until"]):
+            preparation = reasons.of_contract(self.pid)
+            result = store.insurer_cancel(self.pid, "insurer_ordinary", self.term_end, reasons.pick(preparation, "ordinary-no-renewal"),
+                                          preparation["fingerprint"], "tester")
+        self.assertTrue(result)
+        self.assertEqual([row["outcome"] for row in self.rows("SELECT outcome FROM termination_proposal_decisions")], ["approved"])
+        self.assertIn("zulässige Anzahl", self.letters("cancellation")[-1]["content"])
+        self.assertEqual((self.renew()["checked"], self.policy(self.near(1))["status"], self.listed(-80)), (0, "ended", []))
+
+    def test_without_a_decision_the_contract_renews(self):
+        self.propose(-130)
+        until = date.fromisoformat(self.listed(-130)[0]["decide_until"])
+        late = (until - date.fromisoformat(self.term_end)).days + 1
+        self.assertEqual(self.listed(late), [])
+        self.renew()
+        self.assertEqual((self.policy()["effective_until"], self.policy(self.near(1))["status"]), (self.until, "active"))
+        self.assertEqual(self.propose(-20), 0)
+
+    def test_kept_contract_renews_and_is_not_proposed_again(self):
+        self.propose(-130)
+        with self.at(self.near(-120)):
+            preparation = reasons.of_contract(self.pid)
+            self.assertIn("keep-renewal", [item["code"] for item in preparation["reasons"]])
+            reasons.reject_proposal(self.pid, "Der andere Vertrag wird beendet", "tester")
+        self.assertEqual((self.propose(-119), self.listed(-119)), (0, []))
+        self.renew()
+        self.assertEqual(self.policy()["effective_until"], self.until)
+
+    def test_too_late_for_a_notice_there_is_no_proposal(self):
+        self.assertEqual(self.propose(-80), 0)
+
+    def test_cancelled_contract_gets_no_proposal(self):
+        with self.at(self.near(-131)):
+            store.cancel(self.pid, self.term_end, reason="customer_request")
+        self.assertEqual(self.propose(-130), 0)
+
+    def test_database_keeps_one_proposal_per_end(self):
+        self.propose(-130)
+        row, = self.rows("SELECT * FROM termination_proposals")
+        with closing(store.open_store()) as db:
+            for values in ({"id": 99}, {"id": 99, "term_end": None}, {"id": 99, "term_end": "2099-01-01", "reason": None}):
+                copy = {**row, **values}
+                with self.assertRaises(sqlite3.IntegrityError, msg=values):
+                    db.execute(f"INSERT INTO termination_proposals ({', '.join(copy)}) VALUES ({', '.join('?' for _ in copy)})", tuple(copy.values()))
 
 
 class TerminationTests(RenewalCase):
@@ -291,8 +370,9 @@ class ChangeTests(RenewalCase):
         with self.at(self.near(-60)):
             self.change(self.near(-5), customer_id=berta)
         self.renew()
-        self.assertEqual([(d["customer_id"], d["outcome"]) for d in self.decisions()], [(berta, "rejected")])
-        self.assertEqual(self.letters("expiry")[0]["customer_id"], berta)
+        decision, = self.decisions()
+        self.assertEqual((decision["customer_id"], decision["outcome"]), (berta, "renewed"))
+        self.assertIn("zulässige Anzahl", decision["decision_reason"])
 
     def test_transfer_respects_contracts_in_the_renewed_term(self):
         self.renew()
@@ -348,7 +428,7 @@ class RuleTests(unittest.TestCase):
         events = replace(DEMO_VERSION.business_events, codes=("customer_cancellation",))
         with self.assertRaisesRegex(ValueError, "Verlängerungsregel"):
             replace(DEMO_VERSION, business_events=events, tariff_change_rules=None, adjustment_rules=None)
-        for values in (("", 1), ("v", 0), ("v", True), ("v", 6)):
+        for values in (("", 1), ("v", 0), ("v", True), ("v", 2), ("v", 6), ("v", 1, 99), ("v", 1, 366), ("v", 1, True)):
             with self.assertRaises(ValueError):
                 RenewalRules(*values)
 
@@ -360,7 +440,7 @@ class RuleTests(unittest.TestCase):
 
     def test_events_are_no_termination_options(self):
         codes = {e.code for e in DEMO_VERSION.business_events.events("insurer", "termination")}
-        self.assertFalse(codes & {"contract_renewal", "contract_expiry"})
+        self.assertFalse(codes & {"contract_renewal"})
 
 
 if __name__ == "__main__":

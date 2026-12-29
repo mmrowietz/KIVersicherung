@@ -24,6 +24,15 @@ Schritt 14 im [Umsetzungsplan](umsetzungsplan.md), Teil 3. Jedes neue Dokument e
 | Gesperrte Empfänger | Der Auftrag ruht ohne Versuch und wird zur Klärung angezeigt. Endet die Sperre, geht er mit dem nächsten Lauf hinaus. |
 | Gelöschte Dokumente | Sie werden nicht mehr versendet. |
 
+## Nachweis des Zugangs
+
+Nur für die letzte [Mahnung](mahnung.md), weil daraus eine Kündigung folgen kann (§§ 37 und 38 VVG). Regel `receipt-proof-demo-v1`, `backend/modules/documents/receipts.py`, Migration v047:
+
+- **Portal:** Der Kunde ruft die Dokumente des Vertrags oder das PDF ab. Festgehalten wird nur der erste Tag, in `document_receipts`. Ein Abruf durch Mitarbeitende zählt nicht.
+- **Post:** Solange der Nachweis fehlt, geht einmal ein Brief mit Zustellnachweis hinaus (`document_proof_letters`), nach einem Fehler täglich erneut. Der Lauf fragt danach täglich nach dem Tag der Zustellung.
+- Ein Tag vor dem Versand oder in der Zukunft wird nicht übernommen. Ohne Rückmeldung bleibt der Zugang unbewiesen.
+- Mitarbeitende sehen den Nachweis im Vertragskonto und in der Aufbereitung vor einer Kündigung. Kunden sehen ihn dort nicht, eine Datenauskunft enthält ihn.
+
 ## Umsetzung
 
 - `backend/modules/documents/deliveries.py`: Aufträge, Versuche, Entscheidungen und abgeleiteter Stand.
@@ -48,13 +57,14 @@ Schritt 14 im [Umsetzungsplan](umsetzungsplan.md), Teil 3. Jedes neue Dokument e
 Zielbild ist ein Druckdienstleister. Für E-Mails gilt die [eigene Übergangslösung](email-hinweise.md#übergangslösung). Auslöser ist der Betrieb mit echten Kunden.
 
 - **Schnittstelle:** Ein Versandweg erhält Auftragsnummer und Dokument. Die Auftragsnummer muss der Dienst als Schlüssel gegen doppelte Annahme verwenden, weil eine Antwort nach erfolgter Annahme verloren gehen kann.
+- **Zustellnachweis:** `channels.send_with_proof` und `channels.proof_of` sind simuliert, die Zustellung gilt am Tag des Versands als erfolgt. Zielsystem ist die Rückmeldung des Druckdienstleisters. Vor dem Wechsel sind simulierte Nachweise zu verwerfen, aus ihnen darf keine echte Kündigung folgen. Abnahme: `tests/test_zugangsnachweis.py`.
 - **Änderung am Ablauf:** Heute laufen alle Versuche eines Vertrags in einer Transaktion. Mit einem echten Dienst sind Versuch und Rückmeldung zu trennen, damit kein Netzaufruf die Datenbank sperrt.
 - **Datenmigration:** Keine. Rückmeldungen wie „unzustellbar“ kommen als eigene Einträge hinzu.
 - **Abnahme:** `tests/test_dokumentenversand.py` muss weiter gelten, besonders der Paralleltest.
 
 ## Grenzen
 
-- „Zugestellt“ heißt: im Portal bereitgestellt oder simuliert der Post übergeben. Ob jemand das Dokument gelesen hat, wird nicht erfasst.
-- Fristen, etwa bei Mahnungen, richten sich weiter nach dem Dokumentdatum und nicht nach der Zustellung.
+- „Zugestellt“ heißt: im Portal bereitgestellt oder simuliert der Post übergeben. Ob der Kunde ein Schreiben geöffnet hat, wird nur für die letzte Mahnung erfasst.
+- Fristen richten sich nach dem Dokumentdatum und nicht nach der Zustellung. Ausnahme ist die Mindestfrist nach der letzten Mahnung.
 - Die Post verwendet die Anschrift im Dokument. Nach einem Umzug wird sie nicht ersetzt.
-- Rechtliche Anforderungen an den Zugang von Erklärungen sind nicht geprüft.
+- Rechtliche Anforderungen an den Zugang von Erklärungen sind nicht geprüft, auch nicht, ob ein protokollierter Abruf als Beweis genügt.

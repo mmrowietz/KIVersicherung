@@ -166,7 +166,7 @@ class PreviewTests(AdjustmentCase):
             with self.assertRaises(ValueError, msg=values):
                 PremiumAdjustmentRules(**{"version": "v", "max_percent": D(10), **values})
         with self.assertRaisesRegex(ValueError, "Vorgänge für Beitragsanpassung"):
-            replace(DEMO_VERSION, business_events=replace(DEMO_VERSION.business_events, codes=("tariff_change", "contract_renewal", "contract_expiry")))
+            replace(DEMO_VERSION, business_events=replace(DEMO_VERSION.business_events, codes=("tariff_change", "contract_renewal")))
 
 
 class RunTests(AdjustmentCase):

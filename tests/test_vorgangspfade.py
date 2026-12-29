@@ -11,7 +11,7 @@ from business_time import today
 from api_client import USERS, request
 from demo_customers import DEMO_CUSTOMER
 from dunning_case import as_later_premium, dun
-from holder_case import BERTA, RISK
+from holder_case import RISK, formerly_rejected
 from state_observer import observe, undeclared
 from test_schadenzahlung import PaymentCase
 from test_todesfall import IBAN, DeathCase
@@ -56,7 +56,7 @@ class DefinitionTests(unittest.TestCase):
     def test_consequences_and_paths_fit_together(self):
         effects = {"end_contract": ("contract", {"cancelled_customer", "cancelled_insurer", "ended_death"}),
                    "transfer_contract": ("contract", {"active"}), "renew_contract": ("contract", {"active"}),
-                   "expiry_letter": ("contract", {"expiring"}), "restore_contract": ("contract", {"active"}),
+                   "restore_contract": ("contract", {"active"}),
                    "store_mandate": ("mandate", {"active"}), "end_mandate": ("mandate", {"ended"}),
                    "suspend_mandate": ("mandate", {"suspended"}), "pause_dunning": ("dunning", {"paused"}),
                    "lock_portal_access": ("portal_access", {"locked"}), "agree_payment_frequency": ("payment_frequency", {"monthly"}),
@@ -157,19 +157,13 @@ class ObservedCase:
 
 
 class ExpiringContractTests(ObservedCase, DeathCase):
-    """Vertrag endet in 25 Tagen und wird nicht verlängert, weil Ada danach schon einen anderen Vertrag hat."""
+    """Vertrag endet in 25 Tagen. Eine frühere Regel hatte die Verlängerung abgelehnt, das gilt weiter."""
     begins_in, term_days = -340, 365
 
     def setUp(self):
         super().setUp()
-        self.other(DEMO_CUSTOMER)
-        daily.run_renewals(ahead(0))
-        self.saw(("contract_expiry", "active", "expiring"))
-
-    def other(self, customer):
-        risk = dict(RISK, postal_code=customer["postal_code"])
-        app = store.submit(risk, calculate_demo(risk), ahead(100), customer=customer)
-        store.issue(app["id"])
+        formerly_rejected(self.pid)
+        self.assertEqual(daily.run_renewals(ahead(0))["checked"], 0)
 
     def test_customer_ends_it_earlier(self):
         store.cancel(self.pid, ahead(20), reason="customer_request")
@@ -265,10 +259,7 @@ class ContractStartTests(ObservedCase, DeathCase):
         self.report()
         self.revoke("ended_death")
         self.fresh("Vier", term=365)
-        risk = dict(RISK, postal_code=DEMO_CUSTOMER["postal_code"])
-        store.issue(store.submit(risk, calculate_demo(risk), ahead(100), customer=dict(
-            DEMO_CUSTOMER, first_name="Vier", last_name="Vier", street="Vier", email="vier@example.invalid"))["id"])
-        daily.run_renewals(ahead(0))
+        formerly_rejected(self.pid)
         self.revoke("expiring")
 
 
@@ -276,13 +267,10 @@ class ExpiringContinuationTests(ObservedCase, DeathCase):
     begins_in, term_days = -340, 365
 
     def test_expiry_of_the_new_holder_ends_with_the_retraction(self):
-        risk = dict(RISK, postal_code=BERTA["postal_code"])
-        app = store.submit(risk, calculate_demo(risk), ahead(100), customer=BERTA)
-        store.issue(app["id"])
-        self.continue_with(customer_id=app["customer_id"])
-        daily.run_renewals(ahead(0))
+        self.continue_with()
+        formerly_rejected(self.pid)
         self.retract()
-        self.saw(("policyholder_death_continuation", "active", "active"), ("contract_expiry", "active", "expiring"),
+        self.saw(("policyholder_death_continuation", "active", "active"),
                  ("policyholder_death_retraction", "expiring", "active"))
 
 
@@ -293,15 +281,13 @@ class SpecialCancellationTests(ObservedCase, DeathCase):
     def test_special_cancellation_of_an_expiring_contract(self):
         start, year = self.day(0), self.start.replace(year=self.start.year + 1)
         self.assertLess(str(year), self.term_end, start)
-        risk = dict(RISK, postal_code=DEMO_CUSTOMER["postal_code"])
-        store.issue(store.submit(risk, calculate_demo(risk), ahead(200), customer=DEMO_CUSTOMER)["id"])
         adjustment = store.preview_adjustment("phv-demo", "demo-2", "5", ahead(0), "Höhere Schadenkosten", "anna")
         store.approve_adjustment(adjustment["id"], "bernd")
         notice, decision = str(year - timedelta(days=40)), str(date.fromisoformat(self.term_end) - timedelta(days=30))
         with self.at(notice):
             daily.run_adjustments(notice)
         with self.at(decision):
-            daily.run_renewals(decision)
+            formerly_rejected(self.pid)
             store.cancel_after_increase(self.pid)
         self.saw(("premium_adjustment", "active", "active"), ("special_cancellation", "expiring", "cancelled_customer"))
 

@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from ..modules.products.states import Transition as T
 from ..modules.products.states import paths
 
-VERSION = "uebergreifend-vorfaelle-v20"
+VERSION = "uebergreifend-vorfaelle-v21"
 CATEGORIES = ("application", "customer", "billing", "termination", "change", "claim", "operation", "account", "experiment", "market", "development", "compliance")
 INITIATORS = ("customer", "insurer", "third_party", "user")  # user: Inhaber eines Kontos
 NOW = "Sofort mit der Erfassung"
@@ -244,7 +244,10 @@ EVENTS = (
     # Vorbereitung von Vorgängen am Vertrag
     GeneralEvent("termination_proposal", "Vorschlag einer Kündigung wegen Zahlungsverzugs", "termination", "insurer",
                  ("Je Mahnverfahren höchstens einen Vorschlag speichern. Gekündigt wird erst durch eine Person.",),
-                 (T("termination_proposal", ("none",), "open"),), DAILY, ("Letzte Mahnfrist abgelaufen, Forderung offen, keine Mahnsperre, kein offener Einspruch",)),
+                 (T("termination_proposal", ("none",), "open"),), DAILY, ("Zugang der letzten Mahnung nachgewiesen", "Letzte Mahnfrist abgelaufen, Forderung offen, keine Mahnsperre, kein offener Einspruch")),
+    GeneralEvent("nonrenewal_proposal", "Hinweis auf einen Grund gegen die Verlängerung", "termination", "insurer",
+                 ("Annahmeregeln, Tarif und Vertragsgrenze für den neuen Zeitraum prüfen.", "Spricht etwas dagegen, den Grund einer Person vorlegen. Ohne ihre fristgerechte Kündigung verlängert sich der Vertrag."),
+                 (T("termination_proposal", ("none",), "open"),), DAILY, ("Vertrag verlängert sich, sein Ende liegt höchstens 130 Tage entfernt", "Eine ordentliche Kündigung könnte noch rechtzeitig zugehen")),
     GeneralEvent("termination_proposal_rejection", "Ablehnung eines Kündigungsvorschlags", "termination", "insurer",
                  ("Ablehnung mit Begründung speichern.", "Aufbereitung des Falls und gewählte Begründung aus dem Katalog oder Freitext mit dem Hinweis, was fehlt, festhalten."),
                  (T("termination_proposal", ("open",), "rejected"), T("reason_gap", ("none",), "open", "Keine Begründung des Katalogs passte")),
@@ -269,6 +272,13 @@ EVENTS = (
                  ("Portal oder Post wählen. Ohne bestätigte Adresse und Hinweis per E-Mail geht ein Schreiben, dessen Zugang nötig ist, per Post.", "Dokument zustellen und das Ergebnis festhalten."),
                  (T("delivery", ("pending",), "delivered", "Zustellung erfolgreich"), T("delivery", ("pending",), "pending", "Versuch gescheitert, weitere sind möglich"),
                   T("delivery", ("pending",), "failed", "Dritter Versuch gescheitert")), DAILY, ("Empfänger ist nicht gesperrt",)),
+    GeneralEvent("receipt_proof", "Brief mit Zustellnachweis", "operation", "insurer",
+                 ("Letzte Mahnung einmal als Brief mit Zustellnachweis versenden.", "Tag der Zustellung laut Post festhalten."),
+                 (T("receipt", ("none",), "proven", "Post meldet die Zustellung"), T("receipt", ("none",), None, "Versand gescheitert oder keine Rückmeldung")), DAILY,
+                 ("Letzte Mahnung eines laufenden Verfahrens ohne Nachweis", "Empfänger ist nicht gesperrt")),
+    GeneralEvent("document_opening", "Öffnen der letzten Mahnung im Portal", "operation", "customer",
+                 ("Den ersten Tag festhalten, an dem der Kunde das Schreiben geöffnet hat.",), (T("receipt", ("none",), "proven"),),
+                 preconditions=("Letzte Mahnung eines laufenden Verfahrens ohne Nachweis",)),
     GeneralEvent("mail_notice", "Hinweis per E-Mail auf neue Post", "operation", "insurer",
                  ("E-Mail ohne Einzelheiten an die gespeicherte Adresse übergeben und das Ergebnis festhalten.", "Der Hinweis deckt alles ab, was vor ihm im Portal lag."),
                  (T("mail_notice", ("none",), "sent", "Versandweg nimmt die E-Mail an"), T("mail_notice", ("none",), "failed", "Versandweg meldet einen Fehler")),

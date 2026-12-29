@@ -5,7 +5,7 @@
 1. Gründe und Fristen sind von der Kundenkündigung getrennt. Kundenkonten können diesen Weg nicht aufrufen.
 2. Eine Kündigung wegen Zahlungsverzugs setzt eine abgeschlossene [Mahnung](mahnung.md) mit offener Rechnung voraus. Die Prüfung erfolgt bei der Entscheidung erneut.
 3. Der Tageslauf schlägt nur vor. Es kündigt immer ein Mensch, sein Konto wird gespeichert.
-4. Je Mahnverfahren entsteht höchstens ein Vorschlag. Zahlung, Mahnsperre, offener [Einspruch](einsprueche.md), laufendes [Verfahren](verfahren.md) dazu oder eine andere Kündigung blenden ihn aus.
+4. Je Mahnverfahren entsteht höchstens ein Vorschlag, ebenso je Vertragsende, wenn eine Regel gegen die [Verlängerung](vertragsverlaengerung.md) spricht. Zahlung, Mahnsperre, offener [Einspruch](einsprueche.md), laufendes [Verfahren](verfahren.md) dazu oder eine andere Kündigung blenden ihn aus.
 5. Vertragsende, Schreiben, Gutschrift und Entscheidung entstehen gemeinsam oder gar nicht.
 6. Kunden können eine Kündigung des Versicherers weder ersetzen noch zurücknehmen.
 7. Keine Kündigung wirkt, bevor das Schreiben nach der angenommenen Zeit von vier Tagen zugegangen und die gesetzliche Frist abgelaufen ist.
@@ -20,7 +20,7 @@
 
 | Grund | Voraussetzung | Zulässiges Datum |
 | --- | --- | --- |
-| `payment_default` Zahlungsverzug | Folgebeitrag: letzte Mahnung zugestellt, ihre Frist und zwei Wochen seit der Zustellung abgelaufen, Rechnung offen, keine Mahnsperre, kein offener Einspruch und kein laufendes Verfahren zu den Beträgen. Nach deren Ende beginnen die zwei Wochen neu | ab dem angenommenen Zugang, also vier Tage nach heute |
+| `payment_default` Zahlungsverzug | Folgebeitrag: [Zugang der letzten Mahnung nachgewiesen](mahnung.md), ihre Frist und zwei Wochen seit dem Zugang abgelaufen, Rechnung offen, keine Mahnsperre, kein offener Einspruch und kein laufendes Verfahren zu den Beträgen. Nach deren Ende beginnen die zwei Wochen neu | ab dem angenommenen Zugang, also vier Tage nach heute |
 | `first_premium_rescission` Rücktritt | wie beim Zahlungsverzug, aber für den ersten Beitrag, und kein versicherter Schaden mit Leistung oder offener Entscheidung | nur der Vertragsbeginn |
 | `insurer_ordinary` ordentliche Kündigung | keine | Ende eines Versicherungsjahres, drei Monate und mindestens 90 Tage ab Zugang. Bei befristeten Verträgen auch das vereinbarte Ende, das verhindert die [Verlängerung](vertragsverlaengerung.md). |
 | `insurer_after_claim` Kündigung nach Schaden | [Leistung](schadenentscheidung.md) an den heutigen Versicherungsnehmer, noch gültig. Die Kündigung geht innerhalb eines Monats, höchstens 30 Tagen, nach der Entscheidung zu | ein Monat und mindestens 30 Tage ab Zugang |
@@ -72,9 +72,9 @@ Aufbau der Begründung: [Fallaufbereitung und Begründungskatalog](fallaufbereit
 
 ## Grenzen
 
-- Ein abgelehnter Vorschlag wird für dasselbe Mahnverfahren nicht wiederholt. Eine direkte Kündigung bleibt möglich.
+- Ein abgelehnter Vorschlag wird für dasselbe Mahnverfahren oder Vertragsende nicht wiederholt. Eine direkte Kündigung bleibt möglich.
 - Eine Kündigung nach Schaden schlägt der Tageslauf nicht vor. Nach einer Ablehnung ist sie nicht möglich.
-- Der Zugang ist angenommen, es gibt keinen Nachweis. Für die Zahlungsfrist zählt die simulierte Zustellung. Es gibt keine Freigabe durch eine zweite Person. Der [Versand](dokumentenversand.md) ist simuliert.
+- Nachgewiesen wird nur der Zugang der letzten Mahnung. Der Zugang des Kündigungsschreibens ist angenommen, für die Zahlungsfrist danach zählt die simulierte Zustellung. Es gibt keine Freigabe durch eine zweite Person. Der [Versand](dokumentenversand.md) ist simuliert.
 - Der Rücktritt unterstellt, dass ohne Schaden nichts rückabzuwickeln ist. Ob er trotz einer schon erbrachten Leistung möglich wäre, ist nicht geprüft.
 - Nach Ablauf der letzten Mahnfrist kann der Versicherungsschutz entfallen (§§ 37 und 38, je Abs. 2 VVG). Die [Deckungsprüfung](schadenmeldung.md) legt solche Schäden einer Person vor und lehnt nie selbst ab.
 - Feiertage einzelner Länder fehlen.

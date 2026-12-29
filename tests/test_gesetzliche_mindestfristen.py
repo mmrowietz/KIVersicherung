@@ -91,11 +91,17 @@ class MinimumTests(unittest.TestCase):
                 (lambda: event("customer_cancellation", notice_days=5), "§ 11 Abs. 2"),
                 (lambda: event("customer_cancellation", effective_rule="term_end"), "§ 11 Abs. 2"),
                 (lambda: event("special_cancellation", preconditions=("premium_increase", "recent_claim_benefit")), "§ 40"),
-                (lambda: replace(DEMO_VERSION, renewal_rules=replace(DEMO_VERSION.renewal_rules, years=2)), "§ 11 Abs. 1"),
                 (lambda: replace(DEMO_VERSION, termination_reasons=replace(
                     DEMO_VERSION.termination_reasons, withdrawal_codes=("duplicate_application",))), "ohne Begründung")):
             with self.subTest(part):
                 self.assert_rejected(build, part)
+
+    def test_no_product_renews_for_more_than_a_year(self):
+        with self.assertRaisesRegex(ValueError, "§ 11 Abs. 1 VVG"):
+            replace(DEMO_VERSION, renewal_rules=replace(DEMO_VERSION.renewal_rules, years=2))
+        rules = replace(DEMO_VERSION.renewal_rules)
+        object.__setattr__(rules, "years", 2)  # Auch die Prüfung der Produktversion weist sie ab.
+        self.assert_rejected(lambda: replace(DEMO_VERSION, renewal_rules=rules), "§ 11 Abs. 1")
 
     def test_customers_never_have_the_longer_notice(self):
         short = event("insurer_ordinary", notice_days=0, notice_months=1).business_events

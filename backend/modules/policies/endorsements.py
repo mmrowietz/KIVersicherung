@@ -252,6 +252,8 @@ def rebuild(db, policy_id, recorded, change_code):
                 if desired.get("birth_date"):
                     # Jede Neuberechnung verwendet das Alter zu ihrem Wirksamkeitsdatum.
                     desired["risk_age"] = age_on(desired["birth_date"], effective)
+                    if not {"birth_date", "holder", "tariff"} & set(changed) and not tariffs.has_price(product, desired):
+                        desired["risk_age"] = state["risk_age"]  # Der Tarif endet vor diesem Alter, der Vertrag aber nicht.
                 same_risk = all(old_snapshot.get(f) == desired.get(f)
                                 for f in ("tariff_version", "premium_adjustments", *("risk_" + f for f in RISK)))
                 if same_risk and old_snapshot.get("policy_calculation_id"):

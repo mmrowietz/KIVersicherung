@@ -363,7 +363,8 @@ class LetterTests(Disputes, DecisionCase):
         claim = self.report()
         self.assertEqual(self.hinted("claim"), [False])
         claim = self.review(self.report(101, "key_loss"))
-        self.assertEqual(self.hinted("claim")[-1], claim["items"][0]["outcome"] == "not_insured")
+        self.assertEqual(claim["items"][0]["outcome"], "not_insured")
+        self.assertFalse(self.hinted("claim")[-1], "Ein vorläufiger Befund ist noch keine Entscheidung.")
         claim = self.decide(self.reviewed(day=102))
         self.assertFalse(self.hinted("claim")[-1])
         for outcome, amount in (("partial", "10"), ("rejected", None), ("closed", None)):
@@ -380,7 +381,6 @@ class LetterTests(Disputes, DecisionCase):
         letters = {
             "cancellation": lambda db: documents.create_insurer_cancellation_document(db, self.pid, snapshot, person, now),
             "premium_adjustment": lambda db: documents.create_adjustment_document(db, self.pid, adjustment, person, now),
-            "expiry": lambda db: documents.create_expiry_document(db, self.pid, "2030-01-01", "Alter", person, now),
             "withdrawal": lambda db: documents.create_withdrawal_rejection(db, self.pid, now, "Zu spät", "2030-01-01", person, now),
             "dunning": lambda db: documents.create_dunning_document(db, self.pid, 1, None, [], "5.00", "EUR", "2030-01-01", person, now)}
         for kind, create in letters.items():

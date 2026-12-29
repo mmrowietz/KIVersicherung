@@ -10,7 +10,7 @@ from . import burdens, payments
 from .dunning_rules import RULES, STATUTORY_DAYS, VERSIONS as _VERSIONS
 from ..customers import deaths, identity
 from ..disputes import journal as disputes
-from ..documents import deliveries
+from ..documents import receipts
 from ..documents import service as documents
 from ..policies import holders
 from ..policies.periods import next_working_day
@@ -171,16 +171,34 @@ def _advance_party(db, policy_id, customer_id, today, recorded):
     return result
 
 
-def _completed(case, delivered, contested, today):
-    """Die letzte Mahnung ist zugestellt, ihre Zahlungsfrist und die gesetzliche Mindestfrist ab Zugang sind abgelaufen.
+def unproven_final_notices(db, policy_id=None):
+    """Letzte Mahnungen laufender Verfahren, deren Zugang niemand belegt."""
+    stages = [value for rules in _VERSIONS.values() for value in (rules.version, len(rules.deadlines))]
+    more, params = (" AND c.policy_id = ?", (policy_id,)) if policy_id is not None else ("", ())
+    return [dict(row) for row in db.execute(f"""
+        SELECT d.id, d.policy_id, d.customer_id, d.kind, d.title, d.content, d.sha256
+        FROM dunning_cases c JOIN dunning_notices n ON n.case_id = c.id JOIN documents d ON d.id = n.document_id
+        WHERE NOT EXISTS (SELECT 1 FROM dunning_closures e WHERE e.case_id = c.id)
+          AND NOT EXISTS (SELECT 1 FROM document_receipts r WHERE r.document_id = d.id)
+          AND ({' OR '.join('(c.ruleset = ? AND n.stage = ?)' for _ in _VERSIONS)}){more} ORDER BY d.recorded_at, d.id
+    """, (*stages, *params))]
+
+
+def receipt(db, document_id):
+    return receipts.of_document(db, document_id)
+
+
+def _completed(db, case, contested, today):
+    """Der Zugang der letzten Mahnung ist nachgewiesen, ihre Zahlungsfrist und die gesetzliche Mindestfrist ab Zugang sind abgelaufen.
 
     Nach dem Ende eines Einspruchs läuft die Mindestfrist erneut. Solange er offen ist, ist das Verfahren nicht abgeschlossen.
     """
     if _pauses(case, contested):
         return False
     last, day = case["notices"][-1], None
-    if last["document_id"] in delivered:
-        day = max([delivered[last["document_id"]]["delivered_on"]] + [contested[source] for source in case["sources"] if source in contested])
+    proof = receipt(db, last["document_id"])
+    if proof and proof["received_on"] <= today:
+        day = max([proof["received_on"]] + [contested[source] for source in case["sources"] if source in contested])
     return bool(day and last["stage"] == len(_VERSIONS[case["ruleset"]].deadlines) and last["deadline"] < today
                 and str(next_working_day(date.fromisoformat(day) + timedelta(days=STATUTORY_DAYS))) < today)
 
@@ -225,9 +243,9 @@ def _completed_premiums(db, policy_id, customer_id, today):
     current = payments.account(db, policy_id, today, customer_id)
     if _paused(db, policy_id, current["customer_id"]):
         return {}
-    charges, delivered, contested = _open_charges(current), deliveries.by_policy(db, policy_id), _contested(db, policy_id)
+    charges, contested = _open_charges(current), _contested(db, policy_id)
     return {case["id"]: [charges[item] for item in case["items"] if item in charges and "invoice_id" in charges[item]["columns"]]
-            for case in _cases(db, policy_id, current["customer_id"]) if not case["ended_at"] and _completed(case, delivered, contested, today)}
+            for case in _cases(db, policy_id, current["customer_id"]) if not case["ended_at"] and _completed(db, case, contested, today)}
 
 
 def lapsed(db, policy_id, customer_id, day):
@@ -235,8 +253,7 @@ def lapsed(db, policy_id, customer_id, day):
 
     Sperren und Einsprüche schließen das nicht aus. Ob der Schutz wirklich entfiel, entscheidet eine Person.
     """
-    delivered = deliveries.by_policy(db, policy_id)
-    return any((not case["ended_at"] or case["ended_at"] >= day) and _completed(case, delivered, {}, day) for case in _cases(db, policy_id, customer_id))
+    return any((not case["ended_at"] or case["ended_at"] >= day) and _completed(db, case, {}, day) for case in _cases(db, policy_id, customer_id))
 
 
 def first_premium_open(db, policy_id, customer_id, day):
@@ -263,10 +280,14 @@ def open_amounts(db, policy_id, customer_id, today):
 def overview(db, policy_id, today, customer_id):
     """Verfahren und wirksame Sperre. ``completed`` heißt: letzte Frist abgelaufen und weiterhin offen."""
     contested = _contested(db, policy_id)
-    cases, delivered = _cases(db, policy_id, customer_id), deliveries.by_policy(db, policy_id)
+    cases = _cases(db, policy_id, customer_id)
     for case in cases:
-        case["status"] = "ended" if case["ended_at"] else "completed" if _completed(case, delivered, contested, today) else "running"
+        case["status"] = "ended" if case["ended_at"] else "completed" if _completed(db, case, contested, today) else "running"
         case["disputed"] = _pauses(case, contested)
+        for notice in case["notices"]:
+            notice["receipt"] = receipt(db, notice["document_id"])
+        case["needs_proof"] = case["status"] == "running" and case["notices"][-1]["stage"] == len(_VERSIONS[case["ruleset"]].deadlines) \
+            and case["notices"][-1]["receipt"] is None
         del case["sources"]
     hold = active_hold(db, policy_id, today)
     paused = _paused(db, policy_id, customer_id)
@@ -303,5 +324,7 @@ def release_hold(db, policy_id, reason, actor, today, recorded):
 
 
 def customer_view(current):
-    """Kunden sehen Stufe und Frist, aber keine internen Angaben zur Sperre."""
-    return {"cases": current["cases"]}
+    """Kunden sehen Stufe und Frist, aber keine internen Angaben zur Sperre und zum Nachweis des Zugangs."""
+    return {"cases": [dict({key: value for key, value in case.items() if key != "needs_proof"},
+                           notices=[{key: value for key, value in notice.items() if key != "receipt"} for notice in case["notices"]])
+                      for case in current["cases"]]}

@@ -112,6 +112,8 @@ BASES = {
     "document_deliveries": ("{r}.recorded_at", "{r}.effective_at"),
     "document_delivery_attempts": ("{r}.recorded_at", "{r}.effective_at"),
     "document_delivery_decisions": ("{r}.recorded_at", "{r}.effective_at"),
+    "document_proof_letters": ("{r}.recorded_at", "{r}.effective_at"),
+    "document_receipts": ("{r}.recorded_at", "{r}.received_on"),
     "customer_privacy_requests": ("{r}.recorded_at", "{r}.effective_at"),
     "customer_privacy_measures": ("{r}.recorded_at", "{r}.effective_at"),
     "customer_privacy_measure_endings": ("{r}.recorded_at", "{r}.effective_at"),

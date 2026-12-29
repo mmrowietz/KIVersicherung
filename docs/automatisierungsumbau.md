@@ -25,7 +25,7 @@ Neben sechs reinen Ersatzwegen (Mitarbeitende erfassen etwas für Kunden) gibt e
 | Bestimmte Funktion | 3 | Beitragsanpassung, Rechtsfreigaben, Aufsichtsberichte |
 | Ungeklärt | 1 | Marktkatalog, wegen der Freigabe fremder Websites |
 
-**Neu hinzu kommt Arbeit an anderer Stelle:** die Entscheidung über eine Nichtverlängerung, die Aufsicht über jeden Ablauf mit Stichproben sowie Beschlüsse der Geschäftsleitung.
+**Neu hinzu kommt Arbeit an anderer Stelle:** die Entscheidung über eine Nichtverlängerung (umgesetzt), die Aufsicht über jeden Ablauf mit Stichproben sowie Beschlüsse der Geschäftsleitung.
 
 Wie viel Zeit das spart, lässt sich nicht beziffern, weil Fallzahlen und Bearbeitungszeiten fehlen. Schritt 47 beginnt mit der Messung.
 
@@ -89,6 +89,8 @@ Umfang wie im [Umsetzungsplan](umsetzungsplan.md): S, M, L. „Rang“ verweist 
 - **Letzte Mahnung:** Den Zugang nachweisen, durch Abruf im Portal oder Zustellnachweis der Post. Ohne Nachweis entsteht kein Kündigungsvorschlag (B10, B13). Die Post bleibt simuliert.
 
 **Abnahme:** Eine Produktversion mit mehr als einem Jahr Verlängerung wird abgelehnt. Kein Vertrag endet nur, weil eine Regel gegen die Verlängerung spricht. Entscheidet niemand rechtzeitig, verlängert er sich.
+
+**Umgesetzt am 28. Dezember 2026.** Die Prüfung beginnt 130 statt rund 90 Tage vor dem Ende, weil die ordentliche Kündigung drei Monate vorher zugehen muss. Einzelheiten: [Verlängerung](vertragsverlaengerung.md), [Nachweis des Zugangs](dokumentenversand.md#nachweis-des-zugangs), [Schadenmeldung](schadenmeldung.md).
 
 ### 47. Aufsicht über automatische Abläufe
 

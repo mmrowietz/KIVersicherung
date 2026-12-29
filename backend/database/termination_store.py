@@ -3,21 +3,23 @@ import json
 from contextlib import closing
 from datetime import date, timedelta
 
-from . import case_store, clock, consequences, settlement
+from . import case_store, clock, consequences, renewal_store, settlement
 from .clock import effective_date
 from .cancellation_journal import current_cancellation
 from .policy_store import open_cancellation
 from .rules_store import _reference_calculation, _termination_request
-from .store import open_store
+from .store import encode, open_store
 from ..modules.billing import dunning, payments
 from ..modules.claims import repository as claims
 from ..modules.customers import identity
+from ..modules.customers.privacy import measures
 from ..modules.policies import holders, renewals, tariffs, withdrawals
 from ..modules.policies.periods import months_later, year_end_from
 from ..modules.products.business_events import RECENT_CLAIM_DAYS
 
+RENEWAL_EVENT = "insurer_ordinary"  # Nur so endet ein Vertrag, der sich sonst verlängert (§ 11 VVG)
 PROPOSAL_EVENTS = ("first_premium_rescission", "payment_default")
-PROPOSAL_RULESET = "termination-proposal-demo-v2"
+PROPOSAL_RULESET = "termination-proposal-demo-v3"
 _DUNNED = {"completed_dunning": False, "completed_first_premium_dunning": True}  # Voraussetzung und ob es um den Erstbeitrag geht
 
 
@@ -101,11 +103,35 @@ def _review(db, policy_id, event, start, today, effective=None):
 
 
 def _open_proposals(db, policy_id):
-    return db.execute("""
+    """Offene Vorschläge, zuerst aus Mahnverfahren. Mit der Verlängerung ist ein Vorschlag dagegen erledigt."""
+    end = renewals.agreed_end(db, policy_id)
+    return [row for row in db.execute("""
         SELECT p.* FROM termination_proposals p WHERE p.policy_id = ?
           AND NOT EXISTS (SELECT 1 FROM termination_proposal_decisions d WHERE d.proposal_id = p.id)
-        ORDER BY p.id
-    """, (policy_id,)).fetchall()
+        ORDER BY p.case_id IS NULL, p.id
+    """, (policy_id,)) if row["case_id"] is not None or row["term_end"] == end]
+
+
+def _renewal_finding(db, policy_id, today):
+    """Grund gegen die nächste Verlängerung, solange die ordentliche Kündigung noch rechtzeitig zugehen kann."""
+    end = renewals.agreed_end(db, policy_id)
+    if not end or not renewals.renews(db, policy_id) or current_cancellation(db, policy_id):
+        return None
+    start, _, catalog = contract_terms(db, policy_id, today)
+    event = next((item for item in catalog.events("insurer", "termination") if item.code == RENEWAL_EVENT and item.state == "implemented"), None)
+    if event is None or today < renewal_store.review_from(db, policy_id, end) or _review(db, policy_id, event, start, today, end)[1]:
+        return None
+    customer_id = holders.holder_at(db, policy_id, end)
+    if measures.portal_locked(db, customer_id):
+        return None
+    _, outcome, decision = renewal_store.assess(db, policy_id, customer_id, end)
+    if outcome == "accepted":
+        return None
+    last, limit = date.fromisoformat(today), date.fromisoformat(end)
+    while event.earliest(last + timedelta(days=1)) <= limit:
+        last += timedelta(days=1)
+    return {"event": event, "customer_id": customer_id, "term_end": end, "decide_until": str(last), **{
+        key: decision[key] for key in ("reason", "ruleset", "acceptance_ruleset", "details")}}
 
 
 def _proposable(db, policy_id, today):
@@ -121,11 +147,11 @@ def _proposable(db, policy_id, today):
 
 
 def policies_to_propose(db, today):
-    return dunning.expired_final_notices(db, today)
+    return sorted({*dunning.expired_final_notices(db, today), *renewals.due(db, renewal_store.review_horizon(today))})
 
 
 def propose(db, policy_id, today, recorded):
-    """Schlägt je Mahnverfahren höchstens einmal eine Kündigung vor."""
+    """Schlägt je Mahnverfahren und je Vertragsende höchstens einmal eine Kündigung vor."""
     result = []
     for case_id, event in _proposable(db, policy_id, today).items():
         if db.execute("SELECT 1 FROM termination_proposals WHERE case_id = ?", (case_id,)).fetchone():
@@ -134,7 +160,18 @@ def propose(db, policy_id, today, recorded):
             INSERT INTO termination_proposals (policy_id, case_id, event_code, ruleset, recorded_at, effective_at)
             VALUES (?, ?, ?, ?, ?, ?)
         """, (policy_id, case_id, event.code, PROPOSAL_RULESET, recorded, today)).lastrowid
-        result.append({"id": proposal_id, "case_id": case_id})
+        result.append({"id": proposal_id, "case_id": case_id, "term_end": None})
+    known = {row["customer_id"] for row in db.execute(
+        "SELECT customer_id FROM termination_proposals WHERE policy_id = ? AND term_end = ?", (policy_id, renewals.agreed_end(db, policy_id)))}
+    finding = _renewal_finding(db, policy_id, today)
+    if finding and not any(holders.same(db, customer_id, finding["customer_id"]) for customer_id in known):
+        proposal_id = db.execute("""
+            INSERT INTO termination_proposals
+            (policy_id, event_code, ruleset, customer_id, term_end, reason, renewal_ruleset, acceptance_ruleset, details, recorded_at, effective_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """, (policy_id, RENEWAL_EVENT, PROPOSAL_RULESET, finding["customer_id"], finding["term_end"], finding["reason"], finding["ruleset"],
+              finding["acceptance_ruleset"], encode(finding["details"]), recorded, today)).lastrowid
+        result.append({"id": proposal_id, "case_id": None, "term_end": finding["term_end"]})
     return result
 
 
@@ -150,7 +187,11 @@ def _options(db, policy_id, start, catalog, today):
 def _case(db, policy_id, today, start, catalog, options):
     """Aufbereitung zur Beendigung, für alle Vorgänge des Versicherers dieselbe."""
     cases = [case for event in catalog.events("insurer", "termination") for case in _dunned_cases(db, policy_id, event, today)]
-    return case_store.of_termination(db, policy_id, today, start, options, cases, bool(_open_proposals(db, policy_id)))
+    proposals = _open_proposals(db, policy_id)
+    finding = _renewal_finding(db, policy_id, today) if any(p["case_id"] is None for p in proposals) else None
+    return case_store.of_termination(db, policy_id, today, start, options, cases, {
+        "dunning": any(p["case_id"] is not None for p in proposals),
+        "renewal": finding and {key: finding[key] for key in ("reason", "term_end", "decide_until")}})
 
 
 def _current_case(db, policy_id, today):
@@ -166,20 +207,28 @@ def list_proposals(today=None, path=None):
         for row in db.execute("""
             SELECT p.* FROM termination_proposals p
             WHERE NOT EXISTS (SELECT 1 FROM termination_proposal_decisions d WHERE d.proposal_id = p.id)
-            ORDER BY p.id
+            ORDER BY p.case_id IS NULL, p.id
         """).fetchall():
+            if row["policy_id"] in seen:
+                continue
+            finding = None
             # Ein Vorschlag nach früherer Regel kann eine Kündigung nennen, wo nur der Rücktritt zulässig ist. Es gilt der heutige Vorgang.
-            event = None if row["policy_id"] in seen else _proposable(db, row["policy_id"], today).get(row["case_id"])
+            if row["case_id"] is not None:
+                event = _proposable(db, row["policy_id"], today).get(row["case_id"])
+            else:
+                finding = _renewal_finding(db, row["policy_id"], today)
+                event = finding["event"] if finding and finding["term_end"] == row["term_end"] else None
             if event is None:
                 continue
             seen.add(row["policy_id"])
             customer = settlement.holder(db, row["policy_id"])
             current = payments.account(db, row["policy_id"], today)
-            earliest, _ = _review(db, row["policy_id"], event, contract_terms(db, row["policy_id"], today)[0], today)
+            earliest = finding["term_end"] if finding else _review(db, row["policy_id"], event, contract_terms(db, row["policy_id"], today)[0], today)[0]
             result.append({"id": row["id"], "policy_id": row["policy_id"], "proposed_at": row["effective_at"],
                            "code": event.code, "label": event.label, "retroactive": event.effective_rule == "contract_start",
                            "customer_name": f"{customer['first_name']} {customer['last_name']}",
-                           "overdue": current["overdue"], "currency": current["currency"], "earliest": earliest,
+                           "cause": "renewal" if finding else "dunning", "finding": finding and finding["reason"],
+                           "decide_until": finding and finding["decide_until"], "overdue": current["overdue"], "currency": current["currency"], "earliest": earliest,
                            "preparation": _current_case(db, row["policy_id"], today)})
     return result
 
@@ -219,7 +268,8 @@ def insurer_cancel(policy_id, reason, effective, justification, preparation, act
             db.commit()
             raise ValueError(problem)
         cases = _dunned_cases(db, policy_id, event, today)
-        proposals = [p["id"] for p in _open_proposals(db, policy_id) if p["case_id"] in cases]
+        proposals = [p["id"] for p in _open_proposals(db, policy_id) if p["case_id"] in cases
+                     or p["case_id"] is None and event.code == RENEWAL_EVENT and p["term_end"] == effective]
         result = consequences.apply(db, event, consequences.Context(policy_id, recorded, dict(
             _reference_calculation(db, json.loads(issue["snapshot"])), customer_id=customer_id, status="cancelled",
             effective_at=effective, recorded_at=recorded, cancellation_reason=event.label,
@@ -240,7 +290,7 @@ def _decide(db, proposal_id, outcome, reason, request_id, actor, recorded):
 
 
 def reject_proposal(policy_id, reason, preparation, actor, path=None):
-    """Lehnt die offenen Vorschläge des Vertrags ab. Für dasselbe Mahnverfahren entsteht kein neuer."""
+    """Lehnt die offenen Vorschläge des Vertrags ab. Für dasselbe Mahnverfahren oder Vertragsende entsteht kein neuer."""
     with closing(open_store(path)) as db, db:
         db.execute("BEGIN IMMEDIATE")
         proposals = [p["id"] for p in _open_proposals(db, policy_id)]

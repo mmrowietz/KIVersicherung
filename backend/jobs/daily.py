@@ -54,7 +54,8 @@ def _dunning(db, policy_id, today, recorded):
 
 
 def _proposals(db, policy_id, today, recorded):
-    return [(f"Kündigungsvorschlag {proposal['id']}, Verfahren {proposal['case_id']}", None)
+    return [(f"Kündigungsvorschlag {proposal['id']}, " + (f"Verfahren {proposal['case_id']}" if proposal["case_id"] else
+                                                         f"statt der Verlängerung zum {proposal['term_end']}"), None)
             for proposal in termination_store.propose(db, policy_id, today, recorded)]
 
 
@@ -204,7 +205,7 @@ def run_disputes(today=None, path=None):
 
 def run_deliveries(today=None, path=None):
     """Unternimmt je offenem Versandauftrag höchstens einen Versuch am Tag."""
-    return _run(DELIVERY_JOB, deliveries.RULESET, deliveries.policies_due, _deliveries, today, path)
+    return _run(DELIVERY_JOB, deliveries.RULESET, delivery_store.policies_due, _deliveries, today, path)
 
 
 def run_mail_hints(today=None, path=None):

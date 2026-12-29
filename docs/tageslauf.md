@@ -5,7 +5,7 @@
 1. Für jeden Vertrag mit Erstrechnung entsteht je Versicherungsjahr genau eine Beitragsrechnung, auch bei wiederholtem oder parallelem Lauf.
 2. Die Rechnung entsteht 30 Tage vor Beginn des Versicherungsjahres. Verpasste Jahre werden lückenlos nachgeholt.
 3. Der Beitrag folgt dem Vertragsstand des Zeitraums. Spätere Änderungen werden je Zeitraum ausgeglichen, siehe [Abrechnung bei Vertragsänderungen](aenderungsabrechnung.md).
-4. Nach dem Vertragsende entsteht keine Rechnung. Endet der Vertrag im Versicherungsjahr, wird taggenau anteilig berechnet. Befristete Verträge werden vorher [verlängert oder laufen aus](vertragsverlaengerung.md).
+4. Nach dem Vertragsende entsteht keine Rechnung. Endet der Vertrag im Versicherungsjahr, wird taggenau anteilig berechnet. Befristete Verträge werden vorher [verlängert](vertragsverlaengerung.md), sofern niemand kündigt.
 5. Jeder Lauf ist mit Zeitpunkt, Regelversion, Anzahl und Fehlern protokolliert. Ein Fehler bei einem Vertrag stoppt die übrigen nicht.
 
 ## Ausführung

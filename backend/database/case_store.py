@@ -23,8 +23,8 @@ def of_claim(db, claim, version):
     return preparation.of_claim(claim, others, _exclusions(version), journal.released(db, _CLAIM_EVENTS))
 
 
-def of_termination(db, policy_id, today, start, options, cases, proposed):
-    """``options`` sind die geprüften Vorgänge des Versicherers, ``cases`` die Mahnverfahren, die einen davon tragen."""
+def of_termination(db, policy_id, today, start, options, cases, proposals):
+    """``options`` sind die geprüften Vorgänge des Versicherers, ``cases`` die Mahnverfahren, die einen davon tragen, ``proposals`` offene Vorschläge."""
     holder = holders.holder_at(db, policy_id, today)
     members, account = identity.members(db, holder), payments.account(db, policy_id, today)
     state = dunning.overview(db, policy_id, today, holder)
@@ -35,7 +35,9 @@ def of_termination(db, policy_id, today, start, options, cases, proposed):
         "open_premium": dunning.open_premium(db, policy_id, today, cases) if cases else None, "last_notice": notices[-1] if notices else None,
         "hold": state["hold"], "claims": len(reported), "open_claims": sum(claim["status"] not in ("decided", "closed") for claim in reported),
         "concern": conversations.is_open(db, members, policy_id), "dispute": disputes.is_open(db, policy_id=policy_id, members=members),
-        "events": [{key: option[key] for key in ("code", "label", "allowed")} for option in options], "proposed": proposed,
+        "events": [{key: option[key] for key in ("code", "label", "allowed")} for option in options],
+        "proposed": proposals["dunning"], "renewal": proposals["renewal"],
+        "receipt": notices and dunning.receipt(db, notices[-1]["document_id"]) or None,
     }, journal.released(db, [option["code"] for option in options] + [_REJECTION]))
 
 

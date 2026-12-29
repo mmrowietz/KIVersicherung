@@ -54,7 +54,8 @@ function dunningLines(dunning) {
   if (!dunning) return [];
   const cases = dunning.cases.flatMap((item) => item.notices.map((notice, index) =>
     `${notice.effective_at} · ${notice.stage}. Mahnung · ${notice.amount} ${notice.currency} · zahlbar bis ${notice.deadline}`
-    + (index === item.notices.length - 1 ? ` · ${item.disputed ? 'ruht wegen eines Einspruchs oder Verfahrens' : caseLabels[item.status] || item.status}` : '')));
+    + (index === item.notices.length - 1 ? ` · ${item.disputed ? 'ruht wegen eines Einspruchs oder Verfahrens' : (item.needs_proof && 'läuft, Zugang noch nicht nachgewiesen') || caseLabels[item.status] || item.status}` : '')
+    + (notice.receipt ? ` · zugegangen am ${notice.receipt.received_on} (${notice.receipt.source_label})` : '')));
   const hold = dunning.hold && (dunning.hold.kind === 'death' ? `Mahnungen ruhen seit ${dunning.hold.effective_at} · ${dunning.hold.reason}`
     : `Mahnsperre ${dunning.hold.last_day ? 'bis ' + dunning.hold.last_day : 'ohne Enddatum'} · ${dunning.hold.reason}`);
   return cases.length || hold ? ['', 'Mahnungen:', ...cases, ...(hold ? [hold] : [])] : [];

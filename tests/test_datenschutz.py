@@ -101,6 +101,7 @@ class InventoryTests(PrivacyCase):
         rule_texts = {("application_decisions", "reason"), ("application_decisions", "details"), ("identity_decisions", "reason"),
                       ("change_reviews", "decision_reason"), ("change_reviews", "details"),
                       ("policy_change_evaluations", "reason"), ("dunning_closures", "reason"), ("cancellation_cure_results", "reason"),
+                      ("termination_proposals", "reason"), ("termination_proposals", "details"),
                       ("withdrawal_results", "reason"), ("refund_results", "reason"),
                       ("premium_adjustments", "reason"), ("premium_adjustment_decisions", "reason"),
                       ("claim_item_assessments", "decision_reason"), ("claim_item_coverages", "title"),

@@ -58,7 +58,7 @@ class ReportTests(ClaimCase):
         letter, = self.letters()
         self.assertEqual((letter["claim_id"], letter["customer_id"]), (claim["id"], self.ada))
         self.assertIn(claim["number"], letter["title"])
-        self.assertIn("keine Zusage", letter["content"])
+        self.assertIn("weder eine Zusage noch eine Ablehnung", letter["content"])
 
     def test_first_and_last_insured_day(self):
         store.cancel(self.pid, self.day(250), reason="customer_request")
@@ -69,7 +69,9 @@ class ReportTests(ClaimCase):
     def test_uninsured_days_are_stored_with_their_reason(self):
         early = self.report(-1)
         self.assertIn("noch nicht begonnen", early["items"][0]["decision_reason"])
-        self.assertIn("keine Leistung", self.letters()[0]["content"])
+        for text in ("vorläufiger Befund", "Eine Person prüft ihn und entscheidet"):
+            self.assertIn(text, self.letters()[0]["content"])
+        self.assertNotIn("keine Leistung erbringen", self.letters()[0]["content"])
         store.cancel(self.pid, self.day(250), reason="customer_request")
         with self.at(self.day(260)):
             self.assertIn("beendet", self.report(255)["items"][0]["decision_reason"])
@@ -140,7 +142,7 @@ class ItemTests(ClaimCase):
             (1, "property_damage", "insured"), (2, "key_loss", "not_insured"), (3, "personal_injury", "insured")])
         self.assertEqual(claim["outcome"], "partly_insured")
         letter, = self.letters()
-        for text in ("Nr. 1, Sachschaden", "Nr. 2, Schlüsselverlust", "keine Zusage", "ohne Versicherungsschutz"):
+        for text in ("Nr. 1, Sachschaden", "Nr. 2, Schlüsselverlust", "weder eine Zusage", "vorläufiger Befund"):
             self.assertIn(text, letter["content"])
 
     def test_later_item_follows_the_current_assignment(self):

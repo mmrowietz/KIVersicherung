@@ -1,6 +1,6 @@
 written_on = "2026-12-27"
 model = "claude-opus-5-6"
-subject = "f54ac3fc186f332d"
+subject = "124574e9f5ce0954"
 certainty = "medium"
 builds_on = ["G1", "G2", "G3"]
 
@@ -189,6 +189,20 @@ title = ""
 level = "0"
 reason = "Ein weiterer Versuch schadet niemandem und kann von selbst folgen."
 provisions = "§ 130 BGB"
+
+[[ratings]]
+event = "receipt_proof"
+title = ""
+level = "0"
+reason = "Der Brief mit Zustellnachweis und das Festhalten des Tages sichern den Beweis des Zugangs. Entschieden wird dabei nichts."
+provisions = "§ 130 BGB"
+
+[[ratings]]
+event = "document_opening"
+title = ""
+level = "0"
+reason = "Der Kunde öffnet das Schreiben selbst, die App hält nur den Tag fest. Gespeichert wird das nur für die letzte Mahnung, weil daran Rechtsfolgen hängen."
+provisions = "§ 130 BGB; Art. 5 DSGVO"
 
 [[ratings]]
 event = "delivery_closure"
