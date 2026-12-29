@@ -49,6 +49,7 @@ class Request:
     body: object = None
     user: dict | None = None
     viewer: str | None = None  # Kunde im Kundenbereich. Er sieht nur Unterlagen aus seiner Zeit.
+    session: str | None = None  # Kennung der Sitzung im Kundenbereich, an ihr hängt der zweite Faktor.
 
     def first(self, name, default=None):
         return self.query.get(name, [default])[0]
@@ -327,8 +328,8 @@ def withdraw_contract(request):
 
 def name_refund_account(request):
     payload = _payload(request, ("account_holder", "iban"))
-    return {"refund": applications.name_refund_account(request.params[0], request.viewer, payload["account_holder"], payload["iban"],
-                                                       request.user["username"])}
+    return {"refund": _announced(request, "bank_account", lambda: applications.name_refund_account(
+        request.params[0], request.viewer, payload["account_holder"], payload["iban"], request.user["username"]))}
 
 
 def assign(request):
@@ -474,8 +475,8 @@ def request_payment_deferral(request):
 
 def grant_mandate(request):
     payload = _payload(request, ("account_holder", "iban"))
-    return {"mandate": applications.grant_mandate(request.params[0], payload["account_holder"], payload["iban"],
-                                                  request.user["username"])}
+    return {"mandate": _announced(request, "bank_account", lambda: applications.grant_mandate(
+        request.params[0], payload["account_holder"], payload["iban"], request.user["username"]))}
 
 
 def revoke_mandate(request):
@@ -1216,14 +1217,15 @@ def customer_versions(request):
 def change_customer(request):
     payload = request.data("Eine Kundenänderung wird benötigt.")
     return {"version_id": applications.change_customer(request.params[0], payload.get("changes"),
-                                                       payload.get("effective_at"), payload.get("reason"))}
+                                                       payload.get("effective_at"), payload.get("reason"),
+                                                       actor=request.user["username"])}
 
 
 def correct_birth_date(request):
     payload = request.data("Ein Geburtsdatum wird benötigt.")
     if set(payload) != {"birth_date", "reason"}:
         raise ValueError("Geburtsdatum und Begründung werden benötigt.")
-    return applications.correct_birth_date(request.params[0], payload["birth_date"], payload["reason"])
+    return applications.correct_birth_date(request.params[0], payload["birth_date"], payload["reason"], actor=request.user["username"])
 
 
 def death_reports(request):
@@ -1242,16 +1244,85 @@ def retract_death(request):
     return {"report": applications.retract_death(request.params[0], payload.get("reason"), request.user["username"])}
 
 
+def _announced(request, occasion, action):
+    """Führt eine bestätigte Aktion aus und weist danach auf sie hin, an die Adresse von vor der Änderung. Nur im Kundenbereich."""
+    if request.viewer is None:
+        return action()
+    addressee = applications.addressee(request.viewer)
+    result = action()
+    applications.notify(addressee, occasion)
+    return result
+
+
 def change_own_customer(request):
     own = applications.own_customer(request.user["customer_id"])
     if not own or request.params[0] != own["id"]:
         raise NotFound("Kunde nicht gefunden.")
     try:
-        return change_customer(request)
+        return _announced(request, "customer_change", lambda: change_customer(request))
     except ValueError as error:
         if "anderen Kunden" in str(error):
             raise ValueError("Die Änderung benötigt eine interne Prüfung.") from None
         raise
+
+
+def _confirmation(request, act, *values):
+    return {"confirmation": act(request.viewer, *values, request.session, request.user["username"])}
+
+
+def portal_confirmation(request):
+    return _confirmation(request, applications.confirmation_status)
+
+
+def request_portal_confirmation(request):
+    return _confirmation(request, applications.request_confirmation, _fields(request, ("channel",))["channel"])
+
+
+def enter_portal_confirmation(request):
+    return _confirmation(request, applications.enter_confirmation, _fields(request, ("code",))["code"])
+
+
+def own_privacy(request):
+    return applications.own_privacy(request.viewer)
+
+
+def disclose_own_data(request):
+    _fields(request, ())
+    return _announced(request, "disclosure", lambda: applications.disclose_own_data(request.viewer, request.user["username"]))
+
+
+def request_own_erasure(request):
+    payload = _fields(request, (), ("reason",))
+    return _announced(request, "erasure", lambda: applications.request_own_erasure(request.viewer, request.user["username"], payload.get("reason")))
+
+
+def request_own_restriction(request):
+    payload = _fields(request, ("ground",), ("reason",))
+    return _announced(request, "restriction", lambda: applications.request_own_restriction(
+        request.viewer, payload["ground"], request.user["username"], payload.get("reason")))
+
+
+def preview_own_birth_date(request):
+    return {"preview": applications.preview_own_birth_date(request.viewer, _fields(request, ("birth_date",))["birth_date"], request.user["username"])}
+
+
+def attach_birth_date_proof(request):
+    return {"attachment": applications.attach_birth_date_proof(request.viewer, request.body.name, request.body.content, request.user["username"])}
+
+
+def correct_own_birth_date(request):
+    payload = _fields(request, ("birth_date",), ("evidence", "agreement"))
+    return _announced(request, "birth_date", lambda: applications.correct_own_birth_date(
+        request.viewer, payload["birth_date"], request.user["username"], payload.get("evidence"), payload.get("agreement")))
+
+
+def own_duplicate(request):
+    return {"duplicate": applications.own_duplicate(request.viewer)}
+
+
+def request_duplicate_code(request):
+    _fields(request, ())
+    return applications.request_duplicate_code(request.viewer, request.user["username"])
 
 
 def modules(request):

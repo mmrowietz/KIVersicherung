@@ -4,6 +4,7 @@ import { info } from './shared/info.mjs';
 import { handleReasons } from './shared/case-preparation.mjs';
 import { insurerForms, proposalList, submitInsurer } from './insurer-termination.mjs';
 import { accountText, invoiceLabels, paymentForms, submitPayment, taxText } from './payments-view.mjs';
+import { confirming } from './shared/second-factor.mjs';
 import { deferralForm, deferralMessage, submitTerms, termsForms } from './payment-terms.mjs';
 import { holderForms, submitHolder } from './holder-change.mjs';
 import { documentButtons, downloadPdf } from './documents-view.mjs';
@@ -21,7 +22,7 @@ async function requestLocal(path, body) {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
   });
   const result = await response.json();
-  if (!response.ok) throw new Error(result.error || 'Anfrage fehlgeschlagen.');
+  if (!response.ok) throw Object.assign(new Error(result.error || 'Anfrage fehlgeschlagen.'), { confirmationRequired: result.confirmation_required });
   return result;
 }
 
@@ -70,7 +71,7 @@ export function withdrawalNotice(policy) {
 
 export function mountPolicies(root, { customerOnly = false } = {}) {
   const inArea = (path) => path.replace('/api/', customerOnly ? '/api/customer/' : '/api/internal/');
-  const request = (path, body) => requestLocal(inArea(path), body);
+  const request = confirming((path, body) => requestLocal(inArea(path), body)); // Nur der Kundenbereich verlangt den zweiten Faktor.
   root.innerHTML = `
     <div class="page-heading"><div class="eyebrow">Vertragsbestand · Lokale Demo</div>
       <h1>Policenverwaltung</h1><p>Verträge, Änderungen, Rechnungen und Dokumente.</p></div>

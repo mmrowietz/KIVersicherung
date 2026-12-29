@@ -11,6 +11,7 @@ from unittest.mock import patch
 
 from business_time import today
 from api_client import USERS, request
+from portal_confirmation import confirm
 from demo_customers import DEMO_CUSTOMER
 from holder_case import use_empty_store
 from backend.database import applications as store
@@ -188,6 +189,7 @@ class CustomerBirthDateTests(unittest.TestCase):
         path = f"customers/{customer}/birth-date"
         self.assertIn(request("/api/customer/" + path, body, portal).status, (403, 404))
         self.assertEqual(request("/api/internal/" + path, body, portal).status, 403)
+        confirm(user=portal)
         changed = request(f"/api/customer/customers/{customer}/changes",
                           {"changes": {"birth_date": OLDER}, "effective_at": self.day(0), "reason": "x"}, portal)
         self.assertEqual((changed.status, self.born(customer)), (400, YOUNG))
@@ -201,6 +203,7 @@ class CustomerBirthDateTests(unittest.TestCase):
         self.submit(first_name="Berta", last_name="Muster", street="Anderer Weg", email="berta@example.invalid")
         with closing(sqlite3.connect(self.path)) as db, db:
             db.execute("UPDATE application_calculations SET birth_date = ? WHERE application_id = ?", (OLDER, mixed["id"]))
+            db.execute("DROP INDEX customer_versions_birth_date")
             for table in ("customer_versions", "identity_requests", "policy_changes"):
                 db.execute(f"ALTER TABLE {table} DROP COLUMN birth_date")
             db.execute("PRAGMA user_version = 9")

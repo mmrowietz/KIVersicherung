@@ -14,6 +14,7 @@ from business_time import today
 from api_client import USERS, request
 from demo_customers import DEMO_CUSTOMER
 from holder_case import use_empty_store
+from portal_confirmation import confirm
 from backend.database import applications as store
 from backend.database import explorer
 from backend.jobs import daily
@@ -237,6 +238,7 @@ class PaymentTermsTests(unittest.TestCase):
                  ("mandate/revoke", {}))
         for path, body in calls:
             self.assertEqual(request(base + path, body, stranger).status, 404, path)
+        confirm(user=own)
         for path, body in calls:
             done = request(base + path, body, own)
             self.assertEqual(done.status, 200, path)

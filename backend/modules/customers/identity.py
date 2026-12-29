@@ -10,6 +10,12 @@ from ...database.intervals import project_intervals
 from ...database.temporal import ensure_temporal, utc_now
 
 
+# Texte, die eine Regel schreibt. Sie nennen keine andere Person.
+ADOPTED = "Aus dem Neuantrag übernommen."
+SELF_LINKED = "Der Kunde hat sich im Portal angemeldet und den Code zum Vertrag eingegeben."
+RULE_TEXTS = (ADOPTED, SELF_LINKED, "Aus den vorhandenen Anträgen übernommen.")
+
+
 def ensure_birth_date(db):
     for table in ("customer_versions", "identity_requests"):
         if "birth_date" not in {row[1] for row in db.execute(f"PRAGMA table_info({table})")}:
@@ -251,7 +257,7 @@ def _change_target(db, customer_id, reason):
         raise ValueError("Bitte den zusammengeführten Zielkunden verwenden.")
 
 
-def change(db, customer_id, customer, effective, reason):
+def change(db, customer_id, customer, effective, reason, actor=None):
     _change_target(db, customer_id, reason)
     previous = version_at(db, customer_id, effective)
     if not previous:
@@ -263,10 +269,10 @@ def change(db, customer_id, customer, effective, reason):
         raise ValueError("Die Kundenmerkmale sind unverändert.")
     if any(cid != customer_id and kind == "exact" for cid, kind in candidates(db, updated).items()):
         raise ValueError("Diese Merkmale gehören bereits zu einem anderen Kunden. Bitte Zuordnung prüfen.")
-    return _revise(db, customer_id, previous, updated, effective, reason.strip(), utc_now())
+    return _revise(db, customer_id, previous, updated, effective, reason.strip(), utc_now(), actor)
 
 
-def _revise(db, customer_id, previous, updated, effective, reason, recorded):
+def _revise(db, customer_id, previous, updated, effective, reason, recorded, actor=None):
     # Spätere Änderungen behalten ihre eigenen Änderungen. Geerbte Werte
     # werden durch eine rückwirkende Erfassung fortgeschrieben.
     future = db.execute("""
@@ -279,23 +285,25 @@ def _revise(db, customer_id, previous, updated, effective, reason, recorded):
     """, (customer_id, effective)).fetchall()
     timeline = {row["effective_at"]: row for row in future}
     version_id = add_version(db, customer_id, updated, effective, recorded)
-    db.execute("INSERT INTO customer_change_reasons (version_id, reason, recorded_at, effective_at) VALUES (?, ?, ?, ?)",
-               (version_id, reason, recorded, effective))
+    _reason(db, version_id, reason, recorded, effective, actor)
     original, propagated = previous, updated
     for day, row in sorted(timeline.items()):
         next_original = {f: row[f] for f in VERSION_FIELDS}
         next_values = {f: next_original[f] if next_original[f] != original[f] else propagated[f] for f in VERSION_FIELDS}
         if next_values != next_original:
             revision = add_version(db, customer_id, next_values, day, recorded, row["change_key"])
-            db.execute("""
-                INSERT INTO customer_change_reasons (version_id, reason, recorded_at, effective_at)
-                VALUES (?, ?, ?, ?)
-            """, (revision, "Fortschreibung einer früher wirksamen Änderung: " + reason, recorded, day))
+            _reason(db, revision, "Fortschreibung einer früher wirksamen Änderung: " + reason, recorded, day, actor)
         original, propagated = next_original, next_values
     return version_id
 
 
-def set_birth_date(db, customer_id, birth_date, reason, recorded):
+def _reason(db, version_id, reason, recorded, effective, actor):
+    # Vor v051 fehlt die Spalte noch, die Übernahme von Altbeständen läuft dann ohne Angabe des Erfassers.
+    values = {"version_id": version_id, "reason": reason, "recorded_at": recorded, "effective_at": effective, **({"recorded_by": actor} if actor else {})}
+    db.execute(f"INSERT INTO customer_change_reasons ({', '.join(values)}) VALUES ({', '.join('?' for _ in values)})", tuple(values.values()))
+
+
+def set_birth_date(db, customer_id, birth_date, reason, recorded, actor=None):
     """Das Geburtsdatum hängt nicht vom Datum ab und gilt deshalb ab der ersten Kundenversion."""
     first = db.execute("SELECT MIN(effective_at) FROM customer_versions WHERE customer_id = ?", (customer_id,)).fetchone()[0]
     previous = {f: row[f] for f in VERSION_FIELDS} if (row := db.execute("""
@@ -304,7 +312,7 @@ def set_birth_date(db, customer_id, birth_date, reason, recorded):
     """, (customer_id, first)).fetchone()) else None
     if previous is None or previous["birth_date"] == birth_date:
         return None
-    return _revise(db, customer_id, previous, dict(previous, birth_date=birth_date), first, reason, recorded)
+    return _revise(db, customer_id, previous, dict(previous, birth_date=birth_date), first, reason, recorded, actor)
 
 
 def adopt_birth_date(db, customer_id, birth_date):
@@ -317,14 +325,14 @@ def adopt_birth_date(db, customer_id, birth_date):
         raise ValueError("Das Geburtsdatum im Antrag weicht vom Kunden ab. Bitte zuerst berichtigen oder einen "
                          "eigenständigen Kunden anlegen.")
     if known_birth_dates(db, customer_id) <= {birth_date}:  # Widersprüchliche Altwerte klärt nur eine Berichtigung.
-        set_birth_date(db, customer_id, birth_date, "Aus dem Neuantrag übernommen.", utc_now())
+        set_birth_date(db, customer_id, birth_date, ADOPTED, utc_now())
 
 
-def correct_birth_date(db, customer_id, birth_date, reason):
+def correct_birth_date(db, customer_id, birth_date, reason, actor=None):
     _change_target(db, customer_id, reason)
     current = version_at(db, customer_id)
     updated = normalize(dict(current, birth_date=birth_date or ""))
     if updated["birth_date"] == current["birth_date"]:
         raise ValueError("Das Geburtsdatum ist unverändert.")
     # Eine dadurch sichtbare Dublette wird nicht abgelehnt, sie lässt sich danach zusammenführen.
-    return set_birth_date(db, customer_id, updated["birth_date"], reason.strip(), utc_now())
+    return set_birth_date(db, customer_id, updated["birth_date"], reason.strip(), utc_now(), actor)

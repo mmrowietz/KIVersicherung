@@ -35,7 +35,9 @@ class Handler:
 
 
 def request(url, body=None, user=None, headers=None):
-    """Ohne ``user`` gilt die echte Anmeldung anhand des Cookies."""
+    """Ohne ``user`` gilt die echte Anmeldung anhand des Cookies. Mit ``user`` steht ein festes Cookie für seine Sitzung."""
+    if user is not None:
+        headers = {"Cookie": f"{routes.COOKIE}=sitzung-{user['username']}", **(headers or {})}
     handler = Handler(url, body, headers)
     dispatch = routes.handle_api_request if body is None else routes.handle_api_post
     if user is None:

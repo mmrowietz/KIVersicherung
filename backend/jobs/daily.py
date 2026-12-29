@@ -5,7 +5,7 @@ from contextlib import closing
 from ..automation import rules as event_rules
 from ..automation import worker
 from . import erasure, rulesets
-from ..database import access_store, adjustment_store, attachment_store, clock, conclusion_store, conversation_store, delivery_store, dispute_rule_store, dispute_store, experiment_store, mail_store, oversight_store, proceeding_store, recovery_rule_store, recovery_store, refund_store, renewal_store, review_store, settlement, termination_store, withdrawal_store, worklist_store
+from ..database import access_store, adjustment_store, attachment_store, clock, conclusion_store, confirmation_store, conversation_store, delivery_store, dispute_rule_store, dispute_store, experiment_store, mail_store, oversight_store, proceeding_store, recovery_rule_store, recovery_store, refund_store, renewal_store, review_store, settlement, termination_store, withdrawal_store, worklist_store
 from ..database.store import open_store
 from ..modules.billing import dunning, refunds
 from ..modules.billing import service as billing
@@ -167,6 +167,7 @@ def run_invitations(today=None, path=None):
     done, failed = portal_access.send_due(path)
     sent = sum(outcome == "sent" for outcome in done.values())
     access_store.expire(path)
+    confirmation_store.discard_finished(path)
     with closing(open_store(path)) as db, db:
         db.execute("UPDATE job_runs SET finished_at = ?, checked = ?, created = ?, failed = ? WHERE id = ?",
                    (clock.utc_now(), len(done) + failed, sent, failed, run_id))

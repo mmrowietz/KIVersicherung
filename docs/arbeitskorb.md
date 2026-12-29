@@ -42,10 +42,10 @@ Diese Aufgaben erzeugen keinen offenen Fall:
 
 | Aufgabe | Begründung |
 | --- | --- |
-| Geburtsdatum berichtigen | Beginnt mit dem Verlangen eines Kunden, das eine Person sofort erfasst. Ein offener Fall entsteht nicht. |
-| Doppelte Kunden zusammenführen | Entsteht aus einer Person, die zwei Datensätze vergleicht. Verdachtsfälle zeigt die Kundenverwaltung. |
-| Datenauskunft erstellen | Wird auf Verlangen sofort erstellt, ein offener Fall wird nicht gespeichert. |
-| Verarbeitung einschränken | Wird auf Verlangen sofort gesetzt oder aufgehoben. |
+| Geburtsdatum berichtigen | Den Normalfall erledigt eine Regel im Portal. Was sie nicht zusagt, kommt als Anliegen ins Postfach. |
+| Doppelte Kunden zusammenführen | Den Normalfall erledigt der Kunde im Portal mit einem Code. Übrige Verdachtsfälle zeigt die Kundenverwaltung. |
+| Datenauskunft erstellen | Das Portal erteilt sie sofort. Texte, die eine Person durchsieht, kommen als Anliegen ins Postfach. |
+| Verarbeitung einschränken | Das Portal setzt sie sofort. Fälle für eine Person kommen als Anliegen ins Postfach. |
 | Löschsperre setzen und aufheben | Wird von einer Person aus eigenem Anlass gesetzt. |
 | Vertrag auf eine andere Person übertragen | Wird auf Verlangen beider Kunden erfasst und sofort geprüft, ein offener Fall wird nicht gespeichert. |
 | Todesfall bearbeiten | Die Meldung erfasst eine Person, ihre Folgen laufen sofort. Offene Nachfragen erscheinen als Anliegen im Postfach. |

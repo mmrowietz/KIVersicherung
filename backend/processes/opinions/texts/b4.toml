@@ -1,6 +1,6 @@
-written_on = "2026-12-27"
+written_on = "2026-12-29"
 model = "claude-opus-5-6"
-subject = "a4ffd878f455ed5a"
+subject = "c1d3c257863f0116"
 certainty = "high"
 builds_on = ["G1", "G2"]
 
@@ -15,12 +15,15 @@ Die Ausnahme ist die Berichtigung des Geburtsdatums. Die Korrektur der Daten sel
 
 facts = '''
 Kunden ändern im Portal Kontaktdaten, Anschrift, Familienstand, Kinderzahl, Zahlweise, Lastschriftmandat und Tarif. Die App rechnet den Beitrag nach der Produktregel neu, erstellt einen Nachtrag und gleicht den Beitrag taggenau aus. Mitarbeitende erfassen dasselbe für Kunden ohne Portal.
-Das Geburtsdatum können nur Mitarbeitende berichtigen. Die Änderung gilt rückwirkend ab Versicherungsbeginn und berechnet Alter und Beitrag neu.
+Auch das Geburtsdatum berichtigen Kunden im Portal, nach einem zweiten Faktor. Vorher sehen sie, was sich ändert. Bleibt der Beitrag gleich, gilt die Berichtigung sofort. Ändert er sich, laden sie einen Nachweis hoch und stimmen den gezeigten Beträgen zu. Sie gilt rückwirkend ab Versicherungsbeginn.
+Wäre der Vertrag mit dem richtigen Alter nicht möglich gewesen, berichtigt die Regel nur die Kundendaten, und eine Person entscheidet über den Vertrag. Eine Person entscheidet auch, wenn das Datum stark abweicht, zu einer anderen Person passt oder schon einmal berichtigt wurde.
+Die Regel prüft beim Nachweis nur, ob die Datei lesbar und harmlos ist. Den Inhalt sieht eine Person in Stichproben.
 '''
 
 counter = '''
 Beim Tarifwechsel lässt sich einwenden, dass eine Person vor dem Verlust von Leistungen warnen müsse. Das Gesetz verlangt Beratung nur, wenn ein Anlass erkennbar ist, und schreibt keine Person vor. Ein klarer Vergleich im Portal kann genügen.
 Bei der Berichtigung des Geburtsdatums kann man auch ohne Folgen für die Annahme zur Vorsicht raten, weil das Datum Teil der Identität ist. Ein Nachweis löst das besser als eine Person ohne Nachweis.
+Man kann verlangen, dass eine Person jeden Nachweis ansieht, weil eine Regel seinen Inhalt nicht prüft. Dagegen spricht der begrenzte Schaden: Der Unterschied im Beitrag ist klein, das Datum darf nur wenig abweichen, die Regel berichtigt nur einmal, und Stichproben decken Missbrauch auf.
 '''
 
 minimum = '''
@@ -33,14 +36,11 @@ Nachweis: Grund, Nachweis und Entscheidung.
 '''
 
 own_rules = '''
-Dass jede Berichtigung des Geburtsdatums über Mitarbeitende läuft, verlangt kein Gesetz. Auch die Begründung bei Kundendaten ist eine eigene Regel.
+Die Grenzen für eine Berichtigung ohne Person sind eigene Regeln: mindestens zwei von Tag, Monat und Jahr bleiben gleich oder Tag und Monat sind vertauscht, und das nur einmal je Kunde. Auch der Nachweis und die Begründung bei Kundendaten sind eigene Regeln.
 '''
 
 changes = '''
-1. Im Portal die Berichtigung des Geburtsdatums anbieten. Ändern sich Beitrag und Annahme nicht, gilt sie sofort.
-2. Ändert sich nur der Beitrag, den neuen Beitrag zeigen, einen Nachweis hochladen lassen und nach Zustimmung ausführen.
-3. Wäre der Vertrag nicht zustande gekommen, die Daten berichtigen und den Fall an eine Person geben.
-4. Vor einem Tarifwechsel zeigen, welche Leistungen wegfallen oder sinken.
+1. Vor einem Tarifwechsel zeigen, welche Leistungen wegfallen oder sinken.
 '''
 
 open_points = '''
@@ -104,6 +104,13 @@ title = ""
 level = "2"
 reason = "Die Berichtigung selbst darf automatisch gelten [1]. Eine Person ist nötig, wenn der Vertrag mit dem richtigen Alter nicht oder anders geschlossen worden wäre, weil die Folgen vom Verschulden abhängen [2]."
 provisions = "Art. 16 DSGVO; § 19 VVG; Art. 22 DSGVO"
+
+[[ratings]]
+event = "birth_date_preview"
+title = ""
+level = "0"
+reason = "Die Vorschau rechnet nur und speichert nichts. Sie zeigt dem Kunden die Folgen, bevor er zustimmt [4]."
+provisions = "Art. 16 DSGVO; § 311 BGB"
 
 [[ratings]]
 event = "payment_frequency_change"

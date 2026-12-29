@@ -43,6 +43,9 @@ Schritt 47 im [Umbauplan](automatisierungsumbau.md#47-aufsicht-über-automatisch
 | `delivery-retries` | Versand wiederholen | nein | § 126b BGB | Gescheiterte Schreiben warten auf eine Person. |
 | `event-review-closure` | Prüfliste nachhalten | nein | § 23 VAG | Einträge bleiben für eine Person stehen. |
 | `erasure-runs` | Löschlauf | nein | Art. 17 DSGVO; § 35 BDSG | Es wird nichts von selbst gelöscht. Ein Admin kann Läufe weiter ansehen und freigeben. |
+| `own-data-requests` | [Datenschutzersuchen im Portal](kundenportal-daten.md) | ja | Art. 12, 15, 17, 18, 22 DSGVO | Jedes Ersuchen geht als Anliegen an eine Person. Die gesetzliche Frist von einem Monat läuft weiter. |
+| `birth-date-corrections` | [Geburtsdatum berichtigen](kundenportal-daten.md) | ja | Art. 16, 22 DSGVO; § 19 VVG | Jede Berichtigung geht als Anliegen an eine Person. |
+| `duplicate-offers` | [Dubletten zur Bestätigung anbieten](kundenportal-daten.md) | nein | Art. 5, 32 DSGVO | Die Bitte des Kunden geht als Anliegen an eine Person. |
 
 Die Angaben stehen in `backend/modules/oversight/register.py`, die geltenden Regelversionen in `backend/jobs/rulesets.py`.
 

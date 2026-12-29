@@ -1,12 +1,13 @@
 """Hinweise per E-Mail: entscheiden, senden, nachholen und Einstellung ändern."""
 from contextlib import closing
+from datetime import date, timedelta
 
 from . import clock
 from .store import open_store
 from ..auth import one_time_codes
 from ..auth import service as auth
 from ..modules.billing.payments import text_input
-from ..modules.customers import identity, mail_addresses, mail_hints
+from ..modules.customers import confirmations, identity, mail_addresses, mail_hints
 from ..modules.customers.privacy import measures
 from ..modules.documents import deliveries, mail
 
@@ -74,7 +75,8 @@ def _tidy(db, today):
     with db:
         db.execute("BEGIN IMMEDIATE")
         outdated = mail_hints.outdated(db, mail.stored(), today)
-        for mail_id in set(outdated) - mail_addresses.valid_codes(db, outdated, clock.utc_now()):
+        now, since = clock.utc_now(), str(date.fromisoformat(today) - timedelta(days=RULES.keep_days))
+        for mail_id in set(outdated) - mail_addresses.valid_codes(db, outdated, now) - confirmations.kept_mails(db, outdated, now, since):
             mail.discard(mail_id)
 
 

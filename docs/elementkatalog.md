@@ -1,6 +1,6 @@
 # Elementkatalog der Kundensicht
 
-Umgesetzt mit Schritt 28. Jedes Formular und jeder eigenständige Knopf der Website und des Kundenportals trägt einen festen Schlüssel. Hinzu kommen Menüs, wichtige Links und einzelne Pflichttexte. Der Katalog steht in `webapp/shared/elements.mjs` (Fassung `elemente-v3`), im HTML steht der Schlüssel als `data-element`.
+Umgesetzt mit Schritt 28. Jedes Formular und jeder eigenständige Knopf der Website und des Kundenportals trägt einen festen Schlüssel. Hinzu kommen Menüs, wichtige Links und einzelne Pflichttexte. Der Katalog steht in `webapp/shared/elements.mjs` (Fassung `elemente-v4`), im HTML steht der Schlüssel als `data-element`.
 
 Varianten, Zuweisung und Messung beschreibt [Experimente im Kundenportal](experimente.md). Das Backend liest die Schutzstufen direkt aus dem Katalog, daher steht dort eine Zeile je Element.
 

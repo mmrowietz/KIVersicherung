@@ -13,6 +13,7 @@ from api_client import USERS, request
 from demo_customers import DEMO_CUSTOMER
 from dunning_case import dun
 from holder_case import BERTA, RISK, HolderCase
+from portal_confirmation import confirm
 from backend.database import applications as store
 from backend.database.intervals import project_intervals
 from backend.jobs import daily
@@ -341,6 +342,7 @@ class HolderTests(HolderCase):
             self.assertEqual([get("/api/customer/policies", c).json()["policies"][0]["cancelled_to"] for c in (self.ada, berta)],
                              [None, self.day(200)])
             store.withdraw_cancellation(self.pid)
+            confirm(user=user(self.ada))
             for path, body in (("changes", {"changes": {"children": 4}, "effective_at": self.day(110), "reason": "x"}),
                                ("cancel", {"effective_at": self.day(150), "reason": "customer_request"}),
                                ("withdraw-cancellation", {}), ("mandate", {"account_holder": "Ada", "iban": IBAN}),

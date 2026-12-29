@@ -3,7 +3,7 @@
 ## Abnahmekriterien
 
 1. Eine Auskunft enthält alle gespeicherten Daten eines Kunden, auch aus zusammengeführten Datensätzen, und keine Daten Dritter. Jede Auskunft wird protokolliert, ohne ihren Inhalt.
-2. Ein Löschersuchen wird immer gespeichert. Bei laufendem Vertrag wird es abgelehnt, sonst wird die Verarbeitung bis zur Löschung eingeschränkt.
+2. Ein Löschersuchen wird immer gespeichert. Sonst wird die Verarbeitung bis zur Löschung eingeschränkt. Bei laufendem Vertrag entscheidet im [Portal](kundenportal-daten.md) eine Person, intern wird es abgelehnt.
 3. Eine Einschränkung sperrt Portalzugang und Änderungen und blendet Anschrift, E-Mail und Geburtsdatum aus. Sie ist mit Begründung aufhebbar.
 4. Eine Löschsperre verhindert jede Löschung zum Kunden, bis sie aufgehoben wird.
 5. Ein Löschlauf zeigt zuerst eine Vorschau. Von Hand wirkt er erst nach Freigabe durch einen Admin. Die [Regel des Monatslaufs](folgearbeiten.md) gibt ihn selbst frei, sichert vorher und bricht über der Obergrenze ab, ohne zu löschen (E39).
@@ -42,18 +42,22 @@ SQLite läuft dabei mit `secure_delete`. Alte Inhalte werden in der Datei mit Nu
 - Sie entsteht aus dem Personenbezugskatalog, der auch die Löschung steuert. Beide erfassen damit dieselben Tabellen.
 - Weggelassen werden Ansprechpartner und Angaben aus Todesfallmeldungen, andere Versicherungsnehmer, Begründungen von Übertragungen, interne Notizen, interne Dateien, Gründe abgeschlossener Anliegen, Bewertungen von [Einsprüchen](einspruch-entscheidung.md), Notizen, Fristen, Kosten und Reserven von Verfahren, Gründe für eigene Klagen und Geschädigte bei Schäden und Klagen sowie Namen von Beschäftigten. Die IBAN ist maskiert.
 - Prüfungen von Vertragsänderungen liegen in einer Tabelle, erscheinen aber je Art als eigener Abschnitt, siehe [Prüfungen](aenderungspruefungen.md).
-- Freitexte können Dritte nennen. Vor der Herausgabe prüft ein Mensch die Datei.
+- **Im Portal** entsteht die Auskunft mit allen Pflichtangaben [ohne Mitarbeitende](kundenportal-daten.md). Zurück bleiben nur Texte von Mitarbeitenden, die der Kunde noch nicht kennt (`staff_text` und `FREE_TEXT` im Katalog). Eine Person sieht sie durch.
+- **Intern** können Freitexte Dritte nennen. Vor der Herausgabe prüft ein Mensch die Datei.
+- Prüfwerte von Codes und Sitzungen fehlen, weil sie den Zugang schützen.
 
 ## Umsetzung
 
 - `backend/modules/customers/privacy/`: `inventory.py` (Personenbezugskatalog), `retention.py` (Fristen und Fälligkeit), `measures.py` (Einschränkung, Löschsperre, Ersuchen), `erasure_journal.py` (Läufe und Ergebnisse).
 - `backend/database/privacy_store.py` führt Auskunft, Ersuchen und Maßnahmen aus, `backend/jobs/erasure.py` Vorschau und Löschlauf über alle Datenbanken und Sicherungen.
+- `backend/database/own_data_store.py` und `privacy/information.py`: Ersuchen und Pflichtangaben im Portal.
 - Migration v014 mit `customer_privacy_*` und `erasure_*`. Ein Lauf, seine Einträge, die Entscheidung und jedes Ergebnis sind eigene Zeilen.
 - Gelöschte Vertragsstände tragen `erased`. `endorsements.rebuild` übernimmt sie unverändert, damit spätere Änderungen eines anderen Versicherungsnehmers sie nicht neu ableiten.
 
 | Route | Zweck |
 | --- | --- |
 | `GET /api/internal/customers/{id}/privacy` | Maßnahmen, Ersuchen und Fristen |
+| `/api/customer/privacy…` | [Eigene Ersuchen im Portal](kundenportal-daten.md#bedienung-und-api) |
 | `POST /api/internal/customers/{id}/privacy/disclosure` mit `reason` | Auskunft erstellen und protokollieren |
 | `POST /api/internal/customers/{id}/privacy/erasure` mit `reason` | Löschersuchen erfassen |
 | `POST /api/internal/customers/{id}/privacy/measures` mit `kind`, `reason` | `restriction` oder `hold` setzen |

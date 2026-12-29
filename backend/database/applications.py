@@ -11,6 +11,10 @@ from .payment_store import (record_payment, record_payout, reverse_payment, poli
 from .termination_store import (insurer_cancel, insurer_case, insurer_options, list_proposals, reject_proposal)
 from .reason_store import (overview as reason_overview, propose as propose_reason, release as release_reason, reject as reject_reason, retire as retire_reason,
                            dismiss_gap as dismiss_reason_gap, UnknownReason)
+from .confirmation_store import addressee, notify, status as confirmation_status, request as request_confirmation, confirm as enter_confirmation
+from .own_data_store import own_privacy, disclose_own_data, request_own_erasure, request_own_restriction
+from .own_birth_date_store import preview_own_birth_date, attach_birth_date_proof, correct_own_birth_date
+from .duplicate_store import own_duplicate, request_duplicate_code
 from .deferral_store import request_deferral as request_payment_deferral
 from .tariff_store import (change_tariff, policy_conditions, tariff_options)
 from .adjustment_store import (preview as preview_adjustment, approve_adjustment, reject_adjustment, list_adjustments, adjustment_details)

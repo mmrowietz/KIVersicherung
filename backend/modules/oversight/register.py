@@ -12,6 +12,7 @@ EXPERIMENTS, OVERSIGHT, WORKLIST = "experiments", "automation-oversight", "workl
 LEGAL, OPINIONS, AGENT, MARKET = "legal-updates", "legal-opinions", "legal-agent", "market-updates"
 DEFERRALS, DISPUTE_REMEDIES, JUDGMENT_PAYMENTS, RECOVERY_PROPOSALS = "payment-deferrals", "dispute-remedies", "judgment-payments", "recovery-proposals"
 DELIVERY_RETRIES, REVIEW_CLOSURE, ERASURE = "delivery-retries", "event-review-closure", "erasure-runs"
+OWN_REQUESTS, BIRTH_DATES, DUPLICATES = "own-data-requests", "birth-date-corrections", "duplicate-offers"
 
 
 @dataclass(frozen=True)
@@ -102,4 +103,11 @@ PROCESSES = {item.code: item for item in (
     Process(ERASURE, "Löschlauf", "Löscht monatlich nach festem Plan, mit Sicherung und Obergrenze.",
             "Es wird nichts von selbst gelöscht. Ein Admin kann Läufe weiter ansehen und freigeben.", "Art. 17 DSGVO; § 35 BDSG", ("B23",),
             ("erasure_preview", "erasure_approval", "erasure_rejection"), "/verwaltung#/erasure"),
+    Process(OWN_REQUESTS, "Datenschutzersuchen im Portal", "Erteilt Auskunft, nimmt Löschersuchen an und schränkt die Verarbeitung ein. Lehnt nie ab.",
+            "Jedes Ersuchen geht als Anliegen an eine Person. Die gesetzliche Frist von einem Monat läuft weiter.", "Art. 12, 15, 17, 18, 22 DSGVO", ("G1", "B23"),
+            ("customer_disclosure", "erasure_request", "processing_restriction"), "#/mailbox", True),
+    Process(BIRTH_DATES, "Geburtsdatum berichtigen", "Berichtigt nach Eingabe des Kunden, bei anderem Beitrag nur mit Nachweis und Zustimmung. Lehnt nie ab.",
+            "Jede Berichtigung geht als Anliegen an eine Person.", "Art. 16, 22 DSGVO; § 19 VVG", ("G1", "B4"), ("birth_date_correction",), "#/mailbox", True),
+    Process(DUPLICATES, "Dubletten zur Bestätigung anbieten", "Erkennt einen zweiten Datensatz derselben Person und sendet auf Wunsch einen Code an die gemeinsame Anschrift.",
+            "Die Bitte des Kunden geht als Anliegen an eine Person.", "Art. 5, 32 DSGVO", ("B2",), ("portal_code_request",), "#/mailbox"),
 )}

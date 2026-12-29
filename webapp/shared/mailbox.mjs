@@ -34,7 +34,7 @@ export async function upload(path, file) {
   const response = await fetch(path, { method: 'POST', body: file,
     headers: { 'Content-Type': 'application/octet-stream', 'X-File-Name': encodeURIComponent(file.name) } });
   const result = await response.json();
-  if (!response.ok) throw new Error(result.error || 'Die Datei konnte nicht gesendet werden.');
+  if (!response.ok) throw Object.assign(new Error(result.error || 'Die Datei konnte nicht gesendet werden.'), { confirmationRequired: result.confirmation_required });
   return result.attachment;
 }
 

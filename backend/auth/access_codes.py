@@ -10,7 +10,7 @@ from . import service as accounts
 from ..database.paths import auth_path
 
 OPEN = "ended_at IS NULL"
-ACTOR = "portal-code"
+ACTOR = accounts.LETTER_ACTOR
 
 
 def _marks(values):

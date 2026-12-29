@@ -16,16 +16,16 @@ Die Seite `/technik#/staff-tasks` zeigt, an welchen Abläufen Mitarbeitende noch
 
 ## Ergebnis
 
-42 Aufgaben, davon 32 nur mit Mitarbeitenden möglich. 66 von 220 umgesetzten Vorgängen laufen ohne sie, 36 weitere lösen Mitarbeitende nur ersatzweise oder ausnahmsweise aus.
+42 Aufgaben, davon 28 nur mit Mitarbeitenden möglich. 70 von 224 umgesetzten Vorgängen laufen ohne sie, 44 weitere lösen Mitarbeitende nur ersatzweise oder ausnahmsweise aus.
 
 | Einstufung | Aufgaben |
 | --- | --- |
 | Automatisierbar | Vertrag auf eine andere Person übertragen, Zahlungen und Rücklastschriften buchen, Guthaben auszahlen, Rückzahlungen zu Schäden buchen |
-| Teilweise automatisierbar | 22 Aufgaben, darunter [Begründungskatalog](fallaufbereitung-begruendungen.md), [Verfahren](verfahren.md), [Klagen gegen Kunden](abwehr-fuer-kunden.md), [eigene Klagen](eigene-klagen.md), Datenauskunft, Schadenentscheidung, Abschläge, Schadenzahlung, Todesfall und Kündigung wegen Zahlungsverzugs |
-| Bleibt beim Menschen | Unklare Identität klären, [Einsprüche](einsprueche.md) bearbeiten, Beiträge im Bestand anpassen, ordentliche Kündigung und Kündigung nach einem Schaden, Rollen vergeben, [Experimente](experimente.md) freigeben, [Produktentwicklung](produktentwicklung.md), Berichte an die Aufsicht |
+| Teilweise automatisierbar | 18 Aufgaben, darunter [Begründungskatalog](fallaufbereitung-begruendungen.md), [Verfahren](verfahren.md), [Klagen gegen Kunden](abwehr-fuer-kunden.md), [eigene Klagen](eigene-klagen.md), Schadenentscheidung, Abschläge, Schadenzahlung, Todesfall und Kündigung wegen Zahlungsverzugs |
+| Bleibt beim Menschen | Ausnahmen bei Geburtsdatum, Dubletten, Auskunft und Löschung (Normalfall [im Portal](kundenportal-daten.md)), unklare Identität klären, [Einsprüche](einsprueche.md) bearbeiten, Beiträge im Bestand anpassen, ordentliche Kündigung und Kündigung nach einem Schaden, Rollen vergeben, [Experimente](experimente.md) freigeben, [Produktentwicklung](produktentwicklung.md), Berichte an die Aufsicht |
 | Läuft schon ohne | Antrag, Kundendaten, Vertragsänderungen, Kündigung, Schadenmeldung und Eingang von Einsprüchen |
 
-**Als Nächstes sinnvoll:** Zahlungen aus Kontoauszügen buchen, Guthaben auszahlen und die strukturierte Datenauskunft im Portal. Sie sparen wiederkehrende Arbeit und haben keine offene Rechtsfrage. Sie sind im [Umbauplan](automatisierungsumbau.md) in den Schritten 49 und 51 eingeordnet. Folgearbeiten wie den Zahlungsvorschlag erledigen seit Schritt 50 [Regeln](folgearbeiten.md).
+**Als Nächstes sinnvoll:** Verträge im Portal übertragen, Zahlungen aus Kontoauszügen buchen und Guthaben auszahlen. Sie sparen wiederkehrende Arbeit und haben keine offene Rechtsfrage. Sie sind im [Umbauplan](automatisierungsumbau.md) in den Schritten 49 und 51 eingeordnet. Folgearbeiten wie den Zahlungsvorschlag erledigen seit Schritt 50 [Regeln](folgearbeiten.md).
 
 **Offene Rechtsfragen:** Kündigung wegen Zahlungsverzugs ohne menschliche Entscheidung (Art. 22 DSGVO) und Todesfall (Nachweis der Erben). Beide behandeln inzwischen die Gutachten B10 und B6, freigegeben sind sie noch nicht. Beim [Marktkatalog](marktkatalog.md) fehlt die Rechtsprüfung je Quelle, bei [Experimenten](experimente.md) die Prüfung aus E25. Vorschläge zur Schadenzahlung berühren außerdem die Entscheidung E8.
 
@@ -37,10 +37,10 @@ Jede Aufgabe trägt ein Kennzeichen, ob eine Vorschrift verlangt, dass ein Mensc
 
 | Kennzeichen | Bedeutung | Aufgaben |
 | --- | --- | --- |
-| Ja | Eine gespeicherte Vorschrift verlangt einen Menschen | 2 |
+| Ja | Eine gespeicherte Vorschrift verlangt einen Menschen | 5 |
 | In bestimmten Fällen | Die Pflicht hängt vom Einzelfall ab, etwa bei einer automatisierten Entscheidung nach Art. 22 DSGVO | 8 |
 | Keiner erkannt | Die genannten Vorschriften enthalten keine solche Pflicht | 21 |
-| Ungeklärt | Die Vorschrift fehlt in der Rechtsdatenbank oder die Lage ist offen | 9 |
+| Ungeklärt | Die Vorschrift fehlt in der Rechtsdatenbank oder die Lage ist offen | 8 |
 
 Die Kennzeichen stehen in `backend/processes/staff_duties.py`. Jede neue Aufgabe braucht eines, sonst schlägt ein Test fehl. „Keiner erkannt“ ist kein Freibrief, denn nur die genannten Vorschriften sind betrachtet.
 

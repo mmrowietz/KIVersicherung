@@ -6,7 +6,7 @@ Konten. Bricht der Versand ab, bleibt der Auftrag offen und der Tageslauf sendet
 from contextlib import closing
 from datetime import date, datetime, timedelta
 
-from . import clock, settlement
+from . import clock, confirmation_store, settlement
 from .customer_store import merge_customers
 from .store import open_store
 from ..auth import access_codes, one_time_codes
@@ -151,6 +151,8 @@ def activate(contract_number, code, username=None, password=None, path=None):
     _finished(ended)
     if result is None:  # Erst nach der Transaktion, damit der Fehlversuch gespeichert ist.
         raise CodeRejected(UNPROVEN)
+    if result["status"] == "active" and result["account"] == "existing":
+        confirmation_store.notify(confirmation_store.addressee(holder, path), "password", path)  # Wer nur die Post liest, bleibt so nicht unbemerkt.
     return result
 
 
@@ -177,7 +179,7 @@ def link_contract(customer_id, contract_number, code, path=None):
             same = _same_person(db, holder, own)
         if not same:
             raise ValueError("Vorname oder Geburtsdatum weichen von Ihrem Zugang ab.")
-        merge_customers(holder, own, "Der Kunde hat sich im Portal angemeldet und den Code zum Vertrag eingegeben.", path)
+        merge_customers(holder, own, identity.SELF_LINKED, path)
     except Exception as error:
         access_codes.reopen(order_id)  # Der Code bleibt nutzbar, etwa für ein eigenes Konto zu diesem Vertrag.
         if isinstance(error, ValueError):

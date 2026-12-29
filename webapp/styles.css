@@ -630,3 +630,12 @@ summary + .info-button { float: right; margin-top: -30px; }
 .reason-suggestions li { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .7rem; }
 .reason-wording { background: #edf4ed; border-radius: 10px; padding: .6rem .9rem; overflow-wrap: anywhere; }
 .application-form h4 { flex-basis: 100%; margin: .6rem 0 0; }
+
+/* Zweiter Faktor */
+.second-factor { border: 1px solid var(--line); border-radius: 16px; padding: clamp(20px, 3vw, 32px); max-width: min(36rem, calc(100vw - 2rem)); }
+.second-factor::backdrop { background: rgb(0 0 0 / .45); }
+
+/* Bereiche aus Text, Knöpfen und Aufklappern untereinander */
+.stack > * + * { margin-top: .9rem; }
+.stack details > p, .stack details > h4 { margin-top: .7rem; }
+.stack pre { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; }

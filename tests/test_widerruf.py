@@ -12,6 +12,7 @@ from api_client import USERS, request
 from business_time import today
 from demo_customers import DEMO_CUSTOMER
 from holder_case import BERTA, RISK, HolderCase
+from portal_confirmation import confirm
 from test_schadenzahlung import PaymentCase
 from test_todesfall import CONTACT, IBAN
 from backend.database import applications as store
@@ -419,6 +420,7 @@ class ChannelTests(WithdrawalCase):
         self.assertTrue(view["possible"])
         answer = request(base + "withdrawal", {}, user=self.customer()).json()["withdrawal"]
         self.assertEqual((answer["outcome"], answer["refund"]["state"]), ("accepted", "account_missing"))
+        confirm(user=self.customer())
         named = request(base + "refund-account", {"account_holder": "Ada Beispiel", "iban": IBAN}, user=self.customer())
         self.assertEqual((named.status, named.json()["refund"]["state"]), (200, "ordered"))
         account = request(base + "account", user=self.customer()).json()["account"]
@@ -428,6 +430,7 @@ class ChannelTests(WithdrawalCase):
     def test_foreign_contracts_and_areas_stay_closed(self):
         berta = store.submit(dict(RISK, postal_code=BERTA["postal_code"]), calculate_demo(RISK), str(TODAY), customer=BERTA)["customer_id"]
         base = f"/api/customer/policies/{self.pid}/"
+        confirm(user=self.customer(berta))
         for path, body in (("withdrawal", None), ("withdrawal", {}), ("refund-account", {"account_holder": "B", "iban": IBAN})):
             self.assertEqual(request(base + path, body, user=self.customer(berta)).status, 404)
         self.assertEqual(request(self.PUBLIC.replace("public", "internal"), user=self.customer()).status, 403)

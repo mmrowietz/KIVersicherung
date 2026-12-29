@@ -34,19 +34,19 @@ Das Geburtsdatum ändert sich nicht mit der Zeit. Es gilt deshalb immer ab der e
 
 Die Regelversion ist `identity-v2`. Migration v010 übernimmt das Datum für Altkunden nur, wenn alle ihre Anträge dasselbe nennen (Entscheidung E3).
 
-**Berichtigung:** `POST /api/internal/customers/{id}/birth-date` mit `birth_date` und `reason`, nur im internen Bereich. Die Folgen stehen im [Vorgangskatalog](vorgangskatalog.md) unter `birth_date_correction`: Neuberechnung ab Versicherungsbeginn, Nachtrag, Beitragsausgleich. Kundenversion und alle Verträge ändern sich gemeinsam oder gar nicht.
+**Berichtigung:** `POST /api/internal/customers/{id}/birth-date` mit `birth_date` und `reason`. Kunden berichtigen es [im Portal](kundenportal-daten.md#geburtsdatum-geburtsdatum-demo-v1). Die Folgen stehen im [Vorgangskatalog](vorgangskatalog.md) unter `birth_date_correction`: Neuberechnung ab Versicherungsbeginn, Nachtrag, Beitragsausgleich. Kundenversion und alle Verträge ändern sich gemeinsam oder gar nicht.
 
 - Widerrufene Verträge und Verträge, die das richtige Datum bereits verwenden, bleiben unverändert. Bei gekündigten Verträgen wird die Zeit bis zum Vertragsende neu berechnet.
-- Liegt das berichtigte Alter außerhalb des Tarifs (18 bis 100), wird die ganze Berichtigung abgelehnt. Für diesen Fall gibt es noch keinen fachlichen Ablauf.
+- Liegt das berichtigte Alter außerhalb des Tarifs (18 bis 100), wird die interne Berichtigung abgelehnt. Im Portal wird nur das Datum am Kunden berichtigt, über den Vertrag entscheidet eine Person.
 - Ein offener Antrag mit dem alten Datum wird abgelehnt. Er ist neu zu stellen.
-- Annahmeregeln werden bei der Berichtigung nicht erneut geprüft, wie bei anderen Vertragsänderungen.
+- Annahmeregeln prüft nur das Portal erneut. Erfassen Mitarbeitende danach dasselbe Datum noch einmal, wirken nur die Folgen für die Verträge.
 - Wird das Datum nur aus einem neuen Antrag ergänzt, bleiben bestehende Verträge unverändert.
 
 ## Zusammenführungen
 
 `customer_merges` hält Quell-ID, Ziel-ID und Begründung. Bestehende Policen behalten ihre ursprünglichen IDs. Die aktuelle Vertragsgrenzenprüfung berücksichtigt alle IDs einer Zusammenführungsgruppe. Eine Zusammenführung mit kollidierenden Vertragsintervallen wird abgelehnt. `customer_merge_reversals` hält Rücknahmen fest. Bereits während einer Zusammenführung ausdrücklich dem Ziel zugeordnete Policen bleiben dort.
 
-Kunden können einen zweiten Datensatz im Portal selbst [zuordnen](portalzugang.md), wenn Code, Vorname und Geburtsdatum passen. Sonst trifft die Demo keine automatische Ähnlichkeitsentscheidung. Haben sich alle Merkmale geändert und fehlt eine Referenz, kann die Identität nicht zuverlässig erkannt werden. Die Neuanlage kann deshalb einen weiteren Datensatz erzeugen. Zusammenführungen sind bewusste Bearbeitungsschritte.
+Kunden können einen zweiten Datensatz im Portal selbst [zuordnen](portalzugang.md), wenn Code, Vorname und Geburtsdatum passen. Sind Name, Geburtsdatum und Anschrift gleich, bietet das Portal den [Code von selbst an](kundenportal-daten.md#dubletten-dubletten-demo-v1). Sonst trifft die Demo keine automatische Ähnlichkeitsentscheidung. Haben sich alle Merkmale geändert und fehlt eine Referenz, kann die Identität nicht zuverlässig erkannt werden. Die Neuanlage kann deshalb einen weiteren Datensatz erzeugen. Zusammenführungen sind bewusste Bearbeitungsschritte.
 
 ## Bedienung und API
 

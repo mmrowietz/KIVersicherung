@@ -5,7 +5,7 @@ Welche Vorgänge Mitarbeitende auslösen, folgt aus den freigegebenen Routen. Je
 """
 from dataclasses import dataclass
 
-VERSION, AS_OF = "mitarbeit-v21", "2026-12-29"
+VERSION, AS_OF = "mitarbeit-v22", "2026-12-29"
 NOTICE = ("Vorläufige Einschätzung anhand der gespeicherten Rechtstexte, nicht juristisch geprüft. "
           "Verbindlich wird sie erst mit einem Befund, den die Rolle „legal“ freigibt.")
 AREAS = {"application": "Angebot, Antrag und Abschluss", "customer": "Kunde und Datenschutz", "change": "Änderung am Vertrag", "term": "Laufzeit",
@@ -118,33 +118,36 @@ TASKS = (
     Task("customer-data-entry", "customer", "Kundendaten für Kunden ändern", ("customer_change", "address_change", "mail_preference_change", "instant_decision_change"), "channel", "done",
          "Mitarbeitende erfassen Änderungen, die Kunden nicht selbst im Portal eintragen. Dazu gehört der Wunsch, keine Hinweise per E-Mail zu erhalten oder die Einwilligung in die Sofortbearbeitung zurückzunehmen.", "Keine weitere Automatisierung.", "Hilfe für Kunden ohne Portal.", "clear",
          "Berichtigungen sind unverzüglich auszuführen. Das Portal erfüllt das sofort.", "Art. 16 DSGVO"),
-    Task("birth-date-correction", "customer", "Geburtsdatum berichtigen", ("birth_date_correction",), "required", "partly",
-         "Nur Mitarbeitende können ein falsches Geburtsdatum berichtigen, weil es Beitrag und Identität betrifft.",
-         "Der Kunde beantragt die Berichtigung im Portal. Ändert sich der Beitrag nicht, gilt sie sofort. Sonst sieht er den neuen Beitrag und lädt einen Nachweis hoch.",
-         "Prüfung des Nachweises und Fälle, in denen der Vertrag mit dem richtigen Alter nicht zustande gekommen wäre.", "conditions",
+    Task("birth-date-correction", "customer", "Geburtsdatum berichtigen", ("birth_date_correction",), "exception", "human",
+         "Kunden berichtigen ihr Geburtsdatum im Portal. Ändert sich der Beitrag nicht, gilt es sofort, sonst nach Nachweis und Zustimmung. Mitarbeitende entscheiden über auffällige Daten, "
+         "eine zweite Berichtigung und Verträge, die mit dem richtigen Alter nicht möglich gewesen wären. Sie berichtigen auch für Kunden ohne Portal.",
+         "Keine weitere. Der Normalfall ist automatisiert.",
+         "Verträge, die mit dem richtigen Alter nicht zustande gekommen wären, Daten, die für eine andere Person sprechen, und Stichproben der Nachweise.", "conditions",
          "Der Kunde hat Anspruch auf unverzügliche Berichtigung. Wegen falscher Angaben beim Antrag darf keine Regel allein Rechte des Versicherers ausüben, "
-         "denn das hängt vom Verschulden ab.", "Art. 16, 22 DSGVO; § 19 VVG", ("Nachweise hochladen auch ohne Schaden oder Nachricht",)),
-    Task("customer-merge", "customer", "Doppelte Kunden zusammenführen", ("customer_merge", "customer_merge_reversal"), "exception", "partly",
-         "Kunden ordnen einen zweiten Datensatz im Portal per Code selbst zu. Mitarbeitende führen übrige Dubletten zusammen.",
-         "Die App schlägt Dubletten mit gleichem Namen, Geburtsdatum und gleicher Anschrift vor und schickt dem Kunden einen Code zur Bestätigung.",
+         "denn das hängt vom Verschulden ab.", "Art. 16, 22 DSGVO; § 19 VVG"),
+    Task("customer-merge", "customer", "Doppelte Kunden zusammenführen", ("customer_merge", "customer_merge_reversal"), "exception", "human",
+         "Die App erkennt einen zweiten Datensatz mit gleichem Namen, Geburtsdatum und gleicher Anschrift und bietet dem Kunden im Portal einen Code per Post an. Damit führt er beide selbst zusammen. "
+         "Mitarbeitende führen übrige Dubletten zusammen.",
+         "Keine weitere. Der Normalfall ist automatisiert.",
          "Zusammenführung ohne Mitwirkung des Kunden und jede Rücknahme.", "conditions",
          "Eine falsche Zusammenführung legt Daten gegenüber Fremden offen. Ähnlichkeit allein darf deshalb nicht genügen.", "Art. 5, 32 DSGVO"),
-    Task("disclosure", "customer", "Datenauskunft erstellen", ("customer_disclosure",), "required", "partly",
-         "Mitarbeitende lösen die Auskunft aus und prüfen vor der Herausgabe, ob Freitexte andere Personen nennen.",
-         "Angemeldete Kunden rufen ihre strukturierten Daten im Portal sofort ab. Freitexte und Dateien folgen nach einer Prüfung mit Frist.",
-         "Durchsicht von Freitexten und Dateien, die Dritte nennen können.", "conditions",
+    Task("disclosure", "customer", "Datenauskunft erstellen", ("customer_disclosure",), "exception", "human",
+         "Angemeldete Kunden rufen ihre Auskunft im Portal mit einem zweiten Faktor sofort ab. Mitarbeitende sehen nur die Texte durch, die sie selbst geschrieben haben und die der Kunde noch nicht kennt. "
+         "Sie erstellen Auskünfte auch für Kunden ohne Portal.",
+         "Keine weitere. Der Normalfall ist automatisiert.",
+         "Durchsicht von Freitexten, die Dritte nennen können, und Anfragen außerhalb des Portals.", "conditions",
          "Die Auskunft ist innerhalb eines Monats zu erteilen und darf Rechte anderer Personen nicht beeinträchtigen. Das Portalkonto belegt die Identität. "
-         "Die Teilung ist zulässig, wenn der Rest rechtzeitig folgt.", "Art. 12, 15 DSGVO", ("Aufgabe mit Frist für den geprüften Teil",), True),
-    Task("erasure", "customer", "Löschersuchen und Löschlauf", ("erasure_request", "erasure_preview", "erasure_approval", "erasure_rejection"), "required", "partly",
-         "Mitarbeitende erfassen das Ersuchen. Der Löschlauf läuft einmal im Monat nach Regel, sichert vorher die Datenbanken und bricht über der Obergrenze ab, ohne zu löschen. "
+         "Die Teilung ist zulässig, wenn der Rest rechtzeitig folgt.", "Art. 12, 15 DSGVO"),
+    Task("erasure", "customer", "Löschersuchen und Löschlauf", ("erasure_request", "erasure_preview", "erasure_approval", "erasure_rejection"), "exception", "human",
+         "Kunden stellen das Ersuchen im Portal. Läuft nichts mehr, nimmt eine Regel es an und bestätigt es sofort. Sonst entscheidet eine Person. Mitarbeitende erfassen Ersuchen, die anders eingehen. Der Löschlauf läuft einmal im Monat nach Regel, sichert vorher die Datenbanken und bricht über der Obergrenze ab, ohne zu löschen. "
          "Ein Admin prüft einen abgebrochenen Lauf und kann weiter von Hand einen Lauf erstellen und freigeben.",
-         "Der Kunde stellt das Ersuchen im Portal.",
-         "Freigabe neuer Löschregeln, auffälliger Mengen und des ersten Laufs nach einer Regeländerung.", "conditions",
+         "Keine weitere. Der Normalfall ist automatisiert.",
+         "Ersuchen bei laufenden Verträgen, offenen Ansprüchen oder Sperren. Freigabe neuer Löschregeln, auffälliger Mengen und des ersten Laufs nach einer Regeländerung.", "conditions",
          "Nicht mehr benötigte Daten sind unverzüglich zu löschen, eine fehlende Freigabe darf das nicht verzögern. Aufbewahrungspflichten und Rechtsansprüche gehen vor. "
          "Die Fristen der Demo sind noch nicht rechtlich geprüft.", "Art. 5, 17 DSGVO; § 35 BDSG", ("Geprüfte Löschfristen", "Grenze für auffällige Mengen")),
-    Task("processing-restriction", "customer", "Verarbeitung einschränken", ("processing_restriction", "processing_release"), "required", "partly",
-         "Mitarbeitende setzen die Einschränkung und heben sie auf.",
-         "Bestreitet ein Kunde im Portal die Richtigkeit seiner Daten, gilt die Einschränkung sofort, bis das geklärt ist.",
+    Task("processing-restriction", "customer", "Verarbeitung einschränken", ("processing_restriction", "processing_release"), "exception", "partly",
+         "Kunden verlangen die Einschränkung im Portal mit einem gesetzlichen Grund. Läuft nichts mehr, gilt sie sofort. Mitarbeitende klären die übrigen Fälle und heben Einschränkungen auf.",
+         "Eine Einschränkung einzelner Daten auch bei laufendem Vertrag. Vor der Aufhebung unterrichtet die App den Kunden und wartet eine Frist ab.",
          "Klärung des Streits und Aufhebung.", "conditions",
          "Vor der Aufhebung ist der Kunde zu unterrichten. Heute erinnert die App nur mit dem Pflichtfeld für die Begründung daran.", "Art. 18 DSGVO"),
     Task("erasure-hold", "customer", "Löschsperre setzen und aufheben", ("erasure_hold_placement", "erasure_hold_release"), "required", "partly",

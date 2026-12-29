@@ -6,8 +6,10 @@ from http.cookies import CookieError, SimpleCookie
 from urllib.parse import parse_qs, unquote, urlsplit
 
 from ..auth import service as auth
+from ..database.confirmation_store import ConfirmationRequired
+from ..database.confirmation_store import require as require_confirmation
 from ..modules.documents.attachments import MAX_BYTES
-from .channels import UPLOADS, match
+from .channels import CONFIRMED, UPLOADS, match
 from .handlers import HANDLERS, Download, Forbidden, NotFound, Request, Unavailable, Upload
 
 COOKIE = "kiv_session"
@@ -150,7 +152,7 @@ def _dispatch(handler, method):
             _send_json(handler, 404, {"error": "API-Route nicht gefunden"})
             return
         area, name, params = route
-        user = None
+        user = session = None
         if area not in OPEN_AREAS:
             user = _user(_token(handler))
             if user is None:
@@ -163,14 +165,19 @@ def _dispatch(handler, method):
                 _send_json(handler, 403, {"error": "Bitte zuerst das Passwort ändern."})
                 return
         if area == "customer":
+            session = auth.session_reference(_token(handler))
             _handle_owned_policy(name, params, user)
+            if name in CONFIRMED:
+                require_confirmation(user["customer_id"], session)
         request = Request(params, parse_qs(url.query), _file(handler) if upload else _body(handler) if method == "POST" else None, user,
-                          user["customer_id"] if area == "customer" else None)
+                          user["customer_id"] if area == "customer" else None, session)
         result = HANDLERS[name](request)
         if isinstance(result, Download):
             _send(handler, 200, result.content, result.media_type, ("Content-Disposition", f'attachment; filename="{result.name}"'))
         else:
             _send_json(handler, 200, result)
+    except ConfirmationRequired as error:
+        _send_json(handler, 403, {"error": str(error), "confirmation_required": True})
     except NotFound as error:
         _send_json(handler, 404, {"error": str(error)})
     except Forbidden as error:

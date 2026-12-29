@@ -14,13 +14,13 @@ from ..modules.customers.service import birth_dates_conflict
 from ..modules.policies.limits import peak_overlap, rule_for
 
 
-def change_customer(customer_id, changes, effective, reason, path=None):
+def change_customer(customer_id, changes, effective, reason, path=None, *, actor=None):
     effective = effective_date(effective)
     with open_store(path) as db:
         db.execute("BEGIN IMMEDIATE")
         measures.require_open(db, customer_id)
         previous = identity.version_at(db, customer_id, effective)
-        version_id = identity.change(db, customer_id, changes, effective, reason)
+        version_id = identity.change(db, customer_id, changes, effective, reason, actor)
         updated = identity.version_at(db, customer_id, effective)
         address = {field: updated[field] for field in endorsements.ADDRESS
                    if previous[field] != updated[field]}
@@ -57,41 +57,52 @@ def _change_address(db, policy_id, start, address, reason, version_id):
             "values": address, "reason": reason, "customer_version_id": version_id}))
 
 
-def correct_birth_date(customer_id, birth_date, reason, path=None):
+def correct_birth_date(customer_id, birth_date, reason, path=None, *, actor=None):
     """Berichtigt das Geburtsdatum und führt je Vertrag die im Produkt definierten Folgen aus."""
     with open_store(path) as db:
         db.execute("BEGIN IMMEDIATE")
         measures.require_open(db, customer_id)
-        version_id = identity.correct_birth_date(db, customer_id, birth_date, reason)
-        members = identity.members(db, customer_id)
-        repriced, held = [], holders.ever_held(db, members)
-        for row in db.execute(f"""
-            SELECT p.id, p.business_valid_from FROM issued_policies p
-            WHERE p.id IN ({','.join('?' for _ in held)}) AND NOT EXISTS (
-                SELECT 1 FROM policy_versions r WHERE r.policy_id = p.id AND r.change_key = 'application_revocation')
-            ORDER BY p.id
-        """, held).fetchall():
-            # Je Zeitraum dieses Kunden, sofern der Vertrag dort nicht bereits mit diesem Datum rechnet.
-            starts = [span["from"] for span in holders.recorded_spans(db, row["id"], row["business_valid_from"])
-                      if span["customer_id"] in members
-                      and not endorsements.erased_at(db, row["id"], span["from"])
-                      and endorsements.used_birth_date(db, row["id"], span["from"]) != birth_date]
-            if not starts:
+        current = identity.version_row(db, customer_id)
+        if current is not None and current["birth_date"] == birth_date:
+            # Die Regel im Portal hat nur die Kundendaten berichtigt. Jetzt folgen die Verträge, sonst ist nichts zu tun.
+            repriced = apply_birth_date(db, customer_id, birth_date, reason, current["id"])
+            if repriced:
+                return {"version_id": current["id"], "policies": repriced}
+        version_id = identity.correct_birth_date(db, customer_id, birth_date, reason, actor)
+        return {"version_id": version_id, "policies": apply_birth_date(db, customer_id, birth_date, reason, version_id)}
+
+
+def apply_birth_date(db, customer_id, birth_date, reason, version_id):
+    """Vertragsfolgen eines berichtigten Geburtsdatums. Liefert die geänderten Verträge."""
+    members = identity.members(db, customer_id)
+    repriced, held = [], holders.ever_held(db, members)
+    for row in db.execute(f"""
+        SELECT p.id, p.business_valid_from FROM issued_policies p
+        WHERE p.id IN ({','.join('?' for _ in held)}) AND NOT EXISTS (
+            SELECT 1 FROM policy_versions r WHERE r.policy_id = p.id AND r.change_key = 'application_revocation')
+        ORDER BY p.id
+    """, held).fetchall():
+        # Je Zeitraum dieses Kunden, sofern der Vertrag dort nicht bereits mit diesem Datum rechnet.
+        starts = [span["from"] for span in holders.recorded_spans(db, row["id"], row["business_valid_from"])
+                  if span["customer_id"] in members
+                  and not endorsements.erased_at(db, row["id"], span["from"])
+                  and endorsements.used_birth_date(db, row["id"], span["from"]) != birth_date]
+        if not starts:
+            continue
+        changed = False
+        for start in starts:
+            catalog = tariffs.at(db, row["id"], start).business_events
+            event = next((e for e in catalog.events("insurer", "change") if e.code == "birth_date_correction"),
+                         None) if catalog else None
+            if event is None:  # Das Produkt sieht keine Vertragsfolge vor.
                 continue
-            changed = False
-            for start in starts:
-                catalog = tariffs.at(db, row["id"], start).business_events
-                event = next((e for e in catalog.events("insurer", "change") if e.code == "birth_date_correction"),
-                             None) if catalog else None
-                if event is None:  # Das Produkt sieht keine Vertragsfolge vor.
-                    continue
-                consequences.apply(db, event, consequences.Context(
-                    row["id"], clock.utc_now(), {"effective_at": start},
-                    change={"birth_date": birth_date, "reason": reason, "customer_version_id": version_id}))
-                changed = True
-            if changed:
-                repriced.append(row["id"])
-        return {"version_id": version_id, "policies": repriced}
+            consequences.apply(db, event, consequences.Context(
+                row["id"], clock.utc_now(), {"effective_at": start},
+                change={"birth_date": birth_date, "reason": reason, "customer_version_id": version_id}))
+            changed = True
+        if changed:
+            repriced.append(row["id"])
+    return repriced
 
 
 def customer_versions(customer_id, effective=None, known_at=None, path=None):

@@ -1,4 +1,4 @@
-written_on = "2026-12-27"
+written_on = "2026-12-29"
 model = "claude-opus-5-6"
 subject = "ecb600acb4630e34"
 certainty = "medium"
@@ -17,7 +17,8 @@ Endet ein Antrag, weil der Nachweis ausbleibt, muss der Antragsteller eine Perso
 facts = '''
 Nach einem Antrag vergleicht die App Name, Geburtsdatum und Anschrift mit dem Bestand. Passen alle Angaben genau zu einem Kunden, ordnet sie zu. Sagt der Antragsteller, er sei schon Kunde, oder passen die Angaben zu einem früheren Stand, schickt sie einen Code an die gespeicherte Anschrift. Der Antragsteller hat 14 Tage Zeit oder meldet sich im Portal an.
 Bleibt der Nachweis aus, legt die App einen neuen Kunden an und kennzeichnet ihn als mögliche Dublette. Stimmen die Angaben vollständig mit einem Bestandskunden überein, beendet sie den Antrag.
-Mitarbeitende greifen ein, wenn der Nachweis nicht gelingt oder ein alter Antrag keinen Kunden hat. Sie führen auch Dubletten zusammen und machen eine Zusammenführung rückgängig.
+Mitarbeitende greifen ein, wenn der Nachweis nicht gelingt oder ein alter Antrag keinen Kunden hat. Sie führen auch übrige Dubletten zusammen und machen eine Zusammenführung rückgängig.
+Findet die App einen zweiten Datensatz mit gleichem Namen, Geburtsdatum und gleicher Anschrift, bietet sie dem Kunden im Portal einen Code per Post an. Sie zeigt dabei keine Angaben des anderen Datensatzes. Erst mit dem Code verbindet sie beide.
 '''
 
 counter = '''
@@ -38,9 +39,8 @@ Dass Mitarbeitende jede übrige Dublette zusammenführen, schreibt kein Gesetz v
 '''
 
 changes = '''
-1. Mögliche Dubletten mit gleichem Namen, Geburtsdatum und gleicher Anschrift automatisch finden und dem Kunden einen Code zur Bestätigung anbieten.
-2. Nach richtiger Bestätigung ohne Person zusammenführen. Ohne Bestätigung nichts verbinden.
-3. Im Schreiben zum beendeten Antrag weiter den Weg zu einer Person nennen.
+1. Dubletten ohne eigenen Vertrag ebenfalls dem Kunden anbieten. Heute sieht sie nur eine Person.
+2. Im Schreiben zum beendeten Antrag weiter den Weg zu einer Person nennen.
 '''
 
 open_points = '''

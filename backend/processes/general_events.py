@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from ..modules.products.states import Transition as T
 from ..modules.products.states import paths
 
-VERSION = "uebergreifend-vorfaelle-v24"
+VERSION = "uebergreifend-vorfaelle-v25"
 CATEGORIES = ("application", "customer", "billing", "termination", "change", "claim", "operation", "account", "experiment", "market", "development", "compliance")
 INITIATORS = ("customer", "insurer", "third_party", "user")  # user: Inhaber eines Kontos
 NOW = "Sofort mit der Erfassung"
@@ -56,6 +56,8 @@ _CODE_SENT = T("portal_code", ("none",), "open")
 _CODE_REPLACED = T("portal_code", ("open",), "replaced", "Früherer Code des Kunden")
 _CODE_LOCKED = T("portal_code", ("open",), "locked", "Fünfter Fehlversuch")
 _ANY_CONVERSATION = T("conversation", ("waiting", "replied", "closed"), None)
+_REFERRED = T("conversation", ("none",), "waiting", "Im Portal: Eine Person entscheidet")
+_CONFIRMED = "Im Portal mit dem zweiten Faktor"
 _ACTIVE_DISPUTE = ("open", "waiting")
 _OPEN_DISPUTE = T("dispute", _ACTIVE_DISPUTE, None)
 _DISPUTE_RESULTS = {"granted": "Kunde hat recht", "partly_granted": "Kunde hat teilweise recht", "rejected": "Alle Prüfpunkte sind erfüllt",
@@ -161,7 +163,10 @@ EVENTS = (
     # Kunde und Datenschutz
     GeneralEvent("customer_change", "Änderung von Kundendaten", "customer", "customer",
                  ("Neue Kundenversion mit Wirksamkeit und Begründung speichern.", "Bei einem Umzug je Vertrag den Vorgang „Umzug“ ausführen."),
-                 (T("customer_record", ("active",), None), T("mail_address", ("confirmed", "undeliverable"), "unconfirmed", "Neue E-Mail-Adresse")), "Ab dem gewählten Tag", (_REASON,)),
+                 (T("customer_record", ("active",), None), T("mail_address", ("confirmed", "undeliverable"), "unconfirmed", "Neue E-Mail-Adresse")), "Ab dem gewählten Tag", (_REASON, _CONFIRMED)),
+    GeneralEvent("birth_date_preview", "Vorschau einer Berichtigung des Geburtsdatums", "customer", "customer",
+                 ("Beiträge und Rechnungen mit dem neuen Datum berechnen und mit den bisherigen vergleichen.", "Alles wieder verwerfen. Gespeichert wird nichts."),
+                 (T("customer_record", ("active",), None),), preconditions=(_CONFIRMED,)),
     GeneralEvent("customer_merge", "Zusammenführung von Kunden", "customer", "insurer",
                  ("Beide Datensätze verbinden. Es gilt der Zielkunde.",), (T("customer_record", ("active",), "merged"),),
                  preconditions=("Gleiches oder fehlendes Geburtsdatum", "Vertragsgrenze bleibt eingehalten", _REASON)),
@@ -169,15 +174,17 @@ EVENTS = (
                  ("Datensätze wieder trennen. Die Zusammenführung bleibt gespeichert.",), (T("customer_record", ("merged",), "active"),),
                  preconditions=(_REASON,)),
     GeneralEvent("customer_disclosure", "Auskunft über gespeicherte Daten", "customer", "customer",
-                 ("Alle Daten des Kunden ohne Angaben zu Dritten zusammenstellen.", "Auskunft ohne Inhalte protokollieren."),
-                 (T("processing", ("open", "restricted"), None),), preconditions=(_REASON,)),
+                 ("Alle Daten des Kunden ohne Angaben zu Dritten zusammenstellen.", "Im Portal die Pflichtangaben beifügen und unbekannte Texte von Mitarbeitenden einer Person vorlegen.",
+                  "Auskunft ohne Inhalte protokollieren."),
+                 (T("processing", ("open", "restricted"), None), _REFERRED), preconditions=("Intern mit Begründung", _CONFIRMED)),
     GeneralEvent("erasure_request", "Löschersuchen", "customer", "customer",
-                 ("Ersuchen mit Ergebnis und Frist speichern.", "Verarbeitung bis zur Löschung einschränken."),
+                 ("Ersuchen mit Ergebnis und Frist speichern.", "Verarbeitung bis zur Löschung einschränken.",
+                  "Im Portal die Annahme sofort mit einem Schreiben bestätigen. Bei laufenden Vorgängen entscheidet dort eine Person, die Regel lehnt nie ab."),
                  (T("processing", ("open",), "restricted", "Kein laufender Vertrag"), T("processing", ("restricted",), None),
-                  T("processing", ("open",), "open", "Laufender Vertrag, das Ersuchen wird abgelehnt"), _LOCKS), preconditions=(_REASON,)),
-    GeneralEvent("processing_restriction", "Einschränkung der Verarbeitung", "customer", "insurer",
-                 ("Maßnahme speichern. Änderungen und Portalzugang sind gesperrt.",),
-                 (T("processing", ("open",), "restricted"), _LOCKS), preconditions=("Kein laufender Vertrag", _REASON)),
+                  T("processing", ("open",), "open", "Intern: Laufender Vertrag, das Ersuchen wird abgelehnt"), _LOCKS, _REFERRED), preconditions=("Intern mit Begründung", _CONFIRMED)),
+    GeneralEvent("processing_restriction", "Einschränkung der Verarbeitung", "customer", "customer",
+                 ("Maßnahme speichern. Änderungen und Portalzugang sind gesperrt.", "Im Portal sofort mit einem Schreiben bestätigen. Bei laufenden Vorgängen entscheidet eine Person."),
+                 (T("processing", ("open",), "restricted"), _LOCKS, _REFERRED), preconditions=("Kein laufender Vertrag", "Intern mit Begründung, im Portal mit einem Grund nach Art. 18 DSGVO", _CONFIRMED)),
     GeneralEvent("processing_release", "Aufhebung der Einschränkung", "customer", "insurer",
                  ("Ende der Maßnahme speichern.",),
                  (T("processing", ("restricted",), "open"), T("portal_access", ("locked",), "open", "Kein anderer Sperrgrund")),
@@ -504,6 +511,14 @@ EVENTS = (
                  ("Vertragsnummer und Code prüfen, Fehlversuche festhalten.", "Beide Datensätze der Person verbinden. Es gilt der angemeldete Kunde."),
                  (T("portal_code", ("open",), "redeemed", "Richtiger Code"), _CODE_LOCKED, T("customer_record", ("active",), "merged")),
                  preconditions=("Anmeldung im Portal", "Gleicher Vorname und gleiches bekanntes Geburtsdatum", "Vertragsgrenze bleibt eingehalten")),
+    GeneralEvent("portal_confirmation_request", "Code für den zweiten Faktor", "account", "customer",
+                 ("Code erzeugen und nur seinen Hashwert speichern.", "Code an die gespeicherte E-Mail-Adresse oder als Brief an die Anschrift senden."),
+                 (T("portal_confirmation", ("none",), "open"), T("portal_confirmation", ("open",), "replaced", "Früherer Code auf demselben Weg")),
+                 preconditions=("Anmeldung im Portal", "Tagesgrenze ist nicht erreicht", "Kein Brief, solange das Passwort selbst aus einem Brief stammt", _ACCESS_OPEN)),
+    GeneralEvent("portal_confirmation", "Zweiter Faktor im Kundenportal", "account", "customer",
+                 ("Code prüfen und Fehlversuche festhalten.", "Sitzung für 15 Minuten bestätigen."),
+                 (T("portal_confirmation", ("open",), "confirmed", "Richtiger Code"), T("portal_confirmation", ("open",), "locked", "Fünfter Fehlversuch")),
+                 preconditions=("Gültiger Code", _ACCESS_OPEN)),
     GeneralEvent("password_reset", "Zurücksetzen eines Passworts", "account", "insurer",
                  ("Startpasswort setzen.", "Alle Sitzungen beenden und eine Anmeldesperre aufheben."),
                  (T("account", ("start_password", "active"), "start_password", "Über die Kontenverwaltung"),
