@@ -1,6 +1,6 @@
 # KI-Agent der Rechtsdatenbank
 
-Der Agent schlägt [Interpretationen](rechtsdatenbank.md#interpretationen) und Befunde zu [Prüfaufträgen](rechtsdatenbank.md#prüfaufträge) vor. Er nutzt ein selbst betriebenes offenes Sprachmodell. Jeder Vorschlag ist ein Entwurf, freigeben können nur Menschen mit der Rolle `legal`. Das ist Teil 7 des [Entwicklungsplans](compliance-entwicklungsplan.md).
+Der Agent schlägt [Interpretationen](rechtsdatenbank.md#interpretationen) und Befunde zu [Prüfaufträgen](rechtsdatenbank.md#prüfaufträge) vor. Er nutzt ein selbst betriebenes offenes Sprachmodell. Jeder Vorschlag ist ein Entwurf, freigeben können nur Menschen mit der Rolle `legal`. Das ist Teil 7 des [Entwicklungsplans](compliance-entwicklungsplan.md). Auch externe Modelle sollen dort möglich sein und an denselben Messungen gemessen werden, siehe [KI-Zielbild](ki-zielbild.md).
 
 **Stand 25. Dezember 2026:** Geprüft ist der Ablauf mit einem nachgestellten Modellserver. Ein echtes Sprachmodell ist weder installiert noch gemessen. Die Qualität für Rechtstexte ist deshalb unbekannt.
 

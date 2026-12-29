@@ -197,6 +197,7 @@ Die Schritte 27 bis 31 brauchen weder ein KI-Modell noch Ausgaben. Schritt 29 ka
 | E35 | Wer nimmt neue Begründungen auf? | Rolle `internal` schlägt vor, Rolle `legal` gibt frei. Ein Freitext wird nie automatisch zur Vorlage. **Nach Vorschlag umgesetzt** | 44 |
 | E36 | Darf die KI Schäden mit Gesundheitsdaten aufbereiten? | Nein, bis die Rechtsprüfung vorliegt. Diese Fälle erhalten nur die Aufbereitung nach Regeln | 45 |
 | E37 bis E45 | Welche eigenen Kontrollen entfallen, wenn das Gesetz sie nicht verlangt? | Siehe [Umbauplan](automatisierungsumbau.md#eigene-kontrollen), am 28. Dezember 2026 wie empfohlen entschieden | 50, 52, 53, 54, 56 |
+| E53 bis E56 | Externe Modelle, Datenschutz, Referenzmodelle, Ground Truth und Freigabeschwellen, siehe [KI-Zielbild](ki-zielbild.md) | Offen, Empfehlungen im Dokument | – |
 | E46 bis E52 | Prüfung und Speicherung der Marktdokumente, Tiefe, Modell, Lücken und weitere Sparten | E46 und E47 mit Ja entschieden. E48 bis E52 offen, siehe [Plan](marktleistungen-plan.md#entscheidungen) | 57–63 |
 
 Weiter offen sind E10d (Rechner für Modelle), E12 (Nutzerzahl und Betrieb) und E13 (Schadenauswertung mit KI).
