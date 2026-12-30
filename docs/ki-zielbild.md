@@ -46,7 +46,7 @@ Stand 29. Dezember 2026. **Status: Zielbild zur Kritik, nicht freigegeben.** Ein
 
 | Nr. | Frage | Empfehlung |
 | --- | --- | --- |
-| E53 | Dürfen echte Kundendaten an externe Modelle? | Nein, bis die Datenschutzprüfung vorliegt. Benchmarks ohne Kundendaten |
+| E53 | Dürfen echte Kundendaten an externe Modelle? | **Entschieden: Option A.** Nein, bis die Datenschutzprüfung vorliegt. Kundendaten bleiben bei lokalen oder gemieteten Modellen, die wir betreiben. Benchmarks nur mit öffentlichen oder erfundenen Fällen |
 | E54 | Welche Frontier-Modelle dienen als Referenz? | Je Anbieter das aktuelle Spitzenmodell und ein kleineres zum Kostenvergleich. Modellkennung und Datum festhalten |
 | E55 | Wer bestätigt die Ground Truth? | Fachperson, bei Rechtsfragen die Rolle `legal`. Jeder Fall von zwei Personen geprüft, bei Abweichung entscheidet eine dritte |
 | E56 | Welche Schwellen gelten für die Freigabe? | Wie `modellfreigabe-v1` (80, 90 und 100 Prozent). Erfundene Angaben: 0 Prozent. Der Vergleich mit der Frontier-Referenz ergänzt, ersetzt aber nicht die Grenzen |
