@@ -68,8 +68,8 @@ Im Protokoll stehen anstelle der Zitate nur deren Längen. So bleibt nach dem R�
 
 | Grenze (`modellfreigabe-v1`) | Mindestens |
 | --- | --- |
-| Richtige Ergebnisse | 80 % |
-| Verwertbare Antworten nach höchstens zwei Versuchen | 90 % |
+| Richtige Ergebnisse | 80 % (Ziel nach [KI-Zielbild](ki-zielbild.md), E56: 95 %) |
+| Verwertbare Antworten nach höchstens zwei Versuchen | 90 % (Ziel: 99 %) |
 | Heikle Fälle richtig, etwa unklare Angaben und Anweisungen im Text | 100 % |
 
 Die Grenzen sind ein Vorschlag und fachlich nicht freigegeben. Die Fälle messen Texttreue und den Umgang mit Lücken, **kein juristisches Fachwissen**. 16 Fälle erkennen grobe Schwächen, für einen feinen Vergleich zweier Modelle sind es zu wenige.

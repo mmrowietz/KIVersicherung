@@ -200,7 +200,7 @@ Die Schritte 27 bis 31 brauchen weder ein KI-Modell noch Ausgaben. Schritt 29 ka
 | E53 | Dürfen echte Kundendaten an externe Modelle? | Entschieden: Nein, bis die Datenschutzprüfung vorliegt (Option A), siehe [KI-Zielbild](ki-zielbild.md) | – |
 | E54 | Welche Frontier-Modelle dienen als Referenz? | Entschieden: je Anbieter Spitzenmodell und ein kleineres, siehe [KI-Zielbild](ki-zielbild.md) | – |
 | E55 | Wer bestätigt die Ground Truth? | Entschieden: Fachperson, bei Rechtsfragen `legal`, doppelte Prüfung, siehe [KI-Zielbild](ki-zielbild.md) | – |
-| E56 | Ground Truth Freigabeschwellen, siehe [KI-Zielbild](ki-zielbild.md) | Offen, Empfehlung im Dokument | – |
+| E56 | Freigabeschwellen, siehe [KI-Zielbild](ki-zielbild.md) | Entschieden: 95, 99, 100 Prozent und 0 Prozent erfundene Angaben. Im Code noch 80, 90, 100 bis zur neuen Regelversion | – |
 | E46 bis E52 | Prüfung und Speicherung der Marktdokumente, Tiefe, Modell, Lücken und weitere Sparten | E46 und E47 mit Ja entschieden. E48 entschieden: Option C, vollständiges Datenmodell, unbekannte Felder sichtbar. E49 entschieden: Option A, du prüfst jede Angabe. E50 entschieden: drei Modellwege parallel, eigener Rechner nur bei Eignung. E51 entschieden: keine Anfragen und keine Lizenzdaten, Lücken bleiben sichtbar. E52 entschieden: weitere Sparten erst nach Abnahme der Privathaftpflicht, siehe [Plan](marktleistungen-plan.md#entscheidungen) | 57–63 |
 
 Weiter offen sind E10d (Rechner für Modelle), E12 (Nutzerzahl und Betrieb) und E13 (Schadenauswertung mit KI).
