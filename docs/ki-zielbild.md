@@ -36,6 +36,27 @@ Stand 29. Dezember 2026. **Status: Zielbild zur Kritik, nicht freigegeben.** Ein
 - Art. 22 DSGVO und die Pflicht zur Mitwirkung einer Person bleiben unverändert. Ein externes Modell ersetzt keine Person, wo das Gesetz sie verlangt.
 - Schlüssel und Zugangsdaten gehören nicht ins Repository (`AGENTS.md`). Externe Nutzung kostet Geld und braucht ein Konto des Unternehmens.
 
+## Testkonzept: Modelle prüfen Modelle (Vorschlag)
+
+Steuerbar in der Webapp für alle KI-Funktionen, die ein Modell ausführen, etwa Rechtsagent, Schadenauswertung, Chatbot und Leistungsauszug.
+
+1. **Testfälle erzeugen:** Jedes Modell erzeugt Testfälle zu einem Anwendungsgebiet. Zu jedem Fall liefert es den Wahrheitswert, also die erwartete Antwort, mit Begründung und Quelle.
+2. **Wahrheitswerte verbergen:** Die Wahrheitswerte eines Modells bekommen die anderen Modelle nie zu sehen. Ein Modell bewertet den Fall, nicht den Wahrheitswert. Der Lauf speichert, welches Modell den Fall erzeugt hat.
+3. **Prüfen:** Die zu testenden Modelle bekommen nur den Fall und beantworten ihn. Die App vergleicht die Antwort mit dem verborgenen Wahrheitswert.
+4. **Fehler begutachten:** Weicht eine Antwort ab, bewertet eine Fachperson zwei Dinge: den Testfall selbst (ist er richtig und eindeutig?) und die Antwort (ist sie falsch?). Erst danach zählt der Fehler für die Freigabe (E56).
+
+**Regeln:**
+- Ein Modell prüft nie seine eigenen Fälle. Die Fälle eines Modells gehen nur an die anderen.
+- Die Fachperson sieht Fall, Wahrheitswert und Antwort gemeinsam. Eine Bewertung ohne diese drei ist keine.
+- Testfälle enthalten keine echten Kundendaten (E53). Die Ausgangstexte sind öffentlich oder erfunden.
+- Fehlerhafte Testfälle werden markiert und zählen nicht in der Messung.
+- Jeder Lauf protokolliert Modell, Fassung, Testfall-Erzeuger, Datum und Ergebnis.
+
+**Offen, mit Empfehlung:**
+- *Wer erzeugt Fälle, wenn nur zwei Modelle verfügbar sind?* Empfehlung: die Fälle des einen prüft das andere, und umgekehrt. Ein Modell, das sich selbst prüft, bleibt ausgeschlossen.
+- *Gleiche Modellfamilie?* Empfehlung: Erzeuger und Prüfer aus verschiedenen Familien, weil Modelle derselben Familie gleiche Fehler machen können.
+- *Wie viele Fälle je Lauf?* Empfehlung: zunächst 50 Fälle je Anwendungsgebiet, danach nach Messbarkeit.
+
 ## Umsetzung (Vorschlag)
 
 1. **Modellschnittstelle:** Eine Schnittstelle für lokale und externe Modelle, Auswahl je Anwendung über Konfiguration. Protokoll mit Modell, Version, Eingaben-Prüfsumme, Ergebnis und Kosten. Modell: Opus 5.6, hoher Aufwand, weil Datenschutz und Fehlerfolgen betroffen sind.
