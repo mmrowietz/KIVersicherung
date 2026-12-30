@@ -198,7 +198,8 @@ Die Schritte 27 bis 31 brauchen weder ein KI-Modell noch Ausgaben. Schritt 29 ka
 | E36 | Darf die KI Schäden mit Gesundheitsdaten aufbereiten? | Nein, bis die Rechtsprüfung vorliegt. Diese Fälle erhalten nur die Aufbereitung nach Regeln | 45 |
 | E37 bis E45 | Welche eigenen Kontrollen entfallen, wenn das Gesetz sie nicht verlangt? | Siehe [Umbauplan](automatisierungsumbau.md#eigene-kontrollen), am 28. Dezember 2026 wie empfohlen entschieden | 50, 52, 53, 54, 56 |
 | E53 | Dürfen echte Kundendaten an externe Modelle? | Entschieden: Nein, bis die Datenschutzprüfung vorliegt (Option A), siehe [KI-Zielbild](ki-zielbild.md) | – |
-| E54 bis E56 | Referenzmodelle, Ground Truth und Freigabeschwellen, siehe [KI-Zielbild](ki-zielbild.md) | Offen, Empfehlungen im Dokument | – |
+| E54 | Welche Frontier-Modelle dienen als Referenz? | Entschieden: je Anbieter Spitzenmodell und ein kleineres, siehe [KI-Zielbild](ki-zielbild.md) | – |
+| E55 bis E56 | Ground Truth und Freigabeschwellen, siehe [KI-Zielbild](ki-zielbild.md) | Offen, Empfehlungen im Dokument | – |
 | E46 bis E52 | Prüfung und Speicherung der Marktdokumente, Tiefe, Modell, Lücken und weitere Sparten | E46 und E47 mit Ja entschieden. E48 entschieden: Option C, vollständiges Datenmodell, unbekannte Felder sichtbar. E49 entschieden: Option A, du prüfst jede Angabe. E50 entschieden: drei Modellwege parallel, eigener Rechner nur bei Eignung. E51 entschieden: keine Anfragen und keine Lizenzdaten, Lücken bleiben sichtbar. E52 entschieden: weitere Sparten erst nach Abnahme der Privathaftpflicht, siehe [Plan](marktleistungen-plan.md#entscheidungen) | 57–63 |
 
 Weiter offen sind E10d (Rechner für Modelle), E12 (Nutzerzahl und Betrieb) und E13 (Schadenauswertung mit KI).
