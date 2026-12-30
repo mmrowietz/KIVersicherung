@@ -1,6 +1,6 @@
 # Marktprodukte erkunden und abrufen
 
-Stand 26. Dezember 2026. Schritte 36 und 37, Einträge `AP-39` und `AP-40`, Grundlage für `AP-38` in der [Änderungsplanung](aenderungsplanung.md). Baut auf dem [Marktkatalog](marktkatalog.md) auf.
+Stand 26. Dezember 2026. Schritte 36 und 37, Einträge `AP-39` und `AP-40`, Grundlage für `AP-38` im [Projektstand](projektstand.md). Baut auf dem [Marktkatalog](marktkatalog.md) auf.
 
 ## Ergebnis der Prüfung
 

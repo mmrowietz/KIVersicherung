@@ -12,6 +12,7 @@
 - Den Nutzer gezielt nach fehlenden Informationen oder Entscheidungen fragen, wenn diese nötig sind, um Best Practices einzuhalten oder die Aufgabe sicher und passend umzusetzen. Bis dahin unabhängige Arbeit fortsetzen.
 - Lege Wissensdateien and und pflege sie. Sie dienen dazu, es KI Agenten vereinfachen, das Projekt zu verstehen und sind entsprechend zu designen. Sie müssen nicht von menschen gelesen werden.
 - Update nach jedem Entwicklungsschritt die wissensdateien
+- Den Stand von Schritten, Entscheidungen und Ideen nur in `backend/project_status/stand.toml` pflegen und danach `python3 -m backend.project_status --write` ausführen, siehe `docs/aenderungsplanung.md`.
 - Aktualisiere nach jedem Entwicklungsschritt die Dokumentation
 - Für neue oder geänderte Prozesse die Datenbankspezifikation je Schritt und den Datenbestandskatalog aktualisieren. Katalogisierte Prozesse nutzen `database_spec.py`, weitere Abläufe `operations.py`. Geplante und umgesetzte Zugriffe kennzeichnen und die Spezifikationsprüfung ausführen.
 - Fachliche Daten und Ereignisse vollständig und historisiert speichern, unabhängig von automatisierten Folgeaktionen. Automatisierungen entscheiden anhand versionierter Regeln. Entscheidungen und Ergebnisse nachvollziehbar protokollieren.

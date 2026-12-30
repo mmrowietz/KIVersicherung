@@ -1,0 +1,1615 @@
+# Einzige Quelle für den Stand von Schritten, Entscheidungen und Ideen.
+# Nach jeder Änderung: python3 -m backend.project_status --write (erzeugt docs/projektstand.md).
+# Regeln und Bedeutung der Zustände: docs/aenderungsplanung.md
+
+[[todos]]
+title = "Gutachten zur Automatisierung lesen und freigeben"
+why = "Keines ist freigegeben. Neue automatische Abläufe entscheiden in deiner Installation erst danach."
+where = "Interne Steuerung, Rechtsdatenbank, Gutachten"
+href = "/intern#/legal/gutachten"
+role = "legal"
+
+[[todos]]
+title = "Verantwortliche je automatischem Ablauf eintragen und neue Regeln freigeben"
+why = "Es ist noch niemand eingetragen. Angehaltene Abläufe starten erst nach der Freigabe ihrer Regel."
+where = "Interne Steuerung, Automatische Abläufe"
+href = "/intern#/oversight"
+role = "management"
+
+[[todos]]
+title = "Rolle „management“ an zwei Konten vergeben"
+why = "Beschlüsse der Geschäftsleitung brauchen zwei Personen."
+where = "Kontenverwaltung"
+href = "/verwaltung"
+role = "admin"
+
+[[steps]]
+id = 1
+title = "Folgerechnung und Tageslauf"
+area = "Beitrag und Zahlung"
+state = "done"
+size = "M"
+decisions = ["E1"]
+docs = ["tageslauf.md"]
+
+[[steps]]
+id = 2
+title = "Zahlungen und offene Posten"
+area = "Beitrag und Zahlung"
+state = "done"
+size = "M"
+docs = ["zahlungen.md"]
+
+[[steps]]
+id = 3
+title = "Mahnung"
+area = "Beitrag und Zahlung"
+state = "done"
+size = "M"
+needs = [1, 2]
+decisions = ["E2"]
+docs = ["mahnung.md"]
+
+[[steps]]
+id = 4
+title = "Kündigung durch den Versicherer"
+area = "Beitrag und Zahlung"
+state = "done"
+size = "M"
+needs = [3]
+decisions = ["E2"]
+docs = ["versichererkuendigung.md"]
+
+[[steps]]
+id = 5
+title = "Geburtsdatum am Kunden"
+area = "Kunden"
+state = "done"
+size = "M"
+decisions = ["E3"]
+docs = ["kundenidentitaet.md"]
+
+[[steps]]
+id = 6
+title = "Zahlweise und Bankverbindung"
+area = "Beitrag und Zahlung"
+state = "done"
+size = "M"
+needs = [1, 2]
+decisions = ["E4"]
+docs = ["zahlweise-mandat.md"]
+
+[[steps]]
+id = 7
+title = "Versicherungsnehmerwechsel"
+area = "Kunden"
+state = "done"
+size = "L"
+needs = [2, 5]
+decisions = ["E5"]
+docs = ["versicherungsnehmerwechsel.md"]
+
+[[steps]]
+id = 8
+title = "Todesfall"
+area = "Kunden"
+state = "done"
+size = "M"
+needs = [3, 7]
+decisions = ["E5"]
+docs = ["todesfall.md"]
+
+[[steps]]
+id = 9
+title = "Auskunft, Sperrung und Löschung"
+area = "Kunden"
+state = "done"
+size = "L"
+needs = [2, 5, 6]
+decisions = ["E6"]
+docs = ["auskunft-loeschung.md"]
+
+[[steps]]
+id = 10
+title = "Vertragsverlängerung"
+area = "Vertrag und Produkt"
+state = "done"
+size = "M"
+needs = [1]
+decisions = ["E1"]
+docs = ["vertragsverlaengerung.md"]
+
+[[steps]]
+id = 11
+title = "Tarifwechsel"
+area = "Vertrag und Produkt"
+state = "done"
+size = "M"
+decisions = ["E7"]
+docs = ["tarifwechsel.md"]
+
+[[steps]]
+id = 12
+title = "Beitragsanpassung im Bestand"
+area = "Vertrag und Produkt"
+state = "done"
+size = "L"
+needs = [1, 11]
+decisions = ["E7"]
+docs = ["beitragsanpassung.md"]
+
+[[steps]]
+id = 13
+title = "Schadenbearbeitung"
+area = "Schaden"
+state = "done"
+size = "L"
+needs = [2]
+decisions = ["E8"]
+docs = ["schadenmeldung.md", "schadenentscheidung.md", "schadenreserven.md", "schadenzahlung.md"]
+
+[[steps]]
+id = 14
+title = "Dokumente als PDF, Versand, Versicherungsteuer"
+area = "Unterlagen"
+state = "done"
+size = "L"
+decisions = ["E9"]
+docs = ["dokumente-pdf.md", "dokumentenversand.md"]
+
+[[steps]]
+id = 15
+title = "Bearbeitung offener Automatisierungsentscheidungen"
+area = "Unterlagen"
+state = "done"
+size = "S"
+docs = ["automatisierung.md"]
+
+[[steps]]
+id = 16
+title = "Aufsichtsbericht"
+area = "Recht und Aufsicht"
+state = "approved"
+size = "M"
+needs = [2, 13]
+decisions = ["E10e"]
+docs = ["umsetzungsplan.md"]
+
+[[steps]]
+id = 17
+title = "Rechtsquellen und Prüfagent"
+area = "Recht und Aufsicht"
+state = "partly"
+size = "L"
+decisions = ["E10a", "E10b", "E10c", "E10d"]
+docs = ["compliance-entwicklungsplan.md", "ki-agent.md"]
+rest = "Probelauf mit einem echten Modell"
+
+[[steps]]
+id = 18
+title = "Weitere Produkte und Angebote"
+area = "Vertrag und Produkt"
+state = "partly"
+size = "L"
+needs = [11]
+decisions = ["E11"]
+docs = ["umsetzungsplan.md"]
+rest = "Weitere Produkte und Antragsformulare aus der Produktbeschreibung. Angebote sind fertig"
+
+[[steps]]
+id = 19
+title = "Zielarchitektur und öffentlicher Betrieb"
+area = "Betrieb"
+state = "approved"
+size = "L"
+decisions = ["E12"]
+docs = ["skalierbarkeit-bewertung.md"]
+external = "Beginnt erst, wenn ein dokumentierter Auslöser eintritt"
+
+[[steps]]
+id = 20
+title = "Kündigungs- und Widerrufsrechte prüfen und berichtigen, Widerruf automatisch"
+area = "Vertrag und Produkt"
+state = "done"
+size = "L"
+needs = [17]
+decisions = ["E15", "E20"]
+docs = ["widerruf-fristen.md", "gesetzliche-mindestfristen.md"]
+
+[[steps]]
+id = 21
+title = "Automatischer Abschluss und Portalzugang, Postfach, Dateien"
+area = "Portal"
+state = "done"
+size = "L"
+needs = [20]
+decisions = ["E19"]
+docs = ["automatischer-abschluss.md", "portalzugang.md", "postfach.md"]
+
+[[steps]]
+id = 22
+title = "Einsprüche aufnehmen"
+area = "Einsprüche"
+state = "done"
+size = "L"
+needs = [21]
+decisions = ["E17"]
+docs = ["einsprueche.md"]
+
+[[steps]]
+id = 23
+title = "Einsprüche bewerten und entscheiden"
+area = "Einsprüche"
+state = "done"
+size = "L"
+needs = [20, 22]
+decisions = ["E17"]
+docs = ["einspruch-entscheidung.md"]
+
+[[steps]]
+id = 24
+title = "E-Mail-Hinweise mit Opt-out"
+area = "Portal"
+state = "done"
+size = "M"
+needs = [21]
+decisions = ["E16"]
+docs = ["email-hinweise.md"]
+
+[[steps]]
+id = 25
+title = "Schlichtung, Aufsicht und Gericht"
+area = "Einsprüche"
+state = "done"
+size = "L"
+needs = [23]
+decisions = ["E18"]
+docs = ["verfahren.md", "abwehr-fuer-kunden.md", "eigene-klagen.md"]
+
+[[steps]]
+id = 26
+title = "Schadenauswertung mit KI, gemeinsamer Modellzugang"
+area = "KI"
+state = "proposed"
+size = "L"
+needs = [30]
+decisions = ["E10d", "E13"]
+docs = ["schadenauswertung.md"]
+
+[[steps]]
+id = 27
+title = "Kleine Änderungen"
+area = "Vertrag und Produkt"
+state = "done"
+size = "M"
+decisions = ["E21"]
+docs = ["umsetzung-aenderungen.md"]
+
+[[steps]]
+id = 28
+title = "Öffentlicher Auftritt und Antragsstrecke"
+area = "Portal"
+state = "done"
+size = "L"
+needs = [27]
+docs = ["oeffentlicher-auftritt.md"]
+
+[[steps]]
+id = 29
+title = "Leistungen und Bedingungen im Produkt"
+area = "Vertrag und Produkt"
+state = "done"
+size = "L"
+decisions = ["E22"]
+docs = ["leistungen-bedingungen.md"]
+
+[[steps]]
+id = 30
+title = "Schadendialog und Zuordnung zu Leistungen, ohne KI"
+area = "Schaden"
+state = "done"
+size = "L"
+needs = [29]
+decisions = ["E23"]
+docs = ["schadendialog.md"]
+
+[[steps]]
+id = 31
+title = "Marktkatalog und Leistungsvergleich"
+area = "Produkte und Markt"
+state = "done"
+size = "L"
+needs = [29]
+decisions = ["E24"]
+docs = ["marktkatalog.md"]
+
+[[steps]]
+id = 32
+title = "Kundenverhalten messen, A/B-Tests im Portal"
+area = "Portal"
+state = "done"
+size = "L"
+needs = [28]
+decisions = ["E25"]
+docs = ["experimente.md"]
+rest = "Es läuft kein Experiment. Vor dem ersten Start steht die Rechtsprüfung"
+
+[[steps]]
+id = 33
+title = "Chatbot: Website, dann Portal"
+area = "KI"
+state = "proposed"
+size = "L"
+needs = [26, 29]
+decisions = ["E10d", "E12", "E26"]
+docs = ["ki-beratung-chatbot.md"]
+
+[[steps]]
+id = 34
+title = "Marktpreise, Tarifnachbau, Preis je Leistung"
+area = "Produkte und Markt"
+state = "partly"
+size = "L"
+needs = [31]
+decisions = ["E24"]
+docs = ["produktentwicklung.md"]
+rest = "Echte Marktpreise. Das Verfahren ist an künstlichen Tarifen erprobt"
+external = "Freigegebene Marktquellen"
+
+[[steps]]
+id = 35
+title = "As-if-Auswertung und Schadenkosten je Leistung"
+area = "Produkte und Markt"
+state = "done"
+size = "L"
+needs = [30]
+decisions = ["E27"]
+docs = ["produktentwicklung.md"]
+rest = "Rechnet nur mit erzeugten Schäden"
+
+[[steps]]
+id = 36
+title = "Marktprodukte erkunden und abrufen"
+area = "Produkte und Markt"
+state = "done"
+size = "L"
+needs = [31]
+docs = ["marktprodukte.md"]
+
+[[steps]]
+id = 37
+title = "Anbieter mit Website und Fundstellen"
+area = "Produkte und Markt"
+state = "done"
+size = "M"
+needs = [36]
+docs = ["marktprodukte.md"]
+
+[[steps]]
+id = 38
+title = "Übersicht der Anbieter in der Privathaftpflicht"
+area = "Produkte und Markt"
+state = "done"
+size = "S"
+needs = [37]
+docs = ["marktprodukte.md"]
+
+[[steps]]
+id = 39
+title = "Tarife automatisch vorschlagen"
+area = "Produkte und Markt"
+state = "done"
+size = "L"
+needs = [37, 38]
+decisions = ["E28", "E29"]
+docs = ["tarifvorschlaege.md"]
+rest = "Der Probelauf mit echten Websites ist Teil von Schritt 60"
+
+[[steps]]
+id = 40
+title = "Gutachten: Grundlagen und Technik"
+area = "Recht und Aufsicht"
+state = "done"
+size = "L"
+decisions = ["E30", "E31", "E32", "E33"]
+docs = ["automatisierungsgutachten.md"]
+
+[[steps]]
+id = 41
+title = "Gutachten: vorhandene Prozesse, erster Teil"
+area = "Recht und Aufsicht"
+state = "done"
+size = "M"
+needs = [40]
+docs = ["automatisierungsgutachten.md"]
+
+[[steps]]
+id = 42
+title = "Gutachten: vorhandene Prozesse, zweiter Teil"
+area = "Recht und Aufsicht"
+state = "done"
+size = "L"
+needs = [40]
+docs = ["automatisierungsgutachten.md"]
+
+[[steps]]
+id = 43
+title = "Gutachten: fehlende Prozesse"
+area = "Recht und Aufsicht"
+state = "done"
+size = "L"
+needs = [40]
+docs = ["automatisierungsgutachten.md"]
+
+[[steps]]
+id = 44
+title = "Begründungskatalog und Fallaufbereitung nach Regeln"
+area = "Schaden"
+state = "done"
+size = "L"
+decisions = ["E34", "E35"]
+docs = ["fallaufbereitung-begruendungen.md"]
+rest = "Einsprüche nutzen den Katalog noch nicht"
+
+[[steps]]
+id = 45
+title = "Fallaufbereitung durch KI"
+area = "KI"
+state = "proposed"
+size = "L"
+needs = [44, 26]
+decisions = ["E10d", "E13", "E36"]
+docs = ["fallaufbereitung-begruendungen.md"]
+
+[[steps]]
+id = 46
+title = "Abweichungen vom Gesetz beheben"
+area = "Automatisierung"
+state = "done"
+size = "M"
+docs = ["automatisierungsumbau.md"]
+
+[[steps]]
+id = 47
+title = "Aufsicht über automatische Abläufe"
+area = "Automatisierung"
+state = "done"
+size = "L"
+docs = ["aufsicht-automatik.md"]
+
+[[steps]]
+id = 48
+title = "Ein Arbeitskorb für alle Entscheidungen"
+area = "Automatisierung"
+state = "done"
+size = "M"
+needs = [46, 47]
+docs = ["arbeitskorb.md"]
+
+[[steps]]
+id = 49
+title = "Kunden erledigen mehr im Portal"
+area = "Automatisierung"
+state = "partly"
+size = "L"
+needs = [47]
+docs = ["automatisierungsumbau.md", "kundenportal-daten.md"]
+rest = "Teil 2: Vertrag im Portal übertragen, Todesfall online melden"
+model = "Opus 5.6, hoch"
+
+[[steps]]
+id = 50
+title = "Folgearbeiten laufen von selbst"
+area = "Automatisierung"
+state = "partly"
+size = "L"
+needs = [47]
+decisions = ["E39", "E40", "E44"]
+docs = ["folgearbeiten.md"]
+rest = "Fehlende Dokumente nacherzeugen"
+model = "Sonnet 5.6, mittel"
+
+[[steps]]
+id = 51
+title = "Bankdaten und Sanktionsprüfung"
+area = "Automatisierung"
+state = "approved"
+size = "L"
+needs = [47]
+docs = ["automatisierungsumbau.md"]
+model = "Opus 5.6, hoch"
+
+[[steps]]
+id = 52
+title = "Eindeutige kleine Schäden ohne Person"
+area = "Automatisierung"
+state = "approved"
+size = "L"
+needs = [47, 48, 51]
+decisions = ["E37", "E38"]
+docs = ["automatisierungsumbau.md"]
+model = "Opus 5.6, hoch"
+
+[[steps]]
+id = 53
+title = "Post und Schäden mit KI vorbereiten"
+area = "Automatisierung"
+state = "approved"
+size = "L"
+needs = [47, 26]
+decisions = ["E10d", "E13", "E41"]
+docs = ["automatisierungsumbau.md"]
+model = "Opus 5.6, hoch"
+
+[[steps]]
+id = 54
+title = "Interne Abläufe: Markt, Experimente, Konten, Produktideen"
+area = "Automatisierung"
+state = "approved"
+size = "M"
+needs = [47]
+decisions = ["E42", "E43"]
+docs = ["automatisierungsumbau.md"]
+model = "Sonnet 5.6, mittel"
+
+[[steps]]
+id = 55
+title = "Pflichtprozesse für einen echten Betrieb"
+area = "Automatisierung"
+state = "approved"
+size = "mehrere L"
+needs = [47]
+docs = ["automatisierungsumbau.md"]
+rest = "Beginnt mit einem eigenen Plan"
+model = "Opus 5.6, hoch"
+
+[[steps]]
+id = 56
+title = "Automatische Ablehnung mit Einwilligung"
+area = "Automatisierung"
+state = "postponed"
+size = "L"
+needs = [52, 53]
+decisions = ["E45"]
+docs = ["automatisierungsumbau.md"]
+external = "Anwaltliche Prüfung"
+
+[[steps]]
+id = 57
+title = "Rechtsgrundlage und Vorbereitung der Freigaben"
+area = "Produkte und Markt"
+state = "proposed"
+size = "M"
+decisions = ["E46", "E47"]
+docs = ["marktleistungen-plan.md"]
+model = "Opus 5.6, hoch"
+
+[[steps]]
+id = 58
+title = "Dokumente finden, speichern und Tarifen zuordnen"
+area = "Produkte und Markt"
+state = "proposed"
+size = "L"
+needs = [57]
+decisions = ["E47"]
+docs = ["marktleistungen-plan.md"]
+model = "Opus 5.6, mittel"
+
+[[steps]]
+id = 59
+title = "Leistungen vollständig beschreiben"
+area = "Produkte und Markt"
+state = "proposed"
+size = "L"
+decisions = ["E48"]
+docs = ["marktleistungen-plan.md"]
+model = "Opus 5.6, hoch"
+
+[[steps]]
+id = 60
+title = "Probelauf mit geprüften Musterantworten"
+area = "Produkte und Markt"
+state = "proposed"
+size = "M"
+needs = [58, 59]
+decisions = ["E29", "E49"]
+docs = ["marktleistungen-plan.md"]
+external = "Fünf bis zehn freigegebene Websites"
+model = "Opus 5.6, hoch"
+
+[[steps]]
+id = 61
+title = "Leistungen mit Sprachmodell auslesen"
+area = "Produkte und Markt"
+state = "proposed"
+size = "L"
+needs = [60, 26]
+decisions = ["E43", "E50"]
+docs = ["marktleistungen-plan.md"]
+model = "Opus 5.6, hoch"
+
+[[steps]]
+id = 62
+title = "Abdeckung zeigen und Lücken sichtbar machen"
+area = "Produkte und Markt"
+state = "proposed"
+size = "M"
+needs = [58]
+decisions = ["E51"]
+docs = ["marktleistungen-plan.md"]
+model = "Sonnet 5.6, mittel"
+
+[[steps]]
+id = 63
+title = "Privathaftpflicht vollständig, danach weitere Sparten"
+area = "Produkte und Markt"
+state = "proposed"
+size = "je Sparte L"
+needs = [61, 62]
+decisions = ["E52"]
+docs = ["marktleistungen-plan.md"]
+model = "Sonnet 5.6, mittel"
+
+[[steps]]
+id = 64
+title = "Eine Schnittstelle für lokale und externe Modelle"
+area = "KI"
+state = "proposed"
+size = "L"
+decisions = ["E53"]
+docs = ["ki-zielbild.md"]
+rest = "Überschneidet sich mit dem gemeinsamen Modellzugang aus Schritt 26"
+model = "Opus 5.6, hoch"
+
+[[steps]]
+id = 65
+title = "Benchmarks je Anwendung, Modelle prüfen Modelle"
+area = "KI"
+state = "proposed"
+size = "L"
+needs = [64]
+decisions = ["E54", "E55", "E57", "E58", "E59"]
+docs = ["ki-zielbild.md"]
+model = "Sonnet 5.6, mittel"
+
+[[steps]]
+id = 66
+title = "Messung und Freigabe je Anwendung"
+area = "KI"
+state = "proposed"
+size = "M"
+needs = [65]
+decisions = ["E56"]
+docs = ["ki-zielbild.md"]
+rest = "Enthält die neuen Schwellen aus E56, der Code prüft noch mit 80, 90 und 100 Prozent"
+model = "Opus 5.6, hoch"
+
+[[steps]]
+id = 67
+title = "Projektstand auf einer Seite aus einer Datei"
+area = "Übersicht"
+state = "done"
+size = "M"
+docs = ["aenderungsplanung.md"]
+model = "Opus 5.6, mittel"
+
+[[steps]]
+id = 68
+title = "Internes Menü in Gruppen ordnen"
+area = "Übersicht"
+state = "proposed"
+size = "S"
+docs = ["aenderungsplanung.md"]
+model = "Sonnet 5.6, mittel"
+
+[[steps]]
+id = 69
+title = "Dokumente in Ordner sortieren, erledigte Pläne ins Archiv, kurze README"
+area = "Übersicht"
+state = "proposed"
+size = "M"
+needs = [67]
+docs = ["aenderungsplanung.md"]
+model = "Sonnet 5.6, mittel"
+
+[[steps]]
+id = 70
+title = "Wissensdatei für Agenten nach Fachbereichen aufteilen"
+area = "Übersicht"
+state = "proposed"
+size = "M"
+needs = [69]
+docs = ["aenderungsplanung.md"]
+model = "Opus 5.6, mittel"
+
+[[decisions]]
+id = "E1"
+question = "Vorlauf der Folgerechnung und Verhalten befristeter Verträge"
+state = "decided"
+date = 2026-12-24
+answer = "30 Tage Vorlauf. Befristete Verträge laufen aus, sofern das Produkt keine Verlängerung vorsieht"
+docs = ["umsetzungsplan.md"]
+
+[[decisions]]
+id = "E2"
+question = "Mahnstufen"
+state = "decided"
+date = 2026-12-24
+answer = "Zwei Stufen zu je 14 Tagen ohne Gebühr. Kündigung immer mit menschlicher Freigabe"
+docs = ["umsetzungsplan.md"]
+
+[[decisions]]
+id = "E3"
+question = "Geburtsdatum im Altbestand"
+state = "decided"
+date = 2026-12-24
+answer = "Aus dem letzten Antrag übernehmen, wenn eindeutig. Sonst fehlend lassen"
+docs = ["umsetzungsplan.md"]
+
+[[decisions]]
+id = "E4"
+question = "Zahlweisen"
+state = "decided"
+date = 2026-12-24
+answer = "Jährlich, vierteljährlich, monatlich. Kein Zuschlag in der Demo"
+docs = ["umsetzungsplan.md"]
+
+[[decisions]]
+id = "E5"
+question = "Wechsel und Todesfall"
+state = "decided"
+date = 2026-12-24
+answer = "Offene Posten bleiben beim bisherigen Kunden. Beides nur intern, nicht im Portal"
+docs = ["umsetzungsplan.md"]
+
+[[decisions]]
+id = "E6"
+question = "Löschfristen, Freigabe, Sicherungen"
+state = "decided"
+date = 2026-12-24
+answer = "Fristen des Löschkonzepts, Freigabe durch admin, Sicherungen 90 Tage"
+docs = ["umsetzungsplan.md"]
+
+[[decisions]]
+id = "E7"
+question = "Alter bei Tarifwechsel und Anpassung"
+state = "decided"
+date = 2026-12-24
+answer = "Alter zum Wirksamkeitsdatum, wie bei anderen Neuberechnungen. Nur teurere Anpassungen lösen das Sonderkündigungsrecht aus"
+docs = ["umsetzungsplan.md"]
+
+[[decisions]]
+id = "E8"
+question = "Freigabe von Schadenzahlungen"
+state = "decided"
+date = 2026-12-24
+answer = "Zwei Personen, unabhängig vom Betrag"
+docs = ["umsetzungsplan.md"]
+
+[[decisions]]
+id = "E9"
+question = "Steuer und PDF-Werkzeug"
+state = "decided"
+date = 2026-12-24
+answer = "Beiträge gelten als Bruttobeträge, der Satz ist eine versionierte Regel. Für PDF wird eine Bibliothek vorgeschlagen, das wäre die erste Laufzeitabhängigkeit"
+docs = ["umsetzungsplan.md"]
+
+[[decisions]]
+id = "E10a"
+question = "Umfang zum Start"
+state = "decided"
+date = 2026-12-24
+answer = "Deutsches und europäisches Recht sowie Aufsichtspositionen mit eigener Einordnung"
+docs = ["compliance-entwicklungsplan.md"]
+
+[[decisions]]
+id = "E10b"
+question = "Wer gibt Interpretationen, Einordnungen und Befunde frei?"
+state = "decided"
+date = 2026-12-24
+answer = "Eigene Rolle legal. Ohne juristisch qualifizierte Person bleibt alles als „nicht juristisch geprüft“ gekennzeichnet"
+docs = ["compliance-entwicklungsplan.md"]
+
+[[decisions]]
+id = "E10c"
+question = "Automatischer Internetabruf"
+state = "decided"
+date = 2026-12-24
+answer = "Einmal täglich im Tageslauf, abschaltbar, nur zu den eingetragenen Quellen. Es werden keine eigenen Daten gesendet, nur Suchbegriffe und Kennungen"
+docs = ["compliance-entwicklungsplan.md"]
+
+[[decisions]]
+id = "E10d"
+question = "Welcher Rechner und welches Budget für offene Modelle?"
+state = "open"
+answer = "Gemieteter Rechner. Dafür fehlt eine Obergrenze für die Miete im Monat"
+docs = ["compliance-entwicklungsplan.md"]
+
+[[decisions]]
+id = "E10e"
+question = "Welche Kennzahlen, Behörden und Formate braucht der Aufsichtsbericht?"
+state = "open"
+docs = ["compliance-entwicklungsplan.md"]
+
+[[decisions]]
+id = "E11"
+question = "Welches Produkt kommt als Nächstes? Offene Punkte der Privathaftpflicht: mitversicherte Kinder, Alter bei Paaren, maßgeblicher Wohnort"
+state = "postponed"
+answer = "Noch nicht. Bis dahin gelten die heutigen Demoregeln"
+docs = ["umsetzungsplan.md"]
+
+[[decisions]]
+id = "E12"
+question = "Wie viele Nutzer, welche Verfügbarkeit, welches Budget?"
+state = "open"
+answer = "Bis dahin bleibt der Betrieb lokal"
+docs = ["umsetzungsplan.md"]
+
+[[decisions]]
+id = "E13"
+question = "Soll KI Schadenangaben auswerten, mit welchen Zielen und wer verantwortet das?"
+state = "open"
+answer = "Ja, mit eigenem Modell, Textstelle zu jedem Vorschlag und Messung vor dem Einsatz"
+docs = ["umsetzungsplan.md"]
+
+[[decisions]]
+id = "E14"
+question = "Statistische Modelle für Schadenreserven: Datenmenge, Methode, Verantwortung?"
+state = "postponed"
+answer = "Braucht echte Schadendaten. Bis dahin gelten Pauschalen"
+docs = ["umsetzungsplan.md"]
+
+[[decisions]]
+id = "E15"
+question = "Kündigungsfristen: tägliche Kündigung des Kunden behalten?"
+state = "decided"
+date = 2026-12-25
+answer = "Für Kunden weiter täglich mit 14 Tagen als günstigere Regel, sofern die Rechtsprüfung das trägt. Fristen des Versicherers nach §§ 11, 38 und 111 VVG berichtigen"
+docs = ["umsetzungsplan.md"]
+
+[[decisions]]
+id = "E16"
+question = "E-Mail: Voreinstellung und Inhalt"
+state = "decided"
+date = 2026-12-25
+answer = "Hinweis ohne Vertragsdaten, voreingestellt an, abschaltbar. Werbung nie auf diesem Weg. Die Voreinstellung ist vor dem echten Versand rechtlich zu prüfen"
+docs = ["umsetzungsplan.md"]
+
+[[decisions]]
+id = "E17"
+question = "Einsprüche: Fristen und wer entscheidet"
+state = "decided"
+date = 2026-12-25
+answer = "Eingangsbestätigung am selben Tag, Antwort in 14 Tagen, Entscheidung durch eine unbeteiligte Person mit der Rolle internal, bei Kündigungen mit legal"
+docs = ["umsetzungsplan.md"]
+
+[[decisions]]
+id = "E18"
+question = "Umfang der Gerichtsverfahren"
+state = "decided"
+date = 2026-12-25
+answer = "Zuerst Schlichtung, Aufsicht und Klagen des Kunden, danach Abwehr für Kunden, zuletzt eigene Klagen und Mahnbescheide"
+docs = ["umsetzungsplan.md"]
+
+[[decisions]]
+id = "E19"
+question = "Unklare Identität beim Abschluss ohne Mitarbeitende"
+state = "decided"
+date = 2026-12-25
+answer = "Der Antragsteller weist sich über Portal oder Code an die gespeicherte Anschrift nach. Ohne Nachweis nach 14 Tagen eigener neuer Kunde, bei veralteten Angaben endet der Antrag. Doppelte Kunden sind dadurch möglich"
+docs = ["umsetzungsplan.md"]
+
+[[decisions]]
+id = "E20"
+question = "Erstattung nach Widerruf ohne zweite Person"
+state = "decided"
+date = 2026-12-25
+answer = "Automatisch, nur auf das Mandatskonto oder ein im Portal genanntes Konto. Schadenzahlungen brauchen weiter zwei Personen (E8)"
+docs = ["umsetzungsplan.md"]
+
+[[decisions]]
+id = "E21"
+question = "Wer startet Rechtsabrufe, wer sieht die Mitarbeiterbeteiligung?"
+state = "decided"
+answer = "Abrufe: legal. Beteiligung: technical, nur lesend"
+docs = ["umsetzung-aenderungen.md"]
+
+[[decisions]]
+id = "E22"
+question = "Welche Leistungen erhält die neue Produktversion?"
+state = "decided"
+answer = "Fiktiv: Sach-, Personen- und Vermögensschäden, Mietsachschäden, geliehene Sachen, Gefälligkeiten, private und berufliche Schlüssel, Schäden durch kleine Kinder, Forderungsausfall"
+docs = ["umsetzung-aenderungen.md"]
+
+[[decisions]]
+id = "E23"
+question = "Welche Leistung führt, wenn mehrere decken? Ist der Dialog Pflicht?"
+state = "decided"
+answer = "Die speziellere Leistung führt. Der Dialog ist freiwillig, ohne ihn prüft eine Person"
+docs = ["umsetzung-aenderungen.md"]
+
+[[decisions]]
+id = "E24"
+question = "Welche Marktquellen und Produkte zuerst?"
+state = "decided"
+answer = "Privathaftpflicht in Deutschland, wenige Anbieter, zuerst deren Produktseiten"
+docs = ["umsetzung-aenderungen.md"]
+
+[[decisions]]
+id = "E25"
+question = "Rechtsgrundlage, Schutzstufen und Speicherdauer der Messung"
+state = "legal"
+answer = "Einzelereignisse bleiben 12 Monate, drei Schutzstufen. Vor dem ersten Start ist eine Rechtsprüfung nötig"
+docs = ["umsetzung-aenderungen.md"]
+
+[[decisions]]
+id = "E26"
+question = "Was darf der Chatbot in der ersten Fassung?"
+state = "open"
+answer = "Nur Auskunft mit Quelle, keine Empfehlung"
+docs = ["umsetzung-aenderungen.md"]
+
+[[decisions]]
+id = "E27"
+question = "Dürfen Schadendaten für die Produktentwicklung ausgewertet werden?"
+state = "legal"
+answer = "Bis zur Rechtsprüfung nur erzeugte Schäden"
+docs = ["umsetzung-aenderungen.md"]
+
+[[decisions]]
+id = "E28"
+question = "Wer übernimmt Tarifvorschläge?"
+state = "decided"
+answer = "Rolle internal, eine Person genügt"
+docs = ["umsetzung-aenderungen.md"]
+
+[[decisions]]
+id = "E29"
+question = "Welche Websites zuerst abrufen?"
+state = "decided"
+answer = "HUK-COBURG und ADAC zum Vergleich mit den vorhandenen Angaben, dazu drei bis acht weitere nach Wahl der Rolle legal"
+docs = ["umsetzung-aenderungen.md"]
+
+[[decisions]]
+id = "E30"
+question = "Zuschnitt der Gutachten"
+state = "decided"
+date = 2026-12-27
+answer = "Ein Gutachten umfasst Vorgänge mit derselben Rechtsfrage und stuft jeden einzeln ein"
+docs = ["automatisierungsgutachten.md"]
+
+[[decisions]]
+id = "E31"
+question = "Umfang der fehlenden Prozesse"
+state = "decided"
+date = 2026-12-27
+answer = "Privathaftpflicht und Unternehmensprozesse, ohne Leben, Kranken und Kfz"
+docs = ["automatisierungsgutachten.md"]
+
+[[decisions]]
+id = "E32"
+question = "Entfallen eigene Kontrollen ohne gesetzlichen Zwang?"
+state = "decided"
+date = 2026-12-27
+answer = "Gutachten nennen sie nur. Entschieden wird einzeln, siehe E37 bis E45"
+docs = ["automatisierungsgutachten.md"]
+
+[[decisions]]
+id = "E33"
+question = "Prüfung durch Menschen"
+state = "decided"
+date = 2026-12-27
+answer = "Freigabe durch die Rolle legal. Vor einem echten Betrieb zusätzlich eine juristische Prüfung"
+docs = ["automatisierungsgutachten.md"]
+
+[[decisions]]
+id = "E34"
+question = "Welche Entscheidungen nutzen den Katalog zuerst?"
+state = "decided"
+answer = "Schadenentscheidung, Abschlag, Kündigung und Rücktritt durch den Versicherer. Einspruch folgt später"
+docs = ["umsetzung-aenderungen.md"]
+
+[[decisions]]
+id = "E35"
+question = "Wer nimmt neue Begründungen auf?"
+state = "decided"
+answer = "Rolle internal schlägt vor, Rolle legal gibt frei. Ein Freitext wird nie automatisch zur Vorlage"
+docs = ["umsetzung-aenderungen.md"]
+
+[[decisions]]
+id = "E36"
+question = "Darf die KI Schäden mit Gesundheitsdaten aufbereiten?"
+state = "legal"
+answer = "Nein, bis die Rechtsprüfung vorliegt. Diese Fälle erhalten nur die Aufbereitung nach Regeln"
+docs = ["umsetzung-aenderungen.md"]
+
+[[decisions]]
+id = "E37"
+question = "Zweite Person bei jeder Schadenzahlung (E8)"
+state = "decided"
+date = 2026-12-28
+answer = "Entfällt für automatisch zugesagte Schäden bis zur Grenze aus E38. Sonst bleibt sie"
+docs = ["automatisierungsumbau.md"]
+
+[[decisions]]
+id = "E38"
+question = "Keine Betragsgrenze für Automatik"
+state = "decided"
+date = 2026-12-28
+answer = "500 € je Schaden, 5.000 € je Tag als Startwerte der Demo. Fachlich nicht hergeleitet, im echten Betrieb beschließt die Geschäftsleitung"
+docs = ["automatisierungsumbau.md"]
+
+[[decisions]]
+id = "E39"
+question = "Admin gibt jeden Löschlauf frei"
+state = "decided"
+date = 2026-12-28
+answer = "Entfällt"
+docs = ["automatisierungsumbau.md"]
+
+[[decisions]]
+id = "E40"
+question = "Zweite Person bei eigenen Klagen"
+state = "decided"
+date = 2026-12-28
+answer = "Entfällt. Die Regel schlägt vor, eine sachkundige Person gibt frei"
+docs = ["automatisierungsumbau.md"]
+
+[[decisions]]
+id = "E41"
+question = "Zweite Person bestätigt jede Frist"
+state = "decided"
+date = 2026-12-28
+answer = "Bleibt, bis die Erkennung über längere Zeit fehlerfrei war. Eine versäumte Frist ist kaum zu heilen"
+docs = ["automatisierungsumbau.md"]
+
+[[decisions]]
+id = "E42"
+question = "Zweite Person bei jedem Experiment"
+state = "decided"
+date = 2026-12-28
+answer = "Entfällt innerhalb einer freigegebenen Art von Tests"
+docs = ["automatisierungsumbau.md"]
+
+[[decisions]]
+id = "E43"
+question = "Bestätigung jedes erkannten Tarifs (E28)"
+state = "decided"
+date = 2026-12-28
+answer = "Entfällt später: ab 200 geprüften Angaben mit höchstens 2 Prozent Fehlern"
+docs = ["automatisierungsumbau.md"]
+
+[[decisions]]
+id = "E44"
+question = "Mitarbeitende entscheiden über Stundungen"
+state = "decided"
+date = 2026-12-28
+answer = "Regel: bis 30 Tage, einmal in zwölf Monaten, ohne laufendes Kündigungsverfahren. Alles andere entscheidet eine Person"
+docs = ["automatisierungsumbau.md"]
+
+[[decisions]]
+id = "E45"
+question = "Ablehnung oder Kürzung auch mit Einwilligung nur durch Personen"
+state = "decided"
+date = 2026-12-28
+answer = "Bleibt. Erst nach anwaltlicher Prüfung neu entscheiden"
+docs = ["automatisierungsumbau.md"]
+
+[[decisions]]
+id = "E46"
+question = "Darf die App robots.txt, Vorbehalt und Nutzungsbedingungen vor der Freigabe selbst lesen?"
+state = "decided"
+date = 2026-12-29
+answer = "Ja, nur diese Seiten und höchstens einmal im Monat"
+docs = ["marktleistungen-plan.md"]
+
+[[decisions]]
+id = "E47"
+question = "Wie lange bleiben ganze Dokumente gespeichert?"
+state = "decided"
+date = 2026-12-29
+answer = "Bis die Angaben geprüft sind, höchstens 90 Tage danach. Dauerhaft bleiben Angaben, kurze Belege und Prüfsumme"
+docs = ["marktleistungen-plan.md"]
+
+[[decisions]]
+id = "E48"
+question = "Wie tief werden Leistungen erfasst?"
+state = "decided"
+date = 2026-12-29
+answer = "Alle Felder sind im Datenmodell. Leere Felder bleiben als „nicht bekannt“ sichtbar, zuerst zählt der Vergleich"
+docs = ["marktleistungen-plan.md"]
+
+[[decisions]]
+id = "E49"
+question = "Wer prüft die Musterantworten?"
+state = "decided"
+date = 2026-12-29
+answer = "Du prüfst jede Angabe selbst. Nach dem Probelauf vergleichen zwei Modellfamilien, bei Widerspruch prüft eine Person"
+docs = ["marktleistungen-plan.md"]
+
+[[decisions]]
+id = "E50"
+question = "Womit wird ausgelesen?"
+state = "decided"
+date = 2026-12-29
+answer = "Drei Wege zur Wahl: externes Modell, gemieteter Rechner, eigener Rechner bei Eignung. Die Auswahl zeigt offene Rechtsfragen"
+docs = ["marktleistungen-plan.md"]
+
+[[decisions]]
+id = "E51"
+question = "Dürfen Anbieter angefragt oder Daten lizenziert werden?"
+state = "decided"
+date = 2026-12-29
+answer = "Keine Anfragen an Anbieter und keine Lizenzdaten. Lücken bleiben sichtbar mit Grund. Geschlossen werden sie nur durch öffentlich zugängliche Dokumente, die über freigegebene Quellen oder manuellen Upload kommen"
+docs = ["marktleistungen-plan.md"]
+
+[[decisions]]
+id = "E52"
+question = "Wann folgen weitere Sparten?"
+state = "decided"
+date = 2026-12-29
+answer = "Erst nach Abnahme der Privathaftpflicht (Schritt 63). Bis dahin gilt „vorerst keine weitere Sparte“ (AP-38)"
+docs = ["marktleistungen-plan.md"]
+
+[[decisions]]
+id = "E53"
+question = "Dürfen echte Kundendaten an externe Modelle?"
+state = "decided"
+date = 2026-12-30
+answer = "Nein, bis die Datenschutzprüfung vorliegt"
+docs = ["ki-zielbild.md"]
+
+[[decisions]]
+id = "E54"
+question = "Welche Frontier-Modelle dienen als Referenz?"
+state = "decided"
+date = 2026-12-30
+answer = "Je Anbieter das aktuelle Spitzenmodell und ein kleineres zum Kostenvergleich, mit Kennung und Datum"
+docs = ["ki-zielbild.md"]
+
+[[decisions]]
+id = "E55"
+question = "Wer bestätigt die Ground Truth?"
+state = "decided"
+date = 2026-12-30
+answer = "Fachperson, bei Rechtsfragen die Rolle legal. Jeder Fall wird von zwei Personen geprüft, bei Abweichung entscheidet eine dritte"
+docs = ["ki-zielbild.md"]
+
+[[decisions]]
+id = "E56"
+question = "Welche Schwellen gelten für die Freigabe?"
+state = "decided"
+date = 2026-12-30
+answer = "95 Prozent richtig, 99 Prozent verwertbar, 100 Prozent bei heiklen Fällen, keine erfundenen Angaben"
+docs = ["ki-zielbild.md"]
+
+[[decisions]]
+id = "E57"
+question = "Wer erzeugt Testfälle, wenn nur zwei Modelle verfügbar sind?"
+state = "open"
+answer = "Jedes prüft die Fälle des anderen, nie die eigenen"
+docs = ["ki-zielbild.md"]
+
+[[decisions]]
+id = "E58"
+question = "Dürfen Erzeuger und Prüfer aus derselben Modellfamilie stammen?"
+state = "open"
+answer = "Nein, sie könnten dieselben Fehler machen"
+docs = ["ki-zielbild.md"]
+
+[[decisions]]
+id = "E59"
+question = "Wie viele Testfälle je Lauf?"
+state = "open"
+answer = "Zunächst 50 je Anwendungsgebiet"
+docs = ["ki-zielbild.md"]
+
+[[entries]]
+id = "AP-1"
+area = "Rechtsdatenbank"
+title = "Abrufe aus der Webapp starten, mit Sperre je Anbieter und Protokoll"
+source = "Vorgabe vom 26. Dezember 2026"
+steps = [27]
+docs = ["rechtsdatenbank-abrufe.md"]
+
+[[entries]]
+id = "AP-2"
+area = "Rechtsdatenbank"
+title = "Wer darf Abrufe starten? Entschieden: Rolle legal"
+source = "AP-1"
+steps = [27]
+docs = ["rechtsdatenbank-abrufe.md"]
+
+[[entries]]
+id = "AP-3"
+area = "Rechtsdatenbank"
+title = "Gesetzbücher vollständig statt Auszüge: BGB und ZPO"
+source = "rechtsdatenbank.md, Abschnitt Bestand"
+state = "demand"
+docs = ["rechtsdatenbank.md"]
+
+[[entries]]
+id = "AP-4"
+area = "Rechtsdatenbank"
+title = "Oberlandes- und Landgerichte in Bayern und Baden-Württemberg anbinden, Betreiber und robots.txt klären"
+source = "rechtsdatenbank.md, Geprüfte Quellen"
+state = "demand"
+docs = ["rechtsdatenbank.md"]
+note = "Betreiber und robots.txt sind zu klären"
+
+[[entries]]
+id = "AP-5"
+area = "Rechtsdatenbank"
+title = "Oberlandes- und Landgerichte der übrigen Länder prüfen"
+source = "rechtsdatenbank.md, Geprüfte Quellen"
+state = "demand"
+docs = ["rechtsdatenbank.md"]
+
+[[entries]]
+id = "AP-6"
+area = "Rechtsdatenbank"
+title = "Altersversorgung bei der EIOPA, verbindliche EDSA-Beschlüsse"
+source = "rechtsdatenbank.md, Aufsicht"
+state = "demand"
+docs = ["rechtsdatenbank.md"]
+
+[[entries]]
+id = "AP-7"
+area = "Rechtsdatenbank"
+title = "Rechtskraft und spätere Überholung von Entscheidungen prüfen"
+source = "rechtsdatenbank.md, Grenzen"
+state = "demand"
+docs = ["rechtsdatenbank.md"]
+
+[[entries]]
+id = "AP-8"
+area = "Rechtsdatenbank"
+title = "Entscheidungen vor 2010 beim Bund"
+source = "rechtsdatenbank.md, Auswahl"
+state = "demand"
+docs = ["rechtsdatenbank.md"]
+
+[[entries]]
+id = "AP-9"
+area = "Rechtsdatenbank"
+title = "Rückruf für EU-Entscheidungen, sobald das Verzeichnis Löschungen meldet"
+source = "rechtsdatenbank.md, Grenzen"
+state = "demand"
+docs = ["rechtsdatenbank.md"]
+
+[[entries]]
+id = "AP-10"
+area = "Tarif"
+title = "Leistungen, Leistungstexte und Deckungsmerkmale im Produkt. Grundlage für AP-28, AP-29, AP-30 und Schritt 26"
+source = "umsetzungsplan.md, Schritt 26"
+steps = [29]
+docs = ["leistungen-bedingungen.md"]
+
+[[entries]]
+id = "AP-11"
+area = "Schaden"
+title = "Schadenauswertung mit KI, Ziele, Dienst, Datenweitergabe und Budget klären (E13)"
+source = "umsetzungsplan.md, Entscheidungen"
+steps = [26]
+docs = ["umsetzungsplan.md"]
+
+[[entries]]
+id = "AP-12"
+area = "Produkte"
+title = "Nächstes Produkt und offene Punkte der Privathaftpflicht (E11): mitversicherte Kinder, Alter bei Paaren, maßgeblicher Wohnort"
+source = "umsetzungsplan.md, Entscheidungen"
+steps = [18]
+docs = ["umsetzungsplan.md"]
+
+[[entries]]
+id = "AP-13"
+area = "Betrieb"
+title = "Nutzerzahl, Verfügbarkeit, Budget (E12)"
+source = "umsetzungsplan.md, Entscheidungen"
+steps = [19]
+docs = ["umsetzungsplan.md"]
+
+[[entries]]
+id = "AP-14"
+area = "KI"
+title = "Rechner und Budget für offene Modelle, Testlauf mit einem kleinen Modell (E10d)"
+source = "compliance-entwicklungsplan.md"
+steps = [26]
+docs = ["compliance-entwicklungsplan.md"]
+
+[[entries]]
+id = "AP-15"
+area = "Aufsicht"
+title = "Umfang des Aufsichtsberichts (E10e)"
+source = "compliance-entwicklungsplan.md"
+steps = [16]
+docs = ["compliance-entwicklungsplan.md"]
+
+[[entries]]
+id = "AP-16"
+area = "Schaden"
+title = "Statistische Modelle für Schadenreserven (E14)"
+source = "umsetzungsplan.md, Entscheidungen"
+state = "demand"
+docs = ["umsetzungsplan.md"]
+
+[[entries]]
+id = "AP-17"
+area = "Schaden"
+title = "Erste Prämie nach § 37 VVG und Leistungsverlust nach § 38 Abs. 2 VVG in der Schadenprüfung"
+source = "Stand Schadenprüfung"
+steps = [30]
+docs = ["schadendialog.md"]
+note = "§ 37 nur als Hinweis"
+
+[[entries]]
+id = "AP-18"
+area = "Schaden"
+title = "Demo-Reserven nach Rückmeldung prüfen"
+source = "schadenreserven.md"
+state = "demand"
+docs = ["schadenreserven.md"]
+
+[[entries]]
+id = "AP-19"
+area = "Post"
+title = "E-Mail-Adresse bestätigen lassen und Zustellfehler behandeln"
+source = "email-hinweise.md"
+state = "done"
+docs = ["email-hinweise.md"]
+note = "Rückmeldungen der Post noch von Hand"
+
+[[entries]]
+id = "AP-20"
+area = "Post"
+title = "Schreiben an vertretene Kunden, Vollmacht"
+source = "einsprueche-rechtsstreitigkeiten.md"
+state = "operation"
+docs = ["einsprueche-rechtsstreitigkeiten.md"]
+
+[[entries]]
+id = "AP-21"
+area = "Recht"
+title = "Fristen, Texte und Reserven juristisch prüfen lassen (Verfahren, Abwehr, eigene Klagen)"
+source = "verfahren.md, abwehr-fuer-kunden.md, eigene-klagen.md"
+state = "operation"
+docs = ["verfahren.md", "abwehr-fuer-kunden.md", "eigene-klagen.md"]
+
+[[entries]]
+id = "AP-22"
+area = "Datenschutz"
+title = "Interne Bewertungen, Notizen und Fristen in der Datenauskunft: zulässig?"
+source = "auskunft-loeschung.md"
+state = "operation"
+docs = ["auskunft-loeschung.md"]
+
+[[entries]]
+id = "AP-23"
+area = "Tests"
+title = "Fehlschläge in test_beitragsanpassung für den 28. und 29. Februar 2028"
+source = "Testlauf"
+steps = [27]
+
+[[entries]]
+id = "AP-24"
+area = "Eigene Klagen"
+title = "Verjährung, Zinsen, Kosten und Vollstreckung berechnen, bisher nur von Hand"
+source = "eigene-klagen.md, Grenzen"
+state = "demand"
+docs = ["eigene-klagen.md"]
+note = "Offen ist nur die Vollstreckung"
+
+[[entries]]
+id = "AP-25"
+area = "Eigene Klagen"
+title = "Zu viel ausgezahlte Guthaben im Beitragskonto einklagen, dafür braucht es einen Verzicht"
+source = "eigene-klagen.md, Grenzen"
+state = "demand"
+docs = ["eigene-klagen.md"]
+
+[[entries]]
+id = "AP-26"
+area = "Eigene Klagen"
+title = "Auslandswohnsitz und Gerichtsstandsvereinbarungen"
+source = "eigene-klagen.md, Grenzen"
+state = "demand"
+docs = ["eigene-klagen.md"]
+
+[[entries]]
+id = "AP-27"
+area = "Portal"
+title = "Kundengerichtete Elemente messbar machen, Varianten für A/B-Tests (Register, Zuweisung, Schutzliste, Ereignisse, eigene Datenbank)"
+source = "Vorgabe vom 26. Dezember 2026"
+steps = [28, 32]
+docs = ["experimente.md", "experimente-kundenverhalten.md"]
+note = "Website offen"
+
+[[entries]]
+id = "AP-28"
+area = "Portal, Website"
+title = "KI-Beratung per Chatbot auf Website und im Portal, Selbstbedienung mit lokalen Modellen, Sprache als Perspektive"
+source = "Vorgabe vom 26. Dezember 2026"
+steps = [33]
+docs = ["ki-beratung-chatbot.md"]
+
+[[entries]]
+id = "AP-29"
+area = "Schaden"
+title = "Zuordnung von Schäden zu mehreren Leistungen, Schadendialog mit Transkript, As-if-Auswertung, Vorbereitung für Preise je Leistung"
+source = "Vorgabe vom 26. Dezember 2026"
+steps = [30, 35]
+docs = ["leistungszuordnung-schaden.md", "produktentwicklung.md"]
+
+[[entries]]
+id = "AP-30"
+area = "Produkte, Markt"
+title = "Produktkatalog des Versicherungsmarktes, Leistungsvergleich in der Webapp, Marktpreise, Nachbau von Tarifen, Zuordnung von Preisen zu Leistungen (Webscraping)"
+source = "Vorgabe vom 26. Dezember 2026"
+steps = [31, 34]
+docs = ["marktkatalog.md", "produktkatalog-markt.md", "produktentwicklung.md"]
+
+[[entries]]
+id = "AP-31"
+area = "Rechtsdatenbank, Aktuariat"
+title = "Deckungsrückstellungsverordnung (DeckRV) und Rechnungslegungsverordnung (RechVersV) als eigene Rechtsakte aufnehmen"
+source = "Prüfung vom 26. Dezember 2026, rechtsdatenbank.md, Bestand"
+steps = [27]
+docs = ["rechtsdatenbank.md"]
+
+[[entries]]
+id = "AP-32"
+area = "Rechtsdatenbank, Aktuariat"
+title = "Fachpraxis erfassen: DAV-Standards und EIOPA-Leitlinien zu Schadenreserven und Rentenfällen. Sterbetafeln und Storno betreffen vor allem Leben und Kranken"
+source = "Prüfung vom 26. Dezember 2026, rechtsdatenbank.md, Aufsicht"
+state = "postponed"
+docs = ["rechtsdatenbank.md"]
+
+[[entries]]
+id = "AP-33"
+area = "Rechtsdatenbank, Aktuariat"
+title = "Entscheidungen zu Beitragserhöhungen in der Schadenversicherung gezielt suchen (§ 40 VVG). §§ 163 und 203 VVG betreffen Leben und Kranken"
+source = "Prüfung vom 26. Dezember 2026, rechtsdatenbank.md, Entscheidungen"
+state = "demand"
+docs = ["rechtsdatenbank.md"]
+
+[[entries]]
+id = "AP-34"
+area = "Webapp, Navigation"
+title = "Mitarbeiterbeteiligung vom internen Bereich in den technischen Arbeitsplatz verschieben. Der technische Bereich bleibt lesend, das Anlegen von Prüfaufträgen wandert zur Rechtsdatenbank"
+source = "Vorgabe vom 26. Dezember 2026"
+steps = [27]
+docs = ["umsetzung-aenderungen.md"]
+
+[[entries]]
+id = "AP-35"
+area = "Öffentlicher Auftritt"
+title = "Öffentlichen Auftritt gestalterisch überarbeiten; „Antrag bestätigen“ als gleichwertiger Einstieg in die Antragsstrecke neben der Tarifeingabe"
+source = "Vorgabe vom 26. Dezember 2026"
+steps = [28]
+docs = ["oeffentlicher-auftritt.md"]
+
+[[entries]]
+id = "AP-36"
+area = "Produkte, Angebote"
+title = "Gültigkeit von Angeboten je Produkt in der Produktversion festlegen statt fest 30 Tage (offer-demo-v1)"
+source = "Vorgabe vom 26. Dezember 2026"
+steps = [27]
+docs = ["angebotsgueltigkeit.md"]
+
+[[entries]]
+id = "AP-37"
+area = "Rechtsdatenbank"
+title = "EIOPA-Bestand vervollständigen: 19 Positionen gespeichert, 145 Dokumente offen, weil der Anbieter Abrufe begrenzt"
+source = "Abruflauf vom 26. Dezember 2026"
+steps = [27]
+docs = ["umsetzung-aenderungen.md"]
+
+[[entries]]
+id = "AP-38"
+area = "Produkte, Markt"
+title = "Marktkatalog auf alle in Deutschland aktiven Versicherungsprodukte erweitern, nicht nur Privathaftpflicht. Je Sparte eigene Quellen, Vergleichsfelder und Prüfpfade. Ziel: Produktentwicklung aus dem gesamten Markt"
+source = "Vorgabe vom 26. Dezember 2026"
+state = "postponed"
+docs = ["marktprodukte.md"]
+note = "Folgt nach der Privathaftpflicht (E52)"
+
+[[entries]]
+id = "AP-39"
+area = "Produkte, Markt"
+title = "Liste aller am deutschen Markt aktiven Produkte mit ihren Leistungen, ohne Agenten pflegbar. Erkundbar in der Webapp (interne Steuerung). Falls eine laufende Pflege nicht möglich ist: einzelne Produkte aus der Webapp heraus abrufbar machen"
+source = "Vorgabe vom 26. Dezember 2026"
+steps = [36]
+docs = ["marktprodukte.md"]
+note = "Quellen noch nicht freigegeben"
+
+[[entries]]
+id = "AP-40"
+area = "Produkte, Markt"
+title = "Websites aller Versicherer hinterlegen, möglichst mit der Adresse der Leistungsinhalte oder einem anderen Weg dorthin"
+source = "Vorgabe vom 26. Dezember 2026"
+steps = [37]
+docs = ["marktprodukte.md"]
+note = "Quellen noch nicht freigegeben"
+
+[[entries]]
+id = "AP-41"
+area = "Webapp, Recht"
+title = "In der Mitarbeiterbeteiligung kennzeichnen, ob ein rechtlicher Zwang zur Beteiligung besteht"
+source = "Vorgabe vom 26. Dezember 2026"
+state = "done"
+docs = ["mitarbeit-automatisierung.md"]
+note = "Nicht juristisch geprüft"
+
+[[entries]]
+id = "AP-42"
+area = "Produkte, Markt, Webapp"
+title = "Grafische Übersicht der Anbieter in der Privathaftpflicht mit Tarifen und bekannten Leistungen"
+source = "Vorgabe vom 26. Dezember 2026"
+steps = [38]
+docs = ["marktprodukte.md"]
+
+[[entries]]
+id = "AP-43"
+area = "Produkte, Markt"
+title = "Tarife und Leistungen aus freigegebenen Produktseiten nach festen Regeln vorschlagen, eine Person bestätigt"
+source = "Vorgabe vom 26. Dezember 2026"
+steps = [39]
+docs = ["tarifvorschlaege.md"]
+
+[[entries]]
+id = "AP-44"
+area = "Recht, alle Prozesse, Webapp"
+title = "Vorgabe: alle Systeme so weit automatisieren, wie das Gesetz es erlaubt, vorgeschriebene Beteiligung nur so weit wie nötig. Dazu Gutachten je vorhandenem und fehlendem versicherungstypischen Prozess, gespeichert und in der Webapp auffindbar"
+source = "Vorgabe vom 27. Dezember 2026"
+steps = [40, 41, 42, 43]
+docs = ["automatisierungsgutachten.md"]
+note = "Keines der Gutachten ist freigegeben"
+
+[[entries]]
+id = "AP-45"
+area = "Schaden, Kündigung"
+title = "Jeden Fall vor der Bearbeitung durch KI aufbereiten. Begründungen aus einem Katalog in der Datenbank wählen, Freitext nur ohne passende Begründung"
+source = "Vorgabe vom 27. Dezember 2026"
+steps = [44, 45]
+docs = ["fallaufbereitung-begruendungen.md"]
+
+[[entries]]
+id = "AP-46"
+area = "Webapp, Schaden"
+title = "Einwilligung in die Sofortbearbeitung durch KI im Portal und je Schaden, zunächst aus. Hinweistexte hinter dem „i“"
+source = "Vorgabe vom 27. Dezember 2026"
+state = "done"
+docs = ["sofortentscheidung-einwilligung.md", "hinweistexte.md"]
+note = "Die KI-Entscheidung selbst ist offen, siehe Schritt 56"
+
+[[entries]]
+id = "AP-47"
+area = "Alle Prozesse"
+title = "Umbau auf so wenig menschlichen Aufwand wie erlaubt, unter der Annahme richtiger Gutachten"
+source = "Vorgabe vom 28. Dezember 2026"
+steps = [46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56]
+docs = ["automatisierungsumbau.md"]
+
+[[entries]]
+id = "AP-48"
+area = "Produkte, Markt"
+title = "Vertraglich zugesicherte Leistungen aller Produkte am Markt kennen und lokal speichern, aus Bedingungen statt Werbeseiten"
+source = "Vorgabe vom 29. Dezember 2026"
+steps = [57, 58, 59, 60, 61, 62, 63]
+docs = ["marktleistungen-plan.md"]
+
+[[entries]]
+id = "AP-49"
+area = "KI, Benchmarks"
+title = "Wo lokale Modelle vorgesehen sind, auch externe Modelle wie Claude oder ChatGPT nutzbar machen. Benchmarks je Anwendungsgebiet, mit Ground Truth oder, wo sie fehlt, mit den Frontier-Modellen von OpenAI und Anthropic als Ziel"
+source = "Vorgabe vom 29. Dezember 2026"
+steps = [64, 65, 66]
+docs = ["ki-zielbild.md"]
+
+[[entries]]
+id = "AP-50"
+area = "Übersicht"
+title = "Übersicht über das Projekt zurückgewinnen: Stand, Menü, Dokumente, Wissensdatei"
+source = "Vorgabe vom 30. Dezember 2026"
+steps = [67, 68, 69, 70]
+docs = ["aenderungsplanung.md"]

@@ -1,6 +1,6 @@
 # Umbauplan: so wenig menschlicher Aufwand wie erlaubt
 
-Stand 29. Dezember 2026. **Status: freigegeben am 28. Dezember 2026. Schritte 46 bis 48, 49 Teil 1 und 50 umgesetzt, Schritt 50 ohne das Nacherzeugen fehlender Dokumente.** Eintrag `AP-47` in der [Änderungsplanung](aenderungsplanung.md).
+Freigegeben am 28. Dezember 2026, Eintrag `AP-47`. Den Stand je Schritt zeigt der [Projektstand](projektstand.md).
 
 **Annahme:** Die [Gutachten](automatisierungsgutachten.md) sind inhaltlich richtig. Freigegeben ist noch keines. Der Plan ersetzt weder die Freigabe durch die Rolle `legal` noch die juristische Prüfung vor einem echten Betrieb (E33).
 
@@ -159,7 +159,7 @@ Die Regel sagt nur voll zu, wenn **alles** erfüllt ist: Schutz am Schadentag, e
 
 ### 53. Post und Schäden mit KI vorbereiten
 
-Baut auf den geplanten Schritten [26, 33 und 45](umsetzung-aenderungen.md#reihenfolge) auf.
+Baut auf den geplanten Schritten [26, 33 und 45](umsetzung-aenderungen.md#schritte) auf.
 
 - Nachrichten einordnen. Mögliche Kündigungen, Widerrufe und Einsprüche gehen sofort an eine Person (B22).
 - Einfache Fragen beantworten, als KI gekennzeichnet und mit einem Weg zu einem Menschen (N3).

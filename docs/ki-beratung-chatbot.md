@@ -1,6 +1,6 @@
 # KI-Beratung per Chatbot auf Website und im Kundenportal
 
-Stand 26. Dezember 2026. **Status: Entwurf, noch nicht freigegeben.** Eintrag `AP-28` in der [Änderungsplanung](aenderungsplanung.md). Umgesetzt wird nichts.
+Entwurf vom 26. Dezember 2026, Schritt 33, Eintrag `AP-28` im [Projektstand](projektstand.md).
 
 ## Ziel
 
@@ -21,7 +21,7 @@ Stand 26. Dezember 2026. **Status: Entwurf, noch nicht freigegeben.** Eintrag `A
 Die Fragen für die Prüfung stehen in [Rechtsfragen zum Chatbot](rechtsfragen-ki-chatbot.md).
 
 - **KI-Kennzeichnung:** Kunden müssen erkennen, dass sie mit einer KI sprechen. Die Pflicht zur Transparenz nach Art. 50 KI-Verordnung ist im Prüfkatalog der [Rechtsdatenbank](rechtsdatenbank.md) genannt.
-- **Beratung oder Information:** Ob eine Antwort im Chat als Beratung im Sinne der Versicherungsvertriebsrichtlinie (IDD) und von § 6 VVG gilt, ist offen. Davon hängt ab, welche Dokumentations- und Erlaubnispflichten gelten. Das gehört zu [AP-21](aenderungsplanung.md) und braucht eine rechtliche Einschätzung, bevor v1 startet.
+- **Beratung oder Information:** Ob eine Antwort im Chat als Beratung im Sinne der Versicherungsvertriebsrichtlinie (IDD) und von § 6 VVG gilt, ist offen. Davon hängt ab, welche Dokumentations- und Erlaubnispflichten gelten. Das gehört zu [AP-21](projektstand.md#ideen-und-vorgaben) und braucht eine rechtliche Einschätzung, bevor v1 startet.
 - **Rechtsdienstleistung:** Der Chatbot darf keine fremden Rechtsangelegenheiten besorgen. Die Grenze ist rechtlich zu bestätigen.
 - **Gesundheits- und Schadendaten:** Kunden schreiben im Chat möglicherweise über Verletzungen, Todesfälle oder Schäden. Solche Angaben sind besonders schützenswert (Art. 9 DSGVO). Der Chatbot erfasst sie nicht als Fachdaten, sondern verweist auf den vorgesehenen Weg.
 - **Datenschutz:** Chatverläufe sind personenbezogen. Speicherdauer, Auskunft und Löschung werden wie bei Postfach und Anliegen geregelt. Eine Datenschutz-Folgenabschätzung ist vor dem Start nötig.
@@ -50,7 +50,7 @@ Es schreibt keine rechtsverbindlichen Erklärungen, die der Kunde ungeprüft abs
 
 ## Lokaler Betrieb
 
-- **Offen:** Hardware, Budget und Nutzerzahl sind nicht entschieden ([E12](umsetzungsplan.md#entscheidungen), [E10d](compliance-entwicklungsplan.md)). Ohne diese Angaben gibt es keine Modellwahl.
+- **Offen:** Hardware, Budget und Nutzerzahl sind nicht entschieden ([E12](projektstand.md#wartet-auf-dich), [E10d](compliance-entwicklungsplan.md)). Ohne diese Angaben gibt es keine Modellwahl.
 - **Modellwahl:** Offene Modelle mit prüfbarer Lizenz. Für Auswahl und Betrieb sind aktuelle Herstellerangaben heranzuziehen, nicht Erinnerungswerte.
 - **Messung:** Die vorhandenen Benchmarks für KI-Anwendungen werden genutzt. Jedes Modell wird gegen einen festen Fragenkatalog geprüft, bevor es in den Chat kommt. Der Katalog enthält auch Versuche, Rechtsberatung zu erzwingen, und Versuche, Bestandsänderungen einzuschleusen.
 - **Kosten und Ausfall:** Fällt das lokale Modell aus, zeigt der Chat einen klaren Hinweis und verweist im Portal auf das Postfach. Einen Kontaktweg ohne Anmeldung gibt es heute nicht, er ist für die Website zu ergänzen. Er rät nicht ins Blaue.
@@ -74,8 +74,8 @@ Es schreibt keine rechtsverbindlichen Erklärungen, die der Kunde ungeprüft abs
 
 ## Offene Entscheidungen
 
-1. **Rechtliche Einordnung:** Information oder Beratung im Sinne der IDD und § 6 VVG? Welche Pflichten folgen daraus? ([AP-21](aenderungsplanung.md))
-2. **Hosting:** Hardware, Budget und Nutzerzahl ([E12](umsetzungsplan.md#entscheidungen)), Modell- und Laufzeitwahl ([E10d](compliance-entwicklungsplan.md)).
+1. **Rechtliche Einordnung:** Information oder Beratung im Sinne der IDD und § 6 VVG? Welche Pflichten folgen daraus? ([AP-21](projektstand.md#ideen-und-vorgaben))
+2. **Hosting:** Hardware, Budget und Nutzerzahl ([E12](projektstand.md#wartet-auf-dich)), Modell- und Laufzeitwahl ([E10d](compliance-entwicklungsplan.md)).
 3. **Umfang v1:** Nur Fragen beantworten, oder auch Formulare vorschlagen und Anliegen anlegen? Vorschlag: v1 nur Antworten und Weiterleitung ans Postfach. Das ist weniger als die Vorgabe „KI-Beratung“. Eine echte Beratung mit Bedarfsermittlung und Dokumentation nach § 6 VVG folgt nach der Rechtsprüfung.
 4. **Speicherdauer** der Chatverläufe.
 5. **Website oder Portal zuerst?** Vorschlag: Website, weil sie ohne Kundendaten auskommt.

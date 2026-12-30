@@ -1,6 +1,6 @@
 # Gültigkeit von Angeboten je Produkt
 
-Stand 26. Dezember 2026. **Status: umgesetzt** mit Schritt 27, Eintrag `AP-36` in der [Änderungsplanung](aenderungsplanung.md).
+Stand 26. Dezember 2026. **Status: umgesetzt** mit Schritt 27, Eintrag `AP-36` im [Projektstand](projektstand.md).
 
 ## Ausgangslage
 

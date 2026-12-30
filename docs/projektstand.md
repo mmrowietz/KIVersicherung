@@ -1,0 +1,242 @@
+# Projektstand
+
+Automatisch erzeugt aus `backend/project_status/stand.toml`, nicht von Hand ändern. Pflege und Bedeutung der Zustände: [Änderungsplanung](aenderungsplanung.md). In der Webapp: **Technischer Arbeitsplatz → Projektstand**.
+
+**41 von 70 Schritten sind fertig.**
+
+## Wartet auf dich
+
+- **Gutachten zur Automatisierung lesen und freigeben** (Rolle `legal`, Interne Steuerung, Rechtsdatenbank, Gutachten). Keines ist freigegeben. Neue automatische Abläufe entscheiden in deiner Installation erst danach.
+- **Verantwortliche je automatischem Ablauf eintragen und neue Regeln freigeben** (Rolle `management`, Interne Steuerung, Automatische Abläufe). Es ist noch niemand eingetragen. Angehaltene Abläufe starten erst nach der Freigabe ihrer Regel.
+- **Rolle „management“ an zwei Konten vergeben** (Rolle `admin`, Kontenverwaltung). Beschlüsse der Geschäftsleitung brauchen zwei Personen.
+
+Offene Entscheidungen, die wichtigsten zuerst:
+
+| Nr. | Frage | Vorschlag | Hält auf |
+| --- | --- | --- | --- |
+| E10d | Welcher Rechner und welches Budget für offene Modelle? | Gemieteter Rechner. Dafür fehlt eine Obergrenze für die Miete im Monat | Schritt 17, Schritt 26, Schritt 33, Schritt 45, Schritt 53 |
+| E13 | Soll KI Schadenangaben auswerten, mit welchen Zielen und wer verantwortet das? | Ja, mit eigenem Modell, Textstelle zu jedem Vorschlag und Messung vor dem Einsatz | Schritt 26, Schritt 45, Schritt 53 |
+| E12 | Wie viele Nutzer, welche Verfügbarkeit, welches Budget? | Bis dahin bleibt der Betrieb lokal | Schritt 19, Schritt 33 |
+| E10e | Welche Kennzahlen, Behörden und Formate braucht der Aufsichtsbericht? | – | Schritt 16 |
+| E26 | Was darf der Chatbot in der ersten Fassung? | Nur Auskunft mit Quelle, keine Empfehlung | Schritt 33 |
+| E57 | Wer erzeugt Testfälle, wenn nur zwei Modelle verfügbar sind? | Jedes prüft die Fälle des anderen, nie die eigenen | Schritt 65 |
+| E58 | Dürfen Erzeuger und Prüfer aus derselben Modellfamilie stammen? | Nein, sie könnten dieselben Fehler machen | Schritt 65 |
+| E59 | Wie viele Testfälle je Lauf? | Zunächst 50 je Anwendungsgebiet | Schritt 65 |
+
+## Als Nächstes möglich
+
+| Schritt | Inhalt | Umfang | Offen | Wartet auf | Modell | Plan |
+| --- | --- | --- | --- | --- | --- | --- |
+| 49 | Kunden erledigen mehr im Portal | L | Teil 2: Vertrag im Portal übertragen, Todesfall online melden | – | Opus 5.6, hoch | [automatisierungsumbau](automatisierungsumbau.md), [kundenportal-daten](kundenportal-daten.md) |
+| 50 | Folgearbeiten laufen von selbst | L | Fehlende Dokumente nacherzeugen | – | Sonnet 5.6, mittel | [folgearbeiten](folgearbeiten.md) |
+| 51 | Bankdaten und Sanktionsprüfung | L | – | – | Opus 5.6, hoch | [automatisierungsumbau](automatisierungsumbau.md) |
+| 54 | Interne Abläufe: Markt, Experimente, Konten, Produktideen | M | – | – | Sonnet 5.6, mittel | [automatisierungsumbau](automatisierungsumbau.md) |
+| 55 | Pflichtprozesse für einen echten Betrieb | mehrere L | Beginnt mit einem eigenen Plan | – | Opus 5.6, hoch | [automatisierungsumbau](automatisierungsumbau.md) |
+
+## Freigegeben, aber blockiert
+
+| Schritt | Inhalt | Umfang | Offen | Wartet auf | Modell | Plan |
+| --- | --- | --- | --- | --- | --- | --- |
+| 16 | Aufsichtsbericht | M | – | E10e | – | [umsetzungsplan](umsetzungsplan.md) |
+| 17 | Rechtsquellen und Prüfagent | L | Probelauf mit einem echten Modell | E10d | – | [compliance-entwicklungsplan](compliance-entwicklungsplan.md), [ki-agent](ki-agent.md) |
+| 18 | Weitere Produkte und Angebote | L | Weitere Produkte und Antragsformulare aus der Produktbeschreibung. Angebote sind fertig | E11 | – | [umsetzungsplan](umsetzungsplan.md) |
+| 19 | Zielarchitektur und öffentlicher Betrieb | L | – | E12, Beginnt erst, wenn ein dokumentierter Auslöser eintritt | – | [skalierbarkeit-bewertung](skalierbarkeit-bewertung.md) |
+| 34 | Marktpreise, Tarifnachbau, Preis je Leistung | L | Echte Marktpreise. Das Verfahren ist an künstlichen Tarifen erprobt | Freigegebene Marktquellen | – | [produktentwicklung](produktentwicklung.md) |
+| 52 | Eindeutige kleine Schäden ohne Person | L | – | Schritt 51 | Opus 5.6, hoch | [automatisierungsumbau](automatisierungsumbau.md) |
+| 53 | Post und Schäden mit KI vorbereiten | L | – | Schritt 26, E10d, E13 | Opus 5.6, hoch | [automatisierungsumbau](automatisierungsumbau.md) |
+
+## Vorschläge, noch nicht freigegeben
+
+| Schritt | Inhalt | Umfang | Offen | Wartet auf | Modell | Plan |
+| --- | --- | --- | --- | --- | --- | --- |
+| 26 | Schadenauswertung mit KI, gemeinsamer Modellzugang | L | – | E10d, E13 | – | [schadenauswertung](schadenauswertung.md) |
+| 33 | Chatbot: Website, dann Portal | L | – | Schritt 26, E10d, E12, E26 | – | [ki-beratung-chatbot](ki-beratung-chatbot.md) |
+| 45 | Fallaufbereitung durch KI | L | – | Schritt 26, E10d, E13 | – | [fallaufbereitung-begruendungen](fallaufbereitung-begruendungen.md) |
+| 57 | Rechtsgrundlage und Vorbereitung der Freigaben | M | – | – | Opus 5.6, hoch | [marktleistungen-plan](marktleistungen-plan.md) |
+| 58 | Dokumente finden, speichern und Tarifen zuordnen | L | – | Schritt 57 | Opus 5.6, mittel | [marktleistungen-plan](marktleistungen-plan.md) |
+| 59 | Leistungen vollständig beschreiben | L | – | – | Opus 5.6, hoch | [marktleistungen-plan](marktleistungen-plan.md) |
+| 60 | Probelauf mit geprüften Musterantworten | M | – | Schritt 58, Schritt 59, Fünf bis zehn freigegebene Websites | Opus 5.6, hoch | [marktleistungen-plan](marktleistungen-plan.md) |
+| 61 | Leistungen mit Sprachmodell auslesen | L | – | Schritt 60, Schritt 26 | Opus 5.6, hoch | [marktleistungen-plan](marktleistungen-plan.md) |
+| 62 | Abdeckung zeigen und Lücken sichtbar machen | M | – | Schritt 58 | Sonnet 5.6, mittel | [marktleistungen-plan](marktleistungen-plan.md) |
+| 63 | Privathaftpflicht vollständig, danach weitere Sparten | je Sparte L | – | Schritt 61, Schritt 62 | Sonnet 5.6, mittel | [marktleistungen-plan](marktleistungen-plan.md) |
+| 64 | Eine Schnittstelle für lokale und externe Modelle | L | Überschneidet sich mit dem gemeinsamen Modellzugang aus Schritt 26 | – | Opus 5.6, hoch | [ki-zielbild](ki-zielbild.md) |
+| 65 | Benchmarks je Anwendung, Modelle prüfen Modelle | L | – | Schritt 64, E57, E58, E59 | Sonnet 5.6, mittel | [ki-zielbild](ki-zielbild.md) |
+| 66 | Messung und Freigabe je Anwendung | M | Enthält die neuen Schwellen aus E56, der Code prüft noch mit 80, 90 und 100 Prozent | Schritt 65 | Opus 5.6, hoch | [ki-zielbild](ki-zielbild.md) |
+| 68 | Internes Menü in Gruppen ordnen | S | – | – | Sonnet 5.6, mittel | [aenderungsplanung](aenderungsplanung.md) |
+| 69 | Dokumente in Ordner sortieren, erledigte Pläne ins Archiv, kurze README | M | – | – | Sonnet 5.6, mittel | [aenderungsplanung](aenderungsplanung.md) |
+| 70 | Wissensdatei für Agenten nach Fachbereichen aufteilen | M | – | Schritt 69 | Opus 5.6, mittel | [aenderungsplanung](aenderungsplanung.md) |
+
+## Zurückgestellt
+
+| Schritt | Inhalt | Umfang | Offen | Wartet auf | Modell | Plan |
+| --- | --- | --- | --- | --- | --- | --- |
+| 56 | Automatische Ablehnung mit Einwilligung | L | – | Schritt 52, Schritt 53, Anwaltliche Prüfung | – | [automatisierungsumbau](automatisierungsumbau.md) |
+
+## Fertig
+
+| Schritt | Inhalt | Bereich | Anmerkung | Beschreibung |
+| --- | --- | --- | --- | --- |
+| 1 | Folgerechnung und Tageslauf | Beitrag und Zahlung | – | [tageslauf](tageslauf.md) |
+| 2 | Zahlungen und offene Posten | Beitrag und Zahlung | – | [zahlungen](zahlungen.md) |
+| 3 | Mahnung | Beitrag und Zahlung | – | [mahnung](mahnung.md) |
+| 4 | Kündigung durch den Versicherer | Beitrag und Zahlung | – | [versichererkuendigung](versichererkuendigung.md) |
+| 5 | Geburtsdatum am Kunden | Kunden | – | [kundenidentitaet](kundenidentitaet.md) |
+| 6 | Zahlweise und Bankverbindung | Beitrag und Zahlung | – | [zahlweise-mandat](zahlweise-mandat.md) |
+| 7 | Versicherungsnehmerwechsel | Kunden | – | [versicherungsnehmerwechsel](versicherungsnehmerwechsel.md) |
+| 8 | Todesfall | Kunden | – | [todesfall](todesfall.md) |
+| 9 | Auskunft, Sperrung und Löschung | Kunden | – | [auskunft-loeschung](auskunft-loeschung.md) |
+| 10 | Vertragsverlängerung | Vertrag und Produkt | – | [vertragsverlaengerung](vertragsverlaengerung.md) |
+| 11 | Tarifwechsel | Vertrag und Produkt | – | [tarifwechsel](tarifwechsel.md) |
+| 12 | Beitragsanpassung im Bestand | Vertrag und Produkt | – | [beitragsanpassung](beitragsanpassung.md) |
+| 13 | Schadenbearbeitung | Schaden | – | [schadenmeldung](schadenmeldung.md), [schadenentscheidung](schadenentscheidung.md), [schadenreserven](schadenreserven.md), [schadenzahlung](schadenzahlung.md) |
+| 14 | Dokumente als PDF, Versand, Versicherungsteuer | Unterlagen | – | [dokumente-pdf](dokumente-pdf.md), [dokumentenversand](dokumentenversand.md) |
+| 15 | Bearbeitung offener Automatisierungsentscheidungen | Unterlagen | – | [automatisierung](automatisierung.md) |
+| 20 | Kündigungs- und Widerrufsrechte prüfen und berichtigen, Widerruf automatisch | Vertrag und Produkt | – | [widerruf-fristen](widerruf-fristen.md), [gesetzliche-mindestfristen](gesetzliche-mindestfristen.md) |
+| 21 | Automatischer Abschluss und Portalzugang, Postfach, Dateien | Portal | – | [automatischer-abschluss](automatischer-abschluss.md), [portalzugang](portalzugang.md), [postfach](postfach.md) |
+| 22 | Einsprüche aufnehmen | Einsprüche | – | [einsprueche](einsprueche.md) |
+| 23 | Einsprüche bewerten und entscheiden | Einsprüche | – | [einspruch-entscheidung](einspruch-entscheidung.md) |
+| 24 | E-Mail-Hinweise mit Opt-out | Portal | – | [email-hinweise](email-hinweise.md) |
+| 25 | Schlichtung, Aufsicht und Gericht | Einsprüche | – | [verfahren](verfahren.md), [abwehr-fuer-kunden](abwehr-fuer-kunden.md), [eigene-klagen](eigene-klagen.md) |
+| 27 | Kleine Änderungen | Vertrag und Produkt | – | [umsetzung-aenderungen](umsetzung-aenderungen.md) |
+| 28 | Öffentlicher Auftritt und Antragsstrecke | Portal | – | [oeffentlicher-auftritt](oeffentlicher-auftritt.md) |
+| 29 | Leistungen und Bedingungen im Produkt | Vertrag und Produkt | – | [leistungen-bedingungen](leistungen-bedingungen.md) |
+| 30 | Schadendialog und Zuordnung zu Leistungen, ohne KI | Schaden | – | [schadendialog](schadendialog.md) |
+| 31 | Marktkatalog und Leistungsvergleich | Produkte und Markt | – | [marktkatalog](marktkatalog.md) |
+| 32 | Kundenverhalten messen, A/B-Tests im Portal | Portal | Es läuft kein Experiment. Vor dem ersten Start steht die Rechtsprüfung | [experimente](experimente.md) |
+| 35 | As-if-Auswertung und Schadenkosten je Leistung | Produkte und Markt | Rechnet nur mit erzeugten Schäden | [produktentwicklung](produktentwicklung.md) |
+| 36 | Marktprodukte erkunden und abrufen | Produkte und Markt | – | [marktprodukte](marktprodukte.md) |
+| 37 | Anbieter mit Website und Fundstellen | Produkte und Markt | – | [marktprodukte](marktprodukte.md) |
+| 38 | Übersicht der Anbieter in der Privathaftpflicht | Produkte und Markt | – | [marktprodukte](marktprodukte.md) |
+| 39 | Tarife automatisch vorschlagen | Produkte und Markt | Der Probelauf mit echten Websites ist Teil von Schritt 60 | [tarifvorschlaege](tarifvorschlaege.md) |
+| 40 | Gutachten: Grundlagen und Technik | Recht und Aufsicht | – | [automatisierungsgutachten](automatisierungsgutachten.md) |
+| 41 | Gutachten: vorhandene Prozesse, erster Teil | Recht und Aufsicht | – | [automatisierungsgutachten](automatisierungsgutachten.md) |
+| 42 | Gutachten: vorhandene Prozesse, zweiter Teil | Recht und Aufsicht | – | [automatisierungsgutachten](automatisierungsgutachten.md) |
+| 43 | Gutachten: fehlende Prozesse | Recht und Aufsicht | – | [automatisierungsgutachten](automatisierungsgutachten.md) |
+| 44 | Begründungskatalog und Fallaufbereitung nach Regeln | Schaden | Einsprüche nutzen den Katalog noch nicht | [fallaufbereitung-begruendungen](fallaufbereitung-begruendungen.md) |
+| 46 | Abweichungen vom Gesetz beheben | Automatisierung | – | [automatisierungsumbau](automatisierungsumbau.md) |
+| 47 | Aufsicht über automatische Abläufe | Automatisierung | – | [aufsicht-automatik](aufsicht-automatik.md) |
+| 48 | Ein Arbeitskorb für alle Entscheidungen | Automatisierung | – | [arbeitskorb](arbeitskorb.md) |
+| 67 | Projektstand auf einer Seite aus einer Datei | Übersicht | – | [aenderungsplanung](aenderungsplanung.md) |
+
+## Entscheidungen
+
+| Nr. | Frage | Stand | Antwort | Einzelheiten |
+| --- | --- | --- | --- | --- |
+| E1 | Vorlauf der Folgerechnung und Verhalten befristeter Verträge | Entschieden am 24.12.2026 | 30 Tage Vorlauf. Befristete Verträge laufen aus, sofern das Produkt keine Verlängerung vorsieht | [umsetzungsplan](umsetzungsplan.md) |
+| E2 | Mahnstufen | Entschieden am 24.12.2026 | Zwei Stufen zu je 14 Tagen ohne Gebühr. Kündigung immer mit menschlicher Freigabe | [umsetzungsplan](umsetzungsplan.md) |
+| E3 | Geburtsdatum im Altbestand | Entschieden am 24.12.2026 | Aus dem letzten Antrag übernehmen, wenn eindeutig. Sonst fehlend lassen | [umsetzungsplan](umsetzungsplan.md) |
+| E4 | Zahlweisen | Entschieden am 24.12.2026 | Jährlich, vierteljährlich, monatlich. Kein Zuschlag in der Demo | [umsetzungsplan](umsetzungsplan.md) |
+| E5 | Wechsel und Todesfall | Entschieden am 24.12.2026 | Offene Posten bleiben beim bisherigen Kunden. Beides nur intern, nicht im Portal | [umsetzungsplan](umsetzungsplan.md) |
+| E6 | Löschfristen, Freigabe, Sicherungen | Entschieden am 24.12.2026 | Fristen des Löschkonzepts, Freigabe durch admin, Sicherungen 90 Tage | [umsetzungsplan](umsetzungsplan.md) |
+| E7 | Alter bei Tarifwechsel und Anpassung | Entschieden am 24.12.2026 | Alter zum Wirksamkeitsdatum, wie bei anderen Neuberechnungen. Nur teurere Anpassungen lösen das Sonderkündigungsrecht aus | [umsetzungsplan](umsetzungsplan.md) |
+| E8 | Freigabe von Schadenzahlungen | Entschieden am 24.12.2026 | Zwei Personen, unabhängig vom Betrag | [umsetzungsplan](umsetzungsplan.md) |
+| E9 | Steuer und PDF-Werkzeug | Entschieden am 24.12.2026 | Beiträge gelten als Bruttobeträge, der Satz ist eine versionierte Regel. Für PDF wird eine Bibliothek vorgeschlagen, das wäre die erste Laufzeitabhängigkeit | [umsetzungsplan](umsetzungsplan.md) |
+| E10a | Umfang zum Start | Entschieden am 24.12.2026 | Deutsches und europäisches Recht sowie Aufsichtspositionen mit eigener Einordnung | [compliance-entwicklungsplan](compliance-entwicklungsplan.md) |
+| E10b | Wer gibt Interpretationen, Einordnungen und Befunde frei? | Entschieden am 24.12.2026 | Eigene Rolle legal. Ohne juristisch qualifizierte Person bleibt alles als „nicht juristisch geprüft“ gekennzeichnet | [compliance-entwicklungsplan](compliance-entwicklungsplan.md) |
+| E10c | Automatischer Internetabruf | Entschieden am 24.12.2026 | Einmal täglich im Tageslauf, abschaltbar, nur zu den eingetragenen Quellen. Es werden keine eigenen Daten gesendet, nur Suchbegriffe und Kennungen | [compliance-entwicklungsplan](compliance-entwicklungsplan.md) |
+| E10d | Welcher Rechner und welches Budget für offene Modelle? | Offen | Gemieteter Rechner. Dafür fehlt eine Obergrenze für die Miete im Monat | [compliance-entwicklungsplan](compliance-entwicklungsplan.md) |
+| E10e | Welche Kennzahlen, Behörden und Formate braucht der Aufsichtsbericht? | Offen | – | [compliance-entwicklungsplan](compliance-entwicklungsplan.md) |
+| E11 | Welches Produkt kommt als Nächstes? Offene Punkte der Privathaftpflicht: mitversicherte Kinder, Alter bei Paaren, maßgeblicher Wohnort | Zurückgestellt | Noch nicht. Bis dahin gelten die heutigen Demoregeln | [umsetzungsplan](umsetzungsplan.md) |
+| E12 | Wie viele Nutzer, welche Verfügbarkeit, welches Budget? | Offen | Bis dahin bleibt der Betrieb lokal | [umsetzungsplan](umsetzungsplan.md) |
+| E13 | Soll KI Schadenangaben auswerten, mit welchen Zielen und wer verantwortet das? | Offen | Ja, mit eigenem Modell, Textstelle zu jedem Vorschlag und Messung vor dem Einsatz | [umsetzungsplan](umsetzungsplan.md) |
+| E14 | Statistische Modelle für Schadenreserven: Datenmenge, Methode, Verantwortung? | Zurückgestellt | Braucht echte Schadendaten. Bis dahin gelten Pauschalen | [umsetzungsplan](umsetzungsplan.md) |
+| E15 | Kündigungsfristen: tägliche Kündigung des Kunden behalten? | Entschieden am 25.12.2026 | Für Kunden weiter täglich mit 14 Tagen als günstigere Regel, sofern die Rechtsprüfung das trägt. Fristen des Versicherers nach §§ 11, 38 und 111 VVG berichtigen | [umsetzungsplan](umsetzungsplan.md) |
+| E16 | E-Mail: Voreinstellung und Inhalt | Entschieden am 25.12.2026 | Hinweis ohne Vertragsdaten, voreingestellt an, abschaltbar. Werbung nie auf diesem Weg. Die Voreinstellung ist vor dem echten Versand rechtlich zu prüfen | [umsetzungsplan](umsetzungsplan.md) |
+| E17 | Einsprüche: Fristen und wer entscheidet | Entschieden am 25.12.2026 | Eingangsbestätigung am selben Tag, Antwort in 14 Tagen, Entscheidung durch eine unbeteiligte Person mit der Rolle internal, bei Kündigungen mit legal | [umsetzungsplan](umsetzungsplan.md) |
+| E18 | Umfang der Gerichtsverfahren | Entschieden am 25.12.2026 | Zuerst Schlichtung, Aufsicht und Klagen des Kunden, danach Abwehr für Kunden, zuletzt eigene Klagen und Mahnbescheide | [umsetzungsplan](umsetzungsplan.md) |
+| E19 | Unklare Identität beim Abschluss ohne Mitarbeitende | Entschieden am 25.12.2026 | Der Antragsteller weist sich über Portal oder Code an die gespeicherte Anschrift nach. Ohne Nachweis nach 14 Tagen eigener neuer Kunde, bei veralteten Angaben endet der Antrag. Doppelte Kunden sind dadurch möglich | [umsetzungsplan](umsetzungsplan.md) |
+| E20 | Erstattung nach Widerruf ohne zweite Person | Entschieden am 25.12.2026 | Automatisch, nur auf das Mandatskonto oder ein im Portal genanntes Konto. Schadenzahlungen brauchen weiter zwei Personen (E8) | [umsetzungsplan](umsetzungsplan.md) |
+| E21 | Wer startet Rechtsabrufe, wer sieht die Mitarbeiterbeteiligung? | Entschieden | Abrufe: legal. Beteiligung: technical, nur lesend | [umsetzung-aenderungen](umsetzung-aenderungen.md) |
+| E22 | Welche Leistungen erhält die neue Produktversion? | Entschieden | Fiktiv: Sach-, Personen- und Vermögensschäden, Mietsachschäden, geliehene Sachen, Gefälligkeiten, private und berufliche Schlüssel, Schäden durch kleine Kinder, Forderungsausfall | [umsetzung-aenderungen](umsetzung-aenderungen.md) |
+| E23 | Welche Leistung führt, wenn mehrere decken? Ist der Dialog Pflicht? | Entschieden | Die speziellere Leistung führt. Der Dialog ist freiwillig, ohne ihn prüft eine Person | [umsetzung-aenderungen](umsetzung-aenderungen.md) |
+| E24 | Welche Marktquellen und Produkte zuerst? | Entschieden | Privathaftpflicht in Deutschland, wenige Anbieter, zuerst deren Produktseiten | [umsetzung-aenderungen](umsetzung-aenderungen.md) |
+| E25 | Rechtsgrundlage, Schutzstufen und Speicherdauer der Messung | Zwischenregel bis zur Rechtsprüfung | Einzelereignisse bleiben 12 Monate, drei Schutzstufen. Vor dem ersten Start ist eine Rechtsprüfung nötig | [umsetzung-aenderungen](umsetzung-aenderungen.md) |
+| E26 | Was darf der Chatbot in der ersten Fassung? | Offen | Nur Auskunft mit Quelle, keine Empfehlung | [umsetzung-aenderungen](umsetzung-aenderungen.md) |
+| E27 | Dürfen Schadendaten für die Produktentwicklung ausgewertet werden? | Zwischenregel bis zur Rechtsprüfung | Bis zur Rechtsprüfung nur erzeugte Schäden | [umsetzung-aenderungen](umsetzung-aenderungen.md) |
+| E28 | Wer übernimmt Tarifvorschläge? | Entschieden | Rolle internal, eine Person genügt | [umsetzung-aenderungen](umsetzung-aenderungen.md) |
+| E29 | Welche Websites zuerst abrufen? | Entschieden | HUK-COBURG und ADAC zum Vergleich mit den vorhandenen Angaben, dazu drei bis acht weitere nach Wahl der Rolle legal | [umsetzung-aenderungen](umsetzung-aenderungen.md) |
+| E30 | Zuschnitt der Gutachten | Entschieden am 27.12.2026 | Ein Gutachten umfasst Vorgänge mit derselben Rechtsfrage und stuft jeden einzeln ein | [automatisierungsgutachten](automatisierungsgutachten.md) |
+| E31 | Umfang der fehlenden Prozesse | Entschieden am 27.12.2026 | Privathaftpflicht und Unternehmensprozesse, ohne Leben, Kranken und Kfz | [automatisierungsgutachten](automatisierungsgutachten.md) |
+| E32 | Entfallen eigene Kontrollen ohne gesetzlichen Zwang? | Entschieden am 27.12.2026 | Gutachten nennen sie nur. Entschieden wird einzeln, siehe E37 bis E45 | [automatisierungsgutachten](automatisierungsgutachten.md) |
+| E33 | Prüfung durch Menschen | Entschieden am 27.12.2026 | Freigabe durch die Rolle legal. Vor einem echten Betrieb zusätzlich eine juristische Prüfung | [automatisierungsgutachten](automatisierungsgutachten.md) |
+| E34 | Welche Entscheidungen nutzen den Katalog zuerst? | Entschieden | Schadenentscheidung, Abschlag, Kündigung und Rücktritt durch den Versicherer. Einspruch folgt später | [umsetzung-aenderungen](umsetzung-aenderungen.md) |
+| E35 | Wer nimmt neue Begründungen auf? | Entschieden | Rolle internal schlägt vor, Rolle legal gibt frei. Ein Freitext wird nie automatisch zur Vorlage | [umsetzung-aenderungen](umsetzung-aenderungen.md) |
+| E36 | Darf die KI Schäden mit Gesundheitsdaten aufbereiten? | Zwischenregel bis zur Rechtsprüfung | Nein, bis die Rechtsprüfung vorliegt. Diese Fälle erhalten nur die Aufbereitung nach Regeln | [umsetzung-aenderungen](umsetzung-aenderungen.md) |
+| E37 | Zweite Person bei jeder Schadenzahlung (E8) | Entschieden am 28.12.2026 | Entfällt für automatisch zugesagte Schäden bis zur Grenze aus E38. Sonst bleibt sie | [automatisierungsumbau](automatisierungsumbau.md) |
+| E38 | Keine Betragsgrenze für Automatik | Entschieden am 28.12.2026 | 500 € je Schaden, 5.000 € je Tag als Startwerte der Demo. Fachlich nicht hergeleitet, im echten Betrieb beschließt die Geschäftsleitung | [automatisierungsumbau](automatisierungsumbau.md) |
+| E39 | Admin gibt jeden Löschlauf frei | Entschieden am 28.12.2026 | Entfällt | [automatisierungsumbau](automatisierungsumbau.md) |
+| E40 | Zweite Person bei eigenen Klagen | Entschieden am 28.12.2026 | Entfällt. Die Regel schlägt vor, eine sachkundige Person gibt frei | [automatisierungsumbau](automatisierungsumbau.md) |
+| E41 | Zweite Person bestätigt jede Frist | Entschieden am 28.12.2026 | Bleibt, bis die Erkennung über längere Zeit fehlerfrei war. Eine versäumte Frist ist kaum zu heilen | [automatisierungsumbau](automatisierungsumbau.md) |
+| E42 | Zweite Person bei jedem Experiment | Entschieden am 28.12.2026 | Entfällt innerhalb einer freigegebenen Art von Tests | [automatisierungsumbau](automatisierungsumbau.md) |
+| E43 | Bestätigung jedes erkannten Tarifs (E28) | Entschieden am 28.12.2026 | Entfällt später: ab 200 geprüften Angaben mit höchstens 2 Prozent Fehlern | [automatisierungsumbau](automatisierungsumbau.md) |
+| E44 | Mitarbeitende entscheiden über Stundungen | Entschieden am 28.12.2026 | Regel: bis 30 Tage, einmal in zwölf Monaten, ohne laufendes Kündigungsverfahren. Alles andere entscheidet eine Person | [automatisierungsumbau](automatisierungsumbau.md) |
+| E45 | Ablehnung oder Kürzung auch mit Einwilligung nur durch Personen | Entschieden am 28.12.2026 | Bleibt. Erst nach anwaltlicher Prüfung neu entscheiden | [automatisierungsumbau](automatisierungsumbau.md) |
+| E46 | Darf die App robots.txt, Vorbehalt und Nutzungsbedingungen vor der Freigabe selbst lesen? | Entschieden am 29.12.2026 | Ja, nur diese Seiten und höchstens einmal im Monat | [marktleistungen-plan](marktleistungen-plan.md) |
+| E47 | Wie lange bleiben ganze Dokumente gespeichert? | Entschieden am 29.12.2026 | Bis die Angaben geprüft sind, höchstens 90 Tage danach. Dauerhaft bleiben Angaben, kurze Belege und Prüfsumme | [marktleistungen-plan](marktleistungen-plan.md) |
+| E48 | Wie tief werden Leistungen erfasst? | Entschieden am 29.12.2026 | Alle Felder sind im Datenmodell. Leere Felder bleiben als „nicht bekannt“ sichtbar, zuerst zählt der Vergleich | [marktleistungen-plan](marktleistungen-plan.md) |
+| E49 | Wer prüft die Musterantworten? | Entschieden am 29.12.2026 | Du prüfst jede Angabe selbst. Nach dem Probelauf vergleichen zwei Modellfamilien, bei Widerspruch prüft eine Person | [marktleistungen-plan](marktleistungen-plan.md) |
+| E50 | Womit wird ausgelesen? | Entschieden am 29.12.2026 | Drei Wege zur Wahl: externes Modell, gemieteter Rechner, eigener Rechner bei Eignung. Die Auswahl zeigt offene Rechtsfragen | [marktleistungen-plan](marktleistungen-plan.md) |
+| E51 | Dürfen Anbieter angefragt oder Daten lizenziert werden? | Entschieden am 29.12.2026 | Keine Anfragen an Anbieter und keine Lizenzdaten. Lücken bleiben sichtbar mit Grund. Geschlossen werden sie nur durch öffentlich zugängliche Dokumente, die über freigegebene Quellen oder manuellen Upload kommen | [marktleistungen-plan](marktleistungen-plan.md) |
+| E52 | Wann folgen weitere Sparten? | Entschieden am 29.12.2026 | Erst nach Abnahme der Privathaftpflicht (Schritt 63). Bis dahin gilt „vorerst keine weitere Sparte“ (AP-38) | [marktleistungen-plan](marktleistungen-plan.md) |
+| E53 | Dürfen echte Kundendaten an externe Modelle? | Entschieden am 30.12.2026 | Nein, bis die Datenschutzprüfung vorliegt | [ki-zielbild](ki-zielbild.md) |
+| E54 | Welche Frontier-Modelle dienen als Referenz? | Entschieden am 30.12.2026 | Je Anbieter das aktuelle Spitzenmodell und ein kleineres zum Kostenvergleich, mit Kennung und Datum | [ki-zielbild](ki-zielbild.md) |
+| E55 | Wer bestätigt die Ground Truth? | Entschieden am 30.12.2026 | Fachperson, bei Rechtsfragen die Rolle legal. Jeder Fall wird von zwei Personen geprüft, bei Abweichung entscheidet eine dritte | [ki-zielbild](ki-zielbild.md) |
+| E56 | Welche Schwellen gelten für die Freigabe? | Entschieden am 30.12.2026 | 95 Prozent richtig, 99 Prozent verwertbar, 100 Prozent bei heiklen Fällen, keine erfundenen Angaben | [ki-zielbild](ki-zielbild.md) |
+| E57 | Wer erzeugt Testfälle, wenn nur zwei Modelle verfügbar sind? | Offen | Jedes prüft die Fälle des anderen, nie die eigenen | [ki-zielbild](ki-zielbild.md) |
+| E58 | Dürfen Erzeuger und Prüfer aus derselben Modellfamilie stammen? | Offen | Nein, sie könnten dieselben Fehler machen | [ki-zielbild](ki-zielbild.md) |
+| E59 | Wie viele Testfälle je Lauf? | Offen | Zunächst 50 je Anwendungsgebiet | [ki-zielbild](ki-zielbild.md) |
+
+## Ideen und Vorgaben
+
+| Nr. | Bereich | Inhalt | Quelle | Stand | Schritte | Anmerkung | Beschreibung |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| AP-1 | Rechtsdatenbank | Abrufe aus der Webapp starten, mit Sperre je Anbieter und Protokoll | Vorgabe vom 26. Dezember 2026 | Fertig | 27 | – | [rechtsdatenbank-abrufe](rechtsdatenbank-abrufe.md) |
+| AP-2 | Rechtsdatenbank | Wer darf Abrufe starten? Entschieden: Rolle legal | AP-1 | Fertig | 27 | – | [rechtsdatenbank-abrufe](rechtsdatenbank-abrufe.md) |
+| AP-3 | Rechtsdatenbank | Gesetzbücher vollständig statt Auszüge: BGB und ZPO | rechtsdatenbank.md, Abschnitt Bestand | Bei Bedarf | – | – | [rechtsdatenbank](rechtsdatenbank.md) |
+| AP-4 | Rechtsdatenbank | Oberlandes- und Landgerichte in Bayern und Baden-Württemberg anbinden, Betreiber und robots.txt klären | rechtsdatenbank.md, Geprüfte Quellen | Bei Bedarf | – | Betreiber und robots.txt sind zu klären | [rechtsdatenbank](rechtsdatenbank.md) |
+| AP-5 | Rechtsdatenbank | Oberlandes- und Landgerichte der übrigen Länder prüfen | rechtsdatenbank.md, Geprüfte Quellen | Bei Bedarf | – | – | [rechtsdatenbank](rechtsdatenbank.md) |
+| AP-6 | Rechtsdatenbank | Altersversorgung bei der EIOPA, verbindliche EDSA-Beschlüsse | rechtsdatenbank.md, Aufsicht | Bei Bedarf | – | – | [rechtsdatenbank](rechtsdatenbank.md) |
+| AP-7 | Rechtsdatenbank | Rechtskraft und spätere Überholung von Entscheidungen prüfen | rechtsdatenbank.md, Grenzen | Bei Bedarf | – | – | [rechtsdatenbank](rechtsdatenbank.md) |
+| AP-8 | Rechtsdatenbank | Entscheidungen vor 2010 beim Bund | rechtsdatenbank.md, Auswahl | Bei Bedarf | – | – | [rechtsdatenbank](rechtsdatenbank.md) |
+| AP-9 | Rechtsdatenbank | Rückruf für EU-Entscheidungen, sobald das Verzeichnis Löschungen meldet | rechtsdatenbank.md, Grenzen | Bei Bedarf | – | – | [rechtsdatenbank](rechtsdatenbank.md) |
+| AP-10 | Tarif | Leistungen, Leistungstexte und Deckungsmerkmale im Produkt. Grundlage für AP-28, AP-29, AP-30 und Schritt 26 | umsetzungsplan.md, Schritt 26 | Fertig | 29 | – | [leistungen-bedingungen](leistungen-bedingungen.md) |
+| AP-11 | Schaden | Schadenauswertung mit KI, Ziele, Dienst, Datenweitergabe und Budget klären (E13) | umsetzungsplan.md, Entscheidungen | Vorschlag | 26 | – | [umsetzungsplan](umsetzungsplan.md) |
+| AP-12 | Produkte | Nächstes Produkt und offene Punkte der Privathaftpflicht (E11): mitversicherte Kinder, Alter bei Paaren, maßgeblicher Wohnort | umsetzungsplan.md, Entscheidungen | Teilweise fertig | 18 | – | [umsetzungsplan](umsetzungsplan.md) |
+| AP-13 | Betrieb | Nutzerzahl, Verfügbarkeit, Budget (E12) | umsetzungsplan.md, Entscheidungen | Freigegeben | 19 | – | [umsetzungsplan](umsetzungsplan.md) |
+| AP-14 | KI | Rechner und Budget für offene Modelle, Testlauf mit einem kleinen Modell (E10d) | compliance-entwicklungsplan.md | Vorschlag | 26 | – | [compliance-entwicklungsplan](compliance-entwicklungsplan.md) |
+| AP-15 | Aufsicht | Umfang des Aufsichtsberichts (E10e) | compliance-entwicklungsplan.md | Freigegeben | 16 | – | [compliance-entwicklungsplan](compliance-entwicklungsplan.md) |
+| AP-16 | Schaden | Statistische Modelle für Schadenreserven (E14) | umsetzungsplan.md, Entscheidungen | Bei Bedarf | – | – | [umsetzungsplan](umsetzungsplan.md) |
+| AP-17 | Schaden | Erste Prämie nach § 37 VVG und Leistungsverlust nach § 38 Abs. 2 VVG in der Schadenprüfung | Stand Schadenprüfung | Fertig | 30 | § 37 nur als Hinweis | [schadendialog](schadendialog.md) |
+| AP-18 | Schaden | Demo-Reserven nach Rückmeldung prüfen | schadenreserven.md | Bei Bedarf | – | – | [schadenreserven](schadenreserven.md) |
+| AP-19 | Post | E-Mail-Adresse bestätigen lassen und Zustellfehler behandeln | email-hinweise.md | Fertig | – | Rückmeldungen der Post noch von Hand | [email-hinweise](email-hinweise.md) |
+| AP-20 | Post | Schreiben an vertretene Kunden, Vollmacht | einsprueche-rechtsstreitigkeiten.md | Vor einem echten Betrieb nötig | – | – | [einsprueche-rechtsstreitigkeiten](einsprueche-rechtsstreitigkeiten.md) |
+| AP-21 | Recht | Fristen, Texte und Reserven juristisch prüfen lassen (Verfahren, Abwehr, eigene Klagen) | verfahren.md, abwehr-fuer-kunden.md, eigene-klagen.md | Vor einem echten Betrieb nötig | – | – | [verfahren](verfahren.md), [abwehr-fuer-kunden](abwehr-fuer-kunden.md), [eigene-klagen](eigene-klagen.md) |
+| AP-22 | Datenschutz | Interne Bewertungen, Notizen und Fristen in der Datenauskunft: zulässig? | auskunft-loeschung.md | Vor einem echten Betrieb nötig | – | – | [auskunft-loeschung](auskunft-loeschung.md) |
+| AP-23 | Tests | Fehlschläge in test_beitragsanpassung für den 28. und 29. Februar 2028 | Testlauf | Fertig | 27 | – | – |
+| AP-24 | Eigene Klagen | Verjährung, Zinsen, Kosten und Vollstreckung berechnen, bisher nur von Hand | eigene-klagen.md, Grenzen | Bei Bedarf | – | Offen ist nur die Vollstreckung | [eigene-klagen](eigene-klagen.md) |
+| AP-25 | Eigene Klagen | Zu viel ausgezahlte Guthaben im Beitragskonto einklagen, dafür braucht es einen Verzicht | eigene-klagen.md, Grenzen | Bei Bedarf | – | – | [eigene-klagen](eigene-klagen.md) |
+| AP-26 | Eigene Klagen | Auslandswohnsitz und Gerichtsstandsvereinbarungen | eigene-klagen.md, Grenzen | Bei Bedarf | – | – | [eigene-klagen](eigene-klagen.md) |
+| AP-27 | Portal | Kundengerichtete Elemente messbar machen, Varianten für A/B-Tests (Register, Zuweisung, Schutzliste, Ereignisse, eigene Datenbank) | Vorgabe vom 26. Dezember 2026 | Fertig | 28, 32 | Website offen | [experimente](experimente.md), [experimente-kundenverhalten](experimente-kundenverhalten.md) |
+| AP-28 | Portal, Website | KI-Beratung per Chatbot auf Website und im Portal, Selbstbedienung mit lokalen Modellen, Sprache als Perspektive | Vorgabe vom 26. Dezember 2026 | Vorschlag | 33 | – | [ki-beratung-chatbot](ki-beratung-chatbot.md) |
+| AP-29 | Schaden | Zuordnung von Schäden zu mehreren Leistungen, Schadendialog mit Transkript, As-if-Auswertung, Vorbereitung für Preise je Leistung | Vorgabe vom 26. Dezember 2026 | Fertig | 30, 35 | – | [leistungszuordnung-schaden](leistungszuordnung-schaden.md), [produktentwicklung](produktentwicklung.md) |
+| AP-30 | Produkte, Markt | Produktkatalog des Versicherungsmarktes, Leistungsvergleich in der Webapp, Marktpreise, Nachbau von Tarifen, Zuordnung von Preisen zu Leistungen (Webscraping) | Vorgabe vom 26. Dezember 2026 | Teilweise fertig | 31, 34 | – | [marktkatalog](marktkatalog.md), [produktkatalog-markt](produktkatalog-markt.md), [produktentwicklung](produktentwicklung.md) |
+| AP-31 | Rechtsdatenbank, Aktuariat | Deckungsrückstellungsverordnung (DeckRV) und Rechnungslegungsverordnung (RechVersV) als eigene Rechtsakte aufnehmen | Prüfung vom 26. Dezember 2026, rechtsdatenbank.md, Bestand | Fertig | 27 | – | [rechtsdatenbank](rechtsdatenbank.md) |
+| AP-32 | Rechtsdatenbank, Aktuariat | Fachpraxis erfassen: DAV-Standards und EIOPA-Leitlinien zu Schadenreserven und Rentenfällen. Sterbetafeln und Storno betreffen vor allem Leben und Kranken | Prüfung vom 26. Dezember 2026, rechtsdatenbank.md, Aufsicht | Zurückgestellt | – | – | [rechtsdatenbank](rechtsdatenbank.md) |
+| AP-33 | Rechtsdatenbank, Aktuariat | Entscheidungen zu Beitragserhöhungen in der Schadenversicherung gezielt suchen (§ 40 VVG). §§ 163 und 203 VVG betreffen Leben und Kranken | Prüfung vom 26. Dezember 2026, rechtsdatenbank.md, Entscheidungen | Bei Bedarf | – | – | [rechtsdatenbank](rechtsdatenbank.md) |
+| AP-34 | Webapp, Navigation | Mitarbeiterbeteiligung vom internen Bereich in den technischen Arbeitsplatz verschieben. Der technische Bereich bleibt lesend, das Anlegen von Prüfaufträgen wandert zur Rechtsdatenbank | Vorgabe vom 26. Dezember 2026 | Fertig | 27 | – | [umsetzung-aenderungen](umsetzung-aenderungen.md) |
+| AP-35 | Öffentlicher Auftritt | Öffentlichen Auftritt gestalterisch überarbeiten; „Antrag bestätigen“ als gleichwertiger Einstieg in die Antragsstrecke neben der Tarifeingabe | Vorgabe vom 26. Dezember 2026 | Fertig | 28 | – | [oeffentlicher-auftritt](oeffentlicher-auftritt.md) |
+| AP-36 | Produkte, Angebote | Gültigkeit von Angeboten je Produkt in der Produktversion festlegen statt fest 30 Tage (offer-demo-v1) | Vorgabe vom 26. Dezember 2026 | Fertig | 27 | – | [angebotsgueltigkeit](angebotsgueltigkeit.md) |
+| AP-37 | Rechtsdatenbank | EIOPA-Bestand vervollständigen: 19 Positionen gespeichert, 145 Dokumente offen, weil der Anbieter Abrufe begrenzt | Abruflauf vom 26. Dezember 2026 | Fertig | 27 | – | [umsetzung-aenderungen](umsetzung-aenderungen.md) |
+| AP-38 | Produkte, Markt | Marktkatalog auf alle in Deutschland aktiven Versicherungsprodukte erweitern, nicht nur Privathaftpflicht. Je Sparte eigene Quellen, Vergleichsfelder und Prüfpfade. Ziel: Produktentwicklung aus dem gesamten Markt | Vorgabe vom 26. Dezember 2026 | Zurückgestellt | – | Folgt nach der Privathaftpflicht (E52) | [marktprodukte](marktprodukte.md) |
+| AP-39 | Produkte, Markt | Liste aller am deutschen Markt aktiven Produkte mit ihren Leistungen, ohne Agenten pflegbar. Erkundbar in der Webapp (interne Steuerung). Falls eine laufende Pflege nicht möglich ist: einzelne Produkte aus der Webapp heraus abrufbar machen | Vorgabe vom 26. Dezember 2026 | Fertig | 36 | Quellen noch nicht freigegeben | [marktprodukte](marktprodukte.md) |
+| AP-40 | Produkte, Markt | Websites aller Versicherer hinterlegen, möglichst mit der Adresse der Leistungsinhalte oder einem anderen Weg dorthin | Vorgabe vom 26. Dezember 2026 | Fertig | 37 | Quellen noch nicht freigegeben | [marktprodukte](marktprodukte.md) |
+| AP-41 | Webapp, Recht | In der Mitarbeiterbeteiligung kennzeichnen, ob ein rechtlicher Zwang zur Beteiligung besteht | Vorgabe vom 26. Dezember 2026 | Fertig | – | Nicht juristisch geprüft | [mitarbeit-automatisierung](mitarbeit-automatisierung.md) |
+| AP-42 | Produkte, Markt, Webapp | Grafische Übersicht der Anbieter in der Privathaftpflicht mit Tarifen und bekannten Leistungen | Vorgabe vom 26. Dezember 2026 | Fertig | 38 | – | [marktprodukte](marktprodukte.md) |
+| AP-43 | Produkte, Markt | Tarife und Leistungen aus freigegebenen Produktseiten nach festen Regeln vorschlagen, eine Person bestätigt | Vorgabe vom 26. Dezember 2026 | Fertig | 39 | – | [tarifvorschlaege](tarifvorschlaege.md) |
+| AP-44 | Recht, alle Prozesse, Webapp | Vorgabe: alle Systeme so weit automatisieren, wie das Gesetz es erlaubt, vorgeschriebene Beteiligung nur so weit wie nötig. Dazu Gutachten je vorhandenem und fehlendem versicherungstypischen Prozess, gespeichert und in der Webapp auffindbar | Vorgabe vom 27. Dezember 2026 | Fertig | 40, 41, 42, 43 | Keines der Gutachten ist freigegeben | [automatisierungsgutachten](automatisierungsgutachten.md) |
+| AP-45 | Schaden, Kündigung | Jeden Fall vor der Bearbeitung durch KI aufbereiten. Begründungen aus einem Katalog in der Datenbank wählen, Freitext nur ohne passende Begründung | Vorgabe vom 27. Dezember 2026 | Teilweise fertig | 44, 45 | – | [fallaufbereitung-begruendungen](fallaufbereitung-begruendungen.md) |
+| AP-46 | Webapp, Schaden | Einwilligung in die Sofortbearbeitung durch KI im Portal und je Schaden, zunächst aus. Hinweistexte hinter dem „i“ | Vorgabe vom 27. Dezember 2026 | Fertig | – | Die KI-Entscheidung selbst ist offen, siehe Schritt 56 | [sofortentscheidung-einwilligung](sofortentscheidung-einwilligung.md), [hinweistexte](hinweistexte.md) |
+| AP-47 | Alle Prozesse | Umbau auf so wenig menschlichen Aufwand wie erlaubt, unter der Annahme richtiger Gutachten | Vorgabe vom 28. Dezember 2026 | Teilweise fertig | 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56 | – | [automatisierungsumbau](automatisierungsumbau.md) |
+| AP-48 | Produkte, Markt | Vertraglich zugesicherte Leistungen aller Produkte am Markt kennen und lokal speichern, aus Bedingungen statt Werbeseiten | Vorgabe vom 29. Dezember 2026 | Vorschlag | 57, 58, 59, 60, 61, 62, 63 | – | [marktleistungen-plan](marktleistungen-plan.md) |
+| AP-49 | KI, Benchmarks | Wo lokale Modelle vorgesehen sind, auch externe Modelle wie Claude oder ChatGPT nutzbar machen. Benchmarks je Anwendungsgebiet, mit Ground Truth oder, wo sie fehlt, mit den Frontier-Modellen von OpenAI und Anthropic als Ziel | Vorgabe vom 29. Dezember 2026 | Vorschlag | 64, 65, 66 | – | [ki-zielbild](ki-zielbild.md) |
+| AP-50 | Übersicht | Übersicht über das Projekt zurückgewinnen: Stand, Menü, Dokumente, Wissensdatei | Vorgabe vom 30. Dezember 2026 | Teilweise fertig | 67, 68, 69, 70 | – | [aenderungsplanung](aenderungsplanung.md) |

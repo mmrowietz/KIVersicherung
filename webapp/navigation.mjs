@@ -22,6 +22,7 @@ export function parseRoute(hash) {
   if (file) return file[2] ? { page: file[1], id: file[2] } : { page: file[1] };
   const staff = /^staff-tasks(?:\/([a-z-]+))?$/.exec(path);
   if (staff) return { page: 'staff-tasks', id: staff[1] };
+  if (path === 'project-status') return { page: 'project-status' };
   if (path === 'deliveries') return { page: 'deliveries' };
   if (path === 'experiments') return { page: 'experiments' };
   if (path === 'market') return { page: 'market' };

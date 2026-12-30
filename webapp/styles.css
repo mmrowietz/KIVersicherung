@@ -639,3 +639,11 @@ summary + .info-button { float: right; margin-top: -30px; }
 .stack > * + * { margin-top: .9rem; }
 .stack details > p, .stack details > h4 { margin-top: .7rem; }
 .stack pre { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; }
+
+/* Projektstand */
+.status-progress { width: min(420px, 100%); height: 10px; accent-color: #174c39; }
+.status-steps { display: grid; gap: 14px; padding: 0; margin: 16px 0 0; list-style: none; }
+.status-steps > li { padding-top: 14px; border-top: 1px solid var(--line); }
+.status-steps h3 { margin: 0; font-size: 16px; }
+.status-steps p { margin: 4px 0; }
+.status-number { display: inline-block; min-width: 2.2ch; color: var(--muted); font-variant-numeric: tabular-nums; }

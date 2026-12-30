@@ -1,6 +1,6 @@
 # KI-Zielbild: lokale und externe Modelle im Vergleich
 
-Stand 29. Dezember 2026. **Status: Zielbild zur Kritik, nicht freigegeben.** Eintrag `AP-49` der [Änderungsplanung](aenderungsplanung.md). Ergänzt den [KI-Agenten der Rechtsdatenbank](ki-agent.md), die [KI-Beratung](ki-beratung-chatbot.md), die [Schadenauswertung](schadenauswertung.md) und die [Leistungen aller Marktprodukte](marktleistungen-plan.md).
+Zielbild zur Kritik, Eintrag `AP-49`. Den Stand je Schritt zeigt der [Projektstand](projektstand.md). Ergänzt den [KI-Agenten der Rechtsdatenbank](ki-agent.md), die [KI-Beratung](ki-beratung-chatbot.md), die [Schadenauswertung](schadenauswertung.md) und die [Leistungen aller Marktprodukte](marktleistungen-plan.md).
 
 ## Zielbild
 
@@ -53,19 +53,19 @@ Steuerbar in der Webapp für alle KI-Funktionen, die ein Modell ausführen, etwa
 - Jeder Lauf protokolliert Modell, Fassung, Testfall-Erzeuger, Datum und Ergebnis.
 
 **Offen, mit Empfehlung:**
-- *Wer erzeugt Fälle, wenn nur zwei Modelle verfügbar sind?* Empfehlung: die Fälle des einen prüft das andere, und umgekehrt. Ein Modell, das sich selbst prüft, bleibt ausgeschlossen.
-- *Gleiche Modellfamilie?* Empfehlung: Erzeuger und Prüfer aus verschiedenen Familien, weil Modelle derselben Familie gleiche Fehler machen können.
-- *Wie viele Fälle je Lauf?* Empfehlung: zunächst 50 Fälle je Anwendungsgebiet, danach nach Messbarkeit.
+- **E57** *Wer erzeugt Fälle, wenn nur zwei Modelle verfügbar sind?* Empfehlung: die Fälle des einen prüft das andere, und umgekehrt. Ein Modell, das sich selbst prüft, bleibt ausgeschlossen.
+- **E58** *Gleiche Modellfamilie?* Empfehlung: Erzeuger und Prüfer aus verschiedenen Familien, weil Modelle derselben Familie gleiche Fehler machen können.
+- **E59** *Wie viele Fälle je Lauf?* Empfehlung: zunächst 50 Fälle je Anwendungsgebiet, danach nach Messbarkeit.
 
 ## Umsetzung (Vorschlag)
 
-1. **Modellschnittstelle:** Eine Schnittstelle für lokale und externe Modelle, Auswahl je Anwendung über Konfiguration. Protokoll mit Modell, Version, Eingaben-Prüfsumme, Ergebnis und Kosten. Modell: Opus 5.6, hoher Aufwand, weil Datenschutz und Fehlerfolgen betroffen sind.
-2. **Benchmark-Rahmen:** Je Gebiet Fälle, Bewertungsregeln, Ground Truth oder Frontier-Referenz und Ergebnisse je Modell. Modell: Sonnet 5.6, mittlerer Aufwand, weil die Struktur bekannt ist.
-3. **Messung und Freigabe je Anwendung:** Erst nach Messung und Freigabe durch die zuständige Stelle läuft ein Modell im Betrieb. Modell: Opus 5.6, hoher Aufwand, weil Freigaben Rechte betreffen.
+- **Schritt 64, Modellschnittstelle:** Eine Schnittstelle für lokale und externe Modelle, Auswahl je Anwendung über Konfiguration. Protokoll mit Modell, Version, Eingaben-Prüfsumme, Ergebnis und Kosten. Modell: Opus 5.6, hoher Aufwand, weil Datenschutz und Fehlerfolgen betroffen sind.
+- **Schritt 65, Benchmark-Rahmen:** Je Gebiet Fälle, Bewertungsregeln, Ground Truth oder Frontier-Referenz und Ergebnisse je Modell. Modell: Sonnet 5.6, mittlerer Aufwand, weil die Struktur bekannt ist.
+- **Schritt 66, Messung und Freigabe je Anwendung:** Erst nach Messung und Freigabe durch die zuständige Stelle läuft ein Modell im Betrieb. Modell: Opus 5.6, hoher Aufwand, weil Freigaben Rechte betreffen.
 
-## Entscheidungen (offen, mit Empfehlung)
+## Entscheidungen
 
-| Nr. | Frage | Empfehlung |
+| Nr. | Frage | Antwort |
 | --- | --- | --- |
 | E53 | Dürfen echte Kundendaten an externe Modelle? | **Entschieden: Option A.** Nein, bis die Datenschutzprüfung vorliegt. Kundendaten bleiben bei lokalen oder gemieteten Modellen, die wir betreiben. Benchmarks nur mit öffentlichen oder erfundenen Fällen |
 | E54 | Welche Frontier-Modelle dienen als Referenz? | **Entschieden:** Je Anbieter das aktuelle Spitzenmodell und ein kleineres Modell zum Kostenvergleich. Anthropic: `claude-opus-5-6` und `claude-sonnet-5-6`. OpenAI: aktuelles Spitzenmodell und ein kleineres, Kennung im Messprotokoll festhalten, weil die Liste bei der Messung geprüft wird. Modellkennung und Datum je Lauf festhalten |

@@ -1,6 +1,6 @@
 # Tarife automatisch vorschlagen
 
-Stand 26. Dezember 2026. **Umgesetzt** als Schritt 39, der Probelauf steht aus. Eintrag `AP-43` der [Änderungsplanung](aenderungsplanung.md). Baut auf [Marktprodukte](marktprodukte.md) und [Marktkatalog](marktkatalog.md) auf.
+Stand 26. Dezember 2026. **Umgesetzt** als Schritt 39, der Probelauf steht aus. Eintrag `AP-43` im [Projektstand](projektstand.md). Baut auf [Marktprodukte](marktprodukte.md) und [Marktkatalog](marktkatalog.md) auf.
 
 ## Ziel
 

@@ -71,6 +71,7 @@ export const PAGES = {
   'technical/processes': ['Prozesswege', 'Jeder Prozess zeigt seine Schritte und die Daten, die er liest oder schreibt. Geplante Schritte sind gekennzeichnet.'],
   'technical/events': ['Vorgangskatalog', 'Ein Vorgang ist etwas, das einen Zustand ändert, etwa eine Kündigung. Der Katalog nennt Voraussetzungen, Folgen und Auslöser.'],
   'technical/automation': ['Automatisierung', 'Regeln werten Vertragsereignisse aus. Jede Entscheidung nennt die Version der Regel.'],
+  'technical/project-status': ['Projektstand', 'Die Seite zeigt den Stand des Projekts und nicht den Betrieb der Versicherung. Sie kommt aus einer Datei im Repository und lässt sich hier nicht ändern.'],
   'technical/staff-tasks': ['Mitarbeiterbeteiligung', 'Die Übersicht zeigt, wo Personen eingreifen und ob ein Gesetz das verlangt.'],
   'admin/accounts': ['Konten', 'Rollen bestimmen, welche Bereiche ein Konto sieht. Ein Konto wird gesperrt, nicht gelöscht.'],
   'admin/erasure': ['Löschläufe', 'Die Vorschau nennt die Daten, deren Aufbewahrungsfrist vorbei ist. Nach der Freigabe lassen sie sich nicht wiederherstellen. Den monatlichen Lauf der Regel führt die App selbst aus, nach einer Sicherung.'],

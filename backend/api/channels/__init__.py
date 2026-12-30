@@ -342,6 +342,7 @@ ROUTES = {
         ("GET", "database-specifications", "specifications"),
         ("GET", "automation/history", "automation_history"),
         ("GET", "staff-tasks", "staff_overview"),
+        ("GET", "project-status", "project_overview"),
         ("GET", "opinions", "technical_opinions"),
         ("GET", "database", "databases"),
         ("GET", "database/{}/tables", "tables"),
