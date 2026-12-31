@@ -218,9 +218,15 @@ class RunTests(AnalysisCase):
 
     def test_the_same_input_is_analysed_once(self):
         claim = self.reviewed_vase()
+
+        def start(_):
+            try:
+                claim_analysis.start(claim["id"], True, ANNA["username"])
+            except ValueError:
+                return False
+            return True
         with ThreadPoolExecutor(4) as pool:
-            answers = list(pool.map(lambda _: self.start(claim).status, range(4)))
-        self.assertEqual(sorted(answers), [200, 400, 400, 400])
+            self.assertEqual(sorted(pool.map(start, range(4))), [False, False, False, True])
         self.assertEqual(claim_analysis.run_pending(), ["completed"])
         self.assertIn("schon ausgewertet", self.start(claim).json()["error"])
         run = self.view(claim)["run"]["id"]

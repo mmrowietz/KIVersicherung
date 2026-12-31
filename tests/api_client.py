@@ -1,6 +1,7 @@
 """Aufruf der HTTP-Schicht ohne Server, mit angemeldetem Konto je Bereich."""
 import io
 import json
+import threading
 from unittest.mock import patch
 
 from backend.api import routes
@@ -8,6 +9,8 @@ from backend.processes.policy_issuance import service as issuance
 
 USERS = {area: {"username": area, "roles": [area], "customer_id": None}
          for area in ("customer", "internal", "technical")}
+
+_replaced = threading.Lock()
 
 
 class Handler:
@@ -35,7 +38,10 @@ class Handler:
 
 
 def request(url, body=None, user=None, headers=None):
-    """Ohne ``user`` gilt die echte Anmeldung anhand des Cookies. Mit ``user`` steht ein festes Cookie für seine Sitzung."""
+    """Ohne ``user`` gilt die echte Anmeldung anhand des Cookies. Mit ``user`` steht ein festes Cookie für seine Sitzung.
+
+    Mit ``user`` nie aus mehreren Threads aufrufen: Überschneiden sich die Aufrufe, bliebe die ersetzte Anmeldung für alle späteren Tests stehen.
+    """
     if user is not None:
         headers = {"Cookie": f"{routes.COOKIE}=sitzung-{user['username']}", **(headers or {})}
     handler = Handler(url, body, headers)
@@ -43,8 +49,13 @@ def request(url, body=None, user=None, headers=None):
     if user is None:
         dispatch(handler)
     else:
-        with patch.object(routes.auth, "session_user", lambda token: user):
-            dispatch(handler)
+        if not _replaced.acquire(blocking=False):
+            raise RuntimeError("request mit user läuft schon in einem anderen Thread.")
+        try:
+            with patch.object(routes.auth, "session_user", lambda token: user):
+                dispatch(handler)
+        finally:
+            _replaced.release()
     return handler
 
 
