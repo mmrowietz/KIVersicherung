@@ -25,7 +25,7 @@ SPEC = WorkflowSpec("claim-handling", "11", (
          reads=(*_CONTRACT, "claims", "attachments", "claim_decisions", "claim_reserves", "claim_payments", "customer_versions", "customer_intervals"),
          appends=("claims", "claim_reserves", "documents"),
          rules=("Vorgang claim_coverage_assignment, nur durch die prüfende Person.", "Alle deckenden Leistungen werden gespeichert, genau eine führt für Entscheidung, Grenze und Zahlung.")),
-    step("analysis", "planned", "planned", "Vorschläge aus den Angaben ableiten, siehe docs/schadenauswertung.md.",
+    step("analysis", "planned", "planned", "Vorschläge aus den Angaben ableiten, siehe docs/schaden/schadenauswertung.md.",
          reads=("claims", "products"), appends=("claim_analyses",)),
     step("review", "implemented", "atomic", "Schaden in Prüfung nehmen oder die Prüfung übernehmen.",
          reads=(*_CONTRACT, "claims", "attachments", "claim_decisions", "claim_reserves", "claim_payments", "customer_versions"), appends=("claim_decisions", "claim_reserves"),

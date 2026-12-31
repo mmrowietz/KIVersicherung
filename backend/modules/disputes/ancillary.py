@@ -1,6 +1,6 @@
 """Verzugszinsen, Gerichtsgebühr und Verjährung einer Forderung gegen einen Verbraucher. Reine Berechnung ohne Datenbank.
 
-Stand der Zahlen und Quellen: ``docs/eigene-klagen.md``. Die Berechnung ist vorsichtig: Im Zweifel beginnen Zinsen später und endet die Verjährung früher.
+Stand der Zahlen und Quellen: ``docs/schaden/eigene-klagen.md``. Die Berechnung ist vorsichtig: Im Zweifel beginnen Zinsen später und endet die Verjährung früher.
 """
 import calendar
 from bisect import bisect_right

@@ -1,6 +1,6 @@
 """Text der Hinweise und ihr Versandweg. Lokal entsteht je E-Mail eine Datei, es geht nichts hinaus.
 
-Zielsystem ist ein Mailserver, siehe ``docs/email-hinweise.md``. Ein Versandweg erhält die Kennung als Schlüssel gegen doppelte
+Zielsystem ist ein Mailserver, siehe ``docs/betrieb/email-hinweise.md``. Ein Versandweg erhält die Kennung als Schlüssel gegen doppelte
 Annahme und die fertige E-Mail. Er meldet Fehler als Ausnahme.
 """
 import os

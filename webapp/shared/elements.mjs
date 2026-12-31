@@ -1,7 +1,7 @@
 /** Katalog der Bedienelemente und Pflichttexte, die Kunden sehen. Die Schlüssel sind fest und werden nie wiederverwendet.
  *  `fixed` erlaubt keine Varianten, `rights` keinen schwereren Weg, `open` freie Varianten.
  *  Bis zur Freigabe durch die Rolle legal gelten alle Elemente als `fixed`. Das Backend liest die Stufen aus dieser Datei, eine Zeile je Element.
- *  Siehe docs/elementkatalog.md und docs/experimente.md. */
+ *  Siehe docs/vertrag/elementkatalog.md und docs/betrieb/experimente.md. */
 export const VERSION = 'elemente-v4';
 
 export const ELEMENTS = [

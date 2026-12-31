@@ -1,4 +1,4 @@
-/** Hinweise hinter dem „i“. Alle Texte stehen hier, Seiten nennen nur den Schlüssel. Siehe docs/hinweistexte.md.
+/** Hinweise hinter dem „i“. Alle Texte stehen hier, Seiten nennen nur den Schlüssel. Siehe docs/betrieb/hinweistexte.md.
  *  Pflichtangaben gehören sichtbar auf die Seite. Das „i“ erklärt nur zusätzlich. */
 const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 

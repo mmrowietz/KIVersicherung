@@ -1,4 +1,4 @@
-"""Folgearbeiten nach Regeln, siehe docs/folgearbeiten.md. Die Nummern nennen die Abnahmekriterien."""
+"""Folgearbeiten nach Regeln, siehe docs/betrieb/folgearbeiten.md. Die Nummern nennen die Abnahmekriterien."""
 import unittest
 from contextlib import closing
 from datetime import date, timedelta

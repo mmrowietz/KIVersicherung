@@ -31,7 +31,7 @@ class RegisterTests(unittest.TestCase):
         self.assertTrue(all(register.EXEMPT.values()))
 
     def test_every_kind_is_documented(self):
-        text = (Path(__file__).parents[1] / "docs" / "arbeitskorb.md").read_text(encoding="utf-8")
+        text = (Path(__file__).parents[1] / "docs" / "betrieb" / "arbeitskorb.md").read_text(encoding="utf-8")
         for kind in register.KINDS.values():
             self.assertIn(kind.label, text)
 

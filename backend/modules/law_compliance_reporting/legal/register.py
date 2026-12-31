@@ -157,7 +157,7 @@ ACTS = {item.id: item for item in (
         ((12, 40), (91, 107), (166, 238), (253, 347), (511, 577), (688, 703), (704, 720)), cited_as="ZPO|Zivilprozessordnung", catalogue="ZPO", since="2002-01-01"),
     Act("vsbg", "gii", "vsbg", "VSBG", "Verbraucherstreitbeilegungsgesetz", "direct",
         cited_as="VSBG|Verbraucherstreitbeilegungsgesetz(?:es)?", catalogue="VSBG", since="2016-04-01"),
-    # Für die Gutachten zur Automatisierung, siehe docs/automatisierungsgutachten.md
+    # Für die Gutachten zur Automatisierung, siehe docs/recht/automatisierungsgutachten.md
     Act("hgb", "gii", "hgb", "HGB", "Handelsgesetzbuch", "direct",
         "Auszug: Handelsbücher, Jahresabschluss und Aufbewahrung (§§ 238 bis 342), darunter die Vorschriften für Versicherungsunternehmen (§§ 341 bis 341p).",
         ((238, 342),), cited_as="HGB|Handelsgesetzbuch(?:e?s)?", catalogue="HGB"),

@@ -1,4 +1,4 @@
-"""Zuschnitt der Gutachten: Welches Gutachten welche Vorgänge einstuft, siehe docs/automatisierungsgutachten.md.
+"""Zuschnitt der Gutachten: Welches Gutachten welche Vorgänge einstuft, siehe docs/recht/automatisierungsgutachten.md.
 
 Jeder Vorgang des Katalogs gehört zu genau einem Gutachten, das prüft ``tests/test_gutachten.py``. Gutachten zu fehlenden Prozessen
 beschreiben ihre Schritte selbst. Die Texte liegen in ``texts/`` und werden nach der Zitatprüfung in ``legal.db`` übernommen.

@@ -2,7 +2,7 @@
 
 Welche Anwendung hierüber fragen darf und ob Schalter und Monatsbudget es zulassen, entscheidet ``gateway``. Zugangsdaten kommen aus der
 Umgebung und werden weder gespeichert noch ausgegeben. Schnittstellen, Modelle und Preise geprüft am 31. Dezember 2026, Quellen in
-``docs/externe-modelle-plan.md``.
+``docs/plaene/externe-modelle-plan.md``.
 """
 import json
 import random

@@ -57,7 +57,7 @@ Jede Sparte führt eigene Produktversionen. Eine Produktversion enthält die zug
 | Angebot | Referenziert die verwendete Produktversion |
 | Police | Bewahrt den vereinbarten Vertragsstand und die zugehörige Produktversion |
 
-Neue Produktinhalte oder ein geändertes Beitragsmodell erhalten eine neue Produktversion. Bereits verwendete Versionen bleiben nachvollziehbar. Bestehende Policen wechseln bei Veröffentlichung einer neuen Version nicht automatisch. Einen Versionswechsel im Bestand regelt der [Tarifwechsel](../tarifwechsel.md).
+Neue Produktinhalte oder ein geändertes Beitragsmodell erhalten eine neue Produktversion. Bereits verwendete Versionen bleiben nachvollziehbar. Bestehende Policen wechseln bei Veröffentlichung einer neuen Version nicht automatisch. Einen Versionswechsel im Bestand regelt der [Tarifwechsel](../vertrag/tarifwechsel.md).
 
 ## Technisches Fachmodell
 
@@ -67,7 +67,7 @@ Das Modell ist im Speicher nutzbar. Speicherung, Rundungsregeln, konkrete Deckun
 
 ## Beispieltarif für die Antragsstrecke
 
-Der voreingestellte Tarif `demo-2`, der umfangreichere `demo-3` und `demo-4` mit [gegliederten Leistungen](../leistungen-bedingungen.md) in `backend/modules/products/demo_tariff.py` verwenden ausschließlich fiktive Faktoren. Die Webapp bietet die Berechnung unter **Produkte & Tarife** an. `POST /api/products/demo/premium` erwartet `postal_code` als fünfstelligen Text, `age` als ganze Zahl von 18 bis 100, `family` als Single oder Couple und `children` als ganze Zahl von 0 bis 10.
+Der voreingestellte Tarif `demo-2`, der umfangreichere `demo-3` und `demo-4` mit [gegliederten Leistungen](../vertrag/leistungen-bedingungen.md) in `backend/modules/products/demo_tariff.py` verwenden ausschließlich fiktive Faktoren. Die Webapp bietet die Berechnung unter **Produkte & Tarife** an. `POST /api/products/demo/premium` erwartet `postal_code` als fünfstelligen Text, `age` als ganze Zahl von 18 bis 100, `family` als Single oder Couple und `children` als ganze Zahl von 0 bis 10.
 
 Für die Demo bestimmt die erste Postleitziffer die Faktorgruppe. Bei Paaren gilt das Alter der zuerst erfassten Person. Die Ausgabe enthält die beiden Strangwerte und den auf Cent gerundeten Jahresbeitrag. Diese Annahmen dienen der Entwicklung und sind keine freigegebenen Tarifregeln.
 
@@ -106,4 +106,4 @@ Jeder erfolgreiche Aufruf der Berechnungsroute speichert die Eingaben und Ergebn
 
 Eine fiktive Einzelperson fragt ein Angebot an. Die Sachbearbeitung erfasst die Angaben und wählt eine Tarifversion. Nach Annahme und erforderlicher Freigabe werden Police und Beitragsplan vorbereitet. Fehlen Angaben, bleibt der Vorgang zur Ergänzung offen.
 
-Die Pflichtregeln der Produktversion sind in [antragspruefung.md](../antragspruefung.md) beschrieben. Die Demo-Regeln sind fiktiv.
+Die Pflichtregeln der Produktversion sind in [antragspruefung.md](../vertrag/antragspruefung.md) beschrieben. Die Demo-Regeln sind fiktiv.

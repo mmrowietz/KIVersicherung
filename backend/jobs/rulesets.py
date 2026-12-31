@@ -1,4 +1,4 @@
-"""Geltende Regelversion je automatischem Ablauf. Ändert sie sich, wartet der Ablauf auf eine Freigabe, siehe docs/aufsicht-automatik.md."""
+"""Geltende Regelversion je automatischem Ablauf. Ändert sie sich, wartet der Ablauf auf eine Freigabe, siehe docs/betrieb/aufsicht-automatik.md."""
 
 
 def current():

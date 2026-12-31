@@ -6,6 +6,6 @@ Die Regeln enthalten derzeit keine verbindlichen Rechtsgrundlagen. Für rechtlic
 
 ## Entwicklungsplan
 
-`legal/` enthält Quellenregister, Formate und SQL der [Rechtsdatenbank](../../../docs/rechtsdatenbank.md) mit Gesetzen, EU-Rechtsakten und Entscheidungen.
+`legal/` enthält Quellenregister, Formate und SQL der [Rechtsdatenbank](../../../docs/recht/rechtsdatenbank.md) mit Gesetzen, EU-Rechtsakten und Entscheidungen.
 
-Gesetze, Urteile, Aufsichtspositionen, Interpretationen und Prüfaufträge liegen unter `legal/`, siehe [Rechtsdatenbank](../../../docs/rechtsdatenbank.md). Der geplante Ausbau umfasst einen KI-Agenten für belegbare Prozessprüfungen. Phasen, Datenmodell, Quellen und Abnahmekriterien stehen im [Entwicklungsplan](../../../docs/compliance-entwicklungsplan.md).
+Gesetze, Urteile, Aufsichtspositionen, Interpretationen und Prüfaufträge liegen unter `legal/`, siehe [Rechtsdatenbank](../../../docs/recht/rechtsdatenbank.md). Der geplante Ausbau umfasst einen KI-Agenten für belegbare Prozessprüfungen. Phasen, Datenmodell, Quellen und Abnahmekriterien stehen im [Entwicklungsplan](../../../docs/plaene/compliance-entwicklungsplan.md).

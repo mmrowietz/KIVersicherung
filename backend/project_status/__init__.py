@@ -29,10 +29,31 @@ def load(path=SOURCE):
             blank = {field: [] if field in ("needs", "decisions", "docs", "steps") else "" for field in (*required, *_OPTIONAL[kind])}
             data[kind].append(blank | item)
     if not problems:
-        problems = _contradictions(data)
+        problems = _contradictions(data) + _unlocated(data)
+        for kind in ("steps", "decisions", "entries"):
+            for item in data[kind]:
+                item["docs"] = [_locate(name) for name in item["docs"]]
     if problems:
         raise ValueError("\n".join(problems))
     return data
+
+
+def _locate(name):
+    """Pfad eines Dokuments unter ``docs``, relativ dazu. Der Name genügt, die Ordner sind nur Ablage. Ein unbekannter oder mehrdeutiger Name bleibt wie er ist."""
+    found = sorted(path.relative_to(DOCS).as_posix() for path in DOCS.rglob(name))
+    return found[0] if len(found) == 1 else name
+
+
+def _unlocated(data):
+    """Dokumente, die es nicht gibt oder doppelt gibt."""
+    found = []
+    for kind in ("steps", "decisions", "entries"):
+        for item in data[kind]:
+            for name in item["docs"]:
+                matches = list(DOCS.rglob(name))
+                if len(matches) != 1:
+                    found.append(f"{kind} {item.get('id', '?')}: Dokument {name} gibt es {'nicht' if not matches else 'mehrfach'}")
+    return found
 
 
 def _contradictions(data):

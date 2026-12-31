@@ -1,4 +1,4 @@
-"""Ablage der Dateianhänge neben den Datenbanken. Zielsystem ist ein Objektspeicher, siehe ``docs/dateianhaenge.md``.
+"""Ablage der Dateianhänge neben den Datenbanken. Zielsystem ist ein Objektspeicher, siehe ``docs/betrieb/dateianhaenge.md``.
 
 Der Rest der Anwendung kennt nur diese vier Funktionen. Der Name einer Datei ist die Kennung ihres Eintrags.
 """

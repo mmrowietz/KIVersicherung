@@ -1,6 +1,6 @@
 """Simulierte Postablage für Schreiben mit einem Code. Der Code steht nur hier, die Datenbank kennt seinen Hashwert.
 
-Zielsystem ist ein Druckdienstleister, siehe ``docs/automatischer-abschluss.md``.
+Zielsystem ist ein Druckdienstleister, siehe ``docs/vertrag/automatischer-abschluss.md``.
 """
 import os
 

@@ -8,7 +8,7 @@ def apply(db):
     """).fetchone()[0]
     if orphans:
         raise ValueError(f"Der Bestand enthält {orphans} Verträge ohne Kunden und wird nicht übernommen. "
-                         "Bitte zuerst zuordnen, siehe docs/kunden-vertragsgrenzen.md.")
+                         "Bitte zuerst zuordnen, siehe docs/kunden/kunden-vertragsgrenzen.md.")
     db.executescript("""
         CREATE TRIGGER IF NOT EXISTS contract_needs_existing_customer
         BEFORE INSERT ON issued_policies

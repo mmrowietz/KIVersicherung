@@ -1,4 +1,4 @@
-"""Verzeichnis der automatischen Abläufe, siehe docs/aufsicht-automatik.md.
+"""Verzeichnis der automatischen Abläufe, siehe docs/betrieb/aufsicht-automatik.md.
 
 Jeder Vorgang, den eine Regel ohne Zutun einer Person auslöst, gehört zu mindestens einem Ablauf. Das prüft
 ``tests/test_aufsicht_automatik.py``. Regelversionen stehen in ``backend/jobs/rulesets.py``, Zuständige in der Datenbank.
