@@ -3,7 +3,7 @@ from ...database.specifications.types import WorkflowSpec, step
 _CONTRACT = ("customers", "customer_merges", "policies", "policy_versions", "policy_changes", "policy_intervals", "application_prices",
              "products", "privacy_requests", "erasure_runs")
 
-SPEC = WorkflowSpec("claim-handling", "11", (
+SPEC = WorkflowSpec("claim-handling", "12", (
     step("intake", "implemented", "atomic", "Meldung mit Teilschäden und Eingangsbestätigung speichern, später Teilschäden, Ergänzungen und interne Notizen.",
          reads=(*_CONTRACT, "claims", "attachments", "claim_reserves", "customer_versions", "customer_intervals", "billing", "payments", "dunning", "deliveries", "instant_decision_consents"),
          appends=("claims", "claim_reserves", "documents", "instant_decision_consents"),
@@ -25,8 +25,15 @@ SPEC = WorkflowSpec("claim-handling", "11", (
          reads=(*_CONTRACT, "claims", "attachments", "claim_decisions", "claim_reserves", "claim_payments", "customer_versions", "customer_intervals"),
          appends=("claims", "claim_reserves", "documents"),
          rules=("Vorgang claim_coverage_assignment, nur durch die prüfende Person.", "Alle deckenden Leistungen werden gespeichert, genau eine führt für Entscheidung, Grenze und Zahlung.")),
-    step("analysis", "planned", "planned", "Vorschläge aus den Angaben ableiten, siehe docs/schaden/schadenauswertung.md.",
-         reads=("claims", "products"), appends=("claim_analyses",)),
+    step("analysis", "implemented", "separate", "Merkmale und Deckung mit KI vorschlagen und je Vorschlag durch eine Person prüfen, siehe docs/schaden/schadenauswertung.md.",
+         reads=(*_CONTRACT, "claims", "claim_analyses", "claim_decisions", "claim_reserves", "claim_payments", "customer_versions", "customer_intervals", "automation_controls",
+                "model_controls", "model_measurements", "model_releases"),
+         appends=("claim_analyses", "model_calls"),
+         rules=("Vorgänge claim_analysis und claim_analysis_review, Regel schadenauswertung-v1.",
+                "Nur erfundene Schäden ohne Hinweis auf Gesundheitsdaten, bestätigt durch die prüfende Person.",
+                "Start, Ergebnis und Prüfung sind eigene Transaktionen. Während das Modell antwortet, ist keine offen.",
+                "Je Eingabe, Regelversion und Modell höchstens ein vollständiges Ergebnis.",
+                "Kein anderer Datensatz des Schadens ändert sich.")),
     step("review", "implemented", "atomic", "Schaden in Prüfung nehmen oder die Prüfung übernehmen.",
          reads=(*_CONTRACT, "claims", "attachments", "claim_decisions", "claim_reserves", "claim_payments", "customer_versions"), appends=("claim_decisions", "claim_reserves"),
          rules=("Vorgang claim_review der Produktversion am Schadentag.", "Jede Übernahme bleibt gespeichert.")),

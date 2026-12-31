@@ -61,6 +61,7 @@ ROUTE_EVENTS = {
     "add_claim_note": ("claim_note",), "assign_claim": ("claim_reassignment",), "start_claim_review": ("claim_review",),
     "answer_claim_question": ("claim_dialogue_answer",), "complete_claim_dialogue": ("claim_dialogue_completion",),
     "confirm_claim_coverage": ("claim_coverage_assignment",),
+    "start_claim_analysis": ("claim_analysis",), "review_claim_analysis": ("claim_analysis_review",),
     "request_claim_advance": ("claim_advance_request",), "answer_claim_advance": ("claim_advance_decision",),
     "decide_claim": ("claim_decision", "claim_payment_proposal"), "propose_claim_payment": ("claim_payment_proposal",),
     "approve_claim_payment": ("claim_payment_approval",), "reject_claim_payment": ("claim_payment_rejection",),
@@ -146,6 +147,7 @@ MARKET_EVENTS = ("market_fetch", "market_register_import")
 
 # Hintergrundlauf im Server und python3 -m backend.jobs.legal_agent. Urteilsvorhersage (legal_prediction) nur als Befehl
 AGENT_EVENTS = ("agent_run",)
+ANALYSIS_EVENTS = ("claim_analysis",)  # Hintergrundlauf im Server
 OPINION_EVENTS = ("legal_opinion_proposal",)  # Beim Serverstart, nach dem Abgleich der Rechtsquellen und python3 -m backend.jobs.legal_opinions
 AGENT_CLI_EVENTS = ("agent_run", "model_check", "prediction_set_creation", "model_prediction")
 
@@ -187,6 +189,7 @@ def triggers():
     for codes in JOB_EVENTS.values():
         add(codes, "Tageslauf")
     add(AGENT_EVENTS, "KI-Agent")
+    add(ANALYSIS_EVENTS, "Schadenauswertung")
     add(MARKET_EVENTS, "Marktabruf")
     add(OPINION_EVENTS, "Serverstart und Rechtsabgleich")
     add(CLI_EVENTS + LEGAL_CLI_EVENTS + MARKET_EVENTS + AGENT_CLI_EVENTS + OPINION_EVENTS, "Kommandozeile")

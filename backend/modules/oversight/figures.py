@@ -1,11 +1,11 @@
 """Kennzahlen je Ablauf. Sie nennen nie Mitarbeitende, denn gemessen wird der Ablauf und nicht die Person."""
 from datetime import datetime
 
-from .register import AGENT, CONCLUSION, LEGAL, MARKET, OPINIONS, PROCESSES, PROPOSALS, RENEWALS, WITHDRAWALS
+from .register import AGENT, CLAIM_ANALYSIS, CONCLUSION, LEGAL, MARKET, OPINIONS, PROCESSES, PROPOSALS, RENEWALS, WITHDRAWALS
 from .sampling import SOURCES
 
 RULESET = "automatik-kennzahlen-v1"
-_WITHOUT_RUNS = {WITHDRAWALS, LEGAL, OPINIONS, AGENT, MARKET}  # Protokoll außerhalb von job_runs
+_WITHOUT_RUNS = {WITHDRAWALS, LEGAL, OPINIONS, AGENT, CLAIM_ANALYSIS, MARKET}  # Protokoll außerhalb von job_runs
 _SPAN = "recorded_at >= :start AND recorded_at < :end"
 _DECIDED = f"outcome IN ('accepted', 'eligible', 'rejected', 'expired') AND {_SPAN}"
 # Fälle, in denen im Zeitraum eine Person eingreifen musste
@@ -61,6 +61,9 @@ def deviations(db, start, end):
     span = {"start": start, "end": end}
     proposals = db.execute(f"SELECT COUNT(*), COALESCE(SUM(outcome = 'rejected'), 0) FROM termination_proposal_decisions WHERE {_SPAN}", span).fetchone()
     reasons = db.execute(f"SELECT COUNT(*), COALESCE(SUM(suggested = 0), 0) FROM case_reasons WHERE {_SPAN}", span).fetchone()
+    analyses = db.execute(f"""SELECT COUNT(*), COALESCE(SUM(outcome <> 'accepted'), 0) FROM claim_analysis_reviews WHERE {_SPAN}
+                              AND id IN (SELECT MAX(id) FROM claim_analysis_reviews GROUP BY finding_id)""", span).fetchone()
     return [{"code": code, "label": label, "decided": decided, "deviating": other, "share": _share(other, decided)} for code, label, (decided, other) in (
         ("termination-proposals", "Kündigungsvorschläge, die abgelehnt wurden", proposals),
-        ("decision-reasons", "Begründungen, die nicht vorgeschlagen waren", reasons))]
+        ("decision-reasons", "Begründungen, die nicht vorgeschlagen waren", reasons),
+        ("claim-analyses", "Vorschläge der Schadenauswertung, die berichtigt oder verworfen wurden", analyses))]

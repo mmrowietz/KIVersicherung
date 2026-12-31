@@ -1,7 +1,7 @@
 """Fallbestand je Anwendung: feste Prüffälle und die Fälle übernommener Läufe „Modelle prüfen Modelle“ (E65).
 
 Der Name des Bestands nennt jeden übernommenen Lauf. Ändert er sich, gelten Messungen und Freigaben der Anwendung nicht mehr. Eine neue
-Anwendung braucht einen Eintrag in ``AREAS``, ohne ihn arbeitet kein Modell für sie.
+Anwendung braucht einen Eintrag in ``AREAS`` oder ``FIXED``, ohne ihn arbeitet kein Modell für sie.
 """
 from dataclasses import dataclass
 from typing import Callable
@@ -9,10 +9,13 @@ from typing import Callable
 from ..database import cross_test_store
 from ..modules.ai import cross_test
 from ..modules.ai.measurement import Basis
+from ..modules.claims import analysis, analysis_cases
 from ..modules.law_compliance_reporting.legal import agent, generated_cases, model_cases
 from .models import own_server
 
-AREAS = {"legal-review": "review", "legal-interpretation": "interpretation"}
+AREAS = {"legal-review": "review", "legal-interpretation": "interpretation"}  # Auch mit erzeugten Fällen
+FIXED = {analysis.EXTRACTION: analysis_cases.EXTRACTIONS, analysis.COVERAGE: analysis_cases.ASSESSMENTS}  # Nur mit festen Fällen
+APPLICATIONS = (*AREAS, *FIXED)
 
 
 @dataclass(frozen=True)
@@ -32,6 +35,8 @@ def family(model):
 
 def basis(application):
     """Heutige Grundlage der Messungen, ``None`` ohne Prüffälle."""
+    if application in FIXED:
+        return Basis(analysis.RULESET, analysis_cases.VERSION)
     if application not in AREAS:
         return None
     runs, changes = cross_test_store.adopted_runs(AREAS[application])
@@ -41,6 +46,8 @@ def basis(application):
 
 def cases(application, model=None):
     """Alle Fälle der Anwendung, mit ``model`` ohne die erzeugten Fälle seiner eigenen Familie (E57)."""
+    if application in FIXED:
+        return [Case(case.id, case.expected, case.careful, False, *case.question()) for case in FIXED[application]]
     area = AREAS[application]
     found = [Case(name, expected, careful, False, request, read) for name, expected, careful, request, read in model_cases.questions(area)]
     own = model and family(model)

@@ -278,12 +278,13 @@ docs = ["verfahren.md", "abwehr-fuer-kunden.md", "eigene-klagen.md"]
 id = 26
 title = "Schadenauswertung mit KI"
 area = "KI"
-state = "proposed"
+state = "done"
 size = "L"
 needs = [30, 64]
 decisions = ["E13"]
-docs = ["schadenauswertung.md"]
-rest = "Echte Kundendaten erst mit eigenem oder gemietetem Rechner (E10d) oder nach Schritt 73"
+docs = ["schadenauswertung.md", "modellzugang.md"]
+rest = "Nur für erfundene Schäden. Offen: echtes Modell auf eigenem Rechner messen, Prüffälle fachlich prüfen. Echte Kundendaten erst mit eigenem oder gemietetem Rechner (E10d) oder nach Schritt 73"
+model = "Opus 5.6, hoch"
 
 [[steps]]
 id = 27

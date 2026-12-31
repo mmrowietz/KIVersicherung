@@ -643,7 +643,7 @@ OPERATIONS = (
                     "Jede Antwort wird sofort gespeichert, eine offene Messung geht weiter.", "Kein Modell bekommt erzeugte Fälle der eigenen Familie.")),
         step("release_model", "implemented", "atomic", "Modell für eine Anwendung freigeben oder die Freigabe widerrufen.",
              reads=("model_measurements", "model_releases", "cross_tests"), appends=("model_releases",),
-             rules=("Nur mit der Rolle legal und mit Begründung.", "Nur auf Grundlage der neuesten bestandenen Messung, ohne offene Messung.", "Neue Regeln, neue Fälle oder eine nicht bestandene Messung beenden die Freigabe.")),
+             rules=("Nur mit der Rolle legal, für die Schadenauswertung mit der Rolle management, und mit Begründung.", "Nur auf Grundlage der neuesten bestandenen Messung, ohne offene Messung.", "Neue Regeln, neue Fälle oder eine nicht bestandene Messung beenden die Freigabe.")),
         step("cross_test", "implemented", "atomic", "Modelle erzeugen Testfälle, Modelle anderer Familien beantworten sie.",
              reads=("model_controls", "model_calls", "cross_tests"), appends=("cross_tests", "model_calls"),
              rules=("Nur mit der Rolle technical und mit Kostengrenze.", "Kein Modell bekommt Fälle der eigenen Familie oder einen Wahrheitswert.", "Jede Antwort wird sofort gespeichert.")),

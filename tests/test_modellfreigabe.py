@@ -55,6 +55,7 @@ class RuleTests(unittest.TestCase):
 
 class FreigabeCase(AgentCase):
     LAWYER = LEGAL[0]
+    LEADER = {"username": "lena", "roles": ["internal", "management"], "customer_id": None}
 
     def own(self):
         return own_server.configured()
@@ -141,7 +142,8 @@ class DecisionTests(FreigabeCase):
         self.measure()
         self.assertEqual([self.settle(user=user).status for user in (USERS["internal"], USERS["technical"])], [403, 403])
         self.assertEqual(request(START, {}, USERS["internal"]).status, 403)
-        self.assertEqual((request(RELEASES, user=USERS["internal"]).json()["can_decide"], request(RELEASES, user=self.LAWYER).json()["can_decide"]), (False, True))
+        self.assertEqual((*({item["id"]: item["can_decide"] for item in request(RELEASES, user=user).json()["applications"]} for user in (USERS["internal"], self.LAWYER, self.LEADER)),),
+                         tuple({name: name.split("-")[0] == area for name in case_sets.APPLICATIONS} for area in (None, "legal", "claim")))
         self.assertEqual(self.state(), "none")
 
     def test_a_decision_needs_reason_measurement_and_state(self):

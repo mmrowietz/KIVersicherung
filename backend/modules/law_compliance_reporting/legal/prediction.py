@@ -8,6 +8,7 @@ import re
 from collections import Counter
 from dataclasses import dataclass
 
+from ...ai import requests
 from . import agent
 
 RULESET = "urteilsvorhersage-v1"  # Neue Version bei anderer Auswahl, Anfrage oder Auswertung. Ergebnisse sind nur innerhalb einer Version vergleichbar.
@@ -77,11 +78,11 @@ def facts(text, file_numbers):
 def request(case, with_law=True):
     provisions = {f"V{number}": item for number, item in enumerate(case.provisions, 1)} if with_law else {}
     data = {"sachverhalt": case.facts} | ({"vorschriften": [{"nummer": code, "name": item["name"], "titel": item["title"], "text": item["text"]} for code, item in provisions.items()]} if with_law else {})
-    schema = agent._object(reasoning=agent._TEXT, provisions=agent._choices(provisions, len(provisions)), outcome={"type": "string", "enum": list(CHOICES)})
+    schema = requests.object_schema(reasoning=agent._TEXT, provisions=agent._choices(provisions, len(provisions)), outcome={"type": "string", "enum": list(CHOICES)})
 
     def read(answer):
         """Ausgang, Positionen der gewählten Vorschriften ab 0 und Begründung."""
-        agent._fields(answer, schema["properties"])
+        requests.fields(answer, schema["properties"])
         chosen, reasoning, found = answer["provisions"], answer["reasoning"], answer["outcome"]
         if not isinstance(found, str) or found not in CHOICES or not isinstance(chosen, list) or not isinstance(reasoning, str) or not reasoning.strip():
             raise ValueError("Die Antwort hat nicht den verlangten Aufbau.")
@@ -90,7 +91,7 @@ def request(case, with_law=True):
         if with_law and found != OPEN and not chosen:
             raise ValueError("Die Antwort nennt keine Vorschrift, auf die es ankommt.")
         return found, sorted({int(code[1:]) - 1 for code in chosen}), reasoning.strip()[:MAX_REASONING]
-    return agent.Request(agent._messages(_RULES + (_WITH_LAW if with_law else _WITHOUT_LAW), data), schema, read)
+    return requests.Request(requests.messages(_RULES + (_WITH_LAW if with_law else _WITHOUT_LAW), data), schema, read)
 
 
 def words(text, places):

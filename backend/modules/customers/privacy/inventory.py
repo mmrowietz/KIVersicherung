@@ -81,6 +81,8 @@ _CLAIMS = f"""(SELECT c.id FROM claims c WHERE {_in('c.customer_id', 'customers'
 _CLAIM_ITEMS = f"item_id IN (SELECT id FROM claim_items WHERE claim_id IN {_CLAIMS})"
 # Eine Aufbereitung zur Beendigung gehört dem damaligen Versicherungsnehmer, eine zum Schaden dessen Kunden.
 _PREPARED = f"(claim_id IN {_CLAIMS} OR claim_id IS NULL AND {_DURING})"
+_ANALYSES = f"(SELECT id FROM claim_analysis_runs WHERE claim_id IN {_CLAIMS})"
+_ANALYSIS_FINDINGS = f"finding_id IN (SELECT id FROM claim_analysis_findings WHERE run_id IN {_ANALYSES})"
 _REASONED = f"preparation_id IN (SELECT id FROM case_preparations WHERE {_PREPARED})"
 # Ein allgemeines Anliegen gehört nur zum Kunden, jedes andere zum Vertrag oder zum Schaden.
 _GENERAL_CONVERSATIONS = f"(SELECT id FROM conversations WHERE topic = 'general' AND {_in('customer_id', 'customers')})"
@@ -340,6 +342,14 @@ TABLES = (
     Table("claim_dialogues", "contract", "Schadendialoge", _CLAIM_ITEMS),
     Table("claim_dialogue_entries", "contract", "Fragen und Antworten im Schadendialog",
           f"dialogue_id IN (SELECT id FROM claim_dialogues WHERE {_CLAIM_ITEMS})", {"content": ERASED}),
+    Table("claim_analysis_runs", "contract", "Auswertungen von Schadenangaben mit KI", f"claim_id IN {_CLAIMS}", {"input": ERASED, "input_sha256": ERASED_HASH},
+          withheld=lambda row: ("input",)),
+    Table("claim_analysis_results", "contract", "Ergebnisse von Auswertungen", f"run_id IN {_ANALYSES}", {"detail": ERASED}, withheld=lambda row: ("detail",)),
+    Table("claim_analysis_findings", "contract", "Vorschläge der KI zu Schäden", f"run_id IN {_ANALYSES}", {"explanation": ERASED, "open_questions": ERASED},
+          withheld=lambda row: ("explanation", "open_questions")),
+    Table("claim_analysis_coverage_terms", "contract", "Bestimmungen, auf die sich Vorschläge der KI stützen", _ANALYSIS_FINDINGS, {"reasoning": ERASED},
+          withheld=lambda row: ("reasoning",)),
+    Table("claim_analysis_reviews", "contract", "Prüfung der Vorschläge durch eine Person", _ANALYSIS_FINDINGS, {"reason": ERASED}, withheld=lambda row: ("reason",)),
     Table("claim_notes", "contract", "Interne Notizen zu Schäden", f"claim_id IN {_CLAIMS}", {"content": ERASED},
           withheld=lambda row: ("content",)),
     Table("claim_reviews", "contract", "Prüfungen von Schäden", f"claim_id IN {_CLAIMS}"),

@@ -21,7 +21,7 @@ Stand 25. Dezember 2026. Die Zielbeschreibung stammt vom Nutzer, geprüft wurde 
 | Ausgehende Schreiben im Portal | ja | Jedes Kundendokument mit Weg und Tag der Zustellung | |
 | Ausgehende Schreiben per E-Mail, Opt-out | ja | [Hinweis per E-Mail](email-hinweise.md) auf neue Post im Portal, abschaltbar. Die Schreiben selbst gehen nicht per E-Mail, der Versand ist simuliert | A7, A8 (erfüllt) |
 | Kunden reichen Schäden ein | ja | Mit Teilschäden, Ergänzungen und [Dateien](dateianhaenge.md) | A9 (bis auf Einsprüche erfüllt) |
-| KI prüft die Deckung und erstellt einen Bericht | **nein** | Eine Regel prüft nur, ob Schutz bestand. Schnittstellen der [Auswertung](../schaden/schadenauswertung.md) sind geplant | A10 |
+| KI prüft die Deckung und erstellt einen Bericht | teilweise | Die [Auswertung](../schaden/schadenauswertung.md) schlägt Merkmale und Deckung mit Textstelle vor, nur für erfundene Schäden. Noch kein Modell gemessen | A10 |
 | Kunden erhalten die Entscheidung | ja | Schreiben je Entscheidung mit Begründung und Hinweis auf Einspruch, Schlichtung, Aufsicht und Gericht, Ergebnis im Portal | A11 (erfüllt) |
 | Einsprüche werden aufgenommen und bewertet | ja | [Aufnahme](../schaden/einsprueche.md) über Portal und intern mit Frist, Zuständigkeit und Sperren. [Bewertung und Entscheidung](../schaden/einspruch-entscheidung.md) durch eine unbeteiligte Person mit Abhilfe und Antwort | A12, A13 (erfüllt) |
 
@@ -55,7 +55,7 @@ Beim Abgleich mit den Vorschriften im Bestand aufgefallen. Das ist ein Hinweis v
 | A7 | Hinweis per E-Mail, dass ein neues Schreiben im Portal liegt | Die E-Mail enthält keine Vertrags- oder Schadendaten. Fehlversuche fallen auf Portal und Post zurück. Lokal geht nichts hinaus, umgesetzt, siehe [E-Mail-Hinweise](email-hinweise.md) | 24 |
 | A8 | Kunden schalten E-Mail im Portal ab | Wirkt ab dem nächsten Versuch und ist historisiert. Schreiben, deren Zugang nötig ist, gehen dann per Post, umgesetzt | 24 |
 | A9 | Dateien zu Schäden, Nachrichten und Einsprüchen | Erlaubte Typen und Größe, Prüfung vor dem Öffnen, Prüfsumme, Teil von Auskunft und Löschung, für Schäden und Nachrichten umgesetzt, siehe [Dateianhänge](dateianhaenge.md) | 21 |
-| A10 | KI schätzt je Teilschaden die Deckung ein und erstellt einen internen Bericht | Abnahmetests der [Schadenauswertung](../schaden/schadenauswertung.md#abnahmetests-für-die-umsetzung). Eine Person entscheidet | 26 |
+| A10 | KI schätzt je Teilschaden die Deckung ein und erstellt einen internen Bericht | Abnahmetests der [Schadenauswertung](../schaden/schadenauswertung.md#abnahme). Eine Person entscheidet. **Umgesetzt für erfundene Schäden** | 26 |
 | A11 | Belastende Schreiben nennen Einspruch, Schlichtung, Aufsicht und Rechtsweg | Text je Entscheidungsart versioniert. Ein Test verhindert ein belastendes Schreiben ohne Hinweis | 22 |
 | A12 | Einsprüche gegen Schaden- und Vertragsentscheidungen aufnehmen | Siehe [Plan für Einsprüche und Rechtsstreitigkeiten](../schaden/einsprueche-rechtsstreitigkeiten.md) | 22 |
 | A13 | Einsprüche bewerten, entscheiden und die Folgen ausführen | Umgesetzt, siehe [Einsprüche entscheiden](../schaden/einspruch-entscheidung.md) | 23 |

@@ -22,6 +22,8 @@ Die Datenklasse steht je Anwendung im Programmcode (`modules/ai/register.py`). E
 | Urteilsvorhersage | `legal-prediction` | `public` |
 | Interpretationen | `legal-interpretation` | `public` |
 | Prüfaufträge | `legal-review` | `internal` |
+| Schadenauswertung: Angaben auslesen | `claim-extraction` | `customer` |
+| Schadenauswertung: Deckung einschätzen | `claim-coverage` | `customer` |
 
 | Datenklasse | Eigener Rechner | Gemieteter Rechner | Externer Anbieter |
 | --- | --- | --- | --- |
@@ -32,7 +34,7 @@ Die Datenklasse steht je Anwendung im Programmcode (`modules/ai/register.py`). E
 
 `KIV_MODEL_LOCATION` nennt den Standort des Modellservers: `own` oder `rented`. **Ohne Angabe gilt er als gemietet.** Ein SSH-Tunnel zu einem gemieteten Rechner sieht sonst wie der eigene Rechner aus. Der Zugang kann die Angabe nicht prüfen.
 
-Auf jedem Weg braucht eine Anwendung außerdem ein [freigegebenes Modell](#messen-und-freigeben). Heute verarbeitet keine Anwendung Kundendaten mit einem Modell.
+Auf jedem Weg braucht eine Anwendung außerdem ein [freigegebenes Modell](#messen-und-freigeben). Die [Schadenauswertung](../schaden/schadenauswertung.md) gilt als Anwendung mit Kundendaten, wertet aber nur erfundene Schäden aus. Heute verarbeitet kein Modell echte Kundendaten.
 
 ## Wege freigeben
 
@@ -46,10 +48,10 @@ Auf jedem Weg braucht eine Anwendung außerdem ein [freigegebenes Modell](#messe
 
 ## Messen und freigeben
 
-Ein Modell arbeitet für eine Anwendung erst, wenn es deren Prüffälle bestanden hat und die Rolle `legal` es freigibt (E56). Das gilt je Anwendung, Weg und Fassung, für eigene und externe Modelle gleich.
+Ein Modell arbeitet für eine Anwendung erst, wenn es deren Prüffälle bestanden hat und die zuständige Rolle es freigibt (E56). Für den Rechtsagenten ist das `legal`, für die Schadenauswertung `management` (E13). Das gilt je Anwendung, Weg und Fassung, für eigene und externe Modelle gleich.
 
 1. `technical` misst unter **Technischer Arbeitsplatz → KI-Modelle** oder per [Befehl](ki-agent.md#messung). Externe Modelle brauchen eine Kostengrenze. Es läuft immer nur eine Messung.
-2. `legal` sieht unter **Rechtsdatenbank → KI-Freigaben** (`/intern#/legal/ki-freigaben`) Kennzahlen, Abweichungen und Zahl der Messungen und entscheidet mit Begründung.
+2. Die zuständige Rolle sieht unter **Rechtsdatenbank → KI-Freigaben** (`/intern#/legal/ki-freigaben`) Kennzahlen, Abweichungen und Zahl der Messungen und entscheidet mit Begründung.
 3. `technical` ordnet das Modell zu.
 
 | Schwelle (`modellfreigabe-v2`) | Grenze |
@@ -61,12 +63,12 @@ Ein Modell arbeitet für eine Anwendung erst, wenn es deren Prüffälle bestande
 
 Eine Messung beruht auf Regeln der Anwendung, Fallbestand und Schwellen. **Ändert sich davon etwas, gelten Messung und Freigabe nicht mehr.** Dann ruht die Anwendung, Aufträge warten.
 
-- Eine nicht bestandene Messung beendet die Freigabe. Eine spätere bestandene stellt sie nicht wieder her, darüber entscheidet erneut `legal`.
+- Eine nicht bestandene Messung beendet die Freigabe. Eine spätere bestandene stellt sie nicht wieder her, darüber entscheidet erneut die zuständige Rolle.
 - Eine unterbrochene Messung geht mit dem nächsten Start weiter und lässt sich nicht durch eine neue umgehen. Solange sie offen ist, ist keine Freigabe möglich.
 - Ein Widerruf wirkt vor der nächsten Anfrage, auch in einem laufenden Auftrag.
 - Ist das Monatsbudget erschöpft, warten Aufträge bis zum nächsten Monat oder einer neuen Grenze.
 
-**Fallbestand:** feste Prüffälle und die Fälle übernommener Läufe [Modelle prüfen Modelle](ki-agent.md#modelle-prüfen-modelle). Ein Modell bekommt keine erzeugten Fälle der eigenen Familie (E57), seine Fallzahl ist dann kleiner. Fest sind 13 Fälle für Prüfaufträge und nur 3 für Interpretationen. **So wenige Fälle belegen kaum etwas**, die Webapp warnt davor.
+**Fallbestand:** feste Prüffälle und die Fälle übernommener Läufe [Modelle prüfen Modelle](ki-agent.md#modelle-prüfen-modelle). Ein Modell bekommt keine erzeugten Fälle der eigenen Familie (E57), seine Fallzahl ist dann kleiner. Fest sind 13 Fälle für Prüfaufträge, nur 3 für Interpretationen und je 22 für die beiden Aufgaben der Schadenauswertung, die keine erzeugten Fälle hat. **So wenige Fälle belegen kaum etwas**, die Webapp warnt davor.
 
 **Warum eine Person?** Automatische Abläufe sind vor dem Einsatz zu prüfen, dafür steht nach § 23 VAG eine verantwortliche Person ein, siehe Gutachten B33. Wer misst, gibt nicht selbst frei. Messung, Vergleich mit den Schwellen und Ende der Freigabe laufen ohne Mitarbeitende.
 
@@ -140,7 +142,7 @@ Die Webapp zeigt nur, ob Schlüssel und Paket da sind. Sie nimmt keine Schlüsse
 | POST | `/api/technical/ai-assignments` | `application`, `path`, `model`, `reason`. Leerer Weg und leeres Modell beenden die Zuordnung |
 | POST | `/api/technical/ai-measurements` | `application`, `path`, `model`, `max_cost`. Startet eine Messung oder setzt sie fort |
 | GET | `/api/internal/legal/ai-releases` | Gemessene Modelle je Anwendung mit Freigabe und Verlauf |
-| POST | `/api/internal/legal/ai-releases` | `application`, `path`, `model`, `outcome` (`released`, `revoked`), `measurement`, `reason`, Rolle `legal` |
+| POST | `/api/internal/legal/ai-releases` | `application`, `path`, `model`, `outcome` (`released`, `revoked`), `measurement`, `reason`, Rolle je Anwendung (`release_role`) |
 | GET | `/api/internal/legal/ai-paths` | Externe Wege mit Freigabe, offenen Fragen und Verlauf |
 | POST | `/api/internal/legal/ai-paths/{weg}/release` | `contract`, `retention`, `no_training`, `valid_until`, `reason`, Rolle `legal` |
 | POST | `/api/internal/legal/ai-paths/{weg}/revoke` | `reason`, Rolle `legal` |

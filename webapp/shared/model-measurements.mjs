@@ -42,8 +42,8 @@ function modelRow(item) {
 export function measurementSection({ applications, limits, busy, choices }) {
   const option = (item) => `<option value="${escapeHtml(JSON.stringify([item.path, item.model]))}"${item.obstacle ? ' disabled' : ''}>${escapeHtml(`${item.model} (${item.path_name})${item.obstacle ? ', gesperrt' : ''}`)}</option>`;
   const blocked = [...new Set(choices.map((item) => item.obstacle).filter(Boolean))];
-  return `<section class="detail-panel"><h2>Messungen</h2><p class="panel-copy">Bestanden ist eine Messung mit ${limitText(limits)}. Danach entscheidet die Rolle legal unter <a href="/intern#/legal/ki-freigaben">KI-Freigaben</a>.
-      Die Prüffälle sind erfunden. Sie messen Texttreue und den Umgang mit Lücken, kein juristisches Fachwissen.</p>
+  return `<section class="detail-panel"><h2>Messungen</h2><p class="panel-copy">Bestanden ist eine Messung mit ${limitText(limits)}. Danach entscheidet die zuständige Rolle unter <a href="/intern#/legal/ki-freigaben">KI-Freigaben</a>.
+      Die Prüffälle sind erfunden. Sie messen Texttreue und den Umgang mit Lücken, kein Fachwissen.</p>
     <form class="application-form" data-measurement><label>Anwendung <select name="application">${applications.map((item) => `<option value="${escapeHtml(item.id)}">${escapeHtml(item.name)}</option>`).join('')}</select></label>
       <label>Modell <select name="choice" required><option value="">Bitte wählen</option>${choices.map(option).join('')}</select></label>
       <label>Kostengrenze in US-Dollar <input name="max_cost" type="number" min="0" max="1000" step="0.01" value="0" required></label>

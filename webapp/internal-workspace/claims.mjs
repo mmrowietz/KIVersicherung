@@ -6,6 +6,7 @@ import { dayOf, today } from '../shared/dates.mjs';
 import { info } from '../shared/info.mjs';
 import { claimConsentText } from '../shared/instant-decision.mjs';
 import { fileSection, upload, uploadMessage } from '../shared/mailbox.mjs';
+import { mountAnalysis } from './claim-analysis.mjs';
 import { deadlineBadges, defenceRows, defenceSection, proceedingBody, proceedingMessages } from './proceedings.mjs';
 
 const BASE = '/api/internal/claims';
@@ -135,6 +136,7 @@ export function claimView(claim, kinds) {
     <h3>Teilschäden</h3>${info('claim.items')}${itemList(claim.items, internalItem)}${itemForm(kinds)}
     <h3>Angaben des Kunden</h3>${statementList(claim.statements)}${supplementForm}
     ${fileSection(claim.attachments, 'internal')}
+    <div data-analysis></div>
     ${reviewSection(claim)}
     ${advanceSection(claim)}
     ${paymentSection(claim)}
@@ -266,6 +268,7 @@ export async function mountClaims(root, id) {
     view.hidden = !claim;
     overview.hidden = Boolean(claim);
     view.innerHTML = claim ? claimView(claim, kinds) : '';
+    if (claim) mountAnalysis(view.querySelector('[data-analysis]'), claim.id);
     window.scrollTo(0, 0);
   }
 

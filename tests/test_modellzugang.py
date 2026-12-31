@@ -17,7 +17,7 @@ from test_ki_agent import AgentCase, finding
 from test_ki_benchmark import CLAUDE, EACH, KEYS, MISTRAL, providers
 from backend.database import ai_store
 from backend.database.own_files import OwnDatabase
-from backend.jobs import legal_agent, model_choices
+from backend.jobs import case_sets, legal_agent, model_choices
 from backend.jobs.models import external, gateway, own_server
 from backend.modules.ai import register, rules
 from backend.modules.ai.contract import ModelSettings, ModelUnavailable, NotAllowed, NotSent, Unusable
@@ -77,7 +77,7 @@ class GatewayTests(GatewayCase):
                             self.assertRaises(NotAllowed, gateway.channel(application.id, access).ask, model, REQUEST)
                         self.assertEqual((len(server.requests) - before, bool(ai_store.calls()[0]["allowed"])), (int(application.measuring), application.measuring))
         refused = [row for row in ai_store.calls() if not row["allowed"]]
-        self.assertEqual((len(refused), {row["outcome"] for row in refused}, all(row["reason"] for row in refused)), (8, {None}, True))
+        self.assertEqual((len(refused), {row["outcome"] for row in refused}, all(row["reason"] for row in refused)), (16, {None}, True))
 
     def test_customer_data_needs_a_declared_own_machine(self):
         claims = {"claims": register.Application("claims", "Schaden", "customer"), "injury": register.Application("injury", "Personenschaden", "health")}
@@ -399,7 +399,7 @@ class PathAndAssignmentTests(GatewayCase):
             ai_store.set_switch("own", True, "Test", "tina", self.NOW)
             server.names = ["anderes"]
             self.assertIn("nicht an", self.choose("rented", LABEL).json()["error"])
-            self.assertEqual(ai_store.assignments(), {"legal-interpretation": None, "legal-review": None})
+            self.assertEqual(ai_store.assignments(), dict.fromkeys(case_sets.APPLICATIONS))
             server.names = [NAME]
             answer = self.choose("rented", LABEL)
             entries = {entry["id"]: entry for entry in answer.json()["applications"]}

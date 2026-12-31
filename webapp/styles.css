@@ -403,8 +403,9 @@ body[data-area="public"] .content { max-width: 1150px; }
 .legal-text mark { background: #fbf0c4; color: inherit; }
 .detail-panel > h3 { margin: 24px 0 6px; }
 .legal-decision { padding: 14px 0; border-top: 1px solid var(--line); }
-.legal-decision h3, .legal-decision h4 { margin: 0 0 6px; font-size: 16px; }
+.legal-decision h3, .legal-decision h4, .legal-decision h5 { margin: 0 0 6px; font-size: 16px; }
 .legal-decision p { margin: 0 0 6px; max-width: 78ch; overflow-wrap: anywhere; }
+.legal-decision form + details { margin-top: 8px; }
 .legal-unclear { background: #fbf0c4; color: #6b5510; }
 .legal-passage { display: grid; grid-template-columns: 34px minmax(0, 1fr); }
 .legal-number { color: var(--muted); font-size: 13px; line-height: 1.8; }

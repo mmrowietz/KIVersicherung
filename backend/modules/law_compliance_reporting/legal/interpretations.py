@@ -8,6 +8,7 @@ import hashlib
 import re
 from dataclasses import dataclass
 
+from ...ai.requests import find_quote
 from . import citations, decision_repository, repository
 from .decisions import LEAD
 from .register import act
@@ -81,12 +82,6 @@ def check(data):
         raise ValueError("Mindestens ein Beleg muss die Aussage stützen.")
     return Interpretation(required_text(data["statement"], "Die Aussage", MIN_TEXT, MAX_TEXT), required_text(data["reasoning"], "Die Begründung", MIN_TEXT, MAX_TEXT),
                           tuple(evidence), data["replaces"])
-
-
-def find_quote(quote, text):
-    """Beginn und Ende der wörtlichen Fundstelle. Nur Leerraum und Zeilenumbrüche dürfen abweichen, Wörter müssen vollständig sein."""
-    found = re.search(r"(?<!\w)" + r"\s+".join(map(re.escape, quote.split())) + r"(?!\w)", text)
-    return found and found.span()
 
 
 def _newest(db, kind, source_id):

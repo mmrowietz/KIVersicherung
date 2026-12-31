@@ -5,8 +5,10 @@ Gesetz, Urteile und Abläufe müssen erfunden sein. Damit sind die Fälle öffen
 import json
 from dataclasses import asdict
 
+from ...ai import requests
+from ...ai.requests import find_quote
 from . import agent, model_cases, reviews
-from .interpretations import MIN_TEXT, find_quote
+from .interpretations import MIN_TEXT
 
 AREAS = {"review": "Rechtsagent: Prüfaufträge", "interpretation": "Rechtsagent: Interpretationen"}
 NONE = "none"  # Wahrheitswert einer Interpretation, zu der keine Quelle eine Aussage trägt
@@ -29,21 +31,21 @@ def answers(area):
 
 def generation_request(area, count, number):
     """Anfrage nach ``count`` Fällen. ``number`` unterscheidet die Anfragen eines Laufs, sonst wiederholen manche Modelle sich."""
-    law = agent._object(name=agent._TEXT, title=agent._TEXT, text=agent._TEXT)
+    law = requests.object_schema(name=agent._TEXT, title=agent._TEXT, text=agent._TEXT)
     fields = {"provision": law, "reasoning": agent._TEXT, "quote": agent._TEXT, "careful": {"type": "boolean"}}
     if area == "review":
         fields |= {"point": agent._TEXT, "expected": {"type": "string", "enum": list(reviews.RESULTS)}}
     else:
-        fields |= {"sources": {"type": "array", "minItems": 2, "maxItems": 3, "items": agent._object(court=agent._TEXT, text=agent._TEXT)},
+        fields |= {"sources": {"type": "array", "minItems": 2, "maxItems": 3, "items": requests.object_schema(court=agent._TEXT, text=agent._TEXT)},
                    "expected": {"type": "string", "enum": ["Q1", "Q2", "Q3", NONE]}}
-    schema = agent._object(cases={"type": "array", "maxItems": count, "items": agent._object(**fields)})
+    schema = requests.object_schema(cases={"type": "array", "maxItems": count, "items": requests.object_schema(**fields)})
 
     def read(answer):
-        items = agent._fields(answer, ("cases",))["cases"]
+        items = requests.fields(answer, ("cases",))["cases"]
         if not isinstance(items, list):
             raise ValueError("Die Antwort hat nicht den verlangten Aufbau.")
         return items[:count]
-    return agent.Request(agent._messages(_RULES[area], {"anzahl": count, "teil": number}), schema, read)
+    return requests.Request(requests.messages(_RULES[area], {"anzahl": count, "teil": number}), schema, read)
 
 
 def _text(value, least=1):

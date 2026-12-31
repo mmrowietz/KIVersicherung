@@ -34,6 +34,7 @@ Schritt 47 im [Umbauplan](../plaene/automatisierungsumbau.md#47-aufsicht-über-a
 | `worklist-reminders` | An Fristen erinnern | nein | § 23 VAG | Es entstehen keine Erinnerungen. Fristen stehen weiter im Arbeitskorb. |
 | `legal-updates` | Rechtsquellen abgleichen | nein | § 29 VAG | Der Bestand altert. Mitarbeitende können einen Abruf selbst starten. |
 | `legal-opinions` | Gutachten übernehmen | nein | § 29 VAG | Neue Fassungen werden nicht übernommen. |
+| `claim-analysis` | Schadenauswertung | nein | Art. 9, 22 DSGVO; Art. 4 KI-Verordnung | Auswertungen warten. Schäden werden ohne sie bearbeitet. |
 | `legal-agent` | KI-Agent für Rechtsfragen | nein | Art. 4 KI-Verordnung; § 29 VAG | Aufträge warten. |
 | `market-updates` | Marktquellen abrufen | nein | § 23 VAG | Der Marktkatalog altert. Mitarbeitende können einzelne Seiten selbst abrufen. |
 | `payment-deferrals` | Zahlungsaufschub zusagen | ja | § 38 VVG; Art. 22 DSGVO | Jeder Antrag geht als Anliegen an eine Person. |

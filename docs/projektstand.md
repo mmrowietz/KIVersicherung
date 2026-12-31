@@ -2,7 +2,7 @@
 
 Automatisch erzeugt aus `backend/project_status/stand.toml`, nicht von Hand ändern. Pflege und Bedeutung der Zustände: [Änderungsplanung](aenderungsplanung.md). In der Webapp: **Technischer Arbeitsplatz → Projektstand**.
 
-**48 von 73 Schritten sind fertig.**
+**49 von 73 Schritten sind fertig.**
 
 ## Wartet auf dich
 
@@ -25,6 +25,7 @@ Offene Entscheidungen, die wichtigsten zuerst:
 | 49 | Kunden erledigen mehr im Portal | L | Teil 2: Vertrag im Portal übertragen, Todesfall online melden | – | Opus 5.6, hoch | [plaene/automatisierungsumbau](plaene/automatisierungsumbau.md), [kunden/kundenportal-daten](kunden/kundenportal-daten.md) |
 | 50 | Folgearbeiten laufen von selbst | L | Fehlende Dokumente nacherzeugen | – | Sonnet 5.6, mittel | [betrieb/folgearbeiten](betrieb/folgearbeiten.md) |
 | 51 | Bankdaten und Sanktionsprüfung | L | – | – | Opus 5.6, hoch | [plaene/automatisierungsumbau](plaene/automatisierungsumbau.md) |
+| 53 | Post und Schäden mit KI vorbereiten | L | Echte Kundendaten erst mit eigenem oder gemietetem Rechner (E10d) oder nach Schritt 73 | – | Opus 5.6, hoch | [plaene/automatisierungsumbau](plaene/automatisierungsumbau.md) |
 | 54 | Interne Abläufe: Markt, Experimente, Konten, Produktideen | M | – | – | Sonnet 5.6, mittel | [plaene/automatisierungsumbau](plaene/automatisierungsumbau.md) |
 | 55 | Pflichtprozesse für einen echten Betrieb | mehrere L | Beginnt mit einem eigenen Plan | – | Opus 5.6, hoch | [plaene/automatisierungsumbau](plaene/automatisierungsumbau.md) |
 
@@ -36,13 +37,11 @@ Offene Entscheidungen, die wichtigsten zuerst:
 | 19 | Zielarchitektur und öffentlicher Betrieb | L | – | Beginnt erst, wenn ein dokumentierter Auslöser eintritt | – | [plaene/skalierbarkeit-bewertung](plaene/skalierbarkeit-bewertung.md) |
 | 34 | Marktpreise, Tarifnachbau, Preis je Leistung | L | Echte Marktpreise. Das Verfahren ist an künstlichen Tarifen erprobt | Freigegebene Marktquellen | – | [vertrag/produktentwicklung](vertrag/produktentwicklung.md) |
 | 52 | Eindeutige kleine Schäden ohne Person | L | – | Schritt 51 | Opus 5.6, hoch | [plaene/automatisierungsumbau](plaene/automatisierungsumbau.md) |
-| 53 | Post und Schäden mit KI vorbereiten | L | Echte Kundendaten erst mit eigenem oder gemietetem Rechner (E10d) oder nach Schritt 73 | Schritt 26 | Opus 5.6, hoch | [plaene/automatisierungsumbau](plaene/automatisierungsumbau.md) |
 
 ## Vorschläge, noch nicht freigegeben
 
 | Schritt | Inhalt | Umfang | Offen | Wartet auf | Modell | Plan |
 | --- | --- | --- | --- | --- | --- | --- |
-| 26 | Schadenauswertung mit KI | L | Echte Kundendaten erst mit eigenem oder gemietetem Rechner (E10d) oder nach Schritt 73 | – | – | [schaden/schadenauswertung](schaden/schadenauswertung.md) |
 | 33 | Chatbot: Website, dann Portal | L | Echte Kundendaten erst mit eigenem oder gemietetem Rechner (E10d) oder nach Schritt 73 | – | – | [ki/ki-beratung-chatbot](ki/ki-beratung-chatbot.md) |
 | 45 | Fallaufbereitung durch KI | L | Echte Kundendaten erst mit eigenem oder gemietetem Rechner (E10d) oder nach Schritt 73 | – | – | [schaden/fallaufbereitung-begruendungen](schaden/fallaufbereitung-begruendungen.md) |
 | 57 | Rechtsgrundlage und Vorbereitung der Freigaben | M | – | – | Opus 5.6, hoch | [plaene/marktleistungen-plan](plaene/marktleistungen-plan.md) |
@@ -86,6 +85,7 @@ Offene Entscheidungen, die wichtigsten zuerst:
 | 23 | Einsprüche bewerten und entscheiden | Einsprüche | – | [schaden/einspruch-entscheidung](schaden/einspruch-entscheidung.md) |
 | 24 | E-Mail-Hinweise mit Opt-out | Portal | – | [betrieb/email-hinweise](betrieb/email-hinweise.md) |
 | 25 | Schlichtung, Aufsicht und Gericht | Einsprüche | – | [schaden/verfahren](schaden/verfahren.md), [schaden/abwehr-fuer-kunden](schaden/abwehr-fuer-kunden.md), [schaden/eigene-klagen](schaden/eigene-klagen.md) |
+| 26 | Schadenauswertung mit KI | KI | Nur für erfundene Schäden. Offen: echtes Modell auf eigenem Rechner messen, Prüffälle fachlich prüfen. Echte Kundendaten erst mit eigenem oder gemietetem Rechner (E10d) oder nach Schritt 73 | [schaden/schadenauswertung](schaden/schadenauswertung.md), [ki/modellzugang](ki/modellzugang.md) |
 | 27 | Kleine Änderungen | Vertrag und Produkt | – | [betrieb/umsetzung-aenderungen](betrieb/umsetzung-aenderungen.md) |
 | 28 | Öffentlicher Auftritt und Antragsstrecke | Portal | – | [betrieb/oeffentlicher-auftritt](betrieb/oeffentlicher-auftritt.md) |
 | 29 | Leistungen und Bedingungen im Produkt | Vertrag und Produkt | – | [vertrag/leistungen-bedingungen](vertrag/leistungen-bedingungen.md) |
@@ -202,10 +202,10 @@ Offene Entscheidungen, die wichtigsten zuerst:
 | AP-8 | Rechtsdatenbank | Entscheidungen vor 2010 beim Bund | rechtsdatenbank.md, Auswahl | Bei Bedarf | – | – | [recht/rechtsdatenbank](recht/rechtsdatenbank.md) |
 | AP-9 | Rechtsdatenbank | Rückruf für EU-Entscheidungen, sobald das Verzeichnis Löschungen meldet | rechtsdatenbank.md, Grenzen | Bei Bedarf | – | – | [recht/rechtsdatenbank](recht/rechtsdatenbank.md) |
 | AP-10 | Tarif | Leistungen, Leistungstexte und Deckungsmerkmale im Produkt. Grundlage für AP-28, AP-29, AP-30 und Schritt 26 | umsetzungsplan.md, Schritt 26 | Fertig | 29 | – | [vertrag/leistungen-bedingungen](vertrag/leistungen-bedingungen.md) |
-| AP-11 | Schaden | Schadenauswertung mit KI, Ziele, Dienst, Datenweitergabe und Budget klären (E13) | umsetzungsplan.md, Entscheidungen | Vorschlag | 26 | – | [plaene/umsetzungsplan](plaene/umsetzungsplan.md) |
+| AP-11 | Schaden | Schadenauswertung mit KI, Ziele, Dienst, Datenweitergabe und Budget klären (E13) | umsetzungsplan.md, Entscheidungen | Fertig | 26 | – | [plaene/umsetzungsplan](plaene/umsetzungsplan.md) |
 | AP-12 | Produkte | Nächstes Produkt und offene Punkte der Privathaftpflicht (E11): mitversicherte Kinder, Alter bei Paaren, maßgeblicher Wohnort | umsetzungsplan.md, Entscheidungen | Teilweise fertig | 18 | – | [plaene/umsetzungsplan](plaene/umsetzungsplan.md) |
 | AP-13 | Betrieb | Nutzerzahl, Verfügbarkeit, Budget (E12) | umsetzungsplan.md, Entscheidungen | Freigegeben | 19 | – | [plaene/umsetzungsplan](plaene/umsetzungsplan.md) |
-| AP-14 | KI | Rechner und Budget für offene Modelle, Testlauf mit einem kleinen Modell (E10d) | compliance-entwicklungsplan.md | Vorschlag | 26 | – | [plaene/compliance-entwicklungsplan](plaene/compliance-entwicklungsplan.md) |
+| AP-14 | KI | Rechner und Budget für offene Modelle, Testlauf mit einem kleinen Modell (E10d) | compliance-entwicklungsplan.md | Fertig | 26 | – | [plaene/compliance-entwicklungsplan](plaene/compliance-entwicklungsplan.md) |
 | AP-15 | Aufsicht | Umfang des Aufsichtsberichts (E10e) | compliance-entwicklungsplan.md | Freigegeben | 16 | – | [plaene/compliance-entwicklungsplan](plaene/compliance-entwicklungsplan.md) |
 | AP-16 | Schaden | Statistische Modelle für Schadenreserven (E14) | umsetzungsplan.md, Entscheidungen | Bei Bedarf | – | – | [plaene/umsetzungsplan](plaene/umsetzungsplan.md) |
 | AP-17 | Schaden | Erste Prämie nach § 37 VVG und Leistungsverlust nach § 38 Abs. 2 VVG in der Schadenprüfung | Stand Schadenprüfung | Fertig | 30 | § 37 nur als Hinweis | [schaden/schadendialog](schaden/schadendialog.md) |

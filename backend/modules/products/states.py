@@ -285,9 +285,11 @@ SUBJECTS = {item.code: item for item in (
     ), "Ein Löschlauf entfernt später Namen und Inhalt."),
     Subject("claim_analysis", "Auswertung eines Schadens", (
         State("none", "Keine Auswertung", "Die Angaben sind nicht automatisch ausgewertet."),
+        State("waiting", "Vorgemerkt", "Eine Person hat die Auswertung gestartet, das Ergebnis steht aus."),
         State("proposed", "Vorgeschlagen", "Vorschläge liegen der Sachbearbeitung vor."),
-        State("reviewed", "Geprüft", "Eine Person hat die Vorschläge übernommen oder verworfen."),
-    ), "Geplant, noch nicht umgesetzt."),
+        State("reviewed", "Geprüft", "Eine Person hat jeden Vorschlag übernommen, berichtigt oder verworfen."),
+        State("failed", "Ohne Vorschlag", "Störung oder keine verwertbare Antwort. Der Schaden ist unverändert."),
+    ), "Ein Lauf je Eingabe, Regelversion und Modell. Er ändert nichts am Schaden."),
     Subject("process_draft", "Entwurf eines Prozesses", (
         State("none", "Kein Entwurf", "Der angedachte Prozess ist nicht beschrieben."),
         State("stored", "Beschrieben", "Zweck, Ablauf, Entscheidungen und Daten sind als Fassung gespeichert."),

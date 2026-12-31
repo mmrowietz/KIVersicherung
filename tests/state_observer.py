@@ -13,7 +13,7 @@ from backend.database.cancellation_journal import current_cancellation
 from backend.database.paths import auth_path, calculations_path
 from backend.database.policy_store import _cancelled_by
 from backend.modules.billing import dunning, installments, mandates, payments, refunds
-from backend.modules.claims import consents
+from backend.modules.claims import analysis_journal, consents
 from backend.modules.claims import repository as claims
 from backend.modules.customers import conversations, deaths, identity, mail_addresses, mail_hints
 from backend.modules.disputes import journal as disputes
@@ -167,6 +167,8 @@ def _general(db, today):
             yield "portal_access", customer, "locked" if measures.portal_locked(db, customer) else "open"
     for number, state in _refunds(db, today):
         yield "refund", number, state
+    for number, state in analysis_journal.states(db).items():
+        yield "claim_analysis", number, state
     for (application,) in rows("SELECT id FROM applications"):
         last = db.execute("SELECT r.outcome FROM application_inquiries i LEFT JOIN application_inquiry_results r ON r.inquiry_id = i.id "
                           "WHERE i.application_id = ? ORDER BY i.id DESC LIMIT 1", (application,)).fetchone()
@@ -263,7 +265,7 @@ def snapshot(today):
     result |= {("ai_switch", code): "on" if enabled else "off" for code, enabled in models["switches"].items()}
     result |= {("ai_path", path): item["state"] for path, item in ai_store.path_reviews("internal", f"{today}T00:00:00+00:00").items()}
     result |= {("ai_assignment", code): "assigned" if chosen else "none" for code, chosen in ai_store.assignments().items()}
-    for application in case_sets.AREAS:
+    for application in case_sets.APPLICATIONS:
         basis = case_sets.basis(application)
         result |= {("ai_model", (application, *key)): state["id"] for key, state in measurement_store.releases(application, basis).items()}
     with ai_store.reading() as db:

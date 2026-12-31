@@ -170,6 +170,7 @@ test('Klagen gegen den Kunden lassen sich nur für versicherte Teilschäden aufn
   assert.doesNotMatch(html, /<i>|<b>|positions\.2/);
   assert.match(defenceSection({ ...internal, items: [refusedItem] }), /nur für Teilschäden mit Versicherungsschutz/);
   assert.match(claimView(internal, kinds), /Klagen gegen den Kunden/);
+  assert.match(claimView(internal, kinds), /data-analysis[^]*Prüfung und Entscheidung/);
 });
 
 test('Umsetzung fragt die Leistung je betroffenem Teilschaden ab', () => {

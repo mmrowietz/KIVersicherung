@@ -10,7 +10,7 @@ DEFINITION = Process(
         Step("dialogue", "Angaben im Dialog klären", "Fragen zu den Deckungsmerkmalen beantworten. Eindeutige Fälle ordnet eine Regel den Leistungen zu.", ("claims", "documents"), ("policy",)),
         Step("coverage", "Leistung bestätigen", "Bei unklarer Zuordnung alle deckenden Leistungen und die führende mit Begründung festlegen.", ("claims", "documents"), ("review",)),
         # Kein anderer Schritt hängt von der Auswertung ab, die Bearbeitung funktioniert auch ohne sie.
-        Step("analysis", "Angaben auswerten", "Geplant: Angaben automatisch auswerten und Vorschläge für die Sachbearbeitung aufbereiten.", ("claims",), ("policy",)),
+        Step("analysis", "Angaben auswerten", "Bei erfundenen Schäden Merkmale und Deckung mit KI vorschlagen lassen und jeden Vorschlag prüfen. Freiwillig.", ("claims",), ("policy",)),
         Step("review", "Fall prüfen", "Prüfung übernehmen und den Sachverhalt je Teilschaden klären.", ("claims",), ("policy",)),
         Step("decision", "Entscheidung dokumentieren", "Je Teilschaden Leistung, Teilleistung, Ablehnung oder Schließen begründen.", ("claims", "documents"), ("review",)),
         Step("advance", "Abschlag klären", "Verlangt der Kunde nach einem Monat einen Abschlag, den voraussichtlichen Mindestbetrag gewähren oder mit Grund ablehnen.", ("claims", "documents"), ("review",)),
