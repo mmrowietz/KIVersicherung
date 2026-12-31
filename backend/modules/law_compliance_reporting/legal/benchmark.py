@@ -1,7 +1,7 @@
 """Vergleich gemessener Modelle mit Frontier-Modellen als Maßstab. Das Modul kennt weder Netz noch Datenbank.
 
-``candidate`` ist ein selbst betriebenes Modell, das der KI-Agent nach bestandener Messung nutzen darf. ``reference`` ist ein Modell eines
-Anbieters. Es dient nur dem Vergleich und wird nie freigegeben.
+``candidate`` ist ein selbst betriebenes Modell, ``reference`` das Modell eines externen Anbieters. Der Vergleich ergänzt die Schwellen aus
+``ai/measurement`` und gibt kein Modell frei.
 """
 from math import comb
 

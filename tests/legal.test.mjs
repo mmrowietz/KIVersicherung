@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { actPage, legalHref, overviewPage, provisionList, provisionPage, validity, wordingText } from '../webapp/internal-workspace/legal.mjs';
 import { evidenceFields, headnoteList, interpretationsPage, proposalBody, threadCard } from '../webapp/internal-workspace/legal-interpretations.mjs';
 import { agentPage, agentPanel, authorText, predictionPage } from '../webapp/internal-workspace/legal-agent.mjs';
-import { benchmarkSection, checkSection } from '../webapp/shared/model-measurements.mjs';
+import { benchmarkSection } from '../webapp/shared/model-measurements.mjs';
 import { automationPanel, terminationPanel, findingBody, findingCard, quoteFields, reviewPage, reviewsPage, subjectOptions } from '../webapp/internal-workspace/legal-reviews.mjs';
 import { changeList, outageSection, statusSection, updateOverview } from '../webapp/internal-workspace/legal-updates.mjs';
 import { decisionCard, decisionHref, decisionList, decisionOverview, decisionPage } from '../webapp/internal-workspace/legal-decisions.mjs';
@@ -291,20 +291,18 @@ test('KI-Agent nennt den Hinderungsgrund oder nimmt einen Auftrag an', () => {
 test('Protokoll und Messungen sind lesbar und maskiert', () => {
   const answers = [{ outcome: 'stored', outcome_label: 'Als Entwurf gespeichert', attempt: 2, target_text: 'Folge: <u>', detail: '', reasoning: '', milliseconds: 1500 },
     { outcome: 'not_applicable', outcome_label: 'Nicht anwendbar', attempt: 1, target_text: '', detail: '', reasoning: 'Kein Bezug <p>', milliseconds: 0 }];
-  const checks = [{ model: 'm', ruleset: 'r1', cases: 'c1', passed: false, recorded_at: '2026-12-25T10:00:00+00:00', figures: { cases: 2, correct: 0.5, usable: 1, first: 1, careful: 0, milliseconds: 3000,
-    wrong: [{ id: 'a', expected: 'unclear', result: null }] } }];
   assert.match(agentPage({ ready: true, model: 'm', hint: '', orders: [agentOrder('done', answers)], prediction_sets: [], predictions: [],
-    applications: [{ name: 'Aufträge <b>', assigned: null, state: 'Kein Modell' }] }) + checkSection(checks),
-    /Aufträge &lt;b&gt;[^]*Keines[^]*pruefungen\/4">Angebot &lt;b&gt;[^]*1 als Entwurf gespeichert · 1 nicht anwendbar · 1,5 s[^]*Grund &lt;i&gt;[^]*nach Rückfrage: Folge: &lt;u&gt;[^]*Kein Bezug &lt;p&gt;[^]*Nicht bestanden[^]*50 % richtig[^]*1,5 s je Fall[^]*nichts Verwertbares/);
+    applications: [{ name: 'Aufträge <b>', assigned: null, state: 'Kein Modell' }] }),
+    /Aufträge &lt;b&gt;[^]*Keines[^]*pruefungen\/4">Angebot &lt;b&gt;[^]*1 als Entwurf gespeichert · 1 nicht anwendbar · 1,5 s[^]*Grund &lt;i&gt;[^]*nach Rückfrage: Folge: &lt;u&gt;[^]*Kein Bezug &lt;p&gt;/);
 });
 
 test('Benchmark nennt Maßstab, Abstand und Kosten', () => {
-  const row = { model: 'gross <b>', kind: 'reference', kind_label: 'Frontier-Modell', recorded_at: '2026-12-25T10:00:00+00:00', cases: 16, correct: 1, careful: 1, passed: true, milliseconds: 160000, cost_usd: 1.5, yardstick: true, gap: null };
+  const row = { model: 'gross <b>', kind: 'reference', kind_label: 'Frontier-Modell', recorded_at: '2026-12-25T10:00:00+00:00', cases: 16, correct: 1, careful: 1, invented: 0, passed: true, milliseconds: 160000, cost_usd: 1.5, yardstick: true, gap: null };
   const own = { ...row, model: 'klein', kind: 'candidate', kind_label: 'Eigener Betrieb', correct: 0.5, passed: false, cost_usd: null, yardstick: false, gap: { cases: 16, better: 0, worse: 8, clear: true } };
   const guess = { ...row, low: 0.5, high: 0.7, knowledge: '2026-06-30', after: { cases: 0 } };
-  const page = benchmarkSection({ agent: [row, own, { ...own, gap: { cases: 16, better: 1, worse: 2, clear: false } }], prediction: [guess, { ...guess, knowledge: '', yardstick: false }] });
+  const page = benchmarkSection({ 'legal-review': [row, own, { ...own, gap: { cases: 16, better: 1, worse: 2, clear: false } }], prediction: [guess, { ...guess, knowledge: '', yardstick: false }] }, { 'legal-review': 'Prüfaufträge' });
   assert.match(page, /gross &lt;b&gt;[^]*<strong>Maßstab[^]*10 s[^]*1,50 \$[^]*klein[^]*Belegbar schlechter[^]*8 nur beim Maßstab[^]*Eigener Betrieb<\/td><\/tr>[^]*Kein belegter Unterschied[^]*50 % bis 70 %[^]*Keine Fälle[^]*Trainingsstand unbekannt[^]*Noch kein Maßstab/);
-  assert.equal(benchmarkSection({ agent: [], prediction: [] }).match(/Noch kein Modell gemessen/g).length, 2);
+  assert.equal(benchmarkSection({ 'legal-review': [], prediction: [] }, {}).match(/Noch kein Modell gemessen/g).length, 2);
 });
 
 test('Kennungen aus Nordrhein-Westfalen führen zur Entscheidung', () => {

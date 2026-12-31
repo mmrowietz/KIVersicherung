@@ -1,6 +1,6 @@
 written_on = "2026-12-31"
 model = "claude-opus-5-6"
-subject = "ce9bd320fe61947a"
+subject = "950533abdc18444c"
 certainty = "medium"
 builds_on = ["G1", "G2"]
 
@@ -165,7 +165,21 @@ provisions = "§ 23 VAG"
 event = "ai_assignment_change"
 title = ""
 level = "2"
-reason = "Eine verantwortliche Person muss einer Anwendung das Modell entziehen können [1]. Nicht gemessene Modelle und gesperrte Wege schließt eine Regel aus."
+reason = "Eine verantwortliche Person muss einer Anwendung das Modell entziehen können [1]. Nicht freigegebene Modelle und gesperrte Wege schließt eine Regel aus."
+provisions = "§ 23 VAG"
+
+[[ratings]]
+event = "ai_model_release"
+title = ""
+level = "4"
+reason = "Vor dem Einsatz ist die Qualität zu sichern [2]. Die Messung führt ein Programm aus, für das Ergebnis steht die verantwortliche Person ein. Wer misst, gibt nicht selbst frei [5]."
+provisions = "§ 23 VAG"
+
+[[ratings]]
+event = "ai_model_revocation"
+title = ""
+level = "4"
+reason = "Eine verantwortliche Person muss bei Bedarf eingreifen können [1]. Zusätzlich beendet eine Regel die Freigabe, sobald sich Regeln oder Fälle ändern oder eine Messung nicht bestanden ist."
 provisions = "§ 23 VAG"
 
 [[sources]]

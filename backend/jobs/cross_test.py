@@ -8,9 +8,11 @@ import threading
 from ..database import clock, cross_test_store
 from ..modules.ai import cross_test
 from ..modules.ai.contract import ModelSettings, ModelUnavailable, NotAllowed
-from ..modules.law_compliance_reporting.legal import generated_cases, model_cases
+from ..modules.ai.measurement import ATTEMPTS
+from ..modules.law_compliance_reporting.legal import generated_cases
+from .case_sets import family as _family
 from .locks import alone
-from .model_choices import candidates
+from .model_choices import adapter, candidates
 from .models import external, gateway, own_server
 
 LOCK = "cross-test.lock"
@@ -18,10 +20,6 @@ FAILED_BATCHES = 3  # So viele unbrauchbare Antworten in Folge beenden das Erzeu
 HIGHEST_COST = 1000.0
 BUSY = "Es läuft schon ein Lauf."
 _STARTING = set()  # Gestartete Läufe, deren Thread die Sperre noch nicht hält
-
-
-def _family(model):
-    return cross_test.family(model.path, model.name, model.path not in own_server.PLACES)
 
 
 def choices():
@@ -58,7 +56,7 @@ def create(area, chosen, max_cost, actor):
         if reason := gateway.blocked(model):
             raise ValueError(reason)
         try:
-            (own_server if model.path in own_server.PLACES else external.Access(max_cost)).check(model)
+            adapter(model, max_cost).check(model)
         except (ModelSettings, ModelUnavailable) as error:
             raise ValueError(str(error)) from None
     families = {(model.path, model.label): _family(model) for model in models}
@@ -111,7 +109,7 @@ class _Run:
         """Höchstens zwei Versuche wie beim KI-Agenten. Liefert Ergebnis, Kosten und Dauer."""
         request, read = generated_cases.question(self.area, case["content"])
         channel, spent, milliseconds, result = self.channel("case-test", model), [0, 0], 0, None
-        for _ in range(model_cases.ATTEMPTS):
+        for _ in range(ATTEMPTS):
             try:
                 found = channel.ask(model, request)
             except ValueError as error:

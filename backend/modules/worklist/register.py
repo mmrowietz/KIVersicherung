@@ -51,6 +51,7 @@ EXEMPT = {
     "dunning-hold": "Wird von einer Person aus eigenem Anlass gesetzt.",
     "claim-repayment": "Buchung eines Geldeingangs, für den es noch keine Schnittstelle gibt (Schritt 51).",
     "ai-access": "Einstellung aus eigenem Anlass, es wartet kein Fall.",
+    "ai-model-release": "Freigabe aus eigenem Anlass. Bis dahin arbeitet das Modell nicht, es wartet kein Kunde.",
     "cross-test": "Start aus eigenem Anlass. Erzeugte Testfälle haben keine Frist, ungeprüfte zählen mit (E65).",
     "ai-paths": "Wird bei Bedarf geprüft. Ein abgelaufener Weg sperrt sich selbst.",
     "staff-accounts": "Kontenverwaltung durch die Rolle admin, getrennt vom Fachbetrieb.",

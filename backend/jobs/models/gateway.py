@@ -1,7 +1,7 @@
 """Einziger Weg einer Anwendung zu einem Sprachmodell.
 
-Vor jeder Anfrage prüft der Zugang die Regel für Anwendung, Datenklasse und Weg, den Schalter und die Freigabe des Weges, das zugeordnete
-Modell und das Monatsbudget. Dann schreibt er das Protokoll. Gelingt das nicht, geht nichts hinaus. Nicht innerhalb einer Datenbanktransaktion aufrufen, eine Antwort kann Minuten dauern.
+Vor jeder Anfrage prüft der Zugang die Regel für Anwendung, Datenklasse und Weg, den Schalter und die Freigabe des Weges, Zuordnung und
+Freigabe des Modells und das Monatsbudget. Dann schreibt er das Protokoll. Gelingt das nicht, geht nichts hinaus. Nicht innerhalb einer Datenbanktransaktion aufrufen, eine Antwort kann Minuten dauern.
 """
 import hashlib
 import json
@@ -10,6 +10,7 @@ from ...database import ai_store, clock
 from ...modules.ai import rules
 from ...modules.ai.contract import ModelUnavailable, NotAllowed, NotSent, cost
 from ...modules.ai.register import APPLICATIONS, PATHS, SWITCH_OF
+from .. import case_sets
 
 
 def blocked(model):
@@ -25,8 +26,9 @@ def obstacle(application, model):
 
 
 def _demands(application, path):
-    """Messungen brauchen keine Zuordnung, denn sie vergleichen Modelle."""
-    return {"switch": SWITCH_OF[path.place], "release": rules.needs_release(application.data_class, path), "assigned": not application.measuring}
+    """Messungen brauchen weder Zuordnung noch Freigabe des Modells, denn sie vergleichen Modelle."""
+    return {"switch": SWITCH_OF[path.place], "release": rules.needs_release(application.data_class, path), "assigned": not application.measuring,
+            "basis": None if application.measuring else case_sets.basis(application.id)}
 
 
 class Channel:
@@ -36,7 +38,7 @@ class Channel:
         self.application, self.adapter = application, adapter
 
     def check(self, model):
-        """Prüft Schalter, Freigabe, Zuordnung, Einstellungen und Erreichbarkeit. Dabei gehen keine Inhalte hinaus."""
+        """Prüft Schalter, Freigaben, Zuordnung, Einstellungen und Erreichbarkeit. Dabei gehen keine Inhalte hinaus."""
         if reason := obstacle(self.application, model):
             raise NotAllowed(reason)
         self.adapter.check(model)
@@ -53,7 +55,7 @@ class Channel:
             raise NotAllowed(reason)
 
         def permit():
-            """Vor jeder Wiederholung: Schalter, Freigabe oder Zuordnung können sich geändert haben."""
+            """Vor jeder Wiederholung: Schalter, Freigaben oder Zuordnung können sich geändert haben."""
             if off := obstacle(self.application, model):
                 raise NotSent(off)
         price = lambda usage: cost(model.prices, *usage[:2]) if model.prices else None

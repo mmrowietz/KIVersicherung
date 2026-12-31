@@ -345,7 +345,14 @@ SUBJECTS = {item.code: item for item in (
         State("none", "Nicht gestartet", "Es gibt noch keinen Lauf."),
         State("interrupted", "Unterbrochen", "Ein Modell war nicht erreichbar, Schalter oder Grenze griffen. Der Lauf kann fortgesetzt werden."),
         State("complete", "Abgeschlossen", "Alle erzeugten Fälle sind beantwortet."),
+        State("adopted", "Übernommen", "Die Fälle gehören zum Bestand, an dem Modelle gemessen werden."),
     )),
+    Subject("ai_model", "Freigabe eines Modells für eine Anwendung", (
+        State("none", "Nicht freigegeben", "Das Modell arbeitet nicht für die Anwendung, auch nach bestandener Messung."),
+        State("released", "Freigegeben", "Die Rolle legal hat das Modell nach bestandener Messung freigegeben. Die Technik darf es zuordnen."),
+        State("outdated", "Beendet", "Regeln oder Fälle haben sich geändert, oder eine spätere Messung ist nicht bestanden. Das Modell ist gesperrt."),
+        State("revoked", "Widerrufen", "Die Rolle legal hat die Freigabe beendet."),
+    ), "Eine Freigabe gilt je Anwendung, Weg und Modell. Eine neue Regelversion beendet sie ohne Vorgang."),
     Subject("test_case", "Erzeugter Testfall zur Prüfung", (
         State("open", "Offen", "Zwei übereinstimmende Urteile fehlen noch."),
         State("decided", "Entschieden", "Zwei Personen stimmen überein."),
@@ -388,9 +395,10 @@ SUBJECTS = {item.code: item for item in (
         State("failed", "Gescheitert", "Der Lauf wurde mehrfach unterbrochen und wird nicht mehr wiederholt."),
     ), "Jede Antwort des Modells wird festgehalten, auch eine abgelehnte."),
     Subject("model_check", "Messung eines Sprachmodells", (
-        State("none", "Nicht gemessen", "Die Fassung des Modells hat die Prüffälle noch nicht durchlaufen."),
-        State("passed", "Bestanden", "Der KI-Agent darf diese Fassung nutzen, bis sich Regeln oder Prüffälle ändern. Ein Frontier-Modell bleibt reiner Maßstab."),
-        State("failed", "Nicht bestanden", "Der KI-Agent nutzt diese Fassung nicht."),
+        State("none", "Nicht gemessen", "Das Modell hat die Prüffälle der Anwendung noch nicht durchlaufen."),
+        State("interrupted", "Unterbrochen", "Das Modell war nicht erreichbar, Schalter oder Grenze griffen. Der nächste Start setzt die Messung fort."),
+        State("passed", "Bestanden", "Die Rolle legal darf das Modell für die Anwendung freigeben."),
+        State("failed", "Nicht bestanden", "Das Modell darf nicht für die Anwendung arbeiten."),
     ), "Die Prüffälle messen Texttreue und den Umgang mit Lücken, kein juristisches Fachwissen."),
     Subject("prediction_set", "Fallsammlung echter Urteile", (
         State("none", "Keine Sammlung", "Für die Urteilsvorhersage sind keine Fälle ausgewählt."),

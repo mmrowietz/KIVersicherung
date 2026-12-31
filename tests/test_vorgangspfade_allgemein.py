@@ -44,11 +44,12 @@ from backend.modules.products.line_events import PRIVATE_LIABILITY_EVENTS
 from backend.processes import general_events
 from backend.processes import opinions as opinion_texts
 from backend.processes.policy_issuance import service as issuance
-from model_server import LABEL, FakeModel, assign, data, serve
+from model_server import LABEL, FakeModel, assign, data, measured, serve
 from test_ki_benchmark import CLAUDE, providers as ai_providers
 from test_modelle_pruefen import reply
-from backend.database import cross_test_store
-from backend.jobs import cross_test
+from backend.database import cross_test_store, measurement_store
+from backend.jobs import case_sets, cross_test, measurements
+from backend.modules.ai.contract import ModelUnavailable
 
 GENERAL = {event.code: event for event in general_events.EVENTS}
 EVENTS = GENERAL | {event.code: event for event in PRIVATE_LIABILITY_EVENTS.events}
@@ -642,18 +643,18 @@ class ModelAccessProcessTests(ProcessCase):
         revoke("2027-01-12")
         release("2027-01-12", "2027-01-20")
         with serve(FakeModel(assigned=False)):
-            legal_store.record_model_check(LABEL, True, {}, "2026-12-31T10:00:00+00:00")
+            measured()
             for path, model in (("rented", LABEL), ("", ""), ("rented", LABEL)):
                 with self.step("ai_assignment_change"):
                     handlers.assign_ai_model(handlers.Request([], {}, {"application": "legal-review", "path": path, "model": model, "reason": "Test"}, leader))
-            legal_store.record_model_check("testmodell · Q8", True, {}, "2026-12-31T10:00:00+00:00")
+            measured("testmodell · Q8")
             with patch.dict("os.environ", {"KIV_MODEL_VERSION": "Q8"}), self.step("ai_assignment_change"):
                 handlers.assign_ai_model(handlers.Request([], {}, {"application": "legal-review", "path": "rented", "model": "testmodell · Q8", "reason": "Test"}, leader))
         self.assert_complete()
 
 
 class CrossTestProcessTests(ProcessCase):
-    codes = ("cross_test_run", "cross_test_verdict")
+    codes = ("cross_test_run", "cross_test_verdict", "cross_test_adoption")
 
     def test_every_path(self):
         def start():
@@ -668,11 +669,18 @@ class CrossTestProcessTests(ProcessCase):
                 other = start()
             with self.step("cross_test_run"):
                 handlers.cross_test.execute(other)
+        lawyer = lambda name: {"username": name, "roles": ["internal", "legal"], "customer_id": None}
         case = cross_test_store.review_cases("niemand")["cases"][0]["id"]
         for person, verdict in (("recht-a", "deviation"), ("recht-b", "fulfilled"), ("recht-c", "deviation")):
-            lawyer = {"username": person, "roles": ["internal", "legal"], "customer_id": None}
             with self.step("cross_test_verdict"):
-                handlers.judge_cross_test_case(handlers.Request([str(case)], {}, {"verdict": verdict, "reason": "Test"}, lawyer))
+                handlers.judge_cross_test_case(handlers.Request([str(case)], {}, {"verdict": verdict, "reason": "Test"}, lawyer(person)))
+        for person in ("recht-a", "recht-b"):
+            for item in cross_test_store.review_cases(person, limit=100)["cases"]:
+                cross_test_store.add_verdict(item["id"], item["expected"], "Test", person, "2026-12-31T10:00:00+00:00", cross_test.generated_cases.answers)
+        measured()
+        for adopt in (True, False):
+            with self.step("cross_test_adoption"):
+                handlers.adopt_cross_test(handlers.Request(["1"], {}, {"adopt": adopt, "reason": "Test"}, lawyer("recht-a")))
         self.assert_complete()
 
 
@@ -1510,7 +1518,7 @@ class OpinionTests(ProcessCase):
 
 
 class AgentTests(ProcessCase):
-    codes = ("agent_order", "agent_run", "model_check", "prediction_set_creation", "model_prediction")
+    codes = ("agent_order", "agent_run", "model_check", "ai_model_release", "ai_model_revocation", "prediction_set_creation", "model_prediction")
     USER = {"username": "bernd", "roles": ["internal", "legal"]}
 
     def test_all_paths(self):
@@ -1529,15 +1537,36 @@ class AgentTests(ProcessCase):
             with self.step("agent_run"):
                 self.assertEqual(legal_agent.run_pending(), [result])
 
-        def measure(passed):
-            with self.step("model_check"), patch.object(legal_agent.model_cases, "judge", lambda results: (passed, {})):
-                legal_agent.measure(legal_agent.own_server.configured())
+        def measure(passed, application="legal-review"):
+            with self.step("model_check"), patch.object(measurements.measurement, "judge", lambda rows: (passed, {})):
+                measurements.measure(application, legal_agent.own_server.configured(), actor="tina")
+
+        def fail_to_measure():
+            model.status = 503
+            with self.step("model_check"), self.assertRaises(ModelUnavailable):
+                measurements.measure("legal-review", legal_agent.own_server.configured(), actor="tina")
+            model.status = 200
+
+        def decide(outcome, application="legal-review", label=LABEL):
+            number = max(item["id"] for item in measurement_store.measurements(application, case_sets.basis(application)) if item["model"] == label)
+            with self.step("ai_model_release", "ai_model_revocation"):
+                handlers.decide_ai_release(handlers.Request([], {}, {"application": application, "path": "rented", "model": label, "outcome": outcome, "measurement": number, "reason": "Test"}, self.USER))
         with (patch.object(legal_import, "fetch", web), patch.object(legal_decisions, "fetch", courts), patch.object(legal_decisions, "PACES", {"ris": 10 ** 6}), serve(model),
               patch.object(legal_agent, "wake", lambda: None)):
             legal_import.import_act(act("vvg"))
             legal_decisions.import_decisions("ris")
+            fail_to_measure()
+            measure(False)
+            fail_to_measure()
+            measure(True)
+            decide("released")
+            decide("revoked")
+            decide("released")
             measure(False)
             measure(True)
+            decide("released")
+            measure(True, "legal-interpretation")
+            decide("released", "legal-interpretation")
             handlers.save_process_draft(handlers.Request([], {}, {"title": "Beratung per Chat", "purpose": "Fragen beantworten.", "flow": "Fragen beantworten.", "decisions": "", "data": "",
                                                                   "replaces": None}, self.USER))
             review = handlers.create_review(handlers.Request([], {}, {"kind": "draft", "code": "entwurf-1", "question": "Ist das zulässig?", "provisions": "§ 28 VVG",
@@ -1547,6 +1576,7 @@ class AgentTests(ProcessCase):
             with patch.dict("os.environ", {"KIV_MODEL_VERSION": "Q8"}):
                 assign(model="testmodell · Q8")
                 measure(True)
+                decide("released", label="testmodell · Q8")
                 order("order_agent_review", review)
                 work("complete")
             assign()

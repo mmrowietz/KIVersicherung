@@ -2,7 +2,7 @@
 
 Automatisch erzeugt aus `backend/project_status/stand.toml`, nicht von Hand ändern. Pflege und Bedeutung der Zustände: [Änderungsplanung](aenderungsplanung.md). In der Webapp: **Technischer Arbeitsplatz → Projektstand**.
 
-**45 von 73 Schritten sind fertig.**
+**46 von 73 Schritten sind fertig.**
 
 ## Wartet auf dich
 
@@ -25,6 +25,7 @@ Offene Entscheidungen, die wichtigsten zuerst:
 
 | Schritt | Inhalt | Umfang | Offen | Wartet auf | Modell | Plan |
 | --- | --- | --- | --- | --- | --- | --- |
+| 17 | Rechtsquellen und Prüfagent | L | Probelauf mit einem echten Modell | – | – | [compliance-entwicklungsplan](compliance-entwicklungsplan.md), [ki-agent](ki-agent.md), [externe-modelle-plan](externe-modelle-plan.md) |
 | 49 | Kunden erledigen mehr im Portal | L | Teil 2: Vertrag im Portal übertragen, Todesfall online melden | – | Opus 5.6, hoch | [automatisierungsumbau](automatisierungsumbau.md), [kundenportal-daten](kundenportal-daten.md) |
 | 50 | Folgearbeiten laufen von selbst | L | Fehlende Dokumente nacherzeugen | – | Sonnet 5.6, mittel | [folgearbeiten](folgearbeiten.md) |
 | 51 | Bankdaten und Sanktionsprüfung | L | – | – | Opus 5.6, hoch | [automatisierungsumbau](automatisierungsumbau.md) |
@@ -36,32 +37,30 @@ Offene Entscheidungen, die wichtigsten zuerst:
 | Schritt | Inhalt | Umfang | Offen | Wartet auf | Modell | Plan |
 | --- | --- | --- | --- | --- | --- | --- |
 | 16 | Aufsichtsbericht | M | – | E10e | – | [umsetzungsplan](umsetzungsplan.md) |
-| 17 | Rechtsquellen und Prüfagent | L | Probelauf mit einem echten Modell | Schritt 66 | – | [compliance-entwicklungsplan](compliance-entwicklungsplan.md), [ki-agent](ki-agent.md), [externe-modelle-plan](externe-modelle-plan.md) |
 | 18 | Weitere Produkte und Angebote | L | Weitere Produkte und Antragsformulare aus der Produktbeschreibung. Angebote sind fertig | E11 | – | [umsetzungsplan](umsetzungsplan.md) |
 | 19 | Zielarchitektur und öffentlicher Betrieb | L | – | E12, Beginnt erst, wenn ein dokumentierter Auslöser eintritt | – | [skalierbarkeit-bewertung](skalierbarkeit-bewertung.md) |
 | 34 | Marktpreise, Tarifnachbau, Preis je Leistung | L | Echte Marktpreise. Das Verfahren ist an künstlichen Tarifen erprobt | Freigegebene Marktquellen | – | [produktentwicklung](produktentwicklung.md) |
 | 52 | Eindeutige kleine Schäden ohne Person | L | – | Schritt 51 | Opus 5.6, hoch | [automatisierungsumbau](automatisierungsumbau.md) |
-| 53 | Post und Schäden mit KI vorbereiten | L | Echte Kundendaten erst mit eigenem oder gemietetem Rechner (E10d) oder nach Schritt 73 | Schritt 26, Schritt 66, E13 | Opus 5.6, hoch | [automatisierungsumbau](automatisierungsumbau.md) |
+| 53 | Post und Schäden mit KI vorbereiten | L | Echte Kundendaten erst mit eigenem oder gemietetem Rechner (E10d) oder nach Schritt 73 | Schritt 26, E13 | Opus 5.6, hoch | [automatisierungsumbau](automatisierungsumbau.md) |
 
 ## Vorschläge, noch nicht freigegeben
 
 | Schritt | Inhalt | Umfang | Offen | Wartet auf | Modell | Plan |
 | --- | --- | --- | --- | --- | --- | --- |
 | 26 | Schadenauswertung mit KI | L | Echte Kundendaten erst mit eigenem oder gemietetem Rechner (E10d) oder nach Schritt 73 | E13 | – | [schadenauswertung](schadenauswertung.md) |
-| 33 | Chatbot: Website, dann Portal | L | Echte Kundendaten erst mit eigenem oder gemietetem Rechner (E10d) oder nach Schritt 73 | Schritt 66, E12, E26 | – | [ki-beratung-chatbot](ki-beratung-chatbot.md) |
-| 45 | Fallaufbereitung durch KI | L | Echte Kundendaten erst mit eigenem oder gemietetem Rechner (E10d) oder nach Schritt 73 | Schritt 66, E13 | – | [fallaufbereitung-begruendungen](fallaufbereitung-begruendungen.md) |
+| 33 | Chatbot: Website, dann Portal | L | Echte Kundendaten erst mit eigenem oder gemietetem Rechner (E10d) oder nach Schritt 73 | E12, E26 | – | [ki-beratung-chatbot](ki-beratung-chatbot.md) |
+| 45 | Fallaufbereitung durch KI | L | Echte Kundendaten erst mit eigenem oder gemietetem Rechner (E10d) oder nach Schritt 73 | E13 | – | [fallaufbereitung-begruendungen](fallaufbereitung-begruendungen.md) |
 | 57 | Rechtsgrundlage und Vorbereitung der Freigaben | M | – | – | Opus 5.6, hoch | [marktleistungen-plan](marktleistungen-plan.md) |
 | 58 | Dokumente finden, speichern und Tarifen zuordnen | L | – | Schritt 57 | Opus 5.6, mittel | [marktleistungen-plan](marktleistungen-plan.md) |
 | 59 | Leistungen vollständig beschreiben | L | – | – | Opus 5.6, hoch | [marktleistungen-plan](marktleistungen-plan.md) |
 | 60 | Probelauf mit geprüften Musterantworten | M | – | Schritt 58, Schritt 59, Fünf bis zehn freigegebene Websites | Opus 5.6, hoch | [marktleistungen-plan](marktleistungen-plan.md) |
-| 61 | Leistungen mit Sprachmodell auslesen | L | – | Schritt 60, Schritt 66 | Opus 5.6, hoch | [marktleistungen-plan](marktleistungen-plan.md) |
+| 61 | Leistungen mit Sprachmodell auslesen | L | – | Schritt 60 | Opus 5.6, hoch | [marktleistungen-plan](marktleistungen-plan.md) |
 | 62 | Abdeckung zeigen und Lücken sichtbar machen | M | – | Schritt 58 | Sonnet 5.6, mittel | [marktleistungen-plan](marktleistungen-plan.md) |
 | 63 | Privathaftpflicht vollständig, danach weitere Sparten | je Sparte L | – | Schritt 61, Schritt 62 | Sonnet 5.6, mittel | [marktleistungen-plan](marktleistungen-plan.md) |
-| 66 | Messung und Freigabe je Anwendung, zuerst Rechtsagent | M | Enthält die neuen Schwellen aus E56, der Code prüft noch mit 80, 90 und 100 Prozent | – | Opus 5.6, hoch | [externe-modelle-plan](externe-modelle-plan.md), [ki-zielbild](ki-zielbild.md) |
 | 68 | Internes Menü in Gruppen ordnen | S | – | – | Sonnet 5.6, mittel | [aenderungsplanung](aenderungsplanung.md) |
 | 69 | Dokumente in Ordner sortieren, erledigte Pläne ins Archiv, kurze README | M | – | – | Sonnet 5.6, mittel | [aenderungsplanung](aenderungsplanung.md) |
 | 70 | Wissensdatei für Agenten nach Fachbereichen aufteilen | M | – | Schritt 69 | Opus 5.6, mittel | [aenderungsplanung](aenderungsplanung.md) |
-| 73 | Externe Wege für Kundendaten öffnen | M | – | Schritt 66, Datenschutzprüfung und Verträge mit den Anbietern | Opus 5.6, hoch | [externe-modelle-plan](externe-modelle-plan.md) |
+| 73 | Externe Wege für Kundendaten öffnen | M | – | Datenschutzprüfung und Verträge mit den Anbietern | Opus 5.6, hoch | [externe-modelle-plan](externe-modelle-plan.md) |
 
 ## Zurückgestellt
 
@@ -115,6 +114,7 @@ Offene Entscheidungen, die wichtigsten zuerst:
 | 48 | Ein Arbeitskorb für alle Entscheidungen | Automatisierung | – | [arbeitskorb](arbeitskorb.md) |
 | 64 | Gemeinsamer Modellzugang mit Datenklassen und Protokoll | KI | – | [modellzugang](modellzugang.md), [externe-modelle-plan](externe-modelle-plan.md), [ki-zielbild](ki-zielbild.md) |
 | 65 | Benchmarks je Anwendung, Modelle prüfen Modelle | KI | Gilt für die beiden Aufgaben des Rechtsagenten. Weitere Anwendungen erhalten Testfälle mit ihrer Umsetzung | [externe-modelle-plan](externe-modelle-plan.md), [ki-zielbild](ki-zielbild.md) |
+| 66 | Messung und Freigabe je Anwendung, zuerst Rechtsagent | KI | Gilt für die beiden Aufgaben des Rechtsagenten. Weitere Anwendungen brauchen eigene Prüffälle. Echte Modelle sind noch nicht gemessen | [modellzugang](modellzugang.md), [externe-modelle-plan](externe-modelle-plan.md), [ki-zielbild](ki-zielbild.md) |
 | 67 | Projektstand auf einer Seite aus einer Datei | Übersicht | – | [aenderungsplanung](aenderungsplanung.md) |
 | 71 | Anthropic, OpenAI, Google und Mistral anbinden, mit Monatsbudget und API-Schalter | KI | – | [modellzugang](modellzugang.md), [externe-modelle-plan](externe-modelle-plan.md) |
 | 72 | Seite „KI-Modelle“ ausbauen und Wege freigeben | KI | – | [modellzugang](modellzugang.md), [externe-modelle-plan](externe-modelle-plan.md) |
@@ -245,6 +245,6 @@ Offene Entscheidungen, die wichtigsten zuerst:
 | AP-46 | Webapp, Schaden | Einwilligung in die Sofortbearbeitung durch KI im Portal und je Schaden, zunächst aus. Hinweistexte hinter dem „i“ | Vorgabe vom 27. Dezember 2026 | Fertig | – | Die KI-Entscheidung selbst ist offen, siehe Schritt 56 | [sofortentscheidung-einwilligung](sofortentscheidung-einwilligung.md), [hinweistexte](hinweistexte.md) |
 | AP-47 | Alle Prozesse | Umbau auf so wenig menschlichen Aufwand wie erlaubt, unter der Annahme richtiger Gutachten | Vorgabe vom 28. Dezember 2026 | Teilweise fertig | 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56 | – | [automatisierungsumbau](automatisierungsumbau.md) |
 | AP-48 | Produkte, Markt | Vertraglich zugesicherte Leistungen aller Produkte am Markt kennen und lokal speichern, aus Bedingungen statt Werbeseiten | Vorgabe vom 29. Dezember 2026 | Vorschlag | 57, 58, 59, 60, 61, 62, 63 | – | [marktleistungen-plan](marktleistungen-plan.md) |
-| AP-49 | KI, Benchmarks | Wo lokale Modelle vorgesehen sind, auch externe Modelle wie Claude oder ChatGPT nutzbar machen. Benchmarks je Anwendungsgebiet, mit Ground Truth oder, wo sie fehlt, mit den Frontier-Modellen von OpenAI und Anthropic als Ziel | Vorgabe vom 29. Dezember 2026 | Teilweise fertig | 64, 65, 66 | – | [ki-zielbild](ki-zielbild.md) |
+| AP-49 | KI, Benchmarks | Wo lokale Modelle vorgesehen sind, auch externe Modelle wie Claude oder ChatGPT nutzbar machen. Benchmarks je Anwendungsgebiet, mit Ground Truth oder, wo sie fehlt, mit den Frontier-Modellen von OpenAI und Anthropic als Ziel | Vorgabe vom 29. Dezember 2026 | Fertig | 64, 65, 66 | – | [ki-zielbild](ki-zielbild.md) |
 | AP-50 | Übersicht | Übersicht über das Projekt zurückgewinnen: Stand, Menü, Dokumente, Wissensdatei | Vorgabe vom 30. Dezember 2026 | Teilweise fertig | 67, 68, 69, 70 | – | [aenderungsplanung](aenderungsplanung.md) |
 | AP-51 | KI, Webapp | Neben eigenen Modellen auch externe Modelle von Anthropic, OpenAI, Google und Mistral betreiben, mit Umbau von Backend und Webapp | Vorgabe vom 31. Dezember 2026 | Teilweise fertig | 64, 71, 72, 73 | – | [externe-modelle-plan](externe-modelle-plan.md) |

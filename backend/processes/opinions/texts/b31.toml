@@ -1,6 +1,6 @@
 written_on = "2026-12-27"
 model = "claude-opus-5-6"
-subject = "a7284ffa98c6eb28"
+subject = "74276fc43853c4ee"
 certainty = "medium"
 builds_on = ["G2", "G3"]
 
@@ -169,6 +169,13 @@ title = ""
 level = "4"
 reason = "Ein von einem Modell erfundener Wahrheitswert ist nicht geprüft. Die Qualitätssicherung [4] braucht fachkundige Urteile."
 provisions = "§ 23 VAG; Art. 14 KI-VO"
+
+[[ratings]]
+event = "cross_test_adoption"
+title = ""
+level = "2"
+reason = "Die Quellen verlangen für die Übernahme nicht ausdrücklich eine Person. Der Fallbestand bestimmt aber, welches Modell eine Messung besteht, und gehört zur Qualitätssicherung [4]. Ungeprüfte Fälle zählen mit, das ist eine eigene Festlegung."
+provisions = "§ 23 VAG"
 
 [[ratings]]
 event = "legal_opinion_proposal"

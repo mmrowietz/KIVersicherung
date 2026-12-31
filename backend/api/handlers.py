@@ -6,11 +6,11 @@ from urllib.parse import unquote
 from .. import project_status
 from ..auth import service as auth
 from ..automation.store import history
-from ..database import ai_store, analysis_store, applications, clock, cross_test_store, experiment_store, explorer, legal_store, market_store, oversight_store, worklist_store
+from ..database import ai_store, analysis_store, applications, clock, cross_test_store, experiment_store, explorer, legal_store, market_store, measurement_store, oversight_store, worklist_store
 from ..database.calculation_history import record_calculation
 from ..database.specifications.catalog import specification_catalog
 from ..database.store import open_store
-from ..jobs import cross_test, erasure, legal_agent, legal_daily, legal_opinions, market_fetch, market_register, model_choices, rulesets, waiting
+from ..jobs import case_sets, cross_test, erasure, legal_agent, legal_daily, legal_opinions, market_fetch, market_register, measurements, model_choices, rulesets, waiting
 from ..jobs.models import external, own_server
 from ..modules.ai.contract import ModelSettings
 from ..modules.ai.cross_test import CASES, FAULTY, SAMPLE_MINIMUM, SAMPLE_SHARE
@@ -1867,7 +1867,8 @@ def ai_models(request):
     switches = [{"id": item.id, "name": item.name, "text": item.text, "enabled": found["switches"][item.id]} for item in SWITCHES.values()]
     return found | {"switches": switches, "providers": external.overview(), "checked": external.CHECKED, "own": _own_model(),
                     "applications": model_choices.overview(), "names": {item.id: item.name for item in (*APPLICATIONS.values(), *PATHS.values())}, "paths": _ai_paths(),
-                    "paths_checked": PATHS_CHECKED, "checks": legal_store.model_checks(), "benchmarks": legal_store.model_benchmarks(), "highest_limit": HIGHEST_LIMIT, "can_set_budget": _leads(request)}
+                    "paths_checked": PATHS_CHECKED, "measurements": measurements.overview() | {"choices": measurements.choices()},
+                    "benchmarks": measurements.rankings() | {"prediction": legal_store.prediction_ranking()}, "highest_limit": HIGHEST_LIMIT, "can_set_budget": _leads(request)}
 
 
 def set_ai_switch(request):
@@ -1893,6 +1894,37 @@ def assign_ai_model(request):
     return ai_models(request)
 
 
+def start_ai_measurement(request):
+    values = _fields(request, ("application", "path", "model", "max_cost"))
+    measurements.begin(measurements.create(values["application"], values["path"], values["model"], values["max_cost"], request.user["username"]))
+    return ai_models(request)
+
+
+def ai_releases(request):
+    """Je Anwendung die gemessenen Modelle mit Kennzahlen und Freigabe, dazu der Verlauf."""
+    found = measurements.overview()
+    for item in found["applications"]:
+        item |= {"data_class": DATA_CLASSES[APPLICATIONS[item["id"]].data_class], "models": [model for model in item["models"] if model["count"] or model["state"]["id"] != "none"]}
+    return found | {"history": measurement_store.release_history(), "names": {item.id: item.name for item in (*APPLICATIONS.values(), *PATHS.values())},
+                    "can_decide": "legal" in request.user["roles"]}
+
+
+def decide_ai_release(request):
+    """Gibt ein Modell für eine Anwendung frei oder widerruft die Freigabe."""
+    if "legal" not in request.user["roles"]:
+        raise Forbidden("Über die Freigabe eines Modells entscheidet nur die Rolle legal.")
+    values = _fields(request, ("application", "path", "model", "outcome", "measurement", "reason"))
+    if not all(isinstance(values[name], str) for name in ("application", "path", "model")) or values["application"] not in case_sets.AREAS or values["outcome"] not in ("released", "revoked"):
+        raise ValueError("Bitte Anwendung, Modell und Entscheidung angeben.")
+    key, person = (values["application"], values["path"], values["model"], case_sets.basis(values["application"])), {"actor": request.user["username"], "now": clock.utc_now()}
+    if values["outcome"] == "released":
+        measurement_store.release(*key, values["measurement"], values["reason"], **person)
+        legal_agent.wake()
+    else:
+        measurement_store.revoke(*key, values["reason"], **person)
+    return ai_releases(request)
+
+
 def cross_tests(request):
     """Läufe „Modelle prüfen Modelle“ mit Kennzahlen und die Modelle, die mitmachen könnten."""
     return {"areas": generated_cases.AREAS, "models": cross_test.choices(), "runs": cross_test.overview(),
@@ -1915,7 +1947,8 @@ def resume_cross_test(request):
 
 def cross_test_reviews(request):
     found = cross_test_store.review_cases(request.user["username"])
-    return found | {"areas": generated_cases.AREAS, "answers": {area: generated_cases.answers(area) for area in generated_cases.AREAS}, "faulty": FAULTY}
+    return found | {"runs": cross_test_store.completed_runs(), "adoptions": cross_test_store.adoption_history(), "can_decide": "legal" in request.user["roles"],
+                    "areas": generated_cases.AREAS, "answers": {area: generated_cases.answers(area) for area in generated_cases.AREAS}, "faulty": FAULTY}
 
 
 def judge_cross_test_case(request):
@@ -1924,6 +1957,18 @@ def judge_cross_test_case(request):
     values = _fields(request, ("verdict", "reason"))
     try:
         cross_test_store.add_verdict(int(request.params[0]), values["verdict"], values["reason"], request.user["username"], clock.utc_now(), generated_cases.answers)
+    except LookupError as error:
+        raise NotFound(str(error)) from None
+    return cross_test_reviews(request)
+
+
+def adopt_cross_test(request):
+    """Übernimmt die Fälle eines Laufs in den Fallbestand oder zieht sie zurück. Beides beendet Messungen und Freigaben der Anwendung."""
+    if "legal" not in request.user["roles"]:
+        raise Forbidden("Über den Fallbestand entscheidet nur die Rolle legal.")
+    values = _fields(request, ("adopt", "reason"))
+    try:
+        cross_test_store.decide_adoption(int(request.params[0]), values["adopt"], values["reason"], request.user["username"], clock.utc_now())
     except LookupError as error:
         raise NotFound(str(error)) from None
     return cross_test_reviews(request)
@@ -2016,7 +2061,7 @@ def legal_prediction(request):
 
 
 def _order_agent(task, order, *target):
-    """Aufträge nimmt der Agent nur mit einem Modell an, das die Prüffälle bestanden hat."""
+    """Aufträge nimmt der Agent nur mit einem gemessenen, freigegebenen und zugeordneten Modell an."""
     if hint := legal_agent.status(task)["hint"]:
         raise ValueError(hint)
     try:

@@ -6,7 +6,7 @@ Vorgabe vom 31. Dezember 2026, Eintrag `AP-51`. Den Stand je Schritt zeigt der [
 
 Jede KI-Anwendung des Projekts kann mit einem eigenen Modell oder mit einem externen Modell von **Anthropic, OpenAI, Google oder Mistral** laufen. Welches Modell arbeitet, wird in der Webapp je Anwendung eingestellt. Bisher dienten externe Modelle nur als Maßstab im Benchmark.
 
-Die Zuordnung je Anwendung und die Freigabe der Wege sind seit Schritt 72 [umgesetzt](modellzugang.md#modelle-zuordnen).
+Die Zuordnung je Anwendung und die Freigabe der Wege sind seit Schritt 72 [umgesetzt](modellzugang.md#modelle-zuordnen), Messung und Freigabe je Anwendung seit Schritt 66 ([Beschreibung](modellzugang.md#messen-und-freigeben)).
 
 **Unverändert bleibt:**
 
@@ -66,8 +66,8 @@ Eingaben auf der öffentlichen Website zählen als `customer`, weil Besucher dor
 | --- | --- | --- |
 | Benchmark, Urteilsvorhersage | `public` | Mit Schritt 71 |
 | Marktleistungen auslesen (61) | `public` | Mit Schritt 72, dazu die Rechtsfragen aus E50 |
-| Rechtsagent: Interpretationen | `public` | Mit Schritt 66 |
-| Rechtsagent: Prüfaufträge | `internal` | Mit Schritt 66, Bedingungen aus E62 |
+| Rechtsagent: Interpretationen | `public` | Ja, nach Messung und Freigabe (66) |
+| Rechtsagent: Prüfaufträge | `internal` | Ja, nach Messung und Freigabe (66) und auf einem freigegebenen Weg (E62) |
 | Schadenauswertung (26), Fallaufbereitung (45), Post (53), Chatbot (33) | `customer`, teils `health` | Entwicklung mit erfundenen Fällen sofort, echter Einsatz erst nach Schritt 73 |
 
 **Vorteil für die Reihenfolge:** Kein Vorhaben muss mehr auf den gemieteten Rechner (E10d) warten, um entwickelt und gemessen zu werden. Für echte Kundendaten braucht es weiterhin einen eigenen Rechner oder Schritt 73.
@@ -84,8 +84,8 @@ Anwendung (Rechtsagent, Schaden, Chatbot, Markt)
 | --- | --- |
 | `modules/ai/contract.py` | Anfrage, Antwort, Datenklasse und Fehlerarten. Ohne Netz und Datenbank |
 | `modules/ai/register.py` | Anbieter, Wege, Regionen, Modelle, Preise mit Prüfdatum. Anwendungen mit Datenklasse |
-| `modules/ai/rules.py` | Regel `modellzugang-v3`: Darf diese Anwendung mit diesen Daten über diesen Weg fragen? |
-| `database/ai_store.py` | Aufrufe und Kosten, später Zuordnungen, Freigaben und Messungen |
+| `modules/ai/rules.py` | Regel `modellzugang-v4`: Darf diese Anwendung mit diesen Daten über diesen Weg fragen? |
+| `database/ai_store.py` | Aufrufe, Kosten, Zuordnungen, Freigaben und Messungen |
 | `jobs/models/` | Ein Adapter je Anbieter und der gemeinsame Aufruf `ask(application, request)` |
 
 `legal_model.py` und `reference_models.py` gehen darin auf. Anwendungen kennen weder Anbieter noch Schlüssel.
@@ -159,7 +159,18 @@ Schritt 26 behält nur die Schadenauswertung. Der gemeinsame Modellzugang, der d
 
 **72:** Ein nicht freigegebener Weg lässt sich weder in der Webapp noch über die Schnittstelle wählen. Der API-Schalter aus Schritt 71 wirkt vor der nächsten Anfrage. Jede Änderung nennt Person, Zeit und Grund. Umgesetzt am 31. Dezember 2026. Nicht enthalten: Messungen aus der Webapp starten (Schritt 65) und Text der Einwilligung im Kundenportal (Schritt 73).
 
-**66:** Kein Modell arbeitet unter den Schwellen aus E56. Ein neues Modell, ein anderer Weg oder neue Fälle verlangen eine neue Messung.
+**66:** Kein Modell arbeitet unter den Schwellen aus E56. Ein neues Modell, ein anderer Weg oder neue Fälle verlangen eine neue Messung. Im Einzelnen, vor der Umsetzung festgehalten:
+
+- **Je Anwendung:** Prüfaufträge und Interpretationen werden getrennt gemessen und freigegeben. Eine Messung gilt für Anwendung, Weg, Modell, Regelversion des Agenten, Fallbestand und Version der Schwellen.
+- **Schwellen:** 95 Prozent richtig, 99 Prozent verwertbar nach höchstens zwei Versuchen, 100 Prozent der heiklen Fälle, keine erfundene Angabe. Ein erfundenes Zitat zählt auch dann, wenn der zweite Versuch es korrigiert.
+- **Zwei Rollen:** `technical` misst und ordnet zu, `legal` gibt frei und widerruft. Ohne Freigabe geht keine Anfrage der Anwendung hinaus, geprüft vor jeder Anfrage und jeder Wiederholung.
+- **Ende der Freigabe:** Neue Regeln, neue Fälle oder eine spätere nicht bestandene Messung beenden sie von selbst. Danach braucht es eine neue Messung und eine neue Freigabe.
+- **Kein Schönmessen:** Die Freigabe zeigt, wie oft auf derselben Grundlage gemessen wurde. Eine unterbrochene Messung wird fortgesetzt, nicht verworfen.
+- **Externe Modelle** arbeiten unter denselben Bedingungen wie das eigene. Interne Angaben brauchen zusätzlich den freigegebenen Weg.
+- **Erzeugte Fälle (E65)** gehören erst zum Bestand, wenn alle ausgewählten Fälle eines Laufs beurteilt sind und `legal` den Lauf übernimmt. Verworfene Fälle fehlen, ungeprüfte zählen mit. Kein Modell bekommt Fälle der eigenen Familie.
+- **Ein erschöpftes Monatsbudget** lässt Aufträge warten und nicht scheitern.
+
+Umgesetzt am 31. Dezember 2026, geprüft mit nachgestellten Modellen. Frühere Messungen gelten nicht mehr. Nicht enthalten: Anwendungen ohne eigene Prüffälle, für sie arbeitet kein Modell.
 
 **73:** Für jeden geöffneten Weg liegen Vertrag, Region, Aufbewahrung und Rechtsprüfung vor. Läuft eine Prüfung ab, schließt sich der Weg von selbst.
 

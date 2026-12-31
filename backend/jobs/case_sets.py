@@ -1,0 +1,50 @@
+"""Fallbestand je Anwendung: feste Prüffälle und die Fälle übernommener Läufe „Modelle prüfen Modelle“ (E65).
+
+Der Name des Bestands nennt jeden übernommenen Lauf. Ändert er sich, gelten Messungen und Freigaben der Anwendung nicht mehr. Eine neue
+Anwendung braucht einen Eintrag in ``AREAS``, ohne ihn arbeitet kein Modell für sie.
+"""
+from dataclasses import dataclass
+from typing import Callable
+
+from ..database import cross_test_store
+from ..modules.ai import cross_test
+from ..modules.ai.measurement import Basis
+from ..modules.law_compliance_reporting.legal import agent, generated_cases, model_cases
+from .models import own_server
+
+AREAS = {"legal-review": "review", "legal-interpretation": "interpretation"}
+
+
+@dataclass(frozen=True)
+class Case:
+    id: str
+    expected: str
+    careful: bool
+    unchecked: bool  # Der Wahrheitswert stammt nur von einem Modell.
+    request: object
+    read: Callable
+
+
+def family(model):
+    """Familie eines eingerichteten Modells (E58)."""
+    return cross_test.family(model.path, model.name, model.path not in own_server.PLACES)
+
+
+def basis(application):
+    """Heutige Grundlage der Messungen, ``None`` ohne Prüffälle."""
+    if application not in AREAS:
+        return None
+    runs, changes = cross_test_store.adopted_runs(AREAS[application])
+    name = "+".join((model_cases.VERSION, *(f"lauf-{run}" for run in runs)))
+    return Basis(agent.RULESET, f"{name}, Stand {changes}" if changes else name)  # Auch ein zurückgezogener Lauf ergibt einen neuen Stand, keine alte Freigabe lebt wieder auf.
+
+
+def cases(application, model=None):
+    """Alle Fälle der Anwendung, mit ``model`` ohne die erzeugten Fälle seiner eigenen Familie (E57)."""
+    area = AREAS[application]
+    found = [Case(name, expected, careful, False, request, read) for name, expected, careful, request, read in model_cases.questions(area)]
+    own = model and family(model)
+    for item in cross_test_store.adopted_cases(area):
+        if item["family"] != own:
+            found.append(Case(f"lauf-{item['run_id']}-fall-{item['id']}", item["expected"], item["careful"], item["unchecked"], *generated_cases.question(area, item["content"])))
+    return found

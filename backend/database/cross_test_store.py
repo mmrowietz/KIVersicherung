@@ -1,4 +1,4 @@
-"""Läufe, erzeugte Testfälle, Antworten und Urteile in ``cases.db``. Alles wird nur ergänzt."""
+"""Läufe, erzeugte Testfälle, Antworten, Urteile und übernommene Läufe in ``cases.db``. Alles wird nur ergänzt."""
 import json
 
 from ..modules.ai import cross_test
@@ -6,7 +6,7 @@ from ..modules.billing.payments import text_input
 from .own_files import OwnDatabase, immutable
 from .paths import cross_test_path
 
-TABLES = ("test_runs", "test_models", "test_cases", "test_answers", "test_run_results", "test_selections", "test_verdicts")
+TABLES = ("test_runs", "test_models", "test_cases", "test_answers", "test_run_results", "test_selections", "test_verdicts", "test_adoptions")
 OUTCOMES = {"complete": "Abgeschlossen", "interrupted": "Unterbrochen"}
 _V1 = """
 CREATE TABLE test_runs (
@@ -35,9 +35,17 @@ CREATE TABLE test_verdicts (
     id INTEGER PRIMARY KEY, case_id INTEGER NOT NULL REFERENCES test_selections(case_id), verdict TEXT NOT NULL,
     reason TEXT NOT NULL CHECK (trim(reason) <> ''), actor TEXT NOT NULL, recorded_at TEXT NOT NULL, UNIQUE (case_id, actor)
 );
-""" + immutable(TABLES, "Testläufe und Urteile werden nur ergänzt.")
+""" + immutable(TABLES[:-1], "Testläufe und Urteile werden nur ergänzt.")
 
-_DATABASE = OwnDatabase(cross_test_path, (_V1,), "Die Datenbank der Testfälle")
+_V2 = """
+CREATE TABLE test_adoptions (
+    id INTEGER PRIMARY KEY, run_id INTEGER NOT NULL REFERENCES test_runs(id), outcome TEXT NOT NULL CHECK (outcome IN ('adopted', 'withdrawn')),
+    reason TEXT NOT NULL CHECK (trim(reason) <> ''), actor TEXT NOT NULL, recorded_at TEXT NOT NULL
+);
+CREATE INDEX test_adoptions_run ON test_adoptions(run_id, id);
+""" + immutable(("test_adoptions",), "Übernahmen werden nur ergänzt.")
+
+_DATABASE = OwnDatabase(cross_test_path, (_V1, _V2), "Die Datenbank der Testfälle")
 writing, reading = _DATABASE.writing, _DATABASE.reading
 
 
@@ -144,3 +152,79 @@ def review_cases(actor, limit=20):
             row["answers"] = [dict(item) for item in db.execute("SELECT model, result FROM test_answers WHERE case_id = ? ORDER BY model", (row["id"],))]
             row["judged"] = len(verdicts.get(row["id"], []))
         return {"cases": mine[:limit], "open": len(open_rows), "waiting_for_others": len(open_rows) - len(mine)}
+
+
+_ADOPTED = "(SELECT a.outcome FROM test_adoptions a WHERE a.run_id = r.id ORDER BY a.id DESC LIMIT 1) = 'adopted'"
+
+
+def adopted_runs(area):
+    """Kennungen der Läufe, deren Fälle zum Fallbestand der Aufgabe gehören, und die Zahl aller Entscheidungen darüber."""
+    with reading() as db:
+        if db is None:
+            return [], 0
+        return ([row["id"] for row in db.execute(f"SELECT r.id FROM test_runs r WHERE r.area = ? AND {_ADOPTED} ORDER BY r.id", (area,))],
+                db.execute("SELECT COUNT(*) FROM test_adoptions a JOIN test_runs r ON r.id = a.run_id WHERE r.area = ?", (area,)).fetchone()[0])
+
+
+def _usable(db, run_id):
+    """Fälle eines Laufs ohne die verworfenen. Das Urteil der Prüfung gilt vor dem Wahrheitswert des Erzeugers."""
+    verdicts, result = _verdicts(db), []
+    for row in db.execute("SELECT c.*, m.family, r.area FROM test_cases c JOIN test_runs r ON r.id = c.run_id JOIN test_models m ON m.run_id = c.run_id AND m.path = c.path AND m.model = c.model "
+                          "WHERE c.run_id = ? ORDER BY c.id", (run_id,)):
+        decided = cross_test.decision([item["verdict"] for item in verdicts.get(row["id"], [])])
+        if decided != cross_test.FAULTY:
+            expected = row["expected"] if decided is None else decided
+            result.append({"id": row["id"], "run_id": run_id, "family": row["family"], "content": json.loads(row["content"]), "expected": expected, "unchecked": decided is None,
+                           "careful": bool(row["careful"]) or expected == ""})  # Ohne tragende Quelle wäre jede Aussage erfunden.
+    return result
+
+
+def adopted_cases(area):
+    """Alle Fälle übernommener Läufe."""
+    with reading() as db:
+        return [case for (run,) in db.execute(f"SELECT r.id FROM test_runs r WHERE r.area = ? AND {_ADOPTED} ORDER BY r.id", (area,)).fetchall() for case in _usable(db, run)] if db else []
+
+
+def _adoption(db, run_id):
+    row = db.execute("SELECT outcome FROM test_adoptions WHERE run_id = ? ORDER BY id DESC LIMIT 1", (run_id,)).fetchone()
+    return bool(row) and row["outcome"] == "adopted"
+
+
+def _undecided(db, run_id):
+    """Ausgewählte Fälle eines Laufs, über die noch nicht entschieden ist."""
+    verdicts = _verdicts(db)
+    return sum(cross_test.decision([item["verdict"] for item in verdicts.get(row["case_id"], [])]) is None for row in db.execute(
+        "SELECT s.case_id FROM test_selections s JOIN test_cases c ON c.id = s.case_id WHERE c.run_id = ?", (run_id,)).fetchall())
+
+
+def completed_runs():
+    """Abgeschlossene Läufe mit offenen Urteilen, verwendbaren Fällen und Übernahme, neueste zuerst."""
+    with reading() as db:
+        result = []
+        for row in db.execute("SELECT r.* FROM test_runs r WHERE EXISTS (SELECT 1 FROM test_run_results x WHERE x.run_id = r.id AND x.outcome = 'complete') ORDER BY r.id DESC").fetchall() if db else ():
+            cases = _usable(db, row["id"])
+            result.append({"id": row["id"], "area": row["area"], "recorded_at": row["recorded_at"], "open": _undecided(db, row["id"]), "adopted": _adoption(db, row["id"]),
+                           "cases": len(cases), "unchecked": sum(case["unchecked"] for case in cases)})
+        return result
+
+
+def adoption_history(limit=50):
+    with reading() as db:
+        return [dict(row) for row in db.execute("SELECT * FROM test_adoptions ORDER BY id DESC LIMIT ?", (limit,))] if db else []
+
+
+def decide_adoption(run_id, adopt, reason, actor, now):
+    """Nimmt die Fälle eines Laufs in den Fallbestand auf oder zieht sie zurück."""
+    if not isinstance(adopt, bool):
+        raise ValueError("Bitte Übernehmen oder Zurückziehen wählen.")
+    reason = text_input(reason, "Eine Begründung", required=True)
+    with writing() as db:
+        if db.execute("SELECT 1 FROM test_run_results WHERE run_id = ? AND outcome = 'complete'", (run_id,)).fetchone() is None:
+            raise LookupError("Kein abgeschlossener Lauf mit dieser Kennung.")
+        if _adoption(db, run_id) == adopt:
+            raise ValueError("Der Lauf ist schon übernommen." if adopt else "Der Lauf ist nicht übernommen.")
+        if adopt and (number := _undecided(db, run_id)):
+            raise ValueError(f"Erst müssen alle ausgewählten Fälle beurteilt sein. Offen: {number}.")
+        if adopt and not _usable(db, run_id):
+            raise ValueError("Der Lauf hat keine verwendbaren Fälle.")
+        db.execute("INSERT INTO test_adoptions (run_id, outcome, reason, actor, recorded_at) VALUES (?, ?, ?, ?, ?)", (run_id, "adopted" if adopt else "withdrawn", reason, actor, now))

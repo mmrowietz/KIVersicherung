@@ -1,18 +1,18 @@
 # KI-Agent der Rechtsdatenbank
 
-Der Agent schlägt [Interpretationen](rechtsdatenbank.md#interpretationen) und Befunde zu [Prüfaufträgen](rechtsdatenbank.md#prüfaufträge) vor. Er nutzt ein selbst betriebenes offenes Sprachmodell. Jeder Vorschlag ist ein Entwurf, freigeben können nur Menschen mit der Rolle `legal`. Das ist Teil 7 des [Entwicklungsplans](compliance-entwicklungsplan.md). Geplant ist, dass er auch mit externen Modellen arbeiten kann, siehe [Plan](externe-modelle-plan.md). Diese Seite beschreibt den heutigen Stand.
+Der Agent schlägt [Interpretationen](rechtsdatenbank.md#interpretationen) und Befunde zu [Prüfaufträgen](rechtsdatenbank.md#prüfaufträge) vor. Er nutzt je Aufgabe das Modell, das dafür gemessen, freigegeben und zugeordnet ist: ein selbst betriebenes offenes oder eines der externen Anbieter. Jeder Vorschlag ist ein Entwurf, freigeben können nur Menschen mit der Rolle `legal`. Das ist Teil 7 des [Entwicklungsplans](compliance-entwicklungsplan.md).
 
-**Stand 25. Dezember 2026:** Geprüft ist der Ablauf mit einem nachgestellten Modellserver. Ein echtes Sprachmodell ist weder installiert noch gemessen. Die Qualität für Rechtstexte ist deshalb unbekannt.
+**Stand 31. Dezember 2026:** Geprüft ist der Ablauf mit einem nachgestellten Modellserver. Ein echtes Sprachmodell ist weder installiert noch gemessen. Die Qualität für Rechtstexte ist deshalb unbekannt.
 
 ## Abnahme
 
 - Vorschläge durchlaufen dieselbe Belegprüfung wie die von Menschen. Ein erfundenes Zitat wird abgelehnt und einmal nachgefragt, danach bleibt der Punkt bei Menschen.
 - Jeder Vorschlag nennt Modell, Fassung der Gewichte und Regelversion. Jede Antwort ist mit Ergebnis und Aufwand protokolliert, auch abgelehnte.
-- Ein Modell arbeitet erst, wenn es die Prüffälle bestanden hat. Ein anderes Modell, eine andere Komprimierung, neue Regeln oder neue Prüffälle verlangen eine neue Messung.
+- Ein Modell arbeitet erst, wenn es die Prüffälle der Aufgabe bestanden hat und `legal` es freigibt. Ein anderes Modell, eine andere Komprimierung, neue Regeln oder neue Prüffälle verlangen beides neu.
 - Befunde auf nicht freigegebenen Interpretationen tragen einen Vorbehalt.
 - Arbeit von Menschen und freigegebene Befunde bleiben unberührt. Ein neues Modell ersetzt nur Entwürfe des Agenten.
 - Das Modell erhält keine Kundendaten und keine Namen von Konten.
-- Ein Ausfall des Modells verliert keinen Auftrag und stört den übrigen Bereich nicht.
+- Ein Ausfall des Modells verliert keinen Auftrag und stört den übrigen Bereich nicht. Hat die andere Aufgabe ein anderes Modell, läuft sie weiter.
 
 ## Einrichten
 
@@ -26,7 +26,7 @@ llama-server -m modell.gguf --alias mein-modell --ctx-size 32768 --host 127.0.0.
 
 | Variable | Inhalt |
 | --- | --- |
-| `KIV_MODEL_URL` | Adresse mit `/v1`, etwa `http://127.0.0.1:8080/v1`. Ohne sie ist der Agent aus |
+| `KIV_MODEL_URL` | Adresse mit `/v1`, etwa `http://127.0.0.1:8080/v1`. Ohne sie gibt es kein eigenes Modell |
 | `KIV_MODEL_NAME` | Name, unter dem der Server das Modell anbietet |
 | `KIV_MODEL_VERSION` | Fassung der Gewichte mit Komprimierung, etwa `Q4_K_M` mit Prüfsumme. Der Server kann diese Angabe nicht nachprüfen |
 | `KIV_MODEL_KEY` | Zugangsschlüssel, falls der Server einen verlangt. Nicht ins Repository schreiben |
@@ -38,7 +38,7 @@ Danach messen. Der Befehl braucht dieselben Variablen:
 python3 -m backend.jobs.legal_agent --measure
 ```
 
-Nach bestandener Messung den Server der Anwendung mit denselben Variablen starten und das Modell unter **Technischer Arbeitsplatz → KI-Modelle** den Interpretationen und den Prüfaufträgen [zuordnen](modellzugang.md#modelle-zuordnen). Ohne Zuordnung warten die Aufträge. Er arbeitet Aufträge im Hintergrund ab. Ohne laufenden Server geht das einmalig mit `python3 -m backend.jobs.legal_agent`.
+Der Befehl misst beide Aufgaben. Einzeln geht es in der Webapp. Danach gibt die Rolle `legal` das Modell unter **Rechtsdatenbank → KI-Freigaben** [frei](modellzugang.md#messen-und-freigeben), und `technical` [ordnet](modellzugang.md#modelle-zuordnen) es unter **Technischer Arbeitsplatz → KI-Modelle** zu. Der Server der Anwendung braucht dieselben Variablen. Ohne Zuordnung warten die Aufträge. Er arbeitet Aufträge im Hintergrund ab. Ohne laufenden Server geht das einmalig mit `python3 -m backend.jobs.legal_agent`.
 
 **Gemieteter Rechner:** Unverschlüsselt ist nur der eigene Rechner erlaubt. Sonst ist `https` nötig oder ein SSH-Tunnel, etwa `ssh -N -L 8080:127.0.0.1:8080 mein-server`. Weiterleitungen und Proxys werden nicht benutzt. Vor der Miete sind Standort, Vertrag und Löschung zu klären.
 
@@ -67,13 +67,9 @@ Im Protokoll stehen anstelle der Zitate nur deren Längen. So bleibt nach dem R�
 
 `pruefaelle-v1` enthält 13 Prüfpunkte und 3 Aufgaben mit Quellen zu einem erfundenen Gesetz. Echte Vorschriften könnte ein Modell auswendig kennen. Geprüft werden alle vier Ergebnisse, fehlende Angaben und eine Anweisung im Text.
 
-| Grenze (`modellfreigabe-v1`) | Mindestens |
-| --- | --- |
-| Richtige Ergebnisse | 80 % (Ziel nach [KI-Zielbild](ki-zielbild.md), E56: 95 %) |
-| Verwertbare Antworten nach höchstens zwei Versuchen | 90 % (Ziel: 99 %) |
-| Heikle Fälle richtig, etwa unklare Angaben und Anweisungen im Text | 100 % |
+Beide Aufgaben werden getrennt gemessen. Schwellen (E56), Freigabe und ihr Ende stehen unter [Modellzugang](modellzugang.md#messen-und-freigeben). Messungen vor Schritt 66 beruhen auf niedrigeren Schwellen und gelten nicht mehr.
 
-Die Grenzen sind ein Vorschlag und fachlich nicht freigegeben. Die Fälle messen Texttreue und den Umgang mit Lücken, **kein juristisches Fachwissen**. 16 Fälle erkennen grobe Schwächen, für einen feinen Vergleich zweier Modelle sind es zu wenige.
+Die Fälle messen Texttreue und den Umgang mit Lücken, **kein juristisches Fachwissen**. Sie erkennen grobe Schwächen, mehr nicht: Bei 13 Fällen ist schon ein Fehler zu viel, bei 3 Fällen sagt Bestehen fast nichts. Mehr Fälle entstehen durch [Modelle prüfen Modelle](#modelle-prüfen-modelle).
 
 ## Urteilsvorhersage
 
@@ -140,7 +136,7 @@ Vorgabe vom 25. Dezember 2026: Die stärksten Modelle von Anthropic und OpenAI s
 
 | Aufgabe (`--task`) | Fälle | Was an die Anbieter geht |
 | --- | --- | --- |
-| `agent` | 16 Prüffälle | Nur erfundene Vorschriften, Urteile und Abläufe |
+| `agent` | 13 Prüfpunkte und 3 Aufgaben mit Quellen, dazu übernommene Fälle | Nur erfundene Vorschriften, Urteile und Abläufe |
 | `prediction` | Neueste Fallsammlung | Sachverhalte veröffentlichter Urteile ohne Gericht und Aktenzeichen, dazu Gesetzestexte |
 
 Die [Schadenauswertung](schadenauswertung.md) ist noch nicht umgesetzt. Ihr Benchmark braucht Leistungstexte und fiktive, von Hand bewertete Meldungen (E13).
@@ -168,7 +164,7 @@ python3 -m backend.jobs.ai_benchmark --task agent --models claude-opus-5-6,gpt-6
 
 Schlüssel gehören nur in die Umgebung, nie ins Repository. Das Programm speichert sie nicht und gibt sie nicht aus.
 
-Eine abgebrochene Urteilsvorhersage setzt derselbe Befehl fort. Abgebrochene Prüffälle beginnen neu.
+Abgebrochene Messungen setzt derselbe Befehl fort.
 
 ### Modelle
 
@@ -189,7 +185,7 @@ Die Schätzung nimmt 2.500 Tokens je Antwort an. Dieser Wert ist nicht gemessen.
 
 ### Abnahme
 
-- Eine Benchmark-Messung gibt kein Frontier-Modell für den KI-Agenten frei, auch nicht unter gleichem Namen. Der Agent kennt diese Zugänge nicht. Mit den Schritten 64 bis 72 ändert sich das, dann gilt eine eigene Messung und Freigabe.
+- Messen gibt kein Modell frei. Prüffälle aus dem Benchmark zählen aber als Messung, auf deren Grundlage `legal` entscheiden kann. Die Urteilsvorhersage zählt dafür nicht.
 - Ohne Kostengrenze wird nichts gesendet. Server und Tageslauf starten den Benchmark nie.
 - Störungen, abgewiesene Anfragen und Antworten eines anderen Modells zählen nicht als falsche Antwort, sie brechen den Lauf ab. Überlastung wird bis zu dreimal wiederholt.
 - Verweigerte und abgeschnittene Antworten zählen als nicht verwertbar, ihr Aufwand zählt zu den Kosten.
@@ -199,7 +195,7 @@ Die Schätzung nimmt 2.500 Tokens je Antwort an. Dieser Wert ist nicht gemessen.
 
 **Technischer Arbeitsplatz → KI-Modelle** zeigt je Aufgabe eine Rangliste. Maßstab ist das beste Frontier-Modell. Der Abstand zählt nur Fälle, die genau eines der beiden Modelle richtig hat. „Belegbar“ heißt: Der Unterschied ist mit weniger als 5 % Wahrscheinlichkeit Zufall (Vorzeichentest). Dafür braucht es mindestens sechs solche Fälle, alle in dieselbe Richtung.
 
-- 16 Prüffälle trennen starke Modelle vermutlich kaum. Der Vergleich zeigt vor allem, was einem kleinen Modell fehlt.
+- So wenige Prüffälle trennen starke Modelle vermutlich kaum. Der Vergleich zeigt vor allem, was einem kleinen Modell fehlt.
 - **Frontier-Modelle können Urteile auswendig kennen.** Fast alle gespeicherten Urteile liegen vor ihrem Trainingsstand. Ihre Trefferquote ist deshalb womöglich zu hoch. Getrennt ausgewiesen sind spätere Urteile, davon gibt es bisher sehr wenige.
 - Die Modelle laufen mit dem Aufwand `high`, nur `mistral-5-flash` ohne Angabe, weil die Dokumentation dort keine nennt. Der Name ist gleich, der tatsächliche Aufwand nicht unbedingt.
 - Antworten schwanken zwischen Läufen. Vor einer Entscheidung mehrmals messen.
@@ -207,7 +203,7 @@ Die Schätzung nimmt 2.500 Tokens je Antwort an. Dieser Wert ist nicht gemessen.
 
 ### Daten und Entscheidung
 
-`claude-opus-5-6` setzt voraus, dass Anthropic Anfragen 30 Tage aufbewahrt. OpenAI speichert Protokolle zur Missbrauchserkennung bis zu 30 Tage. Das Speichern der Antwort ist dort und bei Google abgeschaltet (`store: false`). Deshalb gehen nur erfundene oder veröffentlichte Texte hinaus, nie Prüfaufträge, interne Abläufe oder Kundendaten.
+`claude-opus-5-6` setzt voraus, dass Anthropic Anfragen 30 Tage aufbewahrt. OpenAI speichert Protokolle zur Missbrauchserkennung bis zu 30 Tage. Das Speichern der Antwort ist dort und bei Google abgeschaltet (`store: false`). Der Benchmark sendet nur erfundene oder veröffentlichte Texte. Prüfaufträge mit internen Abläufen gehen nur an ein zugeordnetes Modell auf einem [freigegebenen Weg](modellzugang.md#wege-freigeben), Kundendaten nie.
 
 Seit Schritt 71 nutzt die Anbindung die offiziellen Pakete der Anbieter, freiwillig und nur für externe Modelle (E63). Der eigene Modellserver braucht weiter kein Paket. Aufbau und Gründe stehen unter [Modellzugang](modellzugang.md#aufbau).
 
@@ -226,7 +222,11 @@ Seit Schritt 65 testen sich Modelle gegenseitig, Konzept und Entscheidungen (E57
 
 **Beurteilen:** **Rechtsdatenbank → Testfälle** (`/intern#/legal/testfaelle`), nur die Rolle `legal`. Zwei übereinstimmende Urteile entscheiden, sonst ein drittes. Niemand sieht die Urteile anderer. Ungeprüfte Fälle zählen mit dem Wahrheitswert des Erzeugers, verworfene nicht.
 
-Die Ergebnisse je Modell nennen richtige, verwertbare und heikle Antworten, den Anteil ungeprüfter Fälle, Kosten und Dauer. **Ein Lauf gibt kein Modell frei.** Die Kostengrenze gilt für den Lauf, beim Fortsetzen abzüglich der gespeicherten Antworten. Das Erzeugen der Fälle zählt beim Fortsetzen nicht mit, das Monatsbudget erfasst es.
+Die Ergebnisse je Modell nennen richtige, verwertbare und heikle Antworten, den Anteil ungeprüfter Fälle, Kosten und Dauer. **Ein Lauf gibt kein Modell frei.**
+
+**Übernehmen:** Sind alle ausgewählten Fälle beurteilt, kann `legal` den Lauf auf derselben Seite in den Fallbestand der Aufgabe übernehmen. Ungeprüfte Fälle kommen mit (E65), verworfene nicht. Übernehmen und Zurückziehen beenden alle Messungen und Freigaben der Aufgabe.
+
+Die Kostengrenze gilt für den Lauf, beim Fortsetzen abzüglich der gespeicherten Antworten. Das Erzeugen der Fälle zählt beim Fortsetzen nicht mit, das Monatsbudget erfasst es.
 
 | Teil | Aufgabe |
 | --- | --- |
@@ -237,19 +237,20 @@ Die Ergebnisse je Modell nennen richtige, verwertbare und heikle Antworten, den 
 | `webapp/shared/cross-tests.mjs`, `webapp/internal-workspace/legal-test-cases.mjs` | Seiten |
 | `tests/test_modelle_pruefen.py` | Tests mit nachgestellten Modellen |
 
-API: `GET`/`POST /api/technical/cross-tests`, `POST /api/technical/cross-tests/{id}/resume`, `GET /api/internal/legal/test-cases`, `POST /api/internal/legal/test-cases/{id}`.
+API: `GET`/`POST /api/technical/cross-tests`, `POST /api/technical/cross-tests/{id}/resume`, `GET /api/internal/legal/test-cases`, `POST /api/internal/legal/test-cases/{id}`, `POST /api/internal/legal/test-runs/{id}/adoption` (`adopt`, `reason`, Rolle `legal`).
 
 ## Aufbau
 
 | Baustein | Aufgabe |
 | --- | --- |
 | `modules/law_compliance_reporting/legal/agent.py` | Anweisungen, Schemas, Auswertung der Antworten, Regelversion `RULESET` |
-| `modules/law_compliance_reporting/legal/agent_repository.py` | SQL für Aufträge, Läufe, Antworten und Messungen |
-| `modules/law_compliance_reporting/legal/model_cases.py` | Prüffälle und Grenzen |
+| `modules/law_compliance_reporting/legal/agent_repository.py` | SQL für Aufträge, Läufe und Antworten |
+| `modules/law_compliance_reporting/legal/model_cases.py` | Feste Prüffälle |
 | `modules/law_compliance_reporting/legal/prediction.py` | Urteilsvorhersage: Regeln, Anfrage, Vergleichswerte, Kennzahlen |
 | `modules/law_compliance_reporting/legal/prediction_repository.py` | SQL für Fallsammlungen und Läufe |
 | `jobs/models/gateway.py`, `jobs/models/own_server.py` | [Gemeinsamer Modellzugang](modellzugang.md) und Adapter für den Modellserver |
-| `jobs/legal_agent.py` | Abarbeitung, Messung, Befehl |
+| `jobs/legal_agent.py` | Abarbeitung und Befehl |
+| `jobs/measurements.py`, `jobs/case_sets.py` | [Messung](modellzugang.md#messen-und-freigeben) und Fallbestand |
 | `jobs/legal_prediction.py` | Befehl der Urteilsvorhersage |
 | `modules/law_compliance_reporting/legal/benchmark.py` | Rangliste, Abstand zum Maßstab, Kosten |
 | `jobs/models/external.py` | Adapter für Anthropic und OpenAI mit Kostengrenze |
@@ -257,14 +258,14 @@ API: `GET`/`POST /api/technical/cross-tests`, `POST /api/technical/cross-tests/{
 | `webapp/internal-workspace/legal-agent.mjs` | Ansicht |
 | `tests/test_ki_agent.py`, `tests/test_urteilsvorhersage.py`, `tests/test_ki_benchmark.py`, `tests/model_server.py` | Tests mit nachgestelltem Modellserver |
 
-Wer Anweisungen oder Schemas ändert, erhöht `agent.RULESET`. Wer Prüffälle ändert, erhöht `model_cases.VERSION`, bei anderen Grenzen `model_cases.RULES`. Wer Auswahl, Anfrage oder Auswertung der Urteilsvorhersage ändert, erhöht `prediction.RULESET` und legt eine neue Fallsammlung an.
+Wer Anweisungen oder Schemas ändert, erhöht `agent.RULESET`. Wer Prüffälle ändert, erhöht `model_cases.VERSION`, bei anderen Schwellen `modules/ai/measurement.RULES`. Wer Auswahl, Anfrage oder Auswertung der Urteilsvorhersage ändert, erhöht `prediction.RULESET` und legt eine neue Fallsammlung an.
 
 | Tabelle | Inhalt |
 | --- | --- |
 | `legal_agent_orders` | Auftrag zu einem Prüfauftrag oder einer Vorschrift |
 | `legal_agent_runs`, `legal_agent_results` | Lauf mit Modell und Regelversion, sein Ergebnis |
 | `legal_agent_answers` | Jede Antwort mit Versuch, Ergebnis, Grund, Tokens und Dauer |
-| `legal_model_checks` | Messung mit Kennzahlen, `kind` trennt eigene Modelle (`candidate`) und Maßstab (`reference`) |
+| `legal_model_checks` | Messungen vor Schritt 66, nur noch lesbar. Neue stehen in `ai.db` |
 | `legal_prediction_sets`, `legal_prediction_cases`, `legal_prediction_provisions` | Fallsammlung mit Verweisen auf Urteile und Vorschriften, erwartetem Ausgang und Antwort des Wortzählers |
 | `legal_prediction_runs`, `legal_prediction_answers`, `legal_prediction_results` | Lauf mit Modell und Trainingsstand, Vorhersagen und Kennzahlen |
 | `legal_prediction_reasonings` | Begründungen des Modells |
@@ -284,7 +285,7 @@ Der Agent hängt nur an der HTTP-Schnittstelle des Modellservers. Lokal, gemiete
 
 ## Offen
 
-- Erster [Benchmark](#benchmark-mit-frontier-modellen) mit echten Zugängen, danach festlegen, wie nah ein eigenes Modell an den Maßstab kommen muss.
+- Erster [Benchmark](#benchmark-mit-frontier-modellen) mit echten Zugängen; über die Schwellen hinaus ist noch offen, wie nah ein eigenes Modell an den Maßstab kommen soll.
 - Erste [Urteilsvorhersage](#urteilsvorhersage) mit einem echten Modell. Danach die Schwelle fachlich freigeben und entscheiden, ob sie Voraussetzung für Aufträge wird.
 - Modell nach Messung, Rechner und Budget (E10d), vor einer Miete auch Standort und Vertrag.
 - **Vor dem Einsatz mit echtem Modell:** den Vorgang „Lauf des KI-Agenten“ selbst per Prüfauftrag an KI-Verordnung und DSGVO prüfen, durch Menschen.

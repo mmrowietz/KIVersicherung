@@ -1,15 +1,16 @@
 """Benchmark der KI-Anwendungen mit Frontier-Modellen als Maßstab: python3 -m backend.jobs.ai_benchmark [--task …] [--models …] [--max-cost US-DOLLAR]
 
 Ohne ``--max-cost`` zeigt der Befehl nur Umfang, geschätzte Kosten und die Daten, die das Haus verlassen, und sendet nichts. Mit der
-Angabe befragt er die Modelle mit denselben Fällen und derselben Auswertung wie ein selbst betriebenes Modell. Er läuft nie von selbst.
+Angabe befragt er die Modelle mit denselben Fällen und derselben Auswertung wie ein selbst betriebenes Modell. Eine bestandene Messung kann
+die Rolle ``legal`` freigeben, der Befehl selbst gibt nichts frei. Er läuft nie von selbst.
 """
 import argparse
 import json
 
 from ..database import legal_store
 from ..modules.ai.contract import ModelSettings, ModelUnavailable
-from ..modules.law_compliance_reporting.legal import benchmark, model_cases, prediction
-from . import legal_agent, legal_prediction
+from ..modules.law_compliance_reporting.legal import benchmark, prediction
+from . import case_sets, legal_agent, legal_prediction, measurements
 from .models import external, gateway
 
 TASKS = {"agent": "KI-Agent, Prüffälle", "prediction": "Urteilsvorhersage"}
@@ -19,7 +20,7 @@ CHARACTERS, ANSWER = 2.5, 2_500  # Annahmen der Schätzung: Zeichen je Token und
 
 def _requests(task):
     if task == "agent":
-        return [request for _, _, _, request, _ in model_cases.questions()]
+        return [case.request for application in case_sets.AREAS for case in case_sets.cases(application)]
     return [prediction.request(case) for _, _, case in legal_store.newest_prediction_cases()]
 
 
@@ -31,10 +32,10 @@ def estimate(task, models):
 
 
 def run(task, model, access, report):
-    """Misst ein Modell an einer Aufgabe. Liefert die Kennzahlen."""
+    """Misst ein Modell an einer Aufgabe. Liefert die Kennzahlen je Teil."""
     if task == "agent":
-        return legal_agent.measure(model, report, access)[1]
-    return legal_prediction.predict(model, knowledge=model.knowledge, report=report, adapter=access)[2]
+        return [measurements.measure(application, model, access, actor="Befehlszeile", limit=access.limit, report=report)[1] for application in case_sets.AREAS]
+    return [legal_prediction.predict(model, knowledge=model.knowledge, report=report, adapter=access)[2]]
 
 
 def _models(text):
@@ -80,14 +81,14 @@ def main(argv=None):
             for task in tasks:
                 for model in chosen.models:
                     show(f"{TASKS[task]}, {model.label}")
-                    figures = run(task, model, access, show)
-                    show(f"  {figures['correct']:.0%} richtig bei {figures['cases']} Fällen, {figures['cost_usd']:.2f} $")
-        show(f"Verbraucht: {access.spent:.2f} $. Der Vergleich steht unter Rechtsdatenbank → KI-Agent.")
+                    for figures in run(task, model, access, show):
+                        show(f"  {figures['correct']:.0%} richtig bei {figures['cases']} Fällen, {figures['cost_usd']:.2f} $")
+        show(f"Verbraucht: {access.spent:.2f} $. Der Vergleich steht im Technischen Arbeitsplatz unter KI-Modelle.")
         return 0
     except (ModelSettings, ModelUnavailable, ValueError) as error:
         show(str(error))
     if access.spent:
-        show(f"Verbraucht: {access.spent:.2f} $. Eine abgebrochene Urteilsvorhersage setzt derselbe Befehl fort, abgebrochene Prüffälle beginnen neu.")
+        show(f"Verbraucht: {access.spent:.2f} $. Derselbe Befehl setzt eine abgebrochene Messung fort.")
     return 1
 
 

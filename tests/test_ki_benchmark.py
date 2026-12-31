@@ -10,10 +10,11 @@ from unittest.mock import patch
 from model_server import switch_on
 from test_ki_agent import AgentCase, solve
 from test_urteilsvorhersage import PredictionCase, guess, stock
-from backend.database import legal_store
-from backend.jobs import ai_benchmark, legal_agent, legal_prediction
+from backend.database import legal_store, measurement_store
+from backend.jobs import ai_benchmark, case_sets, legal_prediction, measurements
 from backend.jobs.models import external, official, own_server, transport
 from backend.jobs.models.provider import Provider
+from backend.modules.ai.measurement import ATTEMPTS
 from backend.modules.ai.contract import ModelSettings, ModelUnavailable, NotSent, Unusable
 from backend.modules.law_compliance_reporting.legal import agent, benchmark, model_cases, prediction
 
@@ -274,30 +275,31 @@ class AgentBenchmarkTests(AgentCase):
 
     def test_references_are_the_yardstick_but_never_released(self):
         self.model.reply = lambda body: solve(body) | {"result": "fulfilled"} if "pruefpunkt" in body["messages"][1]["content"] else solve(body)
-        legal_agent.measure(own_server.configured())
+        for application in case_sets.AREAS:
+            measurements.measure(application, own_server.configured(), actor="tina")
         with providers() as server:
             status, said = command("--max-cost", "50", "--models", f"{CLAUDE.name},{GPT.name}")
         self.assertEqual((status, len(server.requests)), (0, 32), said)
         self.assertNotIn("test-a", said)
-        rows = legal_store.model_benchmarks()["agent"]
+        rows = measurements.rankings()["legal-review"]
         self.assertEqual([(row["kind"], row["yardstick"], row["correct"] == 1) for row in rows], [("reference", True, True), ("reference", False, True), ("candidate", False, False)])
-        self.assertEqual((rows[0]["cost_usd"], rows[2]["cost_usd"], rows[2]["gap"]["better"], rows[2]["gap"]["worse"] > 5, rows[2]["gap"]["clear"]), (0.224, None, 0, True, True))
-        for name, version in ((CLAUDE.label.split(" · ")[0], CLAUDE.label.split(" · ")[1]),):
-            with patch.dict("os.environ", {"KIV_MODEL_NAME": name, "KIV_MODEL_VERSION": version}):
-                self.assertFalse(legal_agent.status()["ready"])
+        self.assertEqual((rows[0]["cost_usd"], rows[2]["cost_usd"], rows[2]["gap"]["better"], rows[2]["gap"]["worse"] > 5, rows[2]["gap"]["clear"]), (0.182, None, 0, True, True))
+        self.assertEqual({state["id"] for state in measurement_store.releases("legal-review", case_sets.basis("legal-review")).values()}, {"none"})
         with patch.object(model_cases, "VERSION", "x"):
-            self.assertEqual(legal_store.model_benchmarks()["agent"], [])
+            self.assertEqual(measurements.rankings(), {"legal-review": [], "legal-interpretation": []})
 
     def test_a_constant_answer_scores_badly(self):
         with providers(lambda body: {}) as server:
             command("--max-cost", "50", "--models", GPT.name)
-            self.assertEqual(len(server.requests), 16 * model_cases.ATTEMPTS)
-        self.assertEqual(legal_store.model_benchmarks()["agent"][0]["correct"], 0)
+            self.assertEqual(len(server.requests), 16 * ATTEMPTS)
+        self.assertEqual(measurements.rankings()["legal-review"][0]["correct"], 0)
 
-    def test_a_reached_limit_stores_no_half_result(self):
-        with providers():
+    def test_a_reached_limit_interrupts_and_the_next_command_goes_on(self):
+        with providers() as server:
             status, said = command("--max-cost", "0.5", "--models", CLAUDE.name)
-        self.assertEqual((status, "Kostengrenze" in said, "Verbraucht" in said, legal_store.model_checks()), (1, True, True, []))
+            self.assertEqual((status, "Kostengrenze" in said, "Verbraucht" in said, measurements.rankings()["legal-review"]), (1, True, True, []))
+            before = len(server.requests)
+            self.assertEqual((command("--max-cost", "50", "--models", CLAUDE.name)[0], len(server.requests), before > 0), (0, 16, True))
 
     def test_arguments(self):
         with patch("sys.stderr"):
@@ -323,14 +325,14 @@ class PredictionBenchmarkTests(PredictionCase):
             self.assertEqual((status, len(server.requests)), (0, 7), said)
             self.assertNotIn("GEHEIM", json.dumps([body for _, _, body in server.requests]))
         self.assertEqual(self.rows("SELECT kind, model, knowledge FROM legal_prediction_runs"), [("candidate", self.rows("SELECT model FROM legal_prediction_runs")[0][0], ""), ("reference", CLAUDE.label, CLAUDE.knowledge)])
-        rows = legal_store.model_benchmarks()["prediction"]
+        rows = legal_store.prediction_ranking()
         self.assertEqual([(row["kind"], row["cases"], row["gap"] and row["gap"]["cases"]) for row in rows], [("reference", 6, None), ("candidate", 6, 6)] if rows[0]["yardstick"] else
                          [("candidate", 6, 6), ("reference", 6, None)])
         reference = next(row for row in rows if row["kind"] == "reference")
         self.assertEqual((reference["cost_usd"], reference["after"]["cases"]), (benchmark.cost(CLAUDE.prices, 6000, 3000), 0))
         self.assertEqual(legal_store.prediction_runs()[0]["kind"], "reference")
         with patch.object(prediction, "RULESET", "neu"):
-            self.assertEqual(legal_store.model_benchmarks()["prediction"], [])
+            self.assertEqual(legal_store.prediction_ranking(), [])
 
 
 del AgentCase, PredictionCase

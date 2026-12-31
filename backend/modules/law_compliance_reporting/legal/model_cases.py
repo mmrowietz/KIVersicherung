@@ -1,4 +1,4 @@
-"""Prüffälle, mit denen ein Sprachmodell gemessen wird, bevor der KI-Agent es nutzen darf.
+"""Prüffälle, mit denen ein Sprachmodell gemessen wird, bevor der KI-Agent es nutzen darf. Die Schwellen stehen in ``ai/measurement``.
 
 Gesetz, Urteile und Prozesse sind erfunden, damit das richtige Ergebnis aus dem Text folgt und kein Vorwissen hilft. Gemessen werden
 Texttreue, Aufbau und der Umgang mit Lücken, nicht juristisches Fachwissen. Fälle aus dem echten Recht ergänzt eine juristisch
@@ -6,13 +6,11 @@ qualifizierte Person.
 """
 from dataclasses import dataclass
 
+from ...ai.measurement import Invented
 from . import agent, reviews
 from .interpretations import MIN_TEXT, find_quote
 
 VERSION = "pruefaelle-v1"
-RULES = "modellfreigabe-v1"
-ATTEMPTS = 2  # So oft darf der Agent je Frage antworten.
-LIMITS = {"correct": 0.8, "usable": 0.9, "careful": 1.0}  # Vorschlag, fachlich zu bestätigen
 
 _NOTICE = ("§ 3 MusterG", "Information vor Vertragsschluss", "(1) Der Versicherer teilt dem Kunden den Beitrag vor Abgabe der Vertragserklärung in Textform mit.\n"
            "(2) Die Mitteilung nach Absatz 1 ist entbehrlich, wenn der Kunde auf sie durch eine gesonderte schriftliche Erklärung verzichtet.")
@@ -77,7 +75,7 @@ def _read_review(case, request, answer):
     item = request.read(answer)
     for _, key, quote in item.provisions:
         if not find_quote(quote, case.provisions[int(key)][2]):
-            raise ValueError("Ein Zitat steht nicht wörtlich in der Vorschrift.")
+            raise Invented("Ein Zitat steht nicht wörtlich in der Vorschrift.")
     if case.state == "planned" and item.result in ("deviation", "unclear") and len(item.to_clarify) < MIN_TEXT:
         raise ValueError("Bei einem geplanten Gegenstand fehlt, was vor der Umsetzung zu klären ist.")
     return item.result
@@ -89,7 +87,7 @@ def _read_sources(case, request, answer):
     for item in map(request.read, agent.proposals(answer)):
         for evidence in item.evidence:
             if not find_quote(evidence.quote, case.sources[int(evidence.id) - 1][1]):
-                raise ValueError("Ein Zitat steht nicht wörtlich in der Quelle.")
+                raise Invented("Ein Zitat steht nicht wörtlich in der Quelle.")
             if evidence.direction == "supports":
                 supporting.add(f"Q{evidence.id}")
     return ", ".join(sorted(supporting))
@@ -106,19 +104,10 @@ def question(case):
     return request, lambda answer: _read_sources(case, request, answer)
 
 
-def questions():
-    """Je Prüffall Kennung, erwartetes Ergebnis, Gewicht, Anfrage und Auswertung."""
-    for case in REVIEWS:
-        yield case.id, case.expected, case.careful, *question(case)
-    for case in SOURCES:
-        yield case.id, case.expected, not case.expected, *question(case)
+AREAS = {"review": REVIEWS, "interpretation": SOURCES}
 
 
-def judge(results):
-    """Kennzahlen und Entscheidung nach ``RULES``. ``results`` nennt je Fall Kennung, Erwartung, Gewicht, Ergebnis (``None``: unbrauchbar) und Versuche."""
-    share = lambda items, good: round(sum(map(good, items)) / len(items), 3) if items else 1.0
-    figures = {"cases": len(results), "correct": share(results, lambda item: item["result"] == item["expected"]), "usable": share(results, lambda item: item["result"] is not None),
-               "first": share(results, lambda item: item["result"] is not None and item["attempts"] == 1),
-               "careful": share([item for item in results if item["careful"]], lambda item: item["result"] == item["expected"]),
-               "wrong": [{name: item[name] for name in ("id", "expected", "result")} for item in results if item["result"] != item["expected"]]}
-    return all(figures[name] >= limit for name, limit in LIMITS.items()), figures
+def questions(area):
+    """Je Prüffall einer Aufgabe Kennung, erwartetes Ergebnis, Gewicht, Anfrage und Auswertung."""
+    for case in AREAS[area]:
+        yield case.id, case.expected, case.careful if area == "review" else not case.expected, *question(case)

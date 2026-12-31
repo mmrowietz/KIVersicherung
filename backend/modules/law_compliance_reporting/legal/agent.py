@@ -7,6 +7,7 @@ import json
 from collections.abc import Callable
 from dataclasses import dataclass
 
+from ...ai.measurement import Invented
 from . import interpretations, reviews
 
 RULESET = "rechtsagent-v1"  # Ändern sich Anweisungen, Unterlagen oder Schema, braucht es eine neue Version und eine neue Messung.
@@ -64,7 +65,7 @@ def _fields(value, names):
 
 def _pick(known, value):
     if not isinstance(value, str) or value not in known:
-        raise ValueError("Die Antwort nennt eine unbekannte Quelle.")
+        raise Invented("Die Antwort nennt eine unbekannte Quelle.")
     return known[value]
 
 

@@ -2,15 +2,19 @@
 
 Webapp und Schnittstelle nutzen dieselbe Prüfung. Der Modellzugang ``gateway`` prüft Freigabe, Zuordnung und Schalter vor jeder Anfrage erneut.
 """
-from ..database import ai_store, clock, legal_store
+import math
+
+from ..database import ai_store, clock, measurement_store
 from ..modules.ai import rules
 from ..modules.ai.contract import ModelSettings, ModelUnavailable
 from ..modules.ai.register import APPLICATIONS, DATA_CLASSES, PATHS
+from . import case_sets
 from .models import external, gateway, own_server
 
-# Je arbeitender Anwendung, ob das Modell seine Messung bestanden hat. Ohne Eintrag ist kein Modell wählbar.
-MEASURED = {"legal-interpretation": legal_store.model_released, "legal-review": legal_store.model_released}
-NOT_MEASURED = "Diese Fassung des Modells hat die Prüffälle noch nicht bestanden."
+
+def adapter(model, limit=math.inf):
+    """Zugang zum Modell. ``limit`` begrenzt die Kosten externer Anfragen zusätzlich zum Monatsbudget."""
+    return own_server if model.path in own_server.PLACES else external.Access(limit)
 
 
 def candidates():
@@ -32,9 +36,26 @@ def obstacles(application, model, now):
         found.append(gateway.blocked(model))
     elif problem := external.missing(external.PROVIDERS[model.provider]):
         found.append(f"{problem}.")
-    if not (application.id in MEASURED and MEASURED[application.id](model.label)):
-        found.append(NOT_MEASURED)
+    found.append(measurement_store.obstacle(application.id, model.path, model.label, case_sets.basis(application.id)))
     return [reason for reason in found if reason]
+
+
+def working(application, assigned=None, models=None):
+    """Zugeordnetes Modell einer Anwendung und der Grund, aus dem es gerade nicht arbeiten darf. Ohne Grund ist sie bereit."""
+    application, now = APPLICATIONS[application], clock.utc_now()
+    assigned = assigned or ai_store.assignments().get(application.id)
+    if not assigned:
+        return None, "Der Anwendung ist unter KI-Modelle im Technischen Arbeitsplatz kein Modell zugeordnet."
+    model = next((model for model in models or candidates() if (model.path, model.label) == assigned), None)
+    if model is None:
+        try:
+            own_server.configured()
+        except ModelSettings as error:
+            if assigned[0] in own_server.PLACES:
+                return None, str(error)
+        return None, f"Das zugeordnete Modell {assigned[1]} ist nicht mehr eingerichtet."
+    reasons = (gateway.obstacle(application, model), *obstacles(application, model, now), ai_store.budget_hold(application.id, *assigned, now) if model.prices else "")
+    return model, next(filter(None, reasons), "")
 
 
 def _state(application, assigned, models):
@@ -43,10 +64,7 @@ def _state(application, assigned, models):
         return True, "Misst Modelle und braucht keine Zuordnung."
     if not assigned:
         return False, "Kein Modell zugeordnet."
-    model = next((model for model in models if (model.path, model.label) == assigned), None)
-    if model is None:
-        return False, "Das zugeordnete Modell ist nicht mehr eingerichtet."
-    reason = gateway.obstacle(application, model) or next(iter(obstacles(application, model, clock.utc_now())), "")
+    _, reason = working(application.id, assigned, models)
     return not reason, reason or "Bereit."
 
 
