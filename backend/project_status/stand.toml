@@ -867,14 +867,17 @@ docs = ["compliance-entwicklungsplan.md"]
 [[decisions]]
 id = "E10d"
 question = "Welcher Rechner und welches Budget für offene Modelle?"
-state = "open"
-answer = "Gemieteter Rechner. Dafür fehlt eine Obergrenze für die Miete im Monat"
+state = "decided"
+answer = "Vorerst wird nichts gemietet, Obergrenze 0 €. Neu entscheiden, wenn echte Kundendaten verarbeitet werden sollen"
+date = "2026-12-31"
 docs = ["compliance-entwicklungsplan.md"]
 
 [[decisions]]
 id = "E10e"
 question = "Welche Kennzahlen, Behörden und Formate braucht der Aufsichtsbericht?"
-state = "open"
+state = "decided"
+answer = "Zuerst ein interner Quartalsbericht zu Verträgen, Beiträgen, Schäden, Zahlungen und Reserven als Tabelle und CSV. Keine Behördenformate, keine Übermittlung"
+date = "2026-12-31"
 docs = ["compliance-entwicklungsplan.md"]
 
 [[decisions]]
@@ -887,15 +890,17 @@ docs = ["umsetzungsplan.md"]
 [[decisions]]
 id = "E12"
 question = "Wie viele Nutzer, welche Verfügbarkeit, welches Budget?"
-state = "open"
-answer = "Bis dahin bleibt der Betrieb lokal"
+state = "decided"
+answer = "Der Betrieb bleibt lokal, ohne Betriebsbudget. Ziele für Nutzerzahl und Verfügbarkeit werden erst vor einem öffentlichen Start festgelegt"
+date = "2026-12-31"
 docs = ["umsetzungsplan.md"]
 
 [[decisions]]
 id = "E13"
 question = "Soll KI Schadenangaben auswerten, mit welchen Zielen und wer verantwortet das?"
-state = "open"
-answer = "Ja, mit eigenem Modell, Textstelle zu jedem Vorschlag und Messung vor dem Einsatz"
+state = "decided"
+answer = "Ja, in drei Stufen: Angaben aus dem Text ziehen, Deckung einschätzen, für die Sachbearbeitung aufbereiten. Die KI schlägt nur vor und belegt jeden Vorschlag mit der Textstelle, eine Person entscheidet. Eigenes Modell, Messung vor dem Einsatz, zunächst nur erfundene Fälle. Verantwortlich ist die Rolle management"
+date = "2026-12-31"
 docs = ["umsetzungsplan.md"]
 
 [[decisions]]
@@ -991,8 +996,9 @@ docs = ["umsetzung-aenderungen.md"]
 [[decisions]]
 id = "E26"
 question = "Was darf der Chatbot in der ersten Fassung?"
-state = "open"
-answer = "Nur Auskunft mit Quelle, keine Empfehlung"
+state = "decided"
+answer = "Nur Auskunft mit Quelle, keine Empfehlung. Erst Website, dann Portal, nur Deutsch"
+date = "2026-12-31"
 docs = ["umsetzung-aenderungen.md"]
 
 [[decisions]]

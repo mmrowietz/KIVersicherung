@@ -117,7 +117,7 @@ Umsetzung in drei Pull Requests: Meldung und Vertragszuordnung (umgesetzt), Prü
 - Für jeden Teilschaden wird eine Reserve gebildet, vorerst pauschal je Schadenart nach Sparte und Produkt, siehe [Schadenreserven](../schaden/schadenreserven.md). Später sollen statistische Modelle folgen (Vorgabe vom 24. Dezember 2026, Entscheidung E14).
 - Eine Zahlung setzt eine Freigabe durch eine zweite Person voraus.
 - Kunden können eigene Schäden melden und den Stand sehen, interne Notizen nicht.
-- Auf den Angaben der Kunden sollen später automatische Extraktion und Modellierung laufen, auch mit KI. Sie schätzen auch die Deckung ein, nennen die relevanten Leistungsversprechen und begründen, warum diese den Schaden decken. Die Ergebnisse werden für die Sachbearbeitung aufbereitet (Vorgabe vom 24. Dezember 2026). Die [Schnittstellen sind geplant](../schaden/schadenauswertung.md), umgesetzt wird erst nach Entscheidung E13 in einem eigenen Pull Request.
+- Auf den Angaben der Kunden sollen später automatische Extraktion und Modellierung laufen, auch mit KI. Sie schätzen auch die Deckung ein, nennen die relevanten Leistungsversprechen und begründen, warum diese den Schaden decken. Die Ergebnisse werden für die Sachbearbeitung aufbereitet (Vorgabe vom 24. Dezember 2026). Die [Schnittstellen sind geplant](../schaden/schadenauswertung.md), Entscheidung E13 ist am 31. Dezember 2026 gefallen, umgesetzt wird in einem eigenen Pull Request.
 
 ## Block E: Unterlagen und Bearbeitung
 
@@ -141,6 +141,7 @@ Drei getrennte Pull Requests, die Versicherungsteuer zuerst, weil sie Rechnungsb
 
 - Kennzahlen zu Verträgen, Beiträgen und Schäden für einen Zeitraum und Kenntnisstand, reproduzierbar gespeichert.
 - Entwurf, Freigabe und Berichtsversion sind historisiert. Es gibt keine Übermittlung an Behörden.
+- Entscheidung E10e vom 31. Dezember 2026: interner Quartalsbericht zu Verträgen, Beiträgen, Schäden, Zahlungen und Reserven, als Tabelle und CSV, ohne Behördenformate.
 
 ### 17. Rechtsquellen und Prüfagent
 
@@ -196,7 +197,7 @@ Drei Teile mit je einem eigenen Pull Request (A14):
 
 ### 26. Schadenauswertung mit KI
 
-Umsetzung der geplanten [Schadenauswertung](../schaden/schadenauswertung.md) (A10). Den Zugang zum Modell liefert Schritt 64, siehe [Plan für eigene und externe Modelle](externe-modelle-plan.md). Vorher braucht es Leistungstexte im Tarif, eine eigene Messung und E13, weil hier Kundendaten verarbeitet werden.
+Umsetzung der geplanten [Schadenauswertung](../schaden/schadenauswertung.md) (A10). Den Zugang zum Modell liefert Schritt 64, siehe [Plan für eigene und externe Modelle](externe-modelle-plan.md). Vorher braucht es Leistungstexte im Tarif und eine eigene Messung. E13 ist entschieden. Weil hier Kundendaten verarbeitet werden, laufen zunächst nur erfundene Fälle.
 
 ## Entscheidungen
 
@@ -210,6 +211,6 @@ Alle Fragen und Antworten stehen im [Projektstand](../projektstand.md#entscheidu
 4. **Leistungsfall:** Schritt 13
 5. **Unterlagen und Bearbeitung:** Schritte 14 und 15
 6. **Nach Klärung:** Schritte 16 bis 19
-7. **Kundenkontakt und Streitfälle:** Schritte 20 bis 25, Schritt 26 nach E13
+7. **Kundenkontakt und Streitfälle:** Schritte 20 bis 25, Schritt 26 (E13 ist entschieden)
 
 Schritt 15 kann jederzeit vorgezogen werden.

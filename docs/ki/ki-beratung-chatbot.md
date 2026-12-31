@@ -50,7 +50,7 @@ Es schreibt keine rechtsverbindlichen Erklärungen, die der Kunde ungeprüft abs
 
 ## Lokaler Betrieb
 
-- **Offen:** Hardware, Budget und Nutzerzahl sind nicht entschieden ([E12](../projektstand.md#wartet-auf-dich), [E10d](../plaene/compliance-entwicklungsplan.md)). Ohne diese Angaben gibt es keine Modellwahl.
+- **Entschieden (E12, E10d):** Lokaler Betrieb, kein Mietbudget. Welche Modelle auf der eigenen Hardware taugen, zeigt die Messung.
 - **Modellwahl:** Offene Modelle mit prüfbarer Lizenz. Für Auswahl und Betrieb sind aktuelle Herstellerangaben heranzuziehen, nicht Erinnerungswerte.
 - **Messung:** Die vorhandenen Benchmarks für KI-Anwendungen werden genutzt. Jedes Modell wird gegen einen festen Fragenkatalog geprüft, bevor es in den Chat kommt. Der Katalog enthält auch Versuche, Rechtsberatung zu erzwingen, und Versuche, Bestandsänderungen einzuschleusen.
 - **Kosten und Ausfall:** Fällt das lokale Modell aus, zeigt der Chat einen klaren Hinweis und verweist im Portal auf das Postfach. Einen Kontaktweg ohne Anmeldung gibt es heute nicht, er ist für die Website zu ergänzen. Er rät nicht ins Blaue.
@@ -75,11 +75,11 @@ Es schreibt keine rechtsverbindlichen Erklärungen, die der Kunde ungeprüft abs
 ## Offene Entscheidungen
 
 1. **Rechtliche Einordnung:** Information oder Beratung im Sinne der IDD und § 6 VVG? Welche Pflichten folgen daraus? ([AP-21](../projektstand.md#ideen-und-vorgaben))
-2. **Hosting:** Hardware, Budget und Nutzerzahl ([E12](../projektstand.md#wartet-auf-dich)), Modell- und Laufzeitwahl ([E10d](../plaene/compliance-entwicklungsplan.md)).
-3. **Umfang v1:** Nur Fragen beantworten, oder auch Formulare vorschlagen und Anliegen anlegen? Vorschlag: v1 nur Antworten und Weiterleitung ans Postfach. Das ist weniger als die Vorgabe „KI-Beratung“. Eine echte Beratung mit Bedarfsermittlung und Dokumentation nach § 6 VVG folgt nach der Rechtsprüfung.
+2. **Hosting (E12, E10d, entschieden am 31. Dezember 2026):** Lokaler Betrieb ohne Betriebsbudget, nichts wird gemietet. Modell- und Laufzeitwahl folgen aus der Messung.
+3. **Umfang v1 (E26, entschieden am 31. Dezember 2026):** Nur Auskunft mit Quelle und Weiterleitung ans Postfach, keine Empfehlung. Eine echte Beratung mit Bedarfsermittlung und Dokumentation nach § 6 VVG folgt frühestens nach der Rechtsprüfung.
 4. **Speicherdauer** der Chatverläufe.
-5. **Website oder Portal zuerst?** Vorschlag: Website, weil sie ohne Kundendaten auskommt.
-6. **Sprache:** Nur Deutsch, oder auch Englisch? Vorschlag: zunächst Deutsch.
+5. **Reihenfolge (E26):** Erst Website, dann Portal.
+6. **Sprache (E26):** Nur Deutsch.
 
 ## Nicht im Umfang
 

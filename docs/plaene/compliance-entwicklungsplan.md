@@ -185,5 +185,5 @@ Die lokale Entwicklung kann mit SQLite, einem geplanten Abrufprozess und einer a
 | E10a | Umfang zum Start | Entschieden: deutsches und europäisches Recht sowie Aufsichtspositionen mit eigener Einordnung. Vorgeschlagen ist der Anfangsbestand oben |
 | E10b | Wer gibt Interpretationen, Einordnungen und Befunde frei? | Eigene Rolle `legal`. Ohne juristisch qualifizierte Person bleibt alles als „nicht juristisch geprüft“ gekennzeichnet |
 | E10c | Automatischer Internetabruf | Einmal täglich im Tageslauf, abschaltbar, nur zu den eingetragenen Quellen. Es werden keine eigenen Daten gesendet, nur Suchbegriffe und Kennungen |
-| E10d | Rechner und Budget für offene Modelle | Offen. Offene Modelle laufen auf lokalen oder gemieteten Rechnern, siehe [Betrieb der Modelle](#betrieb-der-modelle). Es fehlen Modell nach Messung, Rechner und Budget, vor einer Miete auch Standort und Vertrag |
-| E10e | Kennzahlen, Behörden und Formate für den Aufsichtsbericht | Offen, gehört zu Schritt 16 |
+| E10d | Rechner und Budget für offene Modelle | Entschieden am 31. Dezember 2026: Vorerst wird nichts gemietet, Obergrenze 0 €. Neu zu entscheiden, wenn echte Kundendaten verarbeitet werden sollen. Zum Betrieb siehe [Betrieb der Modelle](#betrieb-der-modelle) |
+| E10e | Kennzahlen, Behörden und Formate für den Aufsichtsbericht | Entschieden am 31. Dezember 2026: interner Quartalsbericht als Tabelle und CSV, keine Behördenformate, keine Übermittlung, siehe [Schritt 16](umsetzungsplan.md#16-aufsichtsbericht) |

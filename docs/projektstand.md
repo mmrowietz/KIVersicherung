@@ -15,16 +15,12 @@ Offene Entscheidungen, die wichtigsten zuerst:
 
 | Nr. | Frage | Vorschlag | Hält auf |
 | --- | --- | --- | --- |
-| E13 | Soll KI Schadenangaben auswerten, mit welchen Zielen und wer verantwortet das? | Ja, mit eigenem Modell, Textstelle zu jedem Vorschlag und Messung vor dem Einsatz | Schritt 26, Schritt 45, Schritt 53 |
-| E12 | Wie viele Nutzer, welche Verfügbarkeit, welches Budget? | Bis dahin bleibt der Betrieb lokal | Schritt 19, Schritt 33 |
-| E10e | Welche Kennzahlen, Behörden und Formate braucht der Aufsichtsbericht? | – | Schritt 16 |
-| E26 | Was darf der Chatbot in der ersten Fassung? | Nur Auskunft mit Quelle, keine Empfehlung | Schritt 33 |
-| E10d | Welcher Rechner und welches Budget für offene Modelle? | Gemieteter Rechner. Dafür fehlt eine Obergrenze für die Miete im Monat | – |
 
 ## Als Nächstes möglich
 
 | Schritt | Inhalt | Umfang | Offen | Wartet auf | Modell | Plan |
 | --- | --- | --- | --- | --- | --- | --- |
+| 16 | Aufsichtsbericht | M | – | – | – | [plaene/umsetzungsplan](plaene/umsetzungsplan.md) |
 | 17 | Rechtsquellen und Prüfagent | L | Probelauf mit einem echten Modell | – | – | [plaene/compliance-entwicklungsplan](plaene/compliance-entwicklungsplan.md), [ki/ki-agent](ki/ki-agent.md), [plaene/externe-modelle-plan](plaene/externe-modelle-plan.md) |
 | 49 | Kunden erledigen mehr im Portal | L | Teil 2: Vertrag im Portal übertragen, Todesfall online melden | – | Opus 5.6, hoch | [plaene/automatisierungsumbau](plaene/automatisierungsumbau.md), [kunden/kundenportal-daten](kunden/kundenportal-daten.md) |
 | 50 | Folgearbeiten laufen von selbst | L | Fehlende Dokumente nacherzeugen | – | Sonnet 5.6, mittel | [betrieb/folgearbeiten](betrieb/folgearbeiten.md) |
@@ -36,20 +32,19 @@ Offene Entscheidungen, die wichtigsten zuerst:
 
 | Schritt | Inhalt | Umfang | Offen | Wartet auf | Modell | Plan |
 | --- | --- | --- | --- | --- | --- | --- |
-| 16 | Aufsichtsbericht | M | – | E10e | – | [plaene/umsetzungsplan](plaene/umsetzungsplan.md) |
 | 18 | Weitere Produkte und Angebote | L | Weitere Produkte und Antragsformulare aus der Produktbeschreibung. Angebote sind fertig | E11 | – | [plaene/umsetzungsplan](plaene/umsetzungsplan.md) |
-| 19 | Zielarchitektur und öffentlicher Betrieb | L | – | E12, Beginnt erst, wenn ein dokumentierter Auslöser eintritt | – | [plaene/skalierbarkeit-bewertung](plaene/skalierbarkeit-bewertung.md) |
+| 19 | Zielarchitektur und öffentlicher Betrieb | L | – | Beginnt erst, wenn ein dokumentierter Auslöser eintritt | – | [plaene/skalierbarkeit-bewertung](plaene/skalierbarkeit-bewertung.md) |
 | 34 | Marktpreise, Tarifnachbau, Preis je Leistung | L | Echte Marktpreise. Das Verfahren ist an künstlichen Tarifen erprobt | Freigegebene Marktquellen | – | [vertrag/produktentwicklung](vertrag/produktentwicklung.md) |
 | 52 | Eindeutige kleine Schäden ohne Person | L | – | Schritt 51 | Opus 5.6, hoch | [plaene/automatisierungsumbau](plaene/automatisierungsumbau.md) |
-| 53 | Post und Schäden mit KI vorbereiten | L | Echte Kundendaten erst mit eigenem oder gemietetem Rechner (E10d) oder nach Schritt 73 | Schritt 26, E13 | Opus 5.6, hoch | [plaene/automatisierungsumbau](plaene/automatisierungsumbau.md) |
+| 53 | Post und Schäden mit KI vorbereiten | L | Echte Kundendaten erst mit eigenem oder gemietetem Rechner (E10d) oder nach Schritt 73 | Schritt 26 | Opus 5.6, hoch | [plaene/automatisierungsumbau](plaene/automatisierungsumbau.md) |
 
 ## Vorschläge, noch nicht freigegeben
 
 | Schritt | Inhalt | Umfang | Offen | Wartet auf | Modell | Plan |
 | --- | --- | --- | --- | --- | --- | --- |
-| 26 | Schadenauswertung mit KI | L | Echte Kundendaten erst mit eigenem oder gemietetem Rechner (E10d) oder nach Schritt 73 | E13 | – | [schaden/schadenauswertung](schaden/schadenauswertung.md) |
-| 33 | Chatbot: Website, dann Portal | L | Echte Kundendaten erst mit eigenem oder gemietetem Rechner (E10d) oder nach Schritt 73 | E12, E26 | – | [ki/ki-beratung-chatbot](ki/ki-beratung-chatbot.md) |
-| 45 | Fallaufbereitung durch KI | L | Echte Kundendaten erst mit eigenem oder gemietetem Rechner (E10d) oder nach Schritt 73 | E13 | – | [schaden/fallaufbereitung-begruendungen](schaden/fallaufbereitung-begruendungen.md) |
+| 26 | Schadenauswertung mit KI | L | Echte Kundendaten erst mit eigenem oder gemietetem Rechner (E10d) oder nach Schritt 73 | – | – | [schaden/schadenauswertung](schaden/schadenauswertung.md) |
+| 33 | Chatbot: Website, dann Portal | L | Echte Kundendaten erst mit eigenem oder gemietetem Rechner (E10d) oder nach Schritt 73 | – | – | [ki/ki-beratung-chatbot](ki/ki-beratung-chatbot.md) |
+| 45 | Fallaufbereitung durch KI | L | Echte Kundendaten erst mit eigenem oder gemietetem Rechner (E10d) oder nach Schritt 73 | – | – | [schaden/fallaufbereitung-begruendungen](schaden/fallaufbereitung-begruendungen.md) |
 | 57 | Rechtsgrundlage und Vorbereitung der Freigaben | M | – | – | Opus 5.6, hoch | [plaene/marktleistungen-plan](plaene/marktleistungen-plan.md) |
 | 58 | Dokumente finden, speichern und Tarifen zuordnen | L | – | Schritt 57 | Opus 5.6, mittel | [plaene/marktleistungen-plan](plaene/marktleistungen-plan.md) |
 | 59 | Leistungen vollständig beschreiben | L | – | – | Opus 5.6, hoch | [plaene/marktleistungen-plan](plaene/marktleistungen-plan.md) |
@@ -135,11 +130,11 @@ Offene Entscheidungen, die wichtigsten zuerst:
 | E10a | Umfang zum Start | Entschieden am 24.12.2026 | Deutsches und europäisches Recht sowie Aufsichtspositionen mit eigener Einordnung | [plaene/compliance-entwicklungsplan](plaene/compliance-entwicklungsplan.md) |
 | E10b | Wer gibt Interpretationen, Einordnungen und Befunde frei? | Entschieden am 24.12.2026 | Eigene Rolle legal. Ohne juristisch qualifizierte Person bleibt alles als „nicht juristisch geprüft“ gekennzeichnet | [plaene/compliance-entwicklungsplan](plaene/compliance-entwicklungsplan.md) |
 | E10c | Automatischer Internetabruf | Entschieden am 24.12.2026 | Einmal täglich im Tageslauf, abschaltbar, nur zu den eingetragenen Quellen. Es werden keine eigenen Daten gesendet, nur Suchbegriffe und Kennungen | [plaene/compliance-entwicklungsplan](plaene/compliance-entwicklungsplan.md) |
-| E10d | Welcher Rechner und welches Budget für offene Modelle? | Offen | Gemieteter Rechner. Dafür fehlt eine Obergrenze für die Miete im Monat | [plaene/compliance-entwicklungsplan](plaene/compliance-entwicklungsplan.md) |
-| E10e | Welche Kennzahlen, Behörden und Formate braucht der Aufsichtsbericht? | Offen | – | [plaene/compliance-entwicklungsplan](plaene/compliance-entwicklungsplan.md) |
+| E10d | Welcher Rechner und welches Budget für offene Modelle? | Entschieden am 31.12.2026 | Vorerst wird nichts gemietet, Obergrenze 0 €. Neu entscheiden, wenn echte Kundendaten verarbeitet werden sollen | [plaene/compliance-entwicklungsplan](plaene/compliance-entwicklungsplan.md) |
+| E10e | Welche Kennzahlen, Behörden und Formate braucht der Aufsichtsbericht? | Entschieden am 31.12.2026 | Zuerst ein interner Quartalsbericht zu Verträgen, Beiträgen, Schäden, Zahlungen und Reserven als Tabelle und CSV. Keine Behördenformate, keine Übermittlung | [plaene/compliance-entwicklungsplan](plaene/compliance-entwicklungsplan.md) |
 | E11 | Welches Produkt kommt als Nächstes? Offene Punkte der Privathaftpflicht: mitversicherte Kinder, Alter bei Paaren, maßgeblicher Wohnort | Zurückgestellt | Noch nicht. Bis dahin gelten die heutigen Demoregeln | [plaene/umsetzungsplan](plaene/umsetzungsplan.md) |
-| E12 | Wie viele Nutzer, welche Verfügbarkeit, welches Budget? | Offen | Bis dahin bleibt der Betrieb lokal | [plaene/umsetzungsplan](plaene/umsetzungsplan.md) |
-| E13 | Soll KI Schadenangaben auswerten, mit welchen Zielen und wer verantwortet das? | Offen | Ja, mit eigenem Modell, Textstelle zu jedem Vorschlag und Messung vor dem Einsatz | [plaene/umsetzungsplan](plaene/umsetzungsplan.md) |
+| E12 | Wie viele Nutzer, welche Verfügbarkeit, welches Budget? | Entschieden am 31.12.2026 | Der Betrieb bleibt lokal, ohne Betriebsbudget. Ziele für Nutzerzahl und Verfügbarkeit werden erst vor einem öffentlichen Start festgelegt | [plaene/umsetzungsplan](plaene/umsetzungsplan.md) |
+| E13 | Soll KI Schadenangaben auswerten, mit welchen Zielen und wer verantwortet das? | Entschieden am 31.12.2026 | Ja, in drei Stufen: Angaben aus dem Text ziehen, Deckung einschätzen, für die Sachbearbeitung aufbereiten. Die KI schlägt nur vor und belegt jeden Vorschlag mit der Textstelle, eine Person entscheidet. Eigenes Modell, Messung vor dem Einsatz, zunächst nur erfundene Fälle. Verantwortlich ist die Rolle management | [plaene/umsetzungsplan](plaene/umsetzungsplan.md) |
 | E14 | Statistische Modelle für Schadenreserven: Datenmenge, Methode, Verantwortung? | Zurückgestellt | Braucht echte Schadendaten. Bis dahin gelten Pauschalen | [plaene/umsetzungsplan](plaene/umsetzungsplan.md) |
 | E15 | Kündigungsfristen: tägliche Kündigung des Kunden behalten? | Entschieden am 25.12.2026 | Für Kunden weiter täglich mit 14 Tagen als günstigere Regel, sofern die Rechtsprüfung das trägt. Fristen des Versicherers nach §§ 11, 38 und 111 VVG berichtigen | [plaene/umsetzungsplan](plaene/umsetzungsplan.md) |
 | E16 | E-Mail: Voreinstellung und Inhalt | Entschieden am 25.12.2026 | Hinweis ohne Vertragsdaten, voreingestellt an, abschaltbar. Werbung nie auf diesem Weg. Die Voreinstellung ist vor dem echten Versand rechtlich zu prüfen | [plaene/umsetzungsplan](plaene/umsetzungsplan.md) |
@@ -152,7 +147,7 @@ Offene Entscheidungen, die wichtigsten zuerst:
 | E23 | Welche Leistung führt, wenn mehrere decken? Ist der Dialog Pflicht? | Entschieden | Die speziellere Leistung führt. Der Dialog ist freiwillig, ohne ihn prüft eine Person | [betrieb/umsetzung-aenderungen](betrieb/umsetzung-aenderungen.md) |
 | E24 | Welche Marktquellen und Produkte zuerst? | Entschieden | Privathaftpflicht in Deutschland, wenige Anbieter, zuerst deren Produktseiten | [betrieb/umsetzung-aenderungen](betrieb/umsetzung-aenderungen.md) |
 | E25 | Rechtsgrundlage, Schutzstufen und Speicherdauer der Messung | Zwischenregel bis zur Rechtsprüfung | Einzelereignisse bleiben 12 Monate, drei Schutzstufen. Vor dem ersten Start ist eine Rechtsprüfung nötig | [betrieb/umsetzung-aenderungen](betrieb/umsetzung-aenderungen.md) |
-| E26 | Was darf der Chatbot in der ersten Fassung? | Offen | Nur Auskunft mit Quelle, keine Empfehlung | [betrieb/umsetzung-aenderungen](betrieb/umsetzung-aenderungen.md) |
+| E26 | Was darf der Chatbot in der ersten Fassung? | Entschieden am 31.12.2026 | Nur Auskunft mit Quelle, keine Empfehlung. Erst Website, dann Portal, nur Deutsch | [betrieb/umsetzung-aenderungen](betrieb/umsetzung-aenderungen.md) |
 | E27 | Dürfen Schadendaten für die Produktentwicklung ausgewertet werden? | Zwischenregel bis zur Rechtsprüfung | Bis zur Rechtsprüfung nur erzeugte Schäden | [betrieb/umsetzung-aenderungen](betrieb/umsetzung-aenderungen.md) |
 | E28 | Wer übernimmt Tarifvorschläge? | Entschieden | Rolle internal, eine Person genügt | [betrieb/umsetzung-aenderungen](betrieb/umsetzung-aenderungen.md) |
 | E29 | Welche Websites zuerst abrufen? | Entschieden | HUK-COBURG und ADAC zum Vergleich mit den vorhandenen Angaben, dazu drei bis acht weitere nach Wahl der Rolle legal | [betrieb/umsetzung-aenderungen](betrieb/umsetzung-aenderungen.md) |

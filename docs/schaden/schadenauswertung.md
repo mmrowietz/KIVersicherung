@@ -147,11 +147,14 @@ Die Schnittstellen sind geplant, aber nicht als leere Klassen angelegt. Ohne ein
 | Auslöser des Wechsels | – | Entscheidung E13 und ein messbar besseres Ergebnis als die Regeln |
 | Datenmigration | – | Keine, Ergebnisse tragen Verfahren und Version |
 
-## Offene Entscheidungen (E13)
+## Entscheidung E13 vom 31. Dezember 2026
 
-- Welche Angaben sollen zuerst extrahiert und welche weiteren Einschätzungen neben der Deckung modelliert werden?
-- Wer liefert die Leistungstexte mit Ausschlüssen und Bedingungen je Tarif?
-- Darf Kundentext an einen externen Dienst gehen, und in welcher Region muss er verarbeitet werden? Personenschäden enthalten oft Gesundheitsdaten.
-- Welches Budget und welche Bearbeitungszeit gelten?
-- Wer verantwortet Freigabe, Überwachung und Abschaltung eines Verfahrens?
-- Welche Pflichten folgen aus Datenschutzrecht und KI-Verordnung? Das ist rechtlich zu prüfen.
+- KI wertet Schadenangaben in drei Stufen aus: Angaben aus dem Text ziehen, Deckung einschätzen, für die Sachbearbeitung aufbereiten.
+- Die KI schlägt nur vor und belegt jeden Vorschlag mit der Textstelle. Eine Person entscheidet.
+- Eigenes Modell, Messung vor dem Einsatz, zunächst nur erfundene Fälle. Kundendaten gehen an keinen externen Anbieter (E53). Gemietet wird vorerst nichts (E10d).
+- Freigabe, Überwachung und Abschaltung verantwortet die Rolle `management`.
+
+## Noch zu klären
+
+- Welche weiteren Einschätzungen neben der Deckung modelliert werden und welche Bearbeitungszeit gilt.
+- Welche Pflichten aus Datenschutzrecht und KI-Verordnung folgen. Das ist rechtlich zu prüfen. Fälle mit Gesundheitsdaten erhalten bis dahin keine KI-Aufbereitung (E36).
