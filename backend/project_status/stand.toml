@@ -728,14 +728,14 @@ model = "Opus 5.6, mittel"
 
 [[steps]]
 id = 71
-title = "Anthropic, OpenAI, Google und Mistral anbinden, mit Monatsbudget"
+title = "Anthropic, OpenAI, Google und Mistral anbinden, mit Monatsbudget und API-Schalter"
 area = "KI"
 state = "proposed"
 size = "L"
 needs = [64]
-decisions = ["E60", "E61", "E63"]
+decisions = ["E60", "E61", "E63", "E64"]
 docs = ["externe-modelle-plan.md"]
-model = "Opus 5.6, mittel"
+model = "Opus 5.6, mittel (auf hoch, falls Budget-Nebenläufigkeit scheitert)"
 
 [[steps]]
 id = 72
@@ -1272,6 +1272,13 @@ question = "Offizielle Pakete der Anbieter oder weiter die Standardbibliothek?"
 state = "decided"
 date = 2026-12-31
 answer = "Offizielle Pakete, freiwillig je eingerichtetem Anbieter. Nachteil: bis zu vier weitere Abhängigkeiten"
+docs = ["externe-modelle-plan.md"]
+
+[[decisions]]
+id = "E64"
+question = "Gilt der API-Schalter im Technischen Arbeitsplatz auch für den eigenen Modellserver? Standard bleibt aus."
+state = "open"
+answer = "Vorschlag: Der Schalter sperrt die externen Anbieter-APIs. Standard ist aus, bis eine Freigabe erfolgt"
 docs = ["externe-modelle-plan.md"]
 
 [[entries]]

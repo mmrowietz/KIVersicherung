@@ -21,6 +21,7 @@ Offene Entscheidungen, die wichtigsten zuerst:
 | E57 | Wer erzeugt Testfälle, wenn nur zwei Modelle verfügbar sind? | Jedes prüft die Fälle des anderen, nie die eigenen | Schritt 65 |
 | E58 | Dürfen Erzeuger und Prüfer aus derselben Modellfamilie stammen? | Nein, sie könnten dieselben Fehler machen | Schritt 65 |
 | E59 | Wie viele Testfälle je Lauf? | Zunächst 50 je Anwendungsgebiet | Schritt 65 |
+| E64 | Gilt der API-Schalter im Technischen Arbeitsplatz auch für den eigenen Modellserver? Standard bleibt aus. | Vorschlag: Der Schalter sperrt die externen Anbieter-APIs. Standard ist aus, bis eine Freigabe erfolgt | Schritt 71 |
 | E10d | Welcher Rechner und welches Budget für offene Modelle? | Gemieteter Rechner. Dafür fehlt eine Obergrenze für die Miete im Monat | – |
 
 ## Als Nächstes möglich
@@ -64,7 +65,7 @@ Offene Entscheidungen, die wichtigsten zuerst:
 | 68 | Internes Menü in Gruppen ordnen | S | – | – | Sonnet 5.6, mittel | [aenderungsplanung](aenderungsplanung.md) |
 | 69 | Dokumente in Ordner sortieren, erledigte Pläne ins Archiv, kurze README | M | – | – | Sonnet 5.6, mittel | [aenderungsplanung](aenderungsplanung.md) |
 | 70 | Wissensdatei für Agenten nach Fachbereichen aufteilen | M | – | Schritt 69 | Opus 5.6, mittel | [aenderungsplanung](aenderungsplanung.md) |
-| 71 | Anthropic, OpenAI, Google und Mistral anbinden, mit Monatsbudget | L | – | – | Opus 5.6, mittel | [externe-modelle-plan](externe-modelle-plan.md) |
+| 71 | Anthropic, OpenAI, Google und Mistral anbinden, mit Monatsbudget und API-Schalter | L | – | E64 | Opus 5.6, mittel (auf hoch, falls Budget-Nebenläufigkeit scheitert) | [externe-modelle-plan](externe-modelle-plan.md) |
 | 72 | Seite „KI-Modelle“ in der Webapp und Freigabe der Wege | L | – | Schritt 71 | Opus 5.6, mittel | [externe-modelle-plan](externe-modelle-plan.md) |
 | 73 | Externe Wege für Kundendaten öffnen | M | – | Schritt 66, Datenschutzprüfung und Verträge mit den Anbietern | Opus 5.6, hoch | [externe-modelle-plan](externe-modelle-plan.md) |
 
@@ -192,6 +193,7 @@ Offene Entscheidungen, die wichtigsten zuerst:
 | E61 | Wie hoch ist die Monatsgrenze für externe Modelle? | Entschieden am 31.12.2026 | 25 Dollar für alle Anbieter zusammen, danach harte Sperre | [externe-modelle-plan](externe-modelle-plan.md) |
 | E62 | Dürfen interne Prozessbeschreibungen an externe Anbieter? | Entschieden am 31.12.2026 | Ja, ohne Personenbezug und nur bei Zugängen ohne Training mit unseren Daten | [externe-modelle-plan](externe-modelle-plan.md) |
 | E63 | Offizielle Pakete der Anbieter oder weiter die Standardbibliothek? | Entschieden am 31.12.2026 | Offizielle Pakete, freiwillig je eingerichtetem Anbieter. Nachteil: bis zu vier weitere Abhängigkeiten | [externe-modelle-plan](externe-modelle-plan.md) |
+| E64 | Gilt der API-Schalter im Technischen Arbeitsplatz auch für den eigenen Modellserver? Standard bleibt aus. | Offen | Vorschlag: Der Schalter sperrt die externen Anbieter-APIs. Standard ist aus, bis eine Freigabe erfolgt | [externe-modelle-plan](externe-modelle-plan.md) |
 
 ## Ideen und Vorgaben
 

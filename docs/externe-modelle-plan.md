@@ -120,7 +120,7 @@ Neue Seite **Technischer Arbeitsplatz → KI-Modelle** (`/technik#/ai-models`):
 2. **Wege:** je Anbieter Region, Aufbewahrung, Preis, Prüfdatum und ob ein Schlüssel vorhanden ist.
 3. **Messungen:** Rangliste je Anwendung aus Schritt 65, daneben Kosten und Antwortzeit.
 4. **Kosten:** Verbrauch im Monat gegen die Grenze, je Anwendung und Anbieter.
-5. **Notschalter:** hält alle externen Aufrufe an.
+5. **API-Schalter (Schritt 71):** Ein Schalter im Technischen Arbeitsplatz schaltet den Zugriff auf die externen KI-APIs an oder aus. Auf „aus“ ist kein Aufruf an einen externen Anbieter möglich, auch nicht über die Schnittstelle oder einen Hintergrundlauf. Die Prüfung läuft vor jeder Anfrage und wird im Protokoll festgehalten. Jede Umschaltung speichert Person, Zeit und Grund. Vorschlag: Standard „aus“ bis zur ersten Freigabe. Offen: ob der Schalter auch den eigenen Modellserver sperrt.
 
 | Vorhandene Stelle | Änderung |
 | --- | --- |
@@ -130,14 +130,14 @@ Neue Seite **Technischer Arbeitsplatz → KI-Modelle** (`/technik#/ai-models`):
 | Kundenportal, Einwilligung zur Sofortbearbeitung | Text nennt später Empfänger und Region. Ändert sich der Weg wesentlich, gilt die alte Einwilligung nicht dafür. Erst mit Schritt 73 |
 | Hinweistexte hinter dem „i“ | Je Weg die offenen Rechtsfragen und Einschränkungen |
 
-**Rollen:** `technical` ordnet Modelle zu, startet Messungen und bedient den Notschalter. `legal` gibt Wege für Datenklassen frei. `management` legt das Budget fest. Niemand kann mit einer Rolle allein ein externes Modell für Kundendaten einschalten. Heute ist der technische Bereich nur lesend. Diese Seite wird die erste Ausnahme.
+**Rollen:** `technical` ordnet Modelle zu, startet Messungen und bedient den API-Schalter. `legal` gibt Wege für Datenklassen frei. `management` legt das Budget fest. Niemand kann mit einer Rolle allein ein externes Modell für Kundendaten einschalten. Heute ist der technische Bereich nur lesend. Diese Seite wird die erste Ausnahme.
 
 ## Schritte
 
 | Schritt | Inhalt | Umfang | Braucht | Entscheidung | Modell und Aufwand |
 | --- | --- | --- | --- | --- | --- |
 | 64 | Gemeinsamer Modellzugang mit Datenklassen und Protokoll | L | – | E53 | Opus 5.6, hoch: Datenschutz hängt an dieser Stelle |
-| 71 | Vier externe Anbieter anbinden, mit Monatsbudget | L | 64 | E60, E61, E63 | Opus 5.6, mittel: bekannte Muster, aber vier Schnittstellen |
+| 71 | Vier externe Anbieter anbinden, mit Monatsbudget und API-Schalter | L | 64 | E60, E61, E63 | Opus 5.6, mittel: bekannte Muster, vier Schnittstellen. Der Schalter ist eine Prüfung vor jeder Anfrage. Wird das Budget nebenläufig falsch gezählt, auf hoch erhöhen |
 | 65 | Benchmarks je Anwendung, Modelle prüfen Modelle | L | 71 | E54, E55, E57 bis E59 | Sonnet 5.6, mittel |
 | 72 | Seite „KI-Modelle“ und Freigabe der Wege | L | 71 | E62 | Opus 5.6, mittel: Rechte und Sperrgründe |
 | 66 | Messung und Freigabe je Anwendung, zuerst Rechtsagent | M | 65, 72 | E56 | Opus 5.6, hoch: Freigaben betreffen Rechte |
@@ -149,9 +149,9 @@ Schritt 26 behält nur die Schadenauswertung. Der gemeinsame Modellzugang, der d
 
 **64:** Der Rechtsagent arbeitet wie vorher, alle bisherigen Tests bestehen. Eine Anfrage ohne Datenklasse ist nicht möglich. Ein Test versucht für jede Anwendung den verbotenen Weg, nichts wird gesendet. Jeder Aufruf steht im Protokoll, auch der abgelehnte.
 
-**71:** Alle vier Anbieter bestehen dieselben Tests mit nachgestellten Servern: Erfolg, Verweigerung, abgeschnittene Antwort, Überlastung, falsches Modell, unbekannter Aufbau. Kein Schlüssel erscheint in Protokoll, Fehlermeldung oder Webapp. Zwei gleichzeitige Anfragen überschreiten das Budget nicht. Die Tests brauchen weder Netz noch Konto.
+**71:** Alle vier Anbieter bestehen dieselben Tests mit nachgestellten Servern: Erfolg, Verweigerung, abgeschnittene Antwort, Überlastung, falsches Modell, unbekannter Aufbau. Kein Schlüssel erscheint in Protokoll, Fehlermeldung oder Webapp. Zwei gleichzeitige Anfragen überschreiten das Budget nicht. Die Tests brauchen weder Netz noch Konto. Der API-Schalter steht im Technischen Arbeitsplatz. Auf „aus“ scheitert jeder Aufruf eines externen Anbieters vor dem Senden, mit einem Eintrag im Protokoll. Ein Test schaltet aus und prüft jeden der vier Wege. Ein Test prüft, dass ein Schalterwechsel während einer laufenden Anfrage die nächste Anfrage sperrt. Standard „aus“.
 
-**72:** Ein nicht freigegebener Weg lässt sich weder in der Webapp noch über die Schnittstelle wählen. Der Notschalter wirkt vor der nächsten Anfrage. Jede Änderung nennt Person, Zeit und Grund.
+**72:** Ein nicht freigegebener Weg lässt sich weder in der Webapp noch über die Schnittstelle wählen. Der API-Schalter aus Schritt 71 wirkt vor der nächsten Anfrage. Jede Änderung nennt Person, Zeit und Grund.
 
 **66:** Kein Modell arbeitet unter den Schwellen aus E56. Ein neues Modell, ein anderer Weg oder neue Fälle verlangen eine neue Messung.
 
@@ -174,6 +174,7 @@ Von der Rolle `legal` oder anwaltlich zu klären. Die Liste ist keine Rechtsbera
 | E61 | Wie hoch ist die Monatsgrenze für externe Modelle? | **Entschieden:** 25 $ für alle Anbieter zusammen, danach harte Sperre. Ein Lauf der 16 Prüffälle war für vier Modelle auf zusammen rund 5 $ geschätzt |
 | E62 | Dürfen interne Prozessbeschreibungen an externe Anbieter? | **Entschieden:** Ja, ohne Personenbezug und nur bei Zugängen ohne Training mit unseren Daten |
 | E63 | Offizielle Pakete der Anbieter oder weiter die Standardbibliothek? | **Entschieden:** Offizielle Pakete, aber freiwillig: Sie werden nur für eingerichtete Anbieter gebraucht. Sie übernehmen Anmeldung, Wiederholung und laufende Ausgabe. Vorbild ist das ebenfalls freiwillige PDF-Paket. Nachteil: bis zu vier weitere Abhängigkeiten, die gepflegt werden müssen |
+| E64 | Gilt der API-Schalter auch für den eigenen Modellserver? | **Offen.** Vorschlag: Der Schalter sperrt die externen Anbieter-APIs. Standard ist „aus“, bis eine Freigabe erfolgt |
 
 ## Übergangslösung
 
