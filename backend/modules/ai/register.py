@@ -33,7 +33,7 @@ class Path:
 
 
 _TRANSFER = "Für Kundendaten offen: Auftragsverarbeitung, Übermittlung in Drittländer, Ausgliederung und Information der Kunden."
-PATHS_CHECKED = "2026-12-31"  # Region, Aufbewahrung und Hinweise, Quellen in docs/externe-modelle-plan.md
+PATHS_CHECKED = "2026-12-31"  # Region, Aufbewahrung und Hinweise, Quellen in docs/plaene/externe-modelle-plan.md
 
 APPLICATIONS = {item.id: item for item in (
     Application("legal-model-check", "Rechtsagent: Messung an Prüffällen", "public", measuring=True),

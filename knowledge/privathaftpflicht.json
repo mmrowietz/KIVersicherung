@@ -36,7 +36,7 @@
       "Schadenbedarf × Produkt der Schadenbedarfsfaktoren",
       "Fixkosten × Produkt der Fixkostenfaktoren"
     ],
-    "status": "fictional demo-2 default, demo-3 with higher cover and demo-4 with detailed benefits (docs/leistungen-bedingungen.md) also for new business; demo-1 retained for existing contracts; switching via docs/tarifwechsel.md",
+    "status": "fictional demo-2 default, demo-3 with higher cover and demo-4 with detailed benefits (docs/vertrag/leistungen-bedingungen.md) also for new business; demo-1 retained for existing contracts; switching via docs/vertrag/tarifwechsel.md",
     "demo": "backend/modules/products/demo_tariff.py"
   },
   "open": [
@@ -54,7 +54,7 @@
     ],
     "store": "backend/database/applications.py",
     "service": "backend/processes/policy_issuance/service.py",
-    "documentation": "docs/neuantragsstrecke.md",
+    "documentation": "docs/vertrag/neuantragsstrecke.md",
     "ui": "#/applications",
     "temporal_intervals": [
       "technical_valid_from",
@@ -65,7 +65,7 @@
     "withdrawal": "Cancellation withdrawal retained in journal",
     "temporal_tables": "All local tables have technical and business validity columns; policy_time_intervals holds the authoritative policy projection",
     "underwriting": "ProductVersion.acceptance_rules; submitted -> accepted/rejected -> issued",
-    "underwriting_documentation": "docs/antragspruefung.md",
+    "underwriting_documentation": "docs/vertrag/antragspruefung.md",
     "calculation_storage": "application_calculations: flat input and result columns; policy references calculation_id",
     "identity_review": "Unique current exact matches assigned automatically; partial, historical and ambiguous matches require internal review"
   },
@@ -92,7 +92,7 @@
       "policy_change_evaluations",
       "policy_premium_calculations"
     ],
-    "documentation": "docs/bestandsaenderungen.md"
+    "documentation": "docs/vertrag/bestandsaenderungen.md"
   },
   "termination_terms": {
     "version": "phv-termination-demo-v3",
@@ -101,14 +101,14 @@
     "cancellation_backdating_days": 30,
     "withdrawal_longest_months": 12,
     "claim_cancellation_months": 1,
-    "legal_minimum": "docs/gesetzliche-mindestfristen.md",
-    "documentation": "docs/widerruf-fristen.md",
+    "legal_minimum": "docs/recht/gesetzliche-mindestfristen.md",
+    "documentation": "docs/zahlung/widerruf-fristen.md",
     "status": "fictional"
   },
   "termination_reasons": {
     "catalog": "phv-demo-gruende-v1",
     "line_catalog": "phv-gruende-v1",
     "definition": "backend/modules/products/demo_tariff.py",
-    "documentation": "docs/beendigungsgruende.md"
+    "documentation": "docs/vertrag/beendigungsgruende.md"
   }
 }

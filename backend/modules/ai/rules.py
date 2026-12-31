@@ -1,7 +1,7 @@
 """Zugangsregel: Darf diese Anwendung mit ihren Daten über diesen Weg ein Modell fragen?
 
 Danach zählen der Schalter des Weges und das Monatsbudget. Interne Angaben brauchen für externe Wege zusätzlich eine gültige Freigabe durch die Rolle legal, und jede Anwendung
-arbeitet nur mit dem Modell, das für sie gemessen, freigegeben (``measurement``) und ihr zugeordnet ist. Grundlage sind die Entscheidungen E36, E53, E56, E60 bis E62 und E64 in ``docs/externe-modelle-plan.md``. Was die Regel nicht kennt, ist verboten.
+arbeitet nur mit dem Modell, das für sie gemessen, freigegeben (``measurement``) und ihr zugeordnet ist. Grundlage sind die Entscheidungen E36, E53, E56, E60 bis E62 und E64 in ``docs/plaene/externe-modelle-plan.md``. Was die Regel nicht kennt, ist verboten.
 """
 from datetime import date
 

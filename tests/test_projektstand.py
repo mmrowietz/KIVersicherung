@@ -56,7 +56,7 @@ class RepositoryTests(unittest.TestCase):
 
     def test_plans_do_not_contradict_the_decisions(self):
         states = {item["id"]: item["state"] for item in project_status.load()["decisions"]}
-        for path in sorted(project_status.DOCS.glob("*.md")):
+        for path in sorted(project_status.DOCS.rglob("*.md")):
             if path.name in OTHER_NUMBERS:
                 continue
             text = path.read_text(encoding="utf-8")

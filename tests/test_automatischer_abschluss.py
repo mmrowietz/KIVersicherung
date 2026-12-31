@@ -1,4 +1,4 @@
-"""Automatischer Abschluss: vom Antrag zum Vertrag oder zu einem begründeten Ende, siehe docs/automatischer-abschluss.md."""
+"""Automatischer Abschluss: vom Antrag zum Vertrag oder zu einem begründeten Ende, siehe docs/vertrag/automatischer-abschluss.md."""
 import io
 import re
 import sqlite3

@@ -1,6 +1,6 @@
 """Eigene Daten im Kundenportal: zweiter Faktor, Auskunft, Löschersuchen, Einschränkung, Geburtsdatum und Dubletten.
 
-Die Nummern in den Klassen verweisen auf die Abnahmekriterien in docs/kundenportal-daten.md.
+Die Nummern in den Klassen verweisen auf die Abnahmekriterien in docs/kunden/kundenportal-daten.md.
 """
 import json
 import unittest

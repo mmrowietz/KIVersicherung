@@ -1,1 +1,1 @@
-"""Folgearbeiten nach Regeln, siehe docs/folgearbeiten.md."""
+"""Folgearbeiten nach Regeln, siehe docs/betrieb/folgearbeiten.md."""

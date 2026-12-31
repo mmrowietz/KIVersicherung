@@ -9,7 +9,7 @@ RESULTS = {"met": "Erfüllt", "not_met": "Nicht erfüllt", "open": "Offen"}
 class Checkpoint:
     code: str
     label: str
-    basis: tuple[tuple[str, str, str], ...] = ()  # Rechtsakt, Vorschrift und ihre Bezeichnung, siehe docs/rechtsdatenbank.md
+    basis: tuple[tuple[str, str, str], ...] = ()  # Rechtsakt, Vorschrift und ihre Bezeichnung, siehe docs/recht/rechtsdatenbank.md
 
     def __post_init__(self):
         if not self.code or not self.label or any(len(item) != 3 for item in self.basis):

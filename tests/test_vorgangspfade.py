@@ -124,7 +124,7 @@ class CompletenessTests(unittest.TestCase):
         self.assertEqual({code for code, state in states.items() if state == "implemented"}, set(known))
 
     def test_documentation_names_every_event(self):
-        text = (Path(__file__).parent.parent / "docs" / "vorgangskatalog.md").read_text(encoding="utf-8")
+        text = (Path(__file__).parent.parent / "docs" / "betrieb" / "vorgangskatalog.md").read_text(encoding="utf-8")
         self.assertEqual([code for code in EVENTS | GENERAL if f"`{code}`" not in text], [])
 
     def test_every_graphical_process_shows_known_events(self):

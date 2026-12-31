@@ -58,7 +58,7 @@ class RegisterTests(unittest.TestCase):
         self.assertLessEqual({process.code for process in register.PROCESSES.values() if process.decides}, set(sampling.SOURCES))
 
     def test_no_process_is_missing_from_the_documentation(self):
-        text = Path("docs/aufsicht-automatik.md").read_text()
+        text = Path("docs/betrieb/aufsicht-automatik.md").read_text()
         for process in register.PROCESSES.values():
             self.assertIn(f"`{process.code}`", text)
 
