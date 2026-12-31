@@ -87,7 +87,7 @@ DATASETS = (
     DataSet("rule_decisions", ("rule_decisions",), "append", "Protokoll der Regeln für Folgearbeiten und eigene Daten im Portal: Regelversion, Eingaben, Ergebnis und Grundlage"),
     DataSet("job_runs", ("job_runs", "job_run_items"), "history", "Zeitgesteuerte Läufe mit Ergebnis je Vertrag"),
     DataSet("documents", ("documents", "document_deliveries"), "append", "Dokumente mit ihrem Versandauftrag: Versicherungsscheine, Nachträge, Mahnungen, Kündigungsbestätigungen und Rechnungsdokumente"),
-    DataSet("reports", (), "planned", "Aufsichtsberichte und Freigaben", True),
+    DataSet("reports", ("supervisory_reports", "supervisory_report_decisions"), "append", "Interne Quartalsberichte je Fassung mit Kenntnisstand und Prüfsumme, dazu Freigabe oder Rückgabe"),
     DataSet("experiment_register", ("element_releases", "experiments", "experiment_log", "experiment_evaluations"), "append", "Freigaben der Schutzliste, Experimente, Protokoll und zusammengefasste Auswertungen in experiments.db"),
     DataSet("experiment_data", ("experiment_pseudonyms", "experiment_objections", "experiment_assignments", "experiment_observations"), "append", "Pseudonyme, Widersprüche, Zuweisungen und Ereignisse in experiments.db, einzelne Daten werden fristgerecht gelöscht"),
     DataSet("market_sources", ("market_sources", "market_source_reviews"), "append", "Quellen für Marktprodukte mit Prüfung und Freigabe in market.db"),

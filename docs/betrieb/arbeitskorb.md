@@ -27,6 +27,7 @@ Schritt 48 im [Umbauplan](../plaene/automatisierungsumbau.md#48-ein-arbeitskorb-
 | Anliegen beantworten | Nachrichten der Kunden beantworten | mailbox |  |
 | Kündigung prüfen | Wegen Zahlungsverzugs kündigen oder zurücktreten, Ordentlich oder nach einem Schaden kündigen | policies |  |
 | Beitragsanpassung beschließen | Beiträge im Bestand anpassen | premium-adjustments | Rolle management |
+| Quartalsbericht freigeben | [Quartalsbericht](../recht/quartalsbericht.md) | reports | Rolle management |
 | Zustellung klären | Gescheiterten Versand klären | deliveries |  |
 | Unklares Vertragsereignis | Prüfliste abarbeiten | event-reviews |  |
 | Begründung freigeben | Begründungskatalog pflegen | decision-reasons | Rolle legal |
@@ -55,7 +56,6 @@ Diese Aufgaben erzeugen keinen offenen Fall:
 | Rückzahlungen zu Schäden buchen | Buchung eines Geldeingangs, für den es noch keine Schnittstelle gibt (Schritt 51). |
 | Konten und Rechte verwalten | Kontenverwaltung durch die Rolle admin, getrennt vom Fachbetrieb. |
 | Leistungsideen und Preise auswerten | Erprobung an erzeugten Daten, ohne wartende Kunden. |
-| Berichte an die Aufsicht | Noch nicht umgesetzt (Entscheidung E11). |
 
 ## Fristen
 

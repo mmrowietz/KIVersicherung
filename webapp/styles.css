@@ -307,6 +307,7 @@ a.filter { display: inline-block; }
 .db-tables, .db-search, .db-pagination { display: flex; flex-wrap: wrap; align-items: end; gap: .7rem; margin-top: 1rem; }
 .db-table-button, .db-pagination button { border: 1px solid var(--line); border-radius: .5rem; padding: .6rem .8rem; background: white; color: var(--accent); }
 .db-table-button small { display: block; color: var(--muted); }
+#reports-view code { overflow-wrap: anywhere; }
 .db-scroll { overflow: auto; margin: 1rem 0; }
 .db-scroll table { border-collapse: collapse; width: 100%; font-size: .85rem; }
 .db-scroll th, .db-scroll td { border: 1px solid var(--line); padding: .5rem; text-align: left; vertical-align: top; }

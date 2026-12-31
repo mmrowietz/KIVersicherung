@@ -176,11 +176,11 @@ docs = ["automatisierung.md"]
 id = 16
 title = "Aufsichtsbericht"
 area = "Recht und Aufsicht"
-state = "approved"
+state = "done"
 size = "M"
 needs = [2, 13]
 decisions = ["E10e"]
-docs = ["umsetzungsplan.md"]
+docs = ["umsetzungsplan.md", "quartalsbericht.md"]
 
 [[steps]]
 id = 17

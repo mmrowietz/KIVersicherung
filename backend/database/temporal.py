@@ -122,6 +122,8 @@ BASES = {
     "automation_samples": ("{r}.recorded_at", "{r}.effective_at"),
     "automation_sample_results": ("{r}.recorded_at", "{r}.effective_at"),
     "automation_reports": ("{r}.recorded_at", "{r}.effective_at"),
+    "supervisory_reports": ("{r}.recorded_at", "{r}.effective_at"),
+    "supervisory_report_decisions": ("{r}.recorded_at", "{r}.effective_at"),
     "portal_confirmation_codes": ("{r}.recorded_at", "{r}.effective_at"),
     "portal_confirmation_entries": ("{r}.recorded_at", "{r}.effective_at"),
     "security_notices": ("{r}.recorded_at", "{r}.effective_at"),

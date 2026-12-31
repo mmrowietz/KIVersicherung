@@ -222,7 +222,7 @@ class ReleaseTests(OversightCase):
             self.assertEqual({row["process"]: row["ruleset"] for row in db.execute("SELECT * FROM automation_releases WHERE origin = 'initial'")}, rulesets.current())
             journal.adopt(db, {"dunning": "spätere Version"}, "2099-01-01T00:00:00+00:00")
             self.assertFalse(journal.released(db, "dunning", "spätere Version"))
-        self.assertEqual(runner.LATEST, 52)
+        self.assertEqual(runner.LATEST, 53)
 
 
 CURRENT = rulesets.current()

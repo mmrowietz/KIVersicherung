@@ -13,6 +13,7 @@ LEGAL, OPINIONS, AGENT, MARKET = "legal-updates", "legal-opinions", "legal-agent
 DEFERRALS, DISPUTE_REMEDIES, JUDGMENT_PAYMENTS, RECOVERY_PROPOSALS = "payment-deferrals", "dispute-remedies", "judgment-payments", "recovery-proposals"
 DELIVERY_RETRIES, REVIEW_CLOSURE, ERASURE = "delivery-retries", "event-review-closure", "erasure-runs"
 CLAIM_ANALYSIS = "claim-analysis"
+QUARTERLY_REPORTS = "quarterly-reports"
 OWN_REQUESTS, BIRTH_DATES, DUPLICATES = "own-data-requests", "birth-date-corrections", "duplicate-offers"
 
 
@@ -76,6 +77,8 @@ PROCESSES = {item.code: item for item in (
             ("experiment_end", "experiment_evaluation", "experiment_data_deletion"), "#/experiments"),
     Process(OVERSIGHT, "Automatische Abläufe beobachten", "Zieht Stichproben und erstellt den monatlichen Bericht für die Geschäftsleitung.",
             "Es entstehen weder Stichproben noch Berichte.", "§§ 23, 29 VAG", ("G2", "B33"), ("automation_sample_draw", "automation_report"), "#/oversight"),
+    Process(QUARTERLY_REPORTS, "Quartalsbericht entwerfen", "Stellt nach dem Ende eines Quartals Kennzahlen zu Verträgen, Beiträgen, Schäden, Zahlungen und Reserven zusammen. Freigeben muss sie die Geschäftsleitung.",
+            "Es entstehen keine Entwürfe. Mitarbeitende können sie selbst erstellen.", "§§ 23, 43 VAG", ("B32",), ("supervisory_report_draft",), "#/reports"),
     Process(WORKLIST, "An Fristen erinnern", "Erinnert die Vertretung drei Werktage vor Ablauf einer Frist im Arbeitskorb.",
             "Es entstehen keine Erinnerungen. Fristen stehen weiter im Arbeitskorb.", "§ 23 VAG", ("B33",), ("worklist_reminder",), "#/worklist"),
     Process(LEGAL, "Rechtsquellen abgleichen", "Ruft Gesetze, Urteile und Positionen der Aufsicht ab.", "Der Bestand altert. Mitarbeitende können einen Abruf selbst starten.",

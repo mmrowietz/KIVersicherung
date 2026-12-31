@@ -6,7 +6,7 @@ from urllib.parse import unquote
 from .. import project_status
 from ..auth import service as auth
 from ..automation.store import history
-from ..database import ai_store, analysis_store, applications, claim_analysis_store, clock, cross_test_store, experiment_store, explorer, legal_store, market_store, measurement_store, oversight_store, worklist_store
+from ..database import ai_store, analysis_store, applications, claim_analysis_store, clock, cross_test_store, experiment_store, explorer, legal_store, market_store, measurement_store, oversight_store, report_store, worklist_store
 from ..database.calculation_history import record_calculation
 from ..database.specifications.catalog import specification_catalog
 from ..database.store import open_store
@@ -703,6 +703,49 @@ def release_process_rules(request):
 def review_process_sample(request):
     values = _fields(request, ("outcome",), ("note",))
     return {"sample": _oversee(oversight_store.review_sample, _number(request, "Stichprobe nicht gefunden."), values["outcome"], values.get("note"), request.user["username"])}
+
+
+def _report(action, *values):
+    try:
+        return action(*values)
+    except report_store.UnknownReport as error:
+        raise NotFound(str(error)) from None
+
+
+def _report_id(request):
+    return _number(request, "Bericht nicht gefunden.")
+
+
+def reports(request):
+    return report_store.overview() | {"can_decide": _leads(request)}
+
+
+def report_details(request):
+    return {"report": _report(report_store.details, _report_id(request)), "can_decide": _leads(request)}
+
+
+def recheck_report(request):
+    return {"check": _report(report_store.recheck, _report_id(request))}
+
+
+def report_csv(request):
+    name, content = _report(report_store.csv_file, _report_id(request))
+    return Download(content, "text/csv; charset=utf-8", name)
+
+
+def create_report(request):
+    return {"report": report_store.create(_fields(request, ("quarter",))["quarter"], request.user["username"])}
+
+
+def approve_report(request):
+    _require_management(request)
+    _fields(request, ())
+    return {"report": _report(report_store.decide, _report_id(request), "approved", None, request.user["username"])}
+
+
+def return_report(request):
+    _require_management(request)
+    return {"report": _report(report_store.decide, _report_id(request), "returned", _fields(request, ("reason",))["reason"], request.user["username"])}
 
 
 def worklist(request):

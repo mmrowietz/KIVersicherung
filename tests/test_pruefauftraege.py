@@ -29,6 +29,7 @@ class ReviewCase(InterpretationCase):
         super().setUp()
         self.law(WORDING)
         self.catalog = review_subjects.catalog()
+        self.change(PLANNED, state="planned")  # Ein Stellvertreter: Zurzeit ist jeder Vorgang umgesetzt.
         changed = patch.object(review_subjects, "catalog", lambda: self.catalog)
         changed.start()
         self.addCleanup(changed.stop)
@@ -80,7 +81,8 @@ class SubjectTests(unittest.TestCase):
     def test_every_event_workflow_and_product_is_a_subject_without_customer_data(self):
         catalog = review_subjects.catalog()
         self.assertEqual({kind for kind, _ in catalog}, {"event", "workflow", "product"})
-        self.assertEqual((catalog[PLANNED].state, catalog[EVENT].state), ("planned", "implemented"))
+        self.assertEqual(catalog[EVENT].state, "implemented")
+        self.assertLessEqual({subject.state for subject in catalog.values()}, {"planned", "implemented"})
         for subject in catalog.values():
             with self.subTest(subject.code):
                 self.assertTrue(subject.points and all(all(point) for point in subject.points))

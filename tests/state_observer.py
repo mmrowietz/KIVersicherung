@@ -21,6 +21,7 @@ from backend.modules.disputes import proceedings, recoveries
 from backend.modules.customers.privacy import erasure_journal, measures
 from backend.modules.documents import deliveries, receipts
 from backend.jobs import case_sets, rulesets
+from backend.modules.law_compliance_reporting.reports import journal as reports
 from backend.modules.oversight import journal as oversight
 from backend.modules.policies import holders, renewals
 from backend.modules.products.states import SUBJECTS
@@ -204,6 +205,8 @@ def _general(db, today):
         yield "automation_sample", row["id"], row["outcome"] or "open"
     for row in rows("SELECT id FROM automation_reports"):
         yield "automation_report", row["id"], "stored"
+    for item in reports.listed(db):
+        yield "supervisory_report", item["id"], item["state"]
     for row in rows("SELECT kind FROM worklist_deputies"):
         yield "worklist_deputy", row["kind"], "assigned"
     for row in rows("""SELECT c.id, (SELECT COUNT(*) FROM portal_confirmation_entries WHERE code_id = c.id AND outcome = 'confirmed') AS right,

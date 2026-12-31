@@ -491,11 +491,13 @@ SUBJECTS = {item.code: item for item in (
         State("superseded", "Abgelöst", "Eine neuere Fassung ist an die Stelle getreten."),
         State("rejected", "Abgelehnt", "Eine Person hat die Aussage mit Begründung abgelehnt."),
     ), "„Erneut zu prüfen“ entsteht beim Lesen aus den gespeicherten Quellen, auch wenn ein schon gespeicherter künftiger Wortlaut in Kraft tritt."),
-    Subject("supervisory_report", "Aufsichtsbericht", (
-        State("none", "Kein Bericht", "Für den Zeitraum gibt es keinen Bericht."),
-        State("draft", "Entwurf", "Kennzahlen, Quellen und offene Punkte sind zusammengestellt."),
-        State("approved", "Freigegeben", "Der Bericht ist fachlich freigegeben."),
-    ), "Geplant, noch nicht umgesetzt."),
+    Subject("supervisory_report", "Quartalsbericht", (
+        State("none", "Kein Bericht", "Für das Quartal gibt es keine Fassung."),
+        State("draft", "Entwurf", "Kennzahlen, Prüfungen und offene Punkte stehen fest und warten auf die Geschäftsleitung."),
+        State("approved", "Freigegeben", "Die Geschäftsleitung hat die Fassung freigegeben."),
+        State("returned", "Zurückgegeben", "Die Geschäftsleitung hat die Fassung mit Begründung zurückgegeben."),
+        State("superseded", "Abgelöst", "Eine neuere Fassung ist an die Stelle getreten."),
+    ), "Interner Bericht ohne Übermittlung an Behörden. Jede Fassung hat einen eigenen Stand."),
 )}
 
 

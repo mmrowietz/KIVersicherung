@@ -113,6 +113,7 @@ ROUTE_EVENTS = {
     "create_automation_reviews": ("compliance_review",), "order_agent_review": ("agent_order",), "order_agent_interpretation": ("agent_order",),
     "release_finding": ("compliance_approval",), "reject_finding": ("compliance_rejection",),
     "release_opinion": ("legal_opinion_release",), "reject_opinion": ("legal_opinion_rejection",),
+    "create_report": ("supervisory_report_draft",), "approve_report": ("supervisory_report_approval",), "return_report": ("supervisory_report_return",),
     "create_account": ("account_creation",), "change_account_roles": ("account_role_change",), "disable_account": ("account_disabling",),
     "enable_account": ("account_enabling",), "reset_account_password": ("password_reset",),
     "preview_erasure": ("erasure_preview",), "approve_erasure": ("erasure_approval",), "reject_erasure": ("erasure_rejection",),
@@ -127,7 +128,7 @@ JOB_EVENTS = {
     daily.MAILBOX_JOB: ("conversation_supervision", "file_check"), daily.DISPUTE_JOB: ("dispute_supervision", "proceeding_supervision", "recovery_lapse"),
     daily.EXPERIMENT_JOB: ("experiment_end", "experiment_evaluation", "experiment_data_deletion"),
     daily.OVERSIGHT_JOB: ("automation_sample_draw", "automation_report"),
-    daily.WORKLIST_JOB: ("worklist_reminder",),
+    daily.WORKLIST_JOB: ("worklist_reminder",), daily.REPORT_JOB: ("supervisory_report_draft",),
     daily.REVIEW_JOB: ("event_review_closure",), daily.RETRY_JOB: ("delivery_retry",), daily.REMEDY_JOB: ("dispute_decision",),
     daily.RECOVERY_JOB: ("recovery_proposal",), daily.ERASURE_JOB: ("erasure_preview", "erasure_approval", "erasure_rejection"),
 }
@@ -168,7 +169,7 @@ PROCESS_EVENTS = {
     "cancellation": ("customer_cancellation", "special_cancellation", "customer_after_claim", "termination_proposal", "termination_proposal_rejection",
                      *_CANCELLATIONS, "policyholder_death", "cancellation_withdrawal", "payment_default_cure"),
     "renewal": ("nonrenewal_proposal", "insurer_ordinary", "termination_proposal_rejection", "contract_renewal"),
-    "supervisory-report": ("supervisory_report_draft", "supervisory_report_approval"),
+    "supervisory-report": ("supervisory_report_draft", "supervisory_report_approval", "supervisory_report_return"),
 }
 
 

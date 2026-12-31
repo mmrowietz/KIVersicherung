@@ -72,5 +72,5 @@ BY_TASK = {
     "product-development": Duty("none", "Eine Auswertung ist keine Produktfreigabe. Vor dem Verkauf eines Produkts verlangt das Gesetz ein Freigabeverfahren, das die App nicht abbildet.", "§ 23 VAG"),
     "reason-catalog": Duty("none", "Kein Gesetz verlangt einen Katalog oder seine Freigabe. Die Freigabe durch die Rolle legal ist eine eigene Festlegung (E35).", "§§ 23, 29 VAG"),
     "legal-review": Duty("required", "Vorgeschrieben ist eine Compliance-Funktion, die berät und Risiken beurteilt. Personen mit Schlüsselaufgaben müssen zuverlässig und fachlich geeignet sein.", "§§ 24, 29 VAG"),
-    "supervisory-report": Duty("cases", "Den Solvabilitäts- und Finanzbericht muss das Geschäftsführungsorgan vor der Veröffentlichung genehmigen. Für andere Berichte ist eine Freigabe nicht geprüft.", "§§ 40, 43 VAG"),
+    "supervisory-report": Duty("cases", "Den Solvabilitäts- und Finanzbericht muss das Geschäftsführungsorgan vor der Veröffentlichung genehmigen. Der interne Quartalsbericht wird nicht übermittelt, seine Freigabe ist eine eigene Festlegung (E10e).", "§§ 40, 43 VAG"),
 }

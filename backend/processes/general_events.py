@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from ..modules.products.states import Transition as T
 from ..modules.products.states import paths
 
-VERSION = "uebergreifend-vorfaelle-v29"
+VERSION = "uebergreifend-vorfaelle-v30"
 CATEGORIES = ("application", "customer", "billing", "termination", "change", "claim", "operation", "account", "experiment", "market", "development", "compliance")
 INITIATORS = ("customer", "insurer", "third_party", "user")  # user: Inhaber eines Kontos
 NOW = "Sofort mit der Erfassung"
@@ -795,11 +795,18 @@ EVENTS = (
                  (T("model_prediction", ("none",), "open", "Modellserver nicht erreichbar oder Lauf abgebrochen"),
                   T("model_prediction", ("none", "open"), "better", "Beide Vergleichswerte belegbar übertroffen"), T("model_prediction", ("none", "open"), "not_better", "Vergleichswerte nicht belegbar übertroffen")),
                  preconditions=("Eine Fallsammlung zu den geltenden Regeln liegt vor",)),
-    GeneralEvent("supervisory_report_draft", "Entwurf eines Aufsichtsberichts", "compliance", "insurer",
-                 ("Kennzahlen aus den Fachbereichen zusammenführen.", "Entwurf mit Quellen und offenen Punkten speichern."),
-                 (T("supervisory_report", ("none",), "draft"),), state="planned"),
-    GeneralEvent("supervisory_report_approval", "Freigabe eines Aufsichtsberichts", "compliance", "insurer", ("Fachliche Freigabe speichern.",),
-                 (T("supervisory_report", ("draft",), "approved"),), state="planned"),
+    GeneralEvent("supervisory_report_draft", "Entwurf eines Quartalsberichts", "compliance", "insurer",
+                 ("Kennzahlen zu Verträgen, Beiträgen, Schäden, Zahlungen und Reserven zum heutigen Kenntnisstand berechnen.", "Rechnerisch prüfen und Lücken als offene Punkte nennen.",
+                  "Geänderte Zahlen des Vorquartals nennen.", "Fassung mit Kenntnisstand, Regelversion und Prüfsumme unveränderlich speichern."),
+                 (T("supervisory_report", ("none",), "draft"), T("supervisory_report", ("draft", "returned"), "superseded", "Neue Fassung mit geänderten Zahlen oder nach einer Rückgabe")),
+                 "Mit dem ersten Tageslauf nach dem Quartal, auf Wunsch einer Person sofort", ("Das Quartal ist beendet", "Bis zum Quartalsende gab es einen Vertrag")),
+    GeneralEvent("supervisory_report_approval", "Freigabe eines Quartalsberichts", "compliance", "insurer",
+                 ("Person und Zeitpunkt zur Fassung speichern.", "Der Bericht bleibt intern. Es geht nichts an eine Behörde."),
+                 (T("supervisory_report", ("draft",), "approved"), T("supervisory_report", ("approved",), "superseded", "Neuere Fassung desselben Quartals ist freigegeben")),
+                 preconditions=(_MANAGEMENT, "Neueste Fassung des Quartals")),
+    GeneralEvent("supervisory_report_return", "Rückgabe eines Quartalsberichts", "compliance", "insurer",
+                 ("Person, Zeitpunkt und Begründung zur Fassung speichern.", "Die Fassung bleibt erhalten. Nach der Klärung entsteht eine neue."),
+                 (T("supervisory_report", ("draft",), "returned"),), preconditions=(_MANAGEMENT, "Neueste Fassung des Quartals", _REASON)),
 )
 
 if len({event.code for event in EVENTS}) != len(EVENTS):

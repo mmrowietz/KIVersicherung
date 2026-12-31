@@ -30,7 +30,7 @@ from backend.api import handlers
 from backend.auth import __main__ as cli
 from backend.auth import service as auth
 from backend.database import applications as store
-from backend.database import access_store, analysis_store, claim_analysis_store, conclusion_store, experiment_store, legal_store, market_store, oversight_store, worklist_store, withdrawal_store
+from backend.database import access_store, analysis_store, claim_analysis_store, conclusion_store, experiment_store, legal_store, market_store, oversight_store, report_store, worklist_store, withdrawal_store
 from backend.database.paths import contracts_path, data_dir
 from backend.jobs import claim_analysis, daily, erasure, legal_agent, legal_decisions, legal_import, legal_opinions, legal_positions, legal_prediction, market_fetch, rulesets
 from backend.modules.billing import dunning
@@ -39,6 +39,7 @@ from backend.modules.oversight.register import CONCLUSION, DUNNING
 from backend.modules.market import providers
 from backend.modules.documents import channels, file_checks, mail
 from backend.modules.law_compliance_reporting.legal.register import act
+from backend.modules.law_compliance_reporting.reports import quarters
 from backend.modules.products.coverage_features import FEATURES
 from backend.modules.products.demo_tariff import DETAILED_DEMO_VERSION as NEW
 from backend.modules.products.demo_tariff import calculate_demo
@@ -616,6 +617,29 @@ class OversightProcessTests(ProcessCase):
         for number, outcome in zip(samples_drawn, ("correct", "deviation"), strict=False):
             with self.step("automation_sample_review"):
                 oversight_store.review_sample(number, outcome, "Frist falsch", "anna")
+        self.assert_complete()
+
+
+class ReportProcessTests(ProcessCase):
+    codes = ("supervisory_report_draft", "supervisory_report_approval", "supervisory_report_return")
+    begins_in = -200
+
+    def test_every_path(self):
+        code = quarters.of_day(str(self.start)).code
+
+        def new_version():
+            store.record_payment(self.pid, "10", self.day(3), "anna")
+            with self.step("supervisory_report_draft"):
+                return report_store.create(code, "anna")["id"]
+        with self.step("supervisory_report_draft"):
+            self.assertEqual(report_store.draft_due(), (1, 1, 0))
+        first = report_store.create(code, "anna")["id"]
+        second = new_version()
+        for number, outcome in ((second, "returned"), (None, "approved"), (None, "approved")):
+            number = number or new_version()
+            with self.step("supervisory_report_approval" if outcome == "approved" else "supervisory_report_return"):
+                report_store.decide(number, outcome, "Reserve klären", "chefin")
+        self.assertLess(first, second)
         self.assert_complete()
 
 

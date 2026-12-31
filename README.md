@@ -65,6 +65,8 @@ Leistungsideen und Preise je Leistung erprobt die Seite **Produktentwicklung** a
 
 An welchen Abläufen Mitarbeitende noch beteiligt sind, ob ein Gesetz das verlangt und was sich automatisieren lässt, zeigt [docs/kunden/mitarbeit-automatisierung.md](docs/kunden/mitarbeit-automatisierung.md).
 
+Den internen Bericht zu Verträgen, Beiträgen, Schäden, Zahlungen und Reserven je Quartal beschreibt [docs/recht/quartalsbericht.md](docs/recht/quartalsbericht.md).
+
 Wer einen automatischen Ablauf verantwortet, ihn anhält oder neue Regeln freigibt, beschreibt [docs/betrieb/aufsicht-automatik.md](docs/betrieb/aufsicht-automatik.md). Alle Fälle, die eine Person brauchen, sammelt der [Arbeitskorb](docs/betrieb/arbeitskorb.md). Welche [Folgearbeiten](docs/betrieb/folgearbeiten.md) Regeln selbst erledigen, etwa kurze Zahlungsaufschübe oder den monatlichen Löschlauf, ist getrennt beschrieben. Zuständige benennt die Rolle `management`, die ein Admin vergibt.
 
 Die technischen und fachlichen Gültigkeitsintervalle sind in [docs/vertrag/gueltigkeitsintervalle.md](docs/vertrag/gueltigkeitsintervalle.md) beschrieben. Fachliche Tage folgen der deutschen Zeit, siehe [docs/betrieb/fachlicher-tag.md](docs/betrieb/fachlicher-tag.md).

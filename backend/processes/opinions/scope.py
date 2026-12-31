@@ -114,7 +114,7 @@ SCOPES = {item.code: item for item in (Scope(*values) for values in (
       "agent_order", "agent_run", "model_check", "prediction_set_creation", "model_prediction", "cross_test_run", "cross_test_verdict", "cross_test_adoption", "legal_opinion_proposal", "legal_opinion_release",
       "legal_opinion_rejection", "decision_reason_proposal", "decision_reason_release", "decision_reason_rejection", "decision_reason_retirement", "reason_gap_dismissal")),
     ("B32", "Berichte an die Aufsicht", "compliance",
-     ("supervisory_report_draft", "supervisory_report_approval")),
+     ("supervisory_report_draft", "supervisory_report_approval", "supervisory_report_return")),
     ("B33", "Automatische Abläufe beaufsichtigen", "compliance",
      ("automation_owner_assignment", "automation_pause", "automation_resume", "automation_rule_release", "automation_sample_draw", "automation_sample_review",
       "automation_report", "worklist_deputy_assignment", "worklist_reminder", "ai_switch_change", "ai_budget_change",
