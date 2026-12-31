@@ -20,6 +20,10 @@ python3 -m backend.auth create mein-name --role admin --role internal --role tec
 
 Details stehen in [docs/zugriff-und-konten.md](docs/zugriff-und-konten.md). Den Umgang mit dem Geburtsdatum beschreibt [docs/datenschutz-loeschkonzept.md](docs/datenschutz-loeschkonzept.md).
 
+## Projektstand
+
+Was fertig ist, was als Nächstes möglich ist und was auf eine Entscheidung wartet, zeigt der [Projektstand](docs/projektstand.md). In der Webapp steht er im technischen Arbeitsplatz.
+
 ## Projektstruktur
 
 ```text

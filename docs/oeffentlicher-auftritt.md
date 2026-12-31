@@ -1,6 +1,6 @@
 # Öffentlicher Auftritt: Gestaltung und Antragsstrecke
 
-Stand 26. Dezember 2026. **Status: umgesetzt** mit [Schritt 28](umsetzung-aenderungen.md). Eintrag `AP-35` in der [Änderungsplanung](aenderungsplanung.md).
+Stand 26. Dezember 2026. **Status: umgesetzt** mit [Schritt 28](umsetzung-aenderungen.md). Eintrag `AP-35` im [Projektstand](projektstand.md).
 
 ## Ablauf
 

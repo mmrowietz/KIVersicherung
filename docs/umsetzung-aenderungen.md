@@ -1,6 +1,6 @@
 # Bewertung und Umsetzung der Änderungsplanung
 
-Stand 26. Dezember 2026. **Status: Vorschlag, noch nicht freigegeben.** Grundlage ist die [Änderungsplanung](aenderungsplanung.md). Freigegebene Schritte wandern in den [Umsetzungsplan](umsetzungsplan.md), dessen Arbeitsweise und Größen (S, M, L) auch hier gelten.
+Inhalt und Abnahme der Schritte 26 bis 45. Was fertig oder offen ist, zeigt der [Projektstand](projektstand.md). Arbeitsweise und Größen (S, M, L) stehen im [Umsetzungsplan](umsetzungsplan.md).
 
 ## Bewertung
 
@@ -16,29 +16,7 @@ Stand 26. Dezember 2026. **Status: Vorschlag, noch nicht freigegeben.** Grundlag
 
 ## Reihenfolge
 
-| Schritt | Inhalt | Einträge | Umfang | Braucht | Entscheidung |
-| --- | --- | --- | --- | --- | --- |
-| 27 | Kleine Änderungen | AP-1, 2, 23, 31, 34, 36, 37 | M | – | E21 |
-| 28 | Öffentlicher Auftritt und Antragsstrecke | AP-35, Elementkatalog aus AP-27 | L | 27 | – |
-| 29 | Leistungen und Bedingungen im Produkt | AP-10 | L | – | E22 |
-| 30 | Schadendialog und Zuordnung zu Leistungen, ohne KI | AP-29 (Teil 1), AP-17 | L | 29 | E23 |
-| 31 | Marktkatalog und Leistungsvergleich | AP-30 (Teil 1) | L | 29 | E24 |
-| 32 | Kundenverhalten messen, A/B-Tests im Portal | AP-27 | L | 28 | E25 |
-| 36 | Marktprodukte erkunden und abrufen | AP-39 | L | 31 | – |
-| 37 | Anbieter mit Website und Fundstellen | AP-40 | M | 36 | – |
-| 38 | Übersicht der Anbieter in der Privathaftpflicht | AP-42 | S | 37 | – |
-| 39 | Tarife automatisch vorschlagen | AP-43 | L | 37, 38 | E28, E29 |
-| 40–43 | Gutachten zur Automatisierung aller Prozesse | AP-44 | je L, 41 M | – | – |
-| 44 | Begründungskatalog und Fallaufbereitung nach Regeln | AP-45 | L | – | E34, E35 |
-| 45 | Fallaufbereitung durch KI | AP-45, 11, 14 | L | 44, 26 | E10d, E13, E36 |
-| 26 | Schadenauswertung mit KI, gemeinsamer Modellzugang | AP-11, 14 | L | 30 | E10d, E13 |
-| 33 | Chatbot: Website, dann Portal | AP-28 | L | 26, 29 | E10d, E12, E26 |
-| 34 | Marktpreise, Tarifnachbau, Preis je Leistung | AP-30 (Teil 2) | L | 31 | E24 |
-| 35 | As-if-Auswertung und Schadenkosten je Leistung | AP-29 (Teil 2) | L | 30, 26 | E27 |
-| 46–56 | **46 bis 48, 49 Teil 1 und 50 umgesetzt.** Umbau auf wenig menschlichen Aufwand, [eigener Plan](automatisierungsumbau.md#schritte) mit Umfang, Abhängigkeiten und Abnahme je Schritt | AP-47 | M bis L | siehe Plan | E37 bis E45 |
-| 57–63 | Zugesicherte Leistungen aller Marktprodukte, [eigener Plan](marktleistungen-plan.md#schritte), Vorschlag | AP-48 | M bis L | siehe Plan | E46 bis E52 |
-
-Die Schritte 27 bis 31 brauchen weder ein KI-Modell noch Ausgaben. Schritt 29 kann vor 28 beginnen, falls die Produktseite wichtiger ist als der Auftritt. Jeder Schritt ist ein Pull Request. Schritt 33 wird geteilt.
+Reihenfolge, Voraussetzungen und Umfang stehen im [Projektstand](projektstand.md). Die Schritte 46 bis 56 beschreibt der [Umbauplan](automatisierungsumbau.md), 57 bis 63 der [Plan zu den Marktleistungen](marktleistungen-plan.md), 64 bis 66 das [KI-Zielbild](ki-zielbild.md).
 
 ## Schritte
 
@@ -179,34 +157,6 @@ Die Schritte 27 bis 31 brauchen weder ein KI-Modell noch Ausgaben. Schritt 29 ka
 
 **Abnahme:** Der Bestand bleibt unverändert. Fehlende Angaben zählen getrennt und nie als „nicht betroffen“. Ein nicht gemeldeter Schaden ist als Grenze der Aussage genannt.
 
-## Entscheidungen mit Vorschlag
+## Entscheidungen
 
-| Nr. | Frage | Vorschlag | Vor Schritt |
-| --- | --- | --- | --- |
-| E21 | Wer startet Rechtsabrufe, wer sieht die Mitarbeiterbeteiligung? | **Entschieden:** Abrufe: `legal`. Beteiligung: `technical`, nur lesend | 27 |
-| E22 | Welche Leistungen erhält die neue Produktversion? | **Nach Vorschlag umgesetzt.** Fiktiv: Sach-, Personen- und Vermögensschäden, Mietsachschäden, geliehene Sachen, Gefälligkeiten, private und berufliche Schlüssel, Schäden durch kleine Kinder, Forderungsausfall | 29 |
-| E23 | Welche Leistung führt, wenn mehrere decken? Ist der Dialog Pflicht? | **Nach Vorschlag umgesetzt.** Die speziellere Leistung führt. Der Dialog ist freiwillig, ohne ihn prüft eine Person | 30 |
-| E24 | Welche Marktquellen und Produkte zuerst? | Nach Vorschlag umgesetzt: Privathaftpflicht in Deutschland, wenige Anbieter, zuerst deren Produktseiten. Bedingungen, IPID und Freigaben sind offen, Tarifrechner folgen in Schritt 34 | 31 |
-| E25 | Rechtsgrundlage, Schutzstufen und Speicherdauer der Messung | Schutzstufen und Einzelereignisse 12 Monate nach Vorschlag umgesetzt. Die Rechtsprüfung ist vor dem ersten Start nötig | 32 |
-| E26 | Umfang der ersten Chatbot-Fassung | Nur Auskunft mit Quelle, keine Empfehlung | 33 |
-| E27 | Dürfen Schadendaten für die Produktentwicklung ausgewertet werden? | Rechtsprüfung nötig, bis dahin nur erzeugte Schäden | 35 |
-| E28 | Wer übernimmt Tarifvorschläge? | Entschieden: Rolle `internal`, eine Person genügt | 39 |
-| E29 | Welche Websites zuerst abrufen? | Entschieden: HUK-COBURG und ADAC zum Vergleich mit den vorhandenen Angaben, dazu drei bis acht weitere nach Wahl der Rolle `legal` | Probelauf nach 39 |
-| E30 bis E33 | Zuschnitt, Umfang, eigene Kontrollen und Prüfung der Gutachten | Siehe [Gutachten zur Automatisierung](automatisierungsgutachten.md#entscheidungen), am 27. Dezember 2026 wie vorgeschlagen entschieden | 40 |
-| E34 | Welche Entscheidungen nutzen den Katalog zuerst? | Schadenentscheidung, Abschlag, Kündigung und Rücktritt durch den Versicherer. Danach Einspruch. **Nach Vorschlag umgesetzt**, Einspruch offen | 44 |
-| E35 | Wer nimmt neue Begründungen auf? | Rolle `internal` schlägt vor, Rolle `legal` gibt frei. Ein Freitext wird nie automatisch zur Vorlage. **Nach Vorschlag umgesetzt** | 44 |
-| E36 | Darf die KI Schäden mit Gesundheitsdaten aufbereiten? | Nein, bis die Rechtsprüfung vorliegt. Diese Fälle erhalten nur die Aufbereitung nach Regeln | 45 |
-| E37 bis E45 | Welche eigenen Kontrollen entfallen, wenn das Gesetz sie nicht verlangt? | Siehe [Umbauplan](automatisierungsumbau.md#eigene-kontrollen), am 28. Dezember 2026 wie empfohlen entschieden | 50, 52, 53, 54, 56 |
-| E53 | Dürfen echte Kundendaten an externe Modelle? | Entschieden: Nein, bis die Datenschutzprüfung vorliegt (Option A), siehe [KI-Zielbild](ki-zielbild.md) | – |
-| E54 | Welche Frontier-Modelle dienen als Referenz? | Entschieden: je Anbieter Spitzenmodell und ein kleineres, siehe [KI-Zielbild](ki-zielbild.md) | – |
-| E55 | Wer bestätigt die Ground Truth? | Entschieden: Fachperson, bei Rechtsfragen `legal`, doppelte Prüfung, siehe [KI-Zielbild](ki-zielbild.md) | – |
-| E56 | Freigabeschwellen, siehe [KI-Zielbild](ki-zielbild.md) | Entschieden: 95, 99, 100 Prozent und 0 Prozent erfundene Angaben. Im Code noch 80, 90, 100 bis zur neuen Regelversion | – |
-| E46 bis E52 | Prüfung und Speicherung der Marktdokumente, Tiefe, Modell, Lücken und weitere Sparten | E46 und E47 mit Ja entschieden. E48 entschieden: Option C, vollständiges Datenmodell, unbekannte Felder sichtbar. E49 entschieden: Option A, du prüfst jede Angabe. E50 entschieden: drei Modellwege parallel, eigener Rechner nur bei Eignung. E51 entschieden: keine Anfragen und keine Lizenzdaten, Lücken bleiben sichtbar. E52 entschieden: weitere Sparten erst nach Abnahme der Privathaftpflicht, siehe [Plan](marktleistungen-plan.md#entscheidungen) | 57–63 |
-
-Weiter offen sind E10d (Rechner für Modelle), E12 (Nutzerzahl und Betrieb) und E13 (Schadenauswertung mit KI).
-
-## Nicht eingeplant
-
-- **Vor einem echten Betrieb nötig:** AP-20 (Vollmacht), AP-21 und AP-22 (Rechtsprüfung), AP-13 (Betrieb).
-- **Bei Bedarf:** AP-3 bis AP-9 und AP-33 (Rechtsbestand ausbauen), AP-24 (nur noch Vollstreckung) bis AP-26 (eigene Klagen), AP-18 und AP-16 (Reserven, brauchen Schadendaten), AP-12 (nächstes Produkt), AP-15 (Aufsichtsbericht).
-- **Zurückgestellt:** AP-38 (weitere Sparten) und AP-32. Sterbetafeln und Stornoannahmen betreffen vor allem Leben und Kranken. Für die Haftpflicht zählen Schadenreserven und Rentenfälle.
+Alle Fragen und Antworten stehen im [Projektstand](projektstand.md#entscheidungen).

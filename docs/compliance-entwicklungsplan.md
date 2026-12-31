@@ -127,7 +127,7 @@ Prozessdaten werden nur im erforderlichen Umfang bereitgestellt. Modell und Such
 
 ### Betrieb der Modelle
 
-**Vorgabe vom 25. Dezember 2026:** Perspektivisch laufen offene Modelle (Open Weight) auf lokalen oder gemieteten Rechnern. Ein externer Modelldienst ist für den Betrieb nicht vorgesehen. Frontier-Modelle von Anthropic und OpenAI dienen nur als [Maßstab im Benchmark](ki-agent.md#benchmark-mit-frontier-modellen) (Vorgabe vom selben Tag). Umgesetzt ist sie in Teil 7, Einrichtung und Grenzen stehen unter [KI-Agent](ki-agent.md):
+**Vorgabe vom 25. Dezember 2026:** Perspektivisch laufen offene Modelle (Open Weight) auf lokalen oder gemieteten Rechnern. Ein externer Modelldienst war für den Betrieb nicht vorgesehen. **Geändert am 29. Dezember 2026:** Externe Modelle sollen parallel nutzbar sein, aber nicht mit Kundendaten, siehe [KI-Zielbild](ki-zielbild.md). Frontier-Modelle von Anthropic und OpenAI dienen als [Maßstab im Benchmark](ki-agent.md#benchmark-mit-frontier-modellen) (Vorgabe vom selben Tag). Umgesetzt ist sie in Teil 7, Einrichtung und Grenzen stehen unter [KI-Agent](ki-agent.md):
 
 - **Eine Schnittstelle für beide Orte:** Der Agent spricht einen Modellserver über die verbreitete OpenAI-kompatible HTTP-Schnittstelle an. [llama.cpp](https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md) und [vLLM](https://docs.vllm.ai/en/latest/features/structured_outputs/) bieten sie an und können Antworten auf ein JSON-Schema festlegen (Stand der Dokumentation: 25. Dezember 2026). llama.cpp kommt für einen einzelnen Rechner in Frage, vLLM für einen Server mit Grafikkarte. Der Wechsel ändert Adresse und Modellname, nicht die Fachlogik.
 - **Schema ersetzt keine Prüfung:** Es sichert nur den Aufbau der Antwort. Zitate prüft weiterhin das System, freigeben können nur Menschen.
@@ -185,5 +185,5 @@ Die lokale Entwicklung kann mit SQLite, einem geplanten Abrufprozess und einer a
 | E10a | Umfang zum Start | Entschieden: deutsches und europäisches Recht sowie Aufsichtspositionen mit eigener Einordnung. Vorgeschlagen ist der Anfangsbestand oben |
 | E10b | Wer gibt Interpretationen, Einordnungen und Befunde frei? | Eigene Rolle `legal`. Ohne juristisch qualifizierte Person bleibt alles als „nicht juristisch geprüft“ gekennzeichnet |
 | E10c | Automatischer Internetabruf | Einmal täglich im Tageslauf, abschaltbar, nur zu den eingetragenen Quellen. Es werden keine eigenen Daten gesendet, nur Suchbegriffe und Kennungen |
-| E10d | KI-Dienst, Kosten und Datenweitergabe | Teilweise entschieden: offene Modelle auf lokalen oder gemieteten Rechnern, kein externer Modelldienst, keine Kundendaten, siehe [Betrieb der Modelle](#betrieb-der-modelle). Offen: Modell nach Messung, Rechner und Budget, vor einer Miete auch Standort und Vertrag |
-| E10e | Kennzahlen, Behörden und Formate für den Aufsichtsbericht | Gehört zu Schritt 16, hier nicht nötig |
+| E10d | Rechner und Budget für offene Modelle | Offen. Offene Modelle laufen auf lokalen oder gemieteten Rechnern, siehe [Betrieb der Modelle](#betrieb-der-modelle). Es fehlen Modell nach Messung, Rechner und Budget, vor einer Miete auch Standort und Vertrag |
+| E10e | Kennzahlen, Behörden und Formate für den Aufsichtsbericht | Offen, gehört zu Schritt 16 |

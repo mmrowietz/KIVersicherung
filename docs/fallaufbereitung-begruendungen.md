@@ -103,4 +103,4 @@ Schritt 44 erfüllt die Kriterien 1 bis 5. Die übrigen gelten für Schritt 45.
 
 ## Entscheidungen
 
-E34 und E35 sind wie vorgeschlagen umgesetzt. E36 ist offen, siehe [Bewertung und Umsetzung](umsetzung-aenderungen.md#entscheidungen-mit-vorschlag).
+E34 und E35 sind wie vorgeschlagen umgesetzt. Für E36 gilt bis zur Rechtsprüfung die Zwischenregel aus dem [Projektstand](projektstand.md#entscheidungen).

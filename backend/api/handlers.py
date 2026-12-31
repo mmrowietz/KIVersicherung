@@ -2,6 +2,7 @@
 from dataclasses import dataclass
 from urllib.parse import unquote
 
+from .. import project_status
 from ..auth import service as auth
 from ..automation.store import history
 from ..database import analysis_store, applications, clock, experiment_store, explorer, legal_store, market_store, oversight_store, worklist_store
@@ -1823,6 +1824,11 @@ def legal_reviews(request):
 def staff_overview(_):
     """Aufgaben mit Mitarbeiterbeteiligung, ihre Automatisierbarkeit und der Stand der Rechtsprüfung."""
     return staff_reviews.overview(legal_store.review_overview(review_subjects.catalog(), clock.today())["reviews"])
+
+
+def project_overview(_):
+    """Schritte, Entscheidungen und offene Aufgaben des Projekts aus einer Datei im Repository."""
+    return project_status.overview()
 
 
 def create_termination_reviews(request):

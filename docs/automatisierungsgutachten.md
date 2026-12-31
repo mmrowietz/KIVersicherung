@@ -1,6 +1,6 @@
 # Gutachten zur Automatisierung
 
-Stand 27. Dezember 2026. **Status: Schritte 40 bis 43 umgesetzt. Alle 61 Gutachten sind geschrieben, keines ist freigegeben.** Eintrag `AP-44` der [Änderungsplanung](aenderungsplanung.md), Schritte 40 bis 43.
+Stand 27. Dezember 2026. **Status: Schritte 40 bis 43 umgesetzt. Alle 61 Gutachten sind geschrieben, keines ist freigegeben.** Eintrag `AP-44` im [Projektstand](projektstand.md), Schritte 40 bis 43.
 
 ## Ziel
 

@@ -1,11 +1,11 @@
 # Umsetzungsplan
 
-Stand 24. Dezember 2026, Grundlage ist `main` nach Pull Request 5. **Status: freigegeben.** Die Vorschläge E1 bis E9 gelten. E10 bis E14 sind ganz oder teilweise offen. Schritt 20 ist seit dem 25. Dezember 2026 freigegeben, samt E15 und E20, ebenso Schritt 21 samt E19 und die Schritte 22 und 23 samt E17, Schritt 24 samt E16 und Schritt 25 samt E18. Schritt 26 ist ein Entwurf vom selben Tag und noch nicht freigegeben.
+Inhalt und Abnahme der Schritte 1 bis 26. Was fertig oder offen ist, zeigt der [Projektstand](projektstand.md).
 
 ## Arbeitsweise
 
 - Jeder Schritt erhält einen eigenen Feature-Branch und Pull Request. Der nächste Schritt beginnt nach dem Merge.
-- Geplante, noch nicht freigegebene Änderungen sammelt die [Änderungsplanung](aenderungsplanung.md). Reihenfolge und Abnahme der Schritte ab 27 schlägt [Bewertung und Umsetzung](umsetzung-aenderungen.md) vor. Die Schritte 27 bis 29 sind umgesetzt, die übrigen sind nicht freigegeben.
+- Wie Ideen, Schritte und Entscheidungen geführt werden, regelt die [Änderungsplanung](aenderungsplanung.md). Schritte ab 27 stehen in [Bewertung und Umsetzung](umsetzung-aenderungen.md).
 - Zu jedem Schritt gehören Tests, Datenbankspezifikation, Dokumentation und Wissensdatei. Neue Tabellen kommen über eine neue Migration.
 - Geschäftsvorfälle und ihre Folgen werden zentral im [Vorgangskatalog](vorgangskatalog.md) je Sparte und Produktversion definiert (Vorgabe vom 24. Dezember 2026). Das betrifft besonders die Schritte 7, 8, 10, 11, 12 und 13. Bestehende Abläufe wechseln in den Katalog, sobald ein Schritt sie berührt.
 - Für alle Schritte gelten die bestehenden Regeln: kein Vertrag ohne Kunden, vollständige Historie, Vertragsstand und Folgen in einer Transaktion.
@@ -14,34 +14,7 @@ Stand 24. Dezember 2026, Grundlage ist `main` nach Pull Request 5. **Status: fre
 
 ## Reihenfolge
 
-| Nr. | Schritt | Umfang | Braucht | Entscheidung |
-| --- | --- | --- | --- | --- |
-| 1 | Folgerechnung und Tageslauf (umgesetzt, siehe [Tageslauf](tageslauf.md)) | M | – | E1 |
-| 2 | Zahlungen und offene Posten (umgesetzt, siehe [Zahlungen](zahlungen.md)) | M | – | – |
-| 3 | Mahnung (umgesetzt, siehe [Mahnung](mahnung.md)) | M | 1, 2 | E2 |
-| 4 | Kündigung durch den Versicherer (umgesetzt, siehe [Versichererkündigung](versichererkuendigung.md)) | M | 3 | E2 |
-| 5 | Geburtsdatum am Kunden (umgesetzt, siehe [Kundenidentität](kundenidentitaet.md)) | M | – | E3 |
-| 6 | Zahlweise und Bankverbindung (umgesetzt, siehe [Zahlweise und Mandat](zahlweise-mandat.md)) | M | 1, 2 | E4 |
-| 7 | Versicherungsnehmerwechsel (umgesetzt, siehe [Beschreibung](versicherungsnehmerwechsel.md)) | L | 2, 5 | E5 |
-| 8 | Todesfall (umgesetzt, siehe [Beschreibung](todesfall.md)) | M | 3, 7 | E5 |
-| 9 | Auskunft, Sperrung und Löschung (umgesetzt, siehe [Beschreibung](auskunft-loeschung.md)) | L | 2, 5, 6 | E6 |
-| 10 | Vertragsverlängerung (umgesetzt, siehe [Beschreibung](vertragsverlaengerung.md)) | M | 1 | E1 |
-| 11 | Tarifwechsel (umgesetzt, siehe [Beschreibung](tarifwechsel.md)) | M | – | E7 |
-| 12 | Beitragsanpassung im Bestand (umgesetzt, siehe [Beschreibung](beitragsanpassung.md)) | L | 1, 11 | E7 |
-| 13 | Schadenbearbeitung (umgesetzt, siehe [Schadenmeldung](schadenmeldung.md), [Schadenentscheidung](schadenentscheidung.md), [Schadenreserven](schadenreserven.md) und [Schadenzahlung](schadenzahlung.md)) | L | 2 | E8, E13 |
-| 14 | Dokumente als PDF, Versand, Versicherungsteuer (umgesetzt, siehe [PDF](dokumente-pdf.md) und [Versand](dokumentenversand.md)) | L | – | E9 |
-| 15 | Bearbeitung offener Automatisierungsentscheidungen (umgesetzt, siehe [Prüfliste](automatisierung.md)) | S | – | – |
-| 16 | Aufsichtsbericht | M | 2, 13 | E10 |
-| 17 | Rechtsquellen und Prüfagent | L | – | E10 |
-| 18 | Weitere Produkte und Angebote | L | 11 | E11 |
-| 19 | Zielarchitektur und öffentlicher Betrieb | L | – | E12 |
-| 20 | Kündigungs- und Widerrufsrechte prüfen und berichtigen, Widerruf automatisch (Teile „Regeln“ und „Widerruf“ umgesetzt) | L | 17 | E15, E20 |
-| 21 | Automatischer Abschluss und Portalzugang, Postfach, Dateien (umgesetzt) | L | 20 | E19 |
-| 22 | Einsprüche aufnehmen (umgesetzt) | L | 21 | E17 |
-| 23 | Einsprüche bewerten und entscheiden (umgesetzt) | L | 20, 22 | E17 |
-| 24 | E-Mail-Hinweise mit Opt-out (umgesetzt) | M | 21 | E16 |
-| 25 | Schlichtung, Aufsicht und Gericht (umgesetzt) | L | 23 | E18 |
-| 26 | Schadenauswertung mit KI (Entwurf) | L | 17 | E13 |
+Voraussetzungen, Umfang und Stand je Schritt stehen im [Projektstand](projektstand.md).
 
 ## Block A: Beitrag und Zahlung
 
@@ -227,30 +200,7 @@ Umsetzung der geplanten [Schadenauswertung](schadenauswertung.md) (A10). Der Zug
 
 ## Entscheidungen
 
-Die Vorschläge zu E1 bis E9 sind freigegeben.
-
-| Nr. | Frage | Vorschlag |
-| --- | --- | --- |
-| E1 | Vorlauf der Folgerechnung und Verhalten befristeter Verträge | 30 Tage Vorlauf. Befristete Verträge laufen aus, sofern das Produkt keine Verlängerung vorsieht. |
-| E2 | Mahnstufen | Zwei Stufen zu je 14 Tagen ohne Gebühr. Kündigung immer mit menschlicher Freigabe. |
-| E3 | Geburtsdatum im Altbestand | Aus dem letzten Antrag übernehmen, wenn eindeutig. Sonst fehlend lassen. |
-| E4 | Zahlweisen | Jährlich, vierteljährlich, monatlich. Kein Zuschlag in der Demo. |
-| E5 | Wechsel und Todesfall | Offene Posten bleiben beim bisherigen Kunden. Beides nur intern, nicht im Portal. |
-| E6 | Löschfristen, Freigabe, Sicherungen | Fristen des Löschkonzepts, Freigabe durch `admin`, Sicherungen 90 Tage. |
-| E7 | Alter bei Tarifwechsel und Anpassung | Alter zum Wirksamkeitsdatum, wie bei anderen Neuberechnungen. Nur teurere Anpassungen lösen das Sonderkündigungsrecht aus. |
-| E8 | Freigabe von Schadenzahlungen | Zwei Personen, unabhängig vom Betrag. |
-| E9 | Steuer und PDF-Werkzeug | Beiträge gelten als Bruttobeträge, der Satz ist eine versionierte Regel. Für PDF wird eine Bibliothek vorgeschlagen, das wäre die erste Laufzeitabhängigkeit. |
-| E10 | Rechtsraum, Quellen, Kennzahlen, KI-Dienst | E10a bis E10c freigegeben, siehe [Entwicklungsplan](compliance-entwicklungsplan.md). E10d (KI) teilweise entschieden: offene Modelle auf lokalen oder gemieteten Rechnern, Rechner und Budget offen. E10e (Aufsichtsbericht) offen. |
-| E11 | Nächstes Produkt sowie offene Punkte der Privathaftpflicht (mitversicherte Kinder, Alter bei Paaren, maßgeblicher Wohnort) | Offen, braucht deine Angaben. Bis dahin gelten die heutigen Demoregeln. |
-| E12 | Nutzerzahl, Verfügbarkeit, Budget | Offen, braucht deine Angaben. Bis dahin bleibt der Betrieb lokal. |
-| E13 | Automatische Auswertung von Schadenangaben: Ziele, KI-Dienst und Datenweitergabe, Budget, Verantwortung | Offen, braucht deine Angaben. Bis dahin sind nur die Schnittstellen geplant. |
-| E14 | Statistische Modelle für Schadenreserven: Datenmenge, Methodik, Verantwortung | Offen, braucht deine Angaben. Bis dahin gelten Pauschalen. |
-| E15 | Kündigungsfristen: tägliche Kündigung des Kunden behalten? | Entschieden am 25. Dezember 2026: für Kunden weiter täglich mit 14 Tagen als günstigere Regel, sofern die Rechtsprüfung das trägt. Fristen des Versicherers nach §§ 11, 38 und 111 VVG berichtigen. |
-| E16 | E-Mail: Voreinstellung und Inhalt | Freigegeben am 25. Dezember 2026: Hinweis ohne Vertragsdaten, voreingestellt an, abschaltbar. Werbung nie auf diesem Weg. Die Voreinstellung ist vor dem echten Versand rechtlich zu prüfen. |
-| E17 | Einsprüche: Fristen und wer entscheidet | Freigegeben am 25. Dezember 2026: Eingangsbestätigung am selben Tag, Antwort in 14 Tagen, Entscheidung durch eine unbeteiligte Person mit der Rolle `internal`, bei Kündigungen mit `legal`. |
-| E18 | Umfang der Gerichtsverfahren | Freigegeben am 25. Dezember 2026: zuerst Schlichtung, Aufsicht und Klagen des Kunden, danach Abwehr für Kunden, zuletzt eigene Klagen und Mahnbescheide. |
-| E19 | Unklare Identität beim Abschluss ohne Mitarbeitende | Entschieden am 25. Dezember 2026: Der Antragsteller weist sich über Portal oder Code an die gespeicherte Anschrift nach. Ohne Nachweis nach 14 Tagen eigener neuer Kunde, bei veralteten Angaben endet der Antrag. Doppelte Kunden sind dadurch möglich |
-| E20 | Erstattung nach Widerruf ohne zweite Person | Entschieden am 25. Dezember 2026: automatisch, nur auf das Mandatskonto oder ein im Portal genanntes Konto. Schadenzahlungen brauchen weiter zwei Personen (E8). |
+Alle Fragen und Antworten stehen im [Projektstand](projektstand.md#entscheidungen).
 
 ## Meilensteine
 

@@ -1,6 +1,6 @@
 # Messbarkeit kundengerichteter Elemente und Experimente
 
-Stand 26. Dezember 2026. **Status:** Die Technik im Portal ist umgesetzt, siehe [Experimente](experimente.md). Ein Start ist nicht freigegeben, die rechtlichen Fragen sind offen. Eintrag `AP-27` in der [Änderungsplanung](aenderungsplanung.md).
+Stand 26. Dezember 2026. **Status:** Die Technik im Portal ist umgesetzt, siehe [Experimente](experimente.md). Ein Start ist nicht freigegeben, die rechtlichen Fragen sind offen. Eintrag `AP-27` im [Projektstand](projektstand.md).
 
 ## Ziel
 

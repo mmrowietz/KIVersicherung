@@ -1,6 +1,6 @@
 # Abrufe der Rechtsdatenbank aus der Webapp
 
-Stand 26. Dezember 2026. **Status: umgesetzt** mit Schritt 27, Einträge `AP-1`, `AP-2` und `AP-37` in der [Änderungsplanung](aenderungsplanung.md).
+Stand 26. Dezember 2026. **Status: umgesetzt** mit Schritt 27, Einträge `AP-1`, `AP-2` und `AP-37` im [Projektstand](projektstand.md).
 
 ## Ausgangslage
 

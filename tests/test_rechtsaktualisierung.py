@@ -220,6 +220,9 @@ class OrderTests(UpdateCase):
     def finish(self):
         self.release.set()
         self.until(lambda: not legal_daily.active())
+        for thread in threading.enumerate():  # Nach den Abrufen folgen noch Auswertung und Gutachten.
+            if thread.name.startswith("legal-order-"):
+                thread.join(30)
 
     def until(self, reached):
         end = time.monotonic() + 10

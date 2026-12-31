@@ -1,4 +1,5 @@
 export const technicalLinks = [
+  ['project-status', 'Projektstand', 'grid'],
   ['modules', 'Modulkatalog', 'layers'],
   ['produkte', 'Sparten und Produkte', 'coins'],
   ['architecture', 'Datenarchitektur', 'layers'], ['database', 'Datenbank-Explorer', 'layers'],

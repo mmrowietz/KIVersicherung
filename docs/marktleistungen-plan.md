@@ -1,6 +1,6 @@
 # Zugesicherte Leistungen aller Marktprodukte
 
-Stand 29. Dezember 2026. **Status: Vorschlag, nicht freigegeben.** Eintrag `AP-48` der [Änderungsplanung](aenderungsplanung.md). Baut auf [Marktkatalog](marktkatalog.md), [Marktprodukte](marktprodukte.md) und [Tarifvorschläge](tarifvorschlaege.md) auf.
+Eintrag `AP-48`, Entscheidungen vom 29. Dezember 2026. Den Stand je Schritt zeigt der [Projektstand](projektstand.md). Baut auf [Marktkatalog](marktkatalog.md), [Marktprodukte](marktprodukte.md) und [Tarifvorschläge](tarifvorschlaege.md) auf.
 
 ## Ziel
 

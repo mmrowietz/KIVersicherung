@@ -250,13 +250,22 @@ class RecoveryProposalTests(RecoveryCase):
 class DeliveryRetryTests(DeliveryCase):
     """6: Ein gescheiterter Versand wird nach drei Tagen einmal per Post neu versucht, danach entscheidet eine Person."""
 
+    def setUp(self):
+        self.base = date.today()  # Ein Datum für den ganzen Test, sonst wirkt ein Lauf über Mitternacht falsch.
+        super().setUp()
+
+    def deliver(self, offset=0):
+        result = daily.run_deliveries(str(self.base + timedelta(days=offset)))
+        self.assertEqual(result["failed"], 0)
+        return result["created"]
+
     def fail(self, *offsets):
         with patch.dict(channels.SENDERS, {"post": broken, "portal": broken}):
             for offset in offsets:
                 self.deliver(offset)
 
     def retry(self, offset):
-        return daily.run_retries(str(date.today() + timedelta(days=offset)))["created"]
+        return daily.run_retries(str(self.base + timedelta(days=offset)))["created"]
 
     def test_one_retry_then_a_person(self):
         self.fail(0, 1, 2)
