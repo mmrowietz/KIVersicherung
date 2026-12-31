@@ -1,6 +1,6 @@
 """Schwellen einer Messung und Freigabe eines Modells je Anwendung (E56). Das Modul kennt weder Netz noch Datenbank.
 
-``technical`` misst, ``legal`` gibt auf Grundlage einer bestandenen Messung frei. Eine Freigabe gilt nur für dieselbe Grundlage: Regeln der
+``technical`` misst. Auf Grundlage einer bestandenen Messung gibt die Rolle frei, die ``register`` je Anwendung nennt. Eine Freigabe gilt nur für dieselbe Grundlage: Regeln der
 Anwendung, Fallbestand und Schwellen.
 """
 from dataclasses import astuple, dataclass
@@ -12,8 +12,8 @@ STATES = {"none": "Nicht freigegeben", "released": "Freigegeben", "revoked": "Wi
 RESULTS = {"passed": "Bestanden", "failed": "Nicht bestanden", "interrupted": "Unterbrochen", "running": "Läuft"}
 NOT_PASSED = "Das Modell hat die Prüffälle dieser Anwendung noch nicht bestanden."
 NO_CASES = "Für diese Anwendung gibt es keine Prüffälle."
-_MISSING = {"none": "Die Prüffälle sind bestanden, es fehlt die Freigabe durch die Rolle legal.", "revoked": "Die Rolle legal hat die Freigabe des Modells widerrufen.",
-            "outdated": "Die Freigabe des Modells ist beendet, die Rolle legal muss neu entscheiden."}
+_MISSING = {"none": "Die Prüffälle sind bestanden, es fehlt die Freigabe unter KI-Freigaben.", "revoked": "Die Freigabe des Modells ist widerrufen.",
+            "outdated": "Die Freigabe des Modells ist beendet, die zuständige Rolle muss neu entscheiden."}
 
 
 class Invented(ValueError):

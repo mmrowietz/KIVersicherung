@@ -1,4 +1,4 @@
-"""Messung eines Modells für eine Anwendung an ihrem Fallbestand (E56). Danach kann die Rolle ``legal`` es freigeben.
+"""Messung eines Modells für eine Anwendung an ihrem Fallbestand (E56). Danach kann es die Rolle freigeben, die das Verzeichnis nennt.
 
 Eine Messung startet aus der Webapp oder als Befehl, nie von selbst. Jede Antwort wird sofort gespeichert, eine unterbrochene Messung geht
 beim nächsten Start weiter. Schalter und Monatsbudget gelten wie für jede Anfrage, dazu die Kostengrenze des Starts.
@@ -28,7 +28,7 @@ def _check(model, access):
 
 def create(application, path, name, max_cost, actor):
     """Legt den Start einer Messung an. Scheitert, bevor etwas gesendet wird."""
-    if not all(isinstance(value, str) for value in (application, path, name)) or application not in case_sets.AREAS:
+    if not all(isinstance(value, str) for value in (application, path, name)) or application not in case_sets.APPLICATIONS:
         raise ValueError("Bitte Anwendung und Modell aus der Liste wählen.")
     if isinstance(max_cost, bool) or not isinstance(max_cost, (int, float)) or not 0 <= max_cost <= HIGHEST_COST:
         raise ValueError(f"Bitte eine Kostengrenze von 0 bis {HIGHEST_COST:.0f} US-Dollar angeben.")
@@ -148,7 +148,7 @@ def overview():
     with alone(LOCK) as free:
         idle = free and not _STARTING
     result, models = [], {(model.path, model.label): model for model in candidates()}
-    for number, area in case_sets.AREAS.items():
+    for number in case_sets.APPLICATIONS:
         basis, application = case_sets.basis(number), APPLICATIONS[number]
         found, states, rows = measurement_store.measurements(number, basis), measurement_store.releases(number, basis), []
         for item in found:
@@ -162,14 +162,14 @@ def overview():
                          "newest": mine[0] if mine else None, "finished": finished, "count": len(mine),
                          "releasable": bool(finished) and finished["result"] == "passed" and mine[0] is finished and state["id"] != "released"})
         cases = case_sets.cases(number)
-        result.append({"id": number, "name": application.name, "area": area, "basis": {"ruleset": basis.ruleset, "cases": basis.cases, "rules": basis.rules},
+        result.append({"id": number, "name": application.name, "area": case_sets.AREAS.get(number), "release_role": application.release_role, "basis": {"ruleset": basis.ruleset, "cases": basis.cases, "rules": basis.rules},
                        "former": measurement_store.former(number, basis), "models": rows, "cases": len(cases), "unchecked": sum(case.unchecked for case in cases)})
     return {"applications": result, "limits": measurement.LIMITS, "busy": not idle}
 
 
 def rankings():
     """Rangliste je Anwendung mit dem besten Modell eines Anbieters als Maßstab."""
-    return {number: benchmark.ranking(measurement_store.compared(number, case_sets.basis(number), external.PROVIDERS)) for number in case_sets.AREAS}
+    return {number: benchmark.ranking(measurement_store.compared(number, case_sets.basis(number), external.PROVIDERS)) for number in case_sets.APPLICATIONS}
 
 
 def choices():

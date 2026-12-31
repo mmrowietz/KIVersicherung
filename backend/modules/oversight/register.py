@@ -12,6 +12,7 @@ EXPERIMENTS, OVERSIGHT, WORKLIST = "experiments", "automation-oversight", "workl
 LEGAL, OPINIONS, AGENT, MARKET = "legal-updates", "legal-opinions", "legal-agent", "market-updates"
 DEFERRALS, DISPUTE_REMEDIES, JUDGMENT_PAYMENTS, RECOVERY_PROPOSALS = "payment-deferrals", "dispute-remedies", "judgment-payments", "recovery-proposals"
 DELIVERY_RETRIES, REVIEW_CLOSURE, ERASURE = "delivery-retries", "event-review-closure", "erasure-runs"
+CLAIM_ANALYSIS = "claim-analysis"
 OWN_REQUESTS, BIRTH_DATES, DUPLICATES = "own-data-requests", "birth-date-corrections", "duplicate-offers"
 
 
@@ -83,6 +84,8 @@ PROCESSES = {item.code: item for item in (
             ("legal_opinion_proposal",), "#/legal"),
     Process(AGENT, "KI-Agent für Rechtsfragen", "Beantwortet Aufträge mit einem selbst betriebenen Modell. Er speichert nur Entwürfe.", "Aufträge warten.",
             "Art. 4 KI-Verordnung; § 29 VAG", ("G3", "B31"), ("agent_run",), "#/legal/ki-agent"),
+    Process(CLAIM_ANALYSIS, "Schadenauswertung", "Liest mit einem selbst betriebenen Modell Angaben aus Schäden aus und schätzt die Deckung ein. Speichert nur Vorschläge.",
+            "Auswertungen warten. Schäden werden ohne sie bearbeitet.", "Art. 9, 22 DSGVO; Art. 4 KI-Verordnung", ("G1", "G3", "B16"), ("claim_analysis",), "#/claims"),
     Process(MARKET, "Marktquellen abrufen", "Ruft freigegebene Seiten und das Verzeichnis der Anbieter ab und schlägt erkannte Tarife vor.",
             "Der Marktkatalog altert. Mitarbeitende können einzelne Seiten selbst abrufen.", "§ 23 VAG", ("B28",),
             ("market_fetch", "market_register_import", "market_tariff_recognition"), "#/market-products"),

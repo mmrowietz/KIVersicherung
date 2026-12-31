@@ -153,8 +153,8 @@ Diese Vorgänge gelten für alle Sparten. Ihr Ablauf führt die Folgen selbst au
 | Änderung am Vertrag | `adjustment_preview` Vorschau einer Beitragsanpassung | Versicherer | umgesetzt |
 | Änderung am Vertrag | `adjustment_approval` Zustimmung zu einer Beitragsanpassung | Versicherer | umgesetzt |
 | Änderung am Vertrag | `adjustment_rejection` Verwerfen einer Beitragsanpassung | Versicherer | umgesetzt |
-| Schaden | `claim_analysis` Automatische Auswertung der Schadenangaben | Versicherer | geplant |
-| Schaden | `claim_analysis_review` Prüfung der automatischen Auswertung | Versicherer | geplant |
+| Schaden | `claim_analysis` Automatische Auswertung der Schadenangaben | Versicherer | umgesetzt |
+| Schaden | `claim_analysis_review` Prüfung der automatischen Auswertung | Versicherer | umgesetzt |
 | Dokumente und Prüflisten | `document_delivery` Zustellversuch | Versicherer | umgesetzt |
 | Dokumente und Prüflisten | `receipt_proof` [Brief mit Zustellnachweis](dokumentenversand.md#nachweis-des-zugangs) | Versicherer | umgesetzt |
 | Dokumente und Prüflisten | `document_opening` Öffnen der letzten Mahnung im Portal | Kunde | umgesetzt |

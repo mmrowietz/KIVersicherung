@@ -117,7 +117,7 @@ Umsetzung in drei Pull Requests: Meldung und Vertragszuordnung (umgesetzt), Prü
 - Für jeden Teilschaden wird eine Reserve gebildet, vorerst pauschal je Schadenart nach Sparte und Produkt, siehe [Schadenreserven](../schaden/schadenreserven.md). Später sollen statistische Modelle folgen (Vorgabe vom 24. Dezember 2026, Entscheidung E14).
 - Eine Zahlung setzt eine Freigabe durch eine zweite Person voraus.
 - Kunden können eigene Schäden melden und den Stand sehen, interne Notizen nicht.
-- Auf den Angaben der Kunden sollen später automatische Extraktion und Modellierung laufen, auch mit KI. Sie schätzen auch die Deckung ein, nennen die relevanten Leistungsversprechen und begründen, warum diese den Schaden decken. Die Ergebnisse werden für die Sachbearbeitung aufbereitet (Vorgabe vom 24. Dezember 2026). Die [Schnittstellen sind geplant](../schaden/schadenauswertung.md), Entscheidung E13 ist am 31. Dezember 2026 gefallen, umgesetzt wird in einem eigenen Pull Request.
+- Auf den Angaben der Kunden sollen später automatische Extraktion und Modellierung laufen, auch mit KI. Sie schätzen auch die Deckung ein, nennen die relevanten Leistungsversprechen und begründen, warum diese den Schaden decken. Die Ergebnisse werden für die Sachbearbeitung aufbereitet (Vorgabe vom 24. Dezember 2026). Umgesetzt mit Schritt 26 für erfundene Schäden, siehe [Schadenauswertung](../schaden/schadenauswertung.md).
 
 ## Block E: Unterlagen und Bearbeitung
 
@@ -197,7 +197,7 @@ Drei Teile mit je einem eigenen Pull Request (A14):
 
 ### 26. Schadenauswertung mit KI
 
-Umsetzung der geplanten [Schadenauswertung](../schaden/schadenauswertung.md) (A10). Den Zugang zum Modell liefert Schritt 64, siehe [Plan für eigene und externe Modelle](externe-modelle-plan.md). Vorher braucht es Leistungstexte im Tarif und eine eigene Messung. E13 ist entschieden. Weil hier Kundendaten verarbeitet werden, laufen zunächst nur erfundene Fälle.
+**Umgesetzt** am 31. Dezember 2026: [Schadenauswertung](../schaden/schadenauswertung.md) (A10) in drei Stufen nach E13, über den Modellzugang aus Schritt 64. Weil sie Kundendaten verarbeiten würde, wertet sie nur erfundene Schäden aus. Es fehlen eine Messung mit einem echten Modell auf dem eigenen Rechner und die fachliche Prüfung der Prüffälle.
 
 ## Entscheidungen
 

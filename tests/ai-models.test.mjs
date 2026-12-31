@@ -90,14 +90,14 @@ test('Messungen zeigen Kennzahlen ungeschönt und warnen bei wenigen Fällen', (
   assert.match(measurementSection({ ...measurements, applications: [{ ...measurements.applications[0], models: [{ ...measuredModel, newest: open }] }] }), /5 von 13 Fällen beantwortet\. Ausfall &lt;x&gt;[^]*Letzte abgeschlossene Messung: Nicht bestanden/);
 });
 
-test('KI-Freigaben: nur legal entscheidet, und nur über eine bestandene Messung', () => {
+test('KI-Freigaben: nur die zuständige Rolle entscheidet, und nur über eine bestandene Messung', () => {
   assert.deepEqual(areaLocation('/intern', '#/legal/ki-freigaben'), { area: 'internal', page: 'legal', aiReleases: true });
   const [application] = measurements.applications, passed = { ...measuredModel, newest: { ...newest, result: 'passed' }, releasable: true };
-  const page = (more) => releasePage({ ...measurements, applications: [{ ...application, data_class: 'Interne Angaben', models: [passed] }], names: data.names, can_decide: true,
-    history: [{ recorded_at: newest.recorded_at, actor: 'lena', application: 'legal-review', path: 'rented', model: 'm', outcome: 'revoked', reason: '<i>' }], ...more });
+  const page = (more) => releasePage({ ...measurements, applications: [{ ...application, data_class: 'Interne Angaben', release_role: 'management', can_decide: true, models: [passed], ...more }], names: data.names,
+    history: [{ recorded_at: newest.recorded_at, actor: 'lena', application: 'legal-review', path: 'rented', model: 'm', outcome: 'revoked', reason: '<i>' }] });
   assert.match(page(), /data-release="[^"]*released[^"]*7[^"]*"[^]*Modell freigeben[^]*Prüfaufträge<\/td>[^]*Widerrufen<\/td><td>&lt;i&gt;/);
   assert.doesNotMatch(page({ can_decide: false }), /<form/);
-  assert.match(page({ can_decide: false }), /nur die Rolle legal/);
+  assert.match(page({ can_decide: false }), /Freigabe durch die Rolle management/);
   assert.doesNotMatch(releaseCard(application, measuredModel, true), /<form/);
   assert.match(releaseCard(application, measuredModel, true), /2 Messungen auf derselben Grundlage/);
   assert.match(releaseCard(application, { ...passed, releasable: false, state: { id: 'released', label: 'Freigegeben' } }, true), /Freigabe widerrufen/);

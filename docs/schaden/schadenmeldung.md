@@ -61,7 +61,7 @@ Je Teilschaden entsteht mit der Meldung auch eine [Reserve](schadenreserven.md).
 
 ## Architekturentscheidung
 
-Angaben des Kunden und Feststellungen des Versicherers sind getrennt gespeichert. So bleibt nachvollziehbar, was gemeldet wurde und was daraus abgeleitet ist. Die geplante [automatische Auswertung](schadenauswertung.md) liest die Angaben und macht Vorschläge. Eine Feststellung entsteht weiterhin nur durch eine Person.
+Angaben des Kunden und Feststellungen des Versicherers sind getrennt gespeichert. So bleibt nachvollziehbar, was gemeldet wurde und was daraus abgeleitet ist. Die [Auswertung mit KI](schadenauswertung.md) liest die Angaben erfundener Schäden und macht Vorschläge. Eine Feststellung entsteht weiterhin nur durch eine Person.
 
 Teilschäden sind eine eigene Ebene, weil sich Deckung, Höhe und Geschädigte innerhalb eines Ereignisses unterscheiden. Prüfung, Entscheidung und Zahlung in Teil 2 und 3 setzen ebenfalls dort an. Vertrag und Schadentag gehören zum Ereignis und gelten für alle Teilschäden.
 

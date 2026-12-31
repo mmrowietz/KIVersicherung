@@ -54,7 +54,7 @@ function applicationForm(item) {
 }
 
 export function applicationSection({ applications, assignment_changes: changes, names }) {
-  return `<section class="detail-panel"><h2>Anwendungen</h2><p class="panel-copy">Eine Anwendung arbeitet nur mit dem Modell, das ihr zugeordnet ist. Wählbar sind Modelle, die gemessen und von der Rolle legal freigegeben sind.</p>${applications.map(applicationForm).join('')}
+  return `<section class="detail-panel"><h2>Anwendungen</h2><p class="panel-copy">Eine Anwendung arbeitet nur mit dem Modell, das ihr zugeordnet ist. Wählbar sind Modelle, die gemessen und von der zuständigen Rolle freigegeben sind.</p>${applications.map(applicationForm).join('')}
     ${history('Letzte Zuordnungen', ['Geändert', 'Von', 'Anwendung', 'Modell', 'Begründung'], changes.map((item) => [escapeHtml(momentOf(item.recorded_at)), escapeHtml(item.actor),
       escapeHtml(names[item.application] ?? item.application), item.model ? `${escapeHtml(item.model)}<br><span class="panel-copy">${escapeHtml(names[item.path] ?? item.path)}</span>` : 'Kein Modell', escapeHtml(item.reason)]))}</section>`;
 }

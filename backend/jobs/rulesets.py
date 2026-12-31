@@ -7,6 +7,7 @@ def current():
     from ..database import access_store, adjustment_store, conclusion_store, conversation_store, dispute_store, experiment_store, mail_store, proceeding_store, renewal_store, termination_store, withdrawal_store
     from ..modules.billing import dunning, refunds
     from ..modules.billing import service as billing
+    from ..modules.claims import analysis
     from ..modules.disputes import recoveries
     from ..modules.documents import deliveries
     from ..modules.law_compliance_reporting.legal import agent, opinions, updates
@@ -26,7 +27,7 @@ def current():
         register.DISPUTES: f"{dispute_store.RULES.version}, {proceeding_store.RULES.version}, {recoveries.RULES.version}",
         register.EXPERIMENTS: experiment_store.RULES.version, register.OVERSIGHT: sampling.RULES.version,
         register.WORKLIST: worklist,
-        register.LEGAL: updates.RULESET, register.OPINIONS: opinions.RULESET, register.AGENT: agent.RULESET,
+        register.LEGAL: updates.RULESET, register.OPINIONS: opinions.RULESET, register.AGENT: agent.RULESET, register.CLAIM_ANALYSIS: analysis.RULESET,
         register.MARKET: f"{register_file.VERSION}, {page_text.VERSION}, {tariff_rules.VERSION}",
         register.DEFERRALS: followups.DEFERRALS.version, register.DISPUTE_REMEDIES: followups.REMEDIES,
         register.JUDGMENT_PAYMENTS: followups.JUDGMENTS, register.RECOVERY_PROPOSALS: followups.RECOVERY_PROPOSALS.version,

@@ -133,6 +133,8 @@ Reihenfolge, Voraussetzungen und Umfang stehen im [Projektstand](../projektstand
 
 **Abnahme:** Das Modell wird gegen feste Schadenfälle gemessen, bevor es eingesetzt wird. Ohne Modell läuft Schritt 30 unverändert weiter.
 
+**Umgesetzt** am 31. Dezember 2026 für erfundene Schäden. Ein echtes Modell ist noch nicht gemessen.
+
 ### 33. Chatbot
 
 - **Teil 1, Website:** Antworten aus Bedingungen und Produktdaten mit Quelle, dazu ein Kontaktweg ohne Anmeldung.

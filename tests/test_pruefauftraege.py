@@ -19,7 +19,7 @@ from backend.modules.law_compliance_reporting.legal.register import act
 from backend.processes import review_subjects
 
 EVENT = ("event", "general:offer_creation")
-PLANNED = ("event", "general:claim_analysis")
+PLANNED = ("event", "general:supervisory_report_draft")
 WORDING = "Der Versicherer ist zur Leistung verpflichtet."
 DRAFT = {"title": "Beratung per Chat", "purpose": "Fragen zum Vertrag beantworten.", "flow": "Frage erfassen.\nAntwort senden.", "decisions": "", "data": "Vertragsnummer", "replaces": None}
 

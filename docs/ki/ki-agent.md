@@ -139,7 +139,7 @@ Vorgabe vom 25. Dezember 2026: Die stärksten Modelle von Anthropic und OpenAI s
 | `agent` | 13 Prüfpunkte und 3 Aufgaben mit Quellen, dazu übernommene Fälle | Nur erfundene Vorschriften, Urteile und Abläufe |
 | `prediction` | Neueste Fallsammlung | Sachverhalte veröffentlichter Urteile ohne Gericht und Aktenzeichen, dazu Gesetzestexte |
 
-Die [Schadenauswertung](../schaden/schadenauswertung.md) ist noch nicht umgesetzt. Ihr Benchmark braucht Leistungstexte und fiktive, von Hand bewertete Meldungen (E13).
+Die [Schadenauswertung](../schaden/schadenauswertung.md) hat eigene erfundene Prüffälle. An diesen Fällen lassen sich auch externe Modelle zum Vergleich messen. Arbeiten darf nur ein Modell auf dem eigenen Rechner, weil die Datenklasse andere Wege ausschließt.
 
 ### Starten
 

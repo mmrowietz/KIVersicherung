@@ -14,6 +14,7 @@ from backend.database import legal_store, measurement_store
 from backend.jobs import ai_benchmark, case_sets, legal_prediction, measurements
 from backend.jobs.models import external, official, own_server, transport
 from backend.jobs.models.provider import Provider
+from backend.modules.ai import requests
 from backend.modules.ai.measurement import ATTEMPTS
 from backend.modules.ai.contract import ModelSettings, ModelUnavailable, NotSent, Unusable
 from backend.modules.law_compliance_reporting.legal import agent, benchmark, model_cases, prediction
@@ -125,7 +126,7 @@ class ComparisonTests(unittest.TestCase):
 
 
 class AccessTests(unittest.TestCase):
-    REQUEST = agent.Request(({"role": "system", "content": "Regel"}, {"role": "user", "content": "{}"}), agent._object(items=agent._choices(("a",), 3), empty=agent._choices((), 0)), None)
+    REQUEST = requests.Request(({"role": "system", "content": "Regel"}, {"role": "user", "content": "{}"}), requests.object_schema(items=agent._choices(("a",), 3), empty=agent._choices((), 0)), None)
 
     def access(self, limit=10):
         self.waits = []
@@ -286,7 +287,7 @@ class AgentBenchmarkTests(AgentCase):
         self.assertEqual((rows[0]["cost_usd"], rows[2]["cost_usd"], rows[2]["gap"]["better"], rows[2]["gap"]["worse"] > 5, rows[2]["gap"]["clear"]), (0.182, None, 0, True, True))
         self.assertEqual({state["id"] for state in measurement_store.releases("legal-review", case_sets.basis("legal-review")).values()}, {"none"})
         with patch.object(model_cases, "VERSION", "x"):
-            self.assertEqual(measurements.rankings(), {"legal-review": [], "legal-interpretation": []})
+            self.assertEqual(measurements.rankings(), dict.fromkeys(case_sets.APPLICATIONS, []))
 
     def test_a_constant_answer_scores_badly(self):
         with providers(lambda body: {}) as server:

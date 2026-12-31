@@ -6,11 +6,11 @@ from urllib.parse import unquote
 from .. import project_status
 from ..auth import service as auth
 from ..automation.store import history
-from ..database import ai_store, analysis_store, applications, clock, cross_test_store, experiment_store, explorer, legal_store, market_store, measurement_store, oversight_store, worklist_store
+from ..database import ai_store, analysis_store, applications, claim_analysis_store, clock, cross_test_store, experiment_store, explorer, legal_store, market_store, measurement_store, oversight_store, worklist_store
 from ..database.calculation_history import record_calculation
 from ..database.specifications.catalog import specification_catalog
 from ..database.store import open_store
-from ..jobs import case_sets, cross_test, erasure, legal_agent, legal_daily, legal_opinions, market_fetch, market_register, measurements, model_choices, rulesets, waiting
+from ..jobs import case_sets, claim_analysis, cross_test, erasure, legal_agent, legal_daily, legal_opinions, market_fetch, market_register, measurements, model_choices, rulesets, waiting
 from ..jobs.models import external, own_server
 from ..modules.ai.contract import ModelSettings
 from ..modules.ai.cross_test import CASES, FAULTY, SAMPLE_MINIMUM, SAMPLE_SHARE
@@ -778,6 +778,31 @@ def complete_claim_dialogue(request):
 def confirm_claim_coverage(request):
     return _claim(applications.confirm_claim_coverage, request.params[0], actor=request.user["username"],
                   **_fields(request, ("position", "assessment_id", "coverages", "reason")))
+
+
+def claim_analysis_view(request):
+    """Auswertung eines Schadens mit KI. Nur in der internen Steuerung."""
+    try:
+        return {"analysis": claim_analysis_store.view(request.params[0], request.user["username"]) | claim_analysis.status()}
+    except UnknownClaim as error:
+        raise NotFound(str(error)) from None
+
+
+def start_claim_analysis(request):
+    try:
+        claim_analysis.start(request.params[0], _fields(request, ("invented",))["invented"], request.user["username"])
+    except UnknownClaim as error:
+        raise NotFound(str(error)) from None
+    return claim_analysis_view(request)
+
+
+def review_claim_analysis(request):
+    values = _fields(request, ("finding_id", "outcome"), ("value", "reason"))
+    try:
+        claim_analysis_store.review(request.params[0], values["finding_id"], values["outcome"], values.get("value"), values.get("reason"), request.user["username"])
+    except UnknownClaim as error:
+        raise NotFound(str(error)) from None
+    return claim_analysis_view(request)
 
 
 def start_claim_review(request):
@@ -1904,18 +1929,18 @@ def ai_releases(request):
     """Je Anwendung die gemessenen Modelle mit Kennzahlen und Freigabe, dazu der Verlauf."""
     found = measurements.overview()
     for item in found["applications"]:
-        item |= {"data_class": DATA_CLASSES[APPLICATIONS[item["id"]].data_class], "models": [model for model in item["models"] if model["count"] or model["state"]["id"] != "none"]}
-    return found | {"history": measurement_store.release_history(), "names": {item.id: item.name for item in (*APPLICATIONS.values(), *PATHS.values())},
-                    "can_decide": "legal" in request.user["roles"]}
+        item |= {"data_class": DATA_CLASSES[APPLICATIONS[item["id"]].data_class], "can_decide": item["release_role"] in request.user["roles"],
+                 "models": [model for model in item["models"] if model["count"] or model["state"]["id"] != "none"]}
+    return found | {"history": measurement_store.release_history(), "names": {item.id: item.name for item in (*APPLICATIONS.values(), *PATHS.values())}}
 
 
 def decide_ai_release(request):
     """Gibt ein Modell für eine Anwendung frei oder widerruft die Freigabe."""
-    if "legal" not in request.user["roles"]:
-        raise Forbidden("Über die Freigabe eines Modells entscheidet nur die Rolle legal.")
     values = _fields(request, ("application", "path", "model", "outcome", "measurement", "reason"))
-    if not all(isinstance(values[name], str) for name in ("application", "path", "model")) or values["application"] not in case_sets.AREAS or values["outcome"] not in ("released", "revoked"):
+    if not all(isinstance(values[name], str) for name in ("application", "path", "model")) or values["application"] not in case_sets.APPLICATIONS or values["outcome"] not in ("released", "revoked"):
         raise ValueError("Bitte Anwendung, Modell und Entscheidung angeben.")
+    if (role := APPLICATIONS[values["application"]].release_role) not in request.user["roles"]:
+        raise Forbidden(f"Über Modelle für diese Anwendung entscheidet nur die Rolle {role}.")
     key, person = (values["application"], values["path"], values["model"], case_sets.basis(values["application"])), {"actor": request.user["username"], "now": clock.utc_now()}
     if values["outcome"] == "released":
         measurement_store.release(*key, values["measurement"], values["reason"], **person)

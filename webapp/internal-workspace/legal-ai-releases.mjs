@@ -1,4 +1,4 @@
-/** KI-Freigaben: Die Rolle legal gibt gemessene Modelle je Anwendung frei und widerruft Freigaben. */
+/** KI-Freigaben: Die zuständige Rolle gibt gemessene Modelle je Anwendung frei und widerruft Freigaben. */
 import { escapeHtml, request } from '../shared/claims.mjs';
 import { momentOf } from '../shared/dates.mjs';
 import { caseText, limitText, measurementText, releaseBadge, table } from '../shared/model-measurements.mjs';
@@ -21,16 +21,15 @@ export function releaseCard(application, item, allowed) {
     allowed ? decisionForm(application, item) : ''}</article>`;
 }
 
-export function releasePage({ applications, limits, history, names, can_decide: allowed }) {
+export function releasePage({ applications, limits, history, names }) {
   const rows = history.map((item) => `<tr>${[momentOf(item.recorded_at), item.actor, names[item.application] ?? item.application, `${item.model} (${names[item.path] ?? item.path})`,
     item.outcome === 'released' ? 'Freigegeben' : 'Widerrufen', item.reason].map((cell) => `<td>${escapeHtml(cell)}</td>`).join('')}</tr>`);
   return `<a class="back-link" href="#/legal">← Rechtsdatenbank</a><div class="page-heading"><h1>KI-Freigaben</h1><p>Welches Modell darf für welche Anwendung arbeiten?</p></div>
     <p role="status" aria-live="polite" data-message></p>
     <section class="detail-panel"><p>Bestanden ist eine Messung mit ${limitText(limits)}. Neue Regeln, neue Fälle oder eine nicht bestandene Messung beenden eine Freigabe von selbst.</p>
-      <p class="panel-copy">Messen und zuordnen kann die Rolle technical unter <a href="/technik#/ai-models">KI-Modelle</a>. Interne Angaben brauchen bei externen Modellen zusätzlich einen freigegebenen <a href="#/legal/ki-wege">KI-Weg</a>.${
-        allowed ? '' : ' Freigeben kann nur die Rolle legal.'}</p></section>
-    ${applications.map((application) => `<section class="detail-panel"><h2>${escapeHtml(application.name)}</h2><p class="panel-copy">Daten: ${escapeHtml(application.data_class)}</p>${caseText(application)}${
-      application.models.map((item) => releaseCard(application, item, allowed)).join('') || '<p>Noch kein Modell gemessen.</p>'}</section>`).join('')}
+      <p class="panel-copy">Messen und zuordnen kann die Rolle technical unter <a href="/technik#/ai-models">KI-Modelle</a>. Interne Angaben brauchen bei externen Modellen zusätzlich einen freigegebenen <a href="#/legal/ki-wege">KI-Weg</a>.</p></section>
+    ${applications.map((application) => `<section class="detail-panel"><h2>${escapeHtml(application.name)}</h2><p class="panel-copy">Daten: ${escapeHtml(application.data_class)}. Freigabe durch die Rolle ${escapeHtml(application.release_role)}.</p>${caseText(application)}${
+      application.models.map((item) => releaseCard(application, item, application.can_decide)).join('') || '<p>Noch kein Modell gemessen.</p>'}</section>`).join('')}
     <section class="detail-panel"><h2>Verlauf</h2>${rows.length ? table('Verlauf der Freigaben', ['Zeitpunkt', 'Von', 'Anwendung', 'Modell', 'Ergebnis', 'Begründung'], rows) : '<p>Noch keine Entscheidung.</p>'}</section>`;
 }
 

@@ -20,6 +20,7 @@ class Application:
     name: str
     data_class: str
     measuring: bool = False  # Misst Modelle an Testfällen und erzeugt keine Arbeitsergebnisse
+    release_role: str = "legal"  # Rolle, die gemessene Modelle für diese Anwendung freigibt
 
 
 @dataclass(frozen=True)
@@ -36,12 +37,14 @@ _TRANSFER = "Für Kundendaten offen: Auftragsverarbeitung, Übermittlung in Drit
 PATHS_CHECKED = "2026-12-31"  # Region, Aufbewahrung und Hinweise, Quellen in docs/plaene/externe-modelle-plan.md
 
 APPLICATIONS = {item.id: item for item in (
-    Application("legal-model-check", "Rechtsagent: Messung an Prüffällen", "public", measuring=True),
+    Application("legal-model-check", "Messung an Prüffällen", "public", measuring=True),
     Application("legal-prediction", "Urteilsvorhersage", "public", measuring=True),
     Application("case-generation", "Testfälle erzeugen", "public", measuring=True),
     Application("case-test", "Modelle an erzeugten Testfällen prüfen", "public", measuring=True),
     Application("legal-interpretation", "Rechtsagent: Interpretationen", "public"),
     Application("legal-review", "Rechtsagent: Prüfaufträge", "internal"),
+    Application("claim-extraction", "Schadenauswertung: Angaben auslesen", "customer", release_role="management"),  # E13
+    Application("claim-coverage", "Schadenauswertung: Deckung einschätzen", "customer", release_role="management"),
 )}
 PATHS = {item.id: item for item in (
     Path("own", "Eigener Modellserver", "own"),

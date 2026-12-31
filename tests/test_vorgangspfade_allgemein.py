@@ -25,20 +25,22 @@ from mail_code import requested_code
 from state_observer import compare, snapshot
 from test_todesfall import IBAN
 import reasons
-from backend.modules.claims import consents
+from backend.modules.claims import analysis, consents
 from backend.api import handlers
 from backend.auth import __main__ as cli
 from backend.auth import service as auth
 from backend.database import applications as store
-from backend.database import access_store, analysis_store, conclusion_store, experiment_store, legal_store, market_store, oversight_store, worklist_store, withdrawal_store
+from backend.database import access_store, analysis_store, claim_analysis_store, conclusion_store, experiment_store, legal_store, market_store, oversight_store, worklist_store, withdrawal_store
 from backend.database.paths import contracts_path, data_dir
-from backend.jobs import daily, erasure, legal_agent, legal_decisions, legal_import, legal_opinions, legal_positions, legal_prediction, market_fetch, rulesets
+from backend.jobs import claim_analysis, daily, erasure, legal_agent, legal_decisions, legal_import, legal_opinions, legal_positions, legal_prediction, market_fetch, rulesets
 from backend.modules.billing import dunning
 from backend.modules.oversight import sampling
 from backend.modules.oversight.register import CONCLUSION, DUNNING
 from backend.modules.market import providers
 from backend.modules.documents import channels, file_checks, mail
 from backend.modules.law_compliance_reporting.legal.register import act
+from backend.modules.products.coverage_features import FEATURES
+from backend.modules.products.demo_tariff import DETAILED_DEMO_VERSION as NEW
 from backend.modules.products.demo_tariff import calculate_demo
 from backend.modules.products.line_events import PRIVATE_LIABILITY_EVENTS
 from backend.processes import general_events
@@ -1771,6 +1773,41 @@ class ProductDevelopmentTests(ProcessCase):
         with self.step("benefit_price_estimation"):
             analysis_store.estimate(tariffs, "anna")
         self.assert_complete()
+
+
+class ClaimAnalysisTests(ProcessCase):
+    codes = ("claim_analysis", "claim_analysis_review")
+
+    def test_every_path(self):
+        text = "Ihre Vase fiel herunter und zerbrach."
+        empty = {"source": "", "quote": "", "value": analysis.NOT_STATED, "confidence": "low"}
+        found = {"features": {key: dict(empty) for key in FEATURES} | {
+            "damage_type": {"source": "A1", "quote": "zerbrach", "value": "property", "confidence": "high"}, "object": {"source": "A1", "quote": "Ihre Vase", "value": "third_party", "confidence": "high"}}}
+        unclear = {"reasoning": "Wer den Schaden verursacht hat, fehlt.", "terms": [], "opinion": "unclear", "open_questions": ["Wer hat die Vase umgestoßen?"], "confidence": "low"}
+        with serve(FakeModel(lambda body: unclear if "bedingungen" in data(body) else found, assigned=False), KIV_MODEL_LOCATION="own") as model:
+            measured(path="own", applications=claim_analysis.APPLICATIONS)
+            assign("own", applications=claim_analysis.APPLICATIONS)
+            claim = store.report_claim(self.policy(), {"occurred_on": str(TODAY), "description": text, "location": None, "items": [{"damage_kind": "property_damage", "description": "Vase"}]}, "anna")
+            store.start_claim_review(claim["id"], "anna")
+            model.status = 503
+            for result in ("failed", "completed"):
+                with self.step("claim_analysis"):
+                    claim_analysis.start(claim["id"], True, "anna")
+                with self.step("claim_analysis"):
+                    self.assertEqual(claim_analysis.run_pending(), [result])
+                model.status = 200
+            item, = claim_analysis_store.view(claim["id"], "anna")["run"]["items"]
+            stated = [entry["id"] for entry in item["features"] if entry["stated"]]
+            for finding, outcome in (*((number, "accepted") for number in stated), (item["opinion"]["id"], "accepted"), (item["opinion"]["id"], "rejected")):
+                with self.step("claim_analysis_review"):
+                    claim_analysis_store.review(claim["id"], finding, outcome, None, "Test", "anna")
+        self.assert_complete()
+
+    def policy(self):
+        """Vertrag mit gegliederten Bedingungen."""
+        known = {item["id"] for item in store.list_policies()}
+        issuance.submit({"inputs": INPUTS, "effective_at": str(TODAY), "customer": self.person("Vera"), "product": NEW.product.id, "version": NEW.version})
+        return next(item["id"] for item in store.list_policies() if item["id"] not in known)
 
 
 class CoverageTests(unittest.TestCase):
