@@ -17,7 +17,7 @@ Stand 25. Dezember 2026. Die Zielbeschreibung stammt vom Nutzer, geprüft wurde 
 | Bedingungen stammen aus dem Produkt | ja | Versioniert je Produktversion im [Vorgangskatalog](vorgangskatalog.md) | |
 | Bedingungen sind rechtlich geprüft | **nein** | Fristen des Versicherers sind an das Gesetz angepasst. Eine Übersicht legt die [Prüfaufträge](../recht/rechtsdatenbank.md#prüfaufträge) an, freigegebene Befunde fehlen | A4 |
 | Antrag und Storno können widerrufen werden | ja | [Widerruf](../zahlung/widerruf-fristen.md) öffentlich und im Portal, [Rücknahme der eigenen Kündigung](../kunden/kundenkuendigung.md#rücknahme-der-eigenen-kündigung) im Portal, beides ohne Mitarbeitende | A5 (erfüllt) |
-| Korrespondenz über das Portal | ja | [Postfach](postfach.md) in beide Richtungen mit Frist und zuständiger Person | A6 (erfüllt) |
+| Korrespondenz über das Portal | ja | [Postfach](postfach.md) in beide Richtungen mit Frist und zuständiger Person. Eilige Erklärungen [markiert eine Regel](post-mit-ki.md) | A6 (erfüllt) |
 | Ausgehende Schreiben im Portal | ja | Jedes Kundendokument mit Weg und Tag der Zustellung | |
 | Ausgehende Schreiben per E-Mail, Opt-out | ja | [Hinweis per E-Mail](email-hinweise.md) auf neue Post im Portal, abschaltbar. Die Schreiben selbst gehen nicht per E-Mail, der Versand ist simuliert | A7, A8 (erfüllt) |
 | Kunden reichen Schäden ein | ja | Mit Teilschäden, Ergänzungen und [Dateien](dateianhaenge.md) | A9 (bis auf Einsprüche erfüllt) |

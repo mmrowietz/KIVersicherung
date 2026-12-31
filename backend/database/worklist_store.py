@@ -62,13 +62,14 @@ def _disputes(db, today):
                     basis="Frist der Einspruchsregel", source=OWN, href=f"#/disputes/{item['id']}", assignee=item.get("assignee"))
     for owner, alerts in running.items():
         first = alerts[0]
-        yield _case("proceeding", owner, first["label"], "Eine Frist in einem Verfahren braucht Aufmerksamkeit.", due=first["due_on"],
-                    basis="Frist aus dem Verfahren", source=LAW, href="#/disputes")
+        unread = first["state"] == "unread"
+        yield _case("proceeding", owner, first["label"], "In einem Schreiben sind mögliche Fristen nicht geprüft." if unread else "Eine Frist in einem Verfahren braucht Aufmerksamkeit.",
+                    due=first["due_on"], basis="Prüfung bis zum nächsten Werktag, früher bei einer kürzeren Frist" if unread else "Frist aus dem Verfahren", source=OWN if unread else LAW, href="#/disputes")
 
 
 def _conversations(db, today):
     for item in conversations.waiting(db):
-        yield _case("mailbox", item["id"], item["subject"], "Der Kunde wartet auf eine Antwort.", due=item["due_on"],
+        yield _case("mailbox", item["id"], item["subject"], "Eilig: mögliche Kündigung, Widerruf, Einspruch, Gerichtssache oder Beschwerde." if item["urgent"] else "Der Kunde wartet auf eine Antwort.", due=item["due_on"],
                     basis="Frist der Postfachregel", source=OWN, href=f"#/mailbox/{item['id']}", assignee=item.get("assignee"))
 
 

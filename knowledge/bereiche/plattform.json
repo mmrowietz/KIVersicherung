@@ -48,7 +48,7 @@
     "internal_ui": "/intern",
     "module_profiles": "backend/modules/profiles.py",
     "module_catalog_service": "backend/modules/catalog.py",
-    "element_catalog": "docs/vertrag/elementkatalog.md; webapp/shared/elements.mjs (elemente-v4; ONE LINE per element, parsed by backend/modules/experiments/elements.py); EVERY form and standalone button visible to customers needs data-element + catalogue entry (tests/elements.test.mjs fails otherwise); keys are never reused; protection fixed|rights|open is a PROPOSAL, all count as fixed until role legal releases them (see experiments)",
+    "element_catalog": "docs/vertrag/elementkatalog.md; webapp/shared/elements.mjs (elemente-v5; ONE LINE per element, parsed by backend/modules/experiments/elements.py); EVERY form and standalone button visible to customers needs data-element + catalogue entry (tests/elements.test.mjs fails otherwise); keys are never reused; protection fixed|rights|open is a PROPOSAL, all count as fixed until role legal releases them (see experiments)",
     "migrations": "backend/database/migrations/runner.py; PRAGMA user_version; backup before upgrade; add vNNN module for schema changes",
     "access_control": "backend/api/channels/__init__.py (route allowlist), backend/api/routes.py (origin, session, role), backend/api/handlers.py",
     "accounts": "backend/auth/service.py (rules, last-admin guard, account_events history, forced password change); data/auth.db; CLI python3 -m backend.auth for bootstrap/recovery; roles admin|customer|internal|legal|management|technical, legal and management require internal",

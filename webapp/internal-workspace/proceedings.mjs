@@ -2,6 +2,7 @@
 import { escapeHtml } from '../shared/claims.mjs';
 import { today } from '../shared/dates.mjs';
 import { momentOf } from '../shared/mailbox.mjs';
+import { letterBody, letterMessages, letterSection } from './letters.mjs';
 import { choices, choose, remedyBody, remedyFields } from './dispute-review.mjs';
 
 const area = (label, name, rows = 2) => `<label>${label} <textarea name="${name}" rows="${rows}" maxlength="4000" required></textarea></label>`;
@@ -14,7 +15,7 @@ const fold = (title, body) => `<details><summary>${escapeHtml(title)}</summary>$
 
 /** Kurze Warnung zu einer Frist, überall wo der Fall erscheint. */
 export const deadlineBadges = (item) => (item.deadline_alerts ?? []).map((entry) =>
-  ` <span class="badge">${escapeHtml(`${entry.label} ${entry.due_on}: ${entry.overdue ? 'versäumt' : entry.state === 'unconfirmed' ? 'nicht bestätigt' : 'läuft ab'}`)}</span>`).join('');
+  ` <span class="badge">${escapeHtml(`${entry.label} ${entry.due_on}: ${entry.overdue ? 'versäumt' : entry.state === 'unread' ? 'nicht geprüft' : entry.state === 'unconfirmed' ? 'nicht bestätigt' : 'läuft ab'}`)}</span>`).join('');
 
 const STEPS = {
   confirmation: () => 'bestätigt', reminder: (step) => step.days ? `Erinnerung, noch höchstens ${step.days} Tage` : 'Erinnerung am letzten Tag', missed: () => 'als versäumt gespeichert',
@@ -97,9 +98,10 @@ export function proceedingView(item, dispute) {
   return `<article class="application-card"><h3>${escapeHtml(`${item.number}, ${item.kind_label}, ${item.body}`)}</h3><p>${escapeHtml(facts.filter(Boolean).join(' · '))}</p>
     <p class="claim-text">${escapeHtml(item.subject)}</p>
     ${item.reversal ? '<p><strong>Eine frühere Instanz ist schon umgesetzt und wurde anders entschieden. Bitte den Ausgleich prüfen.</strong></p>' : ''}
+    ${letterSection(item, dispute.id)}
     <h4>Fristen</h4>${item.deadlines.length ? `<ul>${item.deadlines.map(deadlineItem).join('')}</ul>` : '<p>Keine Frist eingetragen.</p>'}
-    ${ended ? '' : fold('Frist eintragen', form('deadline', `${path}/deadlines`, line('Bezeichnung', 'label') + day('Letzter Tag laut Schreiben', 'due_on', true) + area('Quelle, etwa Verfügung vom', 'source'), 'Frist speichern', true) +
-      '<p class="scope-note">Die App berechnet keine Frist. Eine zweite Person gibt das Datum danach selbst ein.</p>')}
+    ${ended ? '' : fold('Frist ohne Schreiben eintragen', form('deadline', `${path}/deadlines`, line('Bezeichnung', 'label') + day('Letzter Tag laut Schreiben', 'due_on', true) + area('Quelle, etwa Verfügung vom', 'source'), 'Frist speichern', true) +
+      '<p class="scope-note">Hier berechnet die App nichts. Eine zweite Person gibt das Datum danach selbst ein.</p>')}
     ${nextSteps(item, dispute)}
     <h4>Verlauf</h4><ol class="mailbox-entries">${item.entries.map((entry) => `<li class="internal"><strong>${escapeHtml(entryText(entry, labels))}</strong>, ${
     escapeHtml(`${momentOf(entry.recorded_at)}, erfasst von ${entry.recorded_by}`)}${entry.content ? `<br><span class="claim-text">${escapeHtml(entry.content)}</span>` : ''}</li>`).join('')}</ol>
@@ -150,6 +152,8 @@ export function grouped(fields, name) {
 
 /** Leere Angaben ohne Pflicht entfallen. */
 export function proceedingBody(action, fields) {
+  const letter = letterBody(action, fields);
+  if (letter) return letter;
   if (action === 'implementation') {
     const amounts = grouped(fields, 'amounts').map(([key, value]) => [key, amountOf(value)]);
     return amounts.length ? { ...fields, amounts: Object.fromEntries(amounts) } : remedyBody(fields);
@@ -163,6 +167,7 @@ export function proceedingBody(action, fields) {
 }
 
 export const proceedingMessages = {
+  ...letterMessages,
   proceeding: 'Verfahren gespeichert.', defence: 'Klage gespeichert. Der Kunde erhält ein Schreiben.', deadline: 'Frist gespeichert. Sie gilt erst nach der Bestätigung durch eine zweite Person.', confirmation: 'Frist bestätigt.', completion: 'Frist erledigt.',
   cancellation: 'Frist aufgehoben.', note: 'Eintrag gespeichert.', result: 'Ergebnis gespeichert.', effect: 'Wirksamkeit gespeichert.', implementation: 'Umgesetzt. Das Schreiben ist erstellt.',
   appeal: 'Die nächste Instanz ist eröffnet.', cost: 'Kosten gespeichert.', 'proceeding-assignment': 'Zuständigkeit gespeichert.',

@@ -170,6 +170,10 @@ def _general(db, today):
         yield "refund", number, state
     for number, state in analysis_journal.states(db).items():
         yield "claim_analysis", number, state
+    for number, outcome in rows("SELECT r.id, e.outcome FROM reading_runs r LEFT JOIN reading_results e ON e.run_id = r.id"):
+        yield "reading", number, "waiting" if outcome is None else "completed" if outcome == "completed" else "failed"
+    for number, done in rows("SELECT id, EXISTS (SELECT 1 FROM proceeding_letter_checks c WHERE c.letter_id = l.id AND c.outcome = 'done') FROM proceeding_letters l"):
+        yield "proceeding_letter", number, "done" if done else "open"
     for (application,) in rows("SELECT id FROM applications"):
         last = db.execute("SELECT r.outcome FROM application_inquiries i LEFT JOIN application_inquiry_results r ON r.inquiry_id = i.id "
                           "WHERE i.application_id = ? ORDER BY i.id DESC LIMIT 1", (application,)).fetchone()

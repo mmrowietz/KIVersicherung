@@ -2,7 +2,7 @@
  *  `fixed` erlaubt keine Varianten, `rights` keinen schwereren Weg, `open` freie Varianten.
  *  Bis zur Freigabe durch die Rolle legal gelten alle Elemente als `fixed`. Das Backend liest die Stufen aus dieser Datei, eine Zeile je Element.
  *  Siehe docs/vertrag/elementkatalog.md und docs/betrieb/experimente.md. */
-export const VERSION = 'elemente-v4';
+export const VERSION = 'elemente-v5';
 
 export const ELEMENTS = [
   ['public.info.open', 'fixed', 'Hinweis „i“ öffnen, auch im Kundenportal'],
@@ -123,6 +123,7 @@ export const ELEMENTS = [
   ['portal.mailbox.reply_form', 'open', 'Postfach: antworten'],
   ['portal.mailbox.open', 'open', 'Postfach: Nachricht öffnen'],
   ['portal.mailbox.close', 'open', 'Postfach: zur Übersicht'],
+  ['portal.mailbox.ask_person', 'rights', 'Postfach: eine Person soll antworten'],
   ['portal.dispute.file_button', 'rights', 'Entscheidung: Einspruch erheben, nur in einer Variante'],
   ['portal.dispute.file_form', 'rights', 'Einspruch einlegen'],
   ['portal.dispute.statement_form', 'rights', 'Einspruch: weitere Angaben'],

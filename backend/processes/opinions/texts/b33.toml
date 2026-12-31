@@ -1,6 +1,6 @@
 written_on = "2026-12-31"
 model = "claude-opus-5-6"
-subject = "afa48ffdf5b60de3"
+subject = "6432c006dc2197ad"
 certainty = "medium"
 builds_on = ["G1", "G2"]
 
@@ -19,7 +19,7 @@ Ein Verzeichnis nennt jeden automatischen Ablauf mit Zweck, Regelversion und Rec
 Ändert sich eine Regel, ruht der Ablauf, bis eine dieser Personen den Test beschreibt und freigibt. Entscheidet er über Kunden, gehört eine Beschreibung der Folgen dazu.
 Eine Regel zieht 5 Prozent der automatischen Entscheidungen und mindestens eine je Ablauf und Monat. Mitarbeitende halten fest, ob die Entscheidung richtig war. Einmal im Monat entsteht ein Bericht mit Fallzahlen, Dauer, Anteil ohne Menschen, Fehlern und Abweichungen, nie je Mitarbeitendem.
 Für KI-Modelle gibt es zwei Schalter, einen für externe Anbieter und einen für den eigenen Modellserver. Beide sind anfangs aus. Ausgeschaltet geht keine Anfrage hinaus. Externe Anbieter haben zusammen ein Monatsbudget, das die Geschäftsleitung ändert. Welche Daten hinausgehen dürfen, legt unabhängig davon eine feste Regel fest.
-Interne Angaben ohne Personenbezug dürfen nur über einen externen Weg hinaus, den die Rolle legal geprüft und befristet freigegeben hat. Die Freigabe endet von selbst. Jede Anwendung arbeitet nur mit dem Modell, das ihr die Technik zugeordnet hat. Vorher muss es Prüffälle bestehen und freigegeben sein. Modelle für die Schadenauswertung gibt die Geschäftsleitung frei, alle anderen die Rolle legal.
+Interne Angaben ohne Personenbezug dürfen nur über einen externen Weg hinaus, den die Rolle legal geprüft und befristet freigegeben hat. Die Freigabe endet von selbst. Jede Anwendung arbeitet nur mit dem Modell, das ihr die Technik zugeordnet hat. Vorher muss es Prüffälle bestehen und freigegeben sein. Modelle für Kundendaten gibt die Geschäftsleitung frei, alle anderen die Rolle legal.
 '''
 
 counter = '''

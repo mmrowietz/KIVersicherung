@@ -290,6 +290,17 @@ SUBJECTS = {item.code: item for item in (
         State("reviewed", "Geprüft", "Eine Person hat jeden Vorschlag übernommen, berichtigt oder verworfen."),
         State("failed", "Ohne Vorschlag", "Störung oder keine verwertbare Antwort. Der Schaden ist unverändert."),
     ), "Ein Lauf je Eingabe, Regelversion und Modell. Er ändert nichts am Schaden."),
+    Subject("reading", "Lesen von Post mit KI", (
+        State("none", "Kein Lauf", "Keine KI hat den Text gelesen."),
+        State("waiting", "Vorgemerkt", "Eine Person hat den Lauf gestartet, das Ergebnis steht aus."),
+        State("completed", "Gelesen", "Hinweise oder Vorschläge liegen vor."),
+        State("failed", "Ohne Ergebnis", "Störung, keine verwertbare Antwort oder der Text war schon bearbeitet."),
+    ), "Ein Lauf je Eingabe, Regelversion und Modell. Er ergänzt nur Hinweise und Vorschläge."),
+    Subject("proceeding_letter", "Schreiben zu einem Verfahren", (
+        State("none", "Kein Schreiben", "Zu diesem Verfahren ist kein Schreiben erfasst."),
+        State("open", "Fristen nicht geprüft", "Eine Person muss jede mögliche Frist eintragen oder verwerfen. Das Verfahren kann nicht enden."),
+        State("done", "Geprüft", "Jede mögliche Frist ist eingetragen oder mit Grund verworfen."),
+    ), "Eine eingetragene Frist gilt erst nach der Bestätigung durch eine zweite Person."),
     Subject("process_draft", "Entwurf eines Prozesses", (
         State("none", "Kein Entwurf", "Der angedachte Prozess ist nicht beschrieben."),
         State("stored", "Beschrieben", "Zweck, Ablauf, Entscheidungen und Daten sind als Fassung gespeichert."),

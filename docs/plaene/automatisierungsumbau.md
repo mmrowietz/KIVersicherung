@@ -159,6 +159,8 @@ Die Regel sagt nur voll zu, wenn **alles** erfüllt ist: Schutz am Schadentag, e
 
 ### 53. Post und Schäden mit KI vorbereiten
 
+**Umgesetzt** am 1. Januar 2027 für erfundene Texte, siehe [Post mit KI vorbereiten](../betrieb/post-mit-ki.md). Schäden bereitet [Schritt 26](../schaden/schadenauswertung.md) auf. Ein echtes Modell ist noch nicht gemessen.
+
 Baut auf den geplanten Schritten [26, 33 und 45](../betrieb/umsetzung-aenderungen.md#schritte) auf.
 
 - Nachrichten einordnen. Mögliche Kündigungen, Widerrufe und Einsprüche gehen sofort an eine Person (B22).

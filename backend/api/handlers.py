@@ -10,7 +10,7 @@ from ..database import ai_store, analysis_store, applications, claim_analysis_st
 from ..database.calculation_history import record_calculation
 from ..database.specifications.catalog import specification_catalog
 from ..database.store import open_store
-from ..jobs import case_sets, claim_analysis, cross_test, erasure, legal_agent, legal_daily, legal_opinions, market_fetch, market_register, measurements, model_choices, rulesets, waiting
+from ..jobs import case_sets, claim_analysis, cross_test, erasure, legal_agent, legal_daily, legal_opinions, market_fetch, market_register, measurements, model_choices, readings, rulesets, waiting
 from ..jobs.models import external, own_server
 from ..modules.ai.contract import ModelSettings
 from ..modules.ai.cross_test import CASES, FAULTY, SAMPLE_MINIMUM, SAMPLE_SHARE
@@ -935,6 +935,22 @@ def close_conversation(request):
     return _conversation(applications.close_conversation, request.params[0], _fields(request, ("reason",))["reason"], request.user["username"])
 
 
+def review_message(request):
+    values = _fields(request, ("matters",), ("reason",))
+    return _conversation(applications.review_message, request.params[0], values["matters"], values.get("reason"), request.user["username"])
+
+
+def reading_status(request):
+    """Ob eine KI gerade Nachrichten einordnen und Schreiben auslesen kann."""
+    return {"readings": readings.status()}
+
+
+def start_message_triage(request):
+    invented = _fields(request, ("invented",))["invented"]
+    _conversation(lambda number: readings.start("message-triage", number, invented, request.user["username"]), request.params[0])
+    return conversation_details(request)
+
+
 def _dispute(load, *args, **options):
     """Fremde und unbekannte Einsprüche sind nicht unterscheidbar."""
     try:
@@ -1085,9 +1101,34 @@ def enter_deadline(request):
     return _proceeding(applications.enter_deadline, request, ("label", "due_on", "source"))
 
 
-def _deadline(run, request, required):
+def _key(request):
     key = request.params[0]
-    return _file(run, int(key) if key.isdecimal() and len(key) < 16 else None, **_fields(request, required), actor=request.user["username"])
+    return int(key) if key.isdecimal() and len(key) < 16 else None
+
+
+def _deadline(run, request, required):
+    return _file(run, _key(request), **_fields(request, required), actor=request.user["username"])
+
+
+def add_letter(request):
+    return _proceeding(applications.add_letter, request, ("sender", "received_on", "served_on", "content"))
+
+
+def adopt_finding(request):
+    return _deadline(applications.adopt_finding, request, ("finding_id", "label", "due_on"))
+
+
+def dismiss_finding(request):
+    return _deadline(applications.dismiss_finding, request, ("finding_id", "reason"))
+
+
+def close_letter(request):
+    return _deadline(applications.close_letter, request, ())
+
+
+def start_letter_reading(request):
+    invented = _fields(request, ("invented",))["invented"]
+    return _file(readings.start, "letter-reading", _key(request), invented, request.user["username"])
 
 
 def confirm_deadline(request):

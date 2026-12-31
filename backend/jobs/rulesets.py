@@ -8,7 +8,8 @@ def current():
     from ..modules.billing import dunning, refunds
     from ..modules.billing import service as billing
     from ..modules.claims import analysis
-    from ..modules.disputes import recoveries
+    from ..modules.customers import triage
+    from ..modules.disputes import letters, recoveries
     from ..modules.documents import deliveries
     from ..modules.law_compliance_reporting.legal import agent, opinions, updates
     from ..modules.law_compliance_reporting.reports import figures as reports
@@ -29,6 +30,7 @@ def current():
         register.EXPERIMENTS: experiment_store.RULES.version, register.OVERSIGHT: sampling.RULES.version,
         register.WORKLIST: worklist, register.QUARTERLY_REPORTS: reports.RULESET,
         register.LEGAL: updates.RULESET, register.OPINIONS: opinions.RULESET, register.AGENT: agent.RULESET, register.CLAIM_ANALYSIS: analysis.RULESET,
+        register.MESSAGE_TRIAGE: triage.AI_RULESET, register.MESSAGE_ANSWERS: triage.ANSWER_RULESET, register.LETTER_READING: letters.AI_RULESET,
         register.MARKET: f"{register_file.VERSION}, {page_text.VERSION}, {tariff_rules.VERSION}",
         register.DEFERRALS: followups.DEFERRALS.version, register.DISPUTE_REMEDIES: followups.REMEDIES,
         register.JUDGMENT_PAYMENTS: followups.JUDGMENTS, register.RECOVERY_PROPOSALS: followups.RECOVERY_PROPOSALS.version,

@@ -1,11 +1,11 @@
 """Kennzahlen je Ablauf. Sie nennen nie Mitarbeitende, denn gemessen wird der Ablauf und nicht die Person."""
 from datetime import datetime
 
-from .register import AGENT, CLAIM_ANALYSIS, CONCLUSION, LEGAL, MARKET, OPINIONS, PROCESSES, PROPOSALS, RENEWALS, WITHDRAWALS
+from .register import AGENT, CLAIM_ANALYSIS, CONCLUSION, LEGAL, LETTER_READING, MARKET, MESSAGE_ANSWERS, MESSAGE_TRIAGE, OPINIONS, PROCESSES, PROPOSALS, RENEWALS, WITHDRAWALS
 from .sampling import SOURCES
 
 RULESET = "automatik-kennzahlen-v1"
-_WITHOUT_RUNS = {WITHDRAWALS, LEGAL, OPINIONS, AGENT, CLAIM_ANALYSIS, MARKET}  # Protokoll außerhalb von job_runs
+_WITHOUT_RUNS = {WITHDRAWALS, LEGAL, OPINIONS, AGENT, CLAIM_ANALYSIS, MESSAGE_TRIAGE, MESSAGE_ANSWERS, LETTER_READING, MARKET}  # Protokoll außerhalb von job_runs
 _SPAN = "recorded_at >= :start AND recorded_at < :end"
 _DECIDED = f"outcome IN ('accepted', 'eligible', 'rejected', 'expired') AND {_SPAN}"
 # Fälle, in denen im Zeitraum eine Person eingreifen musste
@@ -63,7 +63,13 @@ def deviations(db, start, end):
     reasons = db.execute(f"SELECT COUNT(*), COALESCE(SUM(suggested = 0), 0) FROM case_reasons WHERE {_SPAN}", span).fetchone()
     analyses = db.execute(f"""SELECT COUNT(*), COALESCE(SUM(outcome <> 'accepted'), 0) FROM claim_analysis_reviews WHERE {_SPAN}
                               AND id IN (SELECT MAX(id) FROM claim_analysis_reviews GROUP BY finding_id)""", span).fetchone()
+    marks = db.execute(f"""SELECT COUNT(*), COALESCE(SUM(m.matter NOT IN (SELECT value FROM json_each(r.matters))), 0) FROM message_marks m JOIN message_reviews r ON r.id = (
+        SELECT MIN(id) FROM message_reviews WHERE conversation_id = m.conversation_id AND entry_id >= m.entry_id)
+        WHERE r.recorded_at >= :start AND r.recorded_at < :end""", span).fetchone()
+    places = db.execute(f"SELECT COUNT(*), COALESCE(SUM(outcome = 'dismissed'), 0) FROM proceeding_letter_checks WHERE outcome <> 'done' AND {_SPAN}", span).fetchone()
     return [{"code": code, "label": label, "decided": decided, "deviating": other, "share": _share(other, decided)} for code, label, (decided, other) in (
         ("termination-proposals", "Kündigungsvorschläge, die abgelehnt wurden", proposals),
         ("decision-reasons", "Begründungen, die nicht vorgeschlagen waren", reasons),
-        ("claim-analyses", "Vorschläge der Schadenauswertung, die berichtigt oder verworfen wurden", analyses))]
+        ("claim-analyses", "Vorschläge der Schadenauswertung, die berichtigt oder verworfen wurden", analyses),
+        ("message-marks", "Hinweise zu Nachrichten, die eine Person nicht bestätigt hat", marks),
+        ("letter-places", "Mögliche Fristen in Schreiben, die keine waren", places))]

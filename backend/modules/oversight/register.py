@@ -13,6 +13,9 @@ LEGAL, OPINIONS, AGENT, MARKET = "legal-updates", "legal-opinions", "legal-agent
 DEFERRALS, DISPUTE_REMEDIES, JUDGMENT_PAYMENTS, RECOVERY_PROPOSALS = "payment-deferrals", "dispute-remedies", "judgment-payments", "recovery-proposals"
 DELIVERY_RETRIES, REVIEW_CLOSURE, ERASURE = "delivery-retries", "event-review-closure", "erasure-runs"
 CLAIM_ANALYSIS = "claim-analysis"
+MESSAGE_TRIAGE = "message-triage"
+MESSAGE_ANSWERS = "message-answers"
+LETTER_READING = "letter-reading"
 QUARTERLY_REPORTS = "quarterly-reports"
 OWN_REQUESTS, BIRTH_DATES, DUPLICATES = "own-data-requests", "birth-date-corrections", "duplicate-offers"
 
@@ -89,6 +92,12 @@ PROCESSES = {item.code: item for item in (
             "Art. 4 KI-Verordnung; § 29 VAG", ("G3", "B31"), ("agent_run",), "#/legal/ki-agent"),
     Process(CLAIM_ANALYSIS, "Schadenauswertung", "Liest mit einem selbst betriebenen Modell Angaben aus Schäden aus und schätzt die Deckung ein. Speichert nur Vorschläge.",
             "Auswertungen warten. Schäden werden ohne sie bearbeitet.", "Art. 9, 22 DSGVO; Art. 4 KI-Verordnung", ("G1", "G3", "B16"), ("claim_analysis",), "#/claims"),
+    Process(MESSAGE_TRIAGE, "Nachrichten einordnen", "Ergänzt mit einem selbst betriebenen Modell Hinweise auf Kündigung, Widerruf, Einspruch und einfache Fragen. Entfernt keinen Hinweis der festen Regel.",
+            "Nachrichten warten auf eine Person. Die feste Regel markiert eilige weiter.", "§ 130 BGB; Art. 4 KI-Verordnung", ("B22", "N22"), ("message_triage",), "#/mailbox"),
+    Process(MESSAGE_ANSWERS, "Einfache Fragen beantworten", "Beantwortet fünf bekannte Fragen mit festen Sätzen aus dem Vertrag. Entscheidet nichts und lehnt nichts ab.",
+            "Jede Antwort bleibt ein Entwurf für die zuständige Person.", "Art. 50 KI-Verordnung; § 6 VVG", ("B22", "N3"), ("message_answer",), "#/mailbox", True),
+    Process(LETTER_READING, "Schreiben auslesen", "Benennt mit einem selbst betriebenen Modell Fristen, Termine und Aktenzeichen in Schreiben. Trägt keine Frist ein.",
+            "Schreiben prüft eine Person ohne Vorschläge der KI. Die feste Regel zeigt mögliche Fristen weiter.", "§ 233 ZPO; Art. 4 KI-Verordnung", ("B21", "N22"), ("letter_reading",), "#/disputes"),
     Process(MARKET, "Marktquellen abrufen", "Ruft freigegebene Seiten und das Verzeichnis der Anbieter ab und schlägt erkannte Tarife vor.",
             "Der Marktkatalog altert. Mitarbeitende können einzelne Seiten selbst abrufen.", "§ 23 VAG", ("B28",),
             ("market_fetch", "market_register_import", "market_tariff_recognition"), "#/market-products"),

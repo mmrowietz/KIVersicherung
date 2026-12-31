@@ -1,6 +1,6 @@
-written_on = "2026-12-29"
-model = "claude-sonnet-5-6"
-subject = "49b06fb0f6eadc61"
+written_on = "2027-01-01"
+model = "claude-opus-5-6"
+subject = "497adad84ec935cb"
 certainty = "medium"
 builds_on = ["G1", "G2", "G3"]
 
@@ -14,7 +14,8 @@ Eine Person muss lesen, wenn unklar ist, was der Kunde will. Hinter einer freien
 '''
 
 facts = '''
-Kunden schreiben im Portal und laden Dateien hoch. Mitarbeitende erfassen, was auf anderem Weg kommt. Eine Regel bestimmt die zuständige Person und erwartet eine Antwort bis zum Ende des dritten Werktags. Antworten, Notizen und Abschluss stammen heute von Mitarbeitenden.
+Kunden schreiben im Portal und laden Dateien hoch. Mitarbeitende erfassen, was auf anderem Weg kommt. Eine Regel bestimmt die zuständige Person und erwartet eine Antwort bis zum Ende des dritten Werktags. Mögliche Kündigungen, Widerrufe, Einsprüche, Gerichtssachen und Beschwerden markiert sie beim Eingang als eilig. Dann läuft die Frist am nächsten Werktag ab, und eine Person ordnet das Anliegen ein, bevor sie antwortet oder abschließt.
+Bei erfundenen Nachrichten ergänzt auf Wunsch ein selbst betriebenes Modell Hinweise. Erkennt es nur bekannte einfache Fragen, antwortet die App mit festen Sätzen und gespeicherten Angaben. Die Antwort ist als automatisch gekennzeichnet und führt mit einem Klick zu einer Person. Alle anderen Antworten, Notizen und Abschlüsse stammen von Mitarbeitenden.
 Dateien werden nach Typ, Größe und aktiven Inhalten geprüft. Schreiben gehen ins Portal oder per Post. Ohne bestätigte E-Mail-Adresse und Hinweis geht ein Schreiben, dessen Zugang nötig ist, per Post. Nach drei Fehlversuchen gibt eine Regel den Auftrag einmal per Post neu frei. Scheitert auch das, entscheiden Mitarbeitende über weitere Versuche oder schließen den Auftrag.
 '''
 
@@ -36,11 +37,11 @@ Die drei Werktage und eine zuständige Person für jedes Anliegen sind eigene Re
 '''
 
 changes = '''
-1. Nachrichten nach Inhalt einordnen und Kündigung, Widerruf, Einspruch und Datenschutzanträge als Vorschlag kennzeichnen.
-2. Einfache Fragen zu Beitrag, Vertrag und Unterlagen automatisch beantworten, als KI oder Automat gekennzeichnet und mit einem Weg zu einer Person.
+1. Hinweise der Regel und des Modells mit der Einordnung durch Personen vergleichen und übersehene Erklärungen auswerten.
+2. Automatische Antworten auf echte Nachrichten erst zulassen, wenn das Modell die Prüffälle besteht und Kunden vorher über die KI informiert sind.
 3. Weitere Versuche beim Versand nach fester Regel auslösen, zuerst per Post an die gespeicherte Anschrift.
 4. Bleibt ein Schreiben unzustellbar, keine Frist daraus ableiten und den Vorgang kennzeichnen, der auf den Zugang angewiesen ist.
-5. Wird die Tagesgrenze erreicht, einen anderen Weg für dringende Erklärungen nennen.
+5. Text in Dateien einlesen. Bis dahin öffnet eine Person jede Datei.
 '''
 
 open_points = '''
@@ -210,6 +211,27 @@ title = ""
 level = "0"
 reason = "Der Auftrag darf enden, wenn daraus kein Zugang abgeleitet wird [3]. Hängt eine Frist daran, bleibt sie offen."
 provisions = "§ 130 BGB"
+
+[[ratings]]
+event = "conversation_review"
+title = ""
+level = "2"
+reason = "Was der Kunde wirklich will [2], stellt eine Person fest. Sie sieht die Nachricht im Original, den Tag des Eingangs und jeden Hinweis."
+provisions = "§ 130 BGB; § 133 BGB"
+
+[[ratings]]
+event = "message_triage"
+title = ""
+level = "0"
+reason = "Das Modell ergänzt nur Hinweise. Jeder Hinweis der festen Regel bleibt stehen, und Zweifel führen zu einer Person."
+provisions = "Art. 5 DSGVO; Art. 4 KI-VO"
+
+[[ratings]]
+event = "message_answer"
+title = ""
+level = "0"
+reason = "Die Antwort gibt gespeicherte Angaben wieder, lehnt nichts ab und berät nicht [6]. Der Kunde erkennt die Maschine [1] und erreicht mit einem Klick eine Person."
+provisions = "§ 6 VVG; Art. 50 KI-VO"
 
 [[sources]]
 kind = "provision"

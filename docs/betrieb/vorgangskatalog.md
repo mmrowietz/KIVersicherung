@@ -171,6 +171,9 @@ Diese Vorgänge gelten für alle Sparten. Ihr Ablauf führt die Folgen selbst au
 | Postfach und Dateien | `conversation_assignment` Zuständigkeit für ein Anliegen | Versicherer | umgesetzt |
 | Postfach und Dateien | `conversation_closure` Abschluss eines Anliegens | Versicherer | umgesetzt |
 | Postfach und Dateien | `conversation_supervision` Überwachung des Postfachs | Versicherer | umgesetzt |
+| Postfach und Dateien | `conversation_review` [Einordnung eines Anliegens](post-mit-ki.md) | Versicherer | umgesetzt |
+| Postfach und Dateien | `message_triage` [Einordnung von Nachrichten mit KI](post-mit-ki.md) | Versicherer | umgesetzt |
+| Postfach und Dateien | `message_answer` [Antwort auf einfache Fragen](post-mit-ki.md) | Versicherer | umgesetzt |
 | Postfach und Dateien | `file_upload` Eingang einer Datei | Kunde | umgesetzt |
 | Postfach und Dateien | `file_check` Erneute Prüfung einer Datei | Versicherer | umgesetzt |
 | Einsprüche und Streitfälle | `dispute_filing` Einspruch oder Beschwerde einlegen | Kunde | umgesetzt |
@@ -191,6 +194,9 @@ Diese Vorgänge gelten für alle Sparten. Ihr Ablauf führt die Folgen selbst au
 | Einsprüche und Streitfälle | `proceeding_appeal` Rechtsmittel gegen ein Urteil | Dritte | umgesetzt |
 | Einsprüche und Streitfälle | `proceeding_cost` Kosten eines Verfahrens | Versicherer | umgesetzt |
 | Einsprüche und Streitfälle | `deadline_entry` Frist in einem Verfahren eintragen | Versicherer | umgesetzt |
+| Einsprüche und Streitfälle | `proceeding_letter` [Schreiben zu einem Verfahren erfassen](post-mit-ki.md) | Versicherer | umgesetzt |
+| Einsprüche und Streitfälle | `letter_reading` [Auslesen eines Schreibens mit KI](post-mit-ki.md) | Versicherer | umgesetzt |
+| Einsprüche und Streitfälle | `proceeding_letter_check` [Prüfung eines Schreibens](post-mit-ki.md) | Versicherer | umgesetzt |
 | Einsprüche und Streitfälle | `deadline_confirmation` Bestätigung einer Frist | Versicherer | umgesetzt |
 | Einsprüche und Streitfälle | `deadline_completion` Erledigung einer Frist | Versicherer | umgesetzt |
 | Einsprüche und Streitfälle | `deadline_cancellation` Aufhebung einer Frist | Versicherer | umgesetzt |
