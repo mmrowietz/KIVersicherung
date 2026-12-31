@@ -27,7 +27,13 @@ class Path:
     id: str
     name: str
     place: str
+    region: str = ""  # Wo der Anbieter verarbeitet. Eine Freigabe gilt nur für diese Angabe.
+    retention: str = ""
+    notes: tuple[str, ...] = ()  # Offene Rechtsfragen und Einschränkungen
 
+
+_TRANSFER = "Für Kundendaten offen: Auftragsverarbeitung, Übermittlung in Drittländer, Ausgliederung und Information der Kunden."
+PATHS_CHECKED = "2026-12-31"  # Region, Aufbewahrung und Hinweise, Quellen in docs/externe-modelle-plan.md
 
 APPLICATIONS = {item.id: item for item in (
     Application("legal-model-check", "Rechtsagent: Messung an Prüffällen", "public", measuring=True),
@@ -37,11 +43,15 @@ APPLICATIONS = {item.id: item for item in (
 )}
 PATHS = {item.id: item for item in (
     Path("own", "Eigener Modellserver", "own"),
-    Path("rented", "Gemieteter Modellserver", "rented"),
-    Path("anthropic", "Anthropic, direkte Schnittstelle", "external"),
-    Path("openai", "OpenAI, direkte Schnittstelle", "external"),
-    Path("google", "Google, direkte Schnittstelle", "external"),
-    Path("mistral", "Mistral, direkte Schnittstelle", "external"),
+    Path("rented", "Gemieteter Modellserver", "rented", notes=("Für Kundendaten fehlt die Prüfung von Standort und Vertrag des Rechners.",)),
+    Path("anthropic", "Anthropic, direkte Schnittstelle", "external", "Weltweit oder USA, nicht auf die EU begrenzbar", "30 Tage bei Opus 5.6, Ausnahme nur auf Antrag",
+         ("Verarbeitung in der EU nur über Google Cloud.", _TRANSFER)),
+    Path("openai", "OpenAI, direkte Schnittstelle", "external", "Nicht auf die EU begrenzt", "Bis zu 30 Tage, Ausnahme nur auf Antrag",
+         ("Verarbeitung in der EU nur mit eigenem EU-Projekt über den Vertrieb. Das Antwortschema ist davon ausgenommen.", _TRANSFER)),
+    Path("google", "Google, direkte Schnittstelle", "external", "Nicht auf die EU begrenzt", "Begrenzte Zeit, ohne Zusage einer Frist",
+         ("In der EU sind nur bezahlte Zugänge erlaubt.", _TRANSFER)),
+    Path("mistral", "Mistral, direkte Schnittstelle", "external", "Nicht auf die EU begrenzt", "Verzicht auf Antrag",
+         ("Die Nutzung zum Training ist im Konto abzuschalten.", "Verarbeitung in der EU nur über eine eigene Adresse, die nicht eingerichtet ist.", _TRANSFER)),
 )}
 
 

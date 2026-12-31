@@ -1,9 +1,9 @@
-/** Zugang zu KI-Modellen: Schalter, Monatsbudget, Anbieter und eigener Modellserver. Zugangsdaten nimmt die Seite nie entgegen. */
+/** Zugang zu KI-Modellen: Anwendungen mit ihrem Modell, Schalter, Monatsbudget, Wege und Messungen. Zugangsdaten nimmt die Seite nie entgegen. */
 import { escapeHtml, request } from '../shared/claims.mjs';
 import { dayText, momentOf } from '../shared/dates.mjs';
+import { benchmarkSection, checkSection, dollars } from '../shared/model-measurements.mjs';
 
 const API = '/api/technical';
-const dollars = (value) => `${Number(value).toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} $`;
 const table = (label, head, rows) => `<div class="db-scroll legal-table" tabindex="0" role="region" aria-label="${escapeHtml(label)}"><table><thead><tr>${
   head.map((name) => `<th>${escapeHtml(name)}</th>`).join('')}</tr></thead><tbody>${rows.map((row) => `<tr>${row.map((cell) => `<td>${cell}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 const reason = '<label>Begründung <input name="reason" maxlength="500" required></label>';
@@ -28,21 +28,58 @@ export function budgetSection({ limit, spent, limit_changes: changes, highest_li
       [escapeHtml(momentOf(item.recorded_at)), escapeHtml(item.actor), dollars(item.month_limit_usd), escapeHtml(item.reason)]))}</section>`;
 }
 
-export function providerSection({ providers, checked }) {
-  const ready = (item) => item.has_key && item.installed ? 'Eingerichtet' : [!item.has_key && `Zugang fehlt (<code>${escapeHtml(item.access)}</code>)`, !item.installed && 'Paket fehlt (<code>requirements-ai.txt</code>)'].filter(Boolean).join('<br>');
+const NONE = '';
+const choiceId = (item) => JSON.stringify([item.path, item.model]);
+
+/** Ein gesperrtes Modell liefert das Formular als ``null``. Das darf die Zuordnung nicht still beenden. */
+export function chosenModel(value) {
+  if (value === null) throw new Error('Das ausgewählte Modell ist gesperrt. Bitte ein anderes oder „Kein Modell“ wählen.');
+  const [path, model] = value ? JSON.parse(value) : ['', ''];
+  return { path, model };
+}
+
+function applicationForm(item) {
+  if (item.measuring) return `<article class="application-card"><h3>${escapeHtml(item.name)}</h3><p>${escapeHtml(item.state)}</p><p class="panel-copy">Daten: ${escapeHtml(item.data_class)}</p></article>`;
+  const current = item.assigned ? choiceId(item.assigned) : NONE;
+  const options = item.choices.map((choice) => { const blocked = choice.obstacles.length > 0, id = choiceId(choice);
+    return `<option value="${escapeHtml(id)}"${id === current ? ' selected' : ''}${blocked ? ' disabled' : ''}>${escapeHtml(`${choice.model} (${choice.path_name})${blocked ? ', gesperrt' : ''}`)}</option>`; }).join('');
+  const locked = item.choices.filter((choice) => choice.obstacles.length);
+  return `<article class="application-card"><h3>${escapeHtml(item.name)} <span class="badge">${item.ready ? 'Bereit' : 'Ruht'}</span></h3>
+    <p>${item.assigned ? `Modell: ${escapeHtml(item.assigned.model)} (${escapeHtml(item.assigned.path_name)})` : 'Kein Modell zugeordnet'}</p>${item.ready || !item.assigned ? '' : `<p>${escapeHtml(item.state)}</p>`}
+    <p class="panel-copy">Daten: ${escapeHtml(item.data_class)}</p>
+    <form class="application-form" data-assign="${escapeHtml(item.id)}"><label>Modell <select name="choice"><option value="">Kein Modell</option>${options}</select></label>${reason}<button class="primary-button">Zuordnen</button></form>
+    ${locked.length ? `<details><summary>Gesperrte Modelle (${locked.length})</summary>${table(`Gesperrte Modelle für ${item.name}`, ['Modell', 'Weg', 'Gründe'], locked.map((choice) =>
+      [escapeHtml(choice.model), escapeHtml(choice.path_name), choice.obstacles.map(escapeHtml).join('<br>')]))}</details>` : ''}</article>`;
+}
+
+export function applicationSection({ applications, assignment_changes: changes, names }) {
+  return `<section class="detail-panel"><h2>Anwendungen</h2><p class="panel-copy">Eine Anwendung arbeitet nur mit dem Modell, das ihr zugeordnet ist. Externe Modelle dienen bisher nur als Maßstab.</p>${applications.map(applicationForm).join('')}
+    ${history('Letzte Zuordnungen', ['Geändert', 'Von', 'Anwendung', 'Modell', 'Begründung'], changes.map((item) => [escapeHtml(momentOf(item.recorded_at)), escapeHtml(item.actor),
+      escapeHtml(names[item.application] ?? item.application), item.model ? `${escapeHtml(item.model)}<br><span class="panel-copy">${escapeHtml(names[item.path] ?? item.path)}</span>` : 'Kein Modell', escapeHtml(item.reason)]))}</section>`;
+}
+
+export function costSection({ costs, names }) {
+  return `<section class="detail-panel"><h2>Nutzung in diesem Monat</h2>${costs.length ? table('Nutzung je Anwendung und Weg', ['Anwendung', 'Weg', 'Anfragen', 'Kosten'], costs.map((item) =>
+    [escapeHtml(names[item.application] ?? item.application), escapeHtml(names[item.path] ?? item.path), Number(item.calls).toLocaleString('de-DE'), item.cost_usd === null ? 'Eigener Betrieb' : dollars(item.cost_usd)]))
+    : '<p>In diesem Monat ging noch keine Anfrage hinaus.</p>'}</section>`;
+}
+
+export function pathSection({ paths, providers, checked, paths_checked: seen, own }) {
   const price = (value) => Number(value).toLocaleString('de-DE', { minimumFractionDigits: 2 });
-  return `<section class="detail-panel"><h2>Externe Anbieter</h2><p class="panel-copy">Schlüssel stehen nur in der Umgebung des Servers. Preise in US-Dollar je Million Tokens für Anfrage und Antwort, geprüft am ${escapeHtml(dayText(checked))}.</p>
-    ${table('Externe Anbieter', ['Anbieter', 'Zustand', 'Modelle und Preise'], providers.map((item) => [`${escapeHtml(item.name)}<br><span class="panel-copy">${escapeHtml(item.address)}</span>`, ready(item),
-      item.models.map((model) => `${escapeHtml(model.name)}: ${model.prices.map(price).join(' / ')}`).join('<br>')]))}</section>`;
+  const outside = (path) => { const item = providers.find((provider) => provider.id === path.id);
+    const ready = item.has_key && item.installed ? 'Eingerichtet' : [!item.has_key && `Zugang fehlt (<code>${escapeHtml(item.access)}</code>)`, !item.installed && 'Paket fehlt (<code>requirements-ai.txt</code>)'].filter(Boolean).join('<br>');
+    return [`${escapeHtml(path.name)}<br><span class="panel-copy">${escapeHtml(item.address)}</span>`, ready, `${escapeHtml(path.state.label)}${path.state.id === 'released' ? ` bis ${escapeHtml(dayText(path.review.valid_until))}` : ''}`,
+      `${escapeHtml(path.region)}<br><span class="panel-copy">Aufbewahrung: ${escapeHtml(path.retention)}</span>`, item.models.map((model) => `${escapeHtml(model.name)}: ${model.prices.map(price).join(' / ')}`).join('<br>'),
+      path.notes.map(escapeHtml).join('<br>')]; };
+  const server = own.problem || (own.model ? `Eingestellt: ${own.model} (${own.place})` : 'Kein Modellserver eingestellt.');
+  return `<section class="detail-panel"><h2>Wege</h2><h3>Eigener Modellserver</h3><p>${escapeHtml(server)}</p><h3>Externe Anbieter</h3>
+    <p class="panel-copy">Schlüssel stehen nur in der Umgebung des Servers. Preise in US-Dollar je Million Tokens für Anfrage und Antwort, geprüft am ${escapeHtml(dayText(checked))}. Region, Aufbewahrung und Hinweise geprüft am ${escapeHtml(dayText(seen))}.
+      Interne Angaben gibt die Rolle legal in der Rechtsdatenbank unter <a href="/intern#/legal/ki-wege">KI-Wege</a> frei.</p>
+    ${table('Externe Anbieter', ['Weg', 'Zugang', 'Interne Angaben', 'Region', 'Modelle und Preise', 'Offene Fragen und Einschränkungen'], paths.filter((path) => path.place === 'external').map(outside))}</section>`;
 }
 
-export function ownSection({ own }) {
-  const text = own.problem || (own.model ? `Eingestellt: ${own.model} (${own.place})` : 'Kein Modellserver eingestellt.');
-  return `<section class="detail-panel"><h2>Eigener Modellserver</h2><p>${escapeHtml(text)}</p></section>`;
-}
-
-export const modelsPage = (data) => `<div class="page-heading"><h1>KI-Modelle</h1><p>Welche Modelle darf die Anwendung nutzen, und was kosten sie?</p></div>
-  <p role="status" aria-live="polite" data-message></p>${switchSection(data)}${budgetSection(data)}${providerSection(data)}${ownSection(data)}`;
+export const modelsPage = (data) => `<div class="page-heading"><h1>KI-Modelle</h1><p>Welche Anwendung nutzt welches Modell, und was kostet es?</p></div>
+  <p role="status" aria-live="polite" data-message></p>${switchSection(data)}${applicationSection(data)}${budgetSection(data)}${costSection(data)}${pathSection(data)}${checkSection(data.checks)}${benchmarkSection(data.benchmarks)}`;
 
 function show(root, data, message = '') {
   root.innerHTML = modelsPage(data);
@@ -59,6 +96,9 @@ function show(root, data, message = '') {
     const enabled = form.dataset.enable === 'true';
     send(form, 'ai-switches', (values) => ({ switch: form.dataset.switch, enabled, reason: values.get('reason') }), enabled ? 'Eingeschaltet.' : 'Ausgeschaltet.');
   });
+  root.querySelectorAll('[data-assign]').forEach((form) => send(form, 'ai-assignments', (values) => {
+    return { application: form.dataset.assign, ...chosenModel(values.get('choice')), reason: values.get('reason') };
+  }, 'Zuordnung gespeichert.'));
   root.querySelectorAll('[data-budget]').forEach((form) => send(form, 'ai-budget', (values) => ({ limit: Number(values.get('limit')), reason: values.get('reason') }), 'Grenze gespeichert.'));
 }
 

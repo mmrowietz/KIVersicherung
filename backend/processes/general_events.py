@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from ..modules.products.states import Transition as T
 from ..modules.products.states import paths
 
-VERSION = "uebergreifend-vorfaelle-v26"
+VERSION = "uebergreifend-vorfaelle-v27"
 CATEGORIES = ("application", "customer", "billing", "termination", "change", "claim", "operation", "account", "experiment", "market", "development", "compliance")
 INITIATORS = ("customer", "insurer", "third_party", "user")  # user: Inhaber eines Kontos
 NOW = "Sofort mit der Erfassung"
@@ -725,9 +725,22 @@ EVENTS = (
                  ("Grenze in US-Dollar für alle externen Anbieter zusammen speichern, mit Person, Zeitpunkt und Begründung.",
                   "Die nächste Anfrage richtet sich nach der neuen Grenze."),
                  (T("ai_budget", ("default", "set"), "set"),), preconditions=("Nur mit den Rollen technical und management", _REASON)),
+    GeneralEvent("ai_path_release", "Externen KI-Weg freigeben", "compliance", "insurer",
+                 ("Vertrag, Region, Aufbewahrung, Ende der Freigabe, Person, Zeitpunkt und Begründung speichern. Frühere Prüfungen bleiben erhalten.",
+                  "Der Weg darf interne Angaben ohne Personenbezug erhalten, bis die Frist endet. Eine Anwendung nutzt ihn erst nach Messung und Zuordnung."),
+                 (T("ai_path", ("none", "released", "expired", "revoked"), "released"),),
+                 preconditions=("Nur mit der Rolle legal", "Der Anbieter trainiert nicht mit unseren Daten", "Höchstens 183 Tage", _REASON)),
+    GeneralEvent("ai_path_revocation", "Freigabe eines KI-Weges widerrufen", "compliance", "insurer",
+                 ("Person, Zeitpunkt und Begründung speichern.", "Ab sofort gehen keine internen Angaben mehr über diesen Weg. Eine laufende Anfrage endet noch."),
+                 (T("ai_path", ("released",), "revoked"),), preconditions=("Nur mit der Rolle legal", _REASON)),
+    GeneralEvent("ai_assignment_change", "Modell einer KI-Anwendung zuordnen", "compliance", "insurer",
+                 ("Anwendung, Weg, Modell, Person, Zeitpunkt und Begründung speichern. Frühere Einträge bleiben erhalten.",
+                  "Die nächste Anfrage geht nur an das zugeordnete Modell. Ohne Zuordnung ruht die Anwendung."),
+                 (T("ai_assignment", ("none", "assigned"), "assigned", "Modell gewählt"), T("ai_assignment", ("assigned",), "none", "Zuordnung beendet")),
+                 preconditions=("Nur mit der Rolle technical", "Weg ist für die Datenklasse erlaubt und freigegeben", "Modell ist eingerichtet und hat die Messung der Anwendung bestanden", _REASON)),
     GeneralEvent("agent_order", "Auftrag an den KI-Agenten", "compliance", "insurer",
                  ("Prüfauftrag oder Vorschrift für den Agenten vormerken.", "Ein wartender Auftrag zum selben Ziel wird nicht doppelt angelegt."),
-                 (T("agent_order", ("none",), "waiting"),), preconditions=("Das eingestellte Modell hat die Prüffälle bestanden", "Prüfgegenstand und Vorschriften sind unverändert")),
+                 (T("agent_order", ("none",), "waiting"),), preconditions=("Das eingestellte Modell hat die Prüffälle bestanden und ist der Anwendung zugeordnet", "Prüfgegenstand und Vorschriften sind unverändert")),
     GeneralEvent("agent_run", "Lauf des KI-Agenten", "compliance", "insurer",
                  ("Je Prüfpunkt oder Vorschrift das selbst betriebene Modell befragen, ohne Kundendaten.", "Zitate wörtlich prüfen, nach einer Ablehnung einmal nachfragen.",
                   "Vorschläge mit Modell und Regelversion nur als Entwurf speichern.", "Jede Antwort mit Ergebnis und Aufwand festhalten."),

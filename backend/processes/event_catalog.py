@@ -54,6 +54,7 @@ ROUTE_EVENTS = {
     "release_process_rules": ("automation_rule_release",), "review_process_sample": ("automation_sample_review",),
     "assign_worklist_deputy": ("worklist_deputy_assignment",),
     "set_ai_switch": ("ai_switch_change",), "set_ai_budget": ("ai_budget_change",),
+    "assign_ai_model": ("ai_assignment_change",), "release_ai_path": ("ai_path_release",), "revoke_ai_path": ("ai_path_revocation",),
     "report_claim": ("claim_report", "instant_decision_change"), "supplement_claim": ("claim_supplement",), "add_claim_item": ("claim_item_report",),
     "add_claim_note": ("claim_note",), "assign_claim": ("claim_reassignment",), "start_claim_review": ("claim_review",),
     "answer_claim_question": ("claim_dialogue_answer",), "complete_claim_dialogue": ("claim_dialogue_completion",),

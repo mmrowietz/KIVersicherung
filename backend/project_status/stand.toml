@@ -24,8 +24,8 @@ href = "/verwaltung"
 role = "admin"
 
 [[todos]]
-title = "Eigenen Modellserver einschalten, falls der KI-Agent arbeiten soll"
-why = "Beide Schalter für KI-Modelle sind anfangs aus. Bis dahin warten Aufträge an den KI-Agenten."
+title = "Eigenen Modellserver einschalten und Modell zuordnen, falls der KI-Agent arbeiten soll"
+why = "Beide Schalter für KI-Modelle sind anfangs aus, und keiner Anwendung ist ein Modell zugeordnet. Bis dahin warten Aufträge an den KI-Agenten."
 where = "Technischer Arbeitsplatz, KI-Modelle"
 href = "/technik#/ai-models"
 role = "technical"
@@ -748,11 +748,11 @@ model = "Opus 5.6, mittel"
 id = 72
 title = "Seite „KI-Modelle“ ausbauen und Wege freigeben"
 area = "KI"
-state = "proposed"
+state = "done"
 size = "L"
 needs = [71]
 decisions = ["E62"]
-docs = ["externe-modelle-plan.md"]
+docs = ["modellzugang.md", "externe-modelle-plan.md"]
 model = "Opus 5.6, mittel"
 
 [[steps]]

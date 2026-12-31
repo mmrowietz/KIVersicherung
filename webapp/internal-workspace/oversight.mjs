@@ -32,8 +32,9 @@ export function controls(process, staff, canAssign) {
 export function processCard(process, staff, canAssign) {
   const held = process.state === 'running' ? '' : `<p>${escapeHtml(process.held)}</p>${process.waiting === null ? '' : `<p><strong>Wartende Fälle: ${number(process.waiting)}</strong></p>`}
     <p><a href="${escapeHtml(process.page)}">Fälle im Arbeitsbereich öffnen</a></p>`;
+  const ai = process.ai ? `<p>${process.ai.model ? `Modell: ${escapeHtml(process.ai.model)}. ` : ''}${escapeHtml(process.ai.hint)} Anfragen ohne Antwort in den letzten 30 Tagen: ${number(process.ai.failures)}</p>` : '';
   return `<article class="application-card" id="${escapeHtml(process.code)}"><h3>${escapeHtml(process.title)} <span class="badge">${escapeHtml(process.state_label)}</span></h3>
-    <p>${escapeHtml(process.purpose)}</p>${held}<ul>${facts(process).map((item) => `<li>${escapeHtml(item)}</li>`).join('')}</ul>
+    <p>${escapeHtml(process.purpose)}</p>${ai}${held}<ul>${facts(process).map((item) => `<li>${escapeHtml(item)}</li>`).join('')}</ul>
     <p>Gutachten: ${process.opinions.map((code) => `<a href="#/legal/gutachten/${escapeHtml(code)}">${escapeHtml(code)}</a>`).join(', ')}</p>${controls(process, staff, canAssign)}</article>`;
 }
 

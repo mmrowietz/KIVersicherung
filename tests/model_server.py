@@ -14,7 +14,8 @@ LABEL = f"{NAME} · {VERSION}"
 
 class FakeModel:
     """Merkt sich alle Anfragen. ``status`` und ``finish`` stellen Störungen nach."""
-    def __init__(self, reply=None):
+    def __init__(self, reply=None, assigned=True):
+        self.assigned = assigned  # Ob der Server den arbeitenden Anwendungen schon zugeordnet ist
         self.reply, self.requests, self.headers, self.status, self.finish, self.names, self.raw = reply, [], [], 200, "stop", [NAME], None
 
 
@@ -27,6 +28,14 @@ def switch_on(switch):
     """Schalter des Modellzugangs, nur im Ordner des Tests. Ohne eigenen Ordner bleibt der Bestand unberührt."""
     if os.environ.get("KIV_DATA_DIR") and not ai_store.enabled(switch):
         ai_store.set_switch(switch, True, "Test", "test", "2026-01-01T00:00:00+00:00")
+
+
+def assign(path="rented", model=LABEL, applications=("legal-interpretation", "legal-review")):
+    """Ordnet das Modell ohne Prüfung zu, nur im Ordner des Tests."""
+    if os.environ.get("KIV_DATA_DIR"):
+        for application in applications:
+            if ai_store.assignments()[application] != (path, model):
+                ai_store.assign(application, path, model, "Test", "test", "2026-01-01T00:00:00+00:00")
 
 
 @contextmanager
@@ -64,6 +73,8 @@ def serve(model, **settings):
     try:
         with patch.dict("os.environ", values):
             switch_on("own")
+            if model.assigned:
+                assign(values["KIV_MODEL_LOCATION"] or "rented", f"{values['KIV_MODEL_NAME']} · {values['KIV_MODEL_VERSION']}")
             yield model
     finally:
         server.shutdown()

@@ -1,11 +1,12 @@
-"""Schalter, Monatsbudget und Protokoll des Modellzugangs in ``ai.db``: jede Anfrage an ein Sprachmodell, auch die abgelehnte.
+"""Schalter, Monatsbudget, Freigaben der Wege, Zuordnungen und Protokoll des Modellzugangs in ``ai.db``: jede Anfrage an ein Sprachmodell, auch die abgelehnte.
 
 Gespeichert werden nur Prüfsumme, Weg, Modell, Aufwand und Ergebnis, nie der Text. Eingaben und Antworten führt die Anwendung mit ihren
 eigenen Löschfristen. Die Ablage öffnet weder den Vertragsbestand noch die Rechtsdatenbank.
 """
 from ..modules.ai import rules
 from ..modules.billing.payments import text_input
-from ..modules.ai.register import SWITCHES
+from ..modules.ai.register import APPLICATIONS, PATHS, SWITCHES
+from .clock import business_day
 from .own_files import OwnDatabase, immutable
 from .paths import ai_path
 
@@ -45,7 +46,23 @@ WHEN NOT EXISTS (SELECT 1 FROM ai_calls WHERE id = NEW.call_id AND allowed = 1)
 BEGIN SELECT RAISE(ABORT, 'Eine abgelehnte Anfrage braucht kein Budget.'); END;
 """ + immutable(("ai_switches", "ai_budgets", "ai_reservations"), "Schalter, Budget und Vormerkungen werden nur ergänzt.")
 
-_DATABASE = OwnDatabase(ai_path, (_V1, _V2), "Die Datenbank des Modellzugangs")
+_V3 = """
+CREATE TABLE ai_path_reviews (
+    id INTEGER PRIMARY KEY, path TEXT NOT NULL, data_class TEXT NOT NULL CHECK (data_class IN ('internal', 'customer')),
+    outcome TEXT NOT NULL CHECK (outcome IN ('released', 'revoked')), region TEXT NOT NULL, contract TEXT NOT NULL DEFAULT '', retention TEXT NOT NULL DEFAULT '',
+    no_training INTEGER NOT NULL DEFAULT 0 CHECK (no_training IN (0, 1)), valid_until TEXT NOT NULL DEFAULT '', reason TEXT NOT NULL CHECK (trim(reason) <> ''),
+    actor TEXT NOT NULL, recorded_at TEXT NOT NULL,
+    CHECK (outcome = 'revoked' OR (trim(contract) <> '' AND trim(retention) <> '' AND no_training = 1 AND valid_until <> ''))
+);
+CREATE INDEX ai_path_reviews_path ON ai_path_reviews(path, data_class, id);
+CREATE TABLE ai_assignments (
+    id INTEGER PRIMARY KEY, application TEXT NOT NULL, path TEXT NOT NULL DEFAULT '', model TEXT NOT NULL DEFAULT '', reason TEXT NOT NULL CHECK (trim(reason) <> ''),
+    actor TEXT NOT NULL, recorded_at TEXT NOT NULL, CHECK ((path = '') = (model = ''))
+);
+CREATE INDEX ai_assignments_application ON ai_assignments(application, id);
+""" + immutable(("ai_path_reviews", "ai_assignments"), "Freigaben und Zuordnungen werden nur ergänzt.")
+
+_DATABASE = OwnDatabase(ai_path, (_V1, _V2, _V3), "Die Datenbank des Modellzugangs")
 writing, reading = _DATABASE.writing, _DATABASE.reading
 
 
@@ -59,10 +76,104 @@ def _limit(db):
     return row[0] if row else rules.MONTHLY_LIMIT
 
 
+def _costs(db, now):
+    """Anfragen und Kosten des Monats je Anwendung und Weg. Vorgemerkte Beträge zählen wie in ``_spent``."""
+    return [dict(row) for row in db.execute("""SELECT c.application, c.path, COUNT(*) AS calls, SUM(COALESCE(r.cost_usd, v.amount_usd)) AS cost_usd
+        FROM ai_calls c LEFT JOIN ai_reservations v ON v.call_id = c.id LEFT JOIN ai_call_results r ON r.call_id = c.id
+        WHERE c.allowed = 1 AND c.recorded_at >= ? GROUP BY c.application, c.path ORDER BY cost_usd DESC, calls DESC, c.application, c.path""", (now[:7],))]
+
+
 def _spent(db, now):
     """Kosten des Monats. Ohne Ergebnis zählt der vorgemerkte Betrag, auch wenn der Prozess abbrach."""
     return db.execute("""SELECT COALESCE(SUM(COALESCE(r.cost_usd, v.amount_usd)), 0) FROM ai_calls c LEFT JOIN ai_reservations v ON v.call_id = c.id
         LEFT JOIN ai_call_results r ON r.call_id = c.id WHERE c.allowed = 1 AND c.recorded_at >= ?""", (now[:7],)).fetchone()[0]
+
+
+def _review(db, path, data_class):
+    return db.execute("SELECT * FROM ai_path_reviews WHERE path = ? AND data_class = ? ORDER BY id DESC LIMIT 1", (path, data_class)).fetchone() if db else None
+
+
+def _assigned(db, application):
+    """Weg und Modell der Anwendung, sonst ``None``."""
+    row = db.execute("SELECT path, model FROM ai_assignments WHERE application = ? ORDER BY id DESC LIMIT 1", (application,)).fetchone() if db else None
+    return (row["path"], row["model"]) if row and row["path"] else None
+
+
+def _obstacle(db, application, data_class, path, model, now, *, switch, release, assigned):
+    """Grund, aus dem Schalter, Freigabe oder Zuordnung die Anfrage sperren, sonst leer."""
+    return (rules.switched_off(switch, db is not None and _enabled(db, switch))
+            or (rules.unreleased(rules.path_state(_review(db, path, data_class), PATHS[path].region, business_day(now))) if release else "")
+            or (rules.unassigned(_assigned(db, application), (path, model)) if assigned else ""))
+
+
+def obstacle(application, data_class, path, model, now, **demands):
+    with reading() as db:
+        return _obstacle(db, application, data_class, path, model, now, **demands)
+
+
+def path_reviews(data_class, now):
+    """Zustand und neueste Prüfung je Weg, der für die Datenklasse eine Freigabe braucht."""
+    with reading() as db:
+        found = {path.id: _review(db, path.id, data_class) for path in PATHS.values() if (data_class, path.place) in rules.RELEASABLE}
+    return {path: {"state": rules.path_state(row, PATHS[path].region, business_day(now)), "review": dict(row) if row else None} for path, row in found.items()}
+
+
+def path_history(limit=50):
+    with reading() as db:
+        return [dict(row) for row in db.execute("SELECT * FROM ai_path_reviews ORDER BY id DESC LIMIT ?", (limit,))] if db else []
+
+
+def _releasable(path, data_class):
+    if path not in PATHS:
+        raise LookupError("Dieser Weg ist nicht bekannt.")
+    if (data_class, PATHS[path].place) not in rules.RELEASABLE:
+        raise ValueError("Für diese Datenklasse lässt sich der Weg nicht freigeben.")
+
+
+def release_path(path, data_class, *, contract, retention, no_training, valid_until, reason, actor, now):
+    """Gibt einen Weg befristet frei. Eine neue Prüfung ersetzt die vorige."""
+    _releasable(path, data_class)
+    if no_training is not True:
+        raise ValueError("Ein Zugang, der mit unseren Daten trainiert, kann nicht freigegeben werden.")
+    contract, retention = text_input(contract, "Der Vertrag", required=True), text_input(retention, "Die Aufbewahrung", required=True)
+    reason, valid_until = text_input(reason, "Eine Begründung", required=True), rules.check_validity(valid_until, business_day(now))
+    with writing() as db:
+        db.execute("INSERT INTO ai_path_reviews (path, data_class, outcome, region, contract, retention, no_training, valid_until, reason, actor, recorded_at) "
+                   "VALUES (?, ?, 'released', ?, ?, ?, 1, ?, ?, ?, ?)", (path, data_class, PATHS[path].region, contract, retention, valid_until, reason, actor, now))
+
+
+def revoke_path(path, data_class, *, reason, actor, now):
+    _releasable(path, data_class)
+    reason = text_input(reason, "Eine Begründung", required=True)
+    with writing() as db:
+        if rules.path_state(_review(db, path, data_class), PATHS[path].region, business_day(now)) != "released":
+            raise ValueError("Der Weg ist nicht freigegeben.")
+        db.execute("INSERT INTO ai_path_reviews (path, data_class, outcome, region, reason, actor, recorded_at) VALUES (?, ?, 'revoked', ?, ?, ?, ?)",
+                   (path, data_class, PATHS[path].region, reason, actor, now))
+
+
+def assignments():
+    """Zugeordneter Weg und Modell je Anwendung, die arbeitet."""
+    with reading() as db:
+        return {item.id: _assigned(db, item.id) for item in APPLICATIONS.values() if not item.measuring}
+
+
+def assign(application, path, model, reason, actor, now):
+    """Ordnet ein Modell zu, ohne Weg und Modell endet die Zuordnung. Ob das Modell wählbar ist, prüft vorher ``model_choices``."""
+    if application not in APPLICATIONS or APPLICATIONS[application].measuring:
+        raise LookupError("Dieser Anwendung wird kein Modell zugeordnet.")
+    reason = text_input(reason, "Eine Begründung", required=True)
+    with writing() as db:
+        if _assigned(db, application) == ((path, model) if path else None):
+            raise ValueError("Diese Zuordnung gilt schon.")
+        db.execute("INSERT INTO ai_assignments (application, path, model, reason, actor, recorded_at) VALUES (?, ?, ?, ?, ?, ?)", (application, path, model, reason, actor, now))
+
+
+def failures(applications, since):
+    """Anfragen der Anwendungen seit ``since``, die ohne Antwort blieben."""
+    with reading() as db:
+        return db.execute(f"""SELECT COUNT(*) FROM ai_calls c JOIN ai_call_results r ON r.call_id = c.id WHERE r.outcome = 'unavailable' AND c.recorded_at >= ?
+            AND c.application IN ({', '.join('?' * len(applications))})""", (since, *applications)).fetchone()[0] if db else 0
 
 
 def enabled(switch):
@@ -94,17 +205,18 @@ def settings(now):
     with reading() as db:
         history = lambda table: [dict(row) for row in db.execute(f"SELECT * FROM {table} ORDER BY id DESC LIMIT 20")] if db else []
         return {"switches": {code: db is not None and _enabled(db, code) for code in SWITCHES}, "switch_changes": history("ai_switches"),
-                "limit": _limit(db) if db else rules.MONTHLY_LIMIT, "spent": round(_spent(db, now), 4) if db else 0.0, "limit_changes": history("ai_budgets")}
+                "assignment_changes": history("ai_assignments"), "costs": _costs(db, now) if db else [], "limit": _limit(db) if db else rules.MONTHLY_LIMIT, "spent": round(_spent(db, now), 4) if db else 0.0, "limit_changes": history("ai_budgets")}
 
 
-def begin_call(application, data_class, path, model, ruleset, reason, input_hash, now, *, switch="", worst=0.0):
+def begin_call(application, data_class, path, model, ruleset, reason, input_hash, now, *, worst=0.0, **demands):
     """Hält eine Anfrage fest, bevor sie hinausgeht. Liefert Nummer und Grund einer Ablehnung.
 
-    ``reason`` ist der Grund der Zugangsregel. Fehlt er, prüft dieselbe Transaktion Schalter und Monatsbudget und merkt ``worst`` vor, den
+    ``reason`` ist der Grund der Zugangsregel. Fehlt er, prüft dieselbe Transaktion Schalter, Freigabe,
+    Zuordnung (``demands``) und Monatsbudget und merkt ``worst`` vor, den
     ungünstigsten Betrag. So können gleichzeitige Anfragen das Budget nicht gemeinsam überschreiten.
     """
     with writing() as db:
-        reason = reason or rules.switched_off(switch, _enabled(db, switch)) or (rules.over_budget(_limit(db), _spent(db, now), worst) if worst else "")
+        reason = reason or _obstacle(db, application, data_class, path, model, now, **demands) or (rules.over_budget(_limit(db), _spent(db, now), worst) if worst else "")
         call = db.execute("INSERT INTO ai_calls (application, data_class, path, model, ruleset, allowed, reason, input_hash, recorded_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
                           (application, data_class, path, model, ruleset, not reason, reason, input_hash, now)).lastrowid
         if worst and not reason:

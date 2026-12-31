@@ -261,6 +261,8 @@ def snapshot(today):
             result |= {("process_draft", row[0]): "stored" for row in db.execute("SELECT code FROM legal_review_subjects WHERE kind = 'draft'")}
     models = ai_store.settings(f"{today}T00:00:00+00:00")
     result |= {("ai_switch", code): "on" if enabled else "off" for code, enabled in models["switches"].items()}
+    result |= {("ai_path", path): item["state"] for path, item in ai_store.path_reviews("internal", f"{today}T00:00:00+00:00").items()}
+    result |= {("ai_assignment", code): "assigned" if chosen else "none" for code, chosen in ai_store.assignments().items()}
     result["ai_budget", "month"] = "set" if models["limit_changes"] else "default"
     register = experiment_store.overview()
     if register["catalogue"]["released"]:

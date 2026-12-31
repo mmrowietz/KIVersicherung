@@ -7,7 +7,7 @@ import unittest
 from contextlib import closing
 from unittest.mock import patch
 
-from model_server import LABEL, NAME, FakeModel, data, serve
+from model_server import LABEL, NAME, FakeModel, assign, data, serve
 from test_interpretationen import LAWYER, QUOTE
 from test_pruefauftraege import DRAFT, EVENT, PLANNED, WORDING, ReviewCase
 from backend.database import clock, legal_store
@@ -127,8 +127,8 @@ class MeasurementTests(AgentCase):
         passed, figures = self.measure(solve)
         self.assertEqual((passed, figures["cases"], figures["correct"], figures["first"], figures["wrong"]), (True, len(model_cases.REVIEWS) + len(model_cases.SOURCES), 1.0, 1.0, []))
         self.assertTrue(legal_agent.status()["ready"])
-        shown = self.send("agent")[1]
-        self.assertEqual((shown["model"], shown["checks"][0]["passed"], shown["checks"][0]["figures"]["prompt_tokens"]), (LABEL, True, 100 * figures["cases"]))
+        shown, check = self.send("agent")[1], legal_store.model_checks()[0]
+        self.assertEqual((shown["model"], check["passed"], check["figures"]["prompt_tokens"]), (LABEL, True, 100 * figures["cases"]))
         for name, value in (("RULESET", "rechtsagent-v0"), ("VERSION", "x"), ("RULES", "x")):
             with self.subTest(name), patch.object(agent if name == "RULESET" else model_cases, name, value):
                 self.assertFalse(legal_agent.status()["ready"])
@@ -244,6 +244,7 @@ class ReviewAgentTests(AgentCase):
         self.assertEqual((legal_agent.run_pending(), len(self.model.requests)), (["complete"], 2))
         with patch.dict("os.environ", {"KIV_MODEL_VERSION": "Q8"}):
             self.passed("testmodell · Q8")
+            assign(model="testmodell · Q8")
             self.order_agent(f"reviews/{review}/agent")
             legal_agent.run_pending()
         self.assertEqual(len(self.model.requests), 4)
