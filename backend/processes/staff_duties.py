@@ -63,6 +63,7 @@ BY_TASK = {
     "worklist": Duty("required", "Zuständigkeiten sind klar zuzuweisen. Ohne Vertretung erfährt niemand von einer nahen Frist, wenn die zuständige Person fehlt (Gutachten B33).", "§ 23 VAG"),
     "automation-oversight": Duty("required", "Nach der Auslegung der BaFin braucht jeder automatische Ablauf verantwortliche Personen, die bei Bedarf eingreifen können (Gutachten G2 und B33).", "§ 23 VAG"),
     "ai-access": Duty("required", "Nach der Auslegung der BaFin müssen verantwortliche Personen eingreifen können. Der Schalter ist dieser Eingriff (Gutachten B33). Für das Budget ist keine Pflicht erkannt.", "§ 23 VAG"),
+    "cross-test": Duty("open", "Qualitätssicherung ist verlangt. Ob dafür jeder erzeugte Fall eine Person braucht, ist nicht geprüft. Geprüft werden Abweichungen und eine Stichprobe (E55, E65).", "§ 23 VAG; Art. 14 KI-VO"),
     "ai-paths": Duty("open", "Bei einer Ausgliederung bleibt das Unternehmen verantwortlich. Ob ein KI-Zugang dazu zählt und jede Freigabe eine Person verlangt, ist nicht geprüft.", "§ 32 VAG"),
     "staff-accounts": Duty("open", "Zugriffsrechte sind zu beschränken und gründlich zu verwalten. Ob jede Vergabe eine Person verlangt, ist nicht geprüft.", "Art. 9 DORA; Art. 32 DSGVO"),
     "experiments": Duty("open", "Die Rechtsprüfung aus E25 steht aus. Die Freigabe durch zwei Personen ist eine eigene Festlegung.", "Art. 35 DSGVO"),

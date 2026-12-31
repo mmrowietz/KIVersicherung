@@ -7,6 +7,7 @@ import { mountReviews, reviewOverview } from './legal-reviews.mjs';
 import { mountOpinions, opinionOverview } from './legal-opinions.mjs';
 import { agentOverview, mountAgent } from './legal-agent.mjs';
 import { mountPaths, pathOverview } from './legal-ai-paths.mjs';
+import { mountTestCases, testCaseOverview } from './legal-test-cases.mjs';
 import { mountUpdates, updateOverview } from './legal-updates.mjs';
 import { dayOf } from '../shared/dates.mjs';
 
@@ -40,7 +41,7 @@ export function overviewPage({ acts, sources, decisions, positions, updates, int
     acts.filter((act) => act.jurisdiction === code).map(row))}</section>`;
   const empty = acts.some((act) => act.current) ? '' : `<p class="panel-copy">Der Bestand ist leer. Der Abruf startet auf dem Server mit
     <code>python3 -m backend.jobs.legal_daily</code>.</p>`;
-  return `<div class="page-heading"><h1>Rechtsdatenbank</h1><p>${HINT}</p></div>${empty}${updates ? updateOverview(updates) : ''}${group('DE', 'Deutsches Recht')}${group('EU', 'Recht der Europäischen Union')}${decisions ? decisionOverview(decisions) : ''}${positions ? positionOverview(positions) : ''}${interpretations ? interpretationOverview(interpretations) : ''}${reviews ? reviewOverview(reviews) : ''}${opinions ? opinionOverview(opinions) : ''}${agent ? agentOverview(agent) + pathOverview() : ''}
+  return `<div class="page-heading"><h1>Rechtsdatenbank</h1><p>${HINT}</p></div>${empty}${updates ? updateOverview(updates) : ''}${group('DE', 'Deutsches Recht')}${group('EU', 'Recht der Europäischen Union')}${decisions ? decisionOverview(decisions) : ''}${positions ? positionOverview(positions) : ''}${interpretations ? interpretationOverview(interpretations) : ''}${reviews ? reviewOverview(reviews) : ''}${opinions ? opinionOverview(opinions) : ''}${agent ? agentOverview(agent) + pathOverview() + testCaseOverview() : ''}
     <section class="detail-panel"><h2>Quellen</h2>${sources.map((source) => `<h3>${escapeHtml(source.name)}</h3><p>${escapeHtml(source.coverage)}. ${
       escapeHtml(source.terms)}</p><p class="panel-copy">Lücken: ${escapeHtml(source.gaps)}</p>`).join('')}</section>`;
 }
@@ -97,12 +98,13 @@ export function provisionPage(item) {
     heading(item, escapeHtml(`${named.label} ${item.abbreviation}`), escapeHtml(named.title))}${item.wordings.map(wording).join('')}${interpretationSection}${citingSection}${citingPositionsSection}<p class="scope-note">${HINT}</p>`;
 }
 
-export async function mountLegal(root, { act, key, on, decisions, positions, updates, interpretations, reviews, opinions, agent, aiPaths, id }, setTitle) {
+export async function mountLegal(root, { act, key, on, decisions, positions, updates, interpretations, reviews, opinions, agent, aiPaths, testCases, id }, setTitle) {
   root.innerHTML = '<div class="notice">Rechtsquellen werden geladen …</div>';
   try {
     if (updates) { await mountUpdates(root, setTitle); return; }
     if (agent) { await mountAgent(root, id, setTitle); return; }
     if (aiPaths) { await mountPaths(root, setTitle); return; }
+    if (testCases) { await mountTestCases(root, setTitle); return; }
     if (opinions) { await mountOpinions(root, id, setTitle); return; }
     if (reviews) { await mountReviews(root, id, setTitle); return; }
     if (interpretations) { await mountInterpretations(root, setTitle); return; }

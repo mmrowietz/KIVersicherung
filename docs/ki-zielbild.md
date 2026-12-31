@@ -43,19 +43,20 @@ Steuerbar in der Webapp für alle KI-Funktionen, die ein Modell ausführen, etwa
 1. **Testfälle erzeugen:** Jedes Modell erzeugt Testfälle zu einem Anwendungsgebiet. Zu jedem Fall liefert es den Wahrheitswert, also die erwartete Antwort, mit Begründung und Quelle.
 2. **Wahrheitswerte verbergen:** Die Wahrheitswerte eines Modells bekommen die anderen Modelle nie zu sehen. Ein Modell bewertet den Fall, nicht den Wahrheitswert. Der Lauf speichert, welches Modell den Fall erzeugt hat.
 3. **Prüfen:** Die zu testenden Modelle bekommen nur den Fall und beantworten ihn. Die App vergleicht die Antwort mit dem verborgenen Wahrheitswert.
-4. **Fehler begutachten:** Weicht eine Antwort ab, bewertet eine Fachperson zwei Dinge: den Testfall selbst (ist er richtig und eindeutig?) und die Antwort (ist sie falsch?). Erst danach zählt der Fehler für die Freigabe (E56).
+4. **Begutachten (E55, E65):** Jeden Fall mit abweichender Antwort prüfen zwei Personen, dazu eine Stichprobe der bestandenen Fälle. Sie sehen Fall, Wahrheitswert und alle Antworten und nennen die richtige Antwort oder verwerfen den Fall.
+5. **Ungeprüfte Fälle zählen mit:** Bis eine Prüfung anders entscheidet, gilt der Wahrheitswert des Erzeugers.
 
 **Regeln:**
 - Ein Modell prüft nie seine eigenen Fälle. Die Fälle eines Modells gehen nur an die anderen.
-- Die Fachperson sieht Fall, Wahrheitswert und Antwort gemeinsam. Eine Bewertung ohne diese drei ist keine.
+- Die Fachperson sieht Fall, Wahrheitswert und Antwort gemeinsam. Eine Bewertung ohne diese drei ist keine. Die Bewertung der anderen Person sieht sie nicht.
 - Testfälle enthalten keine echten Kundendaten (E53). Die Ausgangstexte sind öffentlich oder erfunden.
 - Fehlerhafte Testfälle werden markiert und zählen nicht in der Messung.
 - Jeder Lauf protokolliert Modell, Fassung, Testfall-Erzeuger, Datum und Ergebnis.
 
-**Offen, mit Empfehlung:**
-- **E57** *Wer erzeugt Fälle, wenn nur zwei Modelle verfügbar sind?* Empfehlung: die Fälle des einen prüft das andere, und umgekehrt. Ein Modell, das sich selbst prüft, bleibt ausgeschlossen.
-- **E58** *Gleiche Modellfamilie?* Empfehlung: Erzeuger und Prüfer aus verschiedenen Familien, weil Modelle derselben Familie gleiche Fehler machen können.
-- **E59** *Wie viele Fälle je Lauf?* Empfehlung: zunächst 50 Fälle je Anwendungsgebiet, danach nach Messbarkeit.
+**Entschieden am 31. Dezember 2026:**
+- **E57** *Wer erzeugt Fälle, wenn nur zwei Modelle verfügbar sind?* Jedes Modell prüft nur fremde Fälle. Mit nur einer Modellfamilie werden keine Fälle erzeugt.
+- **E58** *Gleiche Modellfamilie?* Nein, weil Modelle derselben Familie gleiche Fehler machen können. Familie ist der Anbieter, bei eigenen Modellen die Herkunft der Gewichte.
+- **E59** *Wie viele Fälle je Lauf?* Zunächst 50 Fälle je Anwendungsgebiet, danach nach Messbarkeit.
 
 ## Umsetzung
 
@@ -68,4 +69,5 @@ Schritte, Umbau und Abnahme stehen im [Plan für eigene und externe Modelle](ext
 | E53 | Dürfen echte Kundendaten an externe Modelle? | **Entschieden: Option A.** Nein, bis die Datenschutzprüfung vorliegt. Kundendaten bleiben bei lokalen oder gemieteten Modellen, die wir betreiben. Benchmarks nur mit öffentlichen oder erfundenen Fällen |
 | E54 | Welche Frontier-Modelle dienen als Referenz? | **Entschieden:** Je Anbieter das aktuelle Spitzenmodell und ein kleineres Modell zum Kostenvergleich. Anthropic: `claude-opus-5-6` und `claude-sonnet-5-6`. OpenAI: aktuelles Spitzenmodell und ein kleineres, Kennung im Messprotokoll festhalten, weil die Liste bei der Messung geprüft wird. Modellkennung und Datum je Lauf festhalten |
 | E55 | Wer bestätigt die Ground Truth? | **Entschieden:** Fachperson, bei Rechtsfragen die Rolle `legal`. Jeder Fall wird von zwei Personen geprüft, bei Abweichung entscheidet eine dritte |
+| E65 | Welche Fälle werden geprüft, und was gilt ungeprüft? | **Entschieden:** Abweichungen und eine Stichprobe der bestandenen Fälle, angesetzt mit 10 % und mindestens 5 je Lauf. Ungeprüfte Fälle zählen mit. Ergänzt E55 |
 | E56 | Welche Schwellen gelten für die Freigabe? | **Entschieden:** Richtige Ergebnisse mindestens 95 Prozent, verwertbare Antworten nach höchstens zwei Versuchen 99 Prozent, heikle Fälle 100 Prozent. Erfundene Angaben 0 Prozent. Der Frontier-Vergleich aus E54 ergänzt die Schwellen, ersetzt sie aber nicht. Umsetzung im Code als neue Regelversion, bis dahin gelten die bisherigen Werte 80, 90, 100 |

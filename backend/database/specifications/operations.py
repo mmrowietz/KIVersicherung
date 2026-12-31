@@ -636,9 +636,14 @@ OPERATIONS = (
         step("finish", "implemented", "atomic", "Ergebnis, geliefertes Modell, Aufwand und Kosten der Anfrage speichern.", appends=("model_calls",),
              rules=("Der tatsächliche Preis ersetzt die Vormerkung.", "Fehlt das Ergebnis, brach der Prozess während der Anfrage ab. Dann zählt der vorgemerkte Höchstpreis weiter.")),
     ), False),
-    WorkflowSpec("compliance-agent", "5", (
+    WorkflowSpec("compliance-agent", "6", (
         step("measure", "implemented", "atomic", "Sprachmodell an erfundenen Prüffällen messen und Ergebnis speichern.",
              appends=("legal_model_checks", "model_calls"), rules=("Messung gilt für Modell, Gewichte, Regelversion und Prüffälle.", "Unter den Grenzwerten nutzt der Agent das Modell nicht.")),
+        step("cross_test", "implemented", "atomic", "Modelle erzeugen Testfälle, Modelle anderer Familien beantworten sie.",
+             reads=("model_controls", "model_calls", "cross_tests"), appends=("cross_tests", "model_calls"),
+             rules=("Nur mit der Rolle technical und mit Kostengrenze.", "Kein Modell bekommt Fälle der eigenen Familie oder einen Wahrheitswert.", "Jede Antwort wird sofort gespeichert.")),
+        step("judge_case", "implemented", "atomic", "Erzeugten Testfall beurteilen.", reads=("cross_tests",), appends=("cross_tests",),
+             rules=("Nur mit der Rolle legal und mit Begründung.", "Zwei übereinstimmende Urteile entscheiden, jede Person urteilt einmal.")),
         step("select_judgments", "implemented", "atomic", "Echte Urteile für die Urteilsvorhersage auswählen und mit erwartetem Ausgang festhalten.",
              reads=("legal_sources", "legal_decisions"), appends=("legal_predictions",),
              rules=("Ausgang nach versionierten Regeln aus dem Tenor, unklare Fälle entfallen.", "Gespeichert werden Verweise auf Fassungen, keine Texte.")),

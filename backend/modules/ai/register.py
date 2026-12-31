@@ -38,6 +38,8 @@ PATHS_CHECKED = "2026-12-31"  # Region, Aufbewahrung und Hinweise, Quellen in do
 APPLICATIONS = {item.id: item for item in (
     Application("legal-model-check", "Rechtsagent: Messung an Prüffällen", "public", measuring=True),
     Application("legal-prediction", "Urteilsvorhersage", "public", measuring=True),
+    Application("case-generation", "Testfälle erzeugen", "public", measuring=True),
+    Application("case-test", "Modelle an erzeugten Testfällen prüfen", "public", measuring=True),
     Application("legal-interpretation", "Rechtsagent: Interpretationen", "public"),
     Application("legal-review", "Rechtsagent: Prüfaufträge", "internal"),
 )}

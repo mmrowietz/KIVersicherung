@@ -676,11 +676,12 @@ model = "Opus 5.6, hoch"
 id = 65
 title = "Benchmarks je Anwendung, Modelle prüfen Modelle"
 area = "KI"
-state = "proposed"
+state = "done"
 size = "L"
 needs = [71]
-decisions = ["E54", "E55", "E57", "E58", "E59"]
+decisions = ["E54", "E55", "E57", "E58", "E59", "E65"]
 docs = ["externe-modelle-plan.md", "ki-zielbild.md"]
+rest = "Gilt für die beiden Aufgaben des Rechtsagenten. Weitere Anwendungen erhalten Testfälle mit ihrer Umsetzung"
 model = "Sonnet 5.6, mittel"
 
 [[steps]]
@@ -1231,22 +1232,33 @@ docs = ["ki-zielbild.md"]
 [[decisions]]
 id = "E57"
 question = "Wer erzeugt Testfälle, wenn nur zwei Modelle verfügbar sind?"
-state = "open"
-answer = "Jedes prüft die Fälle des anderen, nie die eigenen"
+state = "decided"
+date = 2026-12-31
+answer = "Jedes prüft nur fremde Fälle. Mit nur einer Modellfamilie werden keine Fälle erzeugt"
 docs = ["ki-zielbild.md"]
 
 [[decisions]]
 id = "E58"
 question = "Dürfen Erzeuger und Prüfer aus derselben Modellfamilie stammen?"
-state = "open"
-answer = "Nein, sie könnten dieselben Fehler machen"
+state = "decided"
+date = 2026-12-31
+answer = "Nein. Familie ist der Anbieter, bei eigenen Modellen die Herkunft der Gewichte"
 docs = ["ki-zielbild.md"]
 
 [[decisions]]
 id = "E59"
 question = "Wie viele Testfälle je Lauf?"
-state = "open"
+state = "decided"
+date = 2026-12-31
 answer = "Zunächst 50 je Anwendungsgebiet"
+docs = ["ki-zielbild.md"]
+
+[[decisions]]
+id = "E65"
+question = "Welche erzeugten Testfälle werden geprüft, und was gilt ungeprüft?"
+state = "decided"
+date = 2026-12-31
+answer = "Abweichungen und eine Stichprobe bestandener Fälle (10 Prozent, mindestens 5). Ungeprüfte Fälle zählen mit"
 docs = ["ki-zielbild.md"]
 
 [[decisions]]

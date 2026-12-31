@@ -1,6 +1,7 @@
 /** Zugang zu KI-Modellen: Anwendungen mit ihrem Modell, Schalter, Monatsbudget, Wege und Messungen. Zugangsdaten nimmt die Seite nie entgegen. */
 import { escapeHtml, request } from '../shared/claims.mjs';
 import { dayText, momentOf } from '../shared/dates.mjs';
+import { crossTestSection } from '../shared/cross-tests.mjs';
 import { benchmarkSection, checkSection, dollars } from '../shared/model-measurements.mjs';
 
 const API = '/api/technical';
@@ -79,7 +80,10 @@ export function pathSection({ paths, providers, checked, paths_checked: seen, ow
 }
 
 export const modelsPage = (data) => `<div class="page-heading"><h1>KI-Modelle</h1><p>Welche Anwendung nutzt welches Modell, und was kostet es?</p></div>
-  <p role="status" aria-live="polite" data-message></p>${switchSection(data)}${applicationSection(data)}${budgetSection(data)}${costSection(data)}${pathSection(data)}${checkSection(data.checks)}${benchmarkSection(data.benchmarks)}`;
+  <p role="status" aria-live="polite" data-message></p>${switchSection(data)}${applicationSection(data)}${budgetSection(data)}${costSection(data)}${pathSection(data)}${checkSection(data.checks)}${benchmarkSection(data.benchmarks)}${data.cross ? crossTestSection(data.cross) : ''}`;
+
+/** Zugang und Läufe stammen aus zwei Schnittstellen. */
+const load = async () => { const [data, cross] = await Promise.all([request(`${API}/ai-models`), request(`${API}/cross-tests`)]); return { ...data, cross }; };
 
 function show(root, data, message = '') {
   root.innerHTML = modelsPage(data);
@@ -89,7 +93,7 @@ function show(root, data, message = '') {
     event.preventDefault();
     const button = form.querySelector('button');
     button.disabled = true;
-    try { show(root, await request(`${API}/${path}`, values(new FormData(form))), done); } catch (error) { status.textContent = error.message; button.disabled = false; }
+    try { await request(`${API}/${path}`, values(new FormData(form))); show(root, await load(), done); } catch (error) { status.textContent = error.message; button.disabled = false; }
     root.querySelector('[data-message]')?.scrollIntoView({ block: 'nearest' });
   });
   root.querySelectorAll('[data-switch]').forEach((form) => {
@@ -99,13 +103,20 @@ function show(root, data, message = '') {
   root.querySelectorAll('[data-assign]').forEach((form) => send(form, 'ai-assignments', (values) => {
     return { application: form.dataset.assign, ...chosenModel(values.get('choice')), reason: values.get('reason') };
   }, 'Zuordnung gespeichert.'));
+  root.querySelectorAll('[data-cross-test]').forEach((form) => send(form, 'cross-tests', (values) => ({
+    area: values.get('area'), models: values.getAll('model').map((value) => JSON.parse(value)), max_cost: Number(values.get('max_cost')),
+  }), 'Lauf gestartet. Die Seite neu laden zeigt den Fortschritt.'));
+  root.querySelectorAll('[data-resume-run]').forEach((button) => button.addEventListener('click', async () => {
+    button.disabled = true;
+    try { await request(`${API}/cross-tests/${button.dataset.resumeRun}/resume`, {}); show(root, await load(), 'Lauf fortgesetzt.'); } catch (error) { status.textContent = error.message; button.disabled = false; }
+  }));
   root.querySelectorAll('[data-budget]').forEach((form) => send(form, 'ai-budget', (values) => ({ limit: Number(values.get('limit')), reason: values.get('reason') }), 'Grenze gespeichert.'));
 }
 
 export async function mountAiModels(root) {
   root.innerHTML = '<div class="notice">KI-Modelle werden geladen …</div>';
   try {
-    const data = await request(`${API}/ai-models`);
+    const data = await load();
     if (root.isConnected) show(root, data);
   } catch (error) {
     if (root.isConnected) root.innerHTML = `<div class="notice">${escapeHtml(error.message)}</div>`;

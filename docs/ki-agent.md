@@ -213,6 +213,32 @@ Seit Schritt 71 nutzt die Anbindung die offiziellen Pakete der Anbieter, freiwil
 
 Bewusst fehlt bei Anthropic der automatische Wechsel auf ein anderes Modell nach einer Verweigerung. Er würde ein anderes Modell messen.
 
+## Modelle prüfen Modelle
+
+Seit Schritt 65 testen sich Modelle gegenseitig, Konzept und Entscheidungen (E57 bis E59, E65) stehen im [KI-Zielbild](ki-zielbild.md#testkonzept-modelle-prüfen-modelle-vorschlag). Ein Lauf gilt für eine der beiden Aufgaben des Agenten, Prüfaufträge oder Interpretationen.
+
+**Starten:** **Technischer Arbeitsplatz → KI-Modelle**, Abschnitt **Modelle prüfen Modelle**. Aufgabe, Modelle aus mindestens zwei Familien und eine Kostengrenze wählen. Familie ist der Anbieter, bei eigenen Modellen die Herkunft der Gewichte. Schalter und Monatsbudget gelten wie immer.
+
+1. Die Modelle erzeugen zusammen 50 erfundene Fälle mit Wahrheitswert, Begründung und Zitat. Fälle, deren Zitat nicht wörtlich im Text steht, werden verworfen und ersetzt.
+2. Modelle anderer Familien beantworten sie mit denselben Anweisungen wie der Agent, ohne Wahrheitswert und Begründung.
+3. Jede Antwort wird sofort gespeichert. Ein unterbrochener Lauf lässt sich fortsetzen. Es läuft immer nur ein Lauf.
+4. Abweichende Antworten und eine Stichprobe von 10 %, mindestens 5 bestandene Fälle, kommen zur Prüfung.
+
+**Beurteilen:** **Rechtsdatenbank → Testfälle** (`/intern#/legal/testfaelle`), nur die Rolle `legal`. Zwei übereinstimmende Urteile entscheiden, sonst ein drittes. Niemand sieht die Urteile anderer. Ungeprüfte Fälle zählen mit dem Wahrheitswert des Erzeugers, verworfene nicht.
+
+Die Ergebnisse je Modell nennen richtige, verwertbare und heikle Antworten, den Anteil ungeprüfter Fälle, Kosten und Dauer. **Ein Lauf gibt kein Modell frei.** Die Kostengrenze gilt für den Lauf, beim Fortsetzen abzüglich der gespeicherten Antworten. Das Erzeugen der Fälle zählt beim Fortsetzen nicht mit, das Monatsbudget erfasst es.
+
+| Teil | Aufgabe |
+| --- | --- |
+| `modules/ai/cross_test.py` | Regeln `fallpruefung-v1`: Familien, Verteilung, Stichprobe, Urteile, Kennzahlen |
+| `modules/law_compliance_reporting/legal/generated_cases.py` | Anfrage an den Erzeuger, Prüfung der Fälle |
+| `jobs/cross_test.py` | Lauf im Hintergrund |
+| `database/cross_test_store.py` | `data/cases.db`, nur ergänzend |
+| `webapp/shared/cross-tests.mjs`, `webapp/internal-workspace/legal-test-cases.mjs` | Seiten |
+| `tests/test_modelle_pruefen.py` | Tests mit nachgestellten Modellen |
+
+API: `GET`/`POST /api/technical/cross-tests`, `POST /api/technical/cross-tests/{id}/resume`, `GET /api/internal/legal/test-cases`, `POST /api/internal/legal/test-cases/{id}`.
+
 ## Aufbau
 
 | Baustein | Aufgabe |

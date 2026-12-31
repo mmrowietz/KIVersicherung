@@ -122,6 +122,8 @@ DATASETS = (
     DataSet("model_calls", ("ai_calls", "ai_call_results", "ai_reservations"), "append",
             "Anfragen aller KI-Anwendungen an Sprachmodelle mit Datenklasse, Weg, Prüfsumme, Aufwand, vorgemerktem Höchstpreis und Ergebnis, auch abgelehnte, ohne Texte in ai.db"),
     DataSet("model_controls", ("ai_switches", "ai_budgets", "ai_path_reviews", "ai_assignments"), "append", "Schalter, Monatsbudget, befristete Freigaben externer Wege und Modell je Anwendung in ai.db, je Änderung mit Person, Zeitpunkt und Begründung"),
+    DataSet("cross_tests", ("test_runs", "test_models", "test_cases", "test_answers", "test_run_results", "test_selections", "test_verdicts"), "append",
+            "Läufe „Modelle prüfen Modelle“ mit erzeugten Testfällen, Antworten, Auswahl und Urteilen in cases.db. Alle Fälle sind erfunden"),
     DataSet("legal_predictions", ("legal_prediction_sets", "legal_prediction_cases", "legal_prediction_provisions", "legal_prediction_runs", "legal_prediction_answers", "legal_prediction_reasonings",
                                   "legal_prediction_results"), "append",
             "Fallsammlungen aus echten Urteilen, Vorhersagen von Sprachmodellen und Kennzahlen in legal.db. Begründungen entfallen mit einem zurückgezogenen Urteil"),

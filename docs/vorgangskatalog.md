@@ -273,6 +273,8 @@ Diese Vorgänge gelten für alle Sparten. Ihr Ablauf führt die Folgen selbst au
 | Recht und Aufsicht | `ai_budget_change` Monatsbudget für externe KI ändern | Versicherer | umgesetzt |
 | Recht und Aufsicht | `ai_path_release`, `ai_path_revocation` Externen KI-Weg freigeben oder widerrufen, siehe [Modellzugang](modellzugang.md#wege-freigeben) | Versicherer | umgesetzt |
 | Recht und Aufsicht | `ai_assignment_change` Modell einer KI-Anwendung zuordnen, siehe [Modellzugang](modellzugang.md#modelle-zuordnen) | Versicherer | umgesetzt |
+| Recht und Aufsicht | `cross_test_run` [Modelle prüfen Modelle](ki-agent.md#modelle-prüfen-modelle) | Versicherer | umgesetzt |
+| Recht und Aufsicht | `cross_test_verdict` Erzeugten Testfall beurteilen | Versicherer | umgesetzt |
 | Recht und Aufsicht | `agent_order` Auftrag an den KI-Agenten | Versicherer | umgesetzt |
 | Recht und Aufsicht | `agent_run` Lauf des KI-Agenten | Versicherer | umgesetzt |
 | Recht und Aufsicht | `model_check` Messung eines Sprachmodells | Versicherer | umgesetzt |
