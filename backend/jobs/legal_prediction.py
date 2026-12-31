@@ -7,24 +7,25 @@ import argparse
 from datetime import date
 
 from ..database import clock, legal_store
+from ..modules.ai.contract import ModelSettings, ModelUnavailable
 from ..modules.law_compliance_reporting.legal import prediction
-from . import legal_model
 from .legal_agent import ATTEMPTS, alone
-from .legal_model import ModelSettings, ModelUnavailable
+from .models import gateway, own_server
 
 LOCK = "legal-prediction.lock"
 
 
-def predict(model, *, knowledge="", with_law=True, report=lambda text: None, access=legal_model):
+def predict(model, *, knowledge="", with_law=True, report=lambda text: None, adapter=own_server):
     """Liefert Nummer des Laufs, ob beide Vergleichswerte belegbar übertroffen sind, und die Kennzahlen."""
-    access.check(model)
+    channel = gateway.channel("legal-prediction", adapter)
+    channel.check(model)
     run = legal_store.begin_prediction(model.label, knowledge, with_law, clock.utc_now(), kind=model.kind)
     for position, expected, case in legal_store.open_prediction_cases(run):
         request, found, detail, attempt, spent = prediction.request(case, with_law), None, "", 0, [0, 0, 0]
         while found is None and attempt < ATTEMPTS:
             attempt += 1
             try:
-                answer = access.ask(model, request)
+                answer = channel.ask(model, request)
             except ValueError as error:
                 detail = str(error)
                 spent = [total + value for total, value in zip(spent, getattr(error, "usage", (0, 0, 0)))]
@@ -63,7 +64,7 @@ def main(argv=None):
             for item in found["skipped"]:
                 show(f"  {item['count']} ausgeschlossen: {item['label']}")
             return 0
-        model = legal_model.configured()
+        model = own_server.configured()
         if model is None:
             raise ModelSettings("Es ist kein Modellserver eingerichtet. KIV_MODEL_URL, KIV_MODEL_NAME und KIV_MODEL_VERSION setzen.")
         with alone(LOCK) as free:

@@ -38,3 +38,8 @@ def experiments_path():
 def analysis_path():
     """Produktentwicklung mit erzeugten Schäden und künstlichen Tarifen, ohne Kunden- und Vertragsdaten."""
     return data_dir() / "analysis.db"
+
+
+def ai_path():
+    """Protokoll des Modellzugangs, ohne Texte aus Anfragen und Antworten."""
+    return data_dir() / "ai.db"

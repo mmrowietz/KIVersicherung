@@ -10,11 +10,13 @@ from unittest.mock import patch
 from test_ki_agent import AgentCase, solve
 from test_urteilsvorhersage import PredictionCase, guess, stock
 from backend.database import legal_store
-from backend.jobs import ai_benchmark, legal_agent, legal_model, legal_prediction, reference_models
+from backend.jobs import ai_benchmark, legal_agent, legal_prediction
+from backend.jobs.models import external, own_server, transport
+from backend.modules.ai.contract import ModelSettings, ModelUnavailable, Unusable
 from backend.modules.law_compliance_reporting.legal import agent, benchmark, model_cases, prediction
 
 KEYS = {"ANTHROPIC_API_KEY": "test-a", "ANTHROPIC_AUTH_TOKEN": "", "OPENAI_API_KEY": "test-o"}
-CLAUDE, GPT = (next(model for model in reference_models.MODELS if model.provider == provider) for provider in ("anthropic", "openai"))
+CLAUDE, GPT = (next(model for model in external.MODELS if model.provider == provider) for provider in ("anthropic", "openai"))
 
 
 class Providers:
@@ -53,9 +55,9 @@ def providers(reply=solve):
     server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
     thread = threading.Thread(target=server.serve_forever, kwargs={"poll_interval": 0.01}, daemon=True)
     thread.start()
-    local = {name: replace(item, url=f"http://127.0.0.1:{server.server_port}/{name}") for name, item in reference_models.PROVIDERS.items()}
+    local = {name: replace(item, url=f"http://127.0.0.1:{server.server_port}/{name}") for name, item in external.PROVIDERS.items()}
     try:
-        with patch.dict(reference_models.PROVIDERS, local), patch.dict("os.environ", KEYS):
+        with patch.dict(external.PROVIDERS, local), patch.dict("os.environ", KEYS):
             yield state
     finally:
         server.shutdown()
@@ -95,7 +97,7 @@ class AccessTests(unittest.TestCase):
 
     def access(self, limit=10):
         self.waits = []
-        return reference_models.Access(limit, self.waits.append)
+        return external.Access(limit, self.waits.append)
 
     def test_requests_follow_both_interfaces(self):
         with providers(lambda body: {"a": 1}) as server:
@@ -115,7 +117,7 @@ class AccessTests(unittest.TestCase):
             self.access().ask(CLAUDE, self.REQUEST)
             self.assertEqual((server.requests[0][1]["Authorization"], "X-Api-Key" in server.requests[0][1]), ("Bearer kurz", False))
         with patch.dict("os.environ", dict.fromkeys(KEYS, "")):
-            self.assertRaisesRegex(legal_model.ModelSettings, "OPENAI_API_KEY", self.access().check, GPT)
+            self.assertRaisesRegex(ModelSettings, "OPENAI_API_KEY", self.access().check, GPT)
 
     def test_unusable_answers_cost_money_and_name_the_reason(self):
         cut = {"status": "incomplete", "incomplete_details": {"reason": "max_output_tokens"}}
@@ -124,7 +126,7 @@ class AccessTests(unittest.TestCase):
                                     (CLAUDE, {"content": [{"type": "text", "text": "{"}]}, "gültiges JSON"), (GPT, cut, "abgeschnitten"), (GPT, refused, "verweigert")):
             with self.subTest(text, model=model.name), providers(lambda body: {}) as server:
                 server.change, access = lambda answer: answer | change, self.access()
-                with self.assertRaisesRegex(legal_model.Unusable, text) as caught:
+                with self.assertRaisesRegex(Unusable, text) as caught:
                     access.ask(model, self.REQUEST)
                 self.assertEqual((caught.exception.usage[:2], access.spent > 0), ((1000, 500), True))
 
@@ -135,26 +137,26 @@ class AccessTests(unittest.TestCase):
             access.ask(CLAUDE, self.REQUEST)
             self.assertEqual((len(server.requests), self.waits[0]), (3, 7))
             server.failures = [busy] * 9
-            self.assertRaisesRegex(legal_model.ModelUnavailable, r"Anthropic antwortet mit Status 529 \(overloaded_error\)", access.ask, CLAUDE, self.REQUEST)
+            self.assertRaisesRegex(ModelUnavailable, r"Anthropic antwortet mit Status 529 \(overloaded_error\)", access.ask, CLAUDE, self.REQUEST)
             server.failures, before = [(401, {"error": {"code": "invalid_api_key", "message": "Incorrect key test-o"}})], len(server.requests)
-            with self.assertRaises(legal_model.ModelUnavailable) as caught:
+            with self.assertRaises(ModelUnavailable) as caught:
                 access.ask(GPT, self.REQUEST)
             self.assertEqual((len(server.requests) - before, "test-o" in str(caught.exception), "invalid_api_key" in str(caught.exception)), (1, False, True))
             self.assertAlmostEqual(access.spent, benchmark.cost(CLAUDE.prices, 1000, 500))
             for change in ({"model": "claude-haiku-5-5"}, {"model": None}, {"usage": {}}, {"content": None}):
                 server.change = lambda answer: answer | change
-                with self.subTest(change), self.assertRaises(legal_model.ModelUnavailable):
+                with self.subTest(change), self.assertRaises(ModelUnavailable):
                     access.ask(CLAUDE, self.REQUEST)
 
     def test_limit_covers_the_worst_case(self):
         with providers(lambda body: {}) as server:
             access = self.access(0.84)
             access.ask(CLAUDE, self.REQUEST)
-            self.assertRaisesRegex(reference_models.BudgetReached, "Kostengrenze: 0.03 von 0.84", access.ask, CLAUDE, self.REQUEST)
+            self.assertRaisesRegex(external.BudgetReached, "Kostengrenze: 0.03 von 0.84", access.ask, CLAUDE, self.REQUEST)
             self.assertEqual(len(server.requests), 1)
         access = self.access()
-        with patch.dict("os.environ", KEYS), patch.object(legal_model, "exchange", side_effect=legal_model.ModelUnavailable("Zeit abgelaufen")):
-            self.assertRaises(legal_model.ModelUnavailable, access.ask, CLAUDE, self.REQUEST)
+        with patch.dict("os.environ", KEYS), patch.object(transport, "exchange", side_effect=ModelUnavailable("Zeit abgelaufen")):
+            self.assertRaises(ModelUnavailable, access.ask, CLAUDE, self.REQUEST)
         self.assertGreater(access.spent, 0.8)  # Eine Anfrage ohne Antwort kann berechnet sein.
 
 
@@ -169,7 +171,7 @@ class AgentBenchmarkTests(AgentCase):
 
     def test_references_are_the_yardstick_but_never_released(self):
         self.model.reply = lambda body: solve(body) | {"result": "fulfilled"} if "pruefpunkt" in body["messages"][1]["content"] else solve(body)
-        legal_agent.measure(legal_model.configured())
+        legal_agent.measure(own_server.configured())
         with providers() as server:
             status, said = command("--max-cost", "50", "--models", f"{CLAUDE.name},{GPT.name}")
         self.assertEqual((status, len(server.requests)), (0, 32), said)

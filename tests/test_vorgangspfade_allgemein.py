@@ -1467,7 +1467,7 @@ class AgentTests(ProcessCase):
 
         def measure(passed):
             with self.step("model_check"), patch.object(legal_agent.model_cases, "judge", lambda results: (passed, {})):
-                legal_agent.measure(legal_agent.legal_model.configured())
+                legal_agent.measure(legal_agent.own_server.configured())
         with (patch.object(legal_import, "fetch", web), patch.object(legal_decisions, "fetch", courts), patch.object(legal_decisions, "PACES", {"ris": 10 ** 6}), serve(model),
               patch.object(legal_agent, "wake", lambda: None)):
             legal_import.import_act(act("vvg"))

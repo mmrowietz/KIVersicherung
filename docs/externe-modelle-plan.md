@@ -15,6 +15,8 @@ Jede KI-Anwendung des Projekts kann mit einem eigenen Modell oder mit einem exte
 
 ## Ausgangslage
 
+Stand vor Schritt 64. Der gemeinsame Zugang ist inzwischen [umgesetzt](modellzugang.md).
+
 | Baustein | Heute | Lücke |
 | --- | --- | --- |
 | `jobs/legal_model.py` | Ein eigener Server mit OpenAI-kompatibler Schnittstelle, eingestellt über `KIV_MODEL_*` | Gehört zum Rechtsagenten, nur ein Modell für alles |
@@ -81,7 +83,7 @@ Anwendung (Rechtsagent, Schaden, Chatbot, Markt)
 | `modules/ai/contract.py` | Anfrage, Antwort, Datenklasse und Fehlerarten. Ohne Netz und Datenbank |
 | `modules/ai/register.py` | Anbieter, Wege, Regionen, Modelle, Preise mit Prüfdatum. Anwendungen mit Datenklasse |
 | `modules/ai/rules.py` | Regel `modellzugang-v1`: Darf diese Anwendung mit diesen Daten über diesen Weg fragen? |
-| `modules/ai/repository.py`, `database/ai_store.py` | Zuordnungen, Freigaben, Messungen, Aufrufe und Kosten |
+| `database/ai_store.py` | Aufrufe und Kosten, später Zuordnungen, Freigaben und Messungen |
 | `jobs/models/` | Ein Adapter je Anbieter und der gemeinsame Aufruf `ask(application, request)` |
 
 `legal_model.py` und `reference_models.py` gehen darin auf. Anwendungen kennen weder Anbieter noch Schlüssel.
@@ -103,7 +105,7 @@ Anwendung (Rechtsagent, Schaden, Chatbot, Markt)
 | `ai_path_reviews` | Prüfung je Weg und Region: Datenklassen, Vertrag, Aufbewahrung, Training, Person, gültig bis |
 | `ai_assignments` | Modell je Anwendung, mit Person, Grund und Zeitpunkt |
 | `ai_checks`, `ai_releases` | Messung und Freigabe je Anwendung, Modell und Weg |
-| `ai_calls` | Aufruf mit Anwendung, Datenklasse, Weg, bestelltem und geliefertem Modell, Prüfsumme der Eingabe, Tokens, Kosten, Dauer, Ergebnis |
+| `ai_calls`, `ai_call_results` | Aufruf mit Anwendung, Datenklasse, Weg, bestelltem und geliefertem Modell, Prüfsumme der Eingabe, Tokens, Kosten, Dauer, Ergebnis. Zwei Tabellen, weil der Eintrag vor dem Senden entsteht |
 | `ai_budgets` | Monatsgrenze mit Verlauf |
 
 `ai_calls` enthält keine Texte. Eingaben und Antworten speichert die Anwendung mit ihren eigenen Löschfristen. Bestehende Messungen bleiben lesbar, gelten aber nur für den Rechtsagenten auf dem eigenen Server.

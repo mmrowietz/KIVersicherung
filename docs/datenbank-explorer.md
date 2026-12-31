@@ -33,6 +33,7 @@ Der Explorer zeigt die Datenbanken als Karte. Die Tabellen der Vertragsdatenbank
 | Datenschutz | Auskunft, Sperre, Löschläufe | 7 |
 | Ereignisse und Tageslauf | Vertragsereignisse, Auswertung, Läufe | 9 |
 | Produktentwicklung | [Erzeugte Schäden, Leistungsideen, künstliche Tarife](produktentwicklung.md) | 7 in `analysis.db` |
+| KI-Modelle | [Protokoll des Modellzugangs](modellzugang.md) | 2 in `ai.db` |
 | Marktkatalog | [Quellen, Tarife anderer Versicherer und Abrufe](marktkatalog.md) | 18 in `market.db` |
 | Aufsicht und Recht | [Rechtsakte](rechtsdatenbank.md), Fassungen, Abrufe, Entscheidungen mit Zitaten und Rückrufen, Aufsichtspositionen mit eigener Einordnung, Interpretationen mit Belegstellen, [Gutachten](automatisierungsgutachten.md), Prüfaufträge und Befunde, Aufträge und Messungen des [KI-Agenten](ki-agent.md) | 49 in `legal.db` |
 
@@ -63,7 +64,7 @@ JSON-Felder lassen sich aufklappen. In `policy_time_intervals` stehen die vier t
 
 ## Lokaler Umfang
 
-Der Explorer kennt `data/automation.db`, `data/calculations.db`, `data/legal.db`, `data/market.db` und `data/analysis.db`. Fehlende Dateien werden nicht erzeugt. Die Datenbanken werden im Lesemodus geöffnet. Änderungen erfolgen weiterhin über die fachlichen Prozesse. Es gibt keine freie SQL-Eingabe.
+Der Explorer kennt `data/automation.db`, `data/calculations.db`, `data/legal.db`, `data/market.db`, `data/analysis.db` und `data/ai.db`. Fehlende Dateien werden nicht erzeugt. Die Datenbanken werden im Lesemodus geöffnet. Änderungen erfolgen weiterhin über die fachlichen Prozesse. Es gibt keine freie SQL-Eingabe.
 
 Der lokale Arbeitsplatz kann gespeicherte Fachdaten anzeigen. Für einen Einsatz mit echten Kundendaten sind Berechtigungen und ein geeignetes Betriebskonzept noch zu klären.
 

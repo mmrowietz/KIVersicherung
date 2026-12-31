@@ -208,10 +208,13 @@ PROFILES = {
     },
     "ai": {
         "objects": [
+            obj("Modellanfrage", "implemented", application="Anfragende Anwendung mit Datenklasse.", path="Weg zum Modell und Entscheidung der Zugangsregel.",
+                effort="Tokens, Dauer und Kosten, ohne Texte."),
             obj("Vorschlag", "proposed", task="Fachliche Aufgabe.", content="Erzeugter Vorschlag.",
                 sources="Bezugsinformationen.", review="Ergebnis menschlicher Prüfung."),
         ],
         "restrictions": [
+            rule("Modellzugang", "implemented", "Kundendaten gehen nur an einen eigenen Modellserver, Gesundheitsdaten an kein Modell."),
             rule("Fachbearbeitung", "proposed", "Vorschläge prüfen und fachliche Entscheidungen selbst verantworten."),
         ],
     },

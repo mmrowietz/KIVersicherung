@@ -659,11 +659,10 @@ model = "Sonnet 5.6, mittel"
 id = 64
 title = "Gemeinsamer Modellzugang mit Datenklassen und Protokoll"
 area = "KI"
-state = "proposed"
+state = "done"
 size = "L"
 decisions = ["E53"]
-docs = ["externe-modelle-plan.md", "ki-zielbild.md"]
-rest = ""
+docs = ["modellzugang.md", "externe-modelle-plan.md", "ki-zielbild.md"]
 model = "Opus 5.6, hoch"
 
 [[steps]]

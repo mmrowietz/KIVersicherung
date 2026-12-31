@@ -156,7 +156,7 @@ class SwitchTests(OversightCase):
         with patch.object(legal_opinions, "take_over", side_effect=AssertionError):
             legal_opinions.run()
         with patch.object(legal_agent, "status", lambda: {"ready": True}), patch.object(legal_agent.legal_store, "next_agent_order", lambda: {"id": 1}), \
-                patch.object(legal_agent.legal_model, "configured", lambda: None), patch.object(legal_agent, "_Work", side_effect=AssertionError):
+                patch.object(legal_agent.own_server, "configured", lambda: None), patch.object(legal_agent, "_Work", side_effect=AssertionError):
             self.assertEqual(legal_agent.run_pending(), [])
 
     def test_switching_needs_a_reason_and_the_right_state(self):
