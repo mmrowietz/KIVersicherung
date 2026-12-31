@@ -69,7 +69,7 @@ Ein Schalter schaltet jedes Experiment ab. Danach zeigt das Portal die Standardv
 - **Rechtsgrundlage** ist zu entscheiden: berechtigtes Interesse nach Art. 6 Abs. 1 lit. f DSGVO mit dokumentierter Abwägung oder Einwilligung. Vorschlag: berechtigtes Interesse für reine Gestaltung, Einwilligung für alles, was über Gestaltung hinausgeht.
 - **Datenschutz-Folgenabschätzung** (Art. 35 DSGVO) vor dem ersten Experiment, weil Verhalten über längere Zeit bei einer Versicherung erfasst wird.
 - **Pseudonym:** Die Zuordnung Kunde zu Pseudonym liegt in einer eigenen Tabelle. Löschung eines Kunden entfernt sie. Ob die verbleibenden Verhaltensdaten dann anonym sind, ist rechtlich zu prüfen.
-- **Auskunft und Löschung:** Die Sichten und Interaktionen gehören in den Personenbezugskatalog, die Auskunft und die Löschfristen (siehe [Auskunft und Löschung](../recht/auskunft-loeschung.md).
+- **Auskunft und Löschung:** Die Sichten und Interaktionen gehören in den Personenbezugskatalog, die Auskunft und die Löschfristen (siehe [Auskunft und Löschung](../recht/auskunft-loeschung.md)).
 - **Widerspruch** nach Art. 21 DSGVO muss die Erfassung beenden, wo das Experiment auf berechtigtem Interesse beruht.
 - **Kein Ausschluss von Kunden aus Rechten:** Eine Variante darf keine Gruppe von Kunden von Pflichten oder Rechten ausschließen.
 

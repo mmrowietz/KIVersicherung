@@ -6,7 +6,7 @@ Vorgabe vom 31. Dezember 2026, Eintrag `AP-51`. Den Stand je Schritt zeigt der [
 
 Jede KI-Anwendung des Projekts kann mit einem eigenen Modell oder mit einem externen Modell von **Anthropic, OpenAI, Google oder Mistral** laufen. Welches Modell arbeitet, wird in der Webapp je Anwendung eingestellt. Bisher dienten externe Modelle nur als Maßstab im Benchmark.
 
-Die Zuordnung je Anwendung und die Freigabe der Wege sind seit Schritt 72 [umgesetzt](../ki/modellzugang.md#modelle-zuordnen), Messung und Freigabe je Anwendung seit Schritt 66 ([Beschreibung](../ki/modellzugang.md#messen-und-freigeben).
+Die Zuordnung je Anwendung und die Freigabe der Wege sind seit Schritt 72 [umgesetzt](../ki/modellzugang.md#modelle-zuordnen), Messung und Freigabe je Anwendung seit Schritt 66 ([Beschreibung](../ki/modellzugang.md#messen-und-freigeben)).
 
 **Unverändert bleibt:**
 

@@ -98,7 +98,7 @@ Schritt 44 erfüllt die Kriterien 1 bis 5. Die übrigen gelten für Schritt 45.
 - Fällt sie aus, bleibt die Aufbereitung nach Regeln. Gesetzliche Fristen (§ 14 VVG) hängen nicht am Modell.
 - Eine Übernahmequote nahe 100 % löst eine Stichprobe aus. Die Zahlen dazu speichert Schritt 44 schon.
 - Sie nutzt die Schnittstellen der [Schadenauswertung](schadenauswertung.md).
-- Voraussetzungen: Schritte 64 bis 66 ([Modellzugang, Messung und Freigabe](../plaene/externe-modelle-plan.md), die Angaben zu E13 und E36. Echte Fälle brauchen einen eigenen oder gemieteten Rechner (E10d) oder Schritt 73.
+- Voraussetzungen: Schritte 64 bis 66 ([Modellzugang, Messung und Freigabe](../plaene/externe-modelle-plan.md)), die Angaben zu E13 und E36. Echte Fälle brauchen einen eigenen oder gemieteten Rechner (E10d) oder Schritt 73.
 - Modell und Aufwand: Opus 5.6, hoch, wegen des Schutzes vor Anweisungen im Kundentext und der Messung.
 
 ## Entscheidungen

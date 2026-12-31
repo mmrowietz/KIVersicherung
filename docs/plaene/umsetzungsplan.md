@@ -125,13 +125,13 @@ Umsetzung in drei Pull Requests: Meldung und Vertragszuordnung (umgesetzt), Prü
 
 Drei getrennte Pull Requests, die Versicherungsteuer zuerst, weil sie Rechnungsbeträge betrifft.
 
-- Rechnungen weisen Netto, Steuersatz und Steuer aus. Frühere Rechnungen bleiben unverändert (umgesetzt, siehe [Versicherungsteuer](../recht/versicherungsteuer.md).
-- PDF entstehen aus dem gespeicherten Text und tragen dessen Prüfsumme (umgesetzt, siehe [Dokumente als PDF](../betrieb/dokumente-pdf.md).
-- Der Versand ist lokal nur simuliert und protokolliert. Kein Dokument wird doppelt zugestellt (umgesetzt, siehe [Dokumentenversand](../betrieb/dokumentenversand.md).
+- Rechnungen weisen Netto, Steuersatz und Steuer aus. Frühere Rechnungen bleiben unverändert (umgesetzt, siehe [Versicherungsteuer](../recht/versicherungsteuer.md)).
+- PDF entstehen aus dem gespeicherten Text und tragen dessen Prüfsumme (umgesetzt, siehe [Dokumente als PDF](../betrieb/dokumente-pdf.md)).
+- Der Versand ist lokal nur simuliert und protokolliert. Kein Dokument wird doppelt zugestellt (umgesetzt, siehe [Dokumentenversand](../betrieb/dokumentenversand.md)).
 
 ### 15. Bearbeitung offener Automatisierungsentscheidungen
 
-- Ereignisse, die heute „zur Prüfung“ gehen, erscheinen in einer Arbeitsliste und lassen sich mit Begründung abschließen (umgesetzt, siehe [Ereignisse und Prüfliste](../betrieb/automatisierung.md).
+- Ereignisse, die heute „zur Prüfung“ gehen, erscheinen in einer Arbeitsliste und lassen sich mit Begründung abschließen (umgesetzt, siehe [Ereignisse und Prüfliste](../betrieb/automatisierung.md)).
 - Die Regeln werden an den heutigen Stand angepasst. Kündigungsbestätigung und Rechnung entstehen bereits im Vertragsvorgang und dürfen nicht erneut vorbereitet werden.
 - Ereignisse aus bereits umgesetzten Schritten besitzen eine Regel. Spätere Schritte ergänzen ihre eigenen.
 
@@ -151,7 +151,7 @@ Vorgabe vom 24. Dezember 2026: Eine Rechtsdatenbank sammelt deutsches und europ�
 ### 18. Weitere Produkte und Angebote
 
 - Antragsformulare entstehen aus der Produktbeschreibung statt fest für `phv-demo`.
-- Ein Angebot mit Gültigkeit lässt sich ohne erneute Eingabe in einen Antrag überführen (umgesetzt, siehe [Angebote](../vertrag/angebote.md).
+- Ein Angebot mit Gültigkeit lässt sich ohne erneute Eingabe in einen Antrag überführen (umgesetzt, siehe [Angebote](../vertrag/angebote.md)).
 
 ### 19. Zielarchitektur und öffentlicher Betrieb
 

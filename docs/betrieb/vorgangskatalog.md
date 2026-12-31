@@ -78,7 +78,7 @@ Geschäftsvorfälle wie Kündigung oder Todesfall werden zentral definiert, zusa
 | `claim_supplement` | Kunde, Erfassung auch intern | Ergänzung zum Schaden speichern | umgesetzt |
 | `claim_note` | Versicherer | Interne Notiz speichern | umgesetzt |
 
-`category` trennt den Abschluss (`application`), Beendigungen (`termination`), Änderungen (`change`) und den Ablauf einer Laufzeit (`term`, siehe [Vertragsverlängerung](../vertrag/vertragsverlaengerung.md). `claim` steht für [Schäden](../schaden/schadenmeldung.md), die den Vertrag nicht ändern. Kündigungsabläufe sehen nur Beendigungen.
+`category` trennt den Abschluss (`application`), Beendigungen (`termination`), Änderungen (`change`) und den Ablauf einer Laufzeit (`term`, siehe [Vertragsverlängerung](../vertrag/vertragsverlaengerung.md)). `claim` steht für [Schäden](../schaden/schadenmeldung.md), die den Vertrag nicht ändern. Kündigungsabläufe sehen nur Beendigungen.
 
 Eine Folge mit `after_end` gilt auch für Verträge, die für den Kunden schon beendet oder übertragen sind. Das betrifft beim [Todesfall](../kunden/todesfall.md) Mahnungen, Mandat und Portalzugang.
 
