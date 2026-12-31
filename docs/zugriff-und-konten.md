@@ -70,7 +70,7 @@ python3 -m backend.auth list
 - Konten, Sitzungen und Anmeldeversuche liegen in `data/auth.db`, getrennt vom Vertragsbestand. Gespeichert werden nur Hashwerte (scrypt für Passwörter).
 - Sitzungen gelten 8 Stunden (Cookie `HttpOnly`, `SameSite=Strict`). Fünf Fehlversuche sperren den Namen 15 Minuten.
 - Kunden bestätigen Änderungen an Kontaktweg, Bankverbindung und Geburtsdatum sowie Datenschutzersuchen mit einem [zweiten Faktor](kundenportal-daten.md). Mitarbeitende haben noch keinen.
-- `KIV_DATA_DIR` verlegt die Datenbanken, `KIV_ALLOWED_HOSTS` ergänzt Hostnamen, `KIV_SECURE_COOKIE=1` setzt das Cookie nur über HTTPS. `KIV_LEGAL_UPDATES=0` schaltet den täglichen [Abruf der Rechtsquellen](rechtsdatenbank.md#tägliche-aktualisierung) aus dem Internet ab, `KIV_MARKET_UPDATES=0` den regelmäßigen [Abruf freigegebener Marktquellen](marktprodukte.md). `KIV_MODEL_URL`, `KIV_MODEL_NAME`, `KIV_MODEL_VERSION` und `KIV_MODEL_KEY` binden das Sprachmodell des [KI-Agenten](ki-agent.md#einrichten) an. `KIV_FILE_SCANNER` nennt den Virenscanner für [Dateianhänge](dateianhaenge.md).
+- `KIV_DATA_DIR` verlegt die Datenbanken, `KIV_ALLOWED_HOSTS` ergänzt Hostnamen, `KIV_SECURE_COOKIE=1` setzt das Cookie nur über HTTPS. `KIV_LEGAL_UPDATES=0` schaltet den täglichen [Abruf der Rechtsquellen](rechtsdatenbank.md#tägliche-aktualisierung) aus dem Internet ab, `KIV_MARKET_UPDATES=0` den regelmäßigen [Abruf freigegebener Marktquellen](marktprodukte.md). `KIV_MODEL_URL`, `KIV_MODEL_NAME`, `KIV_MODEL_VERSION`, `KIV_MODEL_KEY` und `KIV_MODEL_LOCATION` binden das Sprachmodell des [KI-Agenten](ki-agent.md#einrichten) an. `KIV_FILE_SCANNER` nennt den Virenscanner für [Dateianhänge](dateianhaenge.md).
 
 ## Grenzen der Übergangslösung
 

@@ -6,7 +6,7 @@ from contextlib import closing
 from pathlib import Path
 from unittest.mock import patch
 
-from backend.database import analysis_store, explorer, legal_store, market_store
+from backend.database import ai_store, analysis_store, explorer, legal_store, market_store
 from backend.database.applications import open_store
 from backend.database.calculation_history import record_calculation
 from backend.modules.products.demo_tariff import calculate_demo
@@ -58,9 +58,10 @@ class DatabaseExplorerTests(unittest.TestCase):
         record_calculation(inputs, calculate_demo(inputs), prices)
         with closing(open_store(path)):
             pass
-        with patch.dict(os.environ, {"KIV_DATA_DIR": self.temp.name}), legal_store.writing(), market_store.writing(), analysis_store.writing():
+        with patch.dict(os.environ, {"KIV_DATA_DIR": self.temp.name}), legal_store.writing(), market_store.writing(), analysis_store.writing(), ai_store.writing():
+            models = ai_store.ai_path()
             laws, market, analysis = legal_store.legal_path(), market_store.market_path(), analysis_store.analysis_path()
-        databases = {"contracts": ("Verträge", path), "calculations": ("Beiträge", prices), "legal": ("Recht", laws), "market": ("Markt", market), "analysis": ("Produktentwicklung", analysis)}
+        databases = {"contracts": ("Verträge", path), "calculations": ("Beiträge", prices), "legal": ("Recht", laws), "market": ("Markt", market), "analysis": ("Produktentwicklung", analysis), "ai": ("KI-Modelle", models)}
         for key in databases:
             result = explorer.grouped(explorer.tables(key, databases))
             self.assertTrue(result["tables"])

@@ -8,16 +8,17 @@ import threading
 from dataclasses import replace
 
 from ..database import clock, legal_store, oversight_store
+from ..modules.ai.contract import ModelSettings, ModelUnavailable
 from ..modules.law_compliance_reporting.legal import agent, benchmark, model_cases, reviews
 from ..modules.oversight.register import AGENT
 from ..processes import review_subjects
-from . import legal_model
 from .locks import alone
-from .legal_model import ModelSettings, ModelUnavailable
+from .models import gateway, own_server
 
 PAUSE_SECONDS = 60
 LOCK = "legal-agent.lock"
 ATTEMPTS = model_cases.ATTEMPTS
+APPLICATIONS = {"review": "legal-review", "interpretation": "legal-interpretation"}  # Je Art des Auftrags, bestimmt die Datenklasse
 _WAKE, _HALT = threading.Event(), threading.Event()
 RESULTS = {"complete": "abgeschlossen", "partial": "mit offenen Punkten", "interrupted": "unterbrochen"}
 
@@ -25,7 +26,7 @@ RESULTS = {"complete": "abgeschlossen", "partial": "mit offenen Punkten", "inter
 def status():
     """Ob der Agent arbeiten darf, und sonst der Grund."""
     try:
-        model = legal_model.configured()
+        model = own_server.configured()
     except ModelSettings as error:
         return {"model": "", "ready": False, "hint": str(error)}
     if model is None:
@@ -45,6 +46,7 @@ class _Work:
 
     def __init__(self, order, model):
         self.order, self.model, self.open = order, model, 0
+        self.channel = gateway.channel(APPLICATIONS[order["task"]], own_server)
         self.author = reviews.Author(agent.NAME, "agent", model.label, agent.RULESET)
         self.id = legal_store.start_agent_run(order["id"], model.label, clock.utc_now())
 
@@ -55,7 +57,7 @@ class _Work:
         """Fragt höchstens zweimal, nach einer Antwort ohne lesbaren Inhalt mit ``shorter``, denn oft war die Anfrage zu lang. ``keep`` speichert eine Antwort und liefert die Gründe einer Ablehnung."""
         for attempt in range(1, ATTEMPTS + 1):
             try:
-                answer = legal_model.ask(self.model, request)
+                answer = self.channel.ask(self.model, request)
             except ValueError as error:
                 self.log(target, attempt, "rejected", detail=str(error))
                 request = shorter or request
@@ -139,10 +141,10 @@ def run_pending(report=lambda text: None):
     results = []
     if not status()["ready"] or legal_store.next_agent_order() is None:
         return results
-    model = legal_model.configured()
+    model = own_server.configured()
     with alone(LOCK) as free:
         while free and not _HALT.is_set() and oversight_store.may_run(AGENT, agent.RULESET) and (order := legal_store.next_agent_order()):
-            legal_model.check(model)  # Ohne Modellserver bleibt der Auftrag ohne vermerkten Lauf liegen.
+            own_server.check(model)  # Ohne Modellserver bleibt der Auftrag ohne vermerkten Lauf liegen.
             result, detail = _Work(order, model).run()
             results.append(result)
             report(f"KI-Agent, Auftrag {order['id']}: {RESULTS[result]}{f'. {detail}' if detail else ''}")
@@ -151,19 +153,20 @@ def run_pending(report=lambda text: None):
     return results
 
 
-def measure(model, report=lambda text: None, access=legal_model):
+def measure(model, report=lambda text: None, adapter=own_server):
     """Misst das Modell an allen Prüffällen und speichert das Ergebnis. Liefert, ob es bestanden hat, und die Kennzahlen.
 
-    ``access`` stellt die Anfragen mit ``check`` und ``ask``.
+    ``adapter`` ist der eigene Modellserver oder ein externer Zugang mit Kostengrenze.
     """
-    access.check(model)
+    channel = gateway.channel("legal-model-check", adapter)
+    channel.check(model)
     results, spent = [], [0, 0, 0]
     for name, expected, careful, request, read in model_cases.questions():
         found, attempt = None, 0
         while found is None and attempt < ATTEMPTS:
             attempt += 1
             try:
-                answer = access.ask(model, request)
+                answer = channel.ask(model, request)
             except ValueError as error:
                 spent = [total + value for total, value in zip(spent, getattr(error, "usage", (0, 0, 0)))]
                 continue
@@ -201,7 +204,7 @@ def start_background():
     """Startet den Agenten nur mit eingerichtetem Modellserver. Liefert die Funktion zum Beenden."""
     _HALT.clear()
     try:
-        model = legal_model.configured()
+        model = own_server.configured()
     except ModelSettings as error:
         print(f"KI-Agent: {error}", flush=True)
         model = None
@@ -220,7 +223,7 @@ def main(argv=None):
     parser.add_argument("--measure", action="store_true", help="Das eingestellte Modell an den Prüffällen messen")
     measuring, show = parser.parse_args(argv).measure, lambda text: print(text, flush=True)
     try:
-        model = legal_model.configured()
+        model = own_server.configured()
         if model is None:
             raise ModelSettings("Es ist kein Modellserver eingerichtet. KIV_MODEL_URL, KIV_MODEL_NAME und KIV_MODEL_VERSION setzen.")
         if measuring:

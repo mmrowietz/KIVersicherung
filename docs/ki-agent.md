@@ -30,6 +30,7 @@ llama-server -m modell.gguf --alias mein-modell --ctx-size 32768 --host 127.0.0.
 | `KIV_MODEL_NAME` | Name, unter dem der Server das Modell anbietet |
 | `KIV_MODEL_VERSION` | Fassung der Gewichte mit Komprimierung, etwa `Q4_K_M` mit Prüfsumme. Der Server kann diese Angabe nicht nachprüfen |
 | `KIV_MODEL_KEY` | Zugangsschlüssel, falls der Server einen verlangt. Nicht ins Repository schreiben |
+| `KIV_MODEL_LOCATION` | `own` für einen eigenen, `rented` für einen gemieteten Rechner. Ohne Angabe gilt er als gemietet, siehe [Modellzugang](modellzugang.md#wer-darf-was) |
 
 Danach messen. Der Befehl braucht dieselben Variablen:
 
@@ -169,7 +170,7 @@ Eine abgebrochene Urteilsvorhersage setzt derselbe Befehl fort. Abgebrochene Pr�
 
 ### Modelle
 
-Je Anbieter das stärkste allgemein verfügbare Modell und das nächstgünstigere. Namen, Preise und Trainingsstand stammen aus den Übersichten von [Anthropic](https://platform.claude.com/docs/en/models/overview) und [OpenAI](https://developers.openai.com/api/docs/models), geprüft am 25. Dezember 2026. Neue Modelle in `jobs/reference_models.py` eintragen.
+Je Anbieter das stärkste allgemein verfügbare Modell und das nächstgünstigere. Namen, Preise und Trainingsstand stammen aus den Übersichten von [Anthropic](https://platform.claude.com/docs/en/models/overview) und [OpenAI](https://developers.openai.com/api/docs/models), geprüft am 25. Dezember 2026. Neue Modelle in `jobs/models/external.py` eintragen.
 
 | Modell | US-Dollar je Million Tokens, Anfrage / Antwort | Trainingsstand | Geschätzt für `agent` |
 | --- | --- | --- | --- |
@@ -202,7 +203,7 @@ Die Schätzung nimmt 2.500 Tokens je Antwort an. Dieser Wert ist nicht gemessen.
 
 `claude-fable-5-2` und `claude-opus-5-6` setzen voraus, dass Anthropic Anfragen 30 Tage aufbewahrt. OpenAI speichert Protokolle zur Missbrauchserkennung bis zu 30 Tage. Das Speichern der Antwort ist dort abgeschaltet (`store: false`). Deshalb gehen nur erfundene oder veröffentlichte Texte hinaus, nie Prüfaufträge, interne Abläufe oder Kundendaten.
 
-Die Anbindung nutzt wie der Modellserver die Standardbibliothek statt der beiden offiziellen Pakete. Beide Anbieter werden so gleich behandelt, und das Projekt bekommt keine weitere Abhängigkeit. Auslöser für einen Wechsel wäre eine Nutzung über den Benchmark hinaus. Zu ändern wäre dann nur `jobs/reference_models.py`, Abnahme sind dieselben Tests.
+Die Anbindung nutzt wie der Modellserver die Standardbibliothek statt der beiden offiziellen Pakete. Beide Anbieter werden so gleich behandelt, und das Projekt bekommt keine weitere Abhängigkeit. Auslöser für einen Wechsel wäre eine Nutzung über den Benchmark hinaus. Mit Schritt 71 kommen die offiziellen Pakete als freiwillige Ergänzung (E63). Zu ändern sind dann nur die Adapter in `jobs/models/`, Abnahme sind dieselben Tests.
 
 Bewusst fehlt bei Anthropic der automatische Wechsel auf ein anderes Modell nach einer Verweigerung. Er würde ein anderes Modell messen.
 
@@ -215,11 +216,11 @@ Bewusst fehlt bei Anthropic der automatische Wechsel auf ein anderes Modell nach
 | `modules/law_compliance_reporting/legal/model_cases.py` | Prüffälle und Grenzen |
 | `modules/law_compliance_reporting/legal/prediction.py` | Urteilsvorhersage: Regeln, Anfrage, Vergleichswerte, Kennzahlen |
 | `modules/law_compliance_reporting/legal/prediction_repository.py` | SQL für Fallsammlungen und Läufe |
-| `jobs/legal_model.py` | Zugang zum Modellserver |
+| `jobs/models/gateway.py`, `jobs/models/own_server.py` | [Gemeinsamer Modellzugang](modellzugang.md) und Adapter für den Modellserver |
 | `jobs/legal_agent.py` | Abarbeitung, Messung, Befehl |
 | `jobs/legal_prediction.py` | Befehl der Urteilsvorhersage |
 | `modules/law_compliance_reporting/legal/benchmark.py` | Rangliste, Abstand zum Maßstab, Kosten |
-| `jobs/reference_models.py` | Zugang zu Anthropic und OpenAI mit Kostengrenze |
+| `jobs/models/external.py` | Adapter für Anthropic und OpenAI mit Kostengrenze |
 | `jobs/ai_benchmark.py` | Befehl des Benchmarks |
 | `webapp/internal-workspace/legal-agent.mjs` | Ansicht |
 | `tests/test_ki_agent.py`, `tests/test_urteilsvorhersage.py`, `tests/test_ki_benchmark.py`, `tests/model_server.py` | Tests mit nachgestelltem Modellserver |

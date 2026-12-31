@@ -5,13 +5,10 @@ Anbieters. Es dient nur dem Vergleich und wird nie freigegeben.
 """
 from math import comb
 
+from ...ai.contract import cost  # noqa: F401 – gehört zur Schnittstelle des Vergleichs
+
 KINDS = {"candidate": "Eigener Betrieb", "reference": "Frontier-Modell"}
 CLEAR = 0.05  # Ab dieser Irrtumswahrscheinlichkeit gilt ein Unterschied als belegt
-
-
-def cost(prices, prompt_tokens, completion_tokens):
-    """Kosten in US-Dollar. ``prices`` nennt den Preis je Million Tokens für Anfrage und Antwort."""
-    return round((prompt_tokens * prices[0] + completion_tokens * prices[1]) / 1_000_000, 4)
 
 
 def pairs(own, other):

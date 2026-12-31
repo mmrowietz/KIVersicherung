@@ -30,7 +30,7 @@ Die Fragen für die Prüfung stehen in [Rechtsfragen zum Chatbot](rechtsfragen-k
 ## Architektur
 
 - **Modul** `backend/modules/assistant/` mit klarer Trennung:
-  - **Modellschnittstelle:** Der vorhandene Zugang des [KI-Agenten](ki-agent.md) (`backend/jobs/legal_model.py`) spricht lokale Modelle bereits an. Schritt 64 löst ihn aus dem Rechtsmodul und macht daraus den [gemeinsamen Modellzugang](externe-modelle-plan.md). Für den Dialog fehlen ihm laufende Ausgabe, Verlauf und gleichzeitige Anfragen. Ein späterer Wechsel auf einen anderen Betrieb ist nur eine neue Implementierung dieser Schnittstelle, wie im Projektrahmen für Übergangslösungen vorgesehen.
+  - **Modellschnittstelle:** Der [gemeinsame Modellzugang](modellzugang.md) spricht lokale Modelle bereits an. Für den Dialog fehlen ihm laufende Ausgabe, Verlauf und gleichzeitige Anfragen. Ein späterer Wechsel auf einen anderen Betrieb ist nur eine neue Implementierung dieser Schnittstelle, wie im Projektrahmen für Übergangslösungen vorgesehen.
   - **Wissen:** Auszüge aus Produktbedingungen, Tarifen und Ablaufbeschreibungen, versioniert nach Produktversion. Für das Portal zusätzlich nur die Angaben des angemeldeten Kunden.
   - **Werkzeuge:** Nur lesend für Vertrag, Konto und Dokumente des angemeldeten Kunden. Schreibende Aktionen laufen als Vorschlag, den der Kunde selbst im Portal bestätigt.
   - **Protokoll:** Jede Frage, Antwort, verwendete Quelle, Modellversion und Regelversion wird historisiert gespeichert.

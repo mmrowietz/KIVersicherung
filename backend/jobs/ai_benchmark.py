@@ -7,9 +7,10 @@ import argparse
 import json
 
 from ..database import legal_store
+from ..modules.ai.contract import ModelSettings, ModelUnavailable
 from ..modules.law_compliance_reporting.legal import benchmark, model_cases, prediction
-from . import legal_agent, legal_prediction, reference_models
-from .legal_model import ModelSettings, ModelUnavailable
+from . import legal_agent, legal_prediction
+from .models import external
 
 TASKS = {"agent": "KI-Agent, Prüffälle", "prediction": "Urteilsvorhersage"}
 SENT = {"agent": "erfundene Vorschriften, Urteile und Abläufe", "prediction": "Sachverhalte veröffentlichter Urteile ohne Gericht und Aktenzeichen, dazu Gesetzestexte"}
@@ -33,11 +34,11 @@ def run(task, model, access, report):
     """Misst ein Modell an einer Aufgabe. Liefert die Kennzahlen."""
     if task == "agent":
         return legal_agent.measure(model, report, access)[1]
-    return legal_prediction.predict(model, knowledge=model.knowledge, report=report, access=access)[2]
+    return legal_prediction.predict(model, knowledge=model.knowledge, report=report, adapter=access)[2]
 
 
 def _models(text):
-    known = {model.name: model for model in reference_models.MODELS}
+    known = {model.name: model for model in external.MODELS}
     names = list(dict.fromkeys(name.strip() for name in text.split(",")))
     if unknown := [name for name in names if name not in known]:
         raise argparse.ArgumentTypeError(f"Unbekannt: {', '.join(unknown)}. Möglich sind {', '.join(known)}.")
@@ -57,19 +58,19 @@ def _amount(text):
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="python3 -m backend.jobs.ai_benchmark", description="Misst Frontier-Modelle von Anthropic und OpenAI als Maßstab für die KI-Anwendungen.")
     parser.add_argument("--task", choices=(*TASKS, "all"), default="agent", help="Aufgabe, ohne Angabe die erfundenen Prüffälle des KI-Agenten")
-    parser.add_argument("--models", type=_models, default=list(reference_models.MODELS), metavar="NAME,NAME", help="Auswahl der Modelle, ohne Angabe alle")
+    parser.add_argument("--models", type=_models, default=list(external.MODELS), metavar="NAME,NAME", help="Auswahl der Modelle, ohne Angabe alle")
     parser.add_argument("--max-cost", type=_amount, metavar="US-DOLLAR", help="Kostengrenze für diesen Aufruf. Erst mit dieser Angabe werden Daten gesendet")
     chosen, show = parser.parse_args(argv), lambda text: print(text, flush=True)
     tasks = list(TASKS) if chosen.task == "all" else [chosen.task]
-    access = reference_models.Access(chosen.max_cost or 0)
+    access = external.Access(chosen.max_cost or 0)
     try:
         for task in tasks:
             count, costs = estimate(task, chosen.models)
             show(f"{TASKS[task]}: {count} Fälle. Gesendet werden {SENT[task]}.")
             for model in chosen.models:
-                show(f"  {model.name}: geschätzt {costs[model.name]:.2f} $" + ("" if reference_models.available(model) else f", Zugang fehlt ({reference_models.PROVIDERS[model.provider].access})"))
+                show(f"  {model.name}: geschätzt {costs[model.name]:.2f} $" + ("" if external.available(model) else f", Zugang fehlt ({external.PROVIDERS[model.provider].access})"))
         if chosen.max_cost is None:
-            show(f"Nichts gesendet. Die Schätzung nimmt {ANSWER} Tokens je Antwort an, Preise vom {reference_models.CHECKED}. Start mit --max-cost und einem Betrag in US-Dollar.")
+            show(f"Nichts gesendet. Die Schätzung nimmt {ANSWER} Tokens je Antwort an, Preise vom {external.CHECKED}. Start mit --max-cost und einem Betrag in US-Dollar.")
             return 0
         for model in chosen.models:
             access.check(model)

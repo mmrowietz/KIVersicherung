@@ -51,7 +51,7 @@ def serve(model, **settings):
     server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
     thread = threading.Thread(target=server.serve_forever, kwargs={"poll_interval": 0.01}, daemon=True)
     thread.start()
-    values = {"KIV_MODEL_URL": f"http://127.0.0.1:{server.server_port}/v1", "KIV_MODEL_NAME": NAME, "KIV_MODEL_VERSION": VERSION, "KIV_MODEL_KEY": ""} | settings
+    values = {"KIV_MODEL_URL": f"http://127.0.0.1:{server.server_port}/v1", "KIV_MODEL_NAME": NAME, "KIV_MODEL_VERSION": VERSION, "KIV_MODEL_KEY": "", "KIV_MODEL_LOCATION": ""} | settings
     try:
         with patch.dict("os.environ", values):
             yield model

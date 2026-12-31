@@ -12,7 +12,9 @@ from test_interpretationen import LAWYER, QUOTE
 from test_pruefauftraege import DRAFT, EVENT, PLANNED, WORDING, ReviewCase
 from backend.database import clock, legal_store
 from backend.database.paths import legal_path
-from backend.jobs import legal_agent, legal_model
+from backend.jobs import legal_agent
+from backend.jobs.models import own_server
+from backend.modules.ai.contract import ModelSettings, ModelUnavailable
 from backend.modules.law_compliance_reporting.legal import agent, model_cases, reviews
 
 AGENT_ORDER = "acts/vvg/provisions/p28/agent"
@@ -75,19 +77,19 @@ class ModelAccessTests(unittest.TestCase):
     def test_settings(self):
         base = {"KIV_MODEL_URL": "http://127.0.0.1:8080/v1", "KIV_MODEL_NAME": "m", "KIV_MODEL_VERSION": "Q4", "KIV_MODEL_KEY": ""}
         with patch.dict("os.environ", base | {"KIV_MODEL_URL": ""}):
-            self.assertIsNone(legal_model.configured())
+            self.assertIsNone(own_server.configured())
         for changes in ({"KIV_MODEL_URL": "http://modell.example/v1"}, {"KIV_MODEL_URL": "ftp://127.0.0.1/v1"}, {"KIV_MODEL_URL": "https://name:wort@modell.example/v1"},
                         {"KIV_MODEL_URL": "http://127.0.0.1:x/"}, {"KIV_MODEL_VERSION": ""}, {"KIV_MODEL_NAME": " "}):
-            with self.subTest(changes), patch.dict("os.environ", base | changes), self.assertRaises(legal_model.ModelSettings):
-                legal_model.configured()
+            with self.subTest(changes), patch.dict("os.environ", base | changes), self.assertRaises(ModelSettings):
+                own_server.configured()
         for url in ("https://modell.example/v1", "http://[::1]:8080/v1", "http://localhost:8080/v1/"):
             with self.subTest(url), patch.dict("os.environ", base | {"KIV_MODEL_URL": url, "KIV_MODEL_KEY": "geheim-123"}):
-                self.assertEqual(legal_model.configured().label, "m · Q4")
-                self.assertNotIn("geheim-123", repr(legal_model.configured()))
+                self.assertEqual(own_server.configured().label, "m · Q4")
+                self.assertNotIn("geheim-123", repr(own_server.configured()))
 
     def test_request_and_answer(self):
         with serve(FakeModel(lambda body: {"a": 1}), KIV_MODEL_KEY="test-schluessel") as server:
-            answer = legal_model.ask(legal_model.configured(), self.REQUEST)
+            answer = own_server.ask(own_server.configured(), self.REQUEST)
             self.assertEqual((answer.content, answer.usage[:2]), ({"a": 1}, (100, 20)))
             body = server.requests[0]
             self.assertEqual((body["model"], body["temperature"], body["response_format"]["json_schema"]["schema"]), (NAME, 0, {"type": "object"}))
@@ -95,30 +97,30 @@ class ModelAccessTests(unittest.TestCase):
 
     def test_unusable_answers_and_unavailable_servers(self):
         with serve(FakeModel(lambda body: "kein JSON")) as server:
-            model = legal_model.configured()
-            ask = lambda: legal_model.ask(model, self.REQUEST)
+            model = own_server.configured()
+            ask = lambda: own_server.ask(model, self.REQUEST)
             self.assertRaisesRegex(ValueError, "kein gültiges JSON", ask)
             server.finish = "length"
             self.assertRaisesRegex(ValueError, "abgeschnitten", ask)
-            for status, error in ((400, ValueError), (302, legal_model.ModelUnavailable), (401, legal_model.ModelUnavailable), (503, legal_model.ModelUnavailable)):
+            for status, error in ((400, ValueError), (302, ModelUnavailable), (401, ModelUnavailable), (503, ModelUnavailable)):
                 server.status = status
                 with self.subTest(status), self.assertRaises(error):
                     ask()
             server.status = 200
             for raw in (b"<html>", b"[]", b'{"choices": []}'):
                 server.raw = raw
-                with self.subTest(raw), self.assertRaises(legal_model.ModelUnavailable):
+                with self.subTest(raw), self.assertRaises(ModelUnavailable):
                     ask()
-            legal_model.check(model)
+            own_server.check(model)
             server.names = ["anderes"]
-            self.assertRaisesRegex(legal_model.ModelUnavailable, "bietet testmodell nicht an", legal_model.check, model)
-        self.assertRaisesRegex(legal_model.ModelUnavailable, "nicht erreichbar", legal_model.check, model)
+            self.assertRaisesRegex(ModelUnavailable, "bietet testmodell nicht an", own_server.check, model)
+        self.assertRaisesRegex(ModelUnavailable, "nicht erreichbar", own_server.check, model)
 
 
 class MeasurementTests(AgentCase):
     def measure(self, reply):
         self.model.reply = reply
-        return legal_agent.measure(legal_model.configured())
+        return legal_agent.measure(own_server.configured())
 
     def test_a_good_model_passes_and_may_work(self):
         self.assertFalse(legal_agent.status()["ready"])
@@ -358,7 +360,7 @@ class OperationTests(AgentCase):
         review = self.small()
         self.order_agent(f"reviews/{review}/agent")
         self.model.names = []
-        with self.assertRaises(legal_model.ModelUnavailable):
+        with self.assertRaises(ModelUnavailable):
             legal_agent.run_pending()
         self.assertEqual(self.orders(review)[0]["runs"], [])
 
