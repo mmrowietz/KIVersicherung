@@ -31,6 +31,8 @@ def status():
         return {"model": "", "ready": False, "hint": str(error)}
     if model is None:
         return {"model": "", "ready": False, "hint": "Es ist kein Modellserver eingerichtet."}
+    if off := gateway.blocked(model):
+        return {"model": model.label, "ready": False, "hint": off}
     if not legal_store.model_released(model.label):
         return {"model": model.label, "ready": False, "hint": "Diese Fassung des Modells hat die Prüffälle noch nicht bestanden."}
     return {"model": model.label, "ready": True, "hint": ""}
@@ -144,7 +146,7 @@ def run_pending(report=lambda text: None):
     model = own_server.configured()
     with alone(LOCK) as free:
         while free and not _HALT.is_set() and oversight_store.may_run(AGENT, agent.RULESET) and (order := legal_store.next_agent_order()):
-            own_server.check(model)  # Ohne Modellserver bleibt der Auftrag ohne vermerkten Lauf liegen.
+            gateway.channel(APPLICATIONS[order["task"]], own_server).check(model)  # Ausgeschaltet oder ohne Modellserver bleibt der Auftrag ohne vermerkten Lauf liegen.
             result, detail = _Work(order, model).run()
             results.append(result)
             report(f"KI-Agent, Auftrag {order['id']}: {RESULTS[result]}{f'. {detail}' if detail else ''}")
@@ -232,7 +234,7 @@ def main(argv=None):
                  f"{figures['careful']:.0%} der heiklen Fälle richtig, {figures['milliseconds'] / 1000 / figures['cases']:.1f} s je Fall")
             return 0 if passed else 1
         if hint := status()["hint"]:
-            raise ModelSettings(hint + " Zuerst mit --measure messen.")
+            raise ModelSettings(hint + ("" if gateway.blocked(model) else " Zuerst mit --measure messen."))
         results = run_pending(show)
         show(f"{len(results)} Aufträge bearbeitet")
         return 0 if all(result == "complete" for result in results) else 1

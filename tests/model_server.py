@@ -1,9 +1,12 @@
 """Nachgestellter Modellserver mit OpenAI-kompatibler Schnittstelle. ``reply`` erhält die Anfrage und liefert die Antwort des Modells."""
 import json
+import os
 import threading
 from contextlib import contextmanager
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from unittest.mock import patch
+
+from backend.database import ai_store
 
 NAME, VERSION = "testmodell", "Q4 abc123"
 LABEL = f"{NAME} · {VERSION}"
@@ -18,6 +21,12 @@ class FakeModel:
 def data(body):
     """Unterlagen einer Anfrage."""
     return json.loads(body["messages"][1]["content"])
+
+
+def switch_on(switch):
+    """Schalter des Modellzugangs, nur im Ordner des Tests. Ohne eigenen Ordner bleibt der Bestand unberührt."""
+    if os.environ.get("KIV_DATA_DIR") and not ai_store.enabled(switch):
+        ai_store.set_switch(switch, True, "Test", "test", "2026-01-01T00:00:00+00:00")
 
 
 @contextmanager
@@ -54,6 +63,7 @@ def serve(model, **settings):
     values = {"KIV_MODEL_URL": f"http://127.0.0.1:{server.server_port}/v1", "KIV_MODEL_NAME": NAME, "KIV_MODEL_VERSION": VERSION, "KIV_MODEL_KEY": "", "KIV_MODEL_LOCATION": ""} | settings
     try:
         with patch.dict("os.environ", values):
+            switch_on("own")
             yield model
     finally:
         server.shutdown()

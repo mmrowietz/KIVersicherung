@@ -1,0 +1,6 @@
+# Offizielle Pakete externer KI-Anbieter. Freiwillig: Gebraucht wird nur das Paket eines eingerichteten Anbieters.
+# Ohne sie laufen die App und ein eigener Modellserver, nur externe Modelle fehlen.
+anthropic>=2.25,<3
+openai>=3.77,<4
+google-genai>=3.12,<4
+mistralai>=3.14,<4

@@ -1,4 +1,4 @@
-"""Benchmark mit Frontier-Modellen: Anfragen an beide Anbieter, Kostengrenze, Störungen und Vergleich. Die Anbieter sind nachgestellt."""
+"""Benchmark mit Frontier-Modellen: Anfragen an alle Anbieter, Kostengrenze, Störungen und Vergleich. Die Anbieter sind nachgestellt."""
 import json
 import threading
 import unittest
@@ -7,31 +7,61 @@ from dataclasses import replace
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from unittest.mock import patch
 
+from model_server import switch_on
 from test_ki_agent import AgentCase, solve
 from test_urteilsvorhersage import PredictionCase, guess, stock
 from backend.database import legal_store
 from backend.jobs import ai_benchmark, legal_agent, legal_prediction
-from backend.jobs.models import external, own_server, transport
-from backend.modules.ai.contract import ModelSettings, ModelUnavailable, Unusable
+from backend.jobs.models import external, official, own_server, transport
+from backend.jobs.models.provider import Provider
+from backend.modules.ai.contract import ModelSettings, ModelUnavailable, NotSent, Unusable
 from backend.modules.law_compliance_reporting.legal import agent, benchmark, model_cases, prediction
 
-KEYS = {"ANTHROPIC_API_KEY": "test-a", "ANTHROPIC_AUTH_TOKEN": "", "OPENAI_API_KEY": "test-o"}
-CLAUDE, GPT = (next(model for model in external.MODELS if model.provider == provider) for provider in ("anthropic", "openai"))
+KEYS = {"ANTHROPIC_API_KEY": "test-a", "ANTHROPIC_AUTH_TOKEN": "", "OPENAI_API_KEY": "test-o", "GEMINI_API_KEY": "test-g", "MISTRAL_API_KEY": "test-m"}
+INSTALLED = all(item.installed for item in external.PROVIDERS.values())  # In der CI immer, siehe requirements-test.txt
+CLAUDE, GPT, GEMINI, MISTRAL = EACH = [next(model for model in external.MODELS if model.provider == provider) for provider in ("anthropic", "openai", "google", "mistral")]
 
 
 class Providers:
-    """Beide Schnittstellen auf einem Server. ``reply`` erhält die Anfrage im Aufbau des eigenen Modellservers."""
+    """Alle Schnittstellen auf einem Server. ``reply`` erhält die Anfrage im Aufbau des eigenen Modellservers."""
 
     def __init__(self, reply):
         self.reply, self.requests, self.failures, self.change = reply, [], [], lambda answer: answer
 
-    def answer(self, path, body):
-        system, messages = (body["system"], body["messages"]) if path == "/anthropic" else (body["instructions"], body["input"])
-        text = json.dumps(self.reply({"messages": [{"role": "system", "content": system}, *messages]}), ensure_ascii=False)
-        if path == "/anthropic":
-            return {"model": body["model"], "stop_reason": "end_turn", "content": [{"type": "thinking", "thinking": ""}, {"type": "text", "text": text}], "usage": {"input_tokens": 1000, "output_tokens": 500}}
-        return {"model": body["model"] + "-2026-12-11", "status": "completed", "output": [{"type": "reasoning"}, {"type": "message", "content": [{"type": "output_text", "text": text}]}],
-                "usage": {"input_tokens": 1000, "output_tokens": 500}}
+    def answer(self, provider, body):
+        name = body["model"]
+        if provider == "anthropic":
+            messages = [{"role": "system", "content": body["system"]}, *body["messages"]]
+        elif provider == "openai":
+            messages = [{"role": "system", "content": body["instructions"]}, *body["input"]]
+        elif provider == "google":
+            messages = [{"role": "system", "content": body["system_instruction"]}, *({"role": step["type"], "content": step["content"][0]["text"]} for step in body["input"])]
+        else:
+            messages = body["messages"]
+        text = json.dumps(self.reply({"messages": messages}), ensure_ascii=False)
+        return {
+            "anthropic": {"model": name, "stop_reason": "end_turn", "content": [{"type": "thinking", "thinking": ""}, {"type": "text", "text": text}], "usage": {"input_tokens": 1000, "output_tokens": 500}},
+            "openai": {"model": name + "-2026-12-11", "status": "completed", "output": [{"type": "reasoning"}, {"type": "message", "content": [{"type": "output_text", "text": text}]}],
+                       "usage": {"input_tokens": 1000, "output_tokens": 500}},
+            "google": {"model": "models/" + name, "status": "completed", "steps": [{"type": "thought"}, {"type": "model_output", "content": [{"type": "text", "text": text}]}],
+                       "usage": {"total_input_tokens": 1000, "total_output_tokens": 100, "total_thought_tokens": 400}},
+            "mistral": {"model": name, "choices": [{"index": 0, "finish_reason": "stop", "message": {"role": "assistant", "content": [
+                {"type": "thinking", "thinking": [{"type": "text", "text": "Hm"}]}, {"type": "text", "text": text}]}}], "usage": {"prompt_tokens": 1000, "completion_tokens": 500}},
+        }[provider]
+
+
+def _plain(provider, body):
+    """Ersetzt die Pakete der Anbieter, wo sie nicht installiert sind. Der Schlüssel zählt dann nicht mit."""
+    return transport.exchange(provider.url, {}, body, 30)
+
+
+@contextmanager
+def without_packages():
+    if INSTALLED:
+        yield
+        return
+    with patch.object(Provider, "installed", True), patch.object(official, "exchange", _plain):
+        yield
 
 
 @contextmanager
@@ -43,7 +73,7 @@ def providers(reply=solve):
             body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
             state.requests.append((self.path, dict(self.headers), body))
             status, found = state.failures.pop(0) if state.failures else (200, None)
-            content = json.dumps(state.change(state.answer(self.path, body)) if found is None else found).encode()
+            content = json.dumps(state.change(state.answer(self.path.split("/")[1], body)) if found is None else found).encode()
             self.send_response(status)
             self.send_header("Retry-After", "7")
             self.send_header("Content-Length", str(len(content)))
@@ -57,7 +87,8 @@ def providers(reply=solve):
     thread.start()
     local = {name: replace(item, url=f"http://127.0.0.1:{server.server_port}/{name}") for name, item in external.PROVIDERS.items()}
     try:
-        with patch.dict(external.PROVIDERS, local), patch.dict("os.environ", KEYS):
+        with patch.dict(external.PROVIDERS, local), patch.dict("os.environ", KEYS), without_packages():
+            switch_on("external")
             yield state
     finally:
         server.shutdown()
@@ -99,36 +130,108 @@ class AccessTests(unittest.TestCase):
         self.waits = []
         return external.Access(limit, self.waits.append)
 
-    def test_requests_follow_both_interfaces(self):
+    def test_requests_follow_every_interface(self):
         with providers(lambda body: {"a": 1}) as server:
             access = self.access()
-            for model in (CLAUDE, GPT):
-                self.assertEqual((access.ask(model, self.REQUEST).content, access.ask(model, self.REQUEST).usage[:2]), ({"a": 1}, (1000, 500)))
-            (_, headers, claude), (_, other, gpt) = server.requests[0], server.requests[2]
-        self.assertEqual((headers["X-Api-Key"], headers["Anthropic-Version"], claude["system"], claude["messages"]), ("test-a", "2026-10-21", "Regel", [{"role": "user", "content": "{}"}]))
+            for model in EACH:
+                with self.subTest(model.name):
+                    self.assertEqual((access.ask(model, self.REQUEST).content, access.ask(model, self.REQUEST).usage[:2]), ({"a": 1}, (1000, 500)))
+            claude, gpt, gemini, mistral = (server.requests[number][2] for number in (0, 2, 4, 6))
+        self.assertEqual((claude["system"], claude["messages"], claude["output_config"]["effort"]), ("Regel", [{"role": "user", "content": "{}"}], "high"))
         self.assertNotIn("maxItems", json.dumps(claude))
         self.assertEqual([item["description"] for item in claude["output_config"]["format"]["schema"]["properties"].values()], ["Höchstens 3 Einträge.", "Bleibt leer."])
-        self.assertEqual((other["Authorization"], gpt["store"], gpt["text"]["format"]["strict"], gpt["text"]["format"]["schema"]), ("Bearer test-o", False, True, self.REQUEST.schema))
-        self.assertFalse({"temperature", "seed", "tools", "fallbacks"} & (claude.keys() | gpt.keys()))
-        self.assertAlmostEqual(access.spent, 2 * sum(benchmark.cost(model.prices, 1000, 500) for model in (CLAUDE, GPT)))
+        self.assertEqual((gpt["store"], gpt["text"]["format"]["strict"], gpt["text"]["format"]["schema"]), (False, True, self.REQUEST.schema))
+        self.assertEqual((gemini["store"], gemini["generation_config"], gemini["response_format"]["schema"]), (False, {"max_output_tokens": 20_000, "thinking_level": "high"}, self.REQUEST.schema))
+        self.assertEqual((mistral["reasoning_effort"], mistral["response_format"]["json_schema"]["schema"]), ("high", self.REQUEST.schema))
+        self.assertFalse({"temperature", "seed", "tools", "fallbacks"} & (claude.keys() | gpt.keys() | gemini.keys() | mistral.keys()))
+        self.assertAlmostEqual(access.spent, 2 * sum(benchmark.cost(model.prices, 1000, 500) for model in EACH))
 
-    def test_token_instead_of_key_and_missing_access(self):
-        with providers(lambda body: {}) as server, patch.dict("os.environ", {"ANTHROPIC_API_KEY": "", "ANTHROPIC_AUTH_TOKEN": "kurz"}):
-            self.access().ask(CLAUDE, self.REQUEST)
-            self.assertEqual((server.requests[0][1]["Authorization"], "X-Api-Key" in server.requests[0][1]), ("Bearer kurz", False))
+    def test_every_model_is_reachable(self):
+        self.assertEqual({name: sum(model.provider == name for model in external.MODELS) for name in external.PROVIDERS}, dict.fromkeys(external.PROVIDERS, 2))
+        with providers(lambda body: {}) as server:
+            for model in external.MODELS:
+                self.access().ask(model, self.REQUEST)
+            self.assertEqual("reasoning_effort" in server.requests[-1][2], bool(external.MODELS[-1].effort))
+
+    def test_a_second_try_repeats_the_conversation(self):
+        roles = []
+        with providers(lambda body: roles.append([item["role"] for item in body["messages"]]) or {}):
+            for model in EACH:
+                self.access().ask(model, self.REQUEST.again({"a": 2}, ["falsch"]))
+        self.assertEqual(roles, [["system", "user", "assistant", "user"]] * 2 + [["system", "user_input", "model_output", "user_input"]] + [["system", "user", "assistant", "user"]])
+
+    @unittest.skipUnless(INSTALLED, "Pakete der Anbieter fehlen")
+    def test_official_packages_send_key_and_agreed_headers_only(self):
+        with providers(lambda body: {}) as server:
+            for model in EACH:
+                self.access().ask(model, self.REQUEST)
+            found = [(path, {name.lower(): value for name, value in headers.items()}) for path, headers, _ in server.requests]
+            with patch.dict("os.environ", {"ANTHROPIC_API_KEY": "", "ANTHROPIC_AUTH_TOKEN": "kurz", "ANTHROPIC_BASE_URL": "http://127.0.0.1:1", "OPENAI_BASE_URL": "http://127.0.0.1:1", "HTTPS_PROXY": "http://127.0.0.1:1", "HTTP_PROXY": "http://127.0.0.1:1"}):
+                for model in EACH:
+                    self.access().ask(model, self.REQUEST)
+            token = {name.lower(): value for name, value in server.requests[4][1].items()}
+        self.assertEqual([path for path, _ in found], ["/anthropic/v1/messages", "/openai/responses", "/google/v1beta/interactions", "/mistral/v1/chat/completions"])
+        self.assertEqual([found[0][1]["authorization"], found[0][1]["anthropic-version"], found[1][1]["authorization"], found[2][1]["x-goog-api-key"], found[3][1]["authorization"]],
+                         ["Bearer test-a", "2026-10-21", "Bearer test-o", "test-g", "Bearer test-m"])
+        self.assertEqual(token["authorization"], "Bearer kurz")
+
+    @unittest.skipUnless(INSTALLED, "Pakete der Anbieter fehlen")
+    def test_redirects_are_not_followed(self):
+        with providers(lambda body: {}) as server:
+            for model in EACH:
+                server.failures, before = [(302, {})], len(server.requests)
+                with self.subTest(model.name):
+                    self.assertRaisesRegex(ModelUnavailable, "Status 302", self.access().ask, model, self.REQUEST)
+                    self.assertEqual(len(server.requests), before + 1)
+
+    def test_missing_access_and_missing_package(self):
         with patch.dict("os.environ", dict.fromkeys(KEYS, "")):
-            self.assertRaisesRegex(ModelSettings, "OPENAI_API_KEY", self.access().check, GPT)
+            for model, name in zip(EACH, ("ANTHROPIC_API_KEY", "OPENAI_API_KEY", "GEMINI_API_KEY", "MISTRAL_API_KEY"), strict=True):
+                self.assertRaisesRegex(ModelSettings, name, self.access().check, model)
+        with patch.dict("os.environ", KEYS), patch.object(Provider, "installed", False):
+            access = self.access()
+            self.assertRaisesRegex(ModelSettings, "requirements-ai.txt", access.check, MISTRAL)
+            self.assertRaises(NotSent, access.ask, MISTRAL, self.REQUEST)
+            self.assertEqual(access.spent, 0)
+        broken = replace(external.PROVIDERS["mistral"], package="gibt_es_nicht")
+        self.assertRaisesRegex(NotSent, "gibt_es_nicht", official.exchange, broken, {})
 
     def test_unusable_answers_cost_money_and_name_the_reason(self):
         cut = {"status": "incomplete", "incomplete_details": {"reason": "max_output_tokens"}}
         refused = {"output": [{"type": "message", "content": [{"type": "refusal", "refusal": "Nein"}]}]}
+        ended = lambda reason: {"choices": [{"index": 0, "finish_reason": reason, "message": {"role": "assistant", "content": "{"}}]}
         for model, change, text in ((CLAUDE, {"stop_reason": "max_tokens"}, "abgeschnitten"), (CLAUDE, {"stop_reason": "refusal"}, "verweigert"), (CLAUDE, {"stop_reason": "schema_enforcement_failed"}, "Schema"),
-                                    (CLAUDE, {"content": [{"type": "text", "text": "{"}]}, "gültiges JSON"), (GPT, cut, "abgeschnitten"), (GPT, refused, "verweigert")):
+                                    (CLAUDE, {"content": [{"type": "text", "text": "{"}]}, "gültiges JSON"), (GPT, cut, "abgeschnitten"), (GPT, refused, "verweigert"),
+                                    (GEMINI, {"status": "incomplete"}, "abgeschnitten"), (GEMINI, {"status": "failed"}, "verweigert"), (GEMINI, {"steps": []}, "gültiges JSON"),
+                                    (MISTRAL, ended("length"), "abgeschnitten"), (MISTRAL, ended("error"), "unerwartet"), (MISTRAL, ended("stop"), "gültiges JSON")):
             with self.subTest(text, model=model.name), providers(lambda body: {}) as server:
                 server.change, access = lambda answer: answer | change, self.access()
                 with self.assertRaisesRegex(Unusable, text) as caught:
                     access.ask(model, self.REQUEST)
                 self.assertEqual((caught.exception.usage[:2], access.spent > 0), ((1000, 500), True))
+
+    def test_every_provider_fails_in_the_same_way(self):
+        busy, denied = (529, {"error": {"type": "overloaded_error", "message": "test-a"}}), (401, {"error": {"code": "invalid_api_key", "message": "test-a test-o test-g test-m"}})
+        with providers(lambda body: {}) as server:
+            for model in EACH:
+                with self.subTest(model.name):
+                    access, before = self.access(), len(server.requests)
+                    server.failures = [busy, (429, {})]
+                    access.ask(model, self.REQUEST)
+                    self.assertEqual((len(server.requests) - before, self.waits[0]), (3, 7))
+                    server.failures = [denied]
+                    with self.assertRaisesRegex(ModelUnavailable, "Status 401") as caught:
+                        access.ask(model, self.REQUEST)
+                    self.assertNotIn("test-", str(caught.exception))
+                    paid = benchmark.cost(model.prices, 1000, 500)
+                    self.assertAlmostEqual(access.spent, paid)
+                    for answer, price in (({"model": "anderes-modell"}, paid), ({"usage": {}}, access.worst(model, self.REQUEST))):
+                        server.change, before = lambda found: found | answer, access.spent
+                        self.assertRaises(ModelUnavailable, access.ask, model, self.REQUEST)
+                        self.assertAlmostEqual(access.spent - before, price)
+                    server.change = lambda found: ["?"]
+                    self.assertRaisesRegex(ModelUnavailable, "unbekannten Aufbau", access.ask, model, self.REQUEST)
+                    server.change = lambda found: found
 
     def test_failures_of_the_provider_are_not_failures_of_the_model(self):
         with providers(lambda body: {}) as server:
@@ -150,14 +253,14 @@ class AccessTests(unittest.TestCase):
 
     def test_limit_covers_the_worst_case(self):
         with providers(lambda body: {}) as server:
-            access = self.access(0.84)
+            access = self.access(0.42)
             access.ask(CLAUDE, self.REQUEST)
-            self.assertRaisesRegex(external.BudgetReached, "Kostengrenze: 0.03 von 0.84", access.ask, CLAUDE, self.REQUEST)
+            self.assertRaisesRegex(external.BudgetReached, "Kostengrenze: 0.01 von 0.42", access.ask, CLAUDE, self.REQUEST)
             self.assertEqual(len(server.requests), 1)
         access = self.access()
-        with patch.dict("os.environ", KEYS), patch.object(transport, "exchange", side_effect=ModelUnavailable("Zeit abgelaufen")):
+        with patch.dict("os.environ", KEYS), patch.object(Provider, "installed", True), patch.object(official, "exchange", side_effect=ModelUnavailable("Zeit abgelaufen")):
             self.assertRaises(ModelUnavailable, access.ask, CLAUDE, self.REQUEST)
-        self.assertGreater(access.spent, 0.8)  # Eine Anfrage ohne Antwort kann berechnet sein.
+        self.assertGreater(access.spent, 0.4)  # Eine Anfrage ohne Antwort kann berechnet sein.
 
 
 class AgentBenchmarkTests(AgentCase):
@@ -178,7 +281,7 @@ class AgentBenchmarkTests(AgentCase):
         self.assertNotIn("test-a", said)
         rows = self.send("agent")[1]["benchmarks"]["agent"]
         self.assertEqual([(row["kind"], row["yardstick"], row["correct"] == 1) for row in rows], [("reference", True, True), ("reference", False, True), ("candidate", False, False)])
-        self.assertEqual((rows[0]["cost_usd"], rows[2]["cost_usd"], rows[2]["gap"]["better"], rows[2]["gap"]["worse"] > 5, rows[2]["gap"]["clear"]), (0.448, None, 0, True, True))
+        self.assertEqual((rows[0]["cost_usd"], rows[2]["cost_usd"], rows[2]["gap"]["better"], rows[2]["gap"]["worse"] > 5, rows[2]["gap"]["clear"]), (0.224, None, 0, True, True))
         for name, version in ((CLAUDE.label.split(" · ")[0], CLAUDE.label.split(" · ")[1]),):
             with patch.dict("os.environ", {"KIV_MODEL_NAME": name, "KIV_MODEL_VERSION": version}):
                 self.assertFalse(legal_agent.status()["ready"])
@@ -193,7 +296,7 @@ class AgentBenchmarkTests(AgentCase):
 
     def test_a_reached_limit_stores_no_half_result(self):
         with providers():
-            status, said = command("--max-cost", "1", "--models", CLAUDE.name)
+            status, said = command("--max-cost", "0.5", "--models", CLAUDE.name)
         self.assertEqual((status, "Kostengrenze" in said, "Verbraucht" in said, legal_store.model_checks()), (1, True, True, []))
 
     def test_arguments(self):

@@ -269,6 +269,8 @@ Diese Vorgänge gelten für alle Sparten. Ihr Ablauf führt die Folgen selbst au
 | Recht und Aufsicht | `automation_report` Monatsbericht für die Geschäftsleitung | Versicherer | umgesetzt |
 | Recht und Aufsicht | `worklist_deputy_assignment` Vertretung für den Arbeitskorb, siehe [Arbeitskorb](arbeitskorb.md) | Versicherer | umgesetzt |
 | Recht und Aufsicht | `worklist_reminder` Erinnerung an eine nahe Frist | Versicherer | umgesetzt |
+| Recht und Aufsicht | `ai_switch_change` KI-Modelle ein- oder ausschalten, siehe [Modellzugang](modellzugang.md#schalter) | Versicherer | umgesetzt |
+| Recht und Aufsicht | `ai_budget_change` Monatsbudget für externe KI ändern | Versicherer | umgesetzt |
 | Recht und Aufsicht | `agent_order` Auftrag an den KI-Agenten | Versicherer | umgesetzt |
 | Recht und Aufsicht | `agent_run` Lauf des KI-Agenten | Versicherer | umgesetzt |
 | Recht und Aufsicht | `model_check` Messung eines Sprachmodells | Versicherer | umgesetzt |

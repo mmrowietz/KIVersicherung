@@ -10,7 +10,7 @@ from ..database import legal_store
 from ..modules.ai.contract import ModelSettings, ModelUnavailable
 from ..modules.law_compliance_reporting.legal import benchmark, model_cases, prediction
 from . import legal_agent, legal_prediction
-from .models import external
+from .models import external, gateway
 
 TASKS = {"agent": "KI-Agent, Prüffälle", "prediction": "Urteilsvorhersage"}
 SENT = {"agent": "erfundene Vorschriften, Urteile und Abläufe", "prediction": "Sachverhalte veröffentlichter Urteile ohne Gericht und Aktenzeichen, dazu Gesetzestexte"}
@@ -56,7 +56,7 @@ def _amount(text):
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(prog="python3 -m backend.jobs.ai_benchmark", description="Misst Frontier-Modelle von Anthropic und OpenAI als Maßstab für die KI-Anwendungen.")
+    parser = argparse.ArgumentParser(prog="python3 -m backend.jobs.ai_benchmark", description="Misst Frontier-Modelle von Anthropic, OpenAI, Google und Mistral als Maßstab für die KI-Anwendungen.")
     parser.add_argument("--task", choices=(*TASKS, "all"), default="agent", help="Aufgabe, ohne Angabe die erfundenen Prüffälle des KI-Agenten")
     parser.add_argument("--models", type=_models, default=list(external.MODELS), metavar="NAME,NAME", help="Auswahl der Modelle, ohne Angabe alle")
     parser.add_argument("--max-cost", type=_amount, metavar="US-DOLLAR", help="Kostengrenze für diesen Aufruf. Erst mit dieser Angabe werden Daten gesendet")
@@ -68,12 +68,12 @@ def main(argv=None):
             count, costs = estimate(task, chosen.models)
             show(f"{TASKS[task]}: {count} Fälle. Gesendet werden {SENT[task]}.")
             for model in chosen.models:
-                show(f"  {model.name}: geschätzt {costs[model.name]:.2f} $" + ("" if external.available(model) else f", Zugang fehlt ({external.PROVIDERS[model.provider].access})"))
+                show(f"  {model.name}: geschätzt {costs[model.name]:.2f} $" + (f", {problem}" if (problem := external.missing(external.PROVIDERS[model.provider])) else ""))
         if chosen.max_cost is None:
             show(f"Nichts gesendet. Die Schätzung nimmt {ANSWER} Tokens je Antwort an, Preise vom {external.CHECKED}. Start mit --max-cost und einem Betrag in US-Dollar.")
             return 0
         for model in chosen.models:
-            access.check(model)
+            gateway.channel("legal-model-check", access).check(model)
         with legal_agent.alone(legal_prediction.LOCK) as free:
             if not free:
                 raise ValueError("Es läuft schon eine Vorhersage oder ein Benchmark.")

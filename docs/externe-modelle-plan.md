@@ -27,13 +27,13 @@ Stand vor Schritt 64. Der gemeinsame Zugang ist inzwischen [umgesetzt](modellzug
 
 ## Die Anbieter
 
-Geprüft an den Originalseiten am 31. Dezember 2026. Preise in US-Dollar je Million Tokens, Anfrage / Antwort. Die Angaben sind vor Schritt 71 erneut zu prüfen.
+Geprüft an den Originalseiten am 31. Dezember 2026. Preise in US-Dollar je Million Tokens, Anfrage / Antwort. Vor Schritt 71 am selben Tag erneut geprüft.
 
 | | Anthropic | OpenAI | Google | Mistral |
 | --- | --- | --- | --- | --- |
 | Schnittstelle | Messages | Responses | Interactions, `generateContent` gilt als [veraltet](https://ai.google.dev/gemini-api/docs/llms.txt) | Chat Completions |
 | Festes Antwortschema | Ja | Ja | [Ja](https://ai.google.dev/gemini-api/docs/structured-output) | [Ja](https://docs.mistral.ai/inference/conversations/structured-output/custom) |
-| Spitzenmodell | `claude-opus-5-6`, 4 / 20 | `gpt-6.3-astra`, 8 / 40 | `gemini-4-carbon`, 4 / 20 | `mistral-large-4`, 0,70 / 2,10 |
+| Spitzenmodell | `claude-opus-5-6`, 4 / 20 | `gpt-6.3-astra`, 8 / 40 | `gemini-4-carbon`, 4 / 20 | `mistral-large-4-0`, 0,70 / 2,10 |
 | Kleineres Modell | `claude-sonnet-5-6`, 2 / 10 | `gpt-6.2-sol`, 2 / 10 | `gemini-helium`, 1,50 / 7,50 | `mistral-5-flash`, 0,21 / 0,60 |
 | Verarbeitung in der EU | [Direkt nicht](https://platform.claude.com/docs/en/manage-claude/data-residency), nur „global“ oder „USA“. Über [Google Cloud](https://docs.cloud.google.com/gemini/platform/resources/data-residency) möglich | [Ja](https://developers.openai.com/api/docs/guides/data-residency), eigenes EU-Projekt, Zugang über den Vertrieb, 10 % Aufschlag | Nur über [Google Cloud](https://docs.cloud.google.com/gemini/platform/resources/data-residency), dort ist `gemini-helium` nicht aufgeführt | [Ja](https://docs.mistral.ai/inference/regional-inference), `api.eu.mistral.ai`, 10 % Aufschlag |
 | Aufbewahrung beim Anbieter | Opus 5.6 [30 Tage](https://platform.claude.com/docs/en/manage-claude/api-and-data-retention), Ausnahme nur auf Antrag | Bis zu [30 Tage](https://developers.openai.com/api/docs/guides/your-data), Ausnahme nur auf Antrag | [Begrenzte Zeit](https://ai.google.dev/gemini-api/docs/zdr), ohne Zusage einer Frist | Verzicht [auf Antrag](https://docs.mistral.ai/admin/monitor-comply/zero-data-retention) |
@@ -120,7 +120,7 @@ Neue Seite **Technischer Arbeitsplatz → KI-Modelle** (`/technik#/ai-models`):
 2. **Wege:** je Anbieter Region, Aufbewahrung, Preis, Prüfdatum und ob ein Schlüssel vorhanden ist.
 3. **Messungen:** Rangliste je Anwendung aus Schritt 65, daneben Kosten und Antwortzeit.
 4. **Kosten:** Verbrauch im Monat gegen die Grenze, je Anwendung und Anbieter.
-5. **API-Schalter (Schritt 71):** Ein Schalter im Technischen Arbeitsplatz schaltet den Zugriff auf die externen KI-APIs an oder aus. Auf „aus“ ist kein Aufruf an einen externen Anbieter möglich, auch nicht über die Schnittstelle oder einen Hintergrundlauf. Die Prüfung läuft vor jeder Anfrage und wird im Protokoll festgehalten. Jede Umschaltung speichert Person, Zeit und Grund. Vorschlag: Standard „aus“ bis zur ersten Freigabe. Der eigene Modellserver hat einen eigenen Schalter (E64).
+5. **API-Schalter (Schritt 71):** Ein Schalter im Technischen Arbeitsplatz schaltet den Zugriff auf die externen KI-APIs an oder aus. Auf „aus“ ist kein Aufruf an einen externen Anbieter möglich, auch nicht über die Schnittstelle oder einen Hintergrundlauf. Die Prüfung läuft vor jeder Anfrage und wird im Protokoll festgehalten. Jede Umschaltung speichert Person, Zeit und Grund. Standard ist „aus“. Der eigene Modellserver hat einen eigenen Schalter (E64). Umgesetzt, siehe [Modellzugang](modellzugang.md#schalter).
 
 | Vorhandene Stelle | Änderung |
 | --- | --- |
@@ -130,16 +130,16 @@ Neue Seite **Technischer Arbeitsplatz → KI-Modelle** (`/technik#/ai-models`):
 | Kundenportal, Einwilligung zur Sofortbearbeitung | Text nennt später Empfänger und Region. Ändert sich der Weg wesentlich, gilt die alte Einwilligung nicht dafür. Erst mit Schritt 73 |
 | Hinweistexte hinter dem „i“ | Je Weg die offenen Rechtsfragen und Einschränkungen |
 
-**Rollen:** `technical` ordnet Modelle zu, startet Messungen und bedient den API-Schalter. `legal` gibt Wege für Datenklassen frei. `management` legt das Budget fest. Niemand kann mit einer Rolle allein ein externes Modell für Kundendaten einschalten. Heute ist der technische Bereich nur lesend. Diese Seite wird die erste Ausnahme.
+**Rollen:** `technical` ordnet Modelle zu, startet Messungen und bedient den API-Schalter. `legal` gibt Wege für Datenklassen frei. `management` legt das Budget fest. Niemand kann mit einer Rolle allein ein externes Modell für Kundendaten einschalten. Diese Seite ist die einzige im technischen Bereich, die etwas ändert.
 
 ## Schritte
 
 | Schritt | Inhalt | Umfang | Braucht | Entscheidung | Modell und Aufwand |
 | --- | --- | --- | --- | --- | --- |
 | 64 | Gemeinsamer Modellzugang mit Datenklassen und Protokoll | L | – | E53 | Opus 5.6, hoch: Datenschutz hängt an dieser Stelle |
-| 71 | Vier externe Anbieter anbinden, mit Monatsbudget und API-Schalter | L | 64 | E60, E61, E63 | Opus 5.6, mittel: bekannte Muster, vier Schnittstellen. Der Schalter ist eine Prüfung vor jeder Anfrage. Wird das Budget nebenläufig falsch gezählt, auf hoch erhöhen |
+| 71 | Vier externe Anbieter anbinden, mit Monatsbudget und API-Schalter | L | 64 | E60, E61, E63, E64 | Opus 5.6, mittel: bekannte Muster, vier Schnittstellen. Der Schalter ist eine Prüfung vor jeder Anfrage. Wird das Budget nebenläufig falsch gezählt, auf hoch erhöhen |
 | 65 | Benchmarks je Anwendung, Modelle prüfen Modelle | L | 71 | E54, E55, E57 bis E59 | Sonnet 5.6, mittel |
-| 72 | Seite „KI-Modelle“ und Freigabe der Wege | L | 71 | E62 | Opus 5.6, mittel: Rechte und Sperrgründe |
+| 72 | Seite „KI-Modelle“ ausbauen und Wege freigeben. Schalter, Budget und Anbieter zeigt sie seit Schritt 71 | L | 71 | E62 | Opus 5.6, mittel: Rechte und Sperrgründe |
 | 66 | Messung und Freigabe je Anwendung, zuerst Rechtsagent | M | 65, 72 | E56 | Opus 5.6, hoch: Freigaben betreffen Rechte |
 | 73 | Externe Wege für Kundendaten öffnen | M | 66 | E53 | Opus 5.6, hoch: braucht vorher Verträge und Rechtsprüfung |
 
@@ -149,7 +149,7 @@ Schritt 26 behält nur die Schadenauswertung. Der gemeinsame Modellzugang, der d
 
 **64:** Der Rechtsagent arbeitet wie vorher, alle bisherigen Tests bestehen. Eine Anfrage ohne Datenklasse ist nicht möglich. Ein Test versucht für jede Anwendung den verbotenen Weg, nichts wird gesendet. Jeder Aufruf steht im Protokoll, auch der abgelehnte.
 
-**71:** Alle vier Anbieter bestehen dieselben Tests mit nachgestellten Servern: Erfolg, Verweigerung, abgeschnittene Antwort, Überlastung, falsches Modell, unbekannter Aufbau. Kein Schlüssel erscheint in Protokoll, Fehlermeldung oder Webapp. Zwei gleichzeitige Anfragen überschreiten das Budget nicht. Die Tests brauchen weder Netz noch Konto. Der API-Schalter steht im Technischen Arbeitsplatz. Auf „aus“ scheitert jeder Aufruf eines externen Anbieters vor dem Senden, mit einem Eintrag im Protokoll. Ein Test schaltet aus und prüft jeden der vier Wege. Ein Test prüft, dass ein Schalterwechsel während einer laufenden Anfrage die nächste Anfrage sperrt. Standard „aus“.
+**71:** Alle vier Anbieter bestehen dieselben Tests mit nachgestellten Servern: Erfolg, Verweigerung, abgeschnittene Antwort, Überlastung, falsches Modell, unbekannter Aufbau. Kein Schlüssel erscheint in Protokoll, Fehlermeldung oder Webapp. Zwei gleichzeitige Anfragen überschreiten das Budget nicht. Die Tests brauchen weder Netz noch Konto. Der API-Schalter steht im Technischen Arbeitsplatz. Auf „aus“ scheitert jeder Aufruf eines externen Anbieters vor dem Senden, mit einem Eintrag im Protokoll. Ein Test schaltet aus und prüft jeden der vier Wege. Ein Test prüft, dass ein Schalterwechsel während einer laufenden Anfrage die nächste Anfrage sperrt. Der eigene Modellserver hat einen zweiten Schalter, der nur ihn sperrt. Standard für beide „aus“.
 
 **72:** Ein nicht freigegebener Weg lässt sich weder in der Webapp noch über die Schnittstelle wählen. Der API-Schalter aus Schritt 71 wirkt vor der nächsten Anfrage. Jede Änderung nennt Person, Zeit und Grund.
 

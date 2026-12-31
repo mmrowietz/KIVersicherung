@@ -6,7 +6,7 @@ from unittest.mock import patch
 from backend.auth import service as auth
 from backend.database import applications as store
 from backend.modules.market import directory
-from backend.database import analysis_store, consequences, delivery_store, experiment_store, legal_store, market_store
+from backend.database import ai_store, analysis_store, consequences, delivery_store, experiment_store, legal_store, market_store
 from backend.modules.law_compliance_reporting.legal import agent_repository, classifications, interpretations, opinions, prediction_repository, reviews
 from backend.database.cancellation_journal import current_cancellation
 from backend.database.paths import auth_path, calculations_path
@@ -259,6 +259,9 @@ def snapshot(today):
             result |= prediction_repository.states(db)
             result |= {("compliance_review", row[0]): "stored" for row in db.execute("SELECT id FROM legal_reviews")}
             result |= {("process_draft", row[0]): "stored" for row in db.execute("SELECT code FROM legal_review_subjects WHERE kind = 'draft'")}
+    models = ai_store.settings(f"{today}T00:00:00+00:00")
+    result |= {("ai_switch", code): "on" if enabled else "off" for code, enabled in models["switches"].items()}
+    result["ai_budget", "month"] = "set" if models["limit_changes"] else "default"
     register = experiment_store.overview()
     if register["catalogue"]["released"]:
         result["element_catalogue", register["catalogue"]["version"]] = "released"

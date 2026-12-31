@@ -214,7 +214,7 @@ PROFILES = {
                 sources="Bezugsinformationen.", review="Ergebnis menschlicher Prüfung."),
         ],
         "restrictions": [
-            rule("Modellzugang", "implemented", "Kundendaten gehen nur an einen eigenen Modellserver, Gesundheitsdaten an kein Modell."),
+            rule("Modellzugang", "implemented", "Kundendaten gehen nur an einen eigenen Modellserver, Gesundheitsdaten an kein Modell. Ohne eingeschalteten Schalter geht keine Anfrage hinaus."),
             rule("Fachbearbeitung", "proposed", "Vorschläge prüfen und fachliche Entscheidungen selbst verantworten."),
         ],
     },

@@ -1,4 +1,4 @@
-"""Eine Anfrage mit JSON an eine feste Adresse. Nur die Adapter in diesem Ordner nutzen das Modul."""
+"""Eine Anfrage mit JSON an eine feste Adresse. Der eigene Modellserver braucht damit kein Paket."""
 import http.client
 import json
 import re
@@ -35,7 +35,12 @@ def exchange(url, headers, body=None, timeout=TIMEOUT):
             content = response.read(MAX_ANSWER + 1)
     except urllib.error.HTTPError as error:
         wait = error.headers.get("Retry-After", "")
-        raise Refused(error.code, int(wait) if wait.isdecimal() else 0, _code(error)) from None
+        try:
+            with error:
+                content = error.read(100_000)
+        except (OSError, http.client.HTTPException):
+            content = b""
+        raise Refused(error.code, int(wait) if wait.isdecimal() else 0, error_code(content)) from None
     except (OSError, http.client.HTTPException) as error:
         raise ModelUnavailable(f"Der Modellserver ist nicht erreichbar ({type(error).__name__}).") from None
     if len(content) > MAX_ANSWER:
@@ -46,11 +51,11 @@ def exchange(url, headers, body=None, timeout=TIMEOUT):
         raise ModelUnavailable("Die Antwort des Modellservers ist nicht lesbar.") from None
 
 
-def _code(error):
+def error_code(content):
     """Nur die Kennung, denn der Text einer Fehlermeldung kann Teile des Schlüssels oder der Anfrage wiederholen."""
     try:
-        with error:
-            found = json.loads(error.read(100_000))["error"]
-        return next((value for name in ("code", "type") if isinstance(value := found.get(name), str) and re.fullmatch(r"[a-z_]{1,60}", value)), "")
-    except (OSError, http.client.HTTPException, ValueError, KeyError, TypeError, AttributeError):
+        found = json.loads(content[:100_000])
+        found = found["error"] if isinstance(found.get("error"), dict) else found
+        return next((value for name in ("code", "status", "type") if isinstance(value := found.get(name), str) and re.fullmatch(r"[A-Za-z_]{1,60}", value)), "")
+    except (ValueError, KeyError, TypeError, AttributeError):
         return ""

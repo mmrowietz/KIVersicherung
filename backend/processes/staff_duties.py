@@ -62,6 +62,7 @@ BY_TASK = {
     "event-reviews": Duty("none", "Verlangt ist ein internes Kontrollsystem, nicht diese Liste. Sie ist eine eigene Kontrolle.", "§§ 23, 29 VAG"),
     "worklist": Duty("required", "Zuständigkeiten sind klar zuzuweisen. Ohne Vertretung erfährt niemand von einer nahen Frist, wenn die zuständige Person fehlt (Gutachten B33).", "§ 23 VAG"),
     "automation-oversight": Duty("required", "Nach der Auslegung der BaFin braucht jeder automatische Ablauf verantwortliche Personen, die bei Bedarf eingreifen können (Gutachten G2 und B33).", "§ 23 VAG"),
+    "ai-access": Duty("required", "Nach der Auslegung der BaFin müssen verantwortliche Personen eingreifen können. Der Schalter ist dieser Eingriff (Gutachten B33). Für das Budget ist keine Pflicht erkannt.", "§ 23 VAG"),
     "staff-accounts": Duty("open", "Zugriffsrechte sind zu beschränken und gründlich zu verwalten. Ob jede Vergabe eine Person verlangt, ist nicht geprüft.", "Art. 9 DORA; Art. 32 DSGVO"),
     "experiments": Duty("open", "Die Rechtsprüfung aus E25 steht aus. Die Freigabe durch zwei Personen ist eine eigene Festlegung.", "Art. 35 DSGVO"),
     "market-catalog": Duty("open", "Die Freigabe jeder Quelle durch die Rolle „legal“ ist eine eigene Festlegung. Ob der Abruf selbst zulässig ist, ist offen, das Urheberrecht fehlt im Bestand."),

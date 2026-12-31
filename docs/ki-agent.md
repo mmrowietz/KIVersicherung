@@ -134,9 +134,9 @@ Regeln `urteilsvorhersage-v1`. Auf einer Kopie des Bestands vom 25. Dezember 202
 
 ## Benchmark mit Frontier-Modellen
 
-Vorgabe vom 25. Dezember 2026: Die stärksten Modelle von Anthropic und OpenAI sind der Maßstab für die KI-Anwendungen des Projekts. Sie lösen dieselben Aufgaben mit denselben Anweisungen und derselben Auswertung wie ein selbst betriebenes Modell. So zeigt sich, ob eine Schwäche am Modell liegt oder an der Aufgabe.
+Vorgabe vom 25. Dezember 2026: Die stärksten Modelle von Anthropic und OpenAI sind der Maßstab für die KI-Anwendungen des Projekts. Seit Schritt 71 lassen sich auch Google und Mistral messen. Sie lösen dieselben Aufgaben mit denselben Anweisungen und derselben Auswertung wie ein selbst betriebenes Modell. So zeigt sich, ob eine Schwäche am Modell liegt oder an der Aufgabe.
 
-**Stand 25. Dezember 2026:** Geprüft ist der Ablauf mit nachgestellten Anbietern. Ein echter Lauf steht aus, er braucht eigene Zugänge und kostet Geld.
+**Stand 31. Dezember 2026:** Geprüft ist der Ablauf mit nachgestellten Anbietern. Ein echter Lauf steht aus, er braucht eigene Zugänge und kostet Geld.
 
 | Aufgabe (`--task`) | Fälle | Was an die Anbieter geht |
 | --- | --- | --- |
@@ -153,7 +153,7 @@ Ohne Kostengrenze zeigt der Befehl nur Umfang, geschätzte Kosten und fehlende Z
 python3 -m backend.jobs.ai_benchmark --task all
 ```
 
-Mit Kostengrenze in US-Dollar misst er alle Modelle oder eine Auswahl:
+Zum Messen die Pakete installieren (`pip install -r requirements-ai.txt`) und unter **Technischer Arbeitsplatz → KI-Modelle** die externen Anbieter [einschalten](modellzugang.md#schalter). Mit Kostengrenze in US-Dollar misst der Befehl alle Modelle oder eine Auswahl. Zusätzlich gilt das [Monatsbudget](modellzugang.md#monatsbudget):
 
 ```bash
 python3 -m backend.jobs.ai_benchmark --task agent --models claude-opus-5-6,gpt-6.2-sol --max-cost 10
@@ -163,6 +163,8 @@ python3 -m backend.jobs.ai_benchmark --task agent --models claude-opus-5-6,gpt-6
 | --- | --- |
 | `ANTHROPIC_API_KEY` | Schlüssel für Anthropic. Alternativ `ANTHROPIC_AUTH_TOKEN` mit einem kurzlebigen Token, etwa `ANTHROPIC_AUTH_TOKEN=$(ant auth print-credentials --access-token)` nach `ant auth login` |
 | `OPENAI_API_KEY` | Schlüssel für OpenAI |
+| `GEMINI_API_KEY` | Schlüssel für Google |
+| `MISTRAL_API_KEY` | Schlüssel für Mistral |
 
 Schlüssel gehören nur in die Umgebung, nie ins Repository. Das Programm speichert sie nicht und gibt sie nicht aus.
 
@@ -170,16 +172,20 @@ Eine abgebrochene Urteilsvorhersage setzt derselbe Befehl fort. Abgebrochene Pr�
 
 ### Modelle
 
-Je Anbieter das stärkste allgemein verfügbare Modell und das nächstgünstigere. Namen, Preise und Trainingsstand stammen aus den Übersichten von [Anthropic](https://platform.claude.com/docs/en/models/overview) und [OpenAI](https://developers.openai.com/api/docs/models), geprüft am 25. Dezember 2026. Neue Modelle in `jobs/models/external.py` eintragen.
+Je Anbieter ein Spitzenmodell und ein kleineres (E54). Bei Anthropic ist das `claude-opus-5-6`, das teurere `claude-fable-5-2` entfällt damit. Namen, Preise und Trainingsstand stammen aus den Übersichten der Anbieter, geprüft am 31. Dezember 2026, Quellen im [Plan](externe-modelle-plan.md#die-anbieter). Neue Modelle in `jobs/models/external.py` eintragen.
 
 | Modell | US-Dollar je Million Tokens, Anfrage / Antwort | Trainingsstand | Geschätzt für `agent` |
 | --- | --- | --- | --- |
-| `claude-fable-5-2` | 8 / 40 | Juni 2026 | 1,73 $ |
 | `claude-opus-5-6` | 4 / 20 | Oktober 2026 | 0,87 $ |
+| `claude-sonnet-5-6` | 2 / 10 | Oktober 2026 | 0,43 $ |
 | `gpt-6.3-astra` | 8 / 40 | 18. Mai 2026 | 1,73 $ |
 | `gpt-6.2-sol` | 2 / 10 | 1. Juni 2026 | 0,43 $ |
+| `gemini-4-carbon` | 4 / 20 | nicht angegeben | 0,87 $ |
+| `gemini-helium` | 1,50 / 7,50 | nicht angegeben | 0,33 $ |
+| `mistral-large-4-0` | 0,70 / 2,10 | nicht angegeben | 0,10 $ |
+| `mistral-5-flash` | 0,21 / 0,60 | nicht angegeben | 0,03 $ |
 
-Die Schätzung nimmt 2.500 Tokens je Antwort an. Dieser Wert ist nicht gemessen. Verlässlich ist die Kostengrenze: Vor jeder Anfrage muss auch der teuerste Fall noch hineinpassen. Für `claude-fable-5-2` und `gpt-6.3-astra` sind das gut 0,80 $ je Anfrage, eine kleinere Grenze lässt keine zu.
+Die Schätzung nimmt 2.500 Tokens je Antwort an. Dieser Wert ist nicht gemessen. Verlässlich ist die Kostengrenze: Vor jeder Anfrage muss auch der teuerste Fall noch hineinpassen. Für `gpt-6.3-astra` sind das gut 0,80 $ je Anfrage, eine kleinere Grenze lässt keine zu.
 
 ### Abnahme
 
@@ -195,15 +201,15 @@ Die Schätzung nimmt 2.500 Tokens je Antwort an. Dieser Wert ist nicht gemessen.
 
 - 16 Prüffälle trennen starke Modelle vermutlich kaum. Der Vergleich zeigt vor allem, was einem kleinen Modell fehlt.
 - **Frontier-Modelle können Urteile auswendig kennen.** Fast alle gespeicherten Urteile liegen vor ihrem Trainingsstand. Ihre Trefferquote ist deshalb womöglich zu hoch. Getrennt ausgewiesen sind spätere Urteile, davon gibt es bisher sehr wenige.
-- Beide Anbieter laufen mit dem Aufwand `high`. Der Name ist gleich, der tatsächliche Aufwand nicht unbedingt.
+- Die Modelle laufen mit dem Aufwand `high`, nur `mistral-5-flash` ohne Angabe, weil die Dokumentation dort keine nennt. Der Name ist gleich, der tatsächliche Aufwand nicht unbedingt.
 - Antworten schwanken zwischen Läufen. Vor einer Entscheidung mehrmals messen.
 - Bei Anthropic steht die Höchstzahl von Listeneinträgen nur als Hinweis im Schema, weil die Schnittstelle die Vorgabe ablehnt.
 
 ### Daten und Entscheidung
 
-`claude-fable-5-2` und `claude-opus-5-6` setzen voraus, dass Anthropic Anfragen 30 Tage aufbewahrt. OpenAI speichert Protokolle zur Missbrauchserkennung bis zu 30 Tage. Das Speichern der Antwort ist dort abgeschaltet (`store: false`). Deshalb gehen nur erfundene oder veröffentlichte Texte hinaus, nie Prüfaufträge, interne Abläufe oder Kundendaten.
+`claude-opus-5-6` setzt voraus, dass Anthropic Anfragen 30 Tage aufbewahrt. OpenAI speichert Protokolle zur Missbrauchserkennung bis zu 30 Tage. Das Speichern der Antwort ist dort und bei Google abgeschaltet (`store: false`). Deshalb gehen nur erfundene oder veröffentlichte Texte hinaus, nie Prüfaufträge, interne Abläufe oder Kundendaten.
 
-Die Anbindung nutzt wie der Modellserver die Standardbibliothek statt der beiden offiziellen Pakete. Beide Anbieter werden so gleich behandelt, und das Projekt bekommt keine weitere Abhängigkeit. Auslöser für einen Wechsel wäre eine Nutzung über den Benchmark hinaus. Mit Schritt 71 kommen die offiziellen Pakete als freiwillige Ergänzung (E63). Zu ändern sind dann nur die Adapter in `jobs/models/`, Abnahme sind dieselben Tests.
+Seit Schritt 71 nutzt die Anbindung die offiziellen Pakete der Anbieter, freiwillig und nur für externe Modelle (E63). Der eigene Modellserver braucht weiter kein Paket. Aufbau und Gründe stehen unter [Modellzugang](modellzugang.md#aufbau).
 
 Bewusst fehlt bei Anthropic der automatische Wechsel auf ein anderes Modell nach einer Verweigerung. Er würde ein anderes Modell messen.
 

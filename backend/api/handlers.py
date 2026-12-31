@@ -5,11 +5,15 @@ from urllib.parse import unquote
 from .. import project_status
 from ..auth import service as auth
 from ..automation.store import history
-from ..database import analysis_store, applications, clock, experiment_store, explorer, legal_store, market_store, oversight_store, worklist_store
+from ..database import ai_store, analysis_store, applications, clock, experiment_store, explorer, legal_store, market_store, oversight_store, worklist_store
 from ..database.calculation_history import record_calculation
 from ..database.specifications.catalog import specification_catalog
 from ..database.store import open_store
 from ..jobs import erasure, legal_agent, legal_daily, legal_opinions, market_fetch, market_register, rulesets, waiting
+from ..jobs.models import external, own_server
+from ..modules.ai.contract import ModelSettings
+from ..modules.ai.register import PATHS, SWITCHES
+from ..modules.ai.rules import HIGHEST_LIMIT
 from ..modules.billing import dunning, payments
 from ..modules.billing import service as billing
 from ..modules.catalog import module_catalog
@@ -1829,6 +1833,35 @@ def staff_overview(_):
 def project_overview(_):
     """Schritte, Entscheidungen und offene Aufgaben des Projekts aus einer Datei im Repository."""
     return project_status.overview()
+
+
+def _own_model():
+    try:
+        model = own_server.configured()
+    except ModelSettings as error:
+        return {"model": None, "place": None, "problem": str(error)}
+    return {"model": model and model.label, "place": model and PATHS[model.path].name, "problem": ""}
+
+
+def ai_models(request):
+    """Schalter, Monatsbudget, Anbieter und eigener Modellserver. Nennt nie Zugangsdaten oder Adressen eigener Rechner."""
+    found = ai_store.settings(clock.utc_now())
+    switches = [{"id": item.id, "name": item.name, "text": item.text, "enabled": found["switches"][item.id]} for item in SWITCHES.values()]
+    return found | {"switches": switches, "providers": external.overview(), "checked": external.CHECKED, "own": _own_model(),
+                    "highest_limit": HIGHEST_LIMIT, "can_set_budget": _leads(request)}
+
+
+def set_ai_switch(request):
+    values = _fields(request, ("switch", "enabled", "reason"))
+    ai_store.set_switch(values["switch"], values["enabled"], values["reason"], request.user["username"], clock.utc_now())
+    return ai_models(request)
+
+
+def set_ai_budget(request):
+    _require_management(request)
+    values = _fields(request, ("limit", "reason"))
+    ai_store.set_limit(values["limit"], values["reason"], request.user["username"], clock.utc_now())
+    return ai_models(request)
 
 
 def create_termination_reviews(request):

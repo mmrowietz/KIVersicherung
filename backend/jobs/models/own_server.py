@@ -73,8 +73,8 @@ def check(model):
         raise ModelUnavailable(f"Der Modellserver bietet {model.name} nicht an.")
 
 
-def ask(model, request):
-    """Stellt eine Anfrage. ``ValueError``: Die Antwort ist unbrauchbar, ``ModelUnavailable``: Es gab keine."""
+def ask(model, request, permit=None):
+    """Stellt eine Anfrage. ``ValueError``: Die Antwort ist unbrauchbar, ``ModelUnavailable``: Es gab keine. ``permit`` entfällt, denn es gibt keine Wiederholung."""
     started = time.monotonic()
     found = _call(model, "chat/completions", {
         "model": model.name, "messages": list(request.messages), "temperature": 0, "seed": 1, "max_tokens": MAX_TOKENS, "stream": False,
