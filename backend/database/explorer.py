@@ -4,7 +4,7 @@ from contextlib import closing
 from pathlib import Path
 
 from ..modules.billing.mandates import mask_iban
-from .paths import ai_path, analysis_path, calculations_path, contracts_path, legal_path, market_path
+from .paths import ai_path, analysis_path, calculations_path, contracts_path, cross_test_path, legal_path, market_path
 from .specifications.areas import AREAS, table_places
 from .specifications.datasets import DATASETS
 
@@ -26,7 +26,8 @@ def default_databases():
             "legal": ("Rechtsdatenbank", legal_path()),
             "market": ("Marktkatalog", market_path()),
             "analysis": ("Produktentwicklung", analysis_path()),
-            "ai": ("KI-Modelle", ai_path())}
+            "ai": ("KI-Modelle", ai_path()),
+            "cases": ("Erzeugte Testfälle", cross_test_path())}
 
 
 def catalog(databases=None):

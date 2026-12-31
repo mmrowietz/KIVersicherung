@@ -111,7 +111,7 @@ SCOPES = {item.code: item for item in (Scope(*values) for values in (
       "legal_interpretation_proposal", "legal_interpretation_release", "legal_interpretation_rejection")),
     ("B31", "Prozesse und Begründungen rechtlich prüfen, auch mit KI", "compliance",
      ("compliance_assessment", "process_draft", "compliance_review", "compliance_finding_proposal", "compliance_approval", "compliance_rejection",
-      "agent_order", "agent_run", "model_check", "prediction_set_creation", "model_prediction", "legal_opinion_proposal", "legal_opinion_release",
+      "agent_order", "agent_run", "model_check", "prediction_set_creation", "model_prediction", "cross_test_run", "cross_test_verdict", "legal_opinion_proposal", "legal_opinion_release",
       "legal_opinion_rejection", "decision_reason_proposal", "decision_reason_release", "decision_reason_rejection", "decision_reason_retirement", "reason_gap_dismissal")),
     ("B32", "Berichte an die Aufsicht", "compliance",
      ("supervisory_report_draft", "supervisory_report_approval")),

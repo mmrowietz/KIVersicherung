@@ -45,6 +45,10 @@ from backend.processes import general_events
 from backend.processes import opinions as opinion_texts
 from backend.processes.policy_issuance import service as issuance
 from model_server import LABEL, FakeModel, assign, data, serve
+from test_ki_benchmark import CLAUDE, providers as ai_providers
+from test_modelle_pruefen import reply
+from backend.database import cross_test_store
+from backend.jobs import cross_test
 
 GENERAL = {event.code: event for event in general_events.EVENTS}
 EVENTS = GENERAL | {event.code: event for event in PRIVATE_LIABILITY_EVENTS.events}
@@ -645,6 +649,30 @@ class ModelAccessProcessTests(ProcessCase):
             legal_store.record_model_check("testmodell · Q8", True, {}, "2026-12-31T10:00:00+00:00")
             with patch.dict("os.environ", {"KIV_MODEL_VERSION": "Q8"}), self.step("ai_assignment_change"):
                 handlers.assign_ai_model(handlers.Request([], {}, {"application": "legal-review", "path": "rented", "model": "testmodell · Q8", "reason": "Test"}, leader))
+        self.assert_complete()
+
+
+class CrossTestProcessTests(ProcessCase):
+    codes = ("cross_test_run", "cross_test_verdict")
+
+    def test_every_path(self):
+        def start():
+            run = cross_test.create("review", [["rented", LABEL], [CLAUDE.provider, CLAUDE.label]], 50, "tina")
+            cross_test.execute(run)
+            return run
+        answer = reply(wrong={3})
+        with serve(FakeModel(answer)), ai_providers(answer):
+            with self.step("cross_test_run"):
+                start()
+            with patch.object(cross_test.generated_cases, "question", side_effect=cross_test.ModelUnavailable("Ausfall")), self.step("cross_test_run"):
+                other = start()
+            with self.step("cross_test_run"):
+                handlers.cross_test.execute(other)
+        case = cross_test_store.review_cases("niemand")["cases"][0]["id"]
+        for person, verdict in (("recht-a", "deviation"), ("recht-b", "fulfilled"), ("recht-c", "deviation")):
+            lawyer = {"username": person, "roles": ["internal", "legal"], "customer_id": None}
+            with self.step("cross_test_verdict"):
+                handlers.judge_cross_test_case(handlers.Request([str(case)], {}, {"verdict": verdict, "reason": "Test"}, lawyer))
         self.assert_complete()
 
 

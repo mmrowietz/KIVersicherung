@@ -1,6 +1,6 @@
 written_on = "2026-12-27"
 model = "claude-opus-5-6"
-subject = "3069219b226696a3"
+subject = "a7284ffa98c6eb28"
 certainty = "medium"
 builds_on = ["G2", "G3"]
 
@@ -17,6 +17,7 @@ Der Begründungskatalog ist anders. Ein Text darin wirkt erst, wenn jemand ihn i
 facts = '''
 Mitarbeitende legen Prüfaufträge zu vorhandenen und geplanten Prozessen an. Eine selbst betriebene KI kann dazu Befunde vorschlagen, ohne Kundendaten. Vorher muss das Modell Prüffälle bestehen. Jedes Zitat wird wörtlich verglichen. Freigeben darf nur die Rolle legal.
 Gutachten zur Automatisierung wie dieses liegen als Dateien im Projekt, werden bei jedem Start geprüft und als „KI-erstellt, nicht juristisch geprüft“ gezeigt. Die Freigabe ändert keinen Ablauf.
+Modelle können außerdem Modelle prüfen: Sie erfinden Testfälle mit Wahrheitswert für Modelle anderer Hersteller. Abweichungen und eine Stichprobe bestandener Fälle beurteilen zwei Personen der Rolle legal, ungeprüfte Fälle zählen mit. Ein Lauf gibt kein Modell frei.
 Texte für Entscheidungen stehen in einem Katalog. Neue Texte schlägt eine Person vor, die Rolle legal gibt sie frei.
 '''
 
@@ -154,6 +155,20 @@ title = ""
 level = "0"
 reason = "Die Vorhersage prüft das Modell und betrifft keinen Fall des Unternehmens."
 provisions = "Art. 4 KI-VO"
+
+[[ratings]]
+event = "cross_test_run"
+title = ""
+level = "0"
+reason = "Der Lauf arbeitet mit erfundenen Fällen und entscheidet nichts über Kunden oder Modelle."
+provisions = "Art. 4 KI-VO; § 23 VAG"
+
+[[ratings]]
+event = "cross_test_verdict"
+title = ""
+level = "4"
+reason = "Ein von einem Modell erfundener Wahrheitswert ist nicht geprüft. Die Qualitätssicherung [4] braucht fachkundige Urteile."
+provisions = "§ 23 VAG; Art. 14 KI-VO"
 
 [[ratings]]
 event = "legal_opinion_proposal"

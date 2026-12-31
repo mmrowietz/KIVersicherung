@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from ..modules.products.states import Transition as T
 from ..modules.products.states import paths
 
-VERSION = "uebergreifend-vorfaelle-v27"
+VERSION = "uebergreifend-vorfaelle-v28"
 CATEGORIES = ("application", "customer", "billing", "termination", "change", "claim", "operation", "account", "experiment", "market", "development", "compliance")
 INITIATORS = ("customer", "insurer", "third_party", "user")  # user: Inhaber eines Kontos
 NOW = "Sofort mit der Erfassung"
@@ -738,6 +738,16 @@ EVENTS = (
                   "Die nächste Anfrage geht nur an das zugeordnete Modell. Ohne Zuordnung ruht die Anwendung."),
                  (T("ai_assignment", ("none", "assigned"), "assigned", "Modell gewählt"), T("ai_assignment", ("assigned",), "none", "Zuordnung beendet")),
                  preconditions=("Nur mit der Rolle technical", "Weg ist für die Datenklasse erlaubt und freigegeben", "Modell ist eingerichtet und hat die Messung der Anwendung bestanden", _REASON)),
+    GeneralEvent("cross_test_run", "Modelle prüfen Modelle", "compliance", "insurer",
+                 ("Jedes Modell erzeugt erfundene Testfälle mit Wahrheitswert, Modelle anderer Familien beantworten sie, nie mit Wahrheitswert.",
+                  "Jede Antwort sofort speichern. Ein unterbrochener Lauf geht weiter.", "Abweichungen und eine Stichprobe bestandener Fälle zur Prüfung stellen.",
+                  "Über die Nutzung eines Modells entscheidet der Lauf nicht."),
+                 (T("cross_test", ("none", "interrupted"), "complete", "Alle Fälle beantwortet"), T("cross_test", ("none",), "interrupted", "Abgebrochen, fortsetzbar")),
+                 preconditions=("Nur mit der Rolle technical und mit Kostengrenze", "Modelle aus mindestens zwei Familien")),
+    GeneralEvent("cross_test_verdict", "Erzeugten Testfall beurteilen", "compliance", "insurer",
+                 ("Richtige Antwort oder „Fall fehlerhaft“ mit Person, Zeitpunkt und Begründung speichern.", "Zwei übereinstimmende Urteile entscheiden, sonst braucht es ein drittes."),
+                 (T("test_case", ("open",), "open", "Erstes oder abweichendes Urteil"), T("test_case", ("open",), "decided", "Zwei Urteile stimmen überein")),
+                 preconditions=("Nur mit der Rolle legal", "Eine Person beurteilt jeden Fall nur einmal", _REASON)),
     GeneralEvent("agent_order", "Auftrag an den KI-Agenten", "compliance", "insurer",
                  ("Prüfauftrag oder Vorschrift für den Agenten vormerken.", "Ein wartender Auftrag zum selben Ziel wird nicht doppelt angelegt."),
                  (T("agent_order", ("none",), "waiting"),), preconditions=("Das eingestellte Modell hat die Prüffälle bestanden und ist der Anwendung zugeordnet", "Prüfgegenstand und Vorschriften sind unverändert")),

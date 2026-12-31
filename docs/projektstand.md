@@ -2,7 +2,7 @@
 
 Automatisch erzeugt aus `backend/project_status/stand.toml`, nicht von Hand ändern. Pflege und Bedeutung der Zustände: [Änderungsplanung](aenderungsplanung.md). In der Webapp: **Technischer Arbeitsplatz → Projektstand**.
 
-**44 von 73 Schritten sind fertig.**
+**45 von 73 Schritten sind fertig.**
 
 ## Wartet auf dich
 
@@ -19,9 +19,6 @@ Offene Entscheidungen, die wichtigsten zuerst:
 | E12 | Wie viele Nutzer, welche Verfügbarkeit, welches Budget? | Bis dahin bleibt der Betrieb lokal | Schritt 19, Schritt 33 |
 | E10e | Welche Kennzahlen, Behörden und Formate braucht der Aufsichtsbericht? | – | Schritt 16 |
 | E26 | Was darf der Chatbot in der ersten Fassung? | Nur Auskunft mit Quelle, keine Empfehlung | Schritt 33 |
-| E57 | Wer erzeugt Testfälle, wenn nur zwei Modelle verfügbar sind? | Jedes prüft die Fälle des anderen, nie die eigenen | Schritt 65 |
-| E58 | Dürfen Erzeuger und Prüfer aus derselben Modellfamilie stammen? | Nein, sie könnten dieselben Fehler machen | Schritt 65 |
-| E59 | Wie viele Testfälle je Lauf? | Zunächst 50 je Anwendungsgebiet | Schritt 65 |
 | E10d | Welcher Rechner und welches Budget für offene Modelle? | Gemieteter Rechner. Dafür fehlt eine Obergrenze für die Miete im Monat | – |
 
 ## Als Nächstes möglich
@@ -60,8 +57,7 @@ Offene Entscheidungen, die wichtigsten zuerst:
 | 61 | Leistungen mit Sprachmodell auslesen | L | – | Schritt 60, Schritt 66 | Opus 5.6, hoch | [marktleistungen-plan](marktleistungen-plan.md) |
 | 62 | Abdeckung zeigen und Lücken sichtbar machen | M | – | Schritt 58 | Sonnet 5.6, mittel | [marktleistungen-plan](marktleistungen-plan.md) |
 | 63 | Privathaftpflicht vollständig, danach weitere Sparten | je Sparte L | – | Schritt 61, Schritt 62 | Sonnet 5.6, mittel | [marktleistungen-plan](marktleistungen-plan.md) |
-| 65 | Benchmarks je Anwendung, Modelle prüfen Modelle | L | – | E57, E58, E59 | Sonnet 5.6, mittel | [externe-modelle-plan](externe-modelle-plan.md), [ki-zielbild](ki-zielbild.md) |
-| 66 | Messung und Freigabe je Anwendung, zuerst Rechtsagent | M | Enthält die neuen Schwellen aus E56, der Code prüft noch mit 80, 90 und 100 Prozent | Schritt 65 | Opus 5.6, hoch | [externe-modelle-plan](externe-modelle-plan.md), [ki-zielbild](ki-zielbild.md) |
+| 66 | Messung und Freigabe je Anwendung, zuerst Rechtsagent | M | Enthält die neuen Schwellen aus E56, der Code prüft noch mit 80, 90 und 100 Prozent | – | Opus 5.6, hoch | [externe-modelle-plan](externe-modelle-plan.md), [ki-zielbild](ki-zielbild.md) |
 | 68 | Internes Menü in Gruppen ordnen | S | – | – | Sonnet 5.6, mittel | [aenderungsplanung](aenderungsplanung.md) |
 | 69 | Dokumente in Ordner sortieren, erledigte Pläne ins Archiv, kurze README | M | – | – | Sonnet 5.6, mittel | [aenderungsplanung](aenderungsplanung.md) |
 | 70 | Wissensdatei für Agenten nach Fachbereichen aufteilen | M | – | Schritt 69 | Opus 5.6, mittel | [aenderungsplanung](aenderungsplanung.md) |
@@ -118,6 +114,7 @@ Offene Entscheidungen, die wichtigsten zuerst:
 | 47 | Aufsicht über automatische Abläufe | Automatisierung | – | [aufsicht-automatik](aufsicht-automatik.md) |
 | 48 | Ein Arbeitskorb für alle Entscheidungen | Automatisierung | – | [arbeitskorb](arbeitskorb.md) |
 | 64 | Gemeinsamer Modellzugang mit Datenklassen und Protokoll | KI | – | [modellzugang](modellzugang.md), [externe-modelle-plan](externe-modelle-plan.md), [ki-zielbild](ki-zielbild.md) |
+| 65 | Benchmarks je Anwendung, Modelle prüfen Modelle | KI | Gilt für die beiden Aufgaben des Rechtsagenten. Weitere Anwendungen erhalten Testfälle mit ihrer Umsetzung | [externe-modelle-plan](externe-modelle-plan.md), [ki-zielbild](ki-zielbild.md) |
 | 67 | Projektstand auf einer Seite aus einer Datei | Übersicht | – | [aenderungsplanung](aenderungsplanung.md) |
 | 71 | Anthropic, OpenAI, Google und Mistral anbinden, mit Monatsbudget und API-Schalter | KI | – | [modellzugang](modellzugang.md), [externe-modelle-plan](externe-modelle-plan.md) |
 | 72 | Seite „KI-Modelle“ ausbauen und Wege freigeben | KI | – | [modellzugang](modellzugang.md), [externe-modelle-plan](externe-modelle-plan.md) |
@@ -186,9 +183,10 @@ Offene Entscheidungen, die wichtigsten zuerst:
 | E54 | Welche Frontier-Modelle dienen als Referenz? | Entschieden am 30.12.2026 | Je Anbieter das aktuelle Spitzenmodell und ein kleineres zum Kostenvergleich, mit Kennung und Datum | [ki-zielbild](ki-zielbild.md) |
 | E55 | Wer bestätigt die Ground Truth? | Entschieden am 30.12.2026 | Fachperson, bei Rechtsfragen die Rolle legal. Jeder Fall wird von zwei Personen geprüft, bei Abweichung entscheidet eine dritte | [ki-zielbild](ki-zielbild.md) |
 | E56 | Welche Schwellen gelten für die Freigabe? | Entschieden am 30.12.2026 | 95 Prozent richtig, 99 Prozent verwertbar, 100 Prozent bei heiklen Fällen, keine erfundenen Angaben | [ki-zielbild](ki-zielbild.md) |
-| E57 | Wer erzeugt Testfälle, wenn nur zwei Modelle verfügbar sind? | Offen | Jedes prüft die Fälle des anderen, nie die eigenen | [ki-zielbild](ki-zielbild.md) |
-| E58 | Dürfen Erzeuger und Prüfer aus derselben Modellfamilie stammen? | Offen | Nein, sie könnten dieselben Fehler machen | [ki-zielbild](ki-zielbild.md) |
-| E59 | Wie viele Testfälle je Lauf? | Offen | Zunächst 50 je Anwendungsgebiet | [ki-zielbild](ki-zielbild.md) |
+| E57 | Wer erzeugt Testfälle, wenn nur zwei Modelle verfügbar sind? | Entschieden am 31.12.2026 | Jedes prüft nur fremde Fälle. Mit nur einer Modellfamilie werden keine Fälle erzeugt | [ki-zielbild](ki-zielbild.md) |
+| E58 | Dürfen Erzeuger und Prüfer aus derselben Modellfamilie stammen? | Entschieden am 31.12.2026 | Nein. Familie ist der Anbieter, bei eigenen Modellen die Herkunft der Gewichte | [ki-zielbild](ki-zielbild.md) |
+| E59 | Wie viele Testfälle je Lauf? | Entschieden am 31.12.2026 | Zunächst 50 je Anwendungsgebiet | [ki-zielbild](ki-zielbild.md) |
+| E65 | Welche erzeugten Testfälle werden geprüft, und was gilt ungeprüft? | Entschieden am 31.12.2026 | Abweichungen und eine Stichprobe bestandener Fälle (10 Prozent, mindestens 5). Ungeprüfte Fälle zählen mit | [ki-zielbild](ki-zielbild.md) |
 | E60 | Welche Zugangswege je Anbieter externer Modelle? | Entschieden am 31.12.2026 | Zuerst die direkten Schnittstellen aller vier, ohne Kundendaten. Für Kundendaten später nur Wege mit Verarbeitung in der EU | [externe-modelle-plan](externe-modelle-plan.md) |
 | E61 | Wie hoch ist die Monatsgrenze für externe Modelle? | Entschieden am 31.12.2026 | 25 Dollar für alle Anbieter zusammen, danach harte Sperre | [externe-modelle-plan](externe-modelle-plan.md) |
 | E62 | Dürfen interne Prozessbeschreibungen an externe Anbieter? | Entschieden am 31.12.2026 | Ja, ohne Personenbezug und nur bei Zugängen ohne Training mit unseren Daten | [externe-modelle-plan](externe-modelle-plan.md) |

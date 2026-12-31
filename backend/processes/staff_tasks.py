@@ -5,7 +5,7 @@ Welche Vorgänge Mitarbeitende auslösen, folgt aus den freigegebenen Routen. Je
 """
 from dataclasses import dataclass
 
-VERSION, AS_OF = "mitarbeit-v24", "2026-12-31"
+VERSION, AS_OF = "mitarbeit-v25", "2026-12-31"
 NOTICE = ("Vorläufige Einschätzung anhand der gespeicherten Rechtstexte, nicht juristisch geprüft. "
           "Verbindlich wird sie erst mit einem Befund, den die Rolle „legal“ freigibt.")
 AREAS = {"application": "Angebot, Antrag und Abschluss", "customer": "Kunde und Datenschutz", "change": "Änderung am Vertrag", "term": "Laufzeit",
@@ -341,6 +341,10 @@ TASKS = (
          "Die Rolle legal prüft Vertrag, Region, Aufbewahrung und Training eines Anbieters und gibt ihn befristet für interne Angaben frei.",
          "Keine. Ablauf der Frist und Sperre bei geänderter Region wirken schon ohne Mitarbeitende.", "Prüfung, Freigabe und Widerruf.", "conditions",
          "Wer Aufgaben an Dienstleister gibt, bleibt verantwortlich. Ob ein Vertrag genügt, ist eine rechtliche Beurteilung.", "§§ 23, 32 VAG"),
+    Task("cross-test", "compliance", "Modelle an Modellen testen und Fälle beurteilen", ("cross_test_run", "cross_test_verdict"), "required", "partly",
+         "Die Technik startet Läufe. Die Rolle legal beurteilt abweichende Fälle und eine Stichprobe der bestandenen, je zwei Personen.",
+         "Erzeugen, Beantworten, Vergleich und Auswahl der Fälle laufen ohne Mitarbeitende.", "Start mit Kostengrenze und die Urteile.", "conditions",
+         "Ein von einem Modell erzeugter Wahrheitswert ist nicht geprüft. Ob er stimmt, beurteilen fachkundige Personen.", "§ 23 VAG, Art. 14 KI-VO"),
     Task("supervisory-report", "compliance", "Berichte an die Aufsicht", ("supervisory_report_draft", "supervisory_report_approval"), "required", "human",
          "Noch nicht umgesetzt.", "Der Entwurf entsteht aus dem Bestand.", "Prüfung und Freigabe.", "conditions",
          "Berichte müssen vollständig, aktuell und genau sein. Dafür steht das Unternehmen ein.", "§ 43 VAG", ("Entscheidung E11",)),

@@ -6,13 +6,14 @@ from urllib.parse import unquote
 from .. import project_status
 from ..auth import service as auth
 from ..automation.store import history
-from ..database import ai_store, analysis_store, applications, clock, experiment_store, explorer, legal_store, market_store, oversight_store, worklist_store
+from ..database import ai_store, analysis_store, applications, clock, cross_test_store, experiment_store, explorer, legal_store, market_store, oversight_store, worklist_store
 from ..database.calculation_history import record_calculation
 from ..database.specifications.catalog import specification_catalog
 from ..database.store import open_store
-from ..jobs import erasure, legal_agent, legal_daily, legal_opinions, market_fetch, market_register, model_choices, rulesets, waiting
+from ..jobs import cross_test, erasure, legal_agent, legal_daily, legal_opinions, market_fetch, market_register, model_choices, rulesets, waiting
 from ..jobs.models import external, own_server
 from ..modules.ai.contract import ModelSettings
+from ..modules.ai.cross_test import CASES, FAULTY, SAMPLE_MINIMUM, SAMPLE_SHARE
 from ..modules.ai.register import APPLICATIONS, DATA_CLASSES, PATHS, PATHS_CHECKED, SWITCHES
 from ..modules.ai.rules import HIGHEST_LIMIT, LONGEST_RELEASE, PATH_STATES
 from ..modules.billing import dunning, payments
@@ -37,7 +38,7 @@ from ..modules.market.topics import TOPICS as MARKET_TOPICS
 from ..modules.oversight.register import AGENT
 from ..modules.policies import holders
 from ..modules.products.age import with_age
-from ..modules.law_compliance_reporting.legal import classifications, interpretations, position_repository, positions, reviews, updates
+from ..modules.law_compliance_reporting.legal import classifications, generated_cases, interpretations, position_repository, positions, reviews, updates
 from ..modules.law_compliance_reporting.legal.register import POSITION_SOURCES, SOURCES
 from ..modules.law_compliance_reporting.assessment import RULES, RULESET_ID, assess as run_assessment
 from ..modules.products.catalog import version_rules
@@ -1890,6 +1891,42 @@ def assign_ai_model(request):
         raise NotFound(str(error)) from None
     legal_agent.wake()
     return ai_models(request)
+
+
+def cross_tests(request):
+    """Läufe „Modelle prüfen Modelle“ mit Kennzahlen und die Modelle, die mitmachen könnten."""
+    return {"areas": generated_cases.AREAS, "models": cross_test.choices(), "runs": cross_test.overview(),
+            "cases": CASES, "sample_share": SAMPLE_SHARE, "sample_minimum": SAMPLE_MINIMUM}
+
+
+def start_cross_test(request):
+    values = _fields(request, ("area", "models", "max_cost"))
+    cross_test.start(cross_test.create(values["area"], values["models"], values["max_cost"], request.user["username"]))
+    return cross_tests(request)
+
+
+def resume_cross_test(request):
+    try:
+        cross_test.resume(int(request.params[0]))
+    except LookupError as error:
+        raise NotFound(str(error)) from None
+    return cross_tests(request)
+
+
+def cross_test_reviews(request):
+    found = cross_test_store.review_cases(request.user["username"])
+    return found | {"areas": generated_cases.AREAS, "answers": {area: generated_cases.answers(area) for area in generated_cases.AREAS}, "faulty": FAULTY}
+
+
+def judge_cross_test_case(request):
+    if "legal" not in request.user["roles"]:
+        raise Forbidden("Erzeugte Testfälle beurteilt nur die Rolle legal.")
+    values = _fields(request, ("verdict", "reason"))
+    try:
+        cross_test_store.add_verdict(int(request.params[0]), values["verdict"], values["reason"], request.user["username"], clock.utc_now(), generated_cases.answers)
+    except LookupError as error:
+        raise NotFound(str(error)) from None
+    return cross_test_reviews(request)
 
 
 def ai_paths(request):

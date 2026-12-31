@@ -341,6 +341,15 @@ SUBJECTS = {item.code: item for item in (
         State("none", "Kein Modell", "Die Anwendung stellt keine Anfragen. So beginnt jede Anwendung."),
         State("assigned", "Zugeordnet", "Die Anwendung fragt nur dieses Modell über diesen Weg."),
     )),
+    Subject("cross_test", "Lauf „Modelle prüfen Modelle“", (
+        State("none", "Nicht gestartet", "Es gibt noch keinen Lauf."),
+        State("interrupted", "Unterbrochen", "Ein Modell war nicht erreichbar, Schalter oder Grenze griffen. Der Lauf kann fortgesetzt werden."),
+        State("complete", "Abgeschlossen", "Alle erzeugten Fälle sind beantwortet."),
+    )),
+    Subject("test_case", "Erzeugter Testfall zur Prüfung", (
+        State("open", "Offen", "Zwei übereinstimmende Urteile fehlen noch."),
+        State("decided", "Entschieden", "Zwei Personen stimmen überein."),
+    )),
     Subject("automation_owner", "Zuständige für einen Ablauf", (
         State("none", "Nicht benannt", "Nur die Geschäftsleitung kann den Ablauf anhalten."),
         State("assigned", "Benannt", "Verantwortliche Person und Vertretung stehen fest."),

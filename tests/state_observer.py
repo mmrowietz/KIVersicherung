@@ -3,10 +3,11 @@ import sqlite3
 from contextlib import closing, contextmanager
 from unittest.mock import patch
 
+from backend.modules.ai.cross_test import decision
 from backend.auth import service as auth
 from backend.database import applications as store
 from backend.modules.market import directory
-from backend.database import ai_store, analysis_store, consequences, delivery_store, experiment_store, legal_store, market_store
+from backend.database import ai_store, cross_test_store, analysis_store, consequences, delivery_store, experiment_store, legal_store, market_store
 from backend.modules.law_compliance_reporting.legal import agent_repository, classifications, interpretations, opinions, prediction_repository, reviews
 from backend.database.cancellation_journal import current_cancellation
 from backend.database.paths import auth_path, calculations_path
@@ -263,6 +264,14 @@ def snapshot(today):
     result |= {("ai_switch", code): "on" if enabled else "off" for code, enabled in models["switches"].items()}
     result |= {("ai_path", path): item["state"] for path, item in ai_store.path_reviews("internal", f"{today}T00:00:00+00:00").items()}
     result |= {("ai_assignment", code): "assigned" if chosen else "none" for code, chosen in ai_store.assignments().items()}
+    with cross_test_store.reading() as db:
+        if db:
+            last = {row["run_id"]: row["outcome"] for row in db.execute("SELECT run_id, outcome FROM test_run_results ORDER BY id")}
+            result |= {("cross_test", run): last.get(run, "none") for (run,) in db.execute("SELECT id FROM test_runs")}
+            verdicts = {}
+            for case, verdict in db.execute("SELECT case_id, verdict FROM test_verdicts ORDER BY id"):
+                verdicts.setdefault(case, []).append(verdict)
+            result |= {("test_case", case): "open" if decision(verdicts.get(case, [])) is None else "decided" for (case,) in db.execute("SELECT case_id FROM test_selections")}
     result["ai_budget", "month"] = "set" if models["limit_changes"] else "default"
     register = experiment_store.overview()
     if register["catalogue"]["released"]:

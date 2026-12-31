@@ -16,7 +16,7 @@
 | `internal` | Interne Steuerung |
 | `legal` | Kein eigener Bereich. Erlaubt in der internen Steuerung die Freigabe von [Einordnungen der Aufsicht](rechtsdatenbank.md#eigene-einordnung), [Interpretationen](rechtsdatenbank.md#interpretationen), [Prüfbefunden](rechtsdatenbank.md#prüfaufträge) und [Gutachten](automatisierungsgutachten.md), setzt `internal` voraus |
 | `management` | Kein eigener Bereich. Erlaubt der Geschäftsleitung in der internen Steuerung, [Beitragsanpassungen](beitragsanpassung.md) zu zweit zu beschließen und Zuständige für [automatische Abläufe](aufsicht-automatik.md) zu benennen und die Vertretung im [Arbeitskorb](arbeitskorb.md) festzulegen, setzt `internal` voraus |
-| `technical` | Technischer Arbeitsplatz, darin die [Schalter für KI-Modelle](modellzugang.md#schalter) und die [Zuordnung je Anwendung](modellzugang.md#modelle-zuordnen). Externe Wege gibt die Rolle `legal` [frei](modellzugang.md#wege-freigeben). Das Monatsbudget ändert nur, wer auch `management` hat |
+| `technical` | Technischer Arbeitsplatz, darin die [Schalter für KI-Modelle](modellzugang.md#schalter) und die [Zuordnung je Anwendung](modellzugang.md#modelle-zuordnen). Externe Wege gibt die Rolle `legal` [frei](modellzugang.md#wege-freigeben). Das Monatsbudget ändert nur, wer auch `management` hat. Startet Läufe [Modelle prüfen Modelle](ki-agent.md#modelle-prüfen-modelle), die Fälle beurteilt nur `legal` |
 | `customer` | Kundenportal, nur eigene Daten |
 
 Ein Konto kann mehrere Rollen haben. Ein Admin kann sich selbst weitere Rollen geben; das steht im Protokoll.

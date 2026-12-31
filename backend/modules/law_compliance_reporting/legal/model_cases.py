@@ -95,16 +95,23 @@ def _read_sources(case, request, answer):
     return ", ".join(sorted(supporting))
 
 
+def question(case):
+    """Anfrage eines Falls und Auswertung der Antwort. Beides enthält die Erwartung nicht."""
+    if isinstance(case, ReviewCase):
+        request = agent.review_request(_package(case), "p-1")
+        return request, lambda answer: _read_review(case, request, answer)
+    name, title, text = case.provision
+    request = agent.interpretation_request({"provision": {"name": name, "title": title, "text": text}, "known": [],
+                                            "sources": [{"id": str(number), "name": court, "place": "Leitsatz", "text": lead} for number, (court, lead) in enumerate(case.sources, 1)]})
+    return request, lambda answer: _read_sources(case, request, answer)
+
+
 def questions():
     """Je Prüffall Kennung, erwartetes Ergebnis, Gewicht, Anfrage und Auswertung."""
     for case in REVIEWS:
-        request = agent.review_request(_package(case), "p-1")
-        yield case.id, case.expected, case.careful, request, lambda answer, case=case, request=request: _read_review(case, request, answer)
+        yield case.id, case.expected, case.careful, *question(case)
     for case in SOURCES:
-        name, title, text = case.provision
-        request = agent.interpretation_request({"provision": {"name": name, "title": title, "text": text}, "known": [],
-                                                "sources": [{"id": str(number), "name": court, "place": "Leitsatz", "text": lead} for number, (court, lead) in enumerate(case.sources, 1)]})
-        yield case.id, case.expected, not case.expected, request, lambda answer, case=case, request=request: _read_sources(case, request, answer)
+        yield case.id, case.expected, not case.expected, *question(case)
 
 
 def judge(results):

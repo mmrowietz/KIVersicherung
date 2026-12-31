@@ -43,3 +43,8 @@ def analysis_path():
 def ai_path():
     """Protokoll des Modellzugangs, ohne Texte aus Anfragen und Antworten."""
     return data_dir() / "ai.db"
+
+
+def cross_test_path():
+    """Erzeugte Testfälle mit erfundenen Texten, Antworten der Modelle und Urteile der Prüfung."""
+    return data_dir() / "cases.db"
