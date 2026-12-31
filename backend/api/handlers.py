@@ -1,5 +1,6 @@
 """Behandlungen der freigegebenen Routen. Jede erhält die Anfrage und liefert ein JSON-Objekt oder eine Datei."""
 from dataclasses import dataclass
+from datetime import date, timedelta
 from urllib.parse import unquote
 
 from .. import project_status
@@ -9,11 +10,11 @@ from ..database import ai_store, analysis_store, applications, clock, experiment
 from ..database.calculation_history import record_calculation
 from ..database.specifications.catalog import specification_catalog
 from ..database.store import open_store
-from ..jobs import erasure, legal_agent, legal_daily, legal_opinions, market_fetch, market_register, rulesets, waiting
+from ..jobs import erasure, legal_agent, legal_daily, legal_opinions, market_fetch, market_register, model_choices, rulesets, waiting
 from ..jobs.models import external, own_server
 from ..modules.ai.contract import ModelSettings
-from ..modules.ai.register import PATHS, SWITCHES
-from ..modules.ai.rules import HIGHEST_LIMIT
+from ..modules.ai.register import APPLICATIONS, DATA_CLASSES, PATHS, PATHS_CHECKED, SWITCHES
+from ..modules.ai.rules import HIGHEST_LIMIT, LONGEST_RELEASE, PATH_STATES
 from ..modules.billing import dunning, payments
 from ..modules.billing import service as billing
 from ..modules.catalog import module_catalog
@@ -33,6 +34,7 @@ from ..modules.market.lines import LINES as MARKET_LINES
 from ..modules.market.providers import FOUND as MARKET_FOUND
 from ..modules.market.register_file import ACCESS as MARKET_ACCESS
 from ..modules.market.topics import TOPICS as MARKET_TOPICS
+from ..modules.oversight.register import AGENT
 from ..modules.policies import holders
 from ..modules.products.age import with_age
 from ..modules.law_compliance_reporting.legal import classifications, interpretations, position_repository, positions, reviews, updates
@@ -646,12 +648,19 @@ def _released_opinions():
     return {item["code"] for item in _opinions()["opinions"] if item["state"]["id"] == "released"}
 
 
+def _agent_model():
+    """Modell des KI-Agenten und Anfragen ohne Antwort in den letzten 30 Tagen."""
+    found, since = legal_agent.status(), clock.day_start((date.fromisoformat(clock.today()) - timedelta(days=30)).isoformat())
+    return {"model": found["model"], "hint": found["hint"], "failures": ai_store.failures(tuple(legal_agent.APPLICATIONS.values()), since)}
+
+
 def oversight(request):
     found = oversight_store.overview(rulesets.current())
     held = waiting.counts([item["code"] for item in found["processes"] if item["state"] != "running"])
     for item in found["processes"]:
         responsible = [person["name"] for person in (item["owner"] or {}).values()]
         item["waiting"] = held.get(item["code"])
+        item["ai"] = _agent_model() if item["code"] == AGENT else None
         item["can_control"] = _leads(request) or request.user["username"] in responsible
     return found | {"can_assign": _leads(request)}
 
@@ -1763,7 +1772,7 @@ def legal_provision_interpretations(request):
     except legal_store.UnknownAct as error:
         raise NotFound(str(error)) from None
     return found | {"directions": interpretations.DIRECTIONS, "can_decide": "legal" in request.user["roles"],
-                    "agent": legal_agent.status() | {"orders": legal_store.agent_orders(provision=tuple(request.params))}}
+                    "agent": legal_agent.status("interpretation") | {"orders": legal_store.agent_orders(provision=tuple(request.params))}}
 
 
 def legal_interpretations(request):
@@ -1843,12 +1852,21 @@ def _own_model():
     return {"model": model and model.label, "place": model and PATHS[model.path].name, "problem": ""}
 
 
+def _ai_paths():
+    """Je Weg Region, Aufbewahrung, offene Fragen und die Freigabe für interne Angaben, falls er eine braucht."""
+    states = ai_store.path_reviews("internal", clock.utc_now())
+    return [{"id": item.id, "name": item.name, "place": item.place, "region": item.region, "retention": item.retention, "notes": item.notes,
+             "state": item.id in states and {"id": states[item.id]["state"], "label": PATH_STATES[states[item.id]["state"]]} or None,
+             "review": item.id in states and states[item.id]["review"] or None} for item in PATHS.values()]
+
+
 def ai_models(request):
-    """Schalter, Monatsbudget, Anbieter und eigener Modellserver. Nennt nie Zugangsdaten oder Adressen eigener Rechner."""
+    """Anwendungen mit ihrem Modell, Schalter, Monatsbudget, Wege, Messungen und eigener Modellserver. Nennt nie Zugangsdaten oder Adressen eigener Rechner."""
     found = ai_store.settings(clock.utc_now())
     switches = [{"id": item.id, "name": item.name, "text": item.text, "enabled": found["switches"][item.id]} for item in SWITCHES.values()]
     return found | {"switches": switches, "providers": external.overview(), "checked": external.CHECKED, "own": _own_model(),
-                    "highest_limit": HIGHEST_LIMIT, "can_set_budget": _leads(request)}
+                    "applications": model_choices.overview(), "names": {item.id: item.name for item in (*APPLICATIONS.values(), *PATHS.values())}, "paths": _ai_paths(),
+                    "paths_checked": PATHS_CHECKED, "checks": legal_store.model_checks(), "benchmarks": legal_store.model_benchmarks(), "highest_limit": HIGHEST_LIMIT, "can_set_budget": _leads(request)}
 
 
 def set_ai_switch(request):
@@ -1862,6 +1880,40 @@ def set_ai_budget(request):
     values = _fields(request, ("limit", "reason"))
     ai_store.set_limit(values["limit"], values["reason"], request.user["username"], clock.utc_now())
     return ai_models(request)
+
+
+def assign_ai_model(request):
+    values = _fields(request, ("application", "path", "model", "reason"))
+    try:
+        model_choices.assign(values["application"], values["path"], values["model"], values["reason"], request.user["username"])
+    except LookupError as error:
+        raise NotFound(str(error)) from None
+    legal_agent.wake()
+    return ai_models(request)
+
+
+def ai_paths(request):
+    return {"paths": [item for item in _ai_paths() if item["state"]], "data_class": DATA_CLASSES["internal"], "checked": PATHS_CHECKED, "history": ai_store.path_history(),
+            "names": {item.id: item.name for item in PATHS.values()}, "today": clock.today(), "longest": LONGEST_RELEASE, "can_decide": "legal" in request.user["roles"]}
+
+
+def _decide_path(request, action, *fields):
+    if "legal" not in request.user["roles"]:
+        raise Forbidden("Über einen Weg entscheidet nur die Rolle legal.")
+    values = _fields(request, fields)
+    try:
+        action(request.params[0], "internal", **values, actor=request.user["username"], now=clock.utc_now())
+    except LookupError as error:
+        raise NotFound(str(error)) from None
+    return ai_paths(request)
+
+
+def release_ai_path(request):
+    return _decide_path(request, ai_store.release_path, "contract", "retention", "no_training", "valid_until", "reason")
+
+
+def revoke_ai_path(request):
+    return _decide_path(request, ai_store.revoke_path, "reason")
 
 
 def create_termination_reviews(request):
@@ -1885,7 +1937,7 @@ def legal_review(request):
     try:
         number = _review_id(request)
         return legal_store.review_details(number, review_subjects.catalog(), clock.today()) | {
-            "can_decide": "legal" in request.user["roles"], "agent": legal_agent.status() | {"orders": legal_store.agent_orders(review_id=number)}}
+            "can_decide": "legal" in request.user["roles"], "agent": legal_agent.status("review") | {"orders": legal_store.agent_orders(review_id=number)}}
     except LookupError as error:
         raise NotFound(str(error)) from None
 
@@ -1915,7 +1967,7 @@ def propose_finding(request):
 
 
 def legal_agent_overview(request):
-    return legal_agent.status() | {"orders": legal_store.agent_orders(), "checks": legal_store.model_checks(), "benchmarks": legal_store.model_benchmarks(),
+    return legal_agent.status() | {"orders": legal_store.agent_orders(), "applications": [item for item in model_choices.overview() if item["id"] in legal_agent.APPLICATIONS.values()],
                                     "prediction_sets": legal_store.prediction_sets(), "predictions": legal_store.prediction_runs()}
 
 
@@ -1926,9 +1978,9 @@ def legal_prediction(request):
         raise NotFound("Lauf nicht gefunden.") from None
 
 
-def _order_agent(order, *target):
+def _order_agent(task, order, *target):
     """Aufträge nimmt der Agent nur mit einem Modell an, das die Prüffälle bestanden hat."""
-    if hint := legal_agent.status()["hint"]:
+    if hint := legal_agent.status(task)["hint"]:
         raise ValueError(hint)
     try:
         number = order(*target)
@@ -1939,12 +1991,12 @@ def _order_agent(order, *target):
 
 
 def order_agent_review(request):
-    return _order_agent(lambda number: legal_store.order_agent_review(number, review_subjects.catalog(), actor=request.user["username"], now=clock.utc_now(), today=clock.today()),
+    return _order_agent("review", lambda number: legal_store.order_agent_review(number, review_subjects.catalog(), actor=request.user["username"], now=clock.utc_now(), today=clock.today()),
                         _review_id(request))
 
 
 def order_agent_interpretation(request):
-    return _order_agent(lambda act_id, key: legal_store.order_agent_interpretation(act_id, key, actor=request.user["username"], now=clock.utc_now(), today=clock.today()),
+    return _order_agent("interpretation", lambda act_id, key: legal_store.order_agent_interpretation(act_id, key, actor=request.user["username"], now=clock.utc_now(), today=clock.today()),
                         *request.params)
 
 

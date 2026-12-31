@@ -2,14 +2,14 @@
 
 Automatisch erzeugt aus `backend/project_status/stand.toml`, nicht von Hand ändern. Pflege und Bedeutung der Zustände: [Änderungsplanung](aenderungsplanung.md). In der Webapp: **Technischer Arbeitsplatz → Projektstand**.
 
-**43 von 73 Schritten sind fertig.**
+**44 von 73 Schritten sind fertig.**
 
 ## Wartet auf dich
 
 - **Gutachten zur Automatisierung lesen und freigeben** (Rolle `legal`, Interne Steuerung, Rechtsdatenbank, Gutachten). Keines ist freigegeben. Neue automatische Abläufe entscheiden in deiner Installation erst danach.
 - **Verantwortliche je automatischem Ablauf eintragen und neue Regeln freigeben** (Rolle `management`, Interne Steuerung, Automatische Abläufe). Es ist noch niemand eingetragen. Angehaltene Abläufe starten erst nach der Freigabe ihrer Regel.
 - **Rolle „management“ an zwei Konten vergeben** (Rolle `admin`, Kontenverwaltung). Beschlüsse der Geschäftsleitung brauchen zwei Personen.
-- **Eigenen Modellserver einschalten, falls der KI-Agent arbeiten soll** (Rolle `technical`, Technischer Arbeitsplatz, KI-Modelle). Beide Schalter für KI-Modelle sind anfangs aus. Bis dahin warten Aufträge an den KI-Agenten.
+- **Eigenen Modellserver einschalten und Modell zuordnen, falls der KI-Agent arbeiten soll** (Rolle `technical`, Technischer Arbeitsplatz, KI-Modelle). Beide Schalter für KI-Modelle sind anfangs aus, und keiner Anwendung ist ein Modell zugeordnet. Bis dahin warten Aufträge an den KI-Agenten.
 
 Offene Entscheidungen, die wichtigsten zuerst:
 
@@ -61,11 +61,10 @@ Offene Entscheidungen, die wichtigsten zuerst:
 | 62 | Abdeckung zeigen und Lücken sichtbar machen | M | – | Schritt 58 | Sonnet 5.6, mittel | [marktleistungen-plan](marktleistungen-plan.md) |
 | 63 | Privathaftpflicht vollständig, danach weitere Sparten | je Sparte L | – | Schritt 61, Schritt 62 | Sonnet 5.6, mittel | [marktleistungen-plan](marktleistungen-plan.md) |
 | 65 | Benchmarks je Anwendung, Modelle prüfen Modelle | L | – | E57, E58, E59 | Sonnet 5.6, mittel | [externe-modelle-plan](externe-modelle-plan.md), [ki-zielbild](ki-zielbild.md) |
-| 66 | Messung und Freigabe je Anwendung, zuerst Rechtsagent | M | Enthält die neuen Schwellen aus E56, der Code prüft noch mit 80, 90 und 100 Prozent | Schritt 65, Schritt 72 | Opus 5.6, hoch | [externe-modelle-plan](externe-modelle-plan.md), [ki-zielbild](ki-zielbild.md) |
+| 66 | Messung und Freigabe je Anwendung, zuerst Rechtsagent | M | Enthält die neuen Schwellen aus E56, der Code prüft noch mit 80, 90 und 100 Prozent | Schritt 65 | Opus 5.6, hoch | [externe-modelle-plan](externe-modelle-plan.md), [ki-zielbild](ki-zielbild.md) |
 | 68 | Internes Menü in Gruppen ordnen | S | – | – | Sonnet 5.6, mittel | [aenderungsplanung](aenderungsplanung.md) |
 | 69 | Dokumente in Ordner sortieren, erledigte Pläne ins Archiv, kurze README | M | – | – | Sonnet 5.6, mittel | [aenderungsplanung](aenderungsplanung.md) |
 | 70 | Wissensdatei für Agenten nach Fachbereichen aufteilen | M | – | Schritt 69 | Opus 5.6, mittel | [aenderungsplanung](aenderungsplanung.md) |
-| 72 | Seite „KI-Modelle“ ausbauen und Wege freigeben | L | – | – | Opus 5.6, mittel | [externe-modelle-plan](externe-modelle-plan.md) |
 | 73 | Externe Wege für Kundendaten öffnen | M | – | Schritt 66, Datenschutzprüfung und Verträge mit den Anbietern | Opus 5.6, hoch | [externe-modelle-plan](externe-modelle-plan.md) |
 
 ## Zurückgestellt
@@ -121,6 +120,7 @@ Offene Entscheidungen, die wichtigsten zuerst:
 | 64 | Gemeinsamer Modellzugang mit Datenklassen und Protokoll | KI | – | [modellzugang](modellzugang.md), [externe-modelle-plan](externe-modelle-plan.md), [ki-zielbild](ki-zielbild.md) |
 | 67 | Projektstand auf einer Seite aus einer Datei | Übersicht | – | [aenderungsplanung](aenderungsplanung.md) |
 | 71 | Anthropic, OpenAI, Google und Mistral anbinden, mit Monatsbudget und API-Schalter | KI | – | [modellzugang](modellzugang.md), [externe-modelle-plan](externe-modelle-plan.md) |
+| 72 | Seite „KI-Modelle“ ausbauen und Wege freigeben | KI | – | [modellzugang](modellzugang.md), [externe-modelle-plan](externe-modelle-plan.md) |
 
 ## Entscheidungen
 

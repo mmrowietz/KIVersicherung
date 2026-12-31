@@ -1,17 +1,22 @@
 """Zugangsregel: Darf diese Anwendung mit ihren Daten über diesen Weg ein Modell fragen?
 
-Danach zählen der Schalter des Weges und das Monatsbudget. Grundlage sind die Entscheidungen E36, E53, E60 bis E62 und E64 in ``docs/externe-modelle-plan.md``. Was die Regel nicht kennt, ist verboten.
+Danach zählen der Schalter des Weges und das Monatsbudget. Interne Angaben brauchen für externe Wege zusätzlich eine gültige Freigabe durch die Rolle legal, und jede Anwendung
+arbeitet nur mit dem Modell, das ihr zugeordnet ist. Grundlage sind die Entscheidungen E36, E53, E60 bis E62 und E64 in ``docs/externe-modelle-plan.md``. Was die Regel nicht kennt, ist verboten.
 """
+from datetime import date
+
 from .register import PLACES, SWITCHES
 
-RULESET = "modellzugang-v2"  # Jede Änderung der Regel braucht eine neue Version.
+RULESET = "modellzugang-v3"  # Jede Änderung der Regel braucht eine neue Version.
 MONTHLY_LIMIT, HIGHEST_LIMIT = 25.0, 1000.0  # US-Dollar für alle externen Anbieter zusammen (E61), je Kalendermonat in UTC
-_ALLOWED = {"public": ("own", "rented", "external"), "internal": ("own", "rented"), "customer": ("own",), "health": ()}
+_ALLOWED = {"public": ("own", "rented", "external"), "internal": ("own", "rented", "external"), "customer": ("own",), "health": ()}
 _REASONS = {
-    "internal": "Interne Angaben dürfen erst hinaus, wenn der Weg dafür freigegeben ist.",
     "customer": "Kundendaten verlassen den eigenen Rechner nicht, solange die Datenschutzprüfung fehlt.",
     "health": "Gesundheitsdaten gehen an kein Modell.",
 }
+RELEASABLE = {("internal", "external")}  # Datenklasse und Standort, die erst eine Freigabe öffnet (E62)
+LONGEST_RELEASE = 183  # Tage. Danach ist der Weg neu zu prüfen.
+PATH_STATES = {"none": "Nicht freigegeben", "released": "Freigegeben", "expired": "Abgelaufen", "revoked": "Widerrufen"}
 
 
 def refusal(application, path):
@@ -23,6 +28,42 @@ def refusal(application, path):
     if path.place == "external" and not application.measuring:
         return "Externe Modelle arbeiten erst nach eigener Messung und Freigabe. Bis dahin dienen sie nur als Maßstab."
     return ""
+
+
+def needs_release(data_class, path):
+    return (data_class, path.place) in RELEASABLE
+
+
+def path_state(review, region, today):
+    """Zustand eines Weges nach seiner neuesten Prüfung. Eine geänderte Region beendet die Freigabe wie der Ablauf der Frist."""
+    if not review:
+        return "none"
+    if review["outcome"] == "revoked":
+        return "revoked"
+    return "released" if review["region"] == region and today <= review["valid_until"] else "expired"
+
+
+def unreleased(state):
+    """Grund, wenn der Weg nicht für die Datenklasse freigegeben ist, sonst leer."""
+    return "" if state == "released" else f"Rechtsprüfung offen: Der Weg ist für interne Angaben nicht freigegeben ({PATH_STATES[state].lower()})."
+
+
+def unassigned(assigned, wanted):
+    """Grund, wenn der Anwendung kein oder ein anderes Modell zugeordnet ist, sonst leer. Beides sind Paare aus Weg und Modell."""
+    if not assigned:
+        return "Der Anwendung ist unter KI-Modelle im Technischen Arbeitsplatz kein Modell zugeordnet."
+    return "" if assigned == wanted else f"Der Anwendung ist ein anderes Modell zugeordnet: {assigned[1]}."
+
+
+def check_validity(value, today):
+    """Prüft das Ende einer Freigabe."""
+    try:
+        days = (date.fromisoformat(value) - date.fromisoformat(today)).days
+    except (TypeError, ValueError):
+        raise ValueError("Bitte ein gültiges Datum für das Ende der Freigabe angeben.") from None
+    if not 0 < days <= LONGEST_RELEASE:
+        raise ValueError(f"Eine Freigabe gilt höchstens {LONGEST_RELEASE} Tage und endet frühestens morgen.")
+    return date.fromisoformat(value).isoformat()
 
 
 def switched_off(switch, enabled):

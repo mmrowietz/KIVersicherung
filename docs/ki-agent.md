@@ -38,7 +38,7 @@ Danach messen. Der Befehl braucht dieselben Variablen:
 python3 -m backend.jobs.legal_agent --measure
 ```
 
-Nach bestandener Messung den Server der Anwendung mit denselben Variablen starten. Er arbeitet Aufträge im Hintergrund ab. Ohne laufenden Server geht das einmalig mit `python3 -m backend.jobs.legal_agent`.
+Nach bestandener Messung den Server der Anwendung mit denselben Variablen starten und das Modell unter **Technischer Arbeitsplatz → KI-Modelle** den Interpretationen und den Prüfaufträgen [zuordnen](modellzugang.md#modelle-zuordnen). Ohne Zuordnung warten die Aufträge. Er arbeitet Aufträge im Hintergrund ab. Ohne laufenden Server geht das einmalig mit `python3 -m backend.jobs.legal_agent`.
 
 **Gemieteter Rechner:** Unverschlüsselt ist nur der eigene Rechner erlaubt. Sonst ist `https` nötig oder ein SSH-Tunnel, etwa `ssh -N -L 8080:127.0.0.1:8080 mein-server`. Weiterleitungen und Proxys werden nicht benutzt. Vor der Miete sind Standort, Vertrag und Löschung zu klären.
 
@@ -47,7 +47,7 @@ Nach bestandener Messung den Server der Anwendung mit denselben Variablen starte
 ## Benutzen
 
 - An einem Prüfauftrag oder einer Vorschrift unter `/intern` → **Rechtsdatenbank** auf **KI-Agent beauftragen** klicken. Ein wartender Auftrag wird nicht doppelt angelegt.
-- **Rechtsdatenbank → KI-Agent** (`#/legal/ki-agent`) zeigt den Zustand des Modells, Aufträge und Messungen.
+- **Rechtsdatenbank → KI-Agent** (`#/legal/ki-agent`) zeigt die zugeordneten Modelle, Aufträge und Urteilsvorhersagen. Messungen stehen unter **Technischer Arbeitsplatz → KI-Modelle**.
 - Das Protokoll nennt je Prüfpunkt das Ergebnis. „Nicht anwendbar“ steht nur dort und wird kein Befund.
 - Ein Auftrag wartet, ist abgeschlossen, hat offene Punkte oder ist nach fünf Unterbrechungen gescheitert.
 
@@ -197,7 +197,7 @@ Die Schätzung nimmt 2.500 Tokens je Antwort an. Dieser Wert ist nicht gemessen.
 
 ### Ergebnis lesen
 
-**Rechtsdatenbank → KI-Agent** zeigt je Aufgabe eine Rangliste. Maßstab ist das beste Frontier-Modell. Der Abstand zählt nur Fälle, die genau eines der beiden Modelle richtig hat. „Belegbar“ heißt: Der Unterschied ist mit weniger als 5 % Wahrscheinlichkeit Zufall (Vorzeichentest). Dafür braucht es mindestens sechs solche Fälle, alle in dieselbe Richtung.
+**Technischer Arbeitsplatz → KI-Modelle** zeigt je Aufgabe eine Rangliste. Maßstab ist das beste Frontier-Modell. Der Abstand zählt nur Fälle, die genau eines der beiden Modelle richtig hat. „Belegbar“ heißt: Der Unterschied ist mit weniger als 5 % Wahrscheinlichkeit Zufall (Vorzeichentest). Dafür braucht es mindestens sechs solche Fälle, alle in dieselbe Richtung.
 
 - 16 Prüffälle trennen starke Modelle vermutlich kaum. Der Vergleich zeigt vor allem, was einem kleinen Modell fehlt.
 - **Frontier-Modelle können Urteile auswendig kennen.** Fast alle gespeicherten Urteile liegen vor ihrem Trainingsstand. Ihre Trefferquote ist deshalb womöglich zu hoch. Getrennt ausgewiesen sind spätere Urteile, davon gibt es bisher sehr wenige.
@@ -247,7 +247,7 @@ Alle Einträge sind unveränderlich. Nur Begründungen zu einem zurückgezogenen
 
 | Methode | Pfad | Inhalt |
 | --- | --- | --- |
-| GET | `/api/internal/legal/agent` | Zustand des Modells, letzte Aufträge, Messungen, Fallsammlungen und Vorhersagen |
+| GET | `/api/internal/legal/agent` | Zustand und Zuordnung der Modelle, letzte Aufträge, Fallsammlungen und Vorhersagen |
 | GET | `/api/internal/legal/predictions/{nr}` | Lauf der Urteilsvorhersage mit allen Fällen |
 | POST | `/api/internal/legal/reviews/{nr}/agent` | Agent mit den Prüfpunkten eines Prüfauftrags beauftragen |
 | POST | `/api/internal/legal/acts/{id}/provisions/{key}/agent` | Agent mit Interpretationen zu einer Vorschrift beauftragen |

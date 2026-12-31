@@ -9,9 +9,11 @@ from dataclasses import replace
 
 from ..database import clock, legal_store, oversight_store
 from ..modules.ai.contract import ModelSettings, ModelUnavailable
+from ..modules.ai.register import APPLICATIONS as REGISTERED
 from ..modules.law_compliance_reporting.legal import agent, benchmark, model_cases, reviews
 from ..modules.oversight.register import AGENT
 from ..processes import review_subjects
+from . import model_choices
 from .locks import alone
 from .models import gateway, own_server
 
@@ -23,8 +25,8 @@ _WAKE, _HALT = threading.Event(), threading.Event()
 RESULTS = {"complete": "abgeschlossen", "partial": "mit offenen Punkten", "interrupted": "unterbrochen"}
 
 
-def status():
-    """Ob der Agent arbeiten darf, und sonst der Grund."""
+def status(task=None):
+    """Ob der Agent arbeiten darf, und sonst der Grund. Ohne ``task`` genügt es, wenn er eine Art von Auftrag bearbeiten darf."""
     try:
         model = own_server.configured()
     except ModelSettings as error:
@@ -34,8 +36,9 @@ def status():
     if off := gateway.blocked(model):
         return {"model": model.label, "ready": False, "hint": off}
     if not legal_store.model_released(model.label):
-        return {"model": model.label, "ready": False, "hint": "Diese Fassung des Modells hat die Prüffälle noch nicht bestanden."}
-    return {"model": model.label, "ready": True, "hint": ""}
+        return {"model": model.label, "ready": False, "hint": model_choices.NOT_MEASURED}
+    hints = [gateway.obstacle(REGISTERED[APPLICATIONS[item]], model) for item in ([task] if task else APPLICATIONS)]
+    return {"model": model.label, "ready": not all(hints), "hint": hints[0] if all(hints) else ""}
 
 
 def wake():
@@ -141,12 +144,13 @@ class _Work:
 def run_pending(report=lambda text: None):
     """Bearbeitet wartende Aufträge der Reihe nach. Liefert die Ergebnisse der Läufe."""
     results = []
-    if not status()["ready"] or legal_store.next_agent_order() is None:
+    tasks = [task for task in APPLICATIONS if status(task)["ready"]]  # Aufträge ohne zugeordnetes Modell warten und halten die übrigen nicht auf.
+    if not tasks or legal_store.next_agent_order(tasks) is None:
         return results
     model = own_server.configured()
     with alone(LOCK) as free:
-        while free and not _HALT.is_set() and oversight_store.may_run(AGENT, agent.RULESET) and (order := legal_store.next_agent_order()):
-            gateway.channel(APPLICATIONS[order["task"]], own_server).check(model)  # Ausgeschaltet oder ohne Modellserver bleibt der Auftrag ohne vermerkten Lauf liegen.
+        while free and not _HALT.is_set() and oversight_store.may_run(AGENT, agent.RULESET) and (order := legal_store.next_agent_order(tasks)):
+            gateway.channel(APPLICATIONS[order["task"]], own_server).check(model)  # Ausgeschaltet, ohne Zuordnung oder ohne Modellserver bleibt der Auftrag ohne vermerkten Lauf liegen.
             result, detail = _Work(order, model).run()
             results.append(result)
             report(f"KI-Agent, Auftrag {order['id']}: {RESULTS[result]}{f'. {detail}' if detail else ''}")
@@ -234,7 +238,7 @@ def main(argv=None):
                  f"{figures['careful']:.0%} der heiklen Fälle richtig, {figures['milliseconds'] / 1000 / figures['cases']:.1f} s je Fall")
             return 0 if passed else 1
         if hint := status()["hint"]:
-            raise ModelSettings(hint + ("" if gateway.blocked(model) else " Zuerst mit --measure messen."))
+            raise ModelSettings(hint + (" Zuerst mit --measure messen." if hint == model_choices.NOT_MEASURED else ""))
         results = run_pending(show)
         show(f"{len(results)} Aufträge bearbeitet")
         return 0 if all(result == "complete" for result in results) else 1

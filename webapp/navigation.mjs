@@ -33,6 +33,7 @@ export function parseRoute(hash) {
   if (path === 'market-landscape') return { page: 'market-landscape' };
   if (path === 'legal/aktualisierung') return { page: 'legal', updates: true };
   if (path === 'legal/ki-agent') return { page: 'legal', agent: true };
+  if (path === 'legal/ki-wege') return { page: 'legal', aiPaths: true };
   const prediction = /^legal\/ki-agent\/vorhersage\/(\d+)$/.exec(path);
   if (prediction) return { page: 'legal', agent: true, id: prediction[1] };
   const review = /^legal\/pruefungen(?:\/(\d+))?$/.exec(path);

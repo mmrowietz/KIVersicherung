@@ -44,7 +44,7 @@ from backend.modules.products.line_events import PRIVATE_LIABILITY_EVENTS
 from backend.processes import general_events
 from backend.processes import opinions as opinion_texts
 from backend.processes.policy_issuance import service as issuance
-from model_server import FakeModel, data, serve
+from model_server import LABEL, FakeModel, assign, data, serve
 
 GENERAL = {event.code: event for event in general_events.EVENTS}
 EVENTS = GENERAL | {event.code: event for event in PRIVATE_LIABILITY_EVENTS.events}
@@ -613,7 +613,7 @@ class OversightProcessTests(ProcessCase):
 
 
 class ModelAccessProcessTests(ProcessCase):
-    codes = ("ai_switch_change", "ai_budget_change")
+    codes = ("ai_switch_change", "ai_budget_change", "ai_path_release", "ai_path_revocation", "ai_assignment_change")
 
     def test_every_path(self):
         leader = {"username": "chefin", "roles": ["technical", "management"], "customer_id": None}
@@ -623,6 +623,28 @@ class ModelAccessProcessTests(ProcessCase):
         for limit in (30, 20):
             with self.step("ai_budget_change"):
                 handlers.set_ai_budget(handlers.Request([], {}, {"limit": limit, "reason": "Test"}, leader))
+        lawyer = {"username": "lena", "roles": ["internal", "legal"], "customer_id": None}
+
+        def release(today, until):
+            with patch.object(handlers.clock, "utc_now", lambda: f"{today}T10:00:00+00:00"), self.step("ai_path_release", today=today):
+                handlers.release_ai_path(handlers.Request(["mistral"], {}, {"contract": "Vertrag", "retention": "Keine", "no_training": True, "valid_until": until, "reason": "Test"}, lawyer))
+
+        def revoke(today):
+            with patch.object(handlers.clock, "utc_now", lambda: f"{today}T10:00:00+00:00"), self.step("ai_path_revocation", today=today):
+                handlers.revoke_ai_path(handlers.Request(["mistral"], {}, {"reason": "Test"}, lawyer))
+        release("2026-12-31", "2027-01-05")
+        release("2026-12-31", "2027-01-10")
+        release("2027-01-11", "2027-01-20")
+        revoke("2027-01-12")
+        release("2027-01-12", "2027-01-20")
+        with serve(FakeModel(assigned=False)):
+            legal_store.record_model_check(LABEL, True, {}, "2026-12-31T10:00:00+00:00")
+            for path, model in (("rented", LABEL), ("", ""), ("rented", LABEL)):
+                with self.step("ai_assignment_change"):
+                    handlers.assign_ai_model(handlers.Request([], {}, {"application": "legal-review", "path": path, "model": model, "reason": "Test"}, leader))
+            legal_store.record_model_check("testmodell · Q8", True, {}, "2026-12-31T10:00:00+00:00")
+            with patch.dict("os.environ", {"KIV_MODEL_VERSION": "Q8"}), self.step("ai_assignment_change"):
+                handlers.assign_ai_model(handlers.Request([], {}, {"application": "legal-review", "path": "rented", "model": "testmodell · Q8", "reason": "Test"}, leader))
         self.assert_complete()
 
 
@@ -1495,9 +1517,11 @@ class AgentTests(ProcessCase):
             order("order_agent_review", review)
             work("complete")
             with patch.dict("os.environ", {"KIV_MODEL_VERSION": "Q8"}):
+                assign(model="testmodell · Q8")
                 measure(True)
                 order("order_agent_review", review)
                 work("complete")
+            assign()
             quote = "Nach § 28 Abs. 2 VVG ist er frei."
             model.reply = lambda body: {"interpretations": [{"reasoning": "Folgt aus dem Urteil.", "statement": "Der Versicherer ist frei.", "evidence": [
                 {"source": next(item["nummer"] for item in data(body)["quellen"] if quote in item["text"]), "direction": "supports", "quote": quote}]}]}

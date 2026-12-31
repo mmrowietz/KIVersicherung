@@ -74,7 +74,7 @@ Die übrigen Gutachten verweisen darauf und behandeln nur, was beim jeweiligen P
 | B30 | Recht beobachten und auslegen | 8 | `legal_source_update`, `legal_fetch_rate_change`, `legal_decision_withdrawal`, `position_classification`, `position_classification_release`, `legal_interpretation_proposal`, `legal_interpretation_release`, `legal_interpretation_rejection` |
 | B31 | Prozesse und Begründungen rechtlich prüfen, auch mit KI | 19 | `compliance_assessment`, `process_draft`, `compliance_review`, `compliance_finding_proposal`, `compliance_approval`, `compliance_rejection`, `agent_order`, `agent_run`, `model_check`, `prediction_set_creation`, `model_prediction`, `legal_opinion_proposal`, `legal_opinion_release`, `legal_opinion_rejection`, `decision_reason_proposal`, `decision_reason_release`, `decision_reason_rejection`, `decision_reason_retirement`, `reason_gap_dismissal` |
 | B32 | Berichte an die Aufsicht | 2 | `supervisory_report_draft`, `supervisory_report_approval` |
-| B33 | Automatische Abläufe beaufsichtigen | 11 | `automation_owner_assignment`, `automation_pause`, `automation_resume`, `automation_rule_release`, `automation_sample_draw`, `automation_sample_review`, `automation_report`, `worklist_deputy_assignment`, `worklist_reminder`, `ai_switch_change`, `ai_budget_change` |
+| B33 | Automatische Abläufe beaufsichtigen | 14 | `automation_owner_assignment`, `automation_pause`, `automation_resume`, `automation_rule_release`, `automation_sample_draw`, `automation_sample_review`, `automation_report`, `worklist_deputy_assignment`, `worklist_reminder`, `ai_switch_change`, `ai_budget_change`, `ai_path_release`, `ai_path_revocation`, `ai_assignment_change` |
 
 ### Fehlende versicherungstypische Prozesse
 

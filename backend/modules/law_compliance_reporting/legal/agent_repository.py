@@ -43,8 +43,10 @@ def obstacle(package):
     return package["review"]["outdated"] or (f"{changed} hat inzwischen einen anderen Wortlaut. Ein neuer Prüfauftrag ist nötig." if changed else "")
 
 
-def next_order(db):
-    return db.execute(f"SELECT o.* FROM legal_agent_orders o WHERE {_STATE} = 'waiting' ORDER BY o.id LIMIT 1").fetchone() if db else None
+def next_order(db, tasks):
+    """Ältester wartender Auftrag einer der Arten ``tasks``."""
+    return db.execute(f"SELECT o.* FROM legal_agent_orders o WHERE {_STATE} = 'waiting' AND o.task IN ({', '.join('?' * len(tasks))}) ORDER BY o.id LIMIT 1",
+                      tuple(tasks)).fetchone() if db else None
 
 
 def interpretation_package(db, act_id, key, today):

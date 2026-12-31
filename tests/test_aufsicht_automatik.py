@@ -155,7 +155,7 @@ class SwitchTests(OversightCase):
             self.assertEqual(list(market_refresh.run_due()), [])
         with patch.object(legal_opinions, "take_over", side_effect=AssertionError):
             legal_opinions.run()
-        with patch.object(legal_agent, "status", lambda: {"ready": True}), patch.object(legal_agent.legal_store, "next_agent_order", lambda: {"id": 1}), \
+        with patch.object(legal_agent, "status", lambda task=None: {"ready": True}), patch.object(legal_agent.legal_store, "next_agent_order", lambda tasks: {"id": 1}), \
                 patch.object(legal_agent.own_server, "configured", lambda: None), patch.object(legal_agent, "_Work", side_effect=AssertionError):
             self.assertEqual(legal_agent.run_pending(), [])
 

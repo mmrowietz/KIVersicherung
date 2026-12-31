@@ -6,6 +6,8 @@ Vorgabe vom 31. Dezember 2026, Eintrag `AP-51`. Den Stand je Schritt zeigt der [
 
 Jede KI-Anwendung des Projekts kann mit einem eigenen Modell oder mit einem externen Modell von **Anthropic, OpenAI, Google oder Mistral** laufen. Welches Modell arbeitet, wird in der Webapp je Anwendung eingestellt. Bisher dienten externe Modelle nur als Maßstab im Benchmark.
 
+Die Zuordnung je Anwendung und die Freigabe der Wege sind seit Schritt 72 [umgesetzt](modellzugang.md#modelle-zuordnen).
+
 **Unverändert bleibt:**
 
 - Kundendaten gehen nicht an externe Anbieter, bis die Datenschutzprüfung vorliegt (E53).
@@ -82,7 +84,7 @@ Anwendung (Rechtsagent, Schaden, Chatbot, Markt)
 | --- | --- |
 | `modules/ai/contract.py` | Anfrage, Antwort, Datenklasse und Fehlerarten. Ohne Netz und Datenbank |
 | `modules/ai/register.py` | Anbieter, Wege, Regionen, Modelle, Preise mit Prüfdatum. Anwendungen mit Datenklasse |
-| `modules/ai/rules.py` | Regel `modellzugang-v1`: Darf diese Anwendung mit diesen Daten über diesen Weg fragen? |
+| `modules/ai/rules.py` | Regel `modellzugang-v3`: Darf diese Anwendung mit diesen Daten über diesen Weg fragen? |
 | `database/ai_store.py` | Aufrufe und Kosten, später Zuordnungen, Freigaben und Messungen |
 | `jobs/models/` | Ein Adapter je Anbieter und der gemeinsame Aufruf `ask(application, request)` |
 
@@ -115,6 +117,8 @@ Neue Vorgänge im [Vorgangskatalog](vorgangskatalog.md): Weg prüfen, Modell zuo
 ## Umbau der Webapp
 
 Neue Seite **Technischer Arbeitsplatz → KI-Modelle** (`/technik#/ai-models`):
+
+Die Punkte 1 bis 5 sind umgesetzt, bei Punkt 3 fehlen die Messungen weiterer Anwendungen aus Schritt 65. Die Urteilsvorhersage bleibt in der Rechtsdatenbank, weil sie auf Urteile verweist.
 
 1. **Anwendungen:** je Anwendung das Modell, der Weg, die Datenklasse und der Zustand. Die Auswahl zeigt alle Modelle. Nicht wählbare sind gesperrt und nennen den Grund, etwa „nicht gemessen“, „kein Schlüssel“ oder „Rechtsprüfung offen“. Der eigene Rechner erscheint nur, wenn dort ein Modell läuft (E50).
 2. **Wege:** je Anbieter Region, Aufbewahrung, Preis, Prüfdatum und ob ein Schlüssel vorhanden ist.
@@ -151,7 +155,7 @@ Schritt 26 behält nur die Schadenauswertung. Der gemeinsame Modellzugang, der d
 
 **71:** Alle vier Anbieter bestehen dieselben Tests mit nachgestellten Servern: Erfolg, Verweigerung, abgeschnittene Antwort, Überlastung, falsches Modell, unbekannter Aufbau. Kein Schlüssel erscheint in Protokoll, Fehlermeldung oder Webapp. Zwei gleichzeitige Anfragen überschreiten das Budget nicht. Die Tests brauchen weder Netz noch Konto. Der API-Schalter steht im Technischen Arbeitsplatz. Auf „aus“ scheitert jeder Aufruf eines externen Anbieters vor dem Senden, mit einem Eintrag im Protokoll. Ein Test schaltet aus und prüft jeden der vier Wege. Ein Test prüft, dass ein Schalterwechsel während einer laufenden Anfrage die nächste Anfrage sperrt. Der eigene Modellserver hat einen zweiten Schalter, der nur ihn sperrt. Standard für beide „aus“.
 
-**72:** Ein nicht freigegebener Weg lässt sich weder in der Webapp noch über die Schnittstelle wählen. Der API-Schalter aus Schritt 71 wirkt vor der nächsten Anfrage. Jede Änderung nennt Person, Zeit und Grund.
+**72:** Ein nicht freigegebener Weg lässt sich weder in der Webapp noch über die Schnittstelle wählen. Der API-Schalter aus Schritt 71 wirkt vor der nächsten Anfrage. Jede Änderung nennt Person, Zeit und Grund. Umgesetzt am 31. Dezember 2026. Nicht enthalten: Messungen aus der Webapp starten (Schritt 65) und Text der Einwilligung im Kundenportal (Schritt 73).
 
 **66:** Kein Modell arbeitet unter den Schwellen aus E56. Ein neues Modell, ein anderer Weg oder neue Fälle verlangen eine neue Messung.
 

@@ -1,7 +1,7 @@
 """Einziger Weg einer Anwendung zu einem Sprachmodell.
 
-Vor jeder Anfrage prüft der Zugang die Regel für Anwendung, Datenklasse und Weg, den Schalter des Weges und das Monatsbudget. Dann schreibt
-er das Protokoll. Gelingt das nicht, geht nichts hinaus. Nicht innerhalb einer Datenbanktransaktion aufrufen, eine Antwort kann Minuten dauern.
+Vor jeder Anfrage prüft der Zugang die Regel für Anwendung, Datenklasse und Weg, den Schalter und die Freigabe des Weges, das zugeordnete
+Modell und das Monatsbudget. Dann schreibt er das Protokoll. Gelingt das nicht, geht nichts hinaus. Nicht innerhalb einer Datenbanktransaktion aufrufen, eine Antwort kann Minuten dauern.
 """
 import hashlib
 import json
@@ -18,6 +18,17 @@ def blocked(model):
     return rules.switched_off(switch, ai_store.enabled(switch))
 
 
+def obstacle(application, model):
+    """Grund, aus dem die Anwendung dieses Modell gerade nicht fragen darf, ohne Blick auf das Budget. Sonst leer."""
+    path = PATHS[model.path]
+    return rules.refusal(application, path) or ai_store.obstacle(application.id, application.data_class, path.id, model.label, clock.utc_now(), **_demands(application, path))
+
+
+def _demands(application, path):
+    """Messungen brauchen keine Zuordnung, denn sie vergleichen Modelle."""
+    return {"switch": SWITCH_OF[path.place], "release": rules.needs_release(application.data_class, path), "assigned": not application.measuring}
+
+
 class Channel:
     """Zugang einer Anwendung über einen Adapter."""
 
@@ -25,8 +36,8 @@ class Channel:
         self.application, self.adapter = application, adapter
 
     def check(self, model):
-        """Prüft Schalter, Einstellungen und Erreichbarkeit. Dabei gehen keine Inhalte hinaus."""
-        if reason := blocked(model):
+        """Prüft Schalter, Freigabe, Zuordnung, Einstellungen und Erreichbarkeit. Dabei gehen keine Inhalte hinaus."""
+        if reason := obstacle(self.application, model):
             raise NotAllowed(reason)
         self.adapter.check(model)
 
@@ -37,13 +48,13 @@ class Channel:
         reason = rules.refusal(self.application, path)
         worst = self.adapter.worst(model, request) if model.prices and not reason else 0.0
         call, reason = ai_store.begin_call(self.application.id, self.application.data_class, model.path, model.label, rules.RULESET, reason,
-                                           hashlib.sha256(content.encode()).hexdigest(), clock.utc_now(), switch=path and SWITCH_OF[path.place], worst=worst)
+                                           hashlib.sha256(content.encode()).hexdigest(), clock.utc_now(), worst=worst, **({} if reason else _demands(self.application, path)))
         if reason:
             raise NotAllowed(reason)
 
         def permit():
-            """Vor jeder Wiederholung: Der Schalter kann inzwischen aus sein."""
-            if off := blocked(model):
+            """Vor jeder Wiederholung: Schalter, Freigabe oder Zuordnung können sich geändert haben."""
+            if off := obstacle(self.application, model):
                 raise NotSent(off)
         price = lambda usage: cost(model.prices, *usage[:2]) if model.prices else None
         try:

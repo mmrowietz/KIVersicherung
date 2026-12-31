@@ -279,7 +279,7 @@ class AgentBenchmarkTests(AgentCase):
             status, said = command("--max-cost", "50", "--models", f"{CLAUDE.name},{GPT.name}")
         self.assertEqual((status, len(server.requests)), (0, 32), said)
         self.assertNotIn("test-a", said)
-        rows = self.send("agent")[1]["benchmarks"]["agent"]
+        rows = legal_store.model_benchmarks()["agent"]
         self.assertEqual([(row["kind"], row["yardstick"], row["correct"] == 1) for row in rows], [("reference", True, True), ("reference", False, True), ("candidate", False, False)])
         self.assertEqual((rows[0]["cost_usd"], rows[2]["cost_usd"], rows[2]["gap"]["better"], rows[2]["gap"]["worse"] > 5, rows[2]["gap"]["clear"]), (0.224, None, 0, True, True))
         for name, version in ((CLAUDE.label.split(" · ")[0], CLAUDE.label.split(" · ")[1]),):

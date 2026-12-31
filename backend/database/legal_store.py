@@ -762,9 +762,9 @@ def order_agent_interpretation(act_id, key, *, actor, now, today):
         return agent_repository.order_interpretation(db, act_id, key, actor=actor, now=now, today=today)
 
 
-def next_agent_order():
+def next_agent_order(tasks=("review", "interpretation")):
     with reading() as db:
-        return agent_repository.next_order(db)
+        return agent_repository.next_order(db, tasks)
 
 
 def agent_orders(**chosen):

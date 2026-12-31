@@ -331,6 +331,16 @@ SUBJECTS = {item.code: item for item in (
         State("default", "Voreinstellung", "Es gilt die Grenze aus dem Programmcode."),
         State("set", "Festgelegt", "Die Geschäftsleitung hat eine Grenze festgelegt."),
     )),
+    Subject("ai_path", "Freigabe eines KI-Weges", (
+        State("none", "Nicht freigegeben", "Interne Angaben gehen über diesen Weg nicht hinaus."),
+        State("released", "Freigegeben", "Die Rolle legal hat Vertrag, Aufbewahrung und Training geprüft."),
+        State("expired", "Abgelaufen", "Die Frist ist um, oder der Anbieter verarbeitet in einer anderen Region. Der Weg ist gesperrt."),
+        State("revoked", "Widerrufen", "Die Rolle legal hat die Freigabe beendet."),
+    ), "Eine Freigabe endet ohne Vorgang mit ihrer Frist."),
+    Subject("ai_assignment", "Modell einer KI-Anwendung", (
+        State("none", "Kein Modell", "Die Anwendung stellt keine Anfragen. So beginnt jede Anwendung."),
+        State("assigned", "Zugeordnet", "Die Anwendung fragt nur dieses Modell über diesen Weg."),
+    )),
     Subject("automation_owner", "Zuständige für einen Ablauf", (
         State("none", "Nicht benannt", "Nur die Geschäftsleitung kann den Ablauf anhalten."),
         State("assigned", "Benannt", "Verantwortliche Person und Vertretung stehen fest."),

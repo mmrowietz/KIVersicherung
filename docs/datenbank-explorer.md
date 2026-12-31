@@ -33,7 +33,7 @@ Der Explorer zeigt die Datenbanken als Karte. Die Tabellen der Vertragsdatenbank
 | Datenschutz | Auskunft, Sperre, Löschläufe | 7 |
 | Ereignisse und Tageslauf | Vertragsereignisse, Auswertung, Läufe | 9 |
 | Produktentwicklung | [Erzeugte Schäden, Leistungsideen, künstliche Tarife](produktentwicklung.md) | 7 in `analysis.db` |
-| KI-Modelle | [Schalter, Monatsbudget und Protokoll des Modellzugangs](modellzugang.md) | 5 in `ai.db` |
+| KI-Modelle | [Schalter, Monatsbudget, Freigaben, Zuordnungen und Protokoll des Modellzugangs](modellzugang.md) | 7 in `ai.db` |
 | Marktkatalog | [Quellen, Tarife anderer Versicherer und Abrufe](marktkatalog.md) | 18 in `market.db` |
 | Aufsicht und Recht | [Rechtsakte](rechtsdatenbank.md), Fassungen, Abrufe, Entscheidungen mit Zitaten und Rückrufen, Aufsichtspositionen mit eigener Einordnung, Interpretationen mit Belegstellen, [Gutachten](automatisierungsgutachten.md), Prüfaufträge und Befunde, Aufträge und Messungen des [KI-Agenten](ki-agent.md) | 49 in `legal.db` |
 
