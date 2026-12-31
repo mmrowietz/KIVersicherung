@@ -6,6 +6,7 @@
 - Für neue Funktionen und relevante Fehlerbehebungen passende Tests schreiben. Vor dem Merge in `main` alle betroffenen Tests ausführen; nur mergen, wenn sie bestanden sind. Testergebnisse und nicht ausgeführte Prüfungen transparent angeben.
 - Bei größeren Funktionen vor der Umsetzung die erwarteten Ergebnisse und Akzeptanzkriterien festhalten.
 - Pläne nennen je Schritt, welche KI-Modelle mit welchem Aufwand (etwa niedrig, mittel, hoch) dafür geeignet sind, mit kurzer Begründung. Beim Abarbeiten vor jedem Schritt darauf hinweisen, welche Modelle und welcher Aufwand passen, und die Einschätzung an den aktuellen Modellstand anpassen.
+- Bei jedem Vorschlag für den nächsten Schritt (Plan, Antwort, Projektstand) ein Modell mit Aufwand und kurzer Begründung nennen, auch wenn niemand danach fragt.
 - Personenbezogene oder vertrauliche Echtdaten nicht in Beispielen, Tests oder Logs verwenden. Zugangsdaten und andere Geheimnisse nicht ins Repository schreiben.
 - Bei relevanten Änderungen die Dokumentation aktuell halten, insbesondere Startanleitung, API-Beschreibungen und betroffene Architekturentscheidungen.
 - Änderungen und Commits auf einen klaren Zweck beschränken. Größere Architekturentscheidungen kurz dokumentieren.
