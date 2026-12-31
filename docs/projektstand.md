@@ -2,7 +2,7 @@
 
 Automatisch erzeugt aus `backend/project_status/stand.toml`, nicht von Hand ändern. Pflege und Bedeutung der Zustände: [Änderungsplanung](aenderungsplanung.md). In der Webapp: **Technischer Arbeitsplatz → Projektstand**.
 
-**41 von 70 Schritten sind fertig.**
+**41 von 73 Schritten sind fertig.**
 
 ## Wartet auf dich
 
@@ -14,7 +14,6 @@ Offene Entscheidungen, die wichtigsten zuerst:
 
 | Nr. | Frage | Vorschlag | Hält auf |
 | --- | --- | --- | --- |
-| E10d | Welcher Rechner und welches Budget für offene Modelle? | Gemieteter Rechner. Dafür fehlt eine Obergrenze für die Miete im Monat | Schritt 17, Schritt 26, Schritt 33, Schritt 45, Schritt 53 |
 | E13 | Soll KI Schadenangaben auswerten, mit welchen Zielen und wer verantwortet das? | Ja, mit eigenem Modell, Textstelle zu jedem Vorschlag und Messung vor dem Einsatz | Schritt 26, Schritt 45, Schritt 53 |
 | E12 | Wie viele Nutzer, welche Verfügbarkeit, welches Budget? | Bis dahin bleibt der Betrieb lokal | Schritt 19, Schritt 33 |
 | E10e | Welche Kennzahlen, Behörden und Formate braucht der Aufsichtsbericht? | – | Schritt 16 |
@@ -22,6 +21,11 @@ Offene Entscheidungen, die wichtigsten zuerst:
 | E57 | Wer erzeugt Testfälle, wenn nur zwei Modelle verfügbar sind? | Jedes prüft die Fälle des anderen, nie die eigenen | Schritt 65 |
 | E58 | Dürfen Erzeuger und Prüfer aus derselben Modellfamilie stammen? | Nein, sie könnten dieselben Fehler machen | Schritt 65 |
 | E59 | Wie viele Testfälle je Lauf? | Zunächst 50 je Anwendungsgebiet | Schritt 65 |
+| E60 | Welche Zugangswege je Anbieter externer Modelle? | Zuerst die direkten Schnittstellen aller vier, ohne Kundendaten. Für Kundendaten später nur Wege mit Verarbeitung in der EU | Schritt 71 |
+| E61 | Wie hoch ist die Monatsgrenze für externe Modelle? | 25 Dollar für alle Anbieter zusammen, danach harte Sperre | Schritt 71 |
+| E62 | Dürfen interne Prozessbeschreibungen an externe Anbieter? | Ja, ohne Personenbezug und nur bei Zugängen ohne Training mit unseren Daten | Schritt 72 |
+| E63 | Offizielle Pakete der Anbieter oder weiter die Standardbibliothek? | Offizielle Pakete, freiwillig je eingerichtetem Anbieter. Nachteil: bis zu vier weitere Abhängigkeiten | Schritt 71 |
+| E10d | Welcher Rechner und welches Budget für offene Modelle? | Gemieteter Rechner. Dafür fehlt eine Obergrenze für die Miete im Monat | – |
 
 ## Als Nächstes möglich
 
@@ -38,33 +42,36 @@ Offene Entscheidungen, die wichtigsten zuerst:
 | Schritt | Inhalt | Umfang | Offen | Wartet auf | Modell | Plan |
 | --- | --- | --- | --- | --- | --- | --- |
 | 16 | Aufsichtsbericht | M | – | E10e | – | [umsetzungsplan](umsetzungsplan.md) |
-| 17 | Rechtsquellen und Prüfagent | L | Probelauf mit einem echten Modell | E10d | – | [compliance-entwicklungsplan](compliance-entwicklungsplan.md), [ki-agent](ki-agent.md) |
+| 17 | Rechtsquellen und Prüfagent | L | Probelauf mit einem echten Modell | Schritt 66 | – | [compliance-entwicklungsplan](compliance-entwicklungsplan.md), [ki-agent](ki-agent.md), [externe-modelle-plan](externe-modelle-plan.md) |
 | 18 | Weitere Produkte und Angebote | L | Weitere Produkte und Antragsformulare aus der Produktbeschreibung. Angebote sind fertig | E11 | – | [umsetzungsplan](umsetzungsplan.md) |
 | 19 | Zielarchitektur und öffentlicher Betrieb | L | – | E12, Beginnt erst, wenn ein dokumentierter Auslöser eintritt | – | [skalierbarkeit-bewertung](skalierbarkeit-bewertung.md) |
 | 34 | Marktpreise, Tarifnachbau, Preis je Leistung | L | Echte Marktpreise. Das Verfahren ist an künstlichen Tarifen erprobt | Freigegebene Marktquellen | – | [produktentwicklung](produktentwicklung.md) |
 | 52 | Eindeutige kleine Schäden ohne Person | L | – | Schritt 51 | Opus 5.6, hoch | [automatisierungsumbau](automatisierungsumbau.md) |
-| 53 | Post und Schäden mit KI vorbereiten | L | – | Schritt 26, E10d, E13 | Opus 5.6, hoch | [automatisierungsumbau](automatisierungsumbau.md) |
+| 53 | Post und Schäden mit KI vorbereiten | L | Echte Kundendaten erst mit eigenem oder gemietetem Rechner (E10d) oder nach Schritt 73 | Schritt 26, Schritt 66, E13 | Opus 5.6, hoch | [automatisierungsumbau](automatisierungsumbau.md) |
 
 ## Vorschläge, noch nicht freigegeben
 
 | Schritt | Inhalt | Umfang | Offen | Wartet auf | Modell | Plan |
 | --- | --- | --- | --- | --- | --- | --- |
-| 26 | Schadenauswertung mit KI, gemeinsamer Modellzugang | L | – | E10d, E13 | – | [schadenauswertung](schadenauswertung.md) |
-| 33 | Chatbot: Website, dann Portal | L | – | Schritt 26, E10d, E12, E26 | – | [ki-beratung-chatbot](ki-beratung-chatbot.md) |
-| 45 | Fallaufbereitung durch KI | L | – | Schritt 26, E10d, E13 | – | [fallaufbereitung-begruendungen](fallaufbereitung-begruendungen.md) |
+| 26 | Schadenauswertung mit KI | L | Echte Kundendaten erst mit eigenem oder gemietetem Rechner (E10d) oder nach Schritt 73 | Schritt 64, E13 | – | [schadenauswertung](schadenauswertung.md) |
+| 33 | Chatbot: Website, dann Portal | L | Echte Kundendaten erst mit eigenem oder gemietetem Rechner (E10d) oder nach Schritt 73 | Schritt 66, E12, E26 | – | [ki-beratung-chatbot](ki-beratung-chatbot.md) |
+| 45 | Fallaufbereitung durch KI | L | Echte Kundendaten erst mit eigenem oder gemietetem Rechner (E10d) oder nach Schritt 73 | Schritt 66, E13 | – | [fallaufbereitung-begruendungen](fallaufbereitung-begruendungen.md) |
 | 57 | Rechtsgrundlage und Vorbereitung der Freigaben | M | – | – | Opus 5.6, hoch | [marktleistungen-plan](marktleistungen-plan.md) |
 | 58 | Dokumente finden, speichern und Tarifen zuordnen | L | – | Schritt 57 | Opus 5.6, mittel | [marktleistungen-plan](marktleistungen-plan.md) |
 | 59 | Leistungen vollständig beschreiben | L | – | – | Opus 5.6, hoch | [marktleistungen-plan](marktleistungen-plan.md) |
 | 60 | Probelauf mit geprüften Musterantworten | M | – | Schritt 58, Schritt 59, Fünf bis zehn freigegebene Websites | Opus 5.6, hoch | [marktleistungen-plan](marktleistungen-plan.md) |
-| 61 | Leistungen mit Sprachmodell auslesen | L | – | Schritt 60, Schritt 26 | Opus 5.6, hoch | [marktleistungen-plan](marktleistungen-plan.md) |
+| 61 | Leistungen mit Sprachmodell auslesen | L | – | Schritt 60, Schritt 66 | Opus 5.6, hoch | [marktleistungen-plan](marktleistungen-plan.md) |
 | 62 | Abdeckung zeigen und Lücken sichtbar machen | M | – | Schritt 58 | Sonnet 5.6, mittel | [marktleistungen-plan](marktleistungen-plan.md) |
 | 63 | Privathaftpflicht vollständig, danach weitere Sparten | je Sparte L | – | Schritt 61, Schritt 62 | Sonnet 5.6, mittel | [marktleistungen-plan](marktleistungen-plan.md) |
-| 64 | Eine Schnittstelle für lokale und externe Modelle | L | Überschneidet sich mit dem gemeinsamen Modellzugang aus Schritt 26 | – | Opus 5.6, hoch | [ki-zielbild](ki-zielbild.md) |
-| 65 | Benchmarks je Anwendung, Modelle prüfen Modelle | L | – | Schritt 64, E57, E58, E59 | Sonnet 5.6, mittel | [ki-zielbild](ki-zielbild.md) |
-| 66 | Messung und Freigabe je Anwendung | M | Enthält die neuen Schwellen aus E56, der Code prüft noch mit 80, 90 und 100 Prozent | Schritt 65 | Opus 5.6, hoch | [ki-zielbild](ki-zielbild.md) |
+| 64 | Gemeinsamer Modellzugang mit Datenklassen und Protokoll | L | – | – | Opus 5.6, hoch | [externe-modelle-plan](externe-modelle-plan.md), [ki-zielbild](ki-zielbild.md) |
+| 65 | Benchmarks je Anwendung, Modelle prüfen Modelle | L | – | Schritt 71, E57, E58, E59 | Sonnet 5.6, mittel | [externe-modelle-plan](externe-modelle-plan.md), [ki-zielbild](ki-zielbild.md) |
+| 66 | Messung und Freigabe je Anwendung, zuerst Rechtsagent | M | Enthält die neuen Schwellen aus E56, der Code prüft noch mit 80, 90 und 100 Prozent | Schritt 65, Schritt 72 | Opus 5.6, hoch | [externe-modelle-plan](externe-modelle-plan.md), [ki-zielbild](ki-zielbild.md) |
 | 68 | Internes Menü in Gruppen ordnen | S | – | – | Sonnet 5.6, mittel | [aenderungsplanung](aenderungsplanung.md) |
 | 69 | Dokumente in Ordner sortieren, erledigte Pläne ins Archiv, kurze README | M | – | – | Sonnet 5.6, mittel | [aenderungsplanung](aenderungsplanung.md) |
 | 70 | Wissensdatei für Agenten nach Fachbereichen aufteilen | M | – | Schritt 69 | Opus 5.6, mittel | [aenderungsplanung](aenderungsplanung.md) |
+| 71 | Anthropic, OpenAI, Google und Mistral anbinden, mit Monatsbudget | L | – | Schritt 64, E60, E61, E63 | Opus 5.6, mittel | [externe-modelle-plan](externe-modelle-plan.md) |
+| 72 | Seite „KI-Modelle“ in der Webapp und Freigabe der Wege | L | – | Schritt 71, E62 | Opus 5.6, mittel | [externe-modelle-plan](externe-modelle-plan.md) |
+| 73 | Externe Wege für Kundendaten öffnen | M | – | Schritt 66, Datenschutzprüfung und Verträge mit den Anbietern | Opus 5.6, hoch | [externe-modelle-plan](externe-modelle-plan.md) |
 
 ## Zurückgestellt
 
@@ -185,6 +192,10 @@ Offene Entscheidungen, die wichtigsten zuerst:
 | E57 | Wer erzeugt Testfälle, wenn nur zwei Modelle verfügbar sind? | Offen | Jedes prüft die Fälle des anderen, nie die eigenen | [ki-zielbild](ki-zielbild.md) |
 | E58 | Dürfen Erzeuger und Prüfer aus derselben Modellfamilie stammen? | Offen | Nein, sie könnten dieselben Fehler machen | [ki-zielbild](ki-zielbild.md) |
 | E59 | Wie viele Testfälle je Lauf? | Offen | Zunächst 50 je Anwendungsgebiet | [ki-zielbild](ki-zielbild.md) |
+| E60 | Welche Zugangswege je Anbieter externer Modelle? | Offen | Zuerst die direkten Schnittstellen aller vier, ohne Kundendaten. Für Kundendaten später nur Wege mit Verarbeitung in der EU | [externe-modelle-plan](externe-modelle-plan.md) |
+| E61 | Wie hoch ist die Monatsgrenze für externe Modelle? | Offen | 25 Dollar für alle Anbieter zusammen, danach harte Sperre | [externe-modelle-plan](externe-modelle-plan.md) |
+| E62 | Dürfen interne Prozessbeschreibungen an externe Anbieter? | Offen | Ja, ohne Personenbezug und nur bei Zugängen ohne Training mit unseren Daten | [externe-modelle-plan](externe-modelle-plan.md) |
+| E63 | Offizielle Pakete der Anbieter oder weiter die Standardbibliothek? | Offen | Offizielle Pakete, freiwillig je eingerichtetem Anbieter. Nachteil: bis zu vier weitere Abhängigkeiten | [externe-modelle-plan](externe-modelle-plan.md) |
 
 ## Ideen und Vorgaben
 
@@ -240,3 +251,4 @@ Offene Entscheidungen, die wichtigsten zuerst:
 | AP-48 | Produkte, Markt | Vertraglich zugesicherte Leistungen aller Produkte am Markt kennen und lokal speichern, aus Bedingungen statt Werbeseiten | Vorgabe vom 29. Dezember 2026 | Vorschlag | 57, 58, 59, 60, 61, 62, 63 | – | [marktleistungen-plan](marktleistungen-plan.md) |
 | AP-49 | KI, Benchmarks | Wo lokale Modelle vorgesehen sind, auch externe Modelle wie Claude oder ChatGPT nutzbar machen. Benchmarks je Anwendungsgebiet, mit Ground Truth oder, wo sie fehlt, mit den Frontier-Modellen von OpenAI und Anthropic als Ziel | Vorgabe vom 29. Dezember 2026 | Vorschlag | 64, 65, 66 | – | [ki-zielbild](ki-zielbild.md) |
 | AP-50 | Übersicht | Übersicht über das Projekt zurückgewinnen: Stand, Menü, Dokumente, Wissensdatei | Vorgabe vom 30. Dezember 2026 | Teilweise fertig | 67, 68, 69, 70 | – | [aenderungsplanung](aenderungsplanung.md) |
+| AP-51 | KI, Webapp | Neben eigenen Modellen auch externe Modelle von Anthropic, OpenAI, Google und Mistral betreiben, mit Umbau von Backend und Webapp | Vorgabe vom 31. Dezember 2026 | Vorschlag | 64, 71, 72, 73 | – | [externe-modelle-plan](externe-modelle-plan.md) |

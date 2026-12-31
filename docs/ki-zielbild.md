@@ -4,7 +4,7 @@ Zielbild zur Kritik, Eintrag `AP-49`. Den Stand je Schritt zeigt der [Projektsta
 
 ## Zielbild
 
-1. Wo ein lokales Modell vorgesehen ist, kann auch ein externes Modell laufen, etwa von Anthropic oder OpenAI. Welches Modell eine Anwendung nutzt, legt die Konfiguration fest, nicht der Programmcode.
+1. Wo ein lokales Modell vorgesehen ist, kann auch ein externes Modell von Anthropic, OpenAI, Google oder Mistral laufen, siehe [Plan für eigene und externe Modelle](externe-modelle-plan.md). Welches Modell eine Anwendung nutzt, legt die Konfiguration fest, nicht der Programmcode.
 2. Modelle werden nur gegeneinander verglichen, wenn ein Benchmark für das jeweilige Anwendungsgebiet vorliegt.
 3. Benchmarks mit Ground Truth (geprüfte richtige Antworten) haben Vorrang. Wo es keine gibt oder sie nicht ausreichen, dienen die aktuellen Frontier-Modelle von OpenAI und Anthropic als Referenz.
 4. Ein Modell übernimmt eine Aufgabe erst, wenn es die Messung besteht und die zuständige Stelle freigibt. Wie bisher schreibt es nur Entwürfe. Entscheidungen trifft eine Person oder eine Regel mit Protokoll.
@@ -57,11 +57,9 @@ Steuerbar in der Webapp für alle KI-Funktionen, die ein Modell ausführen, etwa
 - **E58** *Gleiche Modellfamilie?* Empfehlung: Erzeuger und Prüfer aus verschiedenen Familien, weil Modelle derselben Familie gleiche Fehler machen können.
 - **E59** *Wie viele Fälle je Lauf?* Empfehlung: zunächst 50 Fälle je Anwendungsgebiet, danach nach Messbarkeit.
 
-## Umsetzung (Vorschlag)
+## Umsetzung
 
-- **Schritt 64, Modellschnittstelle:** Eine Schnittstelle für lokale und externe Modelle, Auswahl je Anwendung über Konfiguration. Protokoll mit Modell, Version, Eingaben-Prüfsumme, Ergebnis und Kosten. Modell: Opus 5.6, hoher Aufwand, weil Datenschutz und Fehlerfolgen betroffen sind.
-- **Schritt 65, Benchmark-Rahmen:** Je Gebiet Fälle, Bewertungsregeln, Ground Truth oder Frontier-Referenz und Ergebnisse je Modell. Modell: Sonnet 5.6, mittlerer Aufwand, weil die Struktur bekannt ist.
-- **Schritt 66, Messung und Freigabe je Anwendung:** Erst nach Messung und Freigabe durch die zuständige Stelle läuft ein Modell im Betrieb. Modell: Opus 5.6, hoher Aufwand, weil Freigaben Rechte betreffen.
+Schritte, Umbau und Abnahme stehen im [Plan für eigene und externe Modelle](externe-modelle-plan.md#schritte). Der Benchmark aus Schritt 65 umfasst alle vier Anbieter, je mit Spitzenmodell und einem kleineren Modell nach E54. Schritt 65 legt je Gebiet Fälle, Bewertungsregeln und Ground Truth oder Frontier-Referenz fest.
 
 ## Entscheidungen
 

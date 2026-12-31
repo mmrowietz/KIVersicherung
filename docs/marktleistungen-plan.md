@@ -53,7 +53,7 @@ Offen sind drei Fragen: Fällt das gezielte Auslesen einzelner Tarife unter „T
 | 58 | Dokumente finden, speichern und Tarifen zuordnen | L | 57 | E47 | Opus 5.6, mittel: viele Sonderfälle bei Fassungen, Muster vorhanden |
 | 59 | Leistungen vollständig beschreiben | L | – | E48 | Opus 5.6, hoch: Datenmodell für alle späteren Auswertungen |
 | 60 | Probelauf mit geprüften Musterantworten | M | 58, 59, Freigaben | E49 | Opus 5.6, hoch: Bedingungen genau lesen |
-| 61 | Leistungen mit Sprachmodell auslesen | L | 60, Modellzugang aus 26 | E50 | Opus 5.6, hoch: Messung und Schutz vor erfundenen Angaben |
+| 61 | Leistungen mit Sprachmodell auslesen | L | 60, [Modellzugang](externe-modelle-plan.md) aus 64 bis 66 | E50 | Opus 5.6, hoch: Messung und Schutz vor erfundenen Angaben |
 | 62 | Abdeckung zeigen und Lücken schließen | M | 58 | E51 | Sonnet 5.6, mittel: Auswertung vorhandener Daten |
 | 63 | Privathaftpflicht vollständig, danach weitere Sparten | je Sparte L | 61, 62 | E52 | Sonnet 5.6, mittel für den Betrieb. Opus 5.6, hoch für neue Merkmale |
 
