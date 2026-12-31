@@ -1246,28 +1246,32 @@ docs = ["ki-zielbild.md"]
 [[decisions]]
 id = "E60"
 question = "Welche Zugangswege je Anbieter externer Modelle?"
-state = "open"
+state = "decided"
+date = 2026-12-31
 answer = "Zuerst die direkten Schnittstellen aller vier, ohne Kundendaten. Für Kundendaten später nur Wege mit Verarbeitung in der EU"
 docs = ["externe-modelle-plan.md"]
 
 [[decisions]]
 id = "E61"
 question = "Wie hoch ist die Monatsgrenze für externe Modelle?"
-state = "open"
+state = "decided"
+date = 2026-12-31
 answer = "25 Dollar für alle Anbieter zusammen, danach harte Sperre"
 docs = ["externe-modelle-plan.md"]
 
 [[decisions]]
 id = "E62"
 question = "Dürfen interne Prozessbeschreibungen an externe Anbieter?"
-state = "open"
+state = "decided"
+date = 2026-12-31
 answer = "Ja, ohne Personenbezug und nur bei Zugängen ohne Training mit unseren Daten"
 docs = ["externe-modelle-plan.md"]
 
 [[decisions]]
 id = "E63"
 question = "Offizielle Pakete der Anbieter oder weiter die Standardbibliothek?"
-state = "open"
+state = "decided"
+date = 2026-12-31
 answer = "Offizielle Pakete, freiwillig je eingerichtetem Anbieter. Nachteil: bis zu vier weitere Abhängigkeiten"
 docs = ["externe-modelle-plan.md"]
 

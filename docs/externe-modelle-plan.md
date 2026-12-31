@@ -52,7 +52,7 @@ Jede Anfrage trägt eine Datenklasse. Die Anwendung legt sie im Code fest, nicht
 | Datenklasse | Beispiele | Eigener Rechner | Gemieteter Rechner | Extern |
 | --- | --- | --- | --- | --- |
 | `public` | Gesetze, Urteile, Bedingungen anderer Versicherer, erfundene Testfälle | Ja | Ja | Ja, sobald eingerichtet |
-| `internal` | Prozessbeschreibungen, Prüfaufträge | Ja | Ja | Nach Entscheidung E62 |
+| `internal` | Prozessbeschreibungen, Prüfaufträge | Ja | Ja | Ja, ohne Personenbezug und nur bei Zugängen ohne Training mit unseren Daten (E62) |
 | `customer` | Schadenmeldungen, Nachrichten, Eingaben im Chatbot | Ja | Nach Prüfung von Standort und Vertrag | Erst nach Schritt 73 |
 | `health` | Personenschäden, Gesundheitsangaben | Nein (E36) | Nein (E36) | Nein (E36) |
 
@@ -63,7 +63,7 @@ Eingaben auf der öffentlichen Website zählen als `customer`, weil Besucher dor
 | Benchmark, Urteilsvorhersage | `public` | Mit Schritt 71 |
 | Marktleistungen auslesen (61) | `public` | Mit Schritt 72, dazu die Rechtsfragen aus E50 |
 | Rechtsagent: Interpretationen | `public` | Mit Schritt 66 |
-| Rechtsagent: Prüfaufträge | `internal` | Mit Schritt 66 und E62 |
+| Rechtsagent: Prüfaufträge | `internal` | Mit Schritt 66, Bedingungen aus E62 |
 | Schadenauswertung (26), Fallaufbereitung (45), Post (53), Chatbot (33) | `customer`, teils `health` | Entwicklung mit erfundenen Fällen sofort, echter Einsatz erst nach Schritt 73 |
 
 **Vorteil für die Reihenfolge:** Kein Vorhaben muss mehr auf den gemieteten Rechner (E10d) warten, um entwickelt und gemessen zu werden. Für echte Kundendaten braucht es weiterhin einen eigenen Rechner oder Schritt 73.
@@ -166,12 +166,12 @@ Von der Rolle `legal` oder anwaltlich zu klären. Die Liste ist keine Rechtsbera
 
 ## Entscheidungen
 
-| Nr. | Frage | Vorschlag |
+| Nr. | Frage | Antwort |
 | --- | --- | --- |
-| E60 | Welche Zugangswege je Anbieter? | Zuerst die direkten Schnittstellen aller vier, nur für `public` und gegebenenfalls `internal`. Für Kundendaten später nur Wege mit Verarbeitung in der EU: OpenAI EU, Mistral EU, Google Cloud EU für Gemini und Claude |
-| E61 | Wie hoch ist die Monatsgrenze für externe Modelle? | 25 $ für alle Anbieter zusammen, danach harte Sperre. Ein Lauf der 16 Prüffälle war für vier Modelle auf zusammen rund 5 $ geschätzt |
-| E62 | Dürfen interne Prozessbeschreibungen an externe Anbieter? | Ja, ohne Personenbezug und nur bei Zugängen ohne Training mit unseren Daten |
-| E63 | Offizielle Pakete der Anbieter oder weiter die Standardbibliothek? | Offizielle Pakete, aber freiwillig: Sie werden nur für eingerichtete Anbieter gebraucht. Sie übernehmen Anmeldung, Wiederholung und laufende Ausgabe. Vorbild ist das ebenfalls freiwillige PDF-Paket. Nachteil: bis zu vier weitere Abhängigkeiten, die gepflegt werden müssen |
+| E60 | Welche Zugangswege je Anbieter? | **Entschieden:** Zuerst die direkten Schnittstellen aller vier, nur für `public` und `internal`. Für Kundendaten später nur Wege mit Verarbeitung in der EU: OpenAI EU, Mistral EU, Google Cloud EU für Gemini und Claude |
+| E61 | Wie hoch ist die Monatsgrenze für externe Modelle? | **Entschieden:** 25 $ für alle Anbieter zusammen, danach harte Sperre. Ein Lauf der 16 Prüffälle war für vier Modelle auf zusammen rund 5 $ geschätzt |
+| E62 | Dürfen interne Prozessbeschreibungen an externe Anbieter? | **Entschieden:** Ja, ohne Personenbezug und nur bei Zugängen ohne Training mit unseren Daten |
+| E63 | Offizielle Pakete der Anbieter oder weiter die Standardbibliothek? | **Entschieden:** Offizielle Pakete, aber freiwillig: Sie werden nur für eingerichtete Anbieter gebraucht. Sie übernehmen Anmeldung, Wiederholung und laufende Ausgabe. Vorbild ist das ebenfalls freiwillige PDF-Paket. Nachteil: bis zu vier weitere Abhängigkeiten, die gepflegt werden müssen |
 
 ## Übergangslösung
 

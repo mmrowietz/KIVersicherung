@@ -21,10 +21,6 @@ Offene Entscheidungen, die wichtigsten zuerst:
 | E57 | Wer erzeugt Testfälle, wenn nur zwei Modelle verfügbar sind? | Jedes prüft die Fälle des anderen, nie die eigenen | Schritt 65 |
 | E58 | Dürfen Erzeuger und Prüfer aus derselben Modellfamilie stammen? | Nein, sie könnten dieselben Fehler machen | Schritt 65 |
 | E59 | Wie viele Testfälle je Lauf? | Zunächst 50 je Anwendungsgebiet | Schritt 65 |
-| E60 | Welche Zugangswege je Anbieter externer Modelle? | Zuerst die direkten Schnittstellen aller vier, ohne Kundendaten. Für Kundendaten später nur Wege mit Verarbeitung in der EU | Schritt 71 |
-| E61 | Wie hoch ist die Monatsgrenze für externe Modelle? | 25 Dollar für alle Anbieter zusammen, danach harte Sperre | Schritt 71 |
-| E62 | Dürfen interne Prozessbeschreibungen an externe Anbieter? | Ja, ohne Personenbezug und nur bei Zugängen ohne Training mit unseren Daten | Schritt 72 |
-| E63 | Offizielle Pakete der Anbieter oder weiter die Standardbibliothek? | Offizielle Pakete, freiwillig je eingerichtetem Anbieter. Nachteil: bis zu vier weitere Abhängigkeiten | Schritt 71 |
 | E10d | Welcher Rechner und welches Budget für offene Modelle? | Gemieteter Rechner. Dafür fehlt eine Obergrenze für die Miete im Monat | – |
 
 ## Als Nächstes möglich
@@ -69,8 +65,8 @@ Offene Entscheidungen, die wichtigsten zuerst:
 | 68 | Internes Menü in Gruppen ordnen | S | – | – | Sonnet 5.6, mittel | [aenderungsplanung](aenderungsplanung.md) |
 | 69 | Dokumente in Ordner sortieren, erledigte Pläne ins Archiv, kurze README | M | – | – | Sonnet 5.6, mittel | [aenderungsplanung](aenderungsplanung.md) |
 | 70 | Wissensdatei für Agenten nach Fachbereichen aufteilen | M | – | Schritt 69 | Opus 5.6, mittel | [aenderungsplanung](aenderungsplanung.md) |
-| 71 | Anthropic, OpenAI, Google und Mistral anbinden, mit Monatsbudget | L | – | Schritt 64, E60, E61, E63 | Opus 5.6, mittel | [externe-modelle-plan](externe-modelle-plan.md) |
-| 72 | Seite „KI-Modelle“ in der Webapp und Freigabe der Wege | L | – | Schritt 71, E62 | Opus 5.6, mittel | [externe-modelle-plan](externe-modelle-plan.md) |
+| 71 | Anthropic, OpenAI, Google und Mistral anbinden, mit Monatsbudget | L | – | Schritt 64 | Opus 5.6, mittel | [externe-modelle-plan](externe-modelle-plan.md) |
+| 72 | Seite „KI-Modelle“ in der Webapp und Freigabe der Wege | L | – | Schritt 71 | Opus 5.6, mittel | [externe-modelle-plan](externe-modelle-plan.md) |
 | 73 | Externe Wege für Kundendaten öffnen | M | – | Schritt 66, Datenschutzprüfung und Verträge mit den Anbietern | Opus 5.6, hoch | [externe-modelle-plan](externe-modelle-plan.md) |
 
 ## Zurückgestellt
@@ -192,10 +188,10 @@ Offene Entscheidungen, die wichtigsten zuerst:
 | E57 | Wer erzeugt Testfälle, wenn nur zwei Modelle verfügbar sind? | Offen | Jedes prüft die Fälle des anderen, nie die eigenen | [ki-zielbild](ki-zielbild.md) |
 | E58 | Dürfen Erzeuger und Prüfer aus derselben Modellfamilie stammen? | Offen | Nein, sie könnten dieselben Fehler machen | [ki-zielbild](ki-zielbild.md) |
 | E59 | Wie viele Testfälle je Lauf? | Offen | Zunächst 50 je Anwendungsgebiet | [ki-zielbild](ki-zielbild.md) |
-| E60 | Welche Zugangswege je Anbieter externer Modelle? | Offen | Zuerst die direkten Schnittstellen aller vier, ohne Kundendaten. Für Kundendaten später nur Wege mit Verarbeitung in der EU | [externe-modelle-plan](externe-modelle-plan.md) |
-| E61 | Wie hoch ist die Monatsgrenze für externe Modelle? | Offen | 25 Dollar für alle Anbieter zusammen, danach harte Sperre | [externe-modelle-plan](externe-modelle-plan.md) |
-| E62 | Dürfen interne Prozessbeschreibungen an externe Anbieter? | Offen | Ja, ohne Personenbezug und nur bei Zugängen ohne Training mit unseren Daten | [externe-modelle-plan](externe-modelle-plan.md) |
-| E63 | Offizielle Pakete der Anbieter oder weiter die Standardbibliothek? | Offen | Offizielle Pakete, freiwillig je eingerichtetem Anbieter. Nachteil: bis zu vier weitere Abhängigkeiten | [externe-modelle-plan](externe-modelle-plan.md) |
+| E60 | Welche Zugangswege je Anbieter externer Modelle? | Entschieden am 31.12.2026 | Zuerst die direkten Schnittstellen aller vier, ohne Kundendaten. Für Kundendaten später nur Wege mit Verarbeitung in der EU | [externe-modelle-plan](externe-modelle-plan.md) |
+| E61 | Wie hoch ist die Monatsgrenze für externe Modelle? | Entschieden am 31.12.2026 | 25 Dollar für alle Anbieter zusammen, danach harte Sperre | [externe-modelle-plan](externe-modelle-plan.md) |
+| E62 | Dürfen interne Prozessbeschreibungen an externe Anbieter? | Entschieden am 31.12.2026 | Ja, ohne Personenbezug und nur bei Zugängen ohne Training mit unseren Daten | [externe-modelle-plan](externe-modelle-plan.md) |
+| E63 | Offizielle Pakete der Anbieter oder weiter die Standardbibliothek? | Entschieden am 31.12.2026 | Offizielle Pakete, freiwillig je eingerichtetem Anbieter. Nachteil: bis zu vier weitere Abhängigkeiten | [externe-modelle-plan](externe-modelle-plan.md) |
 
 ## Ideen und Vorgaben
 
