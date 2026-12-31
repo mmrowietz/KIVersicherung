@@ -1276,9 +1276,10 @@ docs = ["externe-modelle-plan.md"]
 
 [[decisions]]
 id = "E64"
-question = "Gilt der API-Schalter im Technischen Arbeitsplatz auch für den eigenen Modellserver? Standard bleibt aus."
-state = "open"
-answer = "Vorschlag: Der Schalter sperrt die externen Anbieter-APIs. Standard ist aus, bis eine Freigabe erfolgt"
+question = "Gilt der API-Schalter im Technischen Arbeitsplatz auch für den eigenen Modellserver?"
+state = "decided"
+date = 2026-12-31
+answer = "Nein. Der API-Schalter sperrt nur die externen Anbieter. Der eigene Modellserver bekommt einen eigenen Schalter. Standard für beide ist aus"
 docs = ["externe-modelle-plan.md"]
 
 [[entries]]

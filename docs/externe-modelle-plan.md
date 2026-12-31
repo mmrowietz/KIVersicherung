@@ -120,7 +120,7 @@ Neue Seite **Technischer Arbeitsplatz → KI-Modelle** (`/technik#/ai-models`):
 2. **Wege:** je Anbieter Region, Aufbewahrung, Preis, Prüfdatum und ob ein Schlüssel vorhanden ist.
 3. **Messungen:** Rangliste je Anwendung aus Schritt 65, daneben Kosten und Antwortzeit.
 4. **Kosten:** Verbrauch im Monat gegen die Grenze, je Anwendung und Anbieter.
-5. **API-Schalter (Schritt 71):** Ein Schalter im Technischen Arbeitsplatz schaltet den Zugriff auf die externen KI-APIs an oder aus. Auf „aus“ ist kein Aufruf an einen externen Anbieter möglich, auch nicht über die Schnittstelle oder einen Hintergrundlauf. Die Prüfung läuft vor jeder Anfrage und wird im Protokoll festgehalten. Jede Umschaltung speichert Person, Zeit und Grund. Vorschlag: Standard „aus“ bis zur ersten Freigabe. Offen: ob der Schalter auch den eigenen Modellserver sperrt.
+5. **API-Schalter (Schritt 71):** Ein Schalter im Technischen Arbeitsplatz schaltet den Zugriff auf die externen KI-APIs an oder aus. Auf „aus“ ist kein Aufruf an einen externen Anbieter möglich, auch nicht über die Schnittstelle oder einen Hintergrundlauf. Die Prüfung läuft vor jeder Anfrage und wird im Protokoll festgehalten. Jede Umschaltung speichert Person, Zeit und Grund. Vorschlag: Standard „aus“ bis zur ersten Freigabe. Der eigene Modellserver hat einen eigenen Schalter (E64).
 
 | Vorhandene Stelle | Änderung |
 | --- | --- |
@@ -174,7 +174,7 @@ Von der Rolle `legal` oder anwaltlich zu klären. Die Liste ist keine Rechtsbera
 | E61 | Wie hoch ist die Monatsgrenze für externe Modelle? | **Entschieden:** 25 $ für alle Anbieter zusammen, danach harte Sperre. Ein Lauf der 16 Prüffälle war für vier Modelle auf zusammen rund 5 $ geschätzt |
 | E62 | Dürfen interne Prozessbeschreibungen an externe Anbieter? | **Entschieden:** Ja, ohne Personenbezug und nur bei Zugängen ohne Training mit unseren Daten |
 | E63 | Offizielle Pakete der Anbieter oder weiter die Standardbibliothek? | **Entschieden:** Offizielle Pakete, aber freiwillig: Sie werden nur für eingerichtete Anbieter gebraucht. Sie übernehmen Anmeldung, Wiederholung und laufende Ausgabe. Vorbild ist das ebenfalls freiwillige PDF-Paket. Nachteil: bis zu vier weitere Abhängigkeiten, die gepflegt werden müssen |
-| E64 | Gilt der API-Schalter auch für den eigenen Modellserver? | **Offen.** Vorschlag: Der Schalter sperrt die externen Anbieter-APIs. Standard ist „aus“, bis eine Freigabe erfolgt |
+| E64 | Gilt der API-Schalter auch für den eigenen Modellserver? | **Entschieden:** Nein. Der API-Schalter sperrt nur die externen Anbieter. Der eigene Modellserver bekommt einen eigenen Schalter. Standard für beide bleibt „aus“ |
 
 ## Übergangslösung
 
