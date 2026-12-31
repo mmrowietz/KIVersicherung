@@ -9,9 +9,9 @@ from unittest.mock import patch
 import legal_samples as samples
 from model_server import LABEL, FakeModel, data, serve
 from test_interpretationen import InterpretationCase
-from backend.database import clock, legal_store
+from backend.database import clock, legal_store, measurement_store
 from backend.database.paths import legal_path
-from backend.jobs import legal_import, legal_prediction
+from backend.jobs import case_sets, legal_import, legal_prediction
 from backend.modules.law_compliance_reporting.legal import prediction, prediction_repository
 from backend.modules.law_compliance_reporting.legal.decisions import Decision, Passage
 from backend.modules.law_compliance_reporting.legal.register import act
@@ -197,7 +197,7 @@ class RunTests(PredictionCase):
         details = self.send(f"predictions/{run['id']}")[1]
         self.assertEqual((len(details["cases"]), sum(item["correct"] for item in details["cases"]), details["cases"][0]["cited"]), (6, 2, ["§ 28 VVG"]))
         self.assertEqual([self.send(f"predictions/{number}")[0] for number in ("99", "x")], [404, 404])
-        self.assertFalse(legal_store.model_released(LABEL))  # Eine Vorhersage gibt kein Modell frei
+        self.assertEqual(measurement_store.releases("legal-review", case_sets.basis("legal-review")), {})  # Eine Vorhersage gibt kein Modell frei
 
     def test_interrupted_run_continues(self):
         def reply(body):

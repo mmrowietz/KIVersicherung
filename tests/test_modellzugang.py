@@ -12,10 +12,10 @@ from pathlib import Path
 from unittest.mock import patch
 
 from api_client import USERS, request
-from model_server import LABEL, NAME, FakeModel, assign, serve, switch_on
+from model_server import LABEL, NAME, FakeModel, assign, measured, serve, switch_on
 from test_ki_agent import AgentCase, finding
 from test_ki_benchmark import CLAUDE, EACH, KEYS, MISTRAL, providers
-from backend.database import ai_store, legal_store
+from backend.database import ai_store
 from backend.database.own_files import OwnDatabase
 from backend.jobs import legal_agent, model_choices
 from backend.jobs.models import external, gateway, own_server
@@ -81,7 +81,7 @@ class GatewayTests(GatewayCase):
 
     def test_customer_data_needs_a_declared_own_machine(self):
         claims = {"claims": register.Application("claims", "Schaden", "customer"), "injury": register.Application("injury", "Personenschaden", "health")}
-        with patch.dict(register.APPLICATIONS, claims):
+        with patch.dict(register.APPLICATIONS, claims), patch.object(gateway.ai_store.ai_releases, "obstacle", lambda *_: ""):  # Schaden hat noch keine Prüffälle.
             for name, place, sent in (("claims", "", 0), ("claims", "rented", 0), ("claims", "own", 1), ("injury", "own", 0)):
                 with self.subTest(name, place=place), serve(FakeModel(lambda body: {}), KIV_MODEL_LOCATION=place) as server:
                     channel, model = gateway.channel(name, own_server), own_server.configured()
@@ -98,6 +98,7 @@ class GatewayTests(GatewayCase):
 
     def test_log_names_effort_but_no_text(self):
         with serve(FakeModel(lambda body: {"antwort": SECRET})) as server:
+            measured()
             channel, model = gateway.channel("legal-review", own_server), own_server.configured()
             channel.ask(model, REQUEST)
             server.finish = "length"
@@ -129,6 +130,7 @@ class GatewayTests(GatewayCase):
 
     def test_simultaneous_calls_are_all_logged(self):
         with serve(FakeModel(lambda body: {})):
+            measured()
             channel, model = gateway.channel("legal-review", own_server), own_server.configured()
             threads = [threading.Thread(target=channel.ask, args=(model, REQUEST)) for _ in range(8)]
             for thread in threads:
@@ -364,9 +366,14 @@ class PathAndAssignmentTests(GatewayCase):
             self.assertRaises(NotAllowed, channel.ask, model, REQUEST)
             self.assertEqual(server.requests, [])
             assign()
+            self.assertRaisesRegex(NotAllowed, "noch nicht bestanden", channel.ask, model, REQUEST)
+            measured(released=False)
+            self.assertRaisesRegex(NotAllowed, "fehlt die Freigabe", channel.ask, model, REQUEST)
+            self.assertEqual(server.requests, [])
+            measured()
             channel.ask(model, REQUEST)
             gateway.channel("legal-prediction", own_server).ask(model, REQUEST)
-        self.assertEqual([row["allowed"] for row in ai_store.calls()], [1, 1, 0, 0, 0])
+        self.assertEqual([row["allowed"] for row in ai_store.calls()], [1, 1, 0, 0, 0, 0, 0])
 
     def choose(self, path, model, application="legal-review"):
         return request("/api/technical/ai-assignments", {"application": application, "path": path, "model": model, "reason": "Test"}, USERS["technical"])
@@ -382,9 +389,9 @@ class PathAndAssignmentTests(GatewayCase):
             mistral = next(choice for choice in item["choices"] if choice["path"] == "mistral")
             self.assertIn("nicht freigegeben", " ".join(mistral["obstacles"]))
             self.release()
-            legal_store.record_model_check(MISTRAL.label, True, {}, self.NOW, kind="reference")
-            legal_store.record_model_check(LABEL, True, {}, self.NOW)
-            self.assertEqual(self.choose("mistral", MISTRAL.label).status, 400)  # Als Maßstab gemessen heißt nicht freigegeben.
+            measured(MISTRAL.label, "mistral", released=False)
+            measured()
+            self.assertIn("fehlt die Freigabe", self.choose("mistral", MISTRAL.label).json()["error"])  # Gemessen heißt nicht freigegeben.
             self.assertEqual([self.choose(*values).status for values in (("rented", "erfunden · 1"), ("", LABEL), (None, LABEL), ("own", LABEL))], [400] * 4)
             self.assertEqual([self.choose("rented", LABEL, name).status for name in ("legal-prediction", "unbekannt")], [404, 404])
             ai_store.set_switch("own", False, "Test", "tina", self.NOW)
@@ -412,6 +419,7 @@ class PathAndAssignmentTests(GatewayCase):
 
     def test_costs_name_application_and_path(self):
         with providers(lambda body: {}), serve(FakeModel(lambda body: {})):
+            measured()
             gateway.channel("legal-prediction", external.Access(10)).ask(MISTRAL, REQUEST)
             gateway.channel("legal-review", own_server).ask(own_server.configured(), REQUEST)
         found = ai_store.settings(self.NOW)["costs"]
@@ -441,7 +449,7 @@ class AgentLogTests(AgentCase):
         ai_store.set_switch("own", True, "Test", "tina", "2026-12-31T10:00:00+00:00")
         self.assertEqual(legal_agent.run_pending(), ["complete"])
 
-    def test_orders_are_logged_as_internal_and_never_leave(self):
+    def test_orders_are_logged_as_internal_and_go_only_to_the_assigned_model(self):
         self.passed()
         review = self.small()
         self.order_agent(f"reviews/{review}/agent")

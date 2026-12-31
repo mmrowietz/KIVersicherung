@@ -688,12 +688,12 @@ model = "Sonnet 5.6, mittel"
 id = 66
 title = "Messung und Freigabe je Anwendung, zuerst Rechtsagent"
 area = "KI"
-state = "proposed"
+state = "done"
 size = "M"
 needs = [65, 72]
 decisions = ["E56"]
-docs = ["externe-modelle-plan.md", "ki-zielbild.md"]
-rest = "Enthält die neuen Schwellen aus E56, der Code prüft noch mit 80, 90 und 100 Prozent"
+docs = ["modellzugang.md", "externe-modelle-plan.md", "ki-zielbild.md"]
+rest = "Gilt für die beiden Aufgaben des Rechtsagenten. Weitere Anwendungen brauchen eigene Prüffälle. Echte Modelle sind noch nicht gemessen"
 model = "Opus 5.6, hoch"
 
 [[steps]]

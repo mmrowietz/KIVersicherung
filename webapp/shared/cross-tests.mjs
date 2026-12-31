@@ -23,7 +23,7 @@ export function crossTestSection({ areas, models, runs, cases, sample_share: sha
     escapeHtml(item.model)} <span class="panel-copy">Familie ${escapeHtml(item.family)}${item.obstacle ? `. ${escapeHtml(item.obstacle)}` : ''}</span></span></label>`).join('');
   return `<section class="detail-panel"><h2>Modelle prüfen Modelle</h2>
     <p class="panel-copy">Jedes Modell erzeugt erfundene Testfälle für die anderen. Ein Lauf hat ${Number(cases)} Fälle. Zur Prüfung kommen abweichende Antworten und ${percent(share)} der bestandenen Fälle, mindestens ${
-      Number(minimum)}. Ungeprüfte Fälle zählen mit. Ein Lauf gibt kein Modell frei.</p>
+      Number(minimum)}. Ungeprüfte Fälle zählen mit. Ein Lauf gibt kein Modell frei. Seine Fälle dienen erst der Messung, wenn die Rolle legal sie übernimmt.</p>
     <form class="application-form" data-cross-test><label>Aufgabe <select name="area">${Object.entries(areas).map(([id, name]) => `<option value="${escapeHtml(id)}">${escapeHtml(name)}</option>`).join('')}</select></label>
       <fieldset><legend>Modelle aus mindestens zwei Familien</legend>${boxes || '<p>Kein Modell eingerichtet.</p>'}</fieldset>
       <label>Kostengrenze in US-Dollar <input name="max_cost" type="number" min="0" max="1000" step="0.01" required></label>
@@ -48,6 +48,17 @@ export function testCaseCard(item, answers, areas, faulty) {
     <ul class="legal-cited">${item.answers.map((answer) => `<li>${escapeHtml(answer.model)}: ${escapeHtml(label(answer.result))}</li>`).join('')}</ul>
     <form class="application-form" data-verdict><label>Richtige Antwort <select name="verdict" required><option value="">Bitte wählen</option>${options}<option value="${escapeHtml(faulty)}">Fall fehlerhaft oder nicht eindeutig</option></select></label>
       <label>Begründung <input name="reason" required maxlength="500"></label><button type="submit" class="primary-button">Urteil speichern</button></form></article>`;
+}
+
+/** Läufe, deren Fälle die Rolle legal in den Fallbestand übernehmen oder zurückziehen kann. */
+export function adoptionSection({ runs, areas, adoptions, can_decide: allowed }) {
+  const card = (run) => `<article class="legal-decision"><p><span class="badge legal-agent-${run.adopted ? 'done' : 'waiting'}">${run.adopted ? 'Übernommen' : 'Nicht übernommen'}</span> ${escapeHtml(areas[run.area])}, Lauf ${
+    Number(run.id)} vom ${escapeHtml(dayOf(run.recorded_at))}</p><p>${Number(run.cases)} verwendbare Fälle, davon ${Number(run.unchecked)} ohne Prüfung durch eine Person.${run.open ? ` Noch ${Number(run.open)} zu beurteilen.` : ''}</p>${
+    allowed && (run.adopted || !run.open) ? `<form class="application-form" data-adoption="${Number(run.id)}" data-adopt="${!run.adopted}"><label>Begründung <input name="reason" required maxlength="500"></label>
+      <button type="submit" class="${run.adopted ? 'filter' : 'primary-button'}">${run.adopted ? 'Fälle zurückziehen' : 'Fälle übernehmen'}</button></form>` : ''}</article>`;
+  const rows = adoptions.map((item) => `<tr>${[dayOf(item.recorded_at), item.actor, `Lauf ${Number(item.run_id)}`, item.outcome === 'adopted' ? 'Übernommen' : 'Zurückgezogen', item.reason].map((cell) => `<td>${escapeHtml(cell)}</td>`).join('')}</tr>`);
+  return `<section class="detail-panel"><h2>Läufe übernehmen</h2><p class="panel-copy">Übernommene Fälle gehören zum Bestand, an dem Modelle gemessen werden. <strong>Jede Änderung beendet alle Messungen und Freigaben der Aufgabe.</strong> Der KI-Agent ruht dort, bis neu gemessen und freigegeben ist.</p>${
+    runs.map(card).join('') || '<p>Noch kein abgeschlossener Lauf.</p>'}${rows.length ? `<details><summary>Verlauf</summary>${table('Verlauf der Übernahmen', ['Tag', 'Von', 'Lauf', 'Ergebnis', 'Begründung'], rows)}</details>` : ''}</section>`;
 }
 
 export function testCasePage({ cases, open, waiting_for_others: others = 0, answers, areas, faulty }) {

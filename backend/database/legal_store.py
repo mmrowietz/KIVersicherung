@@ -787,21 +787,6 @@ def finish_agent_run(run_id, result, detail, now):
         agent_repository.finish(db, run_id, result, detail, now)
 
 
-def record_model_check(model, passed, figures, now, kind="candidate"):
-    with writing() as db:
-        return agent_repository.record_check(db, model, passed, figures, now, kind)
-
-
-def model_released(model):
-    with reading() as db:
-        return agent_repository.released(db, model)
-
-
-def model_checks():
-    with reading() as db:
-        return agent_repository.checks(db)
-
-
 def create_prediction_set(size, *, now, today):
     with writing() as db:
         return prediction_repository.create(db, size, now=now, today=today)
@@ -838,10 +823,10 @@ def newest_prediction_cases():
         return prediction_repository.cases(db, prediction_repository.newest_set(db))
 
 
-def model_benchmarks():
-    """Ranglisten der gemessenen Modelle je Aufgabe."""
+def prediction_ranking():
+    """Rangliste der gemessenen Modelle in der Urteilsvorhersage."""
     with reading() as db:
-        return {"agent": agent_repository.compared_checks(db), "prediction": prediction_repository.compared(db)}
+        return prediction_repository.compared(db)
 
 
 def prediction_runs():

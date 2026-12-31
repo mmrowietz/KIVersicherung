@@ -34,6 +34,7 @@ export function parseRoute(hash) {
   if (path === 'legal/aktualisierung') return { page: 'legal', updates: true };
   if (path === 'legal/ki-agent') return { page: 'legal', agent: true };
   if (path === 'legal/ki-wege') return { page: 'legal', aiPaths: true };
+  if (path === 'legal/ki-freigaben') return { page: 'legal', aiReleases: true };
   if (path === 'legal/testfaelle') return { page: 'legal', testCases: true };
   const prediction = /^legal\/ki-agent\/vorhersage\/(\d+)$/.exec(path);
   if (prediction) return { page: 'legal', agent: true, id: prediction[1] };

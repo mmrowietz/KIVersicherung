@@ -109,12 +109,12 @@ export function predictionPage(run) {
 export function agentPage({ ready, model, hint, orders, applications = [], prediction_sets: sets, predictions }) {
   return `<a class="back-link" href="#/legal">← Rechtsdatenbank</a><div class="page-heading"><h1>KI-Agent</h1><p>Schlägt Interpretationen und Befunde als Entwurf vor. Freigeben können nur Menschen.</p></div>
     <section class="detail-panel"><h2>Modell</h2><p>${ready ? `Bereit mit ${escapeHtml(model)}.` : `${escapeHtml(hint)}${model ? ` (${escapeHtml(model)})` : ''}`}</p>${
-      ready ? '' : '<p class="panel-copy">Die Einrichtung beschreibt <code>docs/ki-agent.md</code>. Die Messung startet auf dem Server mit <code>python3 -m backend.jobs.legal_agent --measure</code>.</p>'}</section>
+      ready ? '' : `<p class="panel-copy">Ein Modell arbeitet, wenn es unter <a href="${MODELS}">KI-Modelle</a> gemessen, von der Rolle legal unter <a href="#/legal/ki-freigaben">KI-Freigaben</a> freigegeben und danach zugeordnet ist.</p>`}</section>
     <section class="detail-panel"><h2>Zugeordnete Modelle</h2>${table('Zugeordnete Modelle', ['Aufgabe', 'Modell und Weg', 'Zustand'], applications.map((item) => `<tr><td>${escapeHtml(item.name)}</td><td>${
       item.assigned ? `${escapeHtml(item.assigned.model)}<br><span class="panel-copy">${escapeHtml(item.assigned.path_name)}</span>` : 'Keines'}</td><td>${escapeHtml(item.state)}</td></tr>`))}
       <p>Zuordnen kann die Rolle technical unter <a href="${MODELS}">KI-Modelle</a>.</p></section>
     <section class="detail-panel"><h2>Aufträge</h2>${orders.map((order) => orderCard(order, true)).join('') || '<p>Noch kein Auftrag. Aufträge entstehen am Prüfauftrag oder an einer Vorschrift.</p>'}</section>
-    <section class="detail-panel"><h2>Messungen</h2><p>Prüffälle und Vergleich mit Frontier-Modellen stehen im Technischen Arbeitsplatz unter <a href="${MODELS}">KI-Modelle</a>.</p></section>${predictionSection(sets, predictions)}`;
+    <section class="detail-panel"><h2>Messungen</h2><p>Messungen je Aufgabe und der Vergleich mit externen Modellen stehen im Technischen Arbeitsplatz unter <a href="${MODELS}">KI-Modelle</a>.</p></section>${predictionSection(sets, predictions)}`;
 }
 
 export async function mountAgent(root, run, setTitle) {

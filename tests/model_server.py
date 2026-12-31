@@ -6,7 +6,8 @@ from contextlib import contextmanager
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from unittest.mock import patch
 
-from backend.database import ai_store
+from backend.database import ai_store, measurement_store
+from backend.jobs import case_sets
 
 NAME, VERSION = "testmodell", "Q4 abc123"
 LABEL = f"{NAME} · {VERSION}"
@@ -36,6 +37,20 @@ def assign(path="rented", model=LABEL, applications=("legal-interpretation", "le
         for application in applications:
             if ai_store.assignments()[application] != (path, model):
                 ai_store.assign(application, path, model, "Test", "test", "2026-01-01T00:00:00+00:00")
+
+
+FIGURES = {"cases": 2, "correct": 1.0, "usable": 1.0, "careful": 1.0, "first": 1.0, "invented": 0, "unchecked": 0, "milliseconds": 2000, "prompt_tokens": 200, "completion_tokens": 20, "wrong": []}
+
+
+def measured(model=LABEL, path="rented", passed=True, released=True, applications=("legal-interpretation", "legal-review")):
+    """Messergebnis und auf Wunsch die Freigabe, ohne ein Modell zu fragen."""
+    now = "2026-12-31T09:00:00+00:00"
+    for application in applications:
+        basis = case_sets.basis(application)
+        start = measurement_store.begin(application, path, model, basis, 1, 0, "tina", now)
+        measurement_store.finish(start, "passed" if passed else "failed", now, figures=FIGURES)
+        if passed and released and measurement_store.releases(application, basis)[path, model]["id"] != "released":
+            measurement_store.release(application, path, model, basis, measurement_store.details(start)["id"], "Test", "lena", now)
 
 
 @contextmanager

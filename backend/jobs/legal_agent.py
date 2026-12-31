@@ -1,7 +1,7 @@
-"""KI-Agent: bearbeitet Aufträge mit einem selbst betriebenen Modell und misst Modelle an Prüffällen.
+"""KI-Agent: bearbeitet Aufträge mit dem Modell, das für die Aufgabe gemessen, freigegeben und ihr zugeordnet ist, eigen oder extern.
 
-``python3 -m backend.jobs.legal_agent`` bearbeitet wartende Aufträge, ``--measure`` misst das eingestellte Modell. Im Server läuft derselbe
-Ablauf im Hintergrund. Der Agent speichert nur Entwürfe. Freigeben können nur Menschen.
+``python3 -m backend.jobs.legal_agent`` bearbeitet wartende Aufträge, ``--measure`` misst das Modell des eigenen Servers. Im Server läuft
+derselbe Ablauf im Hintergrund. Der Agent speichert nur Entwürfe. Freigeben können nur Menschen.
 """
 import argparse
 import threading
@@ -9,17 +9,17 @@ from dataclasses import replace
 
 from ..database import clock, legal_store, oversight_store
 from ..modules.ai.contract import ModelSettings, ModelUnavailable
+from ..modules.ai.measurement import ATTEMPTS
 from ..modules.ai.register import APPLICATIONS as REGISTERED
-from ..modules.law_compliance_reporting.legal import agent, benchmark, model_cases, reviews
+from ..modules.law_compliance_reporting.legal import agent, reviews
 from ..modules.oversight.register import AGENT
 from ..processes import review_subjects
-from . import model_choices
+from . import measurements, model_choices
 from .locks import alone
 from .models import gateway, own_server
 
 PAUSE_SECONDS = 60
 LOCK = "legal-agent.lock"
-ATTEMPTS = model_cases.ATTEMPTS
 APPLICATIONS = {"review": "legal-review", "interpretation": "legal-interpretation"}  # Je Art des Auftrags, bestimmt die Datenklasse
 _WAKE, _HALT = threading.Event(), threading.Event()
 RESULTS = {"complete": "abgeschlossen", "partial": "mit offenen Punkten", "interrupted": "unterbrochen"}
@@ -27,18 +27,10 @@ RESULTS = {"complete": "abgeschlossen", "partial": "mit offenen Punkten", "inter
 
 def status(task=None):
     """Ob der Agent arbeiten darf, und sonst der Grund. Ohne ``task`` genügt es, wenn er eine Art von Auftrag bearbeiten darf."""
-    try:
-        model = own_server.configured()
-    except ModelSettings as error:
-        return {"model": "", "ready": False, "hint": str(error)}
-    if model is None:
-        return {"model": "", "ready": False, "hint": "Es ist kein Modellserver eingerichtet."}
-    if off := gateway.blocked(model):
-        return {"model": model.label, "ready": False, "hint": off}
-    if not legal_store.model_released(model.label):
-        return {"model": model.label, "ready": False, "hint": model_choices.NOT_MEASURED}
-    hints = [gateway.obstacle(REGISTERED[APPLICATIONS[item]], model) for item in ([task] if task else APPLICATIONS)]
-    return {"model": model.label, "ready": not all(hints), "hint": hints[0] if all(hints) else ""}
+    found = [model_choices.working(APPLICATIONS[item]) for item in ([task] if task else APPLICATIONS)]
+    ready = [model for model, hint in found if not hint]
+    names = dict.fromkeys(model.label for model in ready or [model for model, _ in found if model])
+    return {"model": ", ".join(names), "ready": bool(ready), "hint": "" if ready else found[0][1]}
 
 
 def wake():
@@ -51,7 +43,7 @@ class _Work:
 
     def __init__(self, order, model):
         self.order, self.model, self.open = order, model, 0
-        self.channel = gateway.channel(APPLICATIONS[order["task"]], own_server)
+        self.channel = gateway.channel(APPLICATIONS[order["task"]], model_choices.adapter(model))
         self.author = reviews.Author(agent.NAME, "agent", model.label, agent.RULESET)
         self.id = legal_store.start_agent_run(order["id"], model.label, clock.utc_now())
 
@@ -142,53 +134,30 @@ class _Work:
 
 
 def run_pending(report=lambda text: None):
-    """Bearbeitet wartende Aufträge der Reihe nach. Liefert die Ergebnisse der Läufe."""
-    results = []
-    tasks = [task for task in APPLICATIONS if status(task)["ready"]]  # Aufträge ohne zugeordnetes Modell warten und halten die übrigen nicht auf.
-    if not tasks or legal_store.next_agent_order(tasks) is None:
-        return results
-    model = own_server.configured()
-    with alone(LOCK) as free:
-        while free and not _HALT.is_set() and oversight_store.may_run(AGENT, agent.RULESET) and (order := legal_store.next_agent_order(tasks)):
-            gateway.channel(APPLICATIONS[order["task"]], own_server).check(model)  # Ausgeschaltet, ohne Zuordnung oder ohne Modellserver bleibt der Auftrag ohne vermerkten Lauf liegen.
-            result, detail = _Work(order, model).run()
-            results.append(result)
-            report(f"KI-Agent, Auftrag {order['id']}: {RESULTS[result]}{f'. {detail}' if detail else ''}")
-            if result == "interrupted":
-                break
-    return results
+    """Bearbeitet wartende Aufträge der Reihe nach. Liefert die Ergebnisse der Läufe.
 
-
-def measure(model, report=lambda text: None, adapter=own_server):
-    """Misst das Modell an allen Prüffällen und speichert das Ergebnis. Liefert, ob es bestanden hat, und die Kennzahlen.
-
-    ``adapter`` ist der eigene Modellserver oder ein externer Zugang mit Kostengrenze.
+    Aufträge ohne arbeitsfähiges Modell warten. Fällt ein Modell aus, geht es mit den Aufträgen eines anderen weiter.
     """
-    channel = gateway.channel("legal-model-check", adapter)
-    channel.check(model)
-    results, spent = [], [0, 0, 0]
-    for name, expected, careful, request, read in model_cases.questions():
-        found, attempt = None, 0
-        while found is None and attempt < ATTEMPTS:
-            attempt += 1
-            try:
-                answer = channel.ask(model, request)
-            except ValueError as error:
-                spent = [total + value for total, value in zip(spent, getattr(error, "usage", (0, 0, 0)))]
-                continue
-            spent = [total + value for total, value in zip(spent, answer.usage)]
-            try:
-                found = read(answer.content)
-            except ValueError as error:
-                request = request.again(answer.content, (str(error),))
-        results.append({"id": name, "expected": expected, "careful": careful, "result": found, "attempts": attempt})
-        report(f"  {name}: {'richtig' if found == expected else f'erwartet {expected or 'keine Aussage'}, erhalten {'nichts Verwertbares' if found is None else found or 'keine Aussage'}'}")
-    passed, figures = model_cases.judge(results)
-    figures |= dict(zip(("prompt_tokens", "completion_tokens", "milliseconds"), spent))
-    if model.prices:
-        figures["cost_usd"] = benchmark.cost(model.prices, *spent[:2])
-    legal_store.record_model_check(model.label, passed, figures, clock.utc_now(), kind=model.kind)
-    return passed, figures
+    results, problem = [], None
+    models = {task: model for task in APPLICATIONS for model, hint in (model_choices.working(APPLICATIONS[task]),) if not hint}
+    if not models or legal_store.next_agent_order(tuple(models)) is None:
+        return results
+    with alone(LOCK) as free:
+        while free and models and not _HALT.is_set() and oversight_store.may_run(AGENT, agent.RULESET) and (order := legal_store.next_agent_order(tuple(models))):
+            model = models[order["task"]]
+            try:  # Ausgeschaltet, ohne Freigabe oder ohne Modellserver bleibt der Auftrag ohne vermerkten Lauf liegen.
+                gateway.channel(APPLICATIONS[order["task"]], model_choices.adapter(model)).check(model)
+            except (ModelSettings, ModelUnavailable) as error:
+                problem, result = error, "interrupted"
+            else:
+                result, detail = _Work(order, model).run()
+                results.append(result)
+                report(f"KI-Agent, Auftrag {order['id']}: {RESULTS[result]}{f'. {detail}' if detail else ''}")
+            if result == "interrupted":
+                models = {task: other for task, other in models.items() if other != model}
+    if problem:
+        raise problem
+    return results
 
 
 def _loop():
@@ -207,16 +176,9 @@ def _loop():
 
 
 def start_background():
-    """Startet den Agenten nur mit eingerichtetem Modellserver. Liefert die Funktion zum Beenden."""
+    """Startet den Agenten. Ohne zugeordnetes Modell wartet er, denn die Zuordnung kann im Betrieb folgen. Liefert die Funktion zum Beenden."""
     _HALT.clear()
-    try:
-        model = own_server.configured()
-    except ModelSettings as error:
-        print(f"KI-Agent: {error}", flush=True)
-        model = None
-    if model:
-        print(f"KI-Agent nutzt {model.label}.", flush=True)
-        threading.Thread(target=_loop, name="legal-agent", daemon=True).start()
+    threading.Thread(target=_loop, name="legal-agent", daemon=True).start()
 
     def stop():
         _HALT.set()
@@ -224,25 +186,36 @@ def start_background():
     return stop
 
 
+def _measure(show):
+    """Misst das Modell des eigenen Servers für jede Aufgabe. Liefert, ob es überall bestanden hat."""
+    model = own_server.configured()
+    if model is None:
+        raise ModelSettings("Es ist kein Modellserver eingerichtet. KIV_MODEL_URL, KIV_MODEL_NAME und KIV_MODEL_VERSION setzen.")
+    results = []
+    for application in APPLICATIONS.values():
+        show(f"{REGISTERED[application].name}, {model.label}")
+        passed, figures = measurements.measure(application, model, actor="Befehlszeile", report=show)
+        show(f"  {'Bestanden' if passed else 'Nicht bestanden'}: {figures['correct']:.0%} richtig, {figures['usable']:.0%} verwertbar, {figures['careful']:.0%} der heiklen Fälle richtig, "
+             f"{figures['invented']} erfundene Angaben, {figures['milliseconds'] / 1000 / figures['cases']:.1f} s je Fall")
+        results.append(passed)
+    if any(results):
+        show("Freigeben kann die Rolle legal in der Rechtsdatenbank unter KI-Freigaben.")
+    return all(results)
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="python3 -m backend.jobs.legal_agent", description="Bearbeitet Aufträge an den KI-Agenten.")
-    parser.add_argument("--measure", action="store_true", help="Das eingestellte Modell an den Prüffällen messen")
+    parser.add_argument("--measure", action="store_true", help="Das Modell des eigenen Servers an den Prüffällen messen")
     measuring, show = parser.parse_args(argv).measure, lambda text: print(text, flush=True)
     try:
-        model = own_server.configured()
-        if model is None:
-            raise ModelSettings("Es ist kein Modellserver eingerichtet. KIV_MODEL_URL, KIV_MODEL_NAME und KIV_MODEL_VERSION setzen.")
         if measuring:
-            passed, figures = measure(model, show)
-            show(f"{model.label}: {'bestanden' if passed else 'nicht bestanden'}, {figures['correct']:.0%} richtig, {figures['usable']:.0%} verwertbar, "
-                 f"{figures['careful']:.0%} der heiklen Fälle richtig, {figures['milliseconds'] / 1000 / figures['cases']:.1f} s je Fall")
-            return 0 if passed else 1
+            return 0 if _measure(show) else 1
         if hint := status()["hint"]:
-            raise ModelSettings(hint + (" Zuerst mit --measure messen." if hint == model_choices.NOT_MEASURED else ""))
+            raise ModelSettings(f"{hint} Messen geht mit --measure, freigeben in der Webapp unter KI-Freigaben, zuordnen unter KI-Modelle.")
         results = run_pending(show)
         show(f"{len(results)} Aufträge bearbeitet")
         return 0 if all(result == "complete" for result in results) else 1
-    except (ModelSettings, ModelUnavailable) as error:
+    except (ModelSettings, ModelUnavailable, ValueError) as error:
         show(str(error))
         return 1
 

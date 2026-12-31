@@ -6,6 +6,7 @@ eigenen Löschfristen. Die Ablage öffnet weder den Vertragsbestand noch die Rec
 from ..modules.ai import rules
 from ..modules.billing.payments import text_input
 from ..modules.ai.register import APPLICATIONS, PATHS, SWITCHES
+from . import ai_releases
 from .clock import business_day
 from .own_files import OwnDatabase, immutable
 from .paths import ai_path
@@ -62,7 +63,7 @@ CREATE TABLE ai_assignments (
 CREATE INDEX ai_assignments_application ON ai_assignments(application, id);
 """ + immutable(("ai_path_reviews", "ai_assignments"), "Freigaben und Zuordnungen werden nur ergänzt.")
 
-_DATABASE = OwnDatabase(ai_path, (_V1, _V2, _V3), "Die Datenbank des Modellzugangs")
+_DATABASE = OwnDatabase(ai_path, (_V1, _V2, _V3, ai_releases.SCHEMA), "Die Datenbank des Modellzugangs")
 writing, reading = _DATABASE.writing, _DATABASE.reading
 
 
@@ -99,11 +100,14 @@ def _assigned(db, application):
     return (row["path"], row["model"]) if row and row["path"] else None
 
 
-def _obstacle(db, application, data_class, path, model, now, *, switch, release, assigned):
-    """Grund, aus dem Schalter, Freigabe oder Zuordnung die Anfrage sperren, sonst leer."""
+def _obstacle(db, application, data_class, path, model, now, *, switch, release, assigned, basis=None):
+    """Grund, aus dem Schalter, Freigabe des Weges, Zuordnung oder Freigabe des Modells die Anfrage sperren, sonst leer.
+
+    ``basis`` ist die heutige Grundlage der Messungen. Sie zählt wie die Zuordnung nur für Anwendungen, die arbeiten.
+    """
     return (rules.switched_off(switch, db is not None and _enabled(db, switch))
             or (rules.unreleased(rules.path_state(_review(db, path, data_class), PATHS[path].region, business_day(now))) if release else "")
-            or (rules.unassigned(_assigned(db, application), (path, model)) if assigned else ""))
+            or (rules.unassigned(_assigned(db, application), (path, model)) or ai_releases.obstacle(db, (application, path, model), basis) if assigned else ""))
 
 
 def obstacle(application, data_class, path, model, now, **demands):
@@ -176,6 +180,19 @@ def failures(applications, since):
             AND c.application IN ({', '.join('?' * len(applications))})""", (since, *applications)).fetchone()[0] if db else 0
 
 
+def budget_hold(application, path, model, now):
+    """Grund, wenn das Monatsbudget die letzte Anfrage dieses Modells sperrte und seither weder Monat noch Grenze gewechselt haben. Sonst leer.
+
+    So wartet ein Auftrag, statt bei jedem Durchgang erneut zu scheitern.
+    """
+    with reading() as db:
+        last = db.execute("SELECT * FROM ai_calls WHERE application = ? ORDER BY id DESC LIMIT 1", (application,)).fetchone() if db else None
+        if not last or (last["path"], last["model"]) != (path, model) or not last["reason"].startswith(rules.OVER_BUDGET) or last["recorded_at"][:7] != now[:7]:
+            return ""
+        changed = db.execute("SELECT MAX(recorded_at) FROM ai_budgets").fetchone()[0]
+        return "" if changed and changed >= last["recorded_at"] else last["reason"]
+
+
 def enabled(switch):
     """Ob der Schalter an ist. Ohne Eintrag ist er aus."""
     with reading() as db:
@@ -211,7 +228,7 @@ def settings(now):
 def begin_call(application, data_class, path, model, ruleset, reason, input_hash, now, *, worst=0.0, **demands):
     """Hält eine Anfrage fest, bevor sie hinausgeht. Liefert Nummer und Grund einer Ablehnung.
 
-    ``reason`` ist der Grund der Zugangsregel. Fehlt er, prüft dieselbe Transaktion Schalter, Freigabe,
+    ``reason`` ist der Grund der Zugangsregel. Fehlt er, prüft dieselbe Transaktion Schalter, Freigaben,
     Zuordnung (``demands``) und Monatsbudget und merkt ``worst`` vor, den
     ungünstigsten Betrag. So können gleichzeitige Anfragen das Budget nicht gemeinsam überschreiten.
     """

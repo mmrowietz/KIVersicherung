@@ -56,6 +56,7 @@ ROUTE_EVENTS = {
     "set_ai_switch": ("ai_switch_change",), "set_ai_budget": ("ai_budget_change",),
     "assign_ai_model": ("ai_assignment_change",), "release_ai_path": ("ai_path_release",), "revoke_ai_path": ("ai_path_revocation",),
     "start_cross_test": ("cross_test_run",), "resume_cross_test": ("cross_test_run",), "judge_cross_test_case": ("cross_test_verdict",),
+    "adopt_cross_test": ("cross_test_adoption",), "start_ai_measurement": ("model_check",), "decide_ai_release": ("ai_model_release", "ai_model_revocation"),
     "report_claim": ("claim_report", "instant_decision_change"), "supplement_claim": ("claim_supplement",), "add_claim_item": ("claim_item_report",),
     "add_claim_note": ("claim_note",), "assign_claim": ("claim_reassignment",), "start_claim_review": ("claim_review",),
     "answer_claim_question": ("claim_dialogue_answer",), "complete_claim_dialogue": ("claim_dialogue_completion",),
@@ -143,7 +144,7 @@ READ_EVENTS = {"policy_documents": ("document_opening",), "policy_document_pdf":
 # Regelmäßiger Abruf im Server, python3 -m backend.jobs.market_fetch und market_register
 MARKET_EVENTS = ("market_fetch", "market_register_import")
 
-# Hintergrundlauf im Server und python3 -m backend.jobs.legal_agent. Messung und Urteilsvorhersage (legal_prediction) nur als Befehl
+# Hintergrundlauf im Server und python3 -m backend.jobs.legal_agent. Urteilsvorhersage (legal_prediction) nur als Befehl
 AGENT_EVENTS = ("agent_run",)
 OPINION_EVENTS = ("legal_opinion_proposal",)  # Beim Serverstart, nach dem Abgleich der Rechtsquellen und python3 -m backend.jobs.legal_opinions
 AGENT_CLI_EVENTS = ("agent_run", "model_check", "prediction_set_creation", "model_prediction")

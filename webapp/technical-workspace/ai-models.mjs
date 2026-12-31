@@ -2,7 +2,7 @@
 import { escapeHtml, request } from '../shared/claims.mjs';
 import { dayText, momentOf } from '../shared/dates.mjs';
 import { crossTestSection } from '../shared/cross-tests.mjs';
-import { benchmarkSection, checkSection, dollars } from '../shared/model-measurements.mjs';
+import { benchmarkSection, dollars, measurementSection } from '../shared/model-measurements.mjs';
 
 const API = '/api/technical';
 const table = (label, head, rows) => `<div class="db-scroll legal-table" tabindex="0" role="region" aria-label="${escapeHtml(label)}"><table><thead><tr>${
@@ -54,7 +54,7 @@ function applicationForm(item) {
 }
 
 export function applicationSection({ applications, assignment_changes: changes, names }) {
-  return `<section class="detail-panel"><h2>Anwendungen</h2><p class="panel-copy">Eine Anwendung arbeitet nur mit dem Modell, das ihr zugeordnet ist. Externe Modelle dienen bisher nur als Maßstab.</p>${applications.map(applicationForm).join('')}
+  return `<section class="detail-panel"><h2>Anwendungen</h2><p class="panel-copy">Eine Anwendung arbeitet nur mit dem Modell, das ihr zugeordnet ist. Wählbar sind Modelle, die gemessen und von der Rolle legal freigegeben sind.</p>${applications.map(applicationForm).join('')}
     ${history('Letzte Zuordnungen', ['Geändert', 'Von', 'Anwendung', 'Modell', 'Begründung'], changes.map((item) => [escapeHtml(momentOf(item.recorded_at)), escapeHtml(item.actor),
       escapeHtml(names[item.application] ?? item.application), item.model ? `${escapeHtml(item.model)}<br><span class="panel-copy">${escapeHtml(names[item.path] ?? item.path)}</span>` : 'Kein Modell', escapeHtml(item.reason)]))}</section>`;
 }
@@ -80,7 +80,7 @@ export function pathSection({ paths, providers, checked, paths_checked: seen, ow
 }
 
 export const modelsPage = (data) => `<div class="page-heading"><h1>KI-Modelle</h1><p>Welche Anwendung nutzt welches Modell, und was kostet es?</p></div>
-  <p role="status" aria-live="polite" data-message></p>${switchSection(data)}${applicationSection(data)}${budgetSection(data)}${costSection(data)}${pathSection(data)}${checkSection(data.checks)}${benchmarkSection(data.benchmarks)}${data.cross ? crossTestSection(data.cross) : ''}`;
+  <p role="status" aria-live="polite" data-message></p>${switchSection(data)}${applicationSection(data)}${budgetSection(data)}${costSection(data)}${pathSection(data)}${measurementSection(data.measurements)}${benchmarkSection(data.benchmarks, data.names)}${data.cross ? crossTestSection(data.cross) : ''}`;
 
 /** Zugang und Läufe stammen aus zwei Schnittstellen. */
 const load = async () => { const [data, cross] = await Promise.all([request(`${API}/ai-models`), request(`${API}/cross-tests`)]); return { ...data, cross }; };
@@ -103,6 +103,9 @@ function show(root, data, message = '') {
   root.querySelectorAll('[data-assign]').forEach((form) => send(form, 'ai-assignments', (values) => {
     return { application: form.dataset.assign, ...chosenModel(values.get('choice')), reason: values.get('reason') };
   }, 'Zuordnung gespeichert.'));
+  root.querySelectorAll('[data-measurement]').forEach((form) => send(form, 'ai-measurements', (values) => ({
+    application: values.get('application'), ...chosenModel(values.get('choice') || null), max_cost: Number(values.get('max_cost')),
+  }), 'Messung gestartet. Die Seite neu laden zeigt den Fortschritt.'));
   root.querySelectorAll('[data-cross-test]').forEach((form) => send(form, 'cross-tests', (values) => ({
     area: values.get('area'), models: values.getAll('model').map((value) => JSON.parse(value)), max_cost: Number(values.get('max_cost')),
   }), 'Lauf gestartet. Die Seite neu laden zeigt den Fortschritt.'));

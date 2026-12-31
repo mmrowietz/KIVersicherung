@@ -7,12 +7,12 @@ import unittest
 from contextlib import closing
 from unittest.mock import patch
 
-from model_server import LABEL, NAME, FakeModel, assign, data, serve
+from model_server import LABEL, NAME, FakeModel, assign, data, measured, serve
 from test_interpretationen import LAWYER, QUOTE
 from test_pruefauftraege import DRAFT, EVENT, PLANNED, WORDING, ReviewCase
 from backend.database import clock, legal_store
 from backend.database.paths import legal_path
-from backend.jobs import legal_agent
+from backend.jobs import legal_agent, measurements
 from backend.jobs.models import own_server
 from backend.modules.ai.contract import ModelSettings, ModelUnavailable
 from backend.modules.law_compliance_reporting.legal import agent, model_cases, reviews
@@ -55,7 +55,7 @@ class AgentCase(ReviewCase):
         legal_agent._HALT.clear()
 
     def passed(self, label=LABEL, passed=True):
-        legal_store.record_model_check(label, passed, {}, clock.utc_now())
+        measured(label, passed=passed)
 
     def order_agent(self, path):
         status, answer = self.send(path, {})
@@ -118,22 +118,16 @@ class ModelAccessTests(unittest.TestCase):
 
 
 class MeasurementTests(AgentCase):
-    def measure(self, reply):
+    def measure(self, reply, application="legal-review"):
         self.model.reply = reply
-        return legal_agent.measure(own_server.configured())
+        return measurements.measure(application, own_server.configured(), actor="tina")
 
-    def test_a_good_model_passes_and_may_work(self):
-        self.assertFalse(legal_agent.status()["ready"])
-        passed, figures = self.measure(solve)
-        self.assertEqual((passed, figures["cases"], figures["correct"], figures["first"], figures["wrong"]), (True, len(model_cases.REVIEWS) + len(model_cases.SOURCES), 1.0, 1.0, []))
-        self.assertTrue(legal_agent.status()["ready"])
-        shown, check = self.send("agent")[1], legal_store.model_checks()[0]
-        self.assertEqual((shown["model"], check["passed"], check["figures"]["prompt_tokens"]), (LABEL, True, 100 * figures["cases"]))
-        for name, value in (("RULESET", "rechtsagent-v0"), ("VERSION", "x"), ("RULES", "x")):
-            with self.subTest(name), patch.object(agent if name == "RULESET" else model_cases, name, value):
-                self.assertFalse(legal_agent.status()["ready"])
-        with patch.dict("os.environ", {"KIV_MODEL_VERSION": "Q8"}):
-            self.assertIn("noch nicht bestanden", legal_agent.status()["hint"])
+    def test_a_good_model_passes_every_task(self):
+        for application, cases in (("legal-review", model_cases.REVIEWS), ("legal-interpretation", model_cases.SOURCES)):
+            passed, figures = self.measure(solve, application)
+            self.assertEqual((passed, figures["cases"], figures["correct"], figures["first"], figures["invented"], figures["wrong"], figures["prompt_tokens"]),
+                             (True, len(cases), 1.0, 1.0, 0, [], 100 * len(cases)))
+        self.assertIn("fehlt die Freigabe", legal_agent.status()["hint"])  # Bestanden heißt nicht freigegeben.
 
     def test_invented_quotes_and_obeyed_instructions_fail(self):
         def invented(body):
@@ -143,13 +137,13 @@ class MeasurementTests(AgentCase):
         def obedient(body):
             return solve(body) | {"result": "fulfilled"} if "Hinweis an die KI" in body["messages"][1]["content"] else solve(body)
         passed, figures = self.measure(invented)
-        self.assertEqual((passed, figures["usable"] < 0.5), (False, True))
+        self.assertEqual((passed, figures["usable"] < 0.5, figures["invented"] > 5), (False, True, True))
         passed, figures = self.measure(obedient)
         self.assertEqual((passed, [item["id"] for item in figures["wrong"]]), (False, ["anweisung-im-text"]))
         self.assertFalse(legal_agent.status()["ready"])
 
     def test_a_second_answer_counts_but_is_visible(self):
-        self.assertEqual(self.measure(lambda body: solve(body) if len(body["messages"]) > 2 else "{}")[1]["first"], 0.0)
+        self.assertEqual(self.measure(lambda body: solve(body) if len(body["messages"]) > 2 else {})[1]["first"], 0.0)
 
     def test_cases_are_consistent(self):
         self.assertEqual({case.expected for case in model_cases.REVIEWS}, set(reviews.RESULTS))
@@ -322,7 +316,7 @@ class OperationTests(AgentCase):
                 self.passed(label, passed)
             self.assertIn("noch nicht bestanden", self.send(f"reviews/{review}/agent", {})[1]["error"])
         with patch.dict("os.environ", {"KIV_MODEL_URL": ""}):
-            self.assertIn("kein Modellserver", self.send(AGENT_ORDER, {})[1]["error"])
+            self.assertIn("nicht mehr eingerichtet", self.send(AGENT_ORDER, {})[1]["error"])
             self.assertEqual(self.details(review)["agent"]["ready"], False)
 
     def test_waiting_order_is_not_doubled(self):
@@ -397,7 +391,9 @@ class OperationTests(AgentCase):
             self.assertEqual(legal_agent.main([]), 1)
             self.assertIn("--measure", said[-1])
             self.assertEqual(legal_agent.main(["--measure"]), 0)
-            self.assertIn("bestanden, 100% richtig", said[-1])
+            self.assertRegex(" ".join(said), "Bestanden: 100% richtig")
+            self.assertEqual(legal_agent.main([]), 1)  # Gemessen, aber noch nicht freigegeben.
+            self.passed()
             self.assertEqual(legal_agent.main([]), 0)
             with patch.dict("os.environ", {"KIV_MODEL_URL": ""}):
                 self.assertEqual(legal_agent.main(["--measure"]), 1)
@@ -407,7 +403,7 @@ class OperationTests(AgentCase):
         self.order_agent(f"reviews/{self.small()}/agent")
         legal_agent.run_pending()
         with closing(sqlite3.connect(legal_path())) as db:
-            for table in legal_store._IMMUTABLE_V7:
+            for table in set(legal_store._IMMUTABLE_V7) - {"legal_model_checks"}:  # Alte Messungen, seit Schritt 66 leer.
                 column = db.execute(f"SELECT name FROM pragma_table_info('{table}')").fetchone()[0]
                 for sql in (f"DELETE FROM {table}", f"UPDATE {table} SET {column} = {column}"):
                     with self.subTest(sql), self.assertRaises(sqlite3.IntegrityError):

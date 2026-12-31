@@ -7,7 +7,7 @@ from backend.modules.ai.cross_test import decision
 from backend.auth import service as auth
 from backend.database import applications as store
 from backend.modules.market import directory
-from backend.database import ai_store, cross_test_store, analysis_store, consequences, delivery_store, experiment_store, legal_store, market_store
+from backend.database import ai_store, cross_test_store, measurement_store, analysis_store, consequences, delivery_store, experiment_store, legal_store, market_store
 from backend.modules.law_compliance_reporting.legal import agent_repository, classifications, interpretations, opinions, prediction_repository, reviews
 from backend.database.cancellation_journal import current_cancellation
 from backend.database.paths import auth_path, calculations_path
@@ -20,7 +20,7 @@ from backend.modules.disputes import journal as disputes
 from backend.modules.disputes import proceedings, recoveries
 from backend.modules.customers.privacy import erasure_journal, measures
 from backend.modules.documents import deliveries, receipts
-from backend.jobs import rulesets
+from backend.jobs import case_sets, rulesets
 from backend.modules.oversight import journal as oversight
 from backend.modules.policies import holders, renewals
 from backend.modules.products.states import SUBJECTS
@@ -256,7 +256,6 @@ def snapshot(today):
             for number, state in reviews.states(db, review_subjects.catalog(), today).items():
                 result["compliance_finding", number] = state
             result |= {("agent_order", number): state for number, state in agent_repository.order_states(db).items()}
-            result |= {("model_check", row["id"]): "passed" if row["passed"] else "failed" for row in db.execute("SELECT id, passed FROM legal_model_checks")}
             result |= prediction_repository.states(db)
             result |= {("compliance_review", row[0]): "stored" for row in db.execute("SELECT id FROM legal_reviews")}
             result |= {("process_draft", row[0]): "stored" for row in db.execute("SELECT code FROM legal_review_subjects WHERE kind = 'draft'")}
@@ -264,10 +263,16 @@ def snapshot(today):
     result |= {("ai_switch", code): "on" if enabled else "off" for code, enabled in models["switches"].items()}
     result |= {("ai_path", path): item["state"] for path, item in ai_store.path_reviews("internal", f"{today}T00:00:00+00:00").items()}
     result |= {("ai_assignment", code): "assigned" if chosen else "none" for code, chosen in ai_store.assignments().items()}
+    for application in case_sets.AREAS:
+        basis = case_sets.basis(application)
+        result |= {("ai_model", (application, *key)): state["id"] for key, state in measurement_store.releases(application, basis).items()}
+    with ai_store.reading() as db:
+        result |= {("model_check", row["measurement_id"]): row["outcome"] for row in db.execute("SELECT measurement_id, outcome FROM ai_measurement_results ORDER BY start_id")} if db else {}
     with cross_test_store.reading() as db:
         if db:
             last = {row["run_id"]: row["outcome"] for row in db.execute("SELECT run_id, outcome FROM test_run_results ORDER BY id")}
             result |= {("cross_test", run): last.get(run, "none") for (run,) in db.execute("SELECT id FROM test_runs")}
+            result |= {("cross_test", item["id"]): "adopted" for item in cross_test_store.completed_runs() if item["adopted"]}
             verdicts = {}
             for case, verdict in db.execute("SELECT case_id, verdict FROM test_verdicts ORDER BY id"):
                 verdicts.setdefault(case, []).append(verdict)

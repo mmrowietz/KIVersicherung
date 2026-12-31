@@ -8,8 +8,9 @@ from datetime import date
 
 from ..database import clock, legal_store
 from ..modules.ai.contract import ModelSettings, ModelUnavailable
+from ..modules.ai.measurement import ATTEMPTS
 from ..modules.law_compliance_reporting.legal import prediction
-from .legal_agent import ATTEMPTS, alone
+from .locks import alone
 from .models import gateway, own_server
 
 LOCK = "legal-prediction.lock"
