@@ -54,6 +54,14 @@ class RepositoryTests(unittest.TestCase):
         named |= {name for kind in ("decisions", "entries") for item in data[kind] for name in item["docs"]}
         self.assertEqual([name for name in sorted(named) if not (project_status.DOCS / name).is_file()], [])
 
+    def test_every_relative_link_in_the_documents_leads_to_a_file(self):
+        for path in sorted(project_status.DOCS.rglob("*.md")):
+            text = path.read_text(encoding="utf-8")
+            targets = {target.split("#")[0] for target in re.findall(r"\]\(([^)\s]+)\)", text) if not target.startswith(("http", "mailto"))} - {""}
+            with self.subTest(file=path.relative_to(project_status.DOCS).as_posix()):
+                self.assertEqual([target for target in sorted(targets) if not (path.parent / target).exists()], [])
+                self.assertNotRegex(text, r"\]\([^)\s]*\.md[^)\s]*\s", "Link ohne schließende Klammer")
+
     def test_plans_do_not_contradict_the_decisions(self):
         states = {item["id"]: item["state"] for item in project_status.load()["decisions"]}
         for path in sorted(project_status.DOCS.rglob("*.md")):

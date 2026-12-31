@@ -7,7 +7,7 @@ Stand 26. Dezember 2026. **Status:** Zuordnung, Dialog und Transkript sind [umge
 - Ein Produkt besteht aus **Leistungen** (`Coverage` in `backend/modules/products/models.py`). Jede Leistung hat eine Grenze, aber keinen Preis.
 - Eine Schadenart ordnet heute genau **eine** Leistung zu (`ClaimKind.coverage_id` in `backend/modules/products/claim_rules.py`). Die Deckungsprüfung speichert je Teilschaden genau ein `coverage_id` (`backend/database/migrations/v018_claims.py`, Tabelle der Prüfungen).
 - Mehrere Leistungen, die denselben Schaden decken, lassen sich damit nicht abbilden.
-- Die Schadenmeldung nimmt einen Freitext und Schadenarten auf ([Schadenmeldung](schadenmeldung.md). Einen geführten Dialog mit dem Kunden gibt es nicht.
+- Die Schadenmeldung nimmt einen Freitext und Schadenarten auf ([Schadenmeldung](schadenmeldung.md)). Einen geführten Dialog mit dem Kunden gibt es nicht.
 - Ein Transkript des Hergangs wird nicht gespeichert.
 
 ## Ziel

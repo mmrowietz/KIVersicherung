@@ -35,7 +35,7 @@ Startseite und `#/antrag` bieten zwei gleichwertige Wege: **Neuen Antrag stellen
   - **Neuen Antrag stellen:** Tarifdaten eingeben wie bisher,
   - **Antrag bestätigen:** Antragsnummer und Code aus dem Brief eingeben.
 - Beide Wege führen in dieselbe Strecke, damit der Kunde nicht zwischen zwei Verfahren wechseln muss. Die Bestätigung erfolgt auf derselben Seitenfolge und mit denselben Schritten wie bisher (Beginn, Beitrag, Zustimmung).
-- Die Entscheidung über den Abschluss bleibt bei den bestehenden Regeln ([automatischer Abschluss](../vertrag/automatischer-abschluss.md). Die Strecke ändert nur die Einstiegsführung.
+- Die Entscheidung über den Abschluss bleibt bei den bestehenden Regeln ([automatischer Abschluss](../vertrag/automatischer-abschluss.md)). Die Strecke ändert nur die Einstiegsführung.
 - Der eigene Menüpunkt entfällt. Die Adresse `#/nachweis` öffnet weiter die Bestätigung, damit Verweise gültig bleiben.
 - Wer keinen Code hat, erfährt, wo er steht und was ohne Bestätigung geschieht.
 - Beitrag berechnen, Angebot speichern und Antrag stellen werden eine Strecke. Heute gibt der Kunde seine Tarifdaten im Antrag erneut ein.
@@ -64,8 +64,8 @@ Das Prüfskript ersetzt keine Prüfung mit einem Screenreader oder nach BFSG. Be
 
 ## Zusammenhang mit anderen Plänen
 
-- **Messbarkeit ([AP-27](experimente-kundenverhalten.md):** Gestaltungsvarianten des öffentlichen Auftritts sind nur mit dem dort beschriebenen Register zulässig. Pflichtinhalte bleiben geschützt.
-- **Chatbot ([AP-28](../ki/ki-beratung-chatbot.md):** Ein Einstieg in den Chat kann später neben den beiden Wegen stehen. Der Chat ändert keinen Antrag.
+- **Messbarkeit ([AP-27](experimente-kundenverhalten.md)):** Gestaltungsvarianten des öffentlichen Auftritts sind nur mit dem dort beschriebenen Register zulässig. Pflichtinhalte bleiben geschützt.
+- **Chatbot ([AP-28](../ki/ki-beratung-chatbot.md)):** Ein Einstieg in den Chat kann später neben den beiden Wegen stehen. Der Chat ändert keinen Antrag.
 
 ## Entscheidungen
 

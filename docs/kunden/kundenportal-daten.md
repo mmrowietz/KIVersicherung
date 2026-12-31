@@ -4,7 +4,7 @@ Schritt 49 Teil 1 des [Umbaus](../plaene/automatisierungsumbau.md). Kunden erled
 
 ## Abnahmekriterien
 
-**Zweiter Faktor ([Gutachten B25](../recht/automatisierungsgutachten.md)**
+**Zweiter Faktor ([Gutachten B25](../recht/automatisierungsgutachten.md))**
 
 1. Ohne bestätigten Code gibt das Portal keine Datenauskunft heraus und ändert weder Anschrift, Name, E-Mail-Adresse, Bankverbindung noch Geburtsdatum. Es speichert dann auch nichts.
 2. Die Prüfung liegt an einer Stelle vor allen Aktionen. Ein neuer Weg zu geschützten Daten fällt im Test auf, wenn er nicht eingeordnet ist.

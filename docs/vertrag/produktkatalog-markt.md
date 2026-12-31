@@ -13,7 +13,7 @@ Stand 26. Dezember 2026. **Status:** Katalog, Quellenregister und Leistungsvergl
 
 - Preise je Tarif berechnen sich aus Eingaben: `backend/modules/products/pricing.py` nennt Postleitzahl, Geburtsdatum, Alter, Familienstand und Kinder.
 - Versicherungssteuer ist modelliert: `backend/modules/products/insurance_tax.py`.
-- Leistungen sind mit Grenzen beschrieben, aber ohne Preis ([Zuordnung zu Leistungen](../schaden/leistungszuordnung-schaden.md).
+- Leistungen sind mit Grenzen beschrieben, aber ohne Preis ([Zuordnung zu Leistungen](../schaden/leistungszuordnung-schaden.md)).
 - Die Rechtsdatenbank prüft Quellen vor der Anbindung und führt ein Register mit Nutzungsbedingungen und `robots.txt`. Dieses Muster wird übernommen ([Rechtsdatenbank](../recht/rechtsdatenbank.md), Abschnitt „Geprüfte Quellen“).
 
 ## Quellen
