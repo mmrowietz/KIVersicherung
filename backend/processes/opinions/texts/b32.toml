@@ -1,6 +1,6 @@
-written_on = "2026-12-27"
+written_on = "2026-12-31"
 model = "claude-opus-5-6"
-subject = "ac4c60aba294358e"
+subject = "49fea5d09f352b3c"
 certainty = "high"
 builds_on = ["G2"]
 
@@ -14,7 +14,8 @@ Freigeben muss ihn die Geschäftsleitung. Das verlangt das Gesetz beim jährlich
 '''
 
 facts = '''
-Der Ablauf ist nur geplant. Die App soll Kennzahlen aus den Fachbereichen zusammenführen und einen Entwurf mit Quellen und offenen Punkten speichern. Danach soll eine Person ihn fachlich freigeben.
+Umgesetzt ist ein interner Quartalsbericht. Nach jedem Quartal stellt eine Regel Kennzahlen zu Verträgen, Beiträgen, Schäden, Zahlungen und Reserven zusammen, prüft sie rechnerisch und nennt offene Punkte und nachträgliche Änderungen am Vorquartal. Eine Person mit der Rolle management gibt die Fassung frei oder mit Begründung zurück.
+Der Bericht geht an keine Behörde und wird nicht veröffentlicht. Behördenformate gibt es nicht.
 '''
 
 counter = '''
@@ -32,14 +33,14 @@ Nachweis: Genehmigung mit Person und Datum.
 
 own_rules = '''
 Eine zusätzliche fachliche Freigabe vor der Geschäftsleitung ist üblich, aber hier nicht als feste Pflicht belegt.
+Auch die Freigabe des heutigen internen Berichts ist eine eigene Festlegung. Die Vorschriften zur Genehmigung gelten für Berichte, die veröffentlicht oder der Aufsicht übermittelt werden [1][2].
 '''
 
 changes = '''
-1. Im geplanten Ablauf die fachliche Freigabe durch eine Genehmigung der Geschäftsleitung ergänzen.
-2. Je Bericht festlegen, wer genehmigen muss: alle Mitglieder oder eine leitende Person.
-3. Vollständigkeit, Stand und Genauigkeit automatisch prüfen und Abweichungen zum Vorbericht erklären.
-4. Termine überwachen und früh erinnern.
-5. Nach der Genehmigung automatisch übermitteln.
+Für den internen Bericht sind keine Änderungen nötig. Vor einem Bericht an die Aufsicht:
+1. Je Bericht festlegen, wer genehmigen muss: alle Mitglieder oder eine leitende Person.
+2. Gesetzliche Termine überwachen und früh erinnern.
+3. Nach der Genehmigung automatisch übermitteln.
 '''
 
 open_points = '''
@@ -77,6 +78,13 @@ event = "supervisory_report_approval"
 title = ""
 level = "4"
 reason = "Die Geschäftsleitung muss vor der Übermittlung genehmigen [2], beim Solvabilitäts- und Finanzbericht kraft Gesetzes [1]."
+provisions = "§ 40 VAG; § 43 VAG"
+
+[[ratings]]
+event = "supervisory_report_return"
+title = ""
+level = "4"
+reason = "Die Rückgabe ist die andere Seite derselben Entscheidung. Nur wer auch ablehnen kann, genehmigt wirksam."
 provisions = "§ 40 VAG; § 43 VAG"
 
 [[sources]]

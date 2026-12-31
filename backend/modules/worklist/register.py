@@ -27,6 +27,7 @@ KINDS = {
     "mailbox": Kind("Anliegen beantworten", ("mailbox",), "#/mailbox"),
     "termination": Kind("Kündigung prüfen", ("default-termination", "discretionary-termination"), "#/policies"),
     "adjustment": Kind("Beitragsanpassung beschließen", ("premium-adjustment",), "#/premium-adjustments", "management"),
+    "report": Kind("Quartalsbericht freigeben", ("supervisory-report",), "#/reports", "management"),
     "delivery": Kind("Zustellung klären", ("delivery-exceptions",), "#/deliveries"),
     "event-review": Kind("Unklares Vertragsereignis", ("event-reviews",), "#/event-reviews"),
     "reason": Kind("Begründung freigeben", ("reason-catalog",), "#/decision-reasons", "legal"),
@@ -56,5 +57,4 @@ EXEMPT = {
     "ai-paths": "Wird bei Bedarf geprüft. Ein abgelaufener Weg sperrt sich selbst.",
     "staff-accounts": "Kontenverwaltung durch die Rolle admin, getrennt vom Fachbetrieb.",
     "product-development": "Erprobung an erzeugten Daten, ohne wartende Kunden.",
-    "supervisory-report": "Noch nicht umgesetzt (Entscheidung E11).",
 }

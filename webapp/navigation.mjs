@@ -17,6 +17,8 @@ export function parseRoute(hash) {
   if (path === 'event-reviews') return { page: 'event-reviews' };
   if (path === 'oversight') return { page: 'oversight' };
   if (path === 'worklist') return { page: 'worklist' };
+  const report = /^reports(?:\/(\d+))?$/.exec(path);
+  if (report) return report[1] ? { page: 'reports', id: report[1] } : { page: 'reports' };
   if (path === 'decision-reasons') return { page: 'decision-reasons' };
   const file = /^(claims|disputes|recoveries|mailbox)(?:\/([\w-]+))?$/.exec(path);
   if (file) return file[2] ? { page: file[1], id: file[2] } : { page: file[1] };

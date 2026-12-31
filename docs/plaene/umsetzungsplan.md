@@ -137,10 +137,11 @@ Drei getrennte Pull Requests, die Versicherungsteuer zuerst, weil sie Rechnungsb
 
 ## Block F: Compliance und Bericht
 
-### 16. Aufsichtsbericht
+### 16. Aufsichtsbericht (umgesetzt)
 
 - Kennzahlen zu Verträgen, Beiträgen und Schäden für einen Zeitraum und Kenntnisstand, reproduzierbar gespeichert.
 - Entwurf, Freigabe und Berichtsversion sind historisiert. Es gibt keine Übermittlung an Behörden.
+- Umgesetzt am 31. Dezember 2026, siehe [Quartalsbericht](../recht/quartalsbericht.md).
 - Entscheidung E10e vom 31. Dezember 2026: interner Quartalsbericht zu Verträgen, Beiträgen, Schäden, Zahlungen und Reserven, als Tabelle und CSV, ohne Behördenformate.
 
 ### 17. Rechtsquellen und Prüfagent

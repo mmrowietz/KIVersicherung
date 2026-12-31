@@ -4,7 +4,7 @@ Fachmodule besitzen ihre Daten und Geschäftsregeln. Die Prozessschicht beschrei
 
 ## Akzeptanzkriterien
 
-- Abschluss, Schadenbearbeitung, Vertragsänderung, Kündigung, Verlängerung und Aufsichtsbericht besitzen getrennte Definitionen.
+- Abschluss, Schadenbearbeitung, Vertragsänderung, Kündigung, Verlängerung und [Quartalsbericht](../recht/quartalsbericht.md) besitzen getrennte Definitionen.
 - Schritte benennen beteiligte Fachmodule und vorausgehende Schritte.
 - Die Webapp zeigt eine Prozessauswahl, einen grafischen Ablauf und Details zum ausgewählten Schritt mit Links zu den Fachmodulen.
 - Definitionen werden auf gültige Modulreferenzen, eindeutige Schritte und zyklusfreie Abhängigkeiten geprüft.

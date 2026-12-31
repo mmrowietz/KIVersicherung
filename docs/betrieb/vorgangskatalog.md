@@ -282,8 +282,9 @@ Diese Vorgänge gelten für alle Sparten. Ihr Ablauf führt die Folgen selbst au
 | Recht und Aufsicht | `model_check` Messung eines Sprachmodells | Versicherer | umgesetzt |
 | Recht und Aufsicht | `prediction_set_creation` Fallsammlung für die Urteilsvorhersage | Versicherer | umgesetzt |
 | Recht und Aufsicht | `model_prediction` Urteilsvorhersage durch ein Sprachmodell | Versicherer | umgesetzt |
-| Recht und Aufsicht | `supervisory_report_draft` Entwurf eines Aufsichtsberichts | Versicherer | geplant |
-| Recht und Aufsicht | `supervisory_report_approval` Freigabe eines Aufsichtsberichts | Versicherer | geplant |
+| Recht und Aufsicht | `supervisory_report_draft` Entwurf eines [Quartalsberichts](../recht/quartalsbericht.md) | Versicherer | umgesetzt |
+| Recht und Aufsicht | `supervisory_report_approval` Freigabe eines Quartalsberichts | Versicherer | umgesetzt |
+| Recht und Aufsicht | `supervisory_report_return` Rückgabe eines Quartalsberichts | Versicherer | umgesetzt |
 
 Voraussetzungen, Folgen und Pfade stehen in `general_events.py` und in der Webapp.
 

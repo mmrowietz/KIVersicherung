@@ -13,6 +13,7 @@ from ..modules.claims import payments as claim_payments, repository as claims
 from ..modules.customers import conversations
 from ..modules.disputes import journal as disputes, proceedings, recoveries
 from ..modules.followups import journal as rule_journal
+from ..modules.law_compliance_reporting.reports import journal as reports, quarters
 from ..modules.oversight import journal as oversight, register as processes, sampling
 from ..modules.policies import adjustments, periods
 from ..modules.reasons import journal as reasons
@@ -142,6 +143,10 @@ def _releases(db, today):
             yield _case("reason", item["id"], f"Begründung {item['code']}", "Die Rolle legal gibt frei.")
     for gap in reasons.open_gaps(db):
         yield _case("reason", f"gap-{gap['id']}", "Freitext ohne Katalogeintrag", "Eintrag anlegen oder abschließen.")
+    for item in reports.waiting(db):
+        yield _case("report", item["id"], f"{quarters.parse(item['quarter']).label}, Fassung {item['version']}",
+                    "Die Geschäftsleitung gibt den Entwurf frei oder zurück." if item["state"] == "draft" else "Zurückgegeben. Offene Punkte klären und eine neue Fassung erstellen.",
+                    href=f"#/reports/{item['id']}")
     current = rulesets.current()
     for code, process in processes.PROCESSES.items():
         state = oversight.standing(db, code, current[code])

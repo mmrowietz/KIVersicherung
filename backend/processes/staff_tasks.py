@@ -5,7 +5,7 @@ Welche Vorgänge Mitarbeitende auslösen, folgt aus den freigegebenen Routen. Je
 """
 from dataclasses import dataclass
 
-VERSION, AS_OF = "mitarbeit-v26", "2026-12-31"
+VERSION, AS_OF = "mitarbeit-v27", "2026-12-31"
 NOTICE = ("Vorläufige Einschätzung anhand der gespeicherten Rechtstexte, nicht juristisch geprüft. "
           "Verbindlich wird sie erst mit einem Befund, den die Rolle „legal“ freigibt.")
 AREAS = {"application": "Angebot, Antrag und Abschluss", "customer": "Kunde und Datenschutz", "change": "Änderung am Vertrag", "term": "Laufzeit",
@@ -349,9 +349,10 @@ TASKS = (
          "Die Technik startet Messungen und Läufe. Die Rolle legal beurteilt abweichende Fälle und eine Stichprobe der bestandenen, je zwei Personen, und übernimmt geprüfte Läufe in den Fallbestand.",
          "Erzeugen, Beantworten, Vergleich und Auswahl der Fälle laufen ohne Mitarbeitende.", "Start mit Kostengrenze, die Urteile und die Übernahme.", "conditions",
          "Ein von einem Modell erzeugter Wahrheitswert ist nicht geprüft. Ob er stimmt, beurteilen fachkundige Personen.", "§ 23 VAG, Art. 14 KI-VO"),
-    Task("supervisory-report", "compliance", "Berichte an die Aufsicht", ("supervisory_report_draft", "supervisory_report_approval"), "required", "human",
-         "Noch nicht umgesetzt.", "Der Entwurf entsteht aus dem Bestand.", "Prüfung und Freigabe.", "conditions",
-         "Berichte müssen vollständig, aktuell und genau sein. Dafür steht das Unternehmen ein.", "§ 43 VAG", ("Entscheidung E11",)),
+    Task("supervisory-report", "compliance", "Quartalsbericht", ("supervisory_report_draft", "supervisory_report_approval", "supervisory_report_return"), "required", "human",
+         "Den Entwurf erstellt und prüft eine Regel nach jedem Quartal. Die Geschäftsleitung gibt ihn frei oder zurück.", "Keine weitere Regel. Eine neue Fassung nach späteren Buchungen startet eine Person, damit eine freigegebene nicht unbemerkt altert.",
+         "Freigabe oder Rückgabe, Klärung offener Punkte.", "conditions",
+         "Angaben an die Aufsicht müssen vollständig, aktuell und genau sein. Dafür steht das Unternehmen ein. Der heutige Bericht bleibt intern.", "§ 43 VAG"),
 )
 _TASK_OF = {event: task for task in TASKS for event in task.events}
 

@@ -11,6 +11,7 @@ def current():
     from ..modules.disputes import recoveries
     from ..modules.documents import deliveries
     from ..modules.law_compliance_reporting.legal import agent, opinions, updates
+    from ..modules.law_compliance_reporting.reports import figures as reports
     from ..modules.market import page_text, register_file, tariff_rules
     from ..modules.oversight import register, sampling
     from ..modules.worklist.register import VERSION as worklist
@@ -26,7 +27,7 @@ def current():
         register.MAILBOX: conversation_store.RULES.version,
         register.DISPUTES: f"{dispute_store.RULES.version}, {proceeding_store.RULES.version}, {recoveries.RULES.version}",
         register.EXPERIMENTS: experiment_store.RULES.version, register.OVERSIGHT: sampling.RULES.version,
-        register.WORKLIST: worklist,
+        register.WORKLIST: worklist, register.QUARTERLY_REPORTS: reports.RULESET,
         register.LEGAL: updates.RULESET, register.OPINIONS: opinions.RULESET, register.AGENT: agent.RULESET, register.CLAIM_ANALYSIS: analysis.RULESET,
         register.MARKET: f"{register_file.VERSION}, {page_text.VERSION}, {tariff_rules.VERSION}",
         register.DEFERRALS: followups.DEFERRALS.version, register.DISPUTE_REMEDIES: followups.REMEDIES,

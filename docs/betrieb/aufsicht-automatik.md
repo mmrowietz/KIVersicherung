@@ -31,6 +31,7 @@ Schritt 47 im [Umbauplan](../plaene/automatisierungsumbau.md#47-aufsicht-über-a
 | `disputes` | Einsprüche und Verfahren überwachen | nein | § 23 VAG | Fristen laufen weiter. Ohne Erinnerung muss die zuständige Person sie selbst verfolgen. |
 | `experiments` | Experimente beenden und auswerten | nein | Art. 5, 6 DSGVO | Auswertung und Löschung verzögern sich. Ein laufendes Experiment lässt sich weiter abschalten. |
 | `automation-oversight` | Automatische Abläufe beobachten | nein | §§ 23, 29 VAG | Es entstehen weder Stichproben noch Berichte. |
+| `quarterly-reports` | [Quartalsbericht](../recht/quartalsbericht.md) entwerfen | nein | §§ 23, 43 VAG | Es entstehen keine Entwürfe. Mitarbeitende können sie selbst erstellen. |
 | `worklist-reminders` | An Fristen erinnern | nein | § 23 VAG | Es entstehen keine Erinnerungen. Fristen stehen weiter im Arbeitskorb. |
 | `legal-updates` | Rechtsquellen abgleichen | nein | § 29 VAG | Der Bestand altert. Mitarbeitende können einen Abruf selbst starten. |
 | `legal-opinions` | Gutachten übernehmen | nein | § 29 VAG | Neue Fassungen werden nicht übernommen. |

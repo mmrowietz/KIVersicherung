@@ -2,7 +2,7 @@
 
 Automatisch erzeugt aus `backend/project_status/stand.toml`, nicht von Hand ändern. Pflege und Bedeutung der Zustände: [Änderungsplanung](aenderungsplanung.md). In der Webapp: **Technischer Arbeitsplatz → Projektstand**.
 
-**49 von 73 Schritten sind fertig.**
+**50 von 73 Schritten sind fertig.**
 
 ## Wartet auf dich
 
@@ -20,7 +20,6 @@ Offene Entscheidungen, die wichtigsten zuerst:
 
 | Schritt | Inhalt | Umfang | Offen | Wartet auf | Modell | Plan |
 | --- | --- | --- | --- | --- | --- | --- |
-| 16 | Aufsichtsbericht | M | – | – | – | [plaene/umsetzungsplan](plaene/umsetzungsplan.md) |
 | 17 | Rechtsquellen und Prüfagent | L | Probelauf mit einem echten Modell | – | – | [plaene/compliance-entwicklungsplan](plaene/compliance-entwicklungsplan.md), [ki/ki-agent](ki/ki-agent.md), [plaene/externe-modelle-plan](plaene/externe-modelle-plan.md) |
 | 49 | Kunden erledigen mehr im Portal | L | Teil 2: Vertrag im Portal übertragen, Todesfall online melden | – | Opus 5.6, hoch | [plaene/automatisierungsumbau](plaene/automatisierungsumbau.md), [kunden/kundenportal-daten](kunden/kundenportal-daten.md) |
 | 50 | Folgearbeiten laufen von selbst | L | Fehlende Dokumente nacherzeugen | – | Sonnet 5.6, mittel | [betrieb/folgearbeiten](betrieb/folgearbeiten.md) |
@@ -79,6 +78,7 @@ Offene Entscheidungen, die wichtigsten zuerst:
 | 13 | Schadenbearbeitung | Schaden | – | [schaden/schadenmeldung](schaden/schadenmeldung.md), [schaden/schadenentscheidung](schaden/schadenentscheidung.md), [schaden/schadenreserven](schaden/schadenreserven.md), [schaden/schadenzahlung](schaden/schadenzahlung.md) |
 | 14 | Dokumente als PDF, Versand, Versicherungsteuer | Unterlagen | – | [betrieb/dokumente-pdf](betrieb/dokumente-pdf.md), [betrieb/dokumentenversand](betrieb/dokumentenversand.md) |
 | 15 | Bearbeitung offener Automatisierungsentscheidungen | Unterlagen | – | [betrieb/automatisierung](betrieb/automatisierung.md) |
+| 16 | Aufsichtsbericht | Recht und Aufsicht | – | [plaene/umsetzungsplan](plaene/umsetzungsplan.md), [recht/quartalsbericht](recht/quartalsbericht.md) |
 | 20 | Kündigungs- und Widerrufsrechte prüfen und berichtigen, Widerruf automatisch | Vertrag und Produkt | – | [zahlung/widerruf-fristen](zahlung/widerruf-fristen.md), [recht/gesetzliche-mindestfristen](recht/gesetzliche-mindestfristen.md) |
 | 21 | Automatischer Abschluss und Portalzugang, Postfach, Dateien | Portal | – | [vertrag/automatischer-abschluss](vertrag/automatischer-abschluss.md), [kunden/portalzugang](kunden/portalzugang.md), [betrieb/postfach](betrieb/postfach.md) |
 | 22 | Einsprüche aufnehmen | Einsprüche | – | [schaden/einsprueche](schaden/einsprueche.md) |
@@ -206,7 +206,7 @@ Offene Entscheidungen, die wichtigsten zuerst:
 | AP-12 | Produkte | Nächstes Produkt und offene Punkte der Privathaftpflicht (E11): mitversicherte Kinder, Alter bei Paaren, maßgeblicher Wohnort | umsetzungsplan.md, Entscheidungen | Teilweise fertig | 18 | – | [plaene/umsetzungsplan](plaene/umsetzungsplan.md) |
 | AP-13 | Betrieb | Nutzerzahl, Verfügbarkeit, Budget (E12) | umsetzungsplan.md, Entscheidungen | Freigegeben | 19 | – | [plaene/umsetzungsplan](plaene/umsetzungsplan.md) |
 | AP-14 | KI | Rechner und Budget für offene Modelle, Testlauf mit einem kleinen Modell (E10d) | compliance-entwicklungsplan.md | Fertig | 26 | – | [plaene/compliance-entwicklungsplan](plaene/compliance-entwicklungsplan.md) |
-| AP-15 | Aufsicht | Umfang des Aufsichtsberichts (E10e) | compliance-entwicklungsplan.md | Freigegeben | 16 | – | [plaene/compliance-entwicklungsplan](plaene/compliance-entwicklungsplan.md) |
+| AP-15 | Aufsicht | Umfang des Aufsichtsberichts (E10e) | compliance-entwicklungsplan.md | Fertig | 16 | – | [plaene/compliance-entwicklungsplan](plaene/compliance-entwicklungsplan.md) |
 | AP-16 | Schaden | Statistische Modelle für Schadenreserven (E14) | umsetzungsplan.md, Entscheidungen | Bei Bedarf | – | – | [plaene/umsetzungsplan](plaene/umsetzungsplan.md) |
 | AP-17 | Schaden | Erste Prämie nach § 37 VVG und Leistungsverlust nach § 38 Abs. 2 VVG in der Schadenprüfung | Stand Schadenprüfung | Fertig | 30 | § 37 nur als Hinweis | [schaden/schadendialog](schaden/schadendialog.md) |
 | AP-18 | Schaden | Demo-Reserven nach Rückmeldung prüfen | schadenreserven.md | Bei Bedarf | – | – | [schaden/schadenreserven](schaden/schadenreserven.md) |

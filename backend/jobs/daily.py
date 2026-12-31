@@ -5,13 +5,14 @@ from contextlib import closing
 from ..automation import rules as event_rules
 from ..automation import worker
 from . import erasure, rulesets
-from ..database import access_store, adjustment_store, attachment_store, clock, conclusion_store, confirmation_store, conversation_store, delivery_store, dispute_rule_store, dispute_store, experiment_store, mail_store, oversight_store, proceeding_store, recovery_rule_store, recovery_store, refund_store, renewal_store, review_store, settlement, termination_store, withdrawal_store, worklist_store
+from ..database import access_store, adjustment_store, attachment_store, clock, conclusion_store, confirmation_store, conversation_store, delivery_store, dispute_rule_store, dispute_store, experiment_store, mail_store, oversight_store, proceeding_store, recovery_rule_store, recovery_store, refund_store, renewal_store, report_store, review_store, settlement, termination_store, withdrawal_store, worklist_store
 from ..database.store import open_store
 from ..modules.billing import dunning, refunds
 from ..modules.billing import service as billing
 from ..modules.disputes import recoveries
 from ..modules.documents import deliveries
 from ..modules.followups import rules as followups
+from ..modules.law_compliance_reporting.reports import figures as reports
 from ..modules.oversight import journal as oversight
 from ..modules.oversight import register, sampling
 from ..modules.worklist.register import VERSION as WORKLIST_VERSION
@@ -38,6 +39,7 @@ REVIEW_JOB = register.REVIEW_CLOSURE
 REMEDY_JOB = register.DISPUTE_REMEDIES
 RECOVERY_JOB = register.RECOVERY_PROPOSALS
 ERASURE_JOB = register.ERASURE
+REPORT_JOB = register.QUARTERLY_REPORTS
 CHECK_SECONDS = 3600
 
 
@@ -294,16 +296,21 @@ def run_erasure(today=None, path=None):
     return _supervise(ERASURE_JOB, rulesets.current()[register.ERASURE], (lambda: erasure.scheduled(path),), today, path)
 
 
+def run_reports(today=None, path=None):
+    """Entwirft den Quartalsbericht. Er zählt immer ab heute, weil er den heutigen Kenntnisstand festhält."""
+    return _supervise(REPORT_JOB, reports.RULESET, (lambda: report_store.draft_due(path),), today, path)
+
+
 # Verlängerungen zuerst: Danach berechnet die Folgerechnung den neuen Zeitraum nicht noch einmal.
 # Anpassungen vor der Folgerechnung, damit diese den neuen Beitrag verwendet.
 # Versand nach allen Läufen, die Dokumente erstellen. Er sendet den Hinweis dazu, danach folgen Hinweise auf Nachrichten.
 # Die Freigabe zum erneuten Versuch davor, die Prüfliste nach der Auswertung, die Abhilfe vor der Fristenprüfung der Einsprüche.
-# Die Aufsicht zuletzt, damit sie die Entscheidungen des Tages sieht.
+# Der Quartalsbericht nach allen Buchungen des Tages. Die Aufsicht zuletzt, damit sie die Entscheidungen des Tages sieht.
 # Abschlüsse vor allen anderen, damit neue Verträge am selben Tag berücksichtigt werden.
 JOBS = ((CONCLUSION_JOB, run_conclusions), (ACCESS_JOB, run_invitations), (RENEWAL_JOB, run_renewals), (ADJUSTMENT_JOB, run_adjustments), (JOB, run), (DUNNING_JOB, run_dunning), (PROPOSAL_JOB, run_proposals),
         (REFUND_JOB, run_refunds), (EVENT_JOB, run_events), (REVIEW_JOB, run_reviews), (RETRY_JOB, run_retries), (DELIVERY_JOB, run_deliveries), (MAIL_JOB, run_mail_hints), (MAILBOX_JOB, run_mailbox),
         (REMEDY_JOB, run_remedies), (DISPUTE_JOB, run_disputes), (RECOVERY_JOB, run_recovery_proposals), (EXPERIMENT_JOB, run_experiments), (ERASURE_JOB, run_erasure),
-        (WORKLIST_JOB, run_worklist), (OVERSIGHT_JOB, run_oversight))
+        (REPORT_JOB, run_reports), (WORKLIST_JOB, run_worklist), (OVERSIGHT_JOB, run_oversight))
 
 
 def run_all(today=None, path=None):
@@ -354,6 +361,9 @@ def summary(result):
                 f"{result['failed']} Fehler.")
     if result["job"] == MAIL_JOB:
         return (f"Tageslauf: {result['checked']} Kunden mit neuer Post im Portal geprüft, {result['created']} Hinweise per E-Mail erstellt, "
+                f"{result['failed']} Fehler.")
+    if result["job"] == REPORT_JOB:
+        return (f"Tageslauf: {result['checked']} fällige Quartalsberichte geprüft, {result['created']} Entwürfe erstellt, "
                 f"{result['failed']} Fehler.")
     if result["job"] == EXPERIMENT_JOB:
         return (f"Tageslauf: {result['checked']} Experimente geprüft, {result['created']} Schritte ausgeführt, "

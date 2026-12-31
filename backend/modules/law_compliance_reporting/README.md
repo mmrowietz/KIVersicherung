@@ -4,6 +4,10 @@ Das Modul erfasst Prozessangaben, prüft den Dokumentationsstand anhand eines be
 
 Die Regeln enthalten derzeit keine verbindlichen Rechtsgrundlagen. Für rechtliche Bewertungen und behördliche Berichte müssen Rechtsraum, zuständige Behörde, freigegebene Regeln und Berichtsformate festgelegt werden. Die fachliche Freigabe erfolgt durch Menschen.
 
+## Quartalsbericht
+
+`reports/` berechnet Kennzahlen des Bestands je Quartal und Kenntnisstand, prüft sie und verwaltet die Fassungen, siehe [Quartalsbericht](../../../docs/recht/quartalsbericht.md).
+
 ## Entwicklungsplan
 
 `legal/` enthält Quellenregister, Formate und SQL der [Rechtsdatenbank](../../../docs/recht/rechtsdatenbank.md) mit Gesetzen, EU-Rechtsakten und Entscheidungen.

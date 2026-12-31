@@ -198,12 +198,13 @@ PROFILES = {
                 version="Fassung mit Gültigkeit und Abrufzeit."),
             obj("Vorschrift", "implemented", label="Paragraph, Artikel oder Anhang.", text="Wortlaut je Fassung."),
             obj("Urteil und Aufsichtsposition", "proposed", reference="Fundstelle.", classification="Eigene Einordnung, getrennt vom Wortlaut."),
-            obj("Berichtsentwurf", "proposed", period="Berichtszeitraum.", authority="Vorgesehene Aufsicht.",
-                sources="Verwendete Quellen.", review="Fachlicher Prüfstand."),
+            obj("Quartalsbericht", "implemented", quarter="Berichtszeitraum, zum Beispiel 2026-Q4.", version="Fassung mit Kenntnisstand, Regelversion und Prüfsumme.",
+                figures="Kennzahlen je Sparte mit Vorquartal.", open_points="Lücken und nicht bestandene Prüfungen.", outcome="Freigabe oder Rückgabe durch die Geschäftsleitung."),
         ],
         "restrictions": [
             rule("Compliance", "implemented", "Die lokale Beispielprüfung liefert regelbasierte Hinweise zur fachlichen Bewertung."),
-            rule("Fachverantwortung", "proposed", "Berichtsentwürfe und rechtliche Bewertungen fachlich prüfen und Freigaben dokumentieren."),
+            rule("Quartalsbericht", "implemented", "Nur die Rolle management gibt einen Bericht frei oder zurück. Er wird an keine Behörde übermittelt."),
+            rule("Fachverantwortung", "proposed", "Rechtliche Bewertungen fachlich prüfen und Freigaben dokumentieren."),
         ],
     },
     "ai": {
