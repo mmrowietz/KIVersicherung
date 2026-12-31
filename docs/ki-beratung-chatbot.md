@@ -6,7 +6,7 @@ Entwurf vom 26. Dezember 2026, Schritt 33, Eintrag `AP-28` im [Projektstand](pro
 
 1. **Öffentliche Website:** Ein Chatbot beantwortet Fragen zu Produkten, Tarifen und Ablauf, ohne Anmeldung und ohne Kundendaten.
 2. **Kundenportal:** Der Chatbot hilft angemeldeten Kunden bei Fragen zum eigenen Vertrag und bei der Selbstbedienung, etwa bei Anliegen, Dokumenten und Formularen.
-3. **Lokales Modell:** Das Sprachmodell läuft auf eigener Hardware oder gemieteten Rechnern. Ein fremder Anbieter erhält keine Kundendaten. Gibt es dafür keine Entscheidung, bleibt der Betrieb lokal.
+3. **Lokales Modell:** Das Sprachmodell läuft auf eigener Hardware oder gemieteten Rechnern. Ein externer Anbieter erhält keine Kundendaten, solange Schritt 73 im [Plan für externe Modelle](externe-modelle-plan.md) nicht abgeschlossen ist. Gibt es dafür keine Entscheidung, bleibt der Betrieb lokal.
 4. **Perspektive:** Spracheingabe und Sprachausgabe, lokal betrieben.
 
 ## Grenzen
@@ -30,7 +30,7 @@ Die Fragen für die Prüfung stehen in [Rechtsfragen zum Chatbot](rechtsfragen-k
 ## Architektur
 
 - **Modul** `backend/modules/assistant/` mit klarer Trennung:
-  - **Modellschnittstelle:** Der vorhandene Zugang des [KI-Agenten](ki-agent.md) (`backend/jobs/legal_model.py`) spricht lokale Modelle bereits an. Er wird aus dem Rechtsmodul gelöst und gemeinsam genutzt, statt eine zweite Anbindung zu bauen. Für den Dialog fehlen ihm laufende Ausgabe, Verlauf und gleichzeitige Anfragen. Ein späterer Wechsel auf einen anderen Betrieb ist nur eine neue Implementierung dieser Schnittstelle, wie im Projektrahmen für Übergangslösungen vorgesehen.
+  - **Modellschnittstelle:** Der vorhandene Zugang des [KI-Agenten](ki-agent.md) (`backend/jobs/legal_model.py`) spricht lokale Modelle bereits an. Schritt 64 löst ihn aus dem Rechtsmodul und macht daraus den [gemeinsamen Modellzugang](externe-modelle-plan.md). Für den Dialog fehlen ihm laufende Ausgabe, Verlauf und gleichzeitige Anfragen. Ein späterer Wechsel auf einen anderen Betrieb ist nur eine neue Implementierung dieser Schnittstelle, wie im Projektrahmen für Übergangslösungen vorgesehen.
   - **Wissen:** Auszüge aus Produktbedingungen, Tarifen und Ablaufbeschreibungen, versioniert nach Produktversion. Für das Portal zusätzlich nur die Angaben des angemeldeten Kunden.
   - **Werkzeuge:** Nur lesend für Vertrag, Konto und Dokumente des angemeldeten Kunden. Schreibende Aktionen laufen als Vorschlag, den der Kunde selbst im Portal bestätigt.
   - **Protokoll:** Jede Frage, Antwort, verwendete Quelle, Modellversion und Regelversion wird historisiert gespeichert.

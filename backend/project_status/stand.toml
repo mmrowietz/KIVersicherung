@@ -181,9 +181,10 @@ title = "Rechtsquellen und Prüfagent"
 area = "Recht und Aufsicht"
 state = "partly"
 size = "L"
-decisions = ["E10a", "E10b", "E10c", "E10d"]
-docs = ["compliance-entwicklungsplan.md", "ki-agent.md"]
+decisions = ["E10a", "E10b", "E10c"]
+docs = ["compliance-entwicklungsplan.md", "ki-agent.md", "externe-modelle-plan.md"]
 rest = "Probelauf mit einem echten Modell"
+needs = [66]
 
 [[steps]]
 id = 18
@@ -268,13 +269,14 @@ docs = ["verfahren.md", "abwehr-fuer-kunden.md", "eigene-klagen.md"]
 
 [[steps]]
 id = 26
-title = "Schadenauswertung mit KI, gemeinsamer Modellzugang"
+title = "Schadenauswertung mit KI"
 area = "KI"
 state = "proposed"
 size = "L"
-needs = [30]
-decisions = ["E10d", "E13"]
+needs = [30, 64]
+decisions = ["E13"]
 docs = ["schadenauswertung.md"]
+rest = "Echte Kundendaten erst mit eigenem oder gemietetem Rechner (E10d) oder nach Schritt 73"
 
 [[steps]]
 id = 27
@@ -340,9 +342,10 @@ title = "Chatbot: Website, dann Portal"
 area = "KI"
 state = "proposed"
 size = "L"
-needs = [26, 29]
-decisions = ["E10d", "E12", "E26"]
+needs = [29, 66]
+decisions = ["E12", "E26"]
 docs = ["ki-beratung-chatbot.md"]
+rest = "Echte Kundendaten erst mit eigenem oder gemietetem Rechner (E10d) oder nach Schritt 73"
 
 [[steps]]
 id = 34
@@ -457,9 +460,10 @@ title = "Fallaufbereitung durch KI"
 area = "KI"
 state = "proposed"
 size = "L"
-needs = [44, 26]
-decisions = ["E10d", "E13", "E36"]
+needs = [44, 66]
+decisions = ["E13", "E36"]
 docs = ["fallaufbereitung-begruendungen.md"]
+rest = "Echte Kundendaten erst mit eigenem oder gemietetem Rechner (E10d) oder nach Schritt 73"
 
 [[steps]]
 id = 46
@@ -536,10 +540,11 @@ title = "Post und Schäden mit KI vorbereiten"
 area = "Automatisierung"
 state = "approved"
 size = "L"
-needs = [47, 26]
-decisions = ["E10d", "E13", "E41"]
+needs = [47, 26, 66]
+decisions = ["E13", "E41"]
 docs = ["automatisierungsumbau.md"]
 model = "Opus 5.6, hoch"
+rest = "Echte Kundendaten erst mit eigenem oder gemietetem Rechner (E10d) oder nach Schritt 73"
 
 [[steps]]
 id = 54
@@ -623,7 +628,7 @@ title = "Leistungen mit Sprachmodell auslesen"
 area = "Produkte und Markt"
 state = "proposed"
 size = "L"
-needs = [60, 26]
+needs = [60, 66]
 decisions = ["E43", "E50"]
 docs = ["marktleistungen-plan.md"]
 model = "Opus 5.6, hoch"
@@ -652,13 +657,13 @@ model = "Sonnet 5.6, mittel"
 
 [[steps]]
 id = 64
-title = "Eine Schnittstelle für lokale und externe Modelle"
+title = "Gemeinsamer Modellzugang mit Datenklassen und Protokoll"
 area = "KI"
 state = "proposed"
 size = "L"
 decisions = ["E53"]
-docs = ["ki-zielbild.md"]
-rest = "Überschneidet sich mit dem gemeinsamen Modellzugang aus Schritt 26"
+docs = ["externe-modelle-plan.md", "ki-zielbild.md"]
+rest = ""
 model = "Opus 5.6, hoch"
 
 [[steps]]
@@ -667,20 +672,20 @@ title = "Benchmarks je Anwendung, Modelle prüfen Modelle"
 area = "KI"
 state = "proposed"
 size = "L"
-needs = [64]
+needs = [71]
 decisions = ["E54", "E55", "E57", "E58", "E59"]
-docs = ["ki-zielbild.md"]
+docs = ["externe-modelle-plan.md", "ki-zielbild.md"]
 model = "Sonnet 5.6, mittel"
 
 [[steps]]
 id = 66
-title = "Messung und Freigabe je Anwendung"
+title = "Messung und Freigabe je Anwendung, zuerst Rechtsagent"
 area = "KI"
 state = "proposed"
 size = "M"
-needs = [65]
+needs = [65, 72]
 decisions = ["E56"]
-docs = ["ki-zielbild.md"]
+docs = ["externe-modelle-plan.md", "ki-zielbild.md"]
 rest = "Enthält die neuen Schwellen aus E56, der Code prüft noch mit 80, 90 und 100 Prozent"
 model = "Opus 5.6, hoch"
 
@@ -721,6 +726,40 @@ size = "M"
 needs = [69]
 docs = ["aenderungsplanung.md"]
 model = "Opus 5.6, mittel"
+
+[[steps]]
+id = 71
+title = "Anthropic, OpenAI, Google und Mistral anbinden, mit Monatsbudget"
+area = "KI"
+state = "proposed"
+size = "L"
+needs = [64]
+decisions = ["E60", "E61", "E63"]
+docs = ["externe-modelle-plan.md"]
+model = "Opus 5.6, mittel"
+
+[[steps]]
+id = 72
+title = "Seite „KI-Modelle“ in der Webapp und Freigabe der Wege"
+area = "KI"
+state = "proposed"
+size = "L"
+needs = [71]
+decisions = ["E62"]
+docs = ["externe-modelle-plan.md"]
+model = "Opus 5.6, mittel"
+
+[[steps]]
+id = 73
+title = "Externe Wege für Kundendaten öffnen"
+area = "KI"
+state = "proposed"
+size = "M"
+needs = [66]
+decisions = ["E53"]
+docs = ["externe-modelle-plan.md"]
+external = "Datenschutzprüfung und Verträge mit den Anbietern"
+model = "Opus 5.6, hoch"
 
 [[decisions]]
 id = "E1"
@@ -1204,6 +1243,38 @@ state = "open"
 answer = "Zunächst 50 je Anwendungsgebiet"
 docs = ["ki-zielbild.md"]
 
+[[decisions]]
+id = "E60"
+question = "Welche Zugangswege je Anbieter externer Modelle?"
+state = "decided"
+date = 2026-12-31
+answer = "Zuerst die direkten Schnittstellen aller vier, ohne Kundendaten. Für Kundendaten später nur Wege mit Verarbeitung in der EU"
+docs = ["externe-modelle-plan.md"]
+
+[[decisions]]
+id = "E61"
+question = "Wie hoch ist die Monatsgrenze für externe Modelle?"
+state = "decided"
+date = 2026-12-31
+answer = "25 Dollar für alle Anbieter zusammen, danach harte Sperre"
+docs = ["externe-modelle-plan.md"]
+
+[[decisions]]
+id = "E62"
+question = "Dürfen interne Prozessbeschreibungen an externe Anbieter?"
+state = "decided"
+date = 2026-12-31
+answer = "Ja, ohne Personenbezug und nur bei Zugängen ohne Training mit unseren Daten"
+docs = ["externe-modelle-plan.md"]
+
+[[decisions]]
+id = "E63"
+question = "Offizielle Pakete der Anbieter oder weiter die Standardbibliothek?"
+state = "decided"
+date = 2026-12-31
+answer = "Offizielle Pakete, freiwillig je eingerichtetem Anbieter. Nachteil: bis zu vier weitere Abhängigkeiten"
+docs = ["externe-modelle-plan.md"]
+
 [[entries]]
 id = "AP-1"
 area = "Rechtsdatenbank"
@@ -1613,3 +1684,11 @@ title = "Übersicht über das Projekt zurückgewinnen: Stand, Menü, Dokumente, 
 source = "Vorgabe vom 30. Dezember 2026"
 steps = [67, 68, 69, 70]
 docs = ["aenderungsplanung.md"]
+
+[[entries]]
+id = "AP-51"
+area = "KI, Webapp"
+title = "Neben eigenen Modellen auch externe Modelle von Anthropic, OpenAI, Google und Mistral betreiben, mit Umbau von Backend und Webapp"
+source = "Vorgabe vom 31. Dezember 2026"
+steps = [64, 71, 72, 73]
+docs = ["externe-modelle-plan.md"]

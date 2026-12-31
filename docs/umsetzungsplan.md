@@ -196,7 +196,7 @@ Drei Teile mit je einem eigenen Pull Request (A14):
 
 ### 26. Schadenauswertung mit KI
 
-Umsetzung der geplanten [Schadenauswertung](schadenauswertung.md) (A10). Der Zugang zum Modell aus dem [KI-Agenten](ki-agent.md) lässt sich nutzen. Vorher braucht es Leistungstexte im Tarif, eine eigene Messung und E13, weil hier Kundendaten verarbeitet werden.
+Umsetzung der geplanten [Schadenauswertung](schadenauswertung.md) (A10). Den Zugang zum Modell liefert Schritt 64, siehe [Plan für eigene und externe Modelle](externe-modelle-plan.md). Vorher braucht es Leistungstexte im Tarif, eine eigene Messung und E13, weil hier Kundendaten verarbeitet werden.
 
 ## Entscheidungen
 

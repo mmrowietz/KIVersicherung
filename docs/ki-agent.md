@@ -1,6 +1,6 @@
 # KI-Agent der Rechtsdatenbank
 
-Der Agent schlägt [Interpretationen](rechtsdatenbank.md#interpretationen) und Befunde zu [Prüfaufträgen](rechtsdatenbank.md#prüfaufträge) vor. Er nutzt ein selbst betriebenes offenes Sprachmodell. Jeder Vorschlag ist ein Entwurf, freigeben können nur Menschen mit der Rolle `legal`. Das ist Teil 7 des [Entwicklungsplans](compliance-entwicklungsplan.md). Auch externe Modelle sollen dort möglich sein und an denselben Messungen gemessen werden, siehe [KI-Zielbild](ki-zielbild.md).
+Der Agent schlägt [Interpretationen](rechtsdatenbank.md#interpretationen) und Befunde zu [Prüfaufträgen](rechtsdatenbank.md#prüfaufträge) vor. Er nutzt ein selbst betriebenes offenes Sprachmodell. Jeder Vorschlag ist ein Entwurf, freigeben können nur Menschen mit der Rolle `legal`. Das ist Teil 7 des [Entwicklungsplans](compliance-entwicklungsplan.md). Geplant ist, dass er auch mit externen Modellen arbeiten kann, siehe [Plan](externe-modelle-plan.md). Diese Seite beschreibt den heutigen Stand.
 
 **Stand 25. Dezember 2026:** Geprüft ist der Ablauf mit einem nachgestellten Modellserver. Ein echtes Sprachmodell ist weder installiert noch gemessen. Die Qualität für Rechtstexte ist deshalb unbekannt.
 
@@ -182,7 +182,7 @@ Die Schätzung nimmt 2.500 Tokens je Antwort an. Dieser Wert ist nicht gemessen.
 
 ### Abnahme
 
-- Ein Frontier-Modell wird nie für den KI-Agenten freigegeben, auch nicht unter gleichem Namen. Der Agent kennt diese Zugänge nicht.
+- Eine Benchmark-Messung gibt kein Frontier-Modell für den KI-Agenten frei, auch nicht unter gleichem Namen. Der Agent kennt diese Zugänge nicht. Mit den Schritten 64 bis 72 ändert sich das, dann gilt eine eigene Messung und Freigabe.
 - Ohne Kostengrenze wird nichts gesendet. Server und Tageslauf starten den Benchmark nie.
 - Störungen, abgewiesene Anfragen und Antworten eines anderen Modells zählen nicht als falsche Antwort, sie brechen den Lauf ab. Überlastung wird bis zu dreimal wiederholt.
 - Verweigerte und abgeschnittene Antworten zählen als nicht verwertbar, ihr Aufwand zählt zu den Kosten.

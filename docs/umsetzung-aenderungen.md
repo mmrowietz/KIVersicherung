@@ -16,7 +16,7 @@ Inhalt und Abnahme der Schritte 26 bis 45. Was fertig oder offen ist, zeigt der 
 
 ## Reihenfolge
 
-Reihenfolge, Voraussetzungen und Umfang stehen im [Projektstand](projektstand.md). Die Schritte 46 bis 56 beschreibt der [Umbauplan](automatisierungsumbau.md), 57 bis 63 der [Plan zu den Marktleistungen](marktleistungen-plan.md), 64 bis 66 das [KI-Zielbild](ki-zielbild.md).
+Reihenfolge, Voraussetzungen und Umfang stehen im [Projektstand](projektstand.md). Die Schritte 46 bis 56 beschreibt der [Umbauplan](automatisierungsumbau.md), 57 bis 63 der [Plan zu den Marktleistungen](marktleistungen-plan.md), 64 bis 66 und 71 bis 73 der [Plan für eigene und externe Modelle](externe-modelle-plan.md).
 
 ## Schritte
 
@@ -128,7 +128,7 @@ Reihenfolge, Voraussetzungen und Umfang stehen im [Projektstand](projektstand.md
 
 ### 26. Schadenauswertung mit KI
 
-- Modellzugang aus dem Rechtsmodul lösen und gemeinsam nutzen. Das Rechtsmodul verhält sich danach unverändert.
+- Nutzt den gemeinsamen Modellzugang aus Schritt 64, siehe [Plan für eigene und externe Modelle](externe-modelle-plan.md).
 - Merkmale aus Transkripten vorschlagen, jeweils mit Textstelle, siehe [Schadenauswertung](schadenauswertung.md).
 
 **Abnahme:** Das Modell wird gegen feste Schadenfälle gemessen, bevor es eingesetzt wird. Ohne Modell läuft Schritt 30 unverändert weiter.
