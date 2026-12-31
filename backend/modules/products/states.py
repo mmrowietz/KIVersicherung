@@ -323,6 +323,14 @@ SUBJECTS = {item.code: item for item in (
         State("paused", "Angehalten", "Entscheidet nichts. Fälle warten bei einer Person."),
         State("unreleased", "Regel nicht freigegeben", "Zur geltenden Regelversion fehlen Test und Freigabe. Der Ablauf entscheidet nichts."),
     ), "Eine neue Programmversion mit geänderter Regel führt ohne Vorgang zu „Regel nicht freigegeben“."),
+    Subject("ai_switch", "Schalter für KI-Modelle", (
+        State("off", "Aus", "Über diesen Weg geht keine Anfrage hinaus. So beginnt jeder Schalter."),
+        State("on", "An", "Zugelassene Anwendungen dürfen Anfragen stellen."),
+    ), "Es gibt je einen Schalter für externe Anbieter und für den eigenen Modellserver."),
+    Subject("ai_budget", "Monatsbudget für externe KI", (
+        State("default", "Voreinstellung", "Es gilt die Grenze aus dem Programmcode."),
+        State("set", "Festgelegt", "Die Geschäftsleitung hat eine Grenze festgelegt."),
+    )),
     Subject("automation_owner", "Zuständige für einen Ablauf", (
         State("none", "Nicht benannt", "Nur die Geschäftsleitung kann den Ablauf anhalten."),
         State("assigned", "Benannt", "Verantwortliche Person und Vertretung stehen fest."),

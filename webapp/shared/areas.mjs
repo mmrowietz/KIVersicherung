@@ -22,7 +22,7 @@ export function areaLocation(pathname, hash = '') {
     if (product) return { area, page: product.page === 'product-catalog' ? 'produkte' : 'antrag', selection: product.selection };
     const legacy = parseRoute(hash);
     if (legacy.page !== 'not-found') {
-      const technical = ['project-status', 'database', 'architecture', 'automation', 'processes', 'process', 'events', 'event', 'event-state', 'module', 'modules', 'staff-tasks'].includes(legacy.page);
+      const technical = ['project-status', 'ai-models', 'database', 'architecture', 'automation', 'processes', 'process', 'events', 'event', 'event-state', 'module', 'modules', 'staff-tasks'].includes(legacy.page);
       return { area, redirect: (technical ? '/technik' : '/intern') + hash };
     }
     return { area, page: 'not-found' };
@@ -39,7 +39,7 @@ export function areaLocation(pathname, hash = '') {
   }
   const route = fragment ? parseRoute(hash) : { page: area === 'technical' ? 'architecture' : 'overview' };
   const allowed = area === 'technical'
-    ? ['project-status', 'architecture', 'database', 'automation', 'processes', 'process', 'events', 'event', 'event-state', 'modules', 'module', 'staff-tasks']
+    ? ['project-status', 'ai-models', 'architecture', 'database', 'automation', 'processes', 'process', 'events', 'event', 'event-state', 'modules', 'module', 'staff-tasks']
     : ['overview', 'worklist', 'applications', 'policies', 'claims', 'disputes', 'recoveries', 'mailbox', 'premium-adjustments', 'deliveries', 'event-reviews', 'decision-reasons', 'oversight', 'market', 'market-products', 'market-landscape', 'product-development', 'experiments', 'legal'];
   return { area, ...route, page: allowed.includes(route.page) ? route.page : 'not-found' };
 }

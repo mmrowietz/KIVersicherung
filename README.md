@@ -4,7 +4,7 @@ Erste lokale Webapp für die Übersicht der Versicherungs-Module.
 
 ## Starten
 
-Voraussetzung ist Python 3.10 oder neuer. Die App läuft unter Linux und macOS ohne zusätzliche Python-Pakete, unter Windows wird `tzdata` benötigt. Nur für [Dokumente als PDF](docs/dokumente-pdf.md) wird `fpdf2` benötigt, unter Ubuntu mit `sudo apt install python3-fpdf`.
+Voraussetzung ist Python 3.10 oder neuer. Die App läuft unter Linux und macOS ohne zusätzliche Python-Pakete, unter Windows wird `tzdata` benötigt. Nur für [Dokumente als PDF](docs/dokumente-pdf.md) wird `fpdf2` benötigt, unter Ubuntu mit `sudo apt install python3-fpdf`. Externe KI-Modelle sind freiwillig und anfangs ausgeschaltet, siehe [Modellzugang](docs/modellzugang.md#externe-anbieter-einrichten).
 
 ```bash
 python3 -m backend

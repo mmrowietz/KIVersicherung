@@ -612,6 +612,20 @@ class OversightProcessTests(ProcessCase):
         self.assert_complete()
 
 
+class ModelAccessProcessTests(ProcessCase):
+    codes = ("ai_switch_change", "ai_budget_change")
+
+    def test_every_path(self):
+        leader = {"username": "chefin", "roles": ["technical", "management"], "customer_id": None}
+        for enabled in (True, False):
+            with self.step("ai_switch_change"):
+                handlers.set_ai_switch(handlers.Request([], {}, {"switch": "external", "enabled": enabled, "reason": "Test"}, leader))
+        for limit in (30, 20):
+            with self.step("ai_budget_change"):
+                handlers.set_ai_budget(handlers.Request([], {}, {"limit": limit, "reason": "Test"}, leader))
+        self.assert_complete()
+
+
 class WorklistProcessTests(ProcessCase):
     codes = ("worklist_deputy_assignment", "worklist_reminder")
 

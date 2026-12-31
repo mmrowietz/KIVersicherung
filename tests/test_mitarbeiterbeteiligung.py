@@ -10,7 +10,7 @@ from backend.modules.law_compliance_reporting.legal import citations, reviews
 from backend.processes import review_subjects, staff_duties, staff_reviews, staff_tasks
 from backend.processes.event_catalog import event_catalog
 
-STAFF = {"Interne Steuerung", "Kontenverwaltung"}
+STAFF = {"Interne Steuerung", "Technischer Arbeitsplatz", "Kontenverwaltung"}
 
 
 def events():

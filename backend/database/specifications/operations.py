@@ -621,12 +621,16 @@ OPERATIONS = (
              rules=("Geänderter Vorgang, neuer Wortlaut, neue Entscheidung zu einer belegten Vorschrift, neue Fassung oder Rückruf einer Quelle.",
                     "Eine nicht freigegebene Grundlage gibt dem Gutachten einen Vorbehalt.")),
     ), False),
-    WorkflowSpec("model-access", "1", (
-        step("ask", "implemented", "atomic", "Anfrage einer KI-Anwendung prüfen und vor dem Senden festhalten.", appends=("model_calls",),
-             rules=("Datenklasse je Anwendung steht im Programmcode, Regel modellzugang-v1 entscheidet über den Weg.", "Ohne Protokolleintrag geht nichts hinaus, auch Ablehnungen werden gespeichert.",
+    WorkflowSpec("model-access", "2", (
+        step("switch", "implemented", "atomic", "Externe Anbieter oder den eigenen Modellserver ein- oder ausschalten.", reads=("model_controls",), appends=("model_controls",),
+             rules=("Nur mit der Rolle technical und mit Begründung.", "Ohne Eintrag ist jeder Schalter aus.", "Gilt ab der nächsten Anfrage, auch für Wiederholungen.")),
+        step("budget", "implemented", "atomic", "Monatsbudget für alle externen Anbieter zusammen ändern.", reads=("model_controls",), appends=("model_controls",),
+             rules=("Nur mit den Rollen technical und management und mit Begründung.", "Ohne Eintrag gelten 25 US-Dollar je Kalendermonat in UTC.")),
+        step("ask", "implemented", "atomic", "Anfrage einer KI-Anwendung prüfen und vor dem Senden festhalten.", reads=("model_controls", "model_calls"), appends=("model_calls",),
+             rules=("Datenklasse je Anwendung steht im Programmcode, Regel modellzugang-v2 entscheidet über den Weg.", "Schalter, Monatsbudget und Vormerkung des Höchstpreises in derselben Transaktion.", "Ohne Protokolleintrag geht nichts hinaus, auch Ablehnungen werden gespeichert.",
                     "Nur Prüfsumme, keine Texte.")),
         step("finish", "implemented", "atomic", "Ergebnis, geliefertes Modell, Aufwand und Kosten der Anfrage speichern.", appends=("model_calls",),
-             rules=("Fehlt das Ergebnis, brach der Prozess während der Anfrage ab.",)),
+             rules=("Der tatsächliche Preis ersetzt die Vormerkung.", "Fehlt das Ergebnis, brach der Prozess während der Anfrage ab. Dann zählt der vorgemerkte Höchstpreis weiter.")),
     ), False),
     WorkflowSpec("compliance-agent", "5", (
         step("measure", "implemented", "atomic", "Sprachmodell an erfundenen Prüffällen messen und Ergebnis speichern.",

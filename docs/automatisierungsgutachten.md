@@ -74,7 +74,7 @@ Die übrigen Gutachten verweisen darauf und behandeln nur, was beim jeweiligen P
 | B30 | Recht beobachten und auslegen | 8 | `legal_source_update`, `legal_fetch_rate_change`, `legal_decision_withdrawal`, `position_classification`, `position_classification_release`, `legal_interpretation_proposal`, `legal_interpretation_release`, `legal_interpretation_rejection` |
 | B31 | Prozesse und Begründungen rechtlich prüfen, auch mit KI | 19 | `compliance_assessment`, `process_draft`, `compliance_review`, `compliance_finding_proposal`, `compliance_approval`, `compliance_rejection`, `agent_order`, `agent_run`, `model_check`, `prediction_set_creation`, `model_prediction`, `legal_opinion_proposal`, `legal_opinion_release`, `legal_opinion_rejection`, `decision_reason_proposal`, `decision_reason_release`, `decision_reason_rejection`, `decision_reason_retirement`, `reason_gap_dismissal` |
 | B32 | Berichte an die Aufsicht | 2 | `supervisory_report_draft`, `supervisory_report_approval` |
-| B33 | Automatische Abläufe beaufsichtigen | 9 | `automation_owner_assignment`, `automation_pause`, `automation_resume`, `automation_rule_release`, `automation_sample_draw`, `automation_sample_review`, `automation_report`, `worklist_deputy_assignment`, `worklist_reminder` |
+| B33 | Automatische Abläufe beaufsichtigen | 11 | `automation_owner_assignment`, `automation_pause`, `automation_resume`, `automation_rule_release`, `automation_sample_draw`, `automation_sample_review`, `automation_report`, `worklist_deputy_assignment`, `worklist_reminder`, `ai_switch_change`, `ai_budget_change` |
 
 ### Fehlende versicherungstypische Prozesse
 
@@ -183,13 +183,13 @@ Beim Schreiben der übrigen 54 Gutachten wurden alle 60 noch einmal verglichen: 
 
 ## Ergebnisse aus Schritt 42
 
-Alle 228 Vorgänge sind eingestuft: **172 brauchen keinen Menschen**, 4 nur auf Verlangen, 34 in bestimmten Fällen, 7 in jedem Fall, 10 eine bestimmte Funktion, einer ist ungeklärt. Das ist die Rechtslage nach Ansicht der Gutachten und nicht der heutige Ablauf.
+Alle 230 Vorgänge sind eingestuft: **172 brauchen keinen Menschen**, 4 nur auf Verlangen, 36 in bestimmten Fällen, 7 in jedem Fall, 10 eine bestimmte Funktion, einer ist ungeklärt. Das ist die Rechtslage nach Ansicht der Gutachten und nicht der heutige Ablauf.
 
 | Stufe | Vorgänge |
 | --- | --- |
 | Bestimmte Funktion | Beitragsanpassung freigeben (B7), Auslegungen und Einordnungen freigeben (B30), Prüfbefunde und Gutachten freigeben (B31), Bericht an die Aufsicht genehmigen (B32), Zuständige für automatische Abläufe benennen, Abläufe fortsetzen und neue Regeln freigeben (B33) |
 | In jedem Fall | Kündigung und Rücktritt wegen Zahlungsverzugs (B10), ordentliche Kündigung, auch statt einer Verlängerung (B8), und Kündigung nach Schaden (B11), Klage oder Mahnbescheid freigeben (B14), Klagen gegen Kunden abwehren (B19), Stichproben prüfen (B33) |
-| In bestimmten Fällen | Unklare Identität und Dubletten (B2), Geburtsdatum mit Folgen für den Vertrag (B4), Todesfall (B6), Mahnsperre vorzeitig aufheben (B13), unklare oder verneinte Deckung (B15, B16), Ablehnung, Kürzung und Abschlag (B17), Zahlung verweigern (B18), Einspruch zurückweisen (B20), Vergleich, Rechtsmittel und Fristen (B21), unklare Nachrichten (B22), Datenschutzantrag ablehnen (B23), besondere Rechte vergeben (B26), Tests mit Kunden abwägen (B27) |
+| In bestimmten Fällen | Unklare Identität und Dubletten (B2), Geburtsdatum mit Folgen für den Vertrag (B4), Todesfall (B6), Mahnsperre vorzeitig aufheben (B13), unklare oder verneinte Deckung (B15, B16), Ablehnung, Kürzung und Abschlag (B17), Zahlung verweigern (B18), Einspruch zurückweisen (B20), Vergleich, Rechtsmittel und Fristen (B21), unklare Nachrichten (B22), Datenschutzantrag ablehnen (B23), besondere Rechte vergeben (B26), Tests mit Kunden abwägen (B27), Zugang zu KI-Modellen sperren und Budget festlegen (B33) |
 | Auf Verlangen | Antrag ablehnen (B1), Antrag ohne Identitätsnachweis beenden (B2), Widerruf ablehnen (B3), Wechsel des Versicherungsnehmers (B5) |
 | Ungeklärt | Fremde Website zum Abruf freigeben (B28), weil Urheberrecht und Schutz von Datenbanken in der Rechtsdatenbank fehlen |
 

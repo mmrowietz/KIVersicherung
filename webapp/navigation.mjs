@@ -23,6 +23,7 @@ export function parseRoute(hash) {
   const staff = /^staff-tasks(?:\/([a-z-]+))?$/.exec(path);
   if (staff) return { page: 'staff-tasks', id: staff[1] };
   if (path === 'project-status') return { page: 'project-status' };
+  if (path === 'ai-models') return { page: 'ai-models' };
   if (path === 'deliveries') return { page: 'deliveries' };
   if (path === 'experiments') return { page: 'experiments' };
   if (path === 'market') return { page: 'market' };

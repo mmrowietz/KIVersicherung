@@ -5,7 +5,7 @@ Welche Vorgänge Mitarbeitende auslösen, folgt aus den freigegebenen Routen. Je
 """
 from dataclasses import dataclass
 
-VERSION, AS_OF = "mitarbeit-v22", "2026-12-29"
+VERSION, AS_OF = "mitarbeit-v23", "2026-12-31"
 NOTICE = ("Vorläufige Einschätzung anhand der gespeicherten Rechtstexte, nicht juristisch geprüft. "
           "Verbindlich wird sie erst mit einem Befund, den die Rolle „legal“ freigibt.")
 AREAS = {"application": "Angebot, Antrag und Abschluss", "customer": "Kunde und Datenschutz", "change": "Änderung am Vertrag", "term": "Laufzeit",
@@ -333,6 +333,10 @@ TASKS = (
     Task("worklist", "compliance", "Vertretung im Arbeitskorb benennen", ("worklist_deputy_assignment",), "required", "human",
          "Die Geschäftsleitung benennt je Art von Fall eine Vertretung.", "Erinnerungen entstehen von selbst.", "Die Benennung.", "conditions",
          "Zuständigkeiten sind klar zuzuweisen.", "§ 23 VAG"),
+    Task("ai-access", "compliance", "Zugang zu KI-Modellen und Monatsbudget festlegen", ("ai_switch_change", "ai_budget_change"), "required", "human",
+         "Die Technik schaltet externe Anbieter und den eigenen Modellserver getrennt ein oder aus. Die Geschäftsleitung legt das Monatsbudget fest.",
+         "Keine. Sperre bei Erreichen des Budgets und Protokoll jeder Anfrage laufen schon ohne Mitarbeitende.", "Einschalten, Ausschalten und Höhe des Budgets.", "conditions",
+         "Verantwortliche Personen müssen bei automatisierten Abläufen eingreifen können. Welche Daten hinausgehen dürfen, entscheidet eine feste Regel, nicht der Schalter.", "§ 23 VAG"),
     Task("supervisory-report", "compliance", "Berichte an die Aufsicht", ("supervisory_report_draft", "supervisory_report_approval"), "required", "human",
          "Noch nicht umgesetzt.", "Der Entwurf entsteht aus dem Bestand.", "Prüfung und Freigabe.", "conditions",
          "Berichte müssen vollständig, aktuell und genau sein. Dafür steht das Unternehmen ein.", "§ 43 VAG", ("Entscheidung E11",)),

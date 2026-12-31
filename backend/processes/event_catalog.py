@@ -8,7 +8,7 @@ from ..modules.products import presentation
 from . import general_events, staff_tasks
 from .catalog import process_catalog
 
-AREAS = {"public": "Öffentlicher Auftritt", "customer": "Kundenportal", "internal": "Interne Steuerung", "admin": "Kontenverwaltung"}
+AREAS = {"public": "Öffentlicher Auftritt", "customer": "Kundenportal", "technical": "Technischer Arbeitsplatz", "internal": "Interne Steuerung", "admin": "Kontenverwaltung"}
 _CANCELLATIONS = ("payment_default", "first_premium_rescission", "insurer_ordinary", "insurer_after_claim")
 _DEATH = ("policyholder_death", "policyholder_death_continuation")
 _AFTER = ("contract_issue", "application_rejection", "start_confirmation_request", "application_refusal", "portal_invitation")  # Schritte des automatischen Abschlusses
@@ -53,6 +53,7 @@ ROUTE_EVENTS = {
     "assign_process_owner": ("automation_owner_assignment",), "pause_process": ("automation_pause",), "resume_process": ("automation_resume",),
     "release_process_rules": ("automation_rule_release",), "review_process_sample": ("automation_sample_review",),
     "assign_worklist_deputy": ("worklist_deputy_assignment",),
+    "set_ai_switch": ("ai_switch_change",), "set_ai_budget": ("ai_budget_change",),
     "report_claim": ("claim_report", "instant_decision_change"), "supplement_claim": ("claim_supplement",), "add_claim_item": ("claim_item_report",),
     "add_claim_note": ("claim_note",), "assign_claim": ("claim_reassignment",), "start_claim_review": ("claim_review",),
     "answer_claim_question": ("claim_dialogue_answer",), "complete_claim_dialogue": ("claim_dialogue_completion",),

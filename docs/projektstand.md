@@ -2,13 +2,14 @@
 
 Automatisch erzeugt aus `backend/project_status/stand.toml`, nicht von Hand ändern. Pflege und Bedeutung der Zustände: [Änderungsplanung](aenderungsplanung.md). In der Webapp: **Technischer Arbeitsplatz → Projektstand**.
 
-**42 von 73 Schritten sind fertig.**
+**43 von 73 Schritten sind fertig.**
 
 ## Wartet auf dich
 
 - **Gutachten zur Automatisierung lesen und freigeben** (Rolle `legal`, Interne Steuerung, Rechtsdatenbank, Gutachten). Keines ist freigegeben. Neue automatische Abläufe entscheiden in deiner Installation erst danach.
 - **Verantwortliche je automatischem Ablauf eintragen und neue Regeln freigeben** (Rolle `management`, Interne Steuerung, Automatische Abläufe). Es ist noch niemand eingetragen. Angehaltene Abläufe starten erst nach der Freigabe ihrer Regel.
 - **Rolle „management“ an zwei Konten vergeben** (Rolle `admin`, Kontenverwaltung). Beschlüsse der Geschäftsleitung brauchen zwei Personen.
+- **Eigenen Modellserver einschalten, falls der KI-Agent arbeiten soll** (Rolle `technical`, Technischer Arbeitsplatz, KI-Modelle). Beide Schalter für KI-Modelle sind anfangs aus. Bis dahin warten Aufträge an den KI-Agenten.
 
 Offene Entscheidungen, die wichtigsten zuerst:
 
@@ -59,13 +60,12 @@ Offene Entscheidungen, die wichtigsten zuerst:
 | 61 | Leistungen mit Sprachmodell auslesen | L | – | Schritt 60, Schritt 66 | Opus 5.6, hoch | [marktleistungen-plan](marktleistungen-plan.md) |
 | 62 | Abdeckung zeigen und Lücken sichtbar machen | M | – | Schritt 58 | Sonnet 5.6, mittel | [marktleistungen-plan](marktleistungen-plan.md) |
 | 63 | Privathaftpflicht vollständig, danach weitere Sparten | je Sparte L | – | Schritt 61, Schritt 62 | Sonnet 5.6, mittel | [marktleistungen-plan](marktleistungen-plan.md) |
-| 65 | Benchmarks je Anwendung, Modelle prüfen Modelle | L | – | Schritt 71, E57, E58, E59 | Sonnet 5.6, mittel | [externe-modelle-plan](externe-modelle-plan.md), [ki-zielbild](ki-zielbild.md) |
+| 65 | Benchmarks je Anwendung, Modelle prüfen Modelle | L | – | E57, E58, E59 | Sonnet 5.6, mittel | [externe-modelle-plan](externe-modelle-plan.md), [ki-zielbild](ki-zielbild.md) |
 | 66 | Messung und Freigabe je Anwendung, zuerst Rechtsagent | M | Enthält die neuen Schwellen aus E56, der Code prüft noch mit 80, 90 und 100 Prozent | Schritt 65, Schritt 72 | Opus 5.6, hoch | [externe-modelle-plan](externe-modelle-plan.md), [ki-zielbild](ki-zielbild.md) |
 | 68 | Internes Menü in Gruppen ordnen | S | – | – | Sonnet 5.6, mittel | [aenderungsplanung](aenderungsplanung.md) |
 | 69 | Dokumente in Ordner sortieren, erledigte Pläne ins Archiv, kurze README | M | – | – | Sonnet 5.6, mittel | [aenderungsplanung](aenderungsplanung.md) |
 | 70 | Wissensdatei für Agenten nach Fachbereichen aufteilen | M | – | Schritt 69 | Opus 5.6, mittel | [aenderungsplanung](aenderungsplanung.md) |
-| 71 | Anthropic, OpenAI, Google und Mistral anbinden, mit Monatsbudget | L | – | – | Opus 5.6, mittel | [externe-modelle-plan](externe-modelle-plan.md) |
-| 72 | Seite „KI-Modelle“ in der Webapp und Freigabe der Wege | L | – | Schritt 71 | Opus 5.6, mittel | [externe-modelle-plan](externe-modelle-plan.md) |
+| 72 | Seite „KI-Modelle“ ausbauen und Wege freigeben | L | – | – | Opus 5.6, mittel | [externe-modelle-plan](externe-modelle-plan.md) |
 | 73 | Externe Wege für Kundendaten öffnen | M | – | Schritt 66, Datenschutzprüfung und Verträge mit den Anbietern | Opus 5.6, hoch | [externe-modelle-plan](externe-modelle-plan.md) |
 
 ## Zurückgestellt
@@ -120,6 +120,7 @@ Offene Entscheidungen, die wichtigsten zuerst:
 | 48 | Ein Arbeitskorb für alle Entscheidungen | Automatisierung | – | [arbeitskorb](arbeitskorb.md) |
 | 64 | Gemeinsamer Modellzugang mit Datenklassen und Protokoll | KI | – | [modellzugang](modellzugang.md), [externe-modelle-plan](externe-modelle-plan.md), [ki-zielbild](ki-zielbild.md) |
 | 67 | Projektstand auf einer Seite aus einer Datei | Übersicht | – | [aenderungsplanung](aenderungsplanung.md) |
+| 71 | Anthropic, OpenAI, Google und Mistral anbinden, mit Monatsbudget und API-Schalter | KI | – | [modellzugang](modellzugang.md), [externe-modelle-plan](externe-modelle-plan.md) |
 
 ## Entscheidungen
 
@@ -192,6 +193,7 @@ Offene Entscheidungen, die wichtigsten zuerst:
 | E61 | Wie hoch ist die Monatsgrenze für externe Modelle? | Entschieden am 31.12.2026 | 25 Dollar für alle Anbieter zusammen, danach harte Sperre | [externe-modelle-plan](externe-modelle-plan.md) |
 | E62 | Dürfen interne Prozessbeschreibungen an externe Anbieter? | Entschieden am 31.12.2026 | Ja, ohne Personenbezug und nur bei Zugängen ohne Training mit unseren Daten | [externe-modelle-plan](externe-modelle-plan.md) |
 | E63 | Offizielle Pakete der Anbieter oder weiter die Standardbibliothek? | Entschieden am 31.12.2026 | Offizielle Pakete, freiwillig je eingerichtetem Anbieter. Nachteil: bis zu vier weitere Abhängigkeiten | [externe-modelle-plan](externe-modelle-plan.md) |
+| E64 | Gilt der API-Schalter im Technischen Arbeitsplatz auch für den eigenen Modellserver? | Entschieden am 31.12.2026 | Nein. Der API-Schalter sperrt nur die externen Anbieter. Der eigene Modellserver bekommt einen eigenen Schalter. Standard für beide ist aus | [externe-modelle-plan](externe-modelle-plan.md) |
 
 ## Ideen und Vorgaben
 

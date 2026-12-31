@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from ..modules.products.states import Transition as T
 from ..modules.products.states import paths
 
-VERSION = "uebergreifend-vorfaelle-v25"
+VERSION = "uebergreifend-vorfaelle-v26"
 CATEGORIES = ("application", "customer", "billing", "termination", "change", "claim", "operation", "account", "experiment", "market", "development", "compliance")
 INITIATORS = ("customer", "insurer", "third_party", "user")  # user: Inhaber eines Kontos
 NOW = "Sofort mit der Erfassung"
@@ -717,6 +717,14 @@ EVENTS = (
     GeneralEvent("worklist_reminder", "Erinnerung an eine nahe Frist", "compliance", "insurer",
                  ("Fall, Frist und Vertretung festhalten, je Fall und Frist einmal.", "Ohne benannte Vertretung steht die Erinnerung für die Geschäftsleitung im Arbeitskorb."),
                  (T("worklist_reminder", ("none",), "sent"),), "Drei Werktage vor Ablauf einer Frist im Arbeitskorb"),
+    GeneralEvent("ai_switch_change", "KI-Modelle ein- oder ausschalten", "compliance", "insurer",
+                 ("Schalter, Person, Zeitpunkt und Begründung speichern. Frühere Einträge bleiben erhalten.",
+                  "Ausgeschaltet geht ab sofort keine neue Anfrage hinaus. Eine laufende Anfrage endet noch."),
+                 (T("ai_switch", ("off",), "on"), T("ai_switch", ("on",), "off")), preconditions=("Nur mit der Rolle technical", _REASON)),
+    GeneralEvent("ai_budget_change", "Monatsbudget für externe KI ändern", "compliance", "insurer",
+                 ("Grenze in US-Dollar für alle externen Anbieter zusammen speichern, mit Person, Zeitpunkt und Begründung.",
+                  "Die nächste Anfrage richtet sich nach der neuen Grenze."),
+                 (T("ai_budget", ("default", "set"), "set"),), preconditions=("Nur mit den Rollen technical und management", _REASON)),
     GeneralEvent("agent_order", "Auftrag an den KI-Agenten", "compliance", "insurer",
                  ("Prüfauftrag oder Vorschrift für den Agenten vormerken.", "Ein wartender Auftrag zum selben Ziel wird nicht doppelt angelegt."),
                  (T("agent_order", ("none",), "waiting"),), preconditions=("Das eingestellte Modell hat die Prüffälle bestanden", "Prüfgegenstand und Vorschriften sind unverändert")),

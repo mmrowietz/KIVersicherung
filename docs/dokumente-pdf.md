@@ -32,7 +32,7 @@ Danach den Server neu starten.
 - `backend/modules/documents/pdf.py` setzt ein gespeichertes Dokument als PDF. Der Rest der App kennt die Bibliothek nicht.
 - `GET /api/{internal|customer}/policies/{id}/documents/{dokument}/pdf` liefert die Datei als Download. Fehlt die Bibliothek oder stimmt die Prüfsumme nicht, antwortet die Route mit 503.
 - Oberfläche: **Rechnungen und Dokumente** zeigt je Dokument eine Schaltfläche.
-- `requirements.txt` nennt die Laufzeitabhängigkeit, `requirements-test.txt` zusätzlich `pypdf` zum Auslesen in Tests. Ohne diese Pakete werden die betroffenen Tests lokal übersprungen, in GitHub Actions schlagen sie fehl.
+- `requirements.txt` nennt die Laufzeitabhängigkeit, `requirements-test.txt` zusätzlich `pypdf` zum Auslesen in Tests und die [Pakete der KI-Anbieter](modellzugang.md#externe-anbieter-einrichten). Ohne diese Pakete werden die betroffenen Tests lokal übersprungen, in GitHub Actions schlagen sie fehl.
 
 ## Architekturentscheidung
 
