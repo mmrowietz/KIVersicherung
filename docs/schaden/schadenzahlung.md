@@ -5,7 +5,7 @@ Teil 3 der Schadenbearbeitung, baut auf der [Schadenentscheidung](schadenentsche
 ## Abnahmekriterien
 
 1. Gezahlt wird nur auf die geltende Entscheidung über einen Teilschaden oder einen gewährten [Abschlag](schadenentscheidung.md#abschlag-bei-langer-prüfung).
-2. Jede Zahlung braucht unabhängig vom Betrag eine Freigabe. Wer entschieden oder die Zahlung vorgeschlagen hat, kann sie nicht freigeben. Das sichert auch die Datenbank ab.
+2. Jede Zahlung braucht unabhängig vom Betrag eine Freigabe. Ausgenommen sind nur Zusagen der [Regel für kleine Schäden](kleine-schaeden.md) (E37). Wer entschieden oder die Zahlung vorgeschlagen hat, kann sie nicht freigeben. Das sichert auch die Datenbank ab.
 3. Zu jeder Entscheidung gibt es höchstens eine offene oder freigegebene Zahlung, auch bei gleichzeitigen Zugriffen.
 4. Steigt der Betrag durch eine neue Entscheidung, wird nur der Unterschied gezahlt.
 5. Sinkt er unter das Gezahlte, wird der Unterschied als Rückforderung ausgewiesen. Eingegangene Rückzahlungen lassen sich buchen.

@@ -7,6 +7,7 @@ import { info } from '../shared/info.mjs';
 import { claimConsentText } from '../shared/instant-decision.mjs';
 import { fileSection, upload, uploadMessage } from '../shared/mailbox.mjs';
 import { mountAnalysis } from './claim-analysis.mjs';
+import { hintBody, smallClaimSection } from './small-claims.mjs';
 import { deadlineBadges, defenceRows, defenceSection, proceedingBody, proceedingMessages } from './proceedings.mjs';
 
 const BASE = '/api/internal/claims';
@@ -137,6 +138,7 @@ export function claimView(claim, kinds) {
     <h3>Angaben des Kunden</h3>${statementList(claim.statements)}${supplementForm}
     ${fileSection(claim.attachments, 'internal')}
     <div data-analysis></div>
+    ${smallClaimSection(claim)}
     ${reviewSection(claim)}
     ${advanceSection(claim)}
     ${paymentSection(claim)}
@@ -189,7 +191,7 @@ export function paymentSection(claim) {
           pattern="[0-9]{1,9}([.,][0-9]{1,2})?" required></label><button class="primary-button">Rückzahlung buchen</button></form></li>` : '',
     ].filter(Boolean);
   });
-  return `<h3>Zahlungen</h3>${info('claim.payment')}<p>Die Freigabe benötigt eine Person, die weder entschieden noch vorgeschlagen hat.</p>${
+  return `<h3>Zahlungen</h3>${info('claim.payment')}<p>Die Freigabe benötigt eine Person, die weder entschieden noch vorgeschlagen hat. Zusagen der Regel für kleine Schäden zahlt die App ohne Freigabe aus.</p>${
     parts.length ? `<ul>${parts.join('')}</ul>` : '<p>Keine Zahlung offen oder gebucht.</p>'}`;
 }
 
@@ -226,6 +228,7 @@ export function claimBody(action, form) {
   if (action.startsWith('advance-decision')) return advanceBody(action, form);
   if (action === 'review' || action === 'advance-request' || action.endsWith('/approve')) return {};
   if (action.startsWith('dialogue')) return dialogueBody(form);
+  if (action.startsWith('hints/')) return hintBody(form);
   if (action === 'coverages') return coverageBody(form);
   if (action === 'payments') return paymentBody(form);
   if (action === 'repayments') return { position: Number(form.get('position')), amount: form.get('amount').trim().replace(',', '.') };
@@ -237,7 +240,7 @@ export function claimBody(action, form) {
     damage_kinds: Object.fromEntries(entries.filter(([name]) => name.startsWith('kind-')).map(([name, value]) => [name.slice(5), value])) };
 }
 
-const messages = { dialogue: 'Antwort gespeichert.', completion: 'Schadendialog abgeschlossen.', coverages: 'Zuordnung bestätigt.', items: 'Teilschaden gespeichert.', statements: 'Ergänzung gespeichert.', notes: 'Notiz gespeichert.', assignment: 'Zuordnung gespeichert.',
+const messages = { hint: 'Auffälligkeit geklärt.', dialogue: 'Antwort gespeichert.', completion: 'Schadendialog abgeschlossen.', coverages: 'Zuordnung bestätigt.', items: 'Teilschaden gespeichert.', statements: 'Ergänzung gespeichert.', notes: 'Notiz gespeichert.', assignment: 'Zuordnung gespeichert.',
   review: 'Prüfung gespeichert.', decisions: 'Entscheidung gespeichert.', payments: 'Zahlung zur Freigabe vorgeschlagen.',
   'advance-request': 'Verlangen gespeichert.', grant: 'Abschlag gewährt. Bitte die Zahlung vorschlagen.', refuse: 'Ablehnung gespeichert.',
   approve: 'Zahlung freigegeben und gebucht.', reject: 'Zahlung abgelehnt.', repayments: 'Rückzahlung gebucht.' };
@@ -296,7 +299,7 @@ export async function mountClaims(root, id) {
       : await request(action === 'report' ? BASE : `${BASE}/${current.id}/${action.startsWith('advance-decision') ? 'advance-decision' : action}`, claimBody(action, form));
     if (action === 'report') { element.reset(); element.querySelectorAll('[data-item]:not(:first-child)').forEach((item) => item.remove()); }
     show(claim);
-    status.textContent = (path ? proceedingMessages[action] : messages[action.split('/').pop()]) || `Schaden ${claim.number} erfasst.`;
+    status.textContent = (path ? proceedingMessages[action] : messages[action.startsWith('hints/') ? 'hint' : action.split('/').pop()]) || `Schaden ${claim.number} erfasst.`;
     if (action.startsWith('dialogue')) showDialogue(view, form.get('position'));
   });
   try {

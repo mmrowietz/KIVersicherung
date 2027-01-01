@@ -64,7 +64,7 @@ LEGACY_DEMO_VERSION = ProductVersion(
         ("customer_request", "duplicate_application"),
     ),
     business_events=ProductEventCatalog(
-        "phv-demo", "phv-demo-vorfaelle-v25", PRIVATE_LIABILITY_EVENTS,
+        "phv-demo", "phv-demo-vorfaelle-v26", PRIVATE_LIABILITY_EVENTS,
         ("contract_issue", "application_withdrawal", "cancellation_withdrawal", "payment_default_cure", "address_change", "household_change",
          "customer_cancellation", "customer_after_claim", "payment_default", "first_premium_rescission", "insurer_ordinary", "insurer_after_claim", "policyholder_death",
          "policyholder_death_continuation", "policyholder_death_retraction",
@@ -73,7 +73,7 @@ LEGACY_DEMO_VERSION = ProductVersion(
          "claim_report", "claim_item_report", "claim_reassignment", "claim_review", "claim_decision",
          "claim_advance_request", "claim_advance_decision", "claim_payment_proposal", "claim_payment_approval", "claim_repayment", "claim_reclaim_waiver",
          "claim_payment_rejection", "claim_supplement", "claim_note", "claim_defence",
-         "claim_dialogue_answer", "claim_dialogue_completion", "claim_coverage_assignment"),
+         "claim_dialogue_answer", "claim_dialogue_completion", "claim_coverage_assignment", "claim_demand"),
     ),
     payment_plan_rules=PaymentPlanRules("phv-payment-demo-v1", (("yearly", D("0")), ("quarterly", D("0")), ("monthly", D("0")))),
     renewal_rules=RenewalRules("phv-renewal-demo-v2"),

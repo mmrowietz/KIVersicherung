@@ -15,6 +15,7 @@ _AFTER = ("contract_issue", "application_rejection", "start_confirmation_request
 _SUBMISSION = ("application_submission", "identity_proof_request", "identity_proof_expiry", *_AFTER)
 _CONFIRMATION = ("identity_proof_result", "start_confirmation", *_AFTER)
 _SCREENED = ("sanctions_list_update", "sanctions_screening")  # Vor jeder Zahlung
+_SMALL_CLAIM = ("claim_grant_check", "claim_review", "claim_decision", "claim_payment_proposal", "claim_payment_approval")  # Regel für kleine Schäden
 _BANK = ("bank_entry_assignment", "payment_receipt", "payment_reversal", "claim_repayment", "payment_default_cure", "refund_order", "insurer_message")
 _WITHDRAWAL = ("withdrawal_declaration", "application_withdrawal")
 # Abhilfen, die eine Entscheidung über einen Einspruch im selben Schritt ausführt
@@ -68,6 +69,7 @@ ROUTE_EVENTS = {
     "decide_claim": ("claim_decision", "claim_payment_proposal"), "propose_claim_payment": ("claim_payment_proposal",),
     "approve_claim_payment": ("claim_payment_approval", *_SCREENED), "reject_claim_payment": ("claim_payment_rejection",),
     "record_claim_repayment": ("claim_repayment",),
+    "confirm_claim_demand": ("claim_demand", *_SMALL_CLAIM, *_SCREENED), "review_claim_hint": ("claim_hint_review",),
     "start_conversation": ("customer_message", "insurer_message"), "send_message": ("customer_message", "insurer_message"),
     "request_mail_code": ("mail_code_request",), "confirm_mail_address": ("mail_confirmation",), "record_mail_return": ("mail_return",),
     "change_own_mail_settings": ("mail_preference_change",), "change_customer_mail_settings": ("mail_preference_change",),
@@ -133,6 +135,7 @@ JOB_EVENTS = {
     daily.JOB: ("invoice_creation",), daily.DUNNING_JOB: ("dunning_notice",), daily.PROPOSAL_JOB: ("termination_proposal", "nonrenewal_proposal"),
     daily.REFUND_JOB: ("withdrawal_check", "application_withdrawal", "refund_order", "refund_payout", *_SCREENED),
     daily.BANK_JOB: (*_BANK, "bank_reconciliation"), daily.SANCTIONS_JOB: _SCREENED,
+    daily.SMALL_CLAIM_JOB: (*_SMALL_CLAIM, "claim_hint_deletion", *_SCREENED),
     daily.EVENT_JOB: ("event_evaluation",), daily.DELIVERY_JOB: ("document_delivery", "mail_notice", "receipt_proof"), daily.MAIL_JOB: ("mail_notice",),
     daily.MAILBOX_JOB: ("conversation_supervision", "file_check"), daily.DISPUTE_JOB: ("dispute_supervision", "proceeding_supervision", "recovery_lapse"),
     daily.EXPERIMENT_JOB: ("experiment_end", "experiment_evaluation", "experiment_data_deletion"),
@@ -171,7 +174,8 @@ PROCESS_EVENTS = {
                         "application_withdrawal", "refund_order", "refund_account", "refund_payout"),
     "claim-handling": ("claim_report", "instant_decision_change", "claim_item_report", "claim_supplement", "claim_dialogue_answer", "claim_dialogue_completion", "claim_coverage_assignment", "claim_reassignment", "claim_analysis",
                        "claim_analysis_review", "claim_review", "claim_note", "claim_decision", "claim_advance_request", "claim_advance_decision", "claim_payment_proposal",
-                       "claim_payment_approval", "claim_payment_rejection", "claim_repayment", "claim_reclaim_waiver", "claim_defence"),
+                       "claim_payment_approval", "claim_payment_rejection", "claim_repayment", "claim_reclaim_waiver", "claim_defence",
+                       "claim_demand", "claim_grant_check", "claim_hint_review", "claim_hint_deletion"),
     "policy-change": ("customer_change", "address_change", "household_change", "birth_date_correction", "tariff_change",
                       "payment_frequency_change", "mandate_grant", "mandate_revocation", "policyholder_change",
                       "policyholder_death_continuation", "policyholder_death_retraction", "adjustment_preview", "adjustment_approval",

@@ -2,7 +2,7 @@
  *  `fixed` erlaubt keine Varianten, `rights` keinen schwereren Weg, `open` freie Varianten.
  *  Bis zur Freigabe durch die Rolle legal gelten alle Elemente als `fixed`. Das Backend liest die Stufen aus dieser Datei, eine Zeile je Element.
  *  Siehe docs/vertrag/elementkatalog.md und docs/betrieb/experimente.md. */
-export const VERSION = 'elemente-v5';
+export const VERSION = 'elemente-v6';
 
 export const ELEMENTS = [
   ['public.info.open', 'fixed', 'Hinweis „i“ öffnen, auch im Kundenportal'],
@@ -115,6 +115,8 @@ export const ELEMENTS = [
   ['portal.claim.instant_exclude', 'fixed', 'Schadenmeldung: Schaden von der Einwilligung ausnehmen'],
   ['portal.claim.instant_consent_form', 'fixed', 'Schaden: in die Sofortbearbeitung einwilligen'],
   ['portal.claim.instant_withdrawal_form', 'fixed', 'Schaden: Einwilligung zurücknehmen'],
+  ['portal.claim.demand_notice', 'fixed', 'Schaden: Hinweis zu Freiwilligkeit, Regel und Abgleich der Forderung'],
+  ['portal.claim.demand_form', 'fixed', 'Schaden: Hergang, Verantwortung und Forderung bestätigen'],
   ['portal.claim.open', 'open', 'Schaden: Angaben anzeigen'],
   ['portal.claim.supplement_form', 'open', 'Schaden: Angaben ergänzen'],
   ['portal.claim.advance_form', 'fixed', 'Schaden: Abschlag verlangen'],

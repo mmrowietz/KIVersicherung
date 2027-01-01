@@ -1,8 +1,9 @@
 """Kennzahlen je Ablauf. Sie nennen nie Mitarbeitende, denn gemessen wird der Ablauf und nicht die Person."""
 from datetime import datetime
 
-from .register import AGENT, CLAIM_ANALYSIS, CONCLUSION, LEGAL, LETTER_READING, MARKET, MESSAGE_ANSWERS, MESSAGE_TRIAGE, OPINIONS, PROCESSES, PROPOSALS, RENEWALS, WITHDRAWALS
+from .register import AGENT, CLAIM_ANALYSIS, CONCLUSION, LEGAL, LETTER_READING, MARKET, MESSAGE_ANSWERS, MESSAGE_TRIAGE, OPINIONS, PROCESSES, PROPOSALS, RENEWALS, SMALL_CLAIMS, WITHDRAWALS
 from .sampling import SOURCES
+from ..claims import small_claim_journal, small_claims
 
 RULESET = "automatik-kennzahlen-v1"
 _WITHOUT_RUNS = {WITHDRAWALS, LEGAL, OPINIONS, AGENT, CLAIM_ANALYSIS, MESSAGE_TRIAGE, MESSAGE_ANSWERS, LETTER_READING, MARKET}  # Protokoll außerhalb von job_runs
@@ -22,6 +23,12 @@ _CASES = {
 # Widerrufe ohne passenden Vertrag klärt der Kunde oder eine Person
 _BY_PERSON[WITHDRAWALS] = f"""SELECT COUNT(*) FROM withdrawal_results WHERE {_SPAN} AND outcome = 'unmatched' AND id IN (
     SELECT MAX(id) FROM withdrawal_results GROUP BY declaration_id)"""
+
+
+# Bestätigte Schäden. Was die Regel nicht zusagt oder nur mitrechnet, entscheidet eine Person.
+_CASES[SMALL_CLAIMS] = f"SELECT COUNT(DISTINCT claim_id) FROM claim_rule_checks WHERE {_SPAN}"
+_BY_PERSON[SMALL_CLAIMS] = f"""SELECT COUNT(DISTINCT claim_id) FROM claim_rule_checks WHERE {_SPAN} AND claim_id NOT IN (
+    SELECT claim_id FROM claim_rule_checks WHERE stage = 'decision' AND outcome = 'grant' AND {_SPAN})"""
 
 
 def _seconds(row):
@@ -67,9 +74,13 @@ def deviations(db, start, end):
         SELECT MIN(id) FROM message_reviews WHERE conversation_id = m.conversation_id AND entry_id >= m.entry_id)
         WHERE r.recorded_at >= :start AND r.recorded_at < :end""", span).fetchone()
     places = db.execute(f"SELECT COUNT(*), COALESCE(SUM(outcome = 'dismissed'), 0) FROM proceeding_letter_checks WHERE outcome <> 'done' AND {_SPAN}", span).fetchone()
+    compared = [item["verdict"] for item in small_claim_journal.comparisons(db, start, end)]
+    hints = small_claim_journal.hint_figures(db, start, end)
     return [{"code": code, "label": label, "decided": decided, "deviating": other, "share": _share(other, decided)} for code, label, (decided, other) in (
         ("termination-proposals", "Kündigungsvorschläge, die abgelehnt wurden", proposals),
         ("decision-reasons", "Begründungen, die nicht vorgeschlagen waren", reasons),
         ("claim-analyses", "Vorschläge der Schadenauswertung, die berichtigt oder verworfen wurden", analyses),
         ("message-marks", "Hinweise zu Nachrichten, die eine Person nicht bestätigt hat", marks),
-        ("letter-places", "Mögliche Fristen in Schreiben, die keine waren", places))]
+        ("letter-places", "Mögliche Fristen in Schreiben, die keine waren", places),
+        ("small-claims", "Kleine Schäden, die eine Person anders entschieden hat als die mitrechnende Regel", (len(compared), len(compared) - compared.count("same"))),
+        *((f"claim-hint-{kind}", f"Auffälligkeit „{small_claims.HINT_LABELS[kind]}“, die harmlos war", found) for kind, found in hints.items()))]

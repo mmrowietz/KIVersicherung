@@ -1,4 +1,4 @@
-written_on = "2026-12-27"
+written_on = "2027-01-01"
 model = "claude-opus-5-6"
 subject = "8b077a56745d65a1"
 certainty = "high"
@@ -14,7 +14,8 @@ Ein Verdacht darf aber keinen Kunden automatisch benachteiligen. Hängt die Able
 '''
 
 facts = '''
-Eine Betrugserkennung gibt es nicht. Über jeden Schaden entscheidet heute eine Person, jede Zahlung gibt eine zweite frei. Automatische Zusagen sind noch nicht umgesetzt. Kommen sie, wird die Frage dringender, weil dann niemand mehr auf jeden Fall schaut.
+Eine Regel vergleicht bestätigte Forderungen mit anderen Schäden. Sie kennt drei Tatsachen: dieselbe Datei, dieselbe Rechnung und einen weiteren Schaden des Kunden am selben Tag. Es gibt keinen Wert und keine KI. Ein Treffer nimmt den Schaden nur von der automatischen Zusage aus. Eine Person klärt ihn mit Begründung, abgelehnt wird dadurch nichts.
+Ungeklärte und harmlose Auffälligkeiten löscht der Tageslauf nach 180 Tagen, zutreffende ein Jahr nach der Prüfung. Kunden erfahren vor der Bestätigung, was verglichen wird. Einzelne Treffer nennt das Portal nicht, und in der Auskunft entscheidet die Rolle legal. Eine weitergehende Betrugserkennung gibt es nicht.
 '''
 
 counter = '''
@@ -31,16 +32,14 @@ Nachweis: Tatsachen, Anhörung und Ergebnis.
 '''
 
 own_rules = '''
-Die Freigabe jeder Zahlung durch eine zweite Person ist eine eigene Regel. Sie hilft auch gegen Betrug im eigenen Haus.
+Die Freigabe einer Zahlung durch eine zweite Person ist eine eigene Regel. Sie hilft auch gegen Betrug im eigenen Haus. Bei Zusagen der Regel für kleine Schäden ersetzen feste Grenzen und Stichproben sie.
 '''
 
 changes = '''
-1. Hinweise als einzelne, verständliche Tatsachen anzeigen, etwa gleiche Rechnung in zwei Schäden.
-2. Einen Hinweis nur nutzen, um den Fall von einer späteren automatischen Zusage auszunehmen und einer Person zu geben.
-3. Keine Merkmale wie Herkunft, Name oder Wohngegend verwenden.
-4. Treffer und Fehlalarme messen. Regeln mit vielen Fehlalarmen abschalten.
-5. Bestätigte Hinweise nach fester Frist löschen, unbestätigte früher.
-6. Vor dem Start eine Folgenabschätzung erstellen [3] und die Kunden informieren.
+1. Keine Merkmale wie Herkunft, Name oder Wohngegend verwenden, auch nicht in späteren Regeln.
+2. Den Anteil harmloser Treffer je Tatsache auswerten und Tatsachen mit vielen Fehlalarmen abschalten.
+3. Die Folgenabschätzung vor dem Start fachlich prüfen lassen [3]. Ein Entwurf liegt vor.
+4. Schadenbearbeitung für den Umgang mit Auffälligkeiten schulen.
 '''
 
 open_points = '''

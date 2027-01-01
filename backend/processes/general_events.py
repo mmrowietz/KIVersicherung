@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from ..modules.products.states import Transition as T
 from ..modules.products.states import paths
 
-VERSION = "uebergreifend-vorfaelle-v31"
+VERSION = "uebergreifend-vorfaelle-v32"
 CATEGORIES = ("application", "customer", "billing", "termination", "change", "claim", "operation", "account", "experiment", "market", "development", "compliance")
 INITIATORS = ("customer", "insurer", "third_party", "user")  # user: Inhaber eines Kontos
 NOW = "Sofort mit der Erfassung"
@@ -313,6 +313,22 @@ EVENTS = (
                  (T("claim_analysis", ("proposed",), "proposed", "Weitere Vorschläge sind offen"), T("claim_analysis", ("proposed",), "reviewed", "Alle Vorschläge sind geprüft"),
                   T("claim_analysis", ("reviewed",), "reviewed", "Prüfung geändert")),
                  preconditions=("Nur die prüfende Person", "Berichtigen und Verwerfen brauchen eine Begründung")),
+    GeneralEvent("claim_grant_check", "Prüfung eines kleinen Schadens nach Regel", "claim", "insurer",
+                 ("Beleg, Rechnung und Schadentag mit anderen Schäden vergleichen und jede Übereinstimmung als Auffälligkeit festhalten.", "Ergebnis mit allen Gründen und der Regelversion speichern.",
+                  "Mit Freigabe und ohne einen Grund dagegen: Schaden prüfen, voll zusagen, zahlen und den Kunden informieren, alles in einer Transaktion.",
+                  "Sonst entscheidet eine Person. Ohne Freigabe rechnet die Regel nur mit."),
+                 (T("small_claim", ("none", "eligible", "person"), "eligible", "Ohne Freigabe der Regel: Alle Bedingungen sind erfüllt"),
+                  T("small_claim", ("none", "eligible", "person"), "person", "Mindestens eine Bedingung fehlt"),
+                  T("small_claim", ("none", "eligible", "person"), "granted", "Regel ist freigegeben, alle Bedingungen sind erfüllt"),
+                  T("claim_hint", ("none",), "open", "Übereinstimmung mit einem anderen Schaden")),
+                 "Sofort nach der Bestätigung des Kunden und im Tageslauf", ("Der Kunde hat Hergang und Forderung bestätigt", "Über den Schaden ist nicht entschieden",
+                  "Höchstens 500 € je Schaden und 5.000 € je Tag", "Sanktionsprüfung vom selben Tag")),
+    GeneralEvent("claim_hint_review", "Prüfung einer Auffälligkeit", "claim", "insurer",
+                 ("Festhalten, ob die Auffälligkeit zutrifft oder harmlos ist, mit Begründung.", "Am Schaden ändert sich nichts. Die Entscheidung trifft die Person danach selbst."),
+                 (T("claim_hint", ("open",), "confirmed", "Die Übereinstimmung hat keine harmlose Erklärung"), T("claim_hint", ("open",), "dismissed", "Es gibt eine harmlose Erklärung")), preconditions=("Nur die prüfende Person", _REASON)),
+    GeneralEvent("claim_hint_deletion", "Löschung alter Auffälligkeiten", "claim", "insurer",
+                 ("Harmlose und ungeprüfte Auffälligkeiten 180 Tage nach ihrer Entstehung löschen, zutreffende ein Jahr nach der Prüfung.",),
+                 (T("claim_hint", ("open", "confirmed", "dismissed"), "none"),), DAILY),
     # Dokumente und Prüflisten
     GeneralEvent("document_delivery", "Zustellversuch", "operation", "insurer",
                  ("Portal oder Post wählen. Ohne bestätigte Adresse und Hinweis per E-Mail geht ein Schreiben, dessen Zugang nötig ist, per Post.", "Dokument zustellen und das Ergebnis festhalten."),

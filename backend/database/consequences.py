@@ -8,7 +8,7 @@ from .rules_store import _decision, _reference_calculation
 from .store import encode
 from ..modules.billing import cures, installments, mandates, payments
 from ..modules.billing import service as billing
-from ..modules.claims import advances, decisions as claim_decisions, dialogue, payments as claim_payments, repository as claims, reserves, service as claim_service
+from ..modules.claims import advances, decisions as claim_decisions, demands, dialogue, payments as claim_payments, repository as claims, reserves, service as claim_service
 from ..modules.customers import deaths, identity, portal_access
 from ..modules.customers.service import ADDRESS_FIELDS
 from ..modules.disputes import proceedings
@@ -517,7 +517,13 @@ def _claim_decision_letter(db, context):
     items = [dict(item, label=rules.kind(item["damage_kind"]).label, replaced=item["position"] in replaced,
                   decision=dict(item["decision"], label=claim_decisions.OUTCOMES[item["decision"]["outcome"]]))
              for item in claim["items"] if item["position"] in positions]
-    documents.create_claim_decision_document(db, claim, items, settlement.recipient(db, claim["customer_id"]), context.recorded)
+    documents.create_claim_decision_document(db, claim, items, settlement.recipient(db, claim["customer_id"]), context.recorded,
+                                             automatic=context.change.get("automatic", False))
+
+
+def _record_claim_demand(db, context):
+    change = context.change
+    demands.record(db, change["claim"], change["demand"], change["actor"], context.recorded)
 
 
 def _propose_claim_payment(db, context):
@@ -622,6 +628,7 @@ HANDLERS = {
     "claim_assignment_letter": _claim_assignment_letter,
     "start_claim_review": _start_claim_review,
     "decide_claim_items": _decide_claim_items,
+    "record_claim_demand": _record_claim_demand,
     "record_advance_request": _record_advance_request,
     "answer_advance_request": _answer_advance_request,
     "claim_advance_letter": _claim_advance_letter,

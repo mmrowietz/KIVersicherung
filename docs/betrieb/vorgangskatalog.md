@@ -64,6 +64,7 @@ Geschäftsvorfälle wie Kündigung oder Todesfall werden zentral definiert, zusa
 | `claim_review` | Versicherer | Prüfung mit der zuständigen Person festhalten, fehlende Reserven bilden | umgesetzt |
 | `claim_decision` | Versicherer | Je Teilschaden entscheiden, Reserven anpassen, Kunden informieren | umgesetzt |
 | `claim_advance_request` | Kunde, Erfassung auch intern | Verlangen eines [Abschlags](../schaden/schadenentscheidung.md#abschlag-bei-langer-prüfung) festhalten | umgesetzt |
+| `claim_demand` | Kunde | Hergang, Verantwortung und belegte Forderung für die [Regel für kleine Schäden](../schaden/kleine-schaeden.md) speichern | umgesetzt |
 | `claim_advance_decision` | Versicherer | Abschlag oder Ablehnung festhalten, Reserven anpassen, Kunden informieren | umgesetzt |
 | `claim_payment_proposal` | Versicherer | Zahlung zur Freigabe vorschlagen | umgesetzt |
 | `claim_payment_approval` | Versicherer, zweite Person | Zahlung buchen, Reserve anpassen, Kunden informieren | umgesetzt |
@@ -160,6 +161,9 @@ Diese Vorgänge gelten für alle Sparten. Ihr Ablauf führt die Folgen selbst au
 | Änderung am Vertrag | `adjustment_approval` Zustimmung zu einer Beitragsanpassung | Versicherer | umgesetzt |
 | Änderung am Vertrag | `adjustment_rejection` Verwerfen einer Beitragsanpassung | Versicherer | umgesetzt |
 | Schaden | `claim_analysis` Automatische Auswertung der Schadenangaben | Versicherer | umgesetzt |
+| Schaden | `claim_grant_check` [Kleine Schäden nach Regel](../schaden/kleine-schaeden.md) prüfen | Versicherer | umgesetzt |
+| Schaden | `claim_hint_review` Auffälligkeit klären | Versicherer | umgesetzt |
+| Schaden | `claim_hint_deletion` Auffälligkeiten nach Frist löschen | Versicherer | umgesetzt |
 | Schaden | `claim_analysis_review` Prüfung der automatischen Auswertung | Versicherer | umgesetzt |
 | Dokumente und Prüflisten | `document_delivery` Zustellversuch | Versicherer | umgesetzt |
 | Dokumente und Prüflisten | `receipt_proof` [Brief mit Zustellnachweis](dokumentenversand.md#nachweis-des-zugangs) | Versicherer | umgesetzt |

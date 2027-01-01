@@ -1,6 +1,6 @@
 written_on = "2027-01-01"
-model = "claude-sonnet-5-6"
-subject = "45d4f8c701745b00"
+model = "claude-opus-5-6"
+subject = "7080ab56fe9070eb"
 certainty = "medium"
 builds_on = ["G1", "G2"]
 
@@ -15,7 +15,7 @@ Eine Person ist nötig, wenn eine fällige Zahlung angehalten oder verweigert we
 '''
 
 facts = '''
-Nennt die Person bei der Entscheidung über den Schaden den Empfänger, entsteht der Zahlungsvorschlag von selbst, sonst schlägt eine Person die Zahlung vor. Auch ein rechtskräftiges Urteil mit festem Betrag führt zum Vorschlag. Eine zweite gibt frei oder lehnt mit Begründung ab. Das gilt für jeden Betrag. Mit der Freigabe bucht die App die Zahlung, passt die Reserve an und informiert den Kunden. Vorher vergleicht sie Empfänger und Kunden mit der Sanktionsliste und legt einen Zahlungsauftrag an. Bei einem Treffer bleibt die Zahlung offen. Eine Bank ist nicht angebunden.
+Nennt die Person bei der Entscheidung über den Schaden den Empfänger, entsteht der Zahlungsvorschlag von selbst, sonst schlägt eine Person die Zahlung vor. Auch ein rechtskräftiges Urteil mit festem Betrag führt zum Vorschlag. Eine zweite gibt frei oder lehnt mit Begründung ab. Nur Zusagen der Regel für kleine Schäden zahlt die App ohne diese beiden Schritte aus. Dafür gelten feste Grenzen je Schaden und Tag, die auch die Datenbank prüft (Gutachten B17). Mit der Freigabe bucht die App die Zahlung, passt die Reserve an und informiert den Kunden. Vorher vergleicht sie Empfänger und Kunden mit der Sanktionsliste und legt einen Zahlungsauftrag an. Bei einem Treffer bleibt die Zahlung offen. Eine Bank ist nicht angebunden.
 Wurde mehr gezahlt als später entschieden, entsteht eine Rückforderung. Nennt der Zahler die Schadennummer, bucht eine Regel die Rückzahlung aus dem Kontoauszug, sonst eine Person. Ein Verzicht ist nur nach dem Ergebnis einer eigenen Klage möglich.
 '''
 
@@ -33,14 +33,13 @@ Nachweis: beide Personen, Grund und Ergebnis.
 '''
 
 own_rules = '''
-Die Freigabe jeder Zahlung durch eine zweite Person ist eine Entscheidung des Unternehmens und bleibt, bis das Unternehmen sie ändert. Das Vier-Augen-Prinzip der Aufsicht betrifft wesentliche Entscheidungen der Leitung [4] und nicht die einzelne Schadenzahlung.
+Die Freigabe durch eine zweite Person ist eine Entscheidung des Unternehmens. Für Zusagen der Regel für kleine Schäden hat es sie aufgehoben (Entscheidung E37), sonst bleibt sie. Das Vier-Augen-Prinzip der Aufsicht betrifft wesentliche Entscheidungen der Leitung [4] und nicht die einzelne Schadenzahlung.
 '''
 
 changes = '''
-1. Den Zahlungsvorschlag mit der Entscheidung von selbst erzeugen.
-2. Für automatisch zugesagte Kleinschäden die zweite Person durch Kontrollen ersetzen: feste Grenze, Tageslimit, unveränderte Bankverbindung, keine doppelte Zahlung, tägliche Abstimmung mit dem Konto.
-3. Oberhalb der Grenze und bei neuer Bankverbindung weiter eine zweite Person verlangen.
-4. Eine Stichprobe gezahlter Fälle durch eine unabhängige Stelle prüfen.
+1. Mit einer Bankanbindung eine neue oder geänderte Bankverbindung immer durch eine zweite Person prüfen lassen.
+2. Die Grenzen der Regel nur anheben, wenn die Stichproben keine falschen Zusagen zeigen.
+3. Die Stichprobe gezahlter Fälle durch eine unabhängige Stelle prüfen.
 '''
 
 open_points = '''
@@ -100,7 +99,7 @@ provisions = "§ 14 VVG; Art. 22 DSGVO"
 event = "claim_payment_approval"
 title = ""
 level = "0"
-reason = "Kein geprüftes Gesetz verlangt eine Person je Zahlung. Nötig sind getrennte Zuständigkeiten [1] und Kontrolle riskanter Schritte [2]. Die zweite Person bleibt, bis das Unternehmen seine eigene Regel ändert."
+reason = "Kein geprüftes Gesetz verlangt eine Person je Zahlung. Nötig sind getrennte Zuständigkeiten [1] und Kontrolle riskanter Schritte [2]. Bei kleinen Schäden nach Regel treten feste Grenzen und die Prüfung in der Datenbank an die Stelle der zweiten Person, sonst bleibt sie nach eigener Festlegung."
 provisions = "§ 14 VVG; § 23 VAG; § 37 BDSG"
 
 [[ratings]]

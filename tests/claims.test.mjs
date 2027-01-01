@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { decisionText, itemList, outcomeText, reportBody, reportForm, statementList } from '../webapp/shared/claims.mjs';
 import { advanceSection as ownAdvance, ownClaim, policyChoice } from '../webapp/customer-portal/claims.mjs';
 import { advanceRows, advanceSection as internalAdvance, claimBody, claimRows, claimView, coverageBody, coverageForm, findingText, paymentSection, pendingRows, reserveText, reviewSection } from '../webapp/internal-workspace/claims.mjs';
+import { demandBody, demandSection } from '../webapp/customer-portal/claim-demand.mjs';
+import { smallClaimSection } from '../webapp/internal-workspace/small-claims.mjs';
 import { defenceRows, defenceSection, proceedingBody } from '../webapp/internal-workspace/proceedings.mjs';
 import { coverageCheckText, dialogueSection } from '../webapp/shared/claim-dialogue.mjs';
 import { areaLocation } from '../webapp/shared/areas.mjs';
@@ -262,4 +264,72 @@ test('Ein gewährter Abschlag nennt nur Teilschäden mit Betrag', () => {
   const refusal = new FormData();
   for (const [name, value] of [['request_id', '7'], ['ground', 'no_minimum'], ['preparation', 'f1'], ['reason.advance', '']]) refusal.append(name, value);
   assert.deepEqual(claimBody('advance-decision/refuse', refusal), { request_id: 7, preparation: 'f1', reason: null, outcome: 'refused', ground: 'no_minimum' });
+});
+
+const ownFile = { id: 'f<1', file_name: 'rechnung<b>.pdf', sender: 'customer', state: 'released', recorded_at: statement.recorded_at };
+const demand = { assessments: { 1: 9 }, available: true, current: null, outdated: false, notice: { version: 'v1', lines: ['Freiwillig.', 'Eine <Regel>.'] },
+  liability: { accepted: 'Ja', disputed: 'Nein' }, child: { no: 'Nein', yes: 'Ja' } };
+const openClaim = { ...claim, statements: [statement], items: [{ ...item, claimant: 'Erika' }], attachments: [ownFile, { ...ownFile, id: 'f2', sender: 'insurer', file_name: 'fremd.pdf' }, { ...ownFile, id: 'f3', state: 'blocked', file_name: 'gesperrt.pdf' }], demand };
+const answers = { recorded_at: statement.recorded_at, recipient: 'claimant', recipient_name: 'Erika', liability: 'accepted', child: 'no',
+  items: [{ position: 1, amount: '180.00', currency: 'EUR', invoice_number: 'R-1', issuer: 'Glas <GmbH>', attachment_id: 'f<1' }] };
+
+test('Kunden bestätigen ihre Forderung nur mit eigenem, geprüftem Beleg', () => {
+  const html = demandSection(openClaim);
+  assert.match(html, /data-claim="demand"[^]*value="Erika"/);
+  assert.match(html, /name="assessment_id" value="9"/);
+  assert.match(html, /rechnung&lt;b&gt;\.pdf/);
+  assert.match(html, /Eine &lt;Regel&gt;/);
+  assert.doesNotMatch(html, /fremd\.pdf|gesperrt\.pdf/);
+  assert.doesNotMatch(html, / checked/);
+  const without = demandSection({ ...openClaim, attachments: [] });
+  assert.match(without, /Laden Sie zuerst/);
+  assert.doesNotMatch(without, /<form/);
+  assert.equal(demandSection({ ...openClaim, demand: { ...demand, available: false } }), '');
+  assert.equal(demandSection({ ...openClaim, demand: undefined }), '');
+});
+
+test('Gespeicherte Angaben bleiben sichtbar, neue Angaben verlangen eine neue Bestätigung', () => {
+  const saved = demandSection({ ...openClaim, demand: { ...demand, current: answers, outdated: true } });
+  assert.match(saved, /Rechnung R-1 von Glas &lt;GmbH&gt;/);
+  assert.match(saved, /noch einmal/);
+  const decided = demandSection({ ...openClaim, demand: { ...demand, available: false, current: answers, outdated: true } });
+  assert.match(decided, /180\.00 EUR/);
+  assert.doesNotMatch(decided, /<form|noch einmal/);
+});
+
+test('Die Bestätigung sendet Nummern, Dezimalpunkt und den Namen nur für Geschädigte', () => {
+  const form = new FormData();
+  for (const [name, value] of Object.entries({ notice_version: 'v1', position: '1', assessment_id: '9', amount: '180,50', invoice_number: ' R-1 ', issuer: 'Glas', attachment_id: 'f1', recipient: 'claimant', recipient_name: ' Erika ',
+    liability: 'accepted', child: 'no', course_confirmed: 'on' })) form.append(name, value);
+  assert.deepEqual(demandBody(form), { items: [{ position: 1, assessment_id: 9, amount: '180.50', invoice_number: 'R-1', issuer: 'Glas', attachment_id: 'f1' }], recipient: 'claimant', recipient_name: 'Erika',
+    course_confirmed: true, liability: 'accepted', child: 'no', notice_version: 'v1' });
+  form.set('recipient', 'customer');
+  form.delete('course_confirmed');
+  assert.equal('recipient_name' in demandBody(form), false);
+  assert.equal(demandBody(form).course_confirmed, false);
+});
+
+const small = { demand: answers, labels: { recipient: { claimant: 'Geschädigte Person' }, liability: { accepted: 'anerkannt' }, child: { no: 'Nein' } }, confirmations: 2, hidden: false,
+  check: { stage: 'decision', outcome: 'person', ruleset: 'r1', recorded_at: statement.recorded_at, reasons: [{ code: 'x', text: 'Betrag über <500>' }] }, hint_outcomes: { confirmed: 'Trifft zu', dismissed: 'Harmlos' },
+  hints: [{ id: 4, label: 'Dieselbe Rechnung', other_claim_id: 'c9', other_number: 'SCH-9', outcome: null }, { id: 5, label: 'Derselbe Tag', other_claim_id: 'c8', other_number: 'SCH-8', outcome: 'dismissed', outcome_label: 'Harmlos', reviewed_at: statement.recorded_at, reviewed_by: 'anna', reason: '<Umzug>' }] };
+
+test('Mitarbeitende sehen Gründe und klären Auffälligkeiten nur während der Prüfung', () => {
+  const html = smallClaimSection({ ...internal, reviewer: 'anna', small_claim: small });
+  assert.match(html, /Betrag über &lt;500&gt;/);
+  assert.match(html, /hints\/4\/review/);
+  assert.doesNotMatch(html, /hints\/5\/review/);
+  assert.match(html, /&lt;Umzug&gt;/);
+  assert.match(html, /2\. Fassung/);
+  assert.doesNotMatch(smallClaimSection({ ...internal, reviewer: null, small_claim: small }), /<form/);
+  assert.equal(smallClaimSection({ ...internal, small_claim: { ...small, demand: null } }), '');
+});
+
+test('Das Ergebnis aus Stufe 1 bleibt bis zur Entscheidung verborgen', () => {
+  const view = (more) => smallClaimSection({ ...internal, small_claim: { ...small, hints: [], ...more } });
+  assert.match(view({ hidden: true, check: null }), /nach Ihrer Entscheidung/);
+  assert.match(view({ check: { ...small.check, stage: 'comparison', outcome: 'grant', reasons: [] } }), /hätte voll zugesagt/);
+  assert.match(view({ check: null }), /noch nicht geprüft/);
+  const form = new FormData();
+  form.append('outcome', 'dismissed'); form.append('reason', 'Umzug');
+  assert.deepEqual(claimBody('hints/4/review', form), { outcome: 'dismissed', reason: 'Umzug' });
 });

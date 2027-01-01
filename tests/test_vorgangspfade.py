@@ -21,7 +21,9 @@ from backend.api import routes
 from backend.api.channels import ROUTES
 from backend.auth import service as auth
 from backend.database import applications as store
+from backend.database import small_claim_store
 from backend.jobs import daily
+from backend.modules.claims import demands, small_claims
 from backend.modules.products import catalog, presentation
 from backend.modules.products.business_events import LineEventCatalog
 from backend.modules.products.demo_tariff import DEMO_VERSION, calculate_demo
@@ -486,6 +488,17 @@ class ClaimPathTests(ObservedCase, PaymentCase):
         with self.at(ahead(40)):
             store.request_claim_advance(other["id"], "anna")
         self.saw(("claim_advance_request", "reported", "reported"), subject="claim_item")
+
+    def test_confirmed_demand_decides_nothing_alone(self):
+        claim = self.report()
+        for state in ("reported", "in_review"):
+            # Der Ablauf aus Dialog und Beleg steht in tests/test_kleine_schaeden.py, hier zählt nur der Zustand.
+            with patch.object(small_claims, "offered", return_value=True), patch.object(demands, "check"), patch.object(demands, "record"), patch.object(small_claim_store, "examine"):
+                store.confirm_claim_demand(claim["id"], {
+                    "items": [{"position": 1, "assessment_id": claim["items"][0]["assessment_id"], "amount": "80", "invoice_number": "R-1", "issuer": "Glas GmbH", "attachment_id": "a"}],
+                    "recipient": "customer", "course_confirmed": True, "liability": "accepted", "child": "no", "notice_version": demands.NOTICE_VERSION}, "ada", customer_id=self.ada)
+            self.saw(("claim_demand", state, state), subject="claim_item")
+            claim = self.review(claim) if state == "reported" else claim
 
     def test_waived_reclaims(self):
         """Nach einer verlorenen Klage verzichtet der Versicherer auf den nicht zugesprochenen Teil."""

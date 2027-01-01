@@ -56,9 +56,9 @@ Die übrigen Gutachten verweisen darauf und behandeln nur, was beim jeweiligen P
 | B12 | Rechnung, Zahlung und Guthaben | 13 | `invoice_creation`, `payment_receipt`, `payment_reversal`, `payment_payout`, `refund_order`, `refund_account`, `refund_payout`, `bank_statement_import`, `bank_entry_assignment`, `bank_entry_resolution`, `bank_entry_return`, `bank_reconciliation`, `bank_deviation_clearance` |
 | B13 | Mahnung, Mahnsperre und Erlass | 5 | `dunning_notice`, `dunning_hold_placement`, `dunning_hold_release`, `payment_deferral`, `invoice_waiver` |
 | B14 | Offene Forderungen gerichtlich geltend machen | 6 | `recovery_proposal`, `recovery_approval`, `recovery_rejection`, `recovery_withdrawal`, `recovery_lapse`, `recovery_filing` |
-| B15 | Schaden melden und ergänzen | 8 | `claim_report`, `claim_item_report`, `claim_reassignment`, `claim_supplement`, `claim_note`, `claim_dialogue_answer`, `claim_dialogue_completion`, `instant_decision_change` |
-| B16 | Schaden prüfen und Deckung bestimmen | 4 | `claim_review`, `claim_coverage_assignment`, `claim_analysis`, `claim_analysis_review` |
-| B17 | Über den Schaden entscheiden | 3 | `claim_decision`, `claim_advance_request`, `claim_advance_decision` |
+| B15 | Schaden melden und ergänzen | 9 | `claim_report`, `claim_item_report`, `claim_reassignment`, `claim_supplement`, `claim_note`, `claim_dialogue_answer`, `claim_dialogue_completion`, `instant_decision_change`, `claim_demand` |
+| B16 | Schaden prüfen und Deckung bestimmen | 6 | `claim_review`, `claim_coverage_assignment`, `claim_analysis`, `claim_analysis_review`, `claim_hint_review`, `claim_hint_deletion` |
+| B17 | Über den Schaden entscheiden | 4 | `claim_decision`, `claim_advance_request`, `claim_advance_decision`, `claim_grant_check` |
 | B18 | Schaden bezahlen und zurückfordern | 5 | `claim_payment_proposal`, `claim_payment_approval`, `claim_payment_rejection`, `claim_repayment`, `claim_reclaim_waiver` |
 | B19 | Klagen gegen Kunden abwehren | 1 | `claim_defence` |
 | B20 | Einsprüche und Beschwerden | 9 | `dispute_filing`, `dispute_supplement`, `dispute_withdrawal`, `dispute_assignment`, `dispute_question`, `dispute_interim_notice`, `dispute_assessment`, `dispute_decision`, `dispute_supervision` |
@@ -209,8 +209,8 @@ Verglichen wurde je Aufgabe der heutige Ablauf mit der Einstufung. Die Reihenfol
 | 7 | Zahlungen aus Kontoauszügen buchen, Guthaben auszahlen, Rückzahlungen erkennen | B12, B18 | Nach Gesetz nichts, sinnvoll bei unklarer Zuordnung | Umgesetzt mit [Schritt 51](../zahlung/zahlungsverkehr.md) für erfundene Auszüge, offen ist die Anbindung einer Bank |
 | 8 | Löschlauf nach festem Plan ohne Freigabe | B23 | Abbruch bei ungewöhnlichen Mengen | Entscheidung über eigene Kontrolle |
 | 9 | Mahnsperre bei Stundung und Einspruch von selbst setzen und beenden | B13 | Vorzeitiges Aufheben | Regeln für Stundungen |
-| 10 | Eindeutige Schäden ohne Person prüfen und voll zusagen | B16, B17 | Jede Ablehnung und Kürzung, Personenschäden, unklare Fälle | Betragsgrenze der Geschäftsleitung, Folgenabschätzung, Betrugshinweise (N10) |
-| 11 | Zusagen aus Rang 10 ohne zweite Person auszahlen | B18 | Beträge über der Grenze, neue Bankverbindung | Änderung von E8, Sanktionsprüfung (N11) |
+| 10 | Eindeutige Schäden ohne Person prüfen und voll zusagen | B16, B17 | Jede Ablehnung und Kürzung, Personenschäden, unklare Fälle | Umgesetzt mit [Schritt 52](../schaden/kleine-schaeden.md), offen sind die Prüfung der [Folgenabschätzung](folgenabschaetzung-kleine-schaeden.md) und die Freigabe |
+| 11 | Zusagen aus Rang 10 ohne zweite Person auszahlen | B18 | Beträge über der Grenze, neue Bankverbindung | Umgesetzt mit [Schritt 52](../schaden/kleine-schaeden.md) bis 500 € (E37, E38) |
 | 12 | Eindeutige Einsprüche zugunsten des Kunden sofort erledigen | B20 | Bewertung und Zurückweisung | Liste eindeutiger Fälle |
 | 13 | Klagevorschläge nach festen Merkmalen erstellen | B14 | Freigabe durch eine Person | – |
 | 14 | Nachrichten einordnen und einfache Fragen beantworten | B22, N3 | Unklare Anliegen, versteckte Kündigungen und Einsprüche | KI-Modell, Kennzeichnung, Messung |
@@ -266,7 +266,7 @@ Die Anforderungen stehen je Gutachten im Abschnitt „Umsetzung“. Empfohlene R
 
 1. **Vor jeder echten Zahlung:** Sanktionsprüfung (N11, B34). Der Ablauf steht seit [Schritt 51](../zahlung/zahlungsverkehr.md#sanktionsprüfung), es fehlt der tägliche Abruf der echten Liste.
 2. **Vor echten Kunden:** Leitung und Schlüsselfunktionen als Rollen (N18), Produktfreigabe (N1), Tarif mit belegten Faktoren (N2), Sicherheit und Notfälle (N20), Datenpannen (N21).
-3. **Vor KI oder automatischen Zusagen:** Einführung und Überwachung von KI (N22), Betrugshinweise (N10), Beratung (N3).
+3. **Vor KI oder automatischen Zusagen:** Einführung und Überwachung von KI (N22), Betrugshinweise (N10, drei Tatsachen seit [Schritt 52](../schaden/kleine-schaeden.md)), Beratung (N3).
 4. **Für den laufenden Versicherungsbetrieb:** falsche Angaben (N5), Personenschäden (N9), Reserven (N12), Rückgriff (N7), Dienstleister (N8, N19), Aufbewahrung (N25).
 5. **Unternehmensprozesse, je nach Zweck der Demo:** N4, N6, N13 bis N17, N23, N24.
 

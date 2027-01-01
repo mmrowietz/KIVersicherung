@@ -13,6 +13,7 @@ LEGAL, OPINIONS, AGENT, MARKET = "legal-updates", "legal-opinions", "legal-agent
 DEFERRALS, DISPUTE_REMEDIES, JUDGMENT_PAYMENTS, RECOVERY_PROPOSALS = "payment-deferrals", "dispute-remedies", "judgment-payments", "recovery-proposals"
 DELIVERY_RETRIES, REVIEW_CLOSURE, ERASURE = "delivery-retries", "event-review-closure", "erasure-runs"
 CLAIM_ANALYSIS = "claim-analysis"
+SMALL_CLAIMS = "small-claims"
 MESSAGE_TRIAGE = "message-triage"
 MESSAGE_ANSWERS = "message-answers"
 LETTER_READING = "letter-reading"
@@ -32,6 +33,7 @@ class Process:
     events: tuple[str, ...]
     page: str        # Arbeitsbereich, in dem eine Person wartende Fälle findet
     decides: bool = False  # Entscheidet über Rechte oder Geld einzelner Kunden
+    trial: bool = False    # Rechnet ohne Freigabe nur mit. Auch ein neuer Bestand beginnt so.
 
     def __post_init__(self):
         if not all((self.code, self.title, self.purpose, self.held, self.provisions, self.opinions, self.events, self.page)):
@@ -98,6 +100,9 @@ PROCESSES = {item.code: item for item in (
             "Art. 4 KI-Verordnung; § 29 VAG", ("G3", "B31"), ("agent_run",), "#/legal/ki-agent"),
     Process(CLAIM_ANALYSIS, "Schadenauswertung", "Liest mit einem selbst betriebenen Modell Angaben aus Schäden aus und schätzt die Deckung ein. Speichert nur Vorschläge.",
             "Auswertungen warten. Schäden werden ohne sie bearbeitet.", "Art. 9, 22 DSGVO; Art. 4 KI-Verordnung", ("G1", "G3", "B16"), ("claim_analysis",), "#/claims"),
+    Process(SMALL_CLAIMS, "Kleine Schäden zusagen", "Sagt eindeutige kleine Sachschäden voll zu und zahlt sie bis zu einer festen Grenze. Lehnt nie ab und kürzt nie.",
+            "Die Regel rechnet nur mit. Über jeden Schaden entscheidet eine Person.", "§ 37 BDSG; Art. 22, 35 DSGVO; §§ 14, 100 VVG; § 29 VAG", ("G1", "B16", "B17", "B18", "N10"),
+            ("claim_grant_check", "claim_review", "claim_decision", "claim_payment_proposal", "claim_payment_approval", "claim_hint_deletion"), "#/claims", True, True),
     Process(MESSAGE_TRIAGE, "Nachrichten einordnen", "Ergänzt mit einem selbst betriebenen Modell Hinweise auf Kündigung, Widerruf, Einspruch und einfache Fragen. Entfernt keinen Hinweis der festen Regel.",
             "Nachrichten warten auf eine Person. Die feste Regel markiert eilige weiter.", "§ 130 BGB; Art. 4 KI-Verordnung", ("B22", "N22"), ("message_triage",), "#/mailbox"),
     Process(MESSAGE_ANSWERS, "Einfache Fragen beantworten", "Beantwortet fünf bekannte Fragen mit festen Sätzen aus dem Vertrag. Entscheidet nichts und lehnt nichts ab.",

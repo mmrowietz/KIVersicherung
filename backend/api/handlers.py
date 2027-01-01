@@ -820,6 +820,14 @@ def complete_claim_dialogue(request):
                   **_fields(request, ("position",), ("text",)))
 
 
+def confirm_claim_demand(request):
+    return _claim(applications.confirm_claim_demand, request.params[0], request.data("Angaben zur Forderung werden benötigt."), request.user["username"], customer_id=request.viewer)
+
+
+def review_claim_hint(request):
+    return _claim(applications.review_claim_hint, *request.params[:2], actor=request.user["username"], **_fields(request, ("outcome", "reason")))
+
+
 def confirm_claim_coverage(request):
     return _claim(applications.confirm_claim_coverage, request.params[0], actor=request.user["username"],
                   **_fields(request, ("position", "assessment_id", "coverages", "reason")))

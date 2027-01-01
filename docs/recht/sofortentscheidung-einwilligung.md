@@ -1,6 +1,6 @@
 # Einwilligung in die Sofortbearbeitung durch KI
 
-Kunden können einwilligen, dass eine KI ohne Beteiligung einer Person über ihre Schäden entscheidet. **Diese Entscheidung gibt es noch nicht.** Gespeichert wird nur die Einwilligung. Bis zur Rechtsprüfung und Umsetzung entscheidet immer eine Person, und das steht auch im Hinweistext.
+Kunden können einwilligen, dass eine KI ohne Beteiligung einer Person über ihre Schäden entscheidet. **Diese Entscheidung gibt es noch nicht.** Gespeichert wird nur die Einwilligung. Bis zur Rechtsprüfung und Umsetzung entscheidet keine KI, und das steht auch im Hinweistext. Die feste [Regel für kleine Schäden](../schaden/kleine-schaeden.md) ist keine KI und braucht keine Einwilligung, weil sie nur voll zusagt.
 
 Rechtliche Grundlage ist das Gutachten G1, Abschnitt „Genügt eine Prüfung durch eine Person erst nach Anfechtung?“ (Art. 7 und 22 DSGVO).
 
@@ -27,7 +27,7 @@ Rechtliche Grundlage ist das Gutachten G1, Abschnitt „Genügt eine Prüfung du
 | Einstellung wird ausgeschaltet | Widerruf für alle gemeldeten Schäden |
 | Schaden intern erfasst | Keine Einwilligung. Der Kunde kann sie im Portal am Schaden erteilen, solange nicht alles entschieden ist |
 
-Regelversion `instant-decision-consent-demo-v1`, Textfassung `sofortentscheidung-demo-v1`. Alte Textfassungen bleiben in `consents.py` stehen, damit der Wortlaut jeder Einwilligung nachweisbar ist.
+Regelversion `instant-decision-consent-demo-v1`, Textfassung `sofortentscheidung-demo-v2`. Die zweite Fassung nennt seit Schritt 52 die Regel für kleine Schäden. Einwilligungen zur ersten Fassung gelten nicht weiter, der Kunde wird im Portal erneut gefragt. Alte Textfassungen bleiben in `consents.py` stehen, damit der Wortlaut jeder Einwilligung nachweisbar ist.
 
 Personenschäden und Gesundheitsdaten soll auch später immer eine Person entscheiden. Der Text sagt das zu.
 

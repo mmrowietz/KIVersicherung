@@ -1,6 +1,6 @@
-written_on = "2026-12-31"
+written_on = "2027-01-01"
 model = "claude-opus-5-6"
-subject = "265882b267a0b30d"
+subject = "86bbd3c5e2dc0e84"
 certainty = "medium"
 builds_on = ["G1", "G2", "G3"]
 
@@ -15,8 +15,9 @@ Eine Auswertung durch KI bleibt ein Vorschlag. Folgt die Entscheidung ihm prakti
 '''
 
 facts = '''
-Mitarbeitende nehmen jeden Schaden in Prüfung. Ob am Schadentag Schutz bestand, prüft eine Regel. Nach dem Schadendialog ordnet sie eindeutige Fälle einer Leistung zu. In unklaren Fällen legt eine Person die Leistung fest oder stellt fest, dass nichts gedeckt ist, und begründet das.
+Eindeutige kleine Sachschäden mit bestätigter Forderung prüft eine Regel (Gutachten B17). Alle anderen Schäden nehmen Mitarbeitende in Prüfung. Ob am Schadentag Schutz bestand, prüft eine Regel. Nach dem Schadendialog ordnet sie eindeutige Fälle einer Leistung zu. In unklaren Fällen legt eine Person die Leistung fest oder stellt fest, dass nichts gedeckt ist, und begründet das.
 Auf Wunsch der prüfenden Person liest ein selbst betriebenes Modell die Angaben aus und schätzt die Deckung ein. Es nennt die Bestimmungen im Wortlaut, begründet das Ergebnis und stellt offene Fragen. Ausgewertet werden nur erfundene Schäden ohne Hinweis auf Gesundheitsdaten. Die Person übernimmt, berichtigt oder verwirft jeden Vorschlag. Am Schaden ändert die Auswertung nichts.
+Stimmen Beleg, Rechnung oder Schadentag mit einem anderen Schaden überein, hält die Regel das als Auffälligkeit fest. Eine Person klärt sie mit Begründung. Nach festen Fristen werden Auffälligkeiten gelöscht (Gutachten N10).
 '''
 
 counter = '''
@@ -33,11 +34,11 @@ Nachweis: Zuordnung, Begründung und Abweichung vom Vorschlag.
 '''
 
 own_rules = '''
-Dass jeder Schaden von einer Person in Prüfung genommen wird, verlangt kein Gesetz. Für eindeutige Fälle ist dieser Schritt entbehrlich.
+Dass eine Person einen Schaden in Prüfung nimmt, verlangt kein Gesetz. Für eindeutige Fälle ist dieser Schritt entbehrlich. Solange die Regel für kleine Schäden nicht freigegeben ist, bleibt er für jeden Schaden nötig.
 '''
 
 changes = '''
-1. Neue Schäden nach Regel verteilen. Eindeutige Fälle ohne Person bis zum Vorschlag der Entscheidung führen (Gutachten B17).
+1. Neue Schäden nach Regel verteilen.
 2. Die KI-Auswertung bleibt ein Vorschlag mit wörtlichen Fundstellen in Schilderung und Bedingungen, auch wenn sie später echte Schäden auswertet.
 3. Fälle mit Gesundheitsdaten weiter ausnehmen, bis die Rechtsgrundlage geklärt ist. Bilder erst danach einbeziehen.
 4. Auswerten, wie oft Personen vom Vorschlag abweichen, und das Verfahren vor dem Start und laufend prüfen [5].
@@ -105,6 +106,20 @@ title = ""
 level = "2"
 reason = "Führt der Vorschlag zu einem Nachteil oder ist er unsicher, muss eine Person mit echtem Spielraum prüfen [7]. Eindeutige Vorschläge zugunsten des Kunden darf eine Regel übernehmen."
 provisions = "Art. 22 DSGVO"
+
+[[ratings]]
+event = "claim_hint_review"
+title = ""
+level = "2"
+reason = "Die Regel nennt nur eine Tatsache. Ob sie harmlos ist, beurteilt eine Person mit echtem Spielraum [8]. Die Bewertung allein ändert am Schaden nichts."
+provisions = "Art. 22 DSGVO; Art. 5 DSGVO"
+
+[[ratings]]
+event = "claim_hint_deletion"
+title = ""
+level = "0"
+reason = "Die Löschung nach fester Frist schützt den Kunden und entscheidet nichts über ihn."
+provisions = "Art. 5 DSGVO; Art. 17 DSGVO"
 
 [[sources]]
 kind = "provision"

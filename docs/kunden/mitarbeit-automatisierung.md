@@ -16,7 +16,7 @@ Die Seite `/technik#/staff-tasks` zeigt, an welchen Abläufen Mitarbeitende noch
 
 ## Ergebnis
 
-48 Aufgaben, davon 29 nur mit Mitarbeitenden möglich. 74 von 255 umgesetzten Vorgängen laufen ohne sie, 54 weitere lösen Mitarbeitende nur ersatzweise oder ausnahmsweise aus.
+48 Aufgaben, davon 29 nur mit Mitarbeitenden möglich. 77 von 259 umgesetzten Vorgängen laufen ohne sie, 54 weitere lösen Mitarbeitende nur ersatzweise oder ausnahmsweise aus.
 
 | Einstufung | Aufgaben |
 | --- | --- |
@@ -25,9 +25,9 @@ Die Seite `/technik#/staff-tasks` zeigt, an welchen Abläufen Mitarbeitende noch
 | Bleibt beim Menschen | [Sanktionstreffer und Abweichungen der Bank](../zahlung/zahlungsverkehr.md) klären, Ausnahmen bei Geburtsdatum, Dubletten, Auskunft und Löschung (Normalfall [im Portal](kundenportal-daten.md)), unklare Identität klären, [Einsprüche](../schaden/einsprueche.md) bearbeiten, Beiträge im Bestand anpassen, ordentliche Kündigung und Kündigung nach einem Schaden, Rollen vergeben, [Experimente](../betrieb/experimente.md) freigeben, [Produktentwicklung](../vertrag/produktentwicklung.md), [Zugang zu KI-Modellen](../ki/modellzugang.md#schalter), Berichte an die Aufsicht |
 | Läuft schon ohne | Antrag, Kundendaten, Vertragsänderungen, Kündigung, Schadenmeldung und Eingang von Einsprüchen |
 
-**Als Nächstes sinnvoll:** eindeutige kleine Schäden ohne Person zahlen, Schritt 52 im [Umbauplan](../plaene/automatisierungsumbau.md). Zahlungen und Guthaben bucht seit Schritt 51 eine [Regel](../zahlung/zahlungsverkehr.md). Folgearbeiten wie den Zahlungsvorschlag erledigen seit Schritt 50 [Regeln](../betrieb/folgearbeiten.md).
+**Als Nächstes sinnvoll:** die [Regel für kleine Schäden](../schaden/kleine-schaeden.md) aus Schritt 52 in Stufe 1 beobachten, prüfen lassen und freigeben. Zahlungen und Guthaben bucht seit Schritt 51 eine [Regel](../zahlung/zahlungsverkehr.md). Folgearbeiten wie den Zahlungsvorschlag erledigen seit Schritt 50 [Regeln](../betrieb/folgearbeiten.md).
 
-**Offene Rechtsfragen:** Kündigung wegen Zahlungsverzugs ohne menschliche Entscheidung (Art. 22 DSGVO) und Todesfall (Nachweis der Erben). Beide behandeln inzwischen die Gutachten B10 und B6, freigegeben sind sie noch nicht. Beim [Marktkatalog](../vertrag/marktkatalog.md) fehlt die Rechtsprüfung je Quelle, bei [Experimenten](../betrieb/experimente.md) die Prüfung aus E25. Vorschläge zur Schadenzahlung berühren außerdem die Entscheidung E8.
+**Offene Rechtsfragen:** Kündigung wegen Zahlungsverzugs ohne menschliche Entscheidung (Art. 22 DSGVO) und Todesfall (Nachweis der Erben). Beide behandeln inzwischen die Gutachten B10 und B6, freigegeben sind sie noch nicht. Beim [Marktkatalog](../vertrag/marktkatalog.md) fehlt die Rechtsprüfung je Quelle, bei [Experimenten](../betrieb/experimente.md) die Prüfung aus E25. Die Freigabe von Schadenzahlungen durch zwei Personen bleibt nach E8, außer bei Zusagen der Regel für kleine Schäden (E37).
 
 **Abgelehnte Anträge:** Eine Regel lehnt Anträge automatisch ab. Das Schreiben bietet eine Prüfung durch einen Menschen an. Dafür gibt es den [Einspruch](../schaden/einsprueche.md). Eine Person [prüft und entscheidet](../schaden/einspruch-entscheidung.md), annehmen kann sie den Antrag aber nur nach denselben Regeln.
 

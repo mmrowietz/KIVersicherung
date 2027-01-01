@@ -3,7 +3,7 @@ from contextlib import closing
 from dataclasses import replace
 from decimal import Decimal
 
-from . import case_store, clock, consequences, defence_view
+from . import case_store, clock, consequences, defence_view, small_claim_view
 from .store import open_store
 from ..modules.claims import advances, consents, coverage, decisions, dialogue, models, payments, repository, reserves, service
 from ..modules.customers import identity
@@ -15,7 +15,7 @@ from ..modules.products.catalog import VERSIONS
 SHOWN_CLAIMS = 100
 _LABELS = {kind.code: kind.label for version in VERSIONS.values() if version.claim_rules for kind in version.claim_rules.kinds}
 # Was der Kunde zu seinem Schaden sieht. Neue Angaben bleiben intern, bis sie hier stehen.
-_CUSTOMER_FIELDS = ("id", "number", "policy_id", "recorded_at", "occurred_on", "status", "status_label", "outcome", "in_defence", "statements", "attachments", "proceedings", "advance", "instant_decision")
+_CUSTOMER_FIELDS = ("id", "number", "policy_id", "recorded_at", "occurred_on", "status", "status_label", "outcome", "in_defence", "statements", "attachments", "proceedings", "advance", "instant_decision", "demand")
 _CUSTOMER_ITEM_FIELDS = ("position", "damage_kind", "damage_label", "description", "claimant", "estimated_amount", "channel",
                          "recorded_at", "outcome", "decision_reason", "decision", "advance", "paid", "reclaim", "coverage_check", "dialogue")
 
@@ -86,7 +86,7 @@ def claim_file(db, claim_id, customer_id=None):
     for item in claim["items"]:
         item["dialogue"] = _dialogue(version, item, transcripts[item["id"]], customer_id is None)
     if customer_id is not None:
-        return _customer_view(claim | defence_view.for_customer(db, claim_id))
+        return _customer_view(claim | defence_view.for_customer(db, claim_id) | {"demand": small_claim_view.for_customer(db, claim)})
     root = identity.canonical(db, claim["customer_id"])
     person = identity.version_at(db, root) or {}
     for item in claim["items"]:
@@ -104,7 +104,7 @@ def claim_file(db, claim_id, customer_id=None):
                 reviews=repository.reviews(db, claim_id),
                 decisions=[dict(_with_result(entry), basis=origins.get(entry["id"])) for entry in repository.decisions(db, claim_id)],
                 reserves=[dict(entry, basis_label=reserves.BASES[entry["basis"]]) for entry in repository.reserves(db, claim_id)],
-                advance_requests=advances.history(db, claim_id), advance_grounds=advances.GROUNDS, notes=repository.notes(db, claim_id), **defence_view.of_claim(db, claim, clock.today()))
+                advance_requests=advances.history(db, claim_id), advance_grounds=advances.GROUNDS, notes=repository.notes(db, claim_id), small_claim=small_claim_view.for_staff(db, claim), **defence_view.of_claim(db, claim, clock.today()))
     return dict(result, preparation=case_store.of_claim(db, result, version))
 
 
@@ -342,14 +342,14 @@ def propose_with_decision(db, claim_id, position, recipient, actor, recorded):
         apply_event(db, "claim_payment_proposal", claim, recorded, {"item": item, "recipient": recipient, "actor": actor})
 
 
-def decide(db, claim, decided, actor, recorded, basis=None):
-    """Prüft und speichert Entscheidungen in der Transaktion des Aufrufers. ``basis`` fehlt nach Einspruch und Urteil, sie begründen selbst."""
+def decide(db, claim, decided, actor, recorded, basis=None, automatic=False):
+    """Prüft und speichert Entscheidungen in der Transaktion des Aufrufers. ``basis`` fehlt nach Einspruch und Urteil und bei ``automatic``, der Zusage nach Regel."""
     decisions.check(claim["items"], decided)
     chosen = {decision.position for decision in decided}
     for item in claim["items"]:
         if item["position"] in chosen:
             require_current_cover(db, claim, item)
-    apply_event(db, "claim_decision", claim, recorded, {"previous": claim, "decisions": decided, "actor": actor, "basis": basis})
+    apply_event(db, "claim_decision", claim, recorded, {"previous": claim, "decisions": decided, "actor": actor, "basis": basis, "automatic": automatic})
 
 
 def request_claim_advance(claim_id, actor, *, customer_id=None, path=None):

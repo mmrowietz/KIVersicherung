@@ -1,10 +1,10 @@
 # Prüfung und Entscheidung von Schäden
 
-Teil 2 der Schadenbearbeitung, baut auf der [Schadenmeldung](schadenmeldung.md) auf. Mitarbeitende prüfen einen Schaden und entscheiden je Teilschaden. Die Zahlung mit Freigabe durch eine zweite Person beschreibt [Schadenzahlung](schadenzahlung.md).
+Teil 2 der Schadenbearbeitung, baut auf der [Schadenmeldung](schadenmeldung.md) auf. Mitarbeitende prüfen einen Schaden und entscheiden je Teilschaden. Eindeutige kleine Sachschäden kann seit Schritt 52 eine [Regel](kleine-schaeden.md) voll zusagen. Die Zahlung mit Freigabe durch eine zweite Person beschreibt [Schadenzahlung](schadenzahlung.md).
 
 ## Abnahmekriterien
 
-1. Eine Person nimmt den Schaden in Prüfung. Erst danach sind Entscheidungen möglich, und nur durch diese Person.
+1. Eine Person nimmt den Schaden in Prüfung. Erst danach sind Entscheidungen möglich, und nur durch diese Person. Nur die Regel für kleine Schäden nimmt den Schaden selbst in Prüfung.
 2. Je Teilschaden gibt es eine begründete Entscheidung: Leistung, Teilleistung, Ablehnung oder Schließen ohne Entscheidung, etwa nach einer irrtümlichen Meldung.
 3. Vor jeder Entscheidung wird die Deckung erneut geprüft. Weicht sie von der gespeicherten Prüfung ab, ist zuerst die Zuordnung neu zu speichern.
 4. Ohne Versicherungsschutz am Schadentag oder vor geklärter [Zuordnung](schadendialog.md) ist keine Leistung möglich. Auch die Datenbank lehnt sie ab.
@@ -29,7 +29,7 @@ Teil 2 der Schadenbearbeitung, baut auf der [Schadenmeldung](schadenmeldung.md) 
 | Nachmeldung | Ein neuer Teilschaden bringt einen entschiedenen Schaden zurück in Prüfung. Die übrigen Entscheidungen gelten weiter. |
 | Neue Angaben | Ergänzt jemand einen Schaden, der geprüft wird oder entschieden ist, wird er intern gekennzeichnet, bis eine Person das bestätigt oder entscheidet. So lange verhindert er die Löschung. |
 | Übernahme | Eine andere Person kann die Prüfung übernehmen und danach entscheiden. Jede Übernahme ist gespeichert. |
-| Zweite Person | Für die Entscheidung nicht nötig, erst für die Zahlung (Entscheidung E8). |
+| Zweite Person | Für die Entscheidung nicht nötig, erst für die Zahlung (Entscheidung E8). Bei kleinen Schäden nach Regel entfällt sie (E37). |
 
 Die Vorgänge `claim_review` und `claim_decision` mit ihren Folgen stehen im [Vorgangskatalog](../betrieb/vorgangskatalog.md).
 

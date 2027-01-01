@@ -6,6 +6,7 @@ import { experience } from '../shared/experiments.mjs';
 import { info } from '../shared/info.mjs';
 import { claimChoice, claimChoiceBody, loadConsent, reportChoice, reportChoiceBody } from '../shared/instant-decision.mjs';
 import { fileSection, upload, uploadMessage } from '../shared/mailbox.mjs';
+import { demandBody, demandSection } from './claim-demand.mjs';
 import { proceedingList } from './disputes.mjs';
 
 const BASE = '/api/customer/claims';
@@ -50,7 +51,7 @@ export function ownClaim(claim, kinds = [], variant = 'standard', consent = null
     ${promiseNote(claim)}
     ${defenceNote(claim)}${proceedingList({ proceedings: claim.proceedings ?? [] }, 'Klage gegen Sie')}
     ${claim.items.some((item) => item.outcome !== 'insured' || (item.decision && item.decision.outcome !== 'full')) ? objection(variant) : ''}
-    ${advanceSection(claim)}${claimChoice(claim, consent)}
+    ${demandSection(claim)}${advanceSection(claim)}${claimChoice(claim, consent)}
     ${claim.items.some((item) => Number((item.decision || item.advance)?.amount || 0) > Number(item.paid || 0)) ? '<p>Vor einer Auszahlung folgt noch eine interne Freigabe.</p>' : ''}
     ${claim.statements ? itemList(claim.items, checked) + itemForm(kinds) + statementList(claim.statements) + supplementForm + fileSection(claim.attachments, 'customer') : '<button data-element="portal.claim.open" type="button" class="filter" data-open>Angaben anzeigen</button>'}</article>`;
 }
@@ -98,6 +99,10 @@ export async function mountOwnClaims(root) {
       const body = claimChoiceBody(action, consent);
       show((await request(`${BASE}/${element.closest('[data-id]').dataset.id}/instant-decision`, body)).claim);
       status.textContent = body.granted ? 'Einwilligung gespeichert.' : 'Einwilligung zurückgenommen.';
+    } else if (action === 'demand') {
+      const card = element.closest('[data-id]').dataset.id, { claim } = await request(`${BASE}/${card}/demand`, demandBody(form));
+      show(claim);
+      status.textContent = claim.items.every((item) => item.decision) ? 'Ihre Angaben sind gespeichert. Wir übernehmen den Schaden, die Entscheidung steht unten.' : 'Ihre Angaben sind gespeichert. Eine Person prüft Ihren Schaden.';
     } else if (action === 'attachments') {
       const path = `${BASE}/${element.closest('[data-id]').dataset.id}`, file = await upload(`${path}/attachments`, form.get('file'));
       show((await request(path)).claim);

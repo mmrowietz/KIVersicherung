@@ -18,6 +18,8 @@ function facts(process) {
     last && `${last.state === 'paused' ? 'Angehalten' : 'Fortgesetzt'} am ${dayOf(last.recorded_at)} von ${last.recorded_by}: ${last.reason}`].filter(Boolean);
 }
 
+const evidenceText = (evidence) => evidence ? `<h4>Nachweis zur Regel</h4><ul>${evidence.lines.map((line) => `<li>${escapeHtml(line)}</li>`).join('')}</ul>${evidence.blocked ? `<div class="notice">${escapeHtml(evidence.blocked)}</div>` : ''}` : '';
+
 export function controls(process, staff, canAssign) {
   const names = (selected) => `<option value="">Bitte wählen</option>${staff.map((name) => `<option${name === selected ? ' selected' : ''}>${escapeHtml(name)}</option>`).join('')}`;
   const assign = canAssign ? `<details><summary>Zuständige festlegen</summary>${form('owner', process.code, `<label>Verantwortliche Person <select name="owner" required>${names(process.owner?.owner.name)}</select></label>
@@ -25,6 +27,7 @@ export function controls(process, staff, canAssign) {
   if (!process.can_control) return assign;
   if (process.state === 'running') return `${assign}<details><summary>Anhalten</summary><p>${escapeHtml(process.held)}</p>${form('pause', process.code, text('Begründung', 'reason'), 'Ablauf anhalten')}</details>`;
   if (process.state === 'paused') return `${assign}${form('resume', process.code, text('Begründung', 'reason'), 'Ablauf fortsetzen', true)}`;
+  if (process.evidence?.blocked) return assign;
   return `${assign}${form('release', process.code, `<input type="hidden" name="ruleset" value="${escapeHtml(process.ruleset)}">${text('Was wurde getestet, und was kam heraus?', 'test')}${
     process.decides ? text('Welche Folgen hat die Regel für Kunden?', 'impact') : ''}`, `Regel ${escapeHtml(process.ruleset)} freigeben`, true)}`;
 }
@@ -35,7 +38,7 @@ export function processCard(process, staff, canAssign) {
   const ai = process.ai ? `<p>${process.ai.model ? `Modell: ${escapeHtml(process.ai.model)}. ` : ''}${escapeHtml(process.ai.hint)} Anfragen ohne Antwort in den letzten 30 Tagen: ${number(process.ai.failures)}</p>` : '';
   return `<article class="application-card" id="${escapeHtml(process.code)}"><h3>${escapeHtml(process.title)} <span class="badge">${escapeHtml(process.state_label)}</span></h3>
     <p>${escapeHtml(process.purpose)}</p>${ai}${held}<ul>${facts(process).map((item) => `<li>${escapeHtml(item)}</li>`).join('')}</ul>
-    <p>Gutachten: ${process.opinions.map((code) => `<a href="#/legal/gutachten/${escapeHtml(code)}">${escapeHtml(code)}</a>`).join(', ')}</p>${controls(process, staff, canAssign)}</article>`;
+    <p>Gutachten: ${process.opinions.map((code) => `<a href="#/legal/gutachten/${escapeHtml(code)}">${escapeHtml(code)}</a>`).join(', ')}</p>${evidenceText(process.evidence)}${controls(process, staff, canAssign)}</article>`;
 }
 
 /** ``figures`` je Kennung. Zahlen gelten je Ablauf, nie je Person. */

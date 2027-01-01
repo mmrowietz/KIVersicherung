@@ -1,6 +1,6 @@
-written_on = "2026-12-27"
+written_on = "2027-01-01"
 model = "claude-opus-5-6"
-subject = "e669e0f46a16b22d"
+subject = "d49452ab70e4d54f"
 certainty = "high"
 builds_on = ["G1", "G2"]
 
@@ -15,7 +15,7 @@ Zwei Grenzen gelten. Teilt die App schon mit der Eingangsbestätigung mit, dass 
 
 facts = '''
 Kunden melden im Portal, Mitarbeitende erfassen Meldungen per Telefon und Post. Die App legt Schaden und Teilschäden mit den unveränderten Angaben an, prüft Vertrag und Leistungsgrenze am Schadentag und bestätigt den Eingang. Das Schreiben nennt je Teilschaden den Befund. Fehlt der Schutz, nennt es das einen vorläufigen Befund, den eine Person prüft und entscheidet. Es bittet, falsche oder fehlende Angaben zu ergänzen.
-Danach fragt ein Dialog nach festen Regeln, was genau geschehen ist, und ordnet eindeutige Fälle einer Leistung zu. Kunden können ergänzen und in eine Sofortbearbeitung durch KI einwilligen. Mitarbeitende können Vertrag, Schadentag oder Schadenart ändern und interne Notizen schreiben.
+Danach fragt ein Dialog nach festen Regeln, was genau geschehen ist, und ordnet eindeutige Fälle einer Leistung zu. Kunden können ergänzen und in eine Sofortbearbeitung durch KI einwilligen. Bei versicherten Sachschäden können sie Hergang und Verantwortung bestätigen und die Forderung mit Rechnung belegen. Das ist freiwillig. Mitarbeitende können Vertrag, Schadentag oder Schadenart ändern und interne Notizen schreiben.
 '''
 
 counter = '''
@@ -129,6 +129,13 @@ title = ""
 level = "0"
 reason = "Der Kunde entscheidet selbst und kann jederzeit widerrufen [6]."
 provisions = "Art. 7 DSGVO"
+
+[[ratings]]
+event = "claim_demand"
+title = ""
+level = "0"
+reason = "Der Kunde gibt freiwillig Auskunft, die zur Feststellung des Schadens nötig ist [4]. Die Angaben werden unverändert gespeichert, entschieden wird damit noch nichts."
+provisions = "§ 31 VVG; Art. 5 DSGVO"
 
 [[sources]]
 kind = "provision"

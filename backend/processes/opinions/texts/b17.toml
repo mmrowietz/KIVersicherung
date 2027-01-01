@@ -1,6 +1,6 @@
-written_on = "2026-12-27"
+written_on = "2027-01-01"
 model = "claude-opus-5-6"
-subject = "c5552bebc93de6be"
+subject = "c4e0c3296fb4a310"
 certainty = "medium"
 builds_on = ["G1", "G2", "G3"]
 
@@ -16,10 +16,11 @@ In der Haftpflicht gibt es zwei Betroffene: den Kunden und den Geschädigten. Oh
 '''
 
 facts = '''
-Ein Schaden besteht aus Teilschäden. Nach der Prüfung der Deckung entscheidet eine Person je Teilschaden: Leistung, Teilleistung, Ablehnung oder Schließen ohne Entscheidung. Vorher zeigt die App den Fall aufbereitet nach festen Regeln und schlägt bis zu drei Begründungen vor, keine ist vorausgewählt. Die Person wählt eine Begründung aus einem geprüften Katalog, ergänzt die Tatsachen des Falls und nennt den Betrag. Freitext ist nur möglich, wenn keine Begründung passt. Ohne Versicherungsschutz und über der Leistungsgrenze sperrt die App eine Leistung.
+Ein Schaden besteht aus Teilschäden. Hat der Kunde Hergang, Verantwortung und Forderung bestätigt, prüft zuerst eine feste Regel. Sie sagt kleine Sachschäden voll zu oder gibt den Schaden mit allen Gründen an eine Person. Sie lehnt nie ab und kürzt nie. Bis zur Freigabe durch die Geschäftsleitung rechnet sie nur mit, und ihr Ergebnis wird mit der Entscheidung der Person verglichen. Nach der Freigabe gelten höchstens 500 € je Schaden und 5.000 € je Tag.
+Alles andere entscheidet nach der Prüfung der Deckung eine Person je Teilschaden: Leistung, Teilleistung, Ablehnung oder Schließen ohne Entscheidung. Vorher zeigt die App den Fall aufbereitet nach festen Regeln und schlägt bis zu drei Begründungen vor, keine ist vorausgewählt. Die Person wählt eine Begründung aus einem geprüften Katalog, ergänzt die Tatsachen des Falls und nennt den Betrag. Freitext ist nur möglich, wenn keine Begründung passt. Ohne Versicherungsschutz und über der Leistungsgrenze sperrt die App eine Leistung.
 Der Kunde erfährt Ergebnis, Betrag und Grund. Die Zahlung ist ein eigener Vorgang mit einer zweiten Person (Gutachten B18).
 Dauert die Prüfung länger als einen Monat, kann der Kunde im Portal einen Abschlag verlangen. Ob das schon möglich ist, prüft die Regel. Eine Person nennt den voraussichtlichen Mindestbetrag oder lehnt mit gesetzlichem Grund ab. Der Schaden bleibt danach offen.
-Kunden können allgemein oder je Schaden einwilligen, dass eine KI sofort entscheidet. Genutzt wird das noch nicht, heute entscheidet immer eine Person.
+Kunden können allgemein oder je Schaden einwilligen, dass eine KI sofort entscheidet. Genutzt wird das noch nicht, eine KI entscheidet nie.
 Mitverschulden bildet die App nicht ab. Eine vereinbarte Selbstbeteiligung zeigt sie an, abziehen muss sie die Person. Es geht nur um die Privathaftpflicht.
 '''
 
@@ -39,18 +40,16 @@ Nachweis: Person, Zeitpunkt, Grundlage und Begründung wie heute schon.
 '''
 
 own_rules = '''
-Kein Gesetz verlangt eine Person für die volle Zusage. Die App verlangt sie heute trotzdem.
+Kein Gesetz verlangt eine Person für die volle Zusage. Die App verlangt sie über den Grenzen der Regel und bis zu ihrer Freigabe trotzdem.
 Eine Betragsgrenze für die Automatik schreibt das Gesetz nicht vor. Sie ergibt sich aus dem Risiko und ist von der Geschäftsleitung festzulegen. Auch die Stichprobe folgt aus der Überwachung nach Gutachten G2 und nicht aus einer Vorschrift für den Einzelfall.
 '''
 
 changes = '''
-1. Eine versionierte Regel einführen, die volle Leistungen zusagt, wenn alles davon erfüllt ist: Vertrag am Schadentag wirksam, Teilschaden eindeutig zugeordnet, Sachschaden, Forderung belegt, Betrag unter einer festen Grenze und innerhalb der Leistungsgrenze, Kunde bestätigt Hergang und Verantwortung, keine Auffälligkeit.
-2. Ist etwas nicht erfüllt, den Fall mit dem genauen Grund an eine Person geben. Ohne wirksame Einwilligung lehnt die Regel nie ab.
-3. Vor dem Start mit erfundenen und später mit abgeschlossenen Fällen testen, wie oft Regel und Person übereinstimmen.
-4. Eine Stichprobe der automatischen Zusagen nachträglich prüfen lassen.
-5. Prüfen, ob die zweite Person bei der Zahlung für automatisch zugesagte Kleinschäden entfallen kann (Gutachten B18). Sonst bleibt der Ablauf insgesamt von Menschen abhängig.
-6. Eine automatische Ablehnung oder Kürzung mit Einwilligung erst nach der Rechtsprüfung aus Gutachten G1 bauen und zunächst auf klare Fälle ohne Kinder und Personenschäden begrenzen.
-7. Abschläge bei belegten Sachschäden durch eine Regel gewähren, sobald Belege maschinell geprüft werden.
+1. Die Regel erst freigeben, wenn Folgenabschätzung und Testbestand vorliegen und sie in keinem verglichenen Fall mehr zugesagt hat als die Person.
+2. Belege maschinell lesen und mit der bestätigten Forderung vergleichen. Heute sieht erst die Stichprobe den Inhalt.
+3. Stichproben auswerten und die Grenzen danach anpassen.
+4. Eine automatische Ablehnung oder Kürzung mit Einwilligung erst nach der Rechtsprüfung aus Gutachten G1 bauen und zunächst auf klare Fälle ohne Kinder und Personenschäden begrenzen.
+5. Abschläge bei belegten Sachschäden durch eine Regel gewähren, sobald Belege maschinell geprüft werden.
 '''
 
 open_points = '''
@@ -159,6 +158,13 @@ title = ""
 level = "2"
 reason = "Einen belegten Mindestbetrag darf eine Regel zusagen [1]. Eine Person ist nötig, wenn der Abschlag abgelehnt wird [7], etwa wegen einer vom Kunden verschuldeten Verzögerung [12], oder wenn der Mindestbetrag geschätzt werden muss."
 provisions = "§ 14 VVG; Art. 22 DSGVO; § 37 BDSG"
+
+[[ratings]]
+event = "claim_grant_check"
+title = ""
+level = "0"
+reason = "Die Regel gibt dem Begehren voll statt oder gibt den Fall an eine Person [1]. Ablehnen und kürzen kann sie nicht, das verhindert auch die Datenbank."
+provisions = "Art. 22 DSGVO; § 37 BDSG"
 
 [[sources]]
 kind = "provision"
