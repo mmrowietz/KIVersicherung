@@ -5,7 +5,7 @@ Welche Vorgänge Mitarbeitende auslösen, folgt aus den freigegebenen Routen. Je
 """
 from dataclasses import dataclass
 
-VERSION, AS_OF = "mitarbeit-v36", "2027-01-01"
+VERSION, AS_OF = "mitarbeit-v37", "2027-01-01"
 NOTICE = ("Vorläufige Einschätzung anhand der gespeicherten Rechtstexte, nicht juristisch geprüft. "
           "Verbindlich wird sie erst mit einem Befund, den die Rolle „legal“ freigibt.")
 AREAS = {"application": "Angebot, Antrag und Abschluss", "customer": "Kunde und Datenschutz", "change": "Änderung am Vertrag", "term": "Laufzeit",
@@ -249,6 +249,15 @@ TASKS = (
          "Höchstens Hinweise auf Fristen und auf Gründe gegen die Verlängerung. Kein Vorschlag, wen der Versicherer nach Schäden kündigen soll.",
          "Die ganze Entscheidung.", "conditions",
          "Es gibt keinen festen Tatbestand, der die Kündigung vorgibt. Eine Regel, die Kunden nach ihrem Schadenverlauf auswählt, wäre Profiling mit erheblicher Wirkung.", "§§ 11, 111 VVG; Art. 22 DSGVO"),
+    Task("duty-of-disclosure", "termination", "Über falsche Angaben und Gefahrerhöhungen entscheiden",
+         ("disclosure_case_opening", "disclosure_answer", "disclosure_decision", "disclosure_dispatch", "disclosure_rescission", "disclosure_contest", "disclosure_termination",
+          "risk_increase_termination", "disclosure_adjustment"), "required", "partly",
+         "Mitarbeitende halten fest, wovon das Unternehmen erfahren hat, und bewerten das Verschulden. Eine Regel prüft Fristen, Beitrag und Annahme, hört den Kunden an, nennt die zulässigen Folgen und schreibt die Briefe.",
+         "Umstände aus Nachrichten und Schadenmeldungen als Hinweis vorlegen.", "Verschulden bewerten, Folge wählen und Briefe nach § 19 VVG unterschreiben.", "conditions",
+         "Vorsatz, grobe Fahrlässigkeit und Arglist lassen sich nicht berechnen. Die Folgen wirken gegen den Kunden.", "§§ 19 bis 27 VVG; § 123 BGB; Art. 22 DSGVO"),
+    Task("risk-end-entry", "termination", "Wegfall des Risikos für Kunden erfassen", ("risk_lapsed", "double_insurance", "customer_after_disclosure"), "channel", "done",
+         "Mitarbeitende erfassen Meldungen, die nicht über das Portal kommen. Über das Vertragsende entscheidet eine Regel.", "Keine weitere Automatisierung.",
+         "Aufnahme am Telefon und per Post.", "clear", "Das Gesetz knüpft das Ende an die Kenntnis des Versicherers oder das Verlangen des Kunden.", "§§ 19, 25, 79, 80 VVG"),
     # Schaden
     Task("claim-entry", "claim", "Schäden für Kunden melden und ergänzen", ("claim_report", "claim_item_report", "claim_supplement", "claim_advance_request", "claim_dialogue_answer", "claim_dialogue_completion", "file_upload"), "channel", "done",
          "Mitarbeitende erfassen Meldungen und Unterlagen, die nicht über das Portal kommen.", "Keine weitere Automatisierung.", "Aufnahme am Telefon und per Post.", "clear",

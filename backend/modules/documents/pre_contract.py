@@ -7,7 +7,7 @@ from decimal import Decimal
 from ..products import conditions
 from ..products.payment_plan import FREQUENCIES
 
-RULESET = "pre-contract-demo-v1"
+RULESET = "pre-contract-demo-v2"  # v2: gesonderter Hinweis auf die Folgen falscher Angaben
 INSURER = "KI Versicherung (Demo), Beispielstraße 1, 12345 Demostadt"
 LABELS = {"yearly": "jährlich", "quarterly": "vierteljährlich", "monthly": "monatlich"}
 
@@ -35,6 +35,21 @@ def instruction(days, early_agreed):
             f"So widerrufen Sie: auf unserer öffentlichen Seite unter „Vertrag widerrufen“, im Kundenportal oder in Textform an {INSURER}.",
             "Folgen: Ihr Versicherungsschutz endet. Zu erstattende Beiträge zahlen wir innerhalb von 30 Tagen zurück. " + kept,
             "Widerrufen Sie nicht, bleibt der Vertrag bestehen."]
+
+
+def duty_notice():
+    """Gesonderte Mitteilung über die Folgen falscher Angaben (§ 19 Abs. 5 VVG). Ohne sie hat der Versicherer die Rechte daraus nicht."""
+    return ["WICHTIGER HINWEIS: Folgen falscher Angaben (§ 19 Abs. 5 VVG)",
+            "Wir fragen Sie im Antrag nach Geburtsdatum, Familienstand, Kinderzahl und Anschrift. Beantworten Sie diese Fragen bitte richtig und vollständig. "
+            "Ist eine Angabe falsch, können diese Folgen eintreten:",
+            "- Rücktritt: Bei Vorsatz oder grober Fahrlässigkeit können wir vom Vertrag zurücktreten. Dann besteht kein Schutz mehr. Für frühere Schäden leisten wir nur, "
+            "wenn die falsche Angabe dafür nicht ursächlich war.",
+            "- Kündigung: Bei einfacher Fahrlässigkeit oder ohne Ihr Verschulden können wir mit einer Frist von einem Monat kündigen.",
+            "- Anpassung: Hätten wir den Vertrag auch mit der richtigen Angabe geschlossen, nur zu einem anderen Beitrag, treten wir nur bei Vorsatz zurück. Sonst gilt dieser Beitrag "
+            "auf unser Verlangen ab Beginn, ohne Ihr Verschulden ab dem laufenden Versicherungsjahr. Steigt er um mehr als 10 Prozent, können Sie innerhalb eines Monats "
+            "nach Zugang unserer Mitteilung ohne Frist kündigen.",
+            "Diese Rechte müssen wir innerhalb eines Monats schriftlich geltend machen, nachdem wir von der falschen Angabe erfahren haben. Sie erlöschen fünf Jahre nach "
+            "Vertragsschluss, bei Vorsatz oder Arglist nach zehn Jahren. Täuschen Sie uns arglistig, können wir den Vertrag auch anfechten."]
 
 
 def _payment(quote, frequency, product):
@@ -85,6 +100,7 @@ def information(product, quote, start, end, frequency, withdrawal_until, early, 
     """Vollständiger Text vor dem Antrag, ohne Angaben zur Person."""
     return "\n".join([
         f"Unterlagen zu Ihrem Antrag: {product.product.name}, Tarif {quote['version']}", "",
+        *duty_notice(), "",
         *terms(product, quote, start, end, frequency),
         "", "4. Widerrufsbelehrung", *instruction(product.termination_terms.application_withdrawal_days, None),
         *([f"Ihr gewünschter Beginn am {start} liegt voraussichtlich vor dem Ende der Widerrufsfrist am {withdrawal_until}. "

@@ -21,7 +21,7 @@ AREAS = (
     Area("policies", "Verträge", "Vertragsstand mit fachlicher und technischer Zeit und seine Beiträge.",
          ("policies", "policy_versions", "policy_intervals", "policy_prices", "payment_terms")),
     Area("policy_changes", "Änderung und Beendigung", "Geschlüsselte Änderungen, von der Vertragsänderung bis zu Kündigung und Todesfall.",
-         ("change_types", "policy_changes", "change_cases", "change_reviews", "premium_adjustments", "termination_proposals",
+         ("change_types", "policy_changes", "change_cases", "change_reviews", "premium_adjustments", "termination_proposals", "disclosures", "risk_end_reports",
           "cancellation_cures", "online_death_reports", "policy_transfers")),
     Area("billing", "Rechnung und Zahlung", "Forderungen, Lastschriftmandate, Zahlungen, Auszahlungen, Kontoauszüge und Sanktionsprüfung.", ("billing", "mandates", "payments", "refunds", "bank_statements", "payment_orders", "sanctions")),
     Area("dunning", "Mahnung", "Mahnverfahren mit Stufen, Sperren und Abschluss.", ("dunning",)),

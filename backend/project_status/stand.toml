@@ -572,7 +572,7 @@ state = "partly"
 size = "mehrere L"
 needs = [47]
 docs = ["automatisierungsumbau.md", "pflichtprozesse-plan.md"]
-rest = "Plan liegt vor, Schritte 74 bis 78 sind fertig. Offen sind 79 bis 82"
+rest = "Plan liegt vor, Schritte 74 bis 79 sind fertig. Offen sind 80 bis 82"
 model = "Sonnet 5.6, mittel"
 
 [[steps]]
@@ -828,11 +828,12 @@ rest = "Übernommene Tarife regulär freigeben, Zielmarkt im Antrag prüfen, Gre
 id = 79
 title = "Falsche Angaben, Gefahrerhöhung und Wegfall des Risikos"
 area = "Pflichtprozesse"
-state = "proposed"
+state = "done"
 size = "L"
 needs = [75]
-docs = ["pflichtprozesse-plan.md"]
+docs = ["pflichtprozesse-plan.md", "anzeigepflicht.md"]
 model = "Opus 5.6, hoch"
+rest = "Hinweis vor dem Antrag und Schreiben juristisch prüfen lassen, Unterschrift mit Vollmacht verbinden, Umstände aus Nachrichten und Schäden vorschlagen"
 
 [[steps]]
 id = 80

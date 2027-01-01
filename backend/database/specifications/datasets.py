@@ -83,6 +83,8 @@ DATASETS = (
     DataSet("decision_reasons", ("decision_reasons", "decision_reason_states"), "append", "Begründungskatalog je Vorgang und Ausgang mit allen Fassungen und Freigaben"),
     DataSet("case_reasons", ("case_preparations", "case_reasons", "case_reason_reviews"), "append", "Aufbereitung, die bei einer Entscheidung vorlag, gewählte Begründung mit Wortlaut und Prüfung der Freitexte"),
     DataSet("termination_proposals", ("termination_proposals", "termination_proposal_decisions"), "append", "Vorschläge des Tageslaufs, nach einer Mahnung oder statt einer Verlängerung zu kündigen, und menschliche Entscheidungen"),
+    DataSet("disclosures", ("disclosure_cases", "disclosure_hearings", "disclosure_answers", "disclosure_decisions", "disclosure_results"), "append", "Fälle zu falschen Angaben und Gefahrerhöhung mit Tag der Kenntnis, Anhörung, Antworten, Bewertung und Ergebnis"),
+    DataSet("risk_end_reports", ("risk_end_reports",), "append", "Meldungen zu Wegfall des Risikos und doppelter Versicherung mit Entscheidung der Regel, auch Ablehnungen"),
     DataSet("cancellation_cures", ("cancellation_cures", "cancellation_cure_results"), "append", "Betrag je Kündigung wegen Zahlungsverzugs, dessen Zahlung sie unwirksam macht, und das Ergebnis der Zahlungen"),
     DataSet("withdrawals", ("withdrawal_declarations", "withdrawal_supplements", "withdrawal_results", "withdrawal_decisions", "withdrawal_instructions"), "append",
             "Widerrufserklärungen mit Eingangszeit und Berichtigungen, Zuordnung, Fristprüfung und Schreiben mit Belehrung"),

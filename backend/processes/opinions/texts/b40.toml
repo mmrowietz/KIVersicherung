@@ -1,0 +1,205 @@
+written_on = "2027-01-01"
+model = "claude-opus-5-6"
+subject = "61fdeec58059aa6d"
+certainty = "medium"
+builds_on = ["G1", "G2"]
+
+question = '''
+Was darf die App tun, wenn eine Angabe im Antrag falsch war oder die Gefahr später steigt, und wofür braucht sie einen Menschen?
+'''
+
+short_answer = '''
+Fristen, Beitrag, Annahme, Anhörung, zulässige Folgen und Schreiben kann eine Regel liefern. Das Verschulden des Kunden muss eine Person bewerten, denn davon hängt ab, welches Recht besteht [2]. Die Folgen beenden oder verteuern den Vertrag und wirken damit rechtlich gegen den Kunden [9].
+Die Rechte wegen falscher Angaben bestehen nur nach einem gesonderten Hinweis vor dem Antrag [1]. Sie sind innerhalb eines Monats schriftlich geltend zu machen [4], also mit eigenhändiger Unterschrift [5].
+Den Verfall der Rechte nach Fristablauf stellt eine Regel fest. Er begünstigt den Kunden.
+'''
+
+facts = '''
+Mitarbeitende legen einen Fall an: Vertrag, richtige Angabe, Quelle und Tag, an dem das Unternehmen davon erfuhr. Die App liest die bisherige Angabe aus dem Vertrag und rechnet mit Tarif und Annahmeregeln von damals, was mit der richtigen Angabe gegolten hätte. Besteht kein Recht, schließt sie den Fall sofort und schreibt dem Kunden nicht.
+Sonst erhält der Kunde ein Schreiben mit den Umständen und bis zu 14 Tage Zeit für eine Antwort im Portal oder per Brief. Reicht die Zeit dafür nicht mehr, gibt es keine Folge. Danach bewertet eine Person das Verschulden, begründet das und wählt unter den zulässigen Folgen.
+Rücktritt, Kündigung und Anpassung nach § 19 VVG wirken erst, wenn eine Person bestätigt, dass das gezeigte Schreiben unterschrieben und abgesandt ist. Ein täglicher Lauf schließt Fälle, in denen kein Schreiben mehr rechtzeitig zugehen kann.
+Berichtigt jemand ein Geburtsdatum, für das es einen solchen Fall gab, berechnet die App diesen Vertrag nicht rückwirkend neu.
+'''
+
+counter = '''
+Für mehr Automatik spricht: Ob der Vertrag zu anderen Bedingungen zustande gekommen wäre, lässt sich aus Tarif und Annahmeregeln berechnen. Nur der höhere Beitrag ab dem laufenden Jahr setzt kein Verschulden voraus. Eine Regel könnte ihn verlangen. Der Versicherer muss dieses Recht aber nicht nutzen, und die Folge belastet den Kunden erheblich.
+Gegen die Anhörung spricht, dass das Gesetz sie nicht nennt und sie Zeit innerhalb des Monats kostet. Ohne sie fehlt der Person aber die Sicht des Kunden auf sein Verschulden.
+Man könnte die Rechte schon mit Absendung am letzten Tag als gewahrt ansehen. Die App rechnet vorsichtig mit dem Zugang.
+'''
+
+minimum = '''
+Auslöser: Das Unternehmen erfährt von einer falschen Angabe oder einer Gefahrerhöhung.
+Person: Sachbearbeitung mit der Befugnis, auf Rechte zu verzichten. Unterschreiben muss, wer den Versicherer vertreten darf.
+Angaben: bisherige und richtige Angabe, Quelle, Tag der Kenntnis, Hinweis vor dem Antrag, Beitrag und Annahme mit richtiger Angabe, Antwort des Kunden, letzter Tag.
+Handlung: Verschulden bewerten, Folge wählen, Schreiben unterschreiben.
+Frist: ein Monat ab Kenntnis, bei Arglist ein Jahr für die Anfechtung.
+Nachweis: Fall, Anhörung, Antworten, Begründung, Schreiben und Person.
+'''
+
+own_rules = '''
+Die Anhörung, die 14 und mindestens 7 Tage für die Antwort, 3 Tage für die Entscheidung und 4 Tage für den Postweg sind eigene Festlegungen. Ebenso gilt ein Umstand nur dann als erheblich, wenn er den Beitrag erhöht oder zur Ablehnung führt.
+'''
+
+changes = '''
+1. Vor echtem Betrieb die Unterschrift im Schreiben mit einer Vollmacht verbinden oder eine qualifizierte elektronische Signatur nutzen.
+2. Hinweise auf falsche Angaben aus Nachrichten und Schäden als Vorschlag vorlegen, mit dem Tag der Kenntnis.
+3. Den Wortlaut des gesonderten Hinweises juristisch prüfen lassen.
+'''
+
+open_points = '''
+- Ob der Hinweis am Anfang der Unterlagen als gesonderte Mitteilung genügt, ist zu prüfen. Urteile dazu fehlen in der Rechtsdatenbank.
+- Rechte für Schäden vor Ablauf der Ausschlussfrist (§ 21 Abs. 3 VVG) und Fälle zu schon beendeten Verträgen bildet die App nicht ab.
+- Erkennt der Kunde erst später, dass er selbst die Gefahr erhöht hat, gilt § 23 Abs. 2 VVG. Die App kennt dafür keinen eigenen Fall. Ohne Verschulden bietet sie dann keine Folge an.
+- Wem die Kenntnis eines Vermittlers zuzurechnen ist, regelt die App nicht.
+'''
+
+[[sections]]
+title = "Welche Folge ist erlaubt?"
+text = '''
+Ohne Vorsatz und grobe Fahrlässigkeit ist der Rücktritt ausgeschlossen [2]. Hätte der Versicherer den Vertrag auch zu anderen Bedingungen geschlossen, bleibt außer bei Vorsatz nur die Anpassung [3]. Bei einer Gefahrerhöhung kann er kündigen oder stattdessen den passenden Beitrag verlangen [8]. Bei arglistiger Täuschung kommt die Anfechtung hinzu, binnen eines Jahres [7].
+'''
+result = '''
+Die Regel zeigt zu jeder Bewertung nur die erlaubten Folgen. Die Bewertung selbst trifft eine Person.
+'''
+
+[[sections]]
+title = "Welche Fristen und Formen gelten?"
+text = '''
+Die Rechte aus § 19 VVG sind innerhalb eines Monats schriftlich geltend zu machen [4]. Schriftlich heißt eigenhändig unterschrieben [5]. Für die Kündigung nach einer Gefahrerhöhung gilt ebenfalls ein Monat [6], aber keine Schriftform.
+'''
+result = '''
+Die App rechnet die Frist aus dem Tag der Kenntnis, zeigt den letzten Tag und führt danach nichts mehr aus.
+'''
+
+[[ratings]]
+event = "disclosure_case_opening"
+title = ""
+level = "3"
+reason = "Ob und seit wann das Unternehmen etwas weiß, hält eine Person fest. Prüfung und Anhörung erledigt die Regel."
+provisions = "§§ 19, 21 VVG"
+
+[[ratings]]
+event = "disclosure_answer"
+title = ""
+level = "0"
+reason = "Der Kunde nimmt selbst Stellung. Briefe erfassen Mitarbeitende."
+provisions = "§§ 19, 21 VVG"
+
+[[ratings]]
+event = "disclosure_decision"
+title = ""
+level = "3"
+reason = "Das Verschulden ist zu bewerten [2], und die Folge wirkt gegen den Kunden [9]."
+provisions = "§§ 19, 24 VVG; Art. 22 DSGVO"
+
+[[ratings]]
+event = "disclosure_dispatch"
+title = ""
+level = "3"
+reason = "Die Schriftform verlangt eine eigenhändige Unterschrift [5]."
+provisions = "§ 21 VVG; § 126 BGB"
+
+[[ratings]]
+event = "disclosure_expiry"
+title = ""
+level = "0"
+reason = "Der Ablauf folgt aus dem Gesetz [4] und begünstigt den Kunden."
+provisions = "§§ 21, 24 VVG"
+
+[[ratings]]
+event = "disclosure_rescission"
+title = ""
+level = "3"
+reason = "Der Rücktritt setzt Vorsatz oder grobe Fahrlässigkeit voraus [2]."
+provisions = "§§ 19, 21 VVG"
+
+[[ratings]]
+event = "disclosure_contest"
+title = ""
+level = "3"
+reason = "Arglist ist eine innere Tatsache, die eine Person beurteilen muss."
+provisions = "§ 22 VVG; § 123 BGB"
+
+[[ratings]]
+event = "disclosure_termination"
+title = ""
+level = "3"
+reason = "Die Kündigung hängt vom Verschulden ab [2] und beendet den Vertrag [9]."
+provisions = "§§ 19, 21 VVG"
+
+[[ratings]]
+event = "risk_increase_termination"
+title = ""
+level = "3"
+reason = "Die Frist der Kündigung hängt vom Verschulden ab, und sie beendet den Vertrag [9]."
+provisions = "§ 24 VVG"
+
+[[ratings]]
+event = "disclosure_adjustment"
+title = ""
+level = "3"
+reason = "Ob der höhere Beitrag rückwirkend gilt, hängt vom Verschulden ab. Der Versicherer kann auch verzichten."
+provisions = "§§ 19, 25 VVG"
+
+[[sources]]
+kind = "provision"
+act = "vvg"
+key = "p19"
+direction = "limits"
+quote = '''nur zu, wenn er den Versicherungsnehmer durch gesonderte Mitteilung in Textform auf die Folgen einer Anzeigepflichtverletzung hingewiesen hat'''
+
+[[sources]]
+kind = "provision"
+act = "vvg"
+key = "p19"
+direction = "limits"
+quote = '''Das Rücktrittsrecht des Versicherers ist ausgeschlossen, wenn der Versicherungsnehmer die Anzeigepflicht weder vorsätzlich noch grob fahrlässig verletzt hat.'''
+
+[[sources]]
+kind = "provision"
+act = "vvg"
+key = "p19"
+direction = "limits"
+quote = '''wenn er den Vertrag auch bei Kenntnis der nicht angezeigten Umstände, wenn auch zu anderen Bedingungen, geschlossen hätte'''
+
+[[sources]]
+kind = "provision"
+act = "vvg"
+key = "p21"
+direction = "limits"
+quote = '''innerhalb eines Monats schriftlich geltend machen'''
+
+[[sources]]
+kind = "provision"
+act = "bgb"
+key = "p126"
+direction = "limits"
+quote = '''eigenhändig durch Namensunterschrift'''
+
+[[sources]]
+kind = "provision"
+act = "vvg"
+key = "p24"
+direction = "limits"
+quote = '''wenn es nicht innerhalb eines Monats ab der Kenntnis des Versicherers von der Erhöhung der Gefahr ausgeübt wird'''
+
+[[sources]]
+kind = "provision"
+act = "bgb"
+key = "p124"
+direction = "limits"
+quote = '''kann nur binnen Jahresfrist erfolgen'''
+
+[[sources]]
+kind = "provision"
+act = "vvg"
+key = "p25"
+direction = "supports"
+quote = '''an Stelle einer Kündigung ab dem Zeitpunkt der Gefahrerhöhung eine seinen Geschäftsgrundsätzen für diese höhere Gefahr entsprechende Prämie verlangen'''
+
+[[sources]]
+kind = "provision"
+act = "dsgvo"
+key = "art22"
+direction = "limits"
+quote = '''die ihr gegenüber rechtliche Wirkung entfaltet oder sie in ähnlicher Weise erheblich beeinträchtigt'''

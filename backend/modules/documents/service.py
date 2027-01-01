@@ -112,6 +112,11 @@ def create_insurer_cancellation_document(db, policy_id, snapshot, customer, reco
     ], recorded)
 
 
+def create_disclosure_document(db, policy_id, kind, title, lines, customer, recorded):
+    """Schreiben zu falschen Angaben oder Gefahrerhöhung. Der Wortlaut steht in ``modules/disclosure/letters.py``."""
+    return _store(db, policy_id, kind, title, customer, lines, recorded)
+
+
 def create_cure_document(db, policy_id, effective, restored_end, customer, recorded, *, rescission=False):
     """Der Betrag aus dem Kündigungsschreiben ist rechtzeitig gezahlt. ``restored_end`` ist ein früher gekündigtes Ende."""
     _store(db, policy_id, "reinstatement", ("Unwirksamer Rücktritt " if rescission else "Unwirksame Kündigung ") + policy_id, customer, [

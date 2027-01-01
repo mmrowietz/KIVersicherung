@@ -17,6 +17,7 @@ from backend.modules.billing import dunning, installments, mandates, payments, r
 from backend.modules.claims import analysis_journal, consents
 from backend.modules.claims import repository as claims
 from backend.modules.customers import conversations, deaths, identity, mail_addresses, mail_hints
+from backend.modules.disclosure import journal as disclosures
 from backend.modules.disputes import journal as disputes
 from backend.modules.disputes import proceedings, recoveries
 from backend.modules.customers.privacy import erasure_journal, measures
@@ -252,6 +253,8 @@ def _general(db, today):
         yield "service_provider", row["code"], "assessed"
     for row in rows("SELECT d.id, a.id AS advice FROM privacy_documents d LEFT JOIN privacy_advice a ON a.document_id = d.id"):
         yield "privacy_document", row["id"], "advised" if row["advice"] else "saved"
+    for case in disclosures.listed(db, today):
+        yield "disclosure_case", case["id"], case["state"]
     for row in rows("SELECT d.id, o.id AS opinion FROM product_dossiers d LEFT JOIN product_opinions o ON o.dossier_id = d.id"):
         yield "product_dossier", row["id"], "advised" if row["opinion"] else "saved"
     for row in rows("SELECT id FROM product_stops"):

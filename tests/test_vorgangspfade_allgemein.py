@@ -22,6 +22,7 @@ import test_urteilsvorhersage
 from demo_customers import DEMO_CUSTOMER
 from dunning_case import as_later_premium, dun
 from file_samples import pdf, png
+from disclosure_case import record_notice
 from holder_case import RISK, HolderCase
 from mail_code import requested_code
 from oversight_case import release
@@ -35,7 +36,7 @@ from backend.auth import __main__ as cli
 from backend.auth import service as auth
 from backend.database import applications as store
 from backend.database import access_store, analysis_store, claim_analysis_store, conclusion_store, experiment_store, legal_store, market_store, oversight_store, report_store, small_claim_store, worklist_store, withdrawal_store
-from backend.database import backups, clock, governance_store, incident_store, it_store, privacy_record_store, product_approval_store, transfer_store
+from backend.database import backups, clock, disclosure_store, governance_store, incident_store, it_store, privacy_record_store, product_approval_store, transfer_store
 from backend.database import personnel_store
 from backend.database.paths import contracts_path, data_dir
 from backend.jobs import bank_sample, claim_analysis, daily, erasure, legal_agent, legal_decisions, legal_import, legal_opinions, legal_positions, legal_prediction, market_fetch, readings, rulesets
@@ -802,6 +803,61 @@ class PrivacyRecordProcessTests(ProcessCase):
         with patch.object(privacy_record_store.governance, "holder", return_value="dora"), self.step("privacy_advice"):
             privacy_record_store.advise(document["id"], "Passt.", "dora")
         self.assert_complete()
+
+
+class DisclosureProcessTests(ProcessCase):
+    codes = ("disclosure_case_opening", "disclosure_answer", "disclosure_decision", "disclosure_dispatch", "disclosure_expiry")
+    begins_in = -40
+    risk = dict(RISK, birth_date="1991-05-05")
+
+    def open(self, kind="risk_increase", **more):
+        increase = kind == "risk_increase"
+        with self.step("disclosure_case_opening"):
+            return disclosure_store.open_case(self.pid, {
+                "kind": kind, "cause": "external" if increase else None, "actual": {"children": 2}, "occurred_on": ahead(-10) if increase else None, "known_on": ahead(0),
+                "evidence": "Brief", "deception": None, **more}, "anna")["id"]
+
+    def answer(self, case, day=0):
+        with self.at(ahead(day)), self.step("disclosure_answer", today=ahead(day)):
+            disclosure_store.answer(case, "confirmed", "", "ada", customer_id=self.ada)
+
+    def decide(self, case, measure, *more, day=0, fault="slight"):
+        with self.at(ahead(day)), self.step("disclosure_decision", *more, today=ahead(day)):
+            return disclosure_store.decide(case, fault, measure, "Geprüft", "anna")
+
+    def test_every_path(self):
+        self.open("false_statement")  # Ohne gesonderten Hinweis vor dem Antrag besteht kein Recht
+        case = self.open()
+        self.answer(case)
+        self.answer(case)
+        self.decide(case, "waive")
+        record_notice(self.app)
+        case = self.open("false_statement")
+        self.answer(case)
+        for _ in range(2):
+            shown = self.decide(case, "adjust")
+        self.answer(case)
+        with self.step("disclosure_dispatch", "disclosure_adjustment"):
+            disclosure_store.sign(case, shown["letter"]["sha256"], "anna")
+        case = self.open("false_statement", actual={"children": 0, "family": "Couple"})
+        self.answer(case)
+        self.decide(case, "adjust")
+        self.decide(case, "waive")
+        for state in ("hearing", "decision", "signature"):
+            case = self.open("false_statement", actual={"family": "Couple"}, known_on=ahead(0))
+            if state != "hearing":
+                self.answer(case)
+            if state == "signature":
+                self.decide(case, "adjust")
+            self.expire(state)
+        self.assert_complete()
+
+    def expire(self, state):
+        """Der Lauf sieht den Fall am Tag nach der Frist. Gezählt wird der Zustand, in dem er bis dahin stand."""
+        before = snapshot(str(TODAY))
+        with self.at(ahead(45)):
+            daily.run_disclosures(ahead(45))
+        self.record(("disclosure_expiry",), before)
 
 
 class ProductApprovalProcessTests(ProcessCase):

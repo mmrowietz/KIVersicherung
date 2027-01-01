@@ -12,6 +12,7 @@ import { compareForm, loadComparison, submitTariff } from './tariff-change.mjs';
 import { today } from './shared/dates.mjs';
 import { creditSection, portalSection, submitWithdrawal } from './shared/withdrawal.mjs';
 import { holderSection } from './shared/transfer.mjs';
+import { adjustmentNotice, hearingNotice, ownCases, riskEndForms, riskEndMessage, riskEndRequest } from './shared/disclosure.mjs';
 
 const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (c) =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -127,8 +128,10 @@ export function mountPolicies(root, { customerOnly = false } = {}) {
         <p>Beginn: ${escapeHtml(p.effective_at)} · Ende: ${escapeHtml(termText(p))}</p>
         ${p.transferred_at ? `<p>Versicherungsnehmer bis ${escapeHtml(p.transferred_at)} (ausschließlich)</p>` : ''}
         <p>Familienstand: ${escapeHtml(p.inputs?.family)} · Kinder: ${escapeHtml(p.inputs?.children)} · PLZ: ${escapeHtml(p.inputs?.postal_code)}</p>
+        ${customerOnly ? hearingNotice(p) : ''}
         ${increaseNotice(p.special_termination)}
         ${claimNotice(p.claim_termination)}
+        ${adjustmentNotice(p.disclosure_termination)}
         ${withdrawalNotice(p)}
         <button data-element="portal.policy.history" type="button" class="primary-button" data-history>Historie</button>
         <button data-element="portal.policy.changes" type="button" class="primary-button" data-changes>Änderungen und Preisentscheidungen</button>
@@ -153,7 +156,8 @@ export function mountPolicies(root, { customerOnly = false } = {}) {
             <p class="scope-note">Kündigungsfrist ${escapeHtml(product?.termination_terms?.cancellation_notice_days)} Tage. Zulässig: ${escapeHtml(product?.cancellation_rule)}.</p>
             ${reasonSelect(product, 'cancellation')}
             <button class="primary-button">Storno prüfen und erfassen</button>
-          </form></details>` : ''}
+          </form></details>
+        ${riskEndForms(today())}` : ''}
         ${editable && c ? `<details><summary>Umzug melden</summary>
           <form data-element="portal.policy.address_form" class="application-form" data-action="address" data-customer="${escapeHtml(c.id)}">
             <p>Die Anschrift wird für alle betroffenen Verträge dieses Kunden berücksichtigt.</p>
@@ -164,6 +168,7 @@ export function mountPolicies(root, { customerOnly = false } = {}) {
             <button class="primary-button">Anschrift ändern</button>
           </form></details>` : ''}
         ${p.status === 'transferred' ? '' : '<details data-payment-terms><summary>Zahlweise und Bankverbindung</summary>' + info('account.frequency') + '<div data-terms-forms></div></details>'}
+        ${customerOnly ? '<details data-disclosure><summary>Fragen zu Ihren Angaben</summary>' + info('policy.disclosure') + '<div data-disclosure-view></div></details>' : ''}
         ${customerOnly ? '<details data-credit><summary>Guthaben</summary>' + info('policy.credit') + '<div data-credit-forms></div></details>' : ''}
         ${customerOnly && p.status !== 'transferred' ? '<details><summary>Zahlungsaufschub</summary>' + info('policy.deferral') + deferralForm() + '</details>' : ''}
         ${customerOnly && p.status !== 'transferred' ? '<details data-element="portal.transfer.section" data-transfer><summary>Vertrag an eine andere Person übertragen</summary>' + info('policy.transfer') + '<div data-transfer-view></div></details>' : ''}
@@ -223,6 +228,10 @@ export function mountPolicies(root, { customerOnly = false } = {}) {
     card.querySelector('[data-credit-forms]').innerHTML = creditSection(account);
   }
 
+  async function loadDisclosure(card) {
+    card.querySelector('[data-disclosure-view]').innerHTML = ownCases(await request('/api/policies/' + card.dataset.id + '/disclosure'));
+  }
+
   async function loadHolderForms(card) {
     card.querySelector('[data-holder-forms]').innerHTML =
       holderForms(await request('/api/policies/' + card.dataset.id + '/holders'), customers);
@@ -252,8 +261,8 @@ export function mountPolicies(root, { customerOnly = false } = {}) {
 
   // „toggle“ steigt nicht auf, deshalb in der Erfassungsphase.
   list.addEventListener('toggle', (event) => {
-    if (!event.target.matches('[data-payments], [data-insurer], [data-payment-terms], [data-holders], [data-withdrawals], [data-credit], [data-conditions], [data-transfer]') || !event.target.open) return;
-    const load = event.target.matches('[data-transfer]') ? loadTransfer : event.target.matches('[data-insurer]') ? loadInsurerForms : event.target.matches('[data-holders]') ? loadHolderForms
+    if (!event.target.matches('[data-payments], [data-insurer], [data-payment-terms], [data-holders], [data-withdrawals], [data-credit], [data-conditions], [data-transfer], [data-disclosure]') || !event.target.open) return;
+    const load = event.target.matches('[data-disclosure]') ? loadDisclosure : event.target.matches('[data-transfer]') ? loadTransfer : event.target.matches('[data-insurer]') ? loadInsurerForms : event.target.matches('[data-holders]') ? loadHolderForms
       : event.target.matches('[data-withdrawals]') ? loadWithdrawal : event.target.matches('[data-credit]') ? loadCredit : event.target.matches('[data-conditions]') ? loadConditions
       : event.target.matches('[data-payment-terms]') ? loadTermsForms : loadPaymentForms;
     load(event.target.closest('[data-id]')).catch((e) => { message.textContent = e.message; });
@@ -353,6 +362,27 @@ export function mountPolicies(root, { customerOnly = false } = {}) {
         } finally { button.disabled = false; }
         return;
       }
+      if (form.dataset.disclosureAnswer) {
+        const button = form.querySelector('button');
+        button.disabled = true;
+        try {
+          await request('/api/disclosure-cases/' + form.dataset.disclosureAnswer + '/answers', { position: f.get('position'), content: f.get('content') });
+          message.textContent = 'Ihre Stellungnahme ist eingegangen. Eine Person prüft sie und schreibt Ihnen.';
+          card.querySelector('[data-hearing-notice]')?.remove();
+          await loadDisclosure(card);
+        } finally { button.disabled = false; }
+        return;
+      }
+      if (form.dataset.action === 'risk-end') {
+        const button = form.querySelector('button');
+        button.disabled = true;
+        try {
+          const { report } = await request('/api/policies/' + id + '/risk-end', riskEndRequest(form.dataset.kind, f));
+          await refresh();
+          message.textContent = riskEndMessage(report);
+        } finally { button.disabled = false; }
+        return;
+      }
       if (form.dataset.terms) {
         await submitTerms(request, id, form.dataset.terms, f);
         message.textContent = 'Vorgang gespeichert.';
@@ -397,6 +427,8 @@ export function mountPolicies(root, { customerOnly = false } = {}) {
         await request('/api/policies/' + id + '/special-cancellation', {});
       } else if (form.dataset.action === 'claim-cancellation') {
         await request('/api/policies/' + id + '/claim-cancellation', { effective_at });
+      } else if (form.dataset.action === 'disclosure-termination') {
+        await request('/api/policies/' + id + '/disclosure-termination', {});
       } else if (form.dataset.action === 'withdraw-cancellation') {
         await request('/api/policies/' + id + '/withdraw-cancellation', {});
       } else if (form.dataset.action === 'family') {

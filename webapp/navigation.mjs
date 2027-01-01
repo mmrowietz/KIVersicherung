@@ -27,6 +27,8 @@ export function parseRoute(hash) {
   if (incident) return incident[1] ? { page: 'incidents', id: incident[1] } : { page: 'incidents' };
   if (path === 'it-operations') return { page: 'it-operations' };
   if (path === 'data-protection') return { page: 'data-protection' };
+  const disclosure = /^disclosure-cases(?:\/(\d+))?$/.exec(path);
+  if (disclosure) return disclosure[1] ? { page: 'disclosure-cases', id: disclosure[1] } : { page: 'disclosure-cases' };
   if (path === 'product-approval') return { page: 'product-approval' };
   if (path === 'decision-reasons') return { page: 'decision-reasons' };
   const file = /^(claims|disputes|recoveries|mailbox)(?:\/([\w-]+))?$/.exec(path);

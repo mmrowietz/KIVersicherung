@@ -1,6 +1,7 @@
 """Deckungsprüfung: Bestand am Schadentag Versicherungsschutz für diese Schadenart?"""
 from . import coverage
 from ..billing import dunning
+from ..disclosure import journal as disclosures
 from ..policies import holders, tariffs
 from ..products.catalog import product_version
 
@@ -61,12 +62,12 @@ def assess(db, policy_id, customer_id, day, damage_kind):
 
 
 def _doubts(db, policy_id, customer_id, day):
-    """Zahlungsverzug, durch den der Schutz entfallen sein kann. Die Regel lehnt deshalb nie selbst ab."""
+    """Zahlungsverzug, falsche Angaben oder Gefahrerhöhung, durch die der Schutz entfallen sein kann. Die Regel lehnt deshalb nie selbst ab."""
     if dunning.lapsed(db, policy_id, holders.holder_at(db, policy_id, day), day):
         initial = dunning.first_premium_open(db, policy_id, holders.holder_at(db, policy_id, day), day)
         return [f"Am Schadentag war {'der erste' if initial else 'ein'} Beitrag nach Ablauf der letzten Mahnfrist offen. "
                 f"Der Schutz kann nach {'§ 37' if initial else '§ 38'} Abs. 2 VVG entfallen sein."]
-    return []
+    return disclosures.claim_doubts(db, policy_id, customer_id, day)
 
 
 def examine(db, policy_id, customer_id, day, stated, facts=None, estimated=None, corrected=False):

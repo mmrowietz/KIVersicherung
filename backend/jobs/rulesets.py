@@ -23,6 +23,7 @@ def current():
     from ..modules.followups import rules as followups
     from ..modules.incidents import rules as incidents
     from ..modules.it_operations import rules as it_operations
+    from ..modules.disclosure import rules as disclosure
     from ..modules.product_approval import rules as product_approval
     from ..modules.customers import self_service
     from ..modules.customers.privacy import retention
@@ -48,5 +49,5 @@ def current():
         register.STAFF_ACCOUNTS: personnel.RULES.version, register.PRODUCT_IDEAS: as_if.RECALCULATION,
         register.OWN_REQUESTS: self_service.REQUESTS.version, register.BIRTH_DATES: self_service.BIRTH_DATES.version, register.DUPLICATES: self_service.DUPLICATES.version,
         register.DEATH_PROTECTION: death_intake.RULES.version, register.TRANSFERS: transfers.RULES.version,
-        register.INCIDENTS: incidents.VERSION, register.IT_OPERATIONS: it_operations.VERSION, register.PRODUCT_MONITORING: product_approval.VERSION,
+        register.INCIDENTS: incidents.VERSION, register.IT_OPERATIONS: it_operations.VERSION, register.PRODUCT_MONITORING: product_approval.VERSION, register.DISCLOSURES: disclosure.VERSION,
     }

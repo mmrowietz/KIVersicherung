@@ -1,6 +1,6 @@
 # Kündigung nach einem Schaden und Rücknahme der eigenen Kündigung
 
-Schritt 20, Teil „Kündigung im Portal“ (Anforderungen A3 und A5). Beides läuft nach Regeln der Produktversion, ohne dass Mitarbeitende eingreifen.
+Schritt 20, Teil „Kündigung im Portal“ (Anforderungen A3 und A5). Beides läuft nach Regeln der Produktversion, ohne dass Mitarbeitende eingreifen. Weitere Wege aus dem Vertrag, etwa nach einer Anpassung oder beim Wegfall des Risikos, stehen unter [Falsche Angaben](../vertrag/anzeigepflicht.md).
 
 ## Abnahmekriterien
 

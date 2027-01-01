@@ -9,6 +9,7 @@ from .store import open_store
 from ..modules.customers import identity
 from ..modules.customers import repository as customers
 from ..modules.customers.privacy import measures
+from ..modules.disclosure import journal as disclosures
 from ..modules.policies import endorsements, holders, renewals, tariffs
 from ..modules.customers.service import birth_dates_conflict
 from ..modules.policies.limits import peak_overlap, rule_for
@@ -87,7 +88,8 @@ def apply_birth_date(db, customer_id, birth_date, reason, version_id):
                   if span["customer_id"] in members
                   and not endorsements.erased_at(db, row["id"], span["from"])
                   and endorsements.used_birth_date(db, row["id"], span["from"]) != birth_date]
-        if not starts:
+        # Ein höherer Beitrag gegen den Willen des Kunden entsteht nur aus einem Fall mit Anhörung (§§ 19, 21 VVG), auch wenn er ohne Folgen endete.
+        if not starts or disclosures.governs_birth_date(db, row["id"], birth_date):
             continue
         changed = False
         for start in starts:

@@ -24,13 +24,15 @@ SECURITY = "nicht enthalten, schützt Ihren Zugang"
 SECURITY_COLUMNS = {"salt", "code_hash", "session_ref"}  # Prüfwerte von Codes und Sitzungen
 IN_REVIEW = "wird von einer Person geprüft, kann Angaben zu Dritten enthalten"
 # Spalten mit freiem Text. Im Portal prüft eine Person, was davon intern bleibt.
-FREE_TEXT = {"reason", "request_reason", "note", "reference", "content", "remedy_details", "facts", "fields", "text", "missing"}
+FREE_TEXT = {"reason", "request_reason", "note", "reference", "content", "remedy_details", "facts", "fields", "text", "missing", "evidence", "deception"}
 AUTOMATED = {"Regel", "Kleinschadenregel", "Testregel", "Tarifregel", "Personalregel", "Rechenregel", "system"}  # Erfasser, hinter denen keine Person steht
 # Freitexte, die der Kunde schon kennt. Jede andere Spalte steht bei ihrer Tabelle in ``staff_text`` oder ``withheld``.
 KNOWN_TEXT = {
     **dict.fromkeys(("portal_letters", "customer_letters", "documents", "application_letters"), "Schreiben an den Kunden"),
     **dict.fromkeys(("conversation_entries", "dispute_entries", "claim_statements", "claim_dialogue_entries"), "Angaben des Kunden oder Antwort an ihn"),
     **dict.fromkeys(("claim_decisions", "claim_advance_answers"), "Steht im Schreiben zur Entscheidung"),
+    **dict.fromkeys(("disclosure_answers", "risk_end_reports"), "Eigene Angaben des Kunden"),
+    "disclosure_results": "Steht im Schreiben oder ist ein fester Satz der Regel",
     "policy_changes": "Steht im Portal bei den Vertragsänderungen",
     **dict.fromkeys(("proceedings", "proceeding_entries"), "Ergebnis eines Verfahrens, an dem der Kunde beteiligt ist"),
 }
@@ -88,6 +90,7 @@ _REASONED = f"preparation_id IN (SELECT id FROM case_preparations WHERE {_PREPAR
 _GENERAL_CONVERSATIONS = f"(SELECT id FROM conversations WHERE topic = 'general' AND {_in('customer_id', 'customers')})"
 _CONTRACT_CONVERSATIONS = f"""(SELECT id FROM conversations WHERE topic IN ('contract', 'invoice') AND {_OWN}
     UNION ALL SELECT id FROM conversations WHERE topic = 'claim' AND claim_id IN {_CLAIMS})"""
+_DISCLOSED = f"case_id IN (SELECT id FROM disclosure_cases WHERE {_OWN})"
 _DECLARATIONS = f"(SELECT declaration_id FROM withdrawal_results WHERE {_in('application_id', 'applications')})"
 _INQUIRIES = f"inquiry_id IN (SELECT id FROM application_inquiries WHERE {_in('application_id', 'applications')})"
 _REFUNDS = f"order_id IN (SELECT id FROM refund_orders WHERE {_OWN})"
@@ -357,6 +360,13 @@ TABLES = (
     Table("termination_proposals", "contract", "Kündigungsvorschläge", _DURING),
     Table("termination_proposal_decisions", "contract", "Entscheidungen zu Kündigungsvorschlägen",
           f"proposal_id IN (SELECT id FROM termination_proposals WHERE {_DURING})", {"reason": ERASED}, staff_text=("reason",)),
+    Table("disclosure_cases", "contract", "Fälle zu falschen Angaben und Gefahrerhöhung", _OWN,
+          {"stated": "{}", "actual": "{}", "evidence": ERASED, "deception": ERASED}, staff_text=("evidence", "deception")),
+    Table("disclosure_hearings", "contract", "Anhörungen dazu", _DISCLOSED),
+    Table("disclosure_answers", "contract", "Ihre Stellungnahmen dazu", _DISCLOSED, {"content": ERASED}),
+    Table("disclosure_decisions", "contract", "Entscheidungen dazu", _DISCLOSED, {"reason": ERASED}, staff_text=("reason",)),
+    Table("disclosure_results", "contract", "Ergebnisse dazu", _DISCLOSED),
+    Table("risk_end_reports", "contract", "Meldungen zu Wegfall des Risikos und doppelter Versicherung", _OWN, {"facts": "{}"}),
     Table("cancellation_cures", "contract", "Beträge, deren Zahlung eine Kündigung unwirksam macht", _OWN),
     Table("cancellation_cure_results", "contract", "Ergebnis dieser Zahlungen",
           f"cure_id IN (SELECT id FROM cancellation_cures WHERE {_OWN})"),

@@ -72,6 +72,7 @@ Die Vorschau rechnet die echten Folgen in einer Transaktion durch und verwirft s
 | --- | --- |
 | Beitrag bleibt gleich | Sofort berichtigt |
 | Beitrag ändert sich | Beträge ansehen, Nachweis hochladen, zustimmen, dann berichtigt. Haben sich die Beträge seit der Vorschau geändert, ist eine neue Zustimmung nötig |
+| Zu diesem Vertrag gab es einen Fall zu [falschen Angaben](../vertrag/anzeigepflicht.md) | Datum am Kunden berichtigt, Vertrag folgt nur dem Fall |
 | Tarif oder Annahme erlaubt das Alter nicht | Datum am Kunden berichtigt, Vertrag unverändert, eine Person entscheidet (§ 19 VVG) |
 | Weniger als zwei von Tag, Monat und Jahr bleiben gleich, ohne dass Tag und Monat vertauscht sind | Eine Person entscheidet |
 | Kein Datum gespeichert oder zweite Berichtigung | Eine Person entscheidet |

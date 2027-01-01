@@ -4,6 +4,7 @@ Jede schreibende Route und jeder Tageslauf nennt hier seine Vorgänge. ``tests/t
 """
 from ..api.channels import ROUTES
 from ..jobs import daily
+from ..modules.policies.change_types import DISCLOSURE
 from ..modules.products import presentation
 from . import general_events, staff_tasks
 from .catalog import process_catalog
@@ -41,7 +42,10 @@ ROUTE_EVENTS = {
     "correct_own_birth_date": ("birth_date_correction", "customer_message", "conversation_closure"),
     "assign": ("application_assignment",), "resolve_identity": ("identity_resolution", "inquiry_closure", *_AFTER),
     "cancel": ("customer_cancellation",), "cancel_after_increase": ("special_cancellation",),
-    "cancel_after_claim": ("customer_after_claim",),
+    "cancel_after_claim": ("customer_after_claim",), "cancel_after_disclosure": ("customer_after_disclosure",), "report_risk_end": ("risk_lapsed", "double_insurance"),
+    "open_disclosure_case": ("disclosure_case_opening",), "answer_disclosure": ("disclosure_answer",), "record_disclosure_answer": ("disclosure_answer",),
+    "decide_disclosure_case": ("disclosure_decision", "disclosure_contest", "risk_increase_termination", "disclosure_adjustment"),
+    "sign_disclosure_letter": ("disclosure_dispatch", "disclosure_rescission", "disclosure_termination", "disclosure_adjustment"),
     "change_policy": ("household_change",), "change_tariff": ("tariff_change",),
     "change_payment_frequency": ("payment_frequency_change",), "grant_mandate": ("mandate_grant",), "revoke_mandate": ("mandate_revocation",),
     "request_payment_deferral": ("payment_deferral", "customer_message"),
@@ -160,7 +164,7 @@ JOB_EVENTS = {
     daily.EXPERIMENT_START_JOB: ("experiment_start", "experiment_shutdown"), daily.TARIFF_JOB: ("market_tariff_decision", "market_capture", "market_page_registration", "market_provider_link"),
     daily.STAFF_JOB: ("account_creation", "account_disabling"), daily.IDEA_JOB: ("benefit_simulation",),
     daily.OVERSIGHT_JOB: ("automation_sample_draw", "automation_report"),
-    daily.WORKLIST_JOB: ("worklist_reminder",), daily.REPORT_JOB: ("supervisory_report_draft",), daily.PRODUCT_JOB: ("product_metrics",), daily.INCIDENT_JOB: ("incident_detection", "incident_reminder"),
+    daily.WORKLIST_JOB: ("worklist_reminder",), daily.REPORT_JOB: ("supervisory_report_draft",), daily.PRODUCT_JOB: ("product_metrics",), daily.DISCLOSURE_JOB: ("disclosure_expiry",), daily.INCIDENT_JOB: ("incident_detection", "incident_reminder"),
     daily.IT_JOB: ("backup_creation", "backup_test", "backup_expiry", "system_register_update"),
     daily.REVIEW_JOB: ("event_review_closure", "event_document_reissue"), daily.RETRY_JOB: ("delivery_retry",), daily.REMEDY_JOB: ("dispute_decision",),
     daily.RECOVERY_JOB: ("recovery_proposal",), daily.ERASURE_JOB: ("erasure_preview", "erasure_approval", "erasure_rejection"),
@@ -205,10 +209,11 @@ PROCESS_EVENTS = {
                       "payment_frequency_change", "mandate_grant", "mandate_revocation", "policyholder_change",
                       "policyholder_death_continuation", "policyholder_death_retraction", "adjustment_preview", "adjustment_approval",
                       "adjustment_rejection", "premium_adjustment", "premium_adjustment_reversal",
+                      "disclosure_case_opening", "disclosure_answer", "disclosure_decision", "disclosure_dispatch", "disclosure_expiry", "disclosure_adjustment",
                       "policy_transfer_invitation", "policy_transfer_consent", "policy_transfer_review_request", "policy_transfer_decision",
                       "policy_transfer_withdrawal", "policy_transfer_expiry", "policy_transfer_execution"),
     "cancellation": ("customer_cancellation", "special_cancellation", "customer_after_claim", "termination_proposal", "termination_proposal_rejection",
-                     *_CANCELLATIONS, "policyholder_death", "cancellation_withdrawal", "payment_default_cure",
+                     *_CANCELLATIONS, *DISCLOSURE, "customer_after_disclosure", "risk_lapsed", "double_insurance", "policyholder_death", "cancellation_withdrawal", "payment_default_cure",
                      "death_report_intake", "death_report_certificate", "death_report_dismissal", "death_report_confirmation"),
     "renewal": ("nonrenewal_proposal", "insurer_ordinary", "termination_proposal_rejection", "contract_renewal"),
     "supervisory-report": ("supervisory_report_draft", "supervisory_report_approval", "supervisory_report_return"),

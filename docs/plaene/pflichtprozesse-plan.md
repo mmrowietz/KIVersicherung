@@ -94,6 +94,8 @@ Leitung und Zuständige kommen zuerst, weil spätere Teile Beschlüsse und benan
 
 ## 79. Falsche Angaben und Gefahrerhöhung
 
+**Umgesetzt am 1. Januar 2027**, siehe [Falsche Angaben, Gefahrerhöhung und Wegfall des Risikos](../vertrag/anzeigepflicht.md).
+
 **Wo eine Person nötig ist:** Rücktritt, Kündigung und Anfechtung wirken gegen den Kunden und brauchen die Bewertung seines Verschuldens (§§ 19 bis 22 VVG, Art. 22 DSGVO).
 
 **Abnahme:** Der Tag der Kenntnis ist gespeichert, die Monatsfrist (§ 21 VVG) läuft sichtbar. Der Kunde wird vorher angehört. Eine Regel berechnet Folgen und Schreiben. Den Wegfall des Risikos meldet der Kunde im Portal.

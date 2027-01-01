@@ -7,6 +7,8 @@ _POLICY_READ = (*(("GET", "policies/{}/" + part, "policy_" + part) for part in (
 _POLICY_WRITE = (("POST", "policies/{}/cancel", "cancel"),
                  ("POST", "policies/{}/special-cancellation", "cancel_after_increase"),
                  ("POST", "policies/{}/claim-cancellation", "cancel_after_claim"),
+                 ("POST", "policies/{}/disclosure-termination", "cancel_after_disclosure"),
+                 ("POST", "policies/{}/risk-end", "report_risk_end"),
                  ("POST", "policies/{}/changes", "change_policy"),
                  ("GET", "policies/{}/tariff", "policy_tariff"),
                  ("POST", "policies/{}/tariff", "change_tariff"))
@@ -34,7 +36,7 @@ _BUSINESS = "Eigene Erklärung zu Vertrag oder Anliegen. Sie ändert weder Konta
 _CODE = "Ist selbst der Nachweis mit einem Code."
 _SETTING = "Einstellung ohne Wirkung auf Kontaktweg, Geld oder Auskunft."
 UNCONFIRMED = {
-    **dict.fromkeys(("cancel", "cancel_after_increase", "cancel_after_claim", "change_policy", "change_tariff", "change_payment_frequency", "revoke_mandate",
+    **dict.fromkeys(("cancel", "cancel_after_increase", "cancel_after_claim", "cancel_after_disclosure", "report_risk_end", "answer_disclosure", "change_policy", "change_tariff", "change_payment_frequency", "revoke_mandate",
                      "request_payment_deferral", "withdraw_own_cancellation", "withdraw_contract", "report_claim", "supplement_claim", "request_claim_advance",
                      "add_claim_item", "answer_claim_question", "complete_claim_dialogue", "confirm_claim_demand", "start_conversation", "send_message", "attach_to_conversation",
                      "attach_to_claim", "read_conversation", "file_dispute", "supplement_dispute", "withdraw_dispute", "policy_transfer_withdraw",
@@ -84,6 +86,8 @@ ROUTES = {
         ("GET", "policies", "own_policies"), *_POLICY_READ, *_POLICY_WRITE, *_PAYMENT_TERMS,
         ("GET", "policies/{}/account", "policy_own_account"),
         ("POST", "policies/{}/payment-deferral", "request_payment_deferral"),
+        ("GET", "policies/{}/disclosure", "policy_disclosure"),
+        ("POST", "disclosure-cases/{}/answers", "answer_disclosure"),
         ("POST", "policies/{}/withdraw-cancellation", "withdraw_own_cancellation"),
         ("GET", "policies/{}/withdrawal", "policy_withdrawal"),
         ("POST", "policies/{}/withdrawal", "withdraw_contract"),
@@ -182,6 +186,12 @@ ROUTES = {
         ("POST", "data-protection/documents", "save_privacy_document"),
         ("POST", "data-protection/documents/{}/advice", "advise_privacy_document"),
         ("POST", "data-protection/documents/{}/submit", "submit_privacy_document"),
+        ("GET", "disclosure-cases", "disclosure_cases"),
+        ("POST", "disclosure-cases", "open_disclosure_case"),
+        ("GET", "disclosure-cases/{}", "disclosure_case"),
+        ("POST", "disclosure-cases/{}/answers", "record_disclosure_answer"),
+        ("POST", "disclosure-cases/{}/decision", "decide_disclosure_case"),
+        ("POST", "disclosure-cases/{}/signature", "sign_disclosure_letter"),
         ("GET", "product-approval", "product_approvals"),
         ("POST", "product-approval/dossiers", "save_product_dossier"),
         ("POST", "product-approval/dossiers/{}/opinion", "give_product_opinion"),

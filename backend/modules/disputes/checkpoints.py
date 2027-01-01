@@ -26,6 +26,10 @@ _NOTICE = (
     Checkpoint("text_form", "Die vereinbarte Form ist eingehalten, der Grund ist genannt.", (("bgb", "p126b", "§ 126b BGB"),)),
     Checkpoint("authority", "Die Kündigung stammt von einer dazu berechtigten Person.", (("bgb", "p174", "§ 174 BGB"),)),
     Checkpoint("contract_end", "Frist und Vertragsende sind richtig berechnet.", (_vvg(11),)))
+_DISCLOSED = (
+    Checkpoint("question", "Der Versicherer hat vor dem Antrag in Textform nach dem Umstand gefragt, und die Antwort war falsch.", (_vvg(19, " Abs. 1"),)),
+    Checkpoint("notice", "Ein gesonderter Hinweis nannte die Folgen falscher Angaben.", (_vvg(19, " Abs. 5"),)),
+    Checkpoint("in_time", "Das Schreiben ging innerhalb eines Monats nach Kenntnis zu, war unterschrieben und nannte die Umstände.", (_vvg(21, " Abs. 1"),)))
 _BY_CODE = {
     "payment_default": (
         Checkpoint("claim_due", "Der gemahnte Beitrag war geschuldet und fällig.", (_vvg(33),)),
@@ -38,6 +42,17 @@ _BY_CODE = {
         Checkpoint("reminder", "Die Mahnung nannte Beträge und Rechtsfolgen.", (_vvg(37, " Abs. 2"),)),
         Checkpoint("in_default", "Bis zum Zugang des Rücktritts ist der erste Beitrag nicht gezahlt worden.", (_vvg(37, " Abs. 1"),)),
         Checkpoint("responsible", "Der Kunde hat die Nichtzahlung zu vertreten.", (_vvg(37, " Abs. 1"),))),
+    "disclosure_rescission": (
+        *_DISCLOSED, Checkpoint("fault", "Der Kunde handelte vorsätzlich, bei grober Fahrlässigkeit wäre der Vertrag auch zu anderen Bedingungen nicht zustande gekommen.", (_vvg(19, " Abs. 3, 4"),))),
+    "disclosure_termination": (
+        *_DISCLOSED, Checkpoint("no_other_terms", "Mit der richtigen Angabe wäre der Vertrag auch zu anderen Bedingungen nicht zustande gekommen.", (_vvg(19, " Abs. 4"),))),
+    "disclosure_contest": (
+        Checkpoint("deception", "Der Kunde hat bewusst getäuscht, um den Abschluss zu erreichen. Die Umstände belegen das.", (_vvg(22), ("bgb", "p123", "§ 123 BGB"))),
+        Checkpoint("in_time", "Die Anfechtung ging innerhalb eines Jahres nach Entdeckung zu.", (("bgb", "p124", "§ 124 BGB"),))),
+    "risk_increase_termination": (
+        Checkpoint("increase", "Die Gefahr hat sich erheblich und dauerhaft erhöht, und sie war nicht mitversichert.", (_vvg(23), _vvg(27))),
+        Checkpoint("fault", "Das Verschulden des Kunden ist richtig bewertet.", (_vvg(24, " Abs. 1, 2"),)),
+        Checkpoint("in_time", "Die Kündigung ging innerhalb eines Monats nach Kenntnis zu, und die Erhöhung bestand noch.", (_vvg(24, " Abs. 3"),))),
     "insurer_ordinary": (
         Checkpoint("period_end", "Die Kündigung wirkt zum Ende der Versicherungsperiode.", (_vvg(11, " Abs. 2"),)),),
     "insurer_after_claim": (

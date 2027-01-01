@@ -11,7 +11,9 @@ Schritt 21, zweiter Teil (Rest von A1, E19). Kunden erhalten Bedingungen und Pfl
 5. Eine Zustimmung ohne vorherigen Hinweis auf die Folge zählt nicht.
 6. Der Versicherungsschein wiederholt Bedingungen, Informationen und Belehrung in derselben Fassung der Regeln.
 
-## Regeln `pre-contract-demo-v1`
+## Regeln `pre-contract-demo-v2`
+
+Seit Version 2 steht am Anfang ein gesonderter Hinweis auf die Folgen falscher Angaben (§ 19 Abs. 5 VVG). Ohne ihn hat der Versicherer keine Rechte nach § 19 VVG, siehe [Falsche Angaben](anzeigepflicht.md).
 
 Für Tarife mit gegliederten Leistungen enthalten die Bedingungen je Leistung Versprechen, Ausschlüsse, Grenze und Selbstbeteiligung, siehe [Leistungen und Bedingungen](leistungen-bedingungen.md).
 

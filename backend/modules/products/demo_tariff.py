@@ -64,9 +64,11 @@ LEGACY_DEMO_VERSION = ProductVersion(
         ("customer_request", "duplicate_application"),
     ),
     business_events=ProductEventCatalog(
-        "phv-demo", "phv-demo-vorfaelle-v26", PRIVATE_LIABILITY_EVENTS,
+        "phv-demo", "phv-demo-vorfaelle-v27", PRIVATE_LIABILITY_EVENTS,
         ("contract_issue", "application_withdrawal", "cancellation_withdrawal", "payment_default_cure", "address_change", "household_change",
-         "customer_cancellation", "customer_after_claim", "payment_default", "first_premium_rescission", "insurer_ordinary", "insurer_after_claim", "policyholder_death",
+         "customer_cancellation", "customer_after_claim", "payment_default", "first_premium_rescission", "insurer_ordinary", "insurer_after_claim",
+         "disclosure_rescission", "disclosure_contest", "disclosure_termination", "risk_increase_termination", "disclosure_adjustment", "customer_after_disclosure",
+         "risk_lapsed", "double_insurance", "policyholder_death",
          "policyholder_death_continuation", "policyholder_death_retraction",
          "birth_date_correction", "payment_frequency_change", "mandate_grant", "mandate_revocation",
          "policyholder_change", "tariff_change", "premium_adjustment", "premium_adjustment_reversal", "special_cancellation", "contract_renewal",

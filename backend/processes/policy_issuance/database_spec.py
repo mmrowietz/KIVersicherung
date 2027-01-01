@@ -12,7 +12,7 @@ SPEC = WorkflowSpec("policy-issuance", "6", (
          reads=("products", "product_approvals", "governance", "privacy_records"), rules=("Gebundene Produktversion bestimmt Tarif und Prüfregeln.", "Regel produktfreigabe-demo-v1: Angebot, Beitrag, Unterlagen und Antrag nur mit gültiger Freigabe für den Vertriebsweg. Gespeicherte Angebote bleiben annehmbar.")),
     step("information", "implemented", "separate", "Unterlagen vor dem Antrag erstellen, im Wortlaut speichern und anzeigen.",
          reads=("products", "offers"), appends=("application_information", "standalone_prices"),
-         rules=("Regel pre-contract-demo-v1: Produktinformationsblatt, Bedingungen, Vertragsinformationen und Widerrufsbelehrung, ohne Angaben zur Person.",
+         rules=("Regel pre-contract-demo-v2: gesonderter Hinweis nach § 19 Abs. 5 VVG, Produktinformationsblatt, Bedingungen, Vertragsinformationen und Widerrufsbelehrung, ohne Angaben zur Person.",
                 "Liegt der Beginn voraussichtlich vor dem Ende der Widerrufsfrist, weist der Text auf die nötige Zustimmung hin.")),
     step("submit", "implemented", "atomic", "Antrag, Zustimmungen, Berechnung und Zuordnung gemeinsam speichern.",
          reads=("customers", "customer_versions", "customer_intervals", "products", "application_information"),
