@@ -1,4 +1,6 @@
 // Kontenverwaltung für die Rolle admin. Alle Regeln prüft das Backend.
+import { dayOf } from '../shared/dates.mjs';
+
 export const ROLE_LABELS = { admin: 'Admin', internal: 'Intern', technical: 'Technik', legal: 'Recht (Freigabe, nur mit Intern)', management: 'Geschäftsleitung (Beschlüsse, nur mit Intern)', audit: 'Revision (liest alles, nur allein)', customer: 'Kunde' };
 
 export const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g,
@@ -34,6 +36,14 @@ function rightForms(rights) {
     (right.requested_by ? 'Antrag freigeben' : right.state === 'valid' ? 'Verlängern' : 'Freigabe beantragen') + '</button></form>').join('');
 }
 
+export function factorForm(factor) {
+  if (!factor?.needed) return '';
+  if (!factor.activated_at) return '<p>Zweiter Faktor: noch nicht eingerichtet</p>';
+  return '<form class="application-form" data-action="accounts/second-factor"><p>' + escapeHtml(['Zweiter Faktor: seit ' + dayOf(factor.activated_at),
+    factor.reset_requested_by ? 'Antrag auf Zurücksetzen von ' + factor.reset_requested_by + ' wartet auf eine andere Person' : ''].filter(Boolean).join(' · ')) +
+    '</p><button class="filter">' + (factor.reset_requested_by ? 'Zurücksetzen freigeben' : 'Zweiten Faktor zurücksetzen') + '</button></form>';
+}
+
 export function accountCard(account, customers) {
   const active = !account.disabled_at;
   return '<article class="application-card" data-username="' + escapeHtml(account.username) + '"><h3>' +
@@ -42,7 +52,7 @@ export function accountCard(account, customers) {
     (account.must_change_password ? ' · Passwortwechsel ausstehend' : '') + '</p>' +
     '<form class="application-form" data-action="accounts/roles">' +
     roleFields(customers, account.roles.split(','), account.customer_id) +
-    '<button class="filter">Rollen speichern</button></form>' + rightForms(account.rights) +
+    '<button class="filter">Rollen speichern</button></form>' + rightForms(account.rights) + factorForm(account.second_factor) +
     '<form class="application-form" data-action="accounts/' + (active ? 'disable' : 'enable') + '">' +
     '<button class="filter">' + (active ? 'Sperren' : 'Freigeben') + '</button></form>' +
     '<details><summary>Passwort zurücksetzen</summary><form class="application-form" data-action="accounts/password">' +
@@ -70,7 +80,7 @@ export async function mountAccounts(root, message = '') {
       '<section class="detail-panel"><h2>Neues Konto</h2><form class="application-form" data-action="accounts">' +
       '<label>Benutzername<input name="username" autocomplete="off" minlength="3" maxlength="80" required></label>' +
       passwordField + roleFields(customers) + '<p class="scope-note">Admin, Technik, Recht, Geschäftsleitung und Revision gelten 365 Tage. ' +
-      'Gibt es einen weiteren Admin, muss er die Vergabe freigeben.</p><button class="primary-button">Konto anlegen</button></form></section>' +
+      'Gibt es einen weiteren Admin, muss er die Vergabe freigeben. Das gilt auch, wenn bei einem solchen Konto der zweite Faktor zurückgesetzt wird.</p><button class="primary-button">Konto anlegen</button></form></section>' +
       personnelSection(people) + '<section class="detail-panel"><h2>Konten</h2>' + accounts.map((a) => accountCard(a, customers)).join('') +
       '</section><section class="detail-panel"><details><summary>Änderungsprotokoll</summary><ul>' +
       events.map((e) => '<li>' + escapeHtml([e.recorded_at.slice(0, 19).replace('T', ' ') + ' UTC', e.username,

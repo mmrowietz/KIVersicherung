@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from ..modules.products.states import Transition as T
 from ..modules.products.states import paths
 
-VERSION = "uebergreifend-vorfaelle-v36"
+VERSION = "uebergreifend-it-betrieb-v37"
 CATEGORIES = ("application", "customer", "billing", "termination", "change", "claim", "operation", "account", "experiment", "market", "development", "compliance")
 INITIATORS = ("customer", "insurer", "third_party", "user")  # user: Inhaber eines Kontos
 NOW = "Sofort mit der Erfassung"
@@ -52,6 +52,7 @@ _NEW_CUSTOMER = T("customer_record", ("none",), "active", "Kein passender Kunde 
 _CHECKED = (T("application", ("identity_review",), "accepted", "Annahmeregeln und Vertragsgrenze erfüllt"), T("application", ("identity_review",), "rejected", "Annahmeregeln oder Vertragsgrenze nicht erfüllt"))
 _LOCKS = T("portal_access", ("open",), "locked")
 _SESSIONS_END = T("session", ("active",), "ended")
+_STAFF_SESSIONS_END = T("session", ("pending", "active"), "ended")
 _CODE_SENT = T("portal_code", ("none",), "open")
 _CODE_REPLACED = T("portal_code", ("open",), "replaced", "Früherer Code des Kunden")
 _CODE_LOCKED = T("portal_code", ("open",), "locked", "Fünfter Fehlversuch")
@@ -408,13 +409,23 @@ EVENTS = (
                  (T("contract_event", ("review",), "closed"),), preconditions=(_REASON,)),
     # Konten
     GeneralEvent("login", "Anmeldung", "account", "user", ("Passwort prüfen und Versuch festhalten.", "Sitzung anlegen."),
-                 (T("session", ("none",), "active"),),
+                 (T("session", ("none",), "active", "Konto eines Kunden"), T("session", ("none",), "pending", "Konto von Mitarbeitenden")),
                  preconditions=("Konto ist nicht gesperrt", "Weniger als fünf Fehlversuche in 15 Minuten", "Portalzugang des Kunden ist offen")),
-    GeneralEvent("logout", "Abmeldung", "account", "user", ("Sitzung beenden.",), (_SESSIONS_END,)),
+    GeneralEvent("logout", "Abmeldung", "account", "user", ("Sitzung beenden.",), (_STAFF_SESSIONS_END,)),
+    GeneralEvent("second_factor_setup", "Einrichtung des zweiten Faktors", "account", "user",
+                 ("Geheimnis für die Authenticator-App erzeugen und erst nach dem ersten richtigen Code speichern.", "Alle Sitzungen beenden und eine bestätigte anlegen."),
+                 (T("second_factor", ("none",), "active", "Erste Einrichtung"), T("second_factor", ("active", "requested"), "active", "Wechsel der App"),
+                  _STAFF_SESSIONS_END, T("session", ("none",), "active")),
+                 preconditions=("Konto von Mitarbeitenden", "Richtiges Passwort", "Beim Wechsel ein Code aus der bisherigen App")),
+    GeneralEvent("second_factor_check", "Prüfung des zweiten Faktors", "account", "user",
+                 ("Code prüfen und Fehlversuche festhalten. Jeder Code gilt einmal.", "Bestätigte Sitzung anlegen."),
+                 (T("session", ("pending",), "ended", "Die vorläufige Sitzung endet"), T("session", ("none",), "active")),
+                 preconditions=("Zweiter Faktor ist eingerichtet", "Weniger als fünf Fehlversuche in 15 Minuten")),
     GeneralEvent("password_change", "Änderung des eigenen Passworts", "account", "user",
                  ("Neues Passwort als Hash speichern.", "Alle Sitzungen beenden und eine neue anlegen."),
-                 (T("account", ("start_password",), "active"), T("account", ("active",), None), _SESSIONS_END, T("session", ("none",), "active")),
-                 preconditions=("Bisheriges Passwort",)),
+                 (T("account", ("start_password",), "active"), T("account", ("active",), None), _STAFF_SESSIONS_END,
+                  T("session", ("none",), "active", "Zweiter Faktor ist nachgewiesen oder nicht nötig"), T("session", ("none",), "pending", "Zweiter Faktor ist noch nicht eingerichtet")),
+                 preconditions=("Bisheriges Passwort", "Ein eingerichteter zweiter Faktor ist bestätigt")),
     GeneralEvent("personnel_import", "Einlesen der Personaldatei", "account", "insurer", ("Geänderte Stände je Personalnummer speichern.", "Der Tageslauf legt Konten an und sperrt sie."),
                  (T("personnel_record", ("none", "stored"), "stored"),), preconditions=(_ADMIN,)),
     GeneralEvent("account_creation", "Anlage eines Kontos", "account", "insurer", ("Konto mit Rollen und Startpasswort anlegen.",),
@@ -430,7 +441,7 @@ EVENTS = (
     GeneralEvent("account_right_grant", "Freigabe eines besonderen Rechts", "account", "insurer", ("Recht für 365 Tage freigeben.",),
                  (T("account_right", ("requested", "granted"), "granted"),), preconditions=(_ADMIN, "Nicht die Person, die das Recht bekommt, solange ein anderer Admin freigeben kann")),
     GeneralEvent("account_disabling", "Sperrung eines Kontos", "account", "insurer", ("Konto sperren und alle Sitzungen beenden.",),
-                 (T("account", ("start_password", "active"), "disabled"), _SESSIONS_END),
+                 (T("account", ("start_password", "active"), "disabled"), _STAFF_SESSIONS_END),
                  preconditions=(_ADMIN, "Ein aktiver Admin bleibt erhalten")),
     GeneralEvent("account_enabling", "Freigabe eines Kontos", "account", "insurer", ("Sperre aufheben.",),
                  (T("account", ("disabled",), "active", "Eigenes Passwort war gesetzt"), T("account", ("disabled",), "start_password", "Startpasswort wurde noch nicht geändert")),
@@ -650,7 +661,13 @@ EVENTS = (
                  ("Startpasswort setzen.", "Alle Sitzungen beenden und eine Anmeldesperre aufheben."),
                  (T("account", ("start_password", "active"), "start_password", "Über die Kontenverwaltung"),
                   T("account", ("start_password", "active"), "active", "Über die Kommandozeile"),
-                  T("account", ("disabled",), None, "Die Sperre bleibt bestehen"), _SESSIONS_END), preconditions=(_ADMIN,)),
+                  T("account", ("disabled",), None, "Die Sperre bleibt bestehen"), _STAFF_SESSIONS_END), preconditions=(_ADMIN,)),
+    GeneralEvent("second_factor_reset_request", "Antrag auf Zurücksetzen des zweiten Faktors", "account", "insurer", ("Antrag speichern.",),
+                 (T("second_factor", ("active",), "requested"),), preconditions=(_ADMIN, "Konto mit besonderen Rechten", "Ein weiterer Admin kann freigeben")),
+    GeneralEvent("second_factor_reset", "Zurücksetzen des zweiten Faktors", "account", "insurer",
+                 ("Zweiten Faktor entfernen und alle Sitzungen beenden.", "Bei der nächsten Anmeldung ist er neu einzurichten."),
+                 (T("second_factor", ("active", "requested"), "none"), _STAFF_SESSIONS_END),
+                 preconditions=(_ADMIN, "Nicht das eigene Konto", "Bei besonderen Rechten nicht die Person, die den Antrag gestellt hat")),
     # Experimente
     GeneralEvent("element_catalogue_release", "Freigabe der Schutzstufen", "experiment", "insurer", ("Version und Prüfsumme der Schutzliste speichern.",),
                  (T("element_catalogue", ("none",), "released"),), preconditions=(_LEGAL,)),
@@ -984,6 +1001,22 @@ EVENTS = (
     GeneralEvent("incident_closure", "Vorfall abschließen", "compliance", "insurer",
                  ("Ursache und Vorbeugung speichern.", "Weitere Einträge zum Vorfall sperren."), (T("incident", ("assessed",), "closed"),),
                  preconditions=("Alle Meldungen und Schreiben sind erledigt",)),
+    GeneralEvent("backup_creation", "Daten sichern", "compliance", "insurer",
+                 ("Alle Datenbanken und Anhänge kopieren und packen.", "Prüfsummen und Zahl der Einträge je Tabelle festhalten."), (T("backup", ("none",), "stored"),), DAILY,
+                 ("Genug freier Speicher",)),
+    GeneralEvent("backup_test", "Sicherung zur Probe wiederherstellen", "compliance", "insurer",
+                 ("Die neueste Sicherung in einem vorläufigen Ordner wiederherstellen.", "Prüfsummen, Aufbau und Zahl der Einträge vergleichen und das Ergebnis speichern."),
+                 (T("backup", ("stored", "passed", "failed"), "passed", "Keine Abweichung"), T("backup", ("stored", "passed", "failed"), "failed", "Abweichung oder nicht lesbar")),
+                 "Alle 7 Tage"),
+    GeneralEvent("backup_expiry", "Sicherung löschen", "compliance", "insurer", ("Dateien löschen und den Zeitpunkt speichern.",),
+                 (T("backup", ("stored", "passed", "failed"), "removed"),), DAILY, ("14 Tage sind vorbei", "Nicht die neueste Sicherung")),
+    GeneralEvent("system_register_update", "Systemverzeichnis aktualisieren", "compliance", "insurer",
+                 ("Datenbanken, Schnittstellen, Dienstleister, Programmpakete und Einstellungen aus Code und Konfiguration lesen.", "Nur einen geänderten Stand speichern, nie Werte von Einstellungen."),
+                 (T("system_register", ("none",), "stored"),), DAILY),
+    GeneralEvent("provider_assessment", "Dienstleister einstufen", "compliance", "insurer",
+                 ("Art der Leistung, Bedeutung, beauftragte Person, Ausstieg und Anzeige an die Aufsicht als neuen Eintrag speichern.",),
+                 (T("service_provider", ("none", "assessed"), "assessed"),),
+                 preconditions=("Beauftragte Person hat ein aktives Konto", "Wichtige Ausgliederung nur mit angenommenem Beschluss", "Wichtige Aufgabe nur mit Plan für den Ausstieg")),
 )
 
 if len({event.code for event in EVENTS}) != len(EVENTS):

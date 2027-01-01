@@ -117,7 +117,7 @@ class CompletenessTests(unittest.TestCase):
         self.assertEqual(writing, set(event_catalog.ROUTE_EVENTS))
         self.assertEqual({name for name, _ in daily.JOBS}, set(event_catalog.JOB_EVENTS))
         source = inspect.getsource(routes)
-        self.assertEqual(set(re.findall(r'method == "POST" and action == "(\w+)"', source)), set(event_catalog.AUTH_EVENTS))
+        self.assertEqual(set(re.findall(r'method == "POST" and action == "([\w-]+)"', source)), set(event_catalog.AUTH_EVENTS))
 
     def test_every_implemented_event_has_a_trigger(self):
         states = {code: event.state for code, event in (EVENTS | GENERAL).items()}

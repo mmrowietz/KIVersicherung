@@ -79,7 +79,7 @@ Das Quellenregister `legal/register.py` nennt Anbieter, Nutzungsbedingungen, Lü
 | Rechtsraum | Rechtsakte | Quelle |
 | --- | --- | --- |
 | Deutschland | VVG, VVG-InfoV, VAG, DeckRV, RechVersV, VersVermV, VersStG, BDSG, TDDDG, KI-MIG, VSBG, HGB in Auszügen (§§ 238 bis 342), AO in Auszügen, AktG in Auszügen (§§ 76 bis 116), GwG, AWG, UWG, AGG, HinSchG, BFSG, GewO in Auszügen (§§ 11 bis 11d, 34 bis 34l), BGB in Auszügen (§§ 104 bis 218, 241 bis 432, 823 bis 853, 1922 bis 1966, 2032 bis 2063, 2353 bis 2370), ZPO in Auszügen (Gerichtsstand, Kosten, Fristen, Klage, Rechtsmittel, Mahnverfahren, Vollstreckbarkeit) | Gesetze im Internet |
-| EU | Solvency II und delegierte Verordnung, IDD, Klauselrichtlinie, DSGVO, ePrivacy-Richtlinie, DORA, KI-Verordnung, Verordnungen 2580/2001 und 269/2014 zu Finanzsanktionen ohne Anhänge | Amt für Veröffentlichungen der EU |
+| EU | Solvency II und delegierte Verordnung, IDD, Klauselrichtlinie, DSGVO, ePrivacy-Richtlinie, DORA mit den Delegierten Verordnungen 2024/1772 und 2025/301, KI-Verordnung, Verordnungen 2580/2001 und 269/2014 zu Finanzsanktionen ohne Anhänge | Amt für Veröffentlichungen der EU |
 
 Der [Rechtshinweis von EUR-Lex](https://eur-lex.europa.eu/content/legal-notice/legal-notice.html?locale=de) erlaubt die Weiterverwendung der Rechtsdokumente, auch kommerziell (geprüft am 24. Dezember 2026). Deutsche Entscheidungen und amtliche Leitsätze sind nach § 5 UrhG nicht geschützt. Einzelne Dokumente können besondere Bedingungen haben.
 
@@ -229,7 +229,7 @@ Ein Prüfauftrag stellt eine Frage zu einem Prozess und nennt die Vorschriften, 
 
 Welche Fassung heute gilt, richtet sich nach dem deutschen Kalendertag (`clock.today()`, in der Webapp `dayOf()`). Zeitstempel bleiben UTC.
 
-- **Gültigkeit:** Bei der EU gilt das Datum der konsolidierten Fassung. Gespeichert werden die heute geltende und alle veröffentlichten künftigen Fassungen. Einzelne Vorschriften können später anzuwenden sein, etwa bei DORA und der KI-Verordnung.
+- **Gültigkeit:** Bei der EU gilt das Datum der konsolidierten Fassung. Für Rechtsakte, die noch nie geändert wurden, gibt es keine. `original_from` im Register nennt dann das Inkrafttreten der Fassung im Amtsblatt. Sie gilt, bis eine Änderung konsolidiert ist. Gespeichert werden die heute geltende und alle veröffentlichten künftigen Fassungen. Einzelne Vorschriften können später anzuwenden sein, etwa bei DORA und der KI-Verordnung.
 - **Deutsche Gesetze:** Der Anbieter führt nur die geltende Fassung ohne Datum. `valid_from` ist deshalb der Tag des ersten Abrufs (`valid_from_basis = observed`). Was davor galt, ist nicht belegt.
 - **Kenntnisstand:** `recorded_at` hält fest, seit wann eine Fassung bekannt ist. Berichtigt der Anbieter eine Fassung, kommt eine neue mit gleicher Gültigkeit hinzu. Die alte heißt „Berichtigt“.
 - Gespeicherte Fassungen und Abrufe sind per Trigger unveränderlich.

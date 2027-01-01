@@ -31,6 +31,22 @@ python3 -m backend.auth create mein-name --role admin --role internal --role tec
 
 Konten für Mitarbeitende legt ein Admin in der App unter `/verwaltung` an. Kunden richten ihres mit einem Code selbst ein, siehe [Portalzugang](portalzugang.md).
 
+## Zweiter Faktor
+
+Jedes Konto mit einer anderen Rolle als `customer` braucht eine Authenticator-App (E66, Art. 9 Abs. 4 DORA). Jede App nach RFC 6238 passt. Es entstehen keine Kosten.
+
+- **Einrichten:** Nach dem nächsten richtigen Passwort zeigt die App einen QR-Code und den Schlüssel als Text. Erst ein richtiger Code aktiviert den Faktor. Dafür bleiben 15 Minuten. Bis dahin ist kein Bereich offen.
+- **Anmelden:** Passwort, dann Code. Jeder Code gilt einmal und höchstens einen Zeitschritt von 30 Sekunden früher oder später.
+- **Fehlversuche:** Falsche Codes und falsche Passwörter zählen zusammen. Fünf sperren den Namen 15 Minuten.
+- **Andere App:** Unter „Passwort ändern“, mit einem Code aus der bisherigen. Alle anderen Sitzungen enden.
+- **Gerät verloren:** Ein anderer Admin setzt den Faktor zurück. Bei Konten mit den Rollen `admin`, `legal`, `management` oder `technical` muss ein zweiter Admin freigeben, sonst könnte eine Person ein fremdes Konto der Geschäftsleitung übernehmen. Gibt es keinen zweiten, genügt einer. Auf dem Server geht es immer:
+
+```bash
+python3 -m backend.auth second-factor NAME
+```
+
+Der Schlüssel muss lesbar gespeichert sein, weil die App daraus denselben Code berechnet. `auth.db` kann deshalb nur der Besitzer der Datei lesen. Sicherungen enthalten ihn ebenfalls. Der QR-Code entsteht im Browser, kein fremder Dienst sieht den Schlüssel.
+
 ## Regeln der Kontenverwaltung
 
 - Der letzte aktive Admin kann weder gesperrt werden noch die Rolle verlieren.
@@ -52,9 +68,12 @@ Konten für Mitarbeitende legt ein Admin in der App unter `/verwaltung` an. Kund
 | POST | `/api/admin/accounts/disable` | `username` |
 | POST | `/api/admin/accounts/enable` | `username` |
 | POST | `/api/admin/accounts/password` | `username`, `password` |
+| POST | `/api/admin/accounts/second-factor` | `username`, Antwort `requested` oder `reset` |
 | GET | `/api/admin/accounts/history` | Änderungsprotokoll |
 | GET | `/api/admin/customers` | Kunden-ID und Name |
 | POST | `/api/auth/password` | `current`, `new` für das eigene Konto |
+| POST | `/api/auth/second-factor-setup` | Schlüssel für die App, beim Wechsel mit `code` |
+| POST | `/api/auth/second-factor` | `code`, aktiviert den Faktor oder bestätigt die Sitzung |
 
 ## Notzugang über die Kommandozeile
 
@@ -67,10 +86,10 @@ python3 -m backend.auth list
 ## Technik
 
 - Dateien der Oberfläche liefert der Server mit `Cache-Control: no-cache`, damit der Browser nach einem Update keine alte Fassung verwendet.
-- Konten, Sitzungen und Anmeldeversuche liegen in `data/auth.db`, getrennt vom Vertragsbestand. Gespeichert werden nur Hashwerte (scrypt für Passwörter).
+- Konten, Sitzungen und Anmeldeversuche liegen in `data/auth.db`, getrennt vom Vertragsbestand. Gespeichert werden nur Hashwerte (scrypt für Passwörter), außer beim Schlüssel des [zweiten Faktors](#zweiter-faktor).
 - Sitzungen gelten 8 Stunden (Cookie `HttpOnly`, `SameSite=Strict`). Fünf Fehlversuche sperren den Namen 15 Minuten.
-- Kunden bestätigen Änderungen an Kontaktweg, Bankverbindung und Geburtsdatum sowie Datenschutzersuchen mit einem [zweiten Faktor](kundenportal-daten.md). Mitarbeitende haben noch keinen.
-- `KIV_DATA_DIR` verlegt die Datenbanken, `KIV_ALLOWED_HOSTS` ergänzt Hostnamen, `KIV_SECURE_COOKIE=1` setzt das Cookie nur über HTTPS. `KIV_LEGAL_UPDATES=0` schaltet den täglichen [Abruf der Rechtsquellen](../recht/rechtsdatenbank.md#tägliche-aktualisierung) aus dem Internet ab, `KIV_MARKET_UPDATES=0` den regelmäßigen [Abruf freigegebener Marktquellen](../vertrag/marktprodukte.md). `KIV_MODEL_URL`, `KIV_MODEL_NAME`, `KIV_MODEL_VERSION`, `KIV_MODEL_KEY` und `KIV_MODEL_LOCATION` binden das Sprachmodell des [KI-Agenten](../ki/ki-agent.md#einrichten) an. `KIV_FILE_SCANNER` nennt den Virenscanner für [Dateianhänge](../betrieb/dateianhaenge.md).
+- Kunden bestätigen Änderungen an Kontaktweg, Bankverbindung und Geburtsdatum sowie Datenschutzersuchen mit einem [zweiten Faktor](kundenportal-daten.md). Mitarbeitende brauchen ihn bei [jeder Anmeldung](#zweiter-faktor).
+- `KIV_DATA_DIR` verlegt die Datenbanken, `KIV_BACKUP_DIR` die täglichen [Sicherungen](../betrieb/it-betrieb.md#sicherungen), `KIV_ALLOWED_HOSTS` ergänzt Hostnamen, `KIV_SECURE_COOKIE=1` setzt das Cookie nur über HTTPS. `KIV_LEGAL_UPDATES=0` schaltet den täglichen [Abruf der Rechtsquellen](../recht/rechtsdatenbank.md#tägliche-aktualisierung) aus dem Internet ab, `KIV_MARKET_UPDATES=0` den regelmäßigen [Abruf freigegebener Marktquellen](../vertrag/marktprodukte.md). `KIV_MODEL_URL`, `KIV_MODEL_NAME`, `KIV_MODEL_VERSION`, `KIV_MODEL_KEY` und `KIV_MODEL_LOCATION` binden das Sprachmodell des [KI-Agenten](../ki/ki-agent.md#einrichten) an. `KIV_FILE_SCANNER` nennt den Virenscanner für [Dateianhänge](../betrieb/dateianhaenge.md).
 
 ## Grenzen der Übergangslösung
 
@@ -78,4 +97,4 @@ Der Server spricht HTTP und ist nur an `127.0.0.1` gebunden. Vor öffentlichem B
 
 ## Datenbankschema
 
-Der Vertragsbestand wird versioniert migriert (`backend/database/migrations/`, Stand in `PRAGMA user_version`). Vor jeder Migration eines vorhandenen Bestands entsteht eine Sicherung unter `data/backups/`.
+Der Vertragsbestand wird versioniert migriert (`backend/database/migrations/`, Stand in `PRAGMA user_version`). Vor jeder Migration eines vorhandenen Bestands entsteht eine Sicherung unter `data/backups/`. Die tägliche Sicherung aller Daten beschreibt der [IT-Betrieb](../betrieb/it-betrieb.md).

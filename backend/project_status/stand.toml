@@ -572,8 +572,8 @@ state = "partly"
 size = "mehrere L"
 needs = [47]
 docs = ["automatisierungsumbau.md", "pflichtprozesse-plan.md"]
-rest = "Plan liegt vor, Schritte 74 und 75 sind fertig. Offen sind 76 bis 82"
-model = "Opus 5.6, hoch"
+rest = "Plan liegt vor, Schritte 74 bis 76 sind fertig. Offen sind 77 bis 82"
+model = "Sonnet 5.6, mittel"
 
 [[steps]]
 id = 56
@@ -794,12 +794,13 @@ rest = "Die App sendet nichts an Behörden. Vor echtem Betrieb Meldewege anbinde
 id = 76
 title = "IT-Betrieb: Sicherung, zweiter Faktor, Notfallplan, Dienstleister"
 area = "Pflichtprozesse"
-state = "proposed"
+state = "done"
 size = "L"
 needs = [74, 75]
 decisions = ["E66"]
-docs = ["pflichtprozesse-plan.md"]
+docs = ["pflichtprozesse-plan.md", "it-betrieb.md", "zugriff-und-konten.md"]
 model = "Opus 5.6, hoch"
+rest = "Vor echtem Betrieb Sicherungen verschlüsselt an einen anderen Ort legen und den Notfallplan üben"
 
 [[steps]]
 id = 77
@@ -1404,7 +1405,8 @@ docs = ["externe-modelle-plan.md"]
 [[decisions]]
 id = "E66"
 question = "Welcher zweite Faktor für Mitarbeitende?"
-state = "open"
+state = "decided"
+date = 2027-01-01
 answer = "Code aus einer Authenticator-App, ohne Kosten und Zusatzgerät"
 docs = ["pflichtprozesse-plan.md"]
 

@@ -7,7 +7,7 @@ import sys
 from ..database import personnel_store
 from ..database.store import open_store
 from ..modules.customers import repository as customers
-from .service import ROLES, create_user, disable_user, enable_user, list_users, reset_password, set_roles
+from .service import ROLES, create_user, disable_user, enable_user, list_users, reset_password, reset_second_factor, set_roles
 
 
 def _read_password(from_stdin):
@@ -49,6 +49,8 @@ def main(argv=None):
     password = commands.add_parser("password", help="Passwort neu setzen und Sitzungen beenden")
     password.add_argument("username")
     password.add_argument("--password-stdin", action="store_true")
+    factor = commands.add_parser("second-factor", help="Zweiten Faktor entfernen, etwa nach dem Verlust des Geräts")
+    factor.add_argument("username")
     args = parser.parse_args(argv)
     try:
         if args.command == "create":
@@ -62,6 +64,9 @@ def main(argv=None):
         elif args.command == "password":
             reset_password(args.username, _read_password(args.password_stdin), must_change=False)
             print("Passwort gesetzt.")
+        elif args.command == "second-factor":
+            reset_second_factor(args.username)
+            print("Zweiter Faktor entfernt. Er ist bei der nächsten Anmeldung neu einzurichten.")
         elif args.command == "enable":
             enable_user(args.username)
             print("Konto freigegeben.")

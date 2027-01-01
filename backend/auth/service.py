@@ -1,4 +1,8 @@
-"""Konten, Passwortprüfung und Sitzungen. Passwörter und Sitzungstoken werden nur als Hash gespeichert."""
+"""Konten, Passwortprüfung, zweiter Faktor und Sitzungen. Passwörter und Sitzungstoken werden nur als Hash gespeichert.
+
+Mitarbeitende brauchen neben dem Passwort einen Code aus einer Authenticator-App, siehe docs/kunden/zugriff-und-konten.md. Bis dahin
+öffnet ihre Sitzung keinen Bereich.
+"""
 import hashlib
 import hmac
 import secrets
@@ -6,6 +10,7 @@ import sqlite3
 from contextlib import closing, contextmanager
 from datetime import date, datetime, timedelta, timezone
 
+from . import totp
 from ..database import clock
 from ..database.paths import auth_path
 
@@ -19,6 +24,7 @@ AUDIT_AREAS = ("internal", "technical", "admin")
 SPECIAL = ("admin", "audit", "legal", "management", "technical")
 RIGHT_DAYS = 365
 SESSION_LIFETIME = timedelta(hours=8)
+PENDING_LIFETIME = timedelta(minutes=15)  # So lange bleibt Zeit für den zweiten Faktor
 LOCK_WINDOW = timedelta(minutes=15)
 MAX_FAILURES = 5
 MIN_PASSWORD = 12
@@ -36,6 +42,9 @@ def _stamp(value):
 def _open():
     path = auth_path()
     path.parent.mkdir(parents=True, exist_ok=True)
+    path.touch(mode=0o600)
+    if path.stat().st_mode & 0o077:
+        path.chmod(0o600)  # Die Datei enthält Hashwerte und Geheimnisse des zweiten Faktors
     db = sqlite3.connect(path, timeout=10)
     db.row_factory = sqlite3.Row
     db.executescript("""
@@ -68,7 +77,15 @@ def _open():
             imported_by TEXT NOT NULL, imported_at TEXT NOT NULL
         );
         CREATE INDEX IF NOT EXISTS personnel_records_person ON personnel_records(staff_number, id);
+        CREATE TABLE IF NOT EXISTS second_factors (
+            username TEXT PRIMARY KEY REFERENCES users(username), secret TEXT NOT NULL, last_step INTEGER NOT NULL,
+            activated_at TEXT NOT NULL, reset_requested_by TEXT
+        );
     """)
+    columns = {row["name"] for row in db.execute("PRAGMA table_info(sessions)")}
+    for column in ("confirmed_at", "setup_secret"):  # Zeitpunkt des zweiten Faktors und Geheimnis während der Einrichtung
+        if column not in columns:
+            db.execute(f"ALTER TABLE sessions ADD COLUMN {column} TEXT")
     if "must_change_password" not in {row["name"] for row in db.execute("PRAGMA table_info(users)")}:
         db.execute("ALTER TABLE users ADD COLUMN must_change_password INTEGER NOT NULL DEFAULT 0")
     if not _has_grants(db):
@@ -190,7 +207,7 @@ def _log(db, username, action, actor):
 
 
 def _revoke_sessions(db, username):
-    db.execute("UPDATE sessions SET revoked_at = ? WHERE username = ? AND revoked_at IS NULL",
+    db.execute("UPDATE sessions SET revoked_at = ?, setup_secret = NULL WHERE username = ? AND revoked_at IS NULL",
                (_stamp(_now()), username))
 
 
@@ -294,9 +311,16 @@ def reset_password(username, password, *, actor="cli", must_change=True):
         _log(db, username, "password_reset", actor)
 
 
-def change_password(username, current, new):
-    """Eigenes Passwort ändern. Liefert das Token der neuen Sitzung, alle anderen enden."""
+def change_password(username, current, new, token=None):
+    """Eigenes Passwort ändern. Liefert das Token der neuen Sitzung, alle anderen enden.
+
+    Ein eingerichteter zweiter Faktor muss in der Sitzung ``token`` bestätigt sein. Die neue Sitzung übernimmt die Bestätigung.
+    """
     _check_password(new)
+    with closing(_open()) as db:
+        needed = _needed_factor(db, _find(db, username), _session(db, token))
+    if needed == "code":
+        raise PermissionError("Bitte zuerst den Code aus der Authenticator-App eingeben.")
     try:
         login(username, current)
     except PermissionError as error:
@@ -306,7 +330,7 @@ def change_password(username, current, new):
     with _write() as db:
         _store_password(db, username, new, False)
         _log(db, username, "password_changed", username)
-    return login(username, new)
+        return _new_session(db, username, confirmed=needed is None)
 
 
 def list_users():
@@ -319,6 +343,9 @@ def list_users():
             user["effective"] = ",".join(_effective(db, user))
             user["rights"] = {role: {**_right(db, user["username"], role), "state": _state(db, user, role)}
                               for role in user["roles"].split(",") if role in SPECIAL}
+            factor = _factor(db, user["username"])
+            user["second_factor"] = {"needed": _is_staff(user), "activated_at": factor and factor["activated_at"],
+                                     "reset_requested_by": factor and factor["reset_requested_by"]}
         return users
 
 
@@ -329,27 +356,153 @@ def account_history():
             "FROM account_events ORDER BY id DESC LIMIT 200")]
 
 
+def _is_staff(user):
+    """Jede Rolle außer ``customer``. Auch ein noch nicht freigegebenes Recht zählt."""
+    return bool(set(user["roles"].split(",")) - {"customer"})
+
+
+def _factor(db, username):
+    return db.execute("SELECT * FROM second_factors WHERE username = ?", (username,)).fetchone()
+
+
+def _session(db, token):
+    return db.execute("SELECT * FROM sessions WHERE token_hash = ? AND revoked_at IS NULL AND expires_at > ?",
+                      (_token_hash(token), _stamp(_now()))).fetchone() if token else None
+
+
+def _needed_factor(db, user, session):
+    """Was der Sitzung fehlt: ``setup`` (kein zweiter Faktor eingerichtet), ``code`` oder ``None``."""
+    if not _is_staff(user) or session and session["confirmed_at"]:
+        return None
+    return "code" if _factor(db, user["username"]) else "setup"
+
+
+def _new_session(db, username, confirmed=False):
+    """Ohne bestätigten zweiten Faktor bleibt Mitarbeitenden nur kurze Zeit, um ihn nachzureichen."""
+    now, token = _now(), secrets.token_urlsafe(32)
+    waiting = not confirmed and _is_staff(_find(db, username))
+    db.execute("INSERT INTO sessions (token_hash, username, created_at, expires_at, confirmed_at) VALUES (?, ?, ?, ?, ?)",
+               (_token_hash(token), username, _stamp(now), _stamp(now + (PENDING_LIFETIME if waiting else SESSION_LIFETIME)),
+                _stamp(now) if confirmed else None))
+    return token
+
+
+def _require_unlocked(db, username, now):
+    """Falsche Passwörter und falsche Codes zählen zusammen."""
+    failures = db.execute("SELECT COUNT(*) FROM login_attempts WHERE username = ? AND succeeded = 0 "
+                          "AND attempted_at > ? AND attempted_at > COALESCE((SELECT MAX(recorded_at) "
+                          "FROM account_events WHERE username = ? AND action = 'password_reset'), '')",
+                          (username, _stamp(now - LOCK_WINDOW), username)).fetchone()[0]
+    if failures >= MAX_FAILURES:
+        raise PermissionError("Zu viele Fehlversuche. Bitte später erneut versuchen.")
+
+
+def _attempt(db, username, now, succeeded):
+    db.execute("INSERT INTO login_attempts VALUES (?, ?, ?)", (username, _stamp(now), int(succeeded)))
+
+
+def _own_session(db, token):
+    session = _session(db, token)
+    if session is None:
+        raise PermissionError("Bitte anmelden.")
+    user = _find(db, session["username"])
+    if not _is_staff(user):
+        raise ValueError("Der zweite Faktor ist für Konten der Mitarbeitenden vorgesehen.")
+    return session, user["username"]
+
+
+def begin_second_factor(token, code=None):
+    """Erzeugt das Geheimnis für die Authenticator-App. Es gilt erst, wenn ein Code daraus bestätigt ist.
+
+    Wer die App wechselt, weist sich mit einem Code aus der bisherigen aus.
+    """
+    now, valid = _now(), True
+    with _write() as db:
+        session, username = _own_session(db, token)
+        if factor := _factor(db, username):
+            _require_unlocked(db, username, now)
+            step = totp.matching_step(factor["secret"], code, now, factor["last_step"])
+            valid = bool(session["confirmed_at"]) and step is not None
+            _attempt(db, username, now, valid)
+            if valid:
+                db.execute("UPDATE second_factors SET last_step = ? WHERE username = ?", (step, username))
+        if valid:
+            secret = totp.new_secret()
+            db.execute("UPDATE sessions SET setup_secret = ? WHERE token_hash = ?", (secret, session["token_hash"]))
+    if not valid:  # Erst nach dem Speichern, damit der Fehlversuch zählt
+        raise PermissionError("Der Code aus der bisherigen Authenticator-App ist falsch oder abgelaufen.")
+    return {"secret": secret, "uri": totp.uri(secret, username)}
+
+
+def confirm_second_factor(token, code):
+    """Prüft den Code und liefert das Token einer neuen Sitzung, die alle Bereiche des Kontos öffnet."""
+    now, fresh = _now(), None
+    with _write() as db:
+        session, username = _own_session(db, token)
+        _require_unlocked(db, username, now)
+        factor = _factor(db, username)
+        setup = session["setup_secret"] if session["confirmed_at"] or not factor else None
+        if not setup and not factor:
+            raise ValueError("Bitte zuerst die Authenticator-App einrichten.")
+        if not setup and session["confirmed_at"]:
+            raise ValueError("Der zweite Faktor ist in dieser Sitzung schon bestätigt.")
+        step = totp.matching_step(setup, code, now) if setup else totp.matching_step(factor["secret"], code, now, factor["last_step"])
+        _attempt(db, username, now, step is not None)
+        if step is not None:
+            if setup:
+                db.execute("INSERT INTO second_factors (username, secret, last_step, activated_at) VALUES (?, ?, ?, ?) ON CONFLICT (username) "
+                           "DO UPDATE SET secret = excluded.secret, last_step = excluded.last_step, activated_at = excluded.activated_at, reset_requested_by = NULL",
+                           (username, setup, step, _stamp(now)))
+                _revoke_sessions(db, username)
+                _log(db, username, "factor_replaced" if factor else "factor_activated", username)
+            else:
+                db.execute("UPDATE second_factors SET last_step = ? WHERE username = ?", (step, username))
+                db.execute("UPDATE sessions SET revoked_at = ? WHERE token_hash = ?", (_stamp(now), session["token_hash"]))
+            fresh = _new_session(db, username, confirmed=True)
+    if fresh is None:
+        raise PermissionError("Der Code ist falsch oder abgelaufen.")
+    return fresh
+
+
+def reset_second_factor(username, actor="cli"):
+    """Entfernt den zweiten Faktor, etwa nach dem Verlust des Geräts. Danach ist er bei der nächsten Anmeldung neu einzurichten.
+
+    Bei Konten mit besonderen Rechten gibt ein zweiter Admin frei, solange es einen gibt. Sonst könnte eine Person allein ein
+    Konto der Geschäftsleitung übernehmen und mit zwei Stimmen beschließen. Liefert ``requested`` oder ``reset``.
+    """
+    with _write() as db:
+        user = _find(db, username)
+        if username == actor:
+            raise ValueError("Den eigenen zweiten Faktor setzt ein anderer Admin zurück.")
+        if (factor := _factor(db, username)) is None:
+            raise ValueError("Für dieses Konto ist kein zweiter Faktor eingerichtet.")
+        if actor != "cli" and set(user["roles"].split(",")) & set(SPECIAL) and _has_second(db, actor, username):
+            if not factor["reset_requested_by"]:
+                db.execute("UPDATE second_factors SET reset_requested_by = ? WHERE username = ?", (actor, username))
+                _log(db, username, "factor_reset_requested", actor)
+                return "requested"
+            if factor["reset_requested_by"] == actor:
+                raise ValueError("Der Antrag wartet auf die Freigabe durch eine andere Person.")
+        db.execute("DELETE FROM second_factors WHERE username = ?", (username,))
+        _revoke_sessions(db, username)
+        _log(db, username, "factor_reset", actor)
+    return "reset"
+
+
 def login(username, password):
     """Liefert ein neues Sitzungstoken. Fehlversuche sperren den Namen vorübergehend."""
     if not isinstance(username, str) or not isinstance(password, str) or len(username) > 80 or len(password) > 200:
         raise ValueError("Benutzername und Passwort werden benötigt.")
     now = _now()
     with closing(_open()) as db, db:
-        failures = db.execute("SELECT COUNT(*) FROM login_attempts WHERE username = ? AND succeeded = 0 "
-                              "AND attempted_at > ? AND attempted_at > COALESCE((SELECT MAX(recorded_at) "
-                              "FROM account_events WHERE username = ? AND action = 'password_reset'), '')",
-                              (username, _stamp(now - LOCK_WINDOW), username)).fetchone()[0]
-        if failures >= MAX_FAILURES:
-            raise PermissionError("Zu viele Fehlversuche. Bitte später erneut versuchen.")
+        _require_unlocked(db, username, now)
         user = db.execute("SELECT * FROM users WHERE username = ? AND disabled_at IS NULL", (username,)).fetchone()
         # Auch ohne Konto wird gehasht, damit die Antwortzeit keine Namen verrät.
         digest = _hash(password, user["salt"] if user else b"0" * 16)
         valid = bool(user) and hmac.compare_digest(digest, user["password_hash"])
-        db.execute("INSERT INTO login_attempts VALUES (?, ?, ?)", (username, _stamp(now), int(valid)))
+        _attempt(db, username, now, valid)
         if valid:
-            token = secrets.token_urlsafe(32)
-            db.execute("INSERT INTO sessions (token_hash, username, created_at, expires_at) VALUES (?, ?, ?, ?)",
-                       (_token_hash(token), username, _stamp(now), _stamp(now + SESSION_LIFETIME)))
+            token = _new_session(db, username)
     if not valid:
         raise PermissionError("Benutzername oder Passwort ist falsch.")
     return token
@@ -378,14 +531,15 @@ def session_user(token):
         return None
     with closing(_open()) as db:
         row = db.execute("""
-            SELECT u.username, u.roles, u.customer_id, u.must_change_password FROM sessions s JOIN users u ON u.username = s.username
+            SELECT u.username, u.roles, u.customer_id, u.must_change_password, s.confirmed_at FROM sessions s JOIN users u ON u.username = s.username
             WHERE s.token_hash = ? AND s.revoked_at IS NULL AND s.expires_at > ? AND u.disabled_at IS NULL
         """, (_token_hash(token), _stamp(_now()))).fetchone()
         roles = _effective(db, row) if row else None
+        needed = _needed_factor(db, row, row) if row else None
     if not row:
         return None
     return {"username": row["username"], "roles": roles, "customer_id": row["customer_id"],
-            "must_change_password": bool(row["must_change_password"])}
+            "must_change_password": bool(row["must_change_password"]), "second_factor": needed}
 
 
 def may_enter(user, area, method):
@@ -396,7 +550,7 @@ def may_enter(user, area, method):
 def logout(token):
     if token and auth_path().is_file():
         with closing(_open()) as db, db:
-            db.execute("UPDATE sessions SET revoked_at = ? WHERE token_hash = ?", (_stamp(_now()), _token_hash(token)))
+            db.execute("UPDATE sessions SET revoked_at = ?, setup_secret = NULL WHERE token_hash = ?", (_stamp(_now()), _token_hash(token)))
 
 
 def customer_usernames(customer_ids):
@@ -488,7 +642,7 @@ def erase_customers(customer_ids):
                 _log(db, username, "customer_erased", "erasure")
                 continue
             _log(db, username, "customer_erased", "erasure")
-            for table in ("sessions", "login_attempts", "users"):
+            for table in ("sessions", "login_attempts", "second_factors", "users"):
                 db.execute(f"DELETE FROM {table} WHERE username = ?", (username,))
             for table in ("account_events", "role_grants"):
                 for column in ("username", "actor"):

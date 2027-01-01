@@ -244,6 +244,12 @@ def _general(db, today):
             yield "key_function_change", item["id"], "reported" if item["notice"] else "unreported"
     for row in rows("SELECT i.id, EXISTS (SELECT 1 FROM incident_assessments WHERE incident_id = i.id), EXISTS (SELECT 1 FROM incident_closures WHERE incident_id = i.id) FROM incidents i"):
         yield "incident", row[0], "closed" if row[2] else "assessed" if row[1] else "reported"
+    for row in rows("SELECT b.id, (SELECT outcome FROM backup_tests WHERE backup_id = b.id ORDER BY id DESC LIMIT 1), EXISTS (SELECT 1 FROM backup_removals WHERE backup_id = b.id) FROM backups b"):
+        yield "backup", row[0], "removed" if row[2] else row[1] or "stored"
+    for row in rows("SELECT id FROM system_registers"):
+        yield "system_register", row["id"], "stored"
+    for row in rows("SELECT DISTINCT code FROM service_providers"):
+        yield "service_provider", row["code"], "assessed"
     for row in rows("SELECT kind FROM worklist_deputies"):
         yield "worklist_deputy", row["kind"], "assigned"
     for row in rows("""SELECT c.id, (SELECT COUNT(*) FROM portal_confirmation_entries WHERE code_id = c.id AND outcome = 'confirmed') AS right,
@@ -273,8 +279,12 @@ def snapshot(today):
             result["account", user["username"]] = ("disabled" if user["disabled_at"] else
                                                    "start_password" if user["must_change_password"] else "active")
         with closing(sqlite3.connect(auth_path())) as db:
-            for token, revoked in db.execute("SELECT token_hash, revoked_at FROM sessions"):
-                result["session", token] = "ended" if revoked else "active"
+            for token, revoked, confirmed, roles in db.execute("SELECT s.token_hash, s.revoked_at, s.confirmed_at, u.roles FROM sessions s JOIN users u ON u.username = s.username"):
+                result["session", token] = "ended" if revoked else "active" if confirmed or roles == "customer" else "pending"
+            for (username,) in db.execute("SELECT username FROM account_events WHERE action = 'factor_reset'"):
+                result["second_factor", username] = "none"
+            for username, requested in db.execute("SELECT username, reset_requested_by FROM second_factors"):
+                result["second_factor", username] = "requested" if requested else "active"
             if db.execute("SELECT 1 FROM sqlite_master WHERE name = 'portal_codes'").fetchone():
                 for order, outcome in db.execute("SELECT order_id, outcome FROM portal_codes"):
                     result["portal_code", order] = outcome or "open"

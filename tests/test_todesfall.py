@@ -6,6 +6,7 @@ from unittest.mock import patch
 
 from business_time import today
 from api_client import USERS, request
+from second_factor import confirm_cookie
 from demo_customers import DEMO_CUSTOMER
 from holder_case import BERTA, RISK, HolderCase
 import reasons
@@ -341,6 +342,7 @@ class PortalTests(DeathCase):
         auth.create_user("beides", PASSWORD, ["customer", "internal"], self.ada)
         _, cookie = self.login("kundin")
         _, both = self.login("beides")
+        both = confirm_cookie(both)
         self.assertEqual(request("/api/customer/policies", headers=cookie).status, 200)
         self.report()
         auth.create_user("spaeter", PASSWORD, ["customer"], self.ada)

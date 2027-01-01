@@ -1,6 +1,6 @@
 written_on = "2027-01-01"
 model = "claude-sonnet-5-6"
-subject = "652ef0d360148ac5"
+subject = "e3a3eb6db5096e3b"
 certainty = "medium"
 builds_on = ["G2"]
 
@@ -16,6 +16,7 @@ Sperren sollten immer sofort und automatisch wirken.
 
 facts = '''
 Ein Administrator legt Konten mit Rollen und Startpasswort an, ändert Rollen, sperrt, gibt frei und setzt Passwörter zurück. Der letzte aktive Administrator kann nicht entfernt werden. Alle Schritte werden protokolliert. Seit Schritt 54 liest ein Administrator eine Personaldatei ein. Eine Regel legt daraus Konten nur mit der Rolle internal an und sperrt sie am Austrittstag. Besondere Rechte vergibt die Regel nie. Besondere Rechte gelten 365 Tage. Ein Administrator beantragt Vergabe oder Verlängerung, ein anderer gibt frei. Gibt es keinen anderen, genügt einer.
+Seit Schritt 76 brauchen alle Konten von Mitarbeitenden eine Authenticator-App. Geht sie verloren, setzt ein Administrator sie zurück, nie für sich selbst. Bei Konten mit besonderen Rechten muss ein zweiter Administrator zustimmen.
 '''
 
 counter = '''
@@ -40,7 +41,7 @@ changes = '''
 2. Rechte aus Aufgaben ableiten und unvereinbare Rollen technisch ausschließen.
 3. Besondere Rechte nur auf Antrag, befristet und mit Freigabe durch eine zweite Person vergeben.
 4. Alle Rechte regelmäßig mit den Aufgaben abgleichen und nicht genutzte entziehen.
-5. Passwörter durch Selbstbedienung mit zweitem Faktor zurücksetzen.
+5. Passwörter durch Selbstbedienung mit zweitem Faktor zurücksetzen. Der zweite Faktor dafür steht bereit.
 '''
 
 open_points = '''
@@ -121,6 +122,20 @@ event = "password_reset"
 title = ""
 level = "0"
 reason = "Mit starkem Nachweis der Person [5] genügt Selbstbedienung."
+provisions = "Art. 9 DORA; Art. 32 DSGVO"
+
+[[ratings]]
+event = "second_factor_reset_request"
+title = ""
+level = "2"
+reason = "Ob wirklich die berechtigte Person ihr Gerät verloren hat, ist im Einzelfall zu klären. Ein Irrtum öffnet ein Konto mit besonderen Rechten."
+provisions = "Art. 9 DORA; Art. 32 DSGVO"
+
+[[ratings]]
+event = "second_factor_reset"
+title = ""
+level = "2"
+reason = "Das Zurücksetzen hebelt die starke Anmeldung [5] kurz aus. Eine Person prüft die Identität, bei besonderen Rechten eine zweite."
 provisions = "Art. 9 DORA; Art. 32 DSGVO"
 
 [[sources]]

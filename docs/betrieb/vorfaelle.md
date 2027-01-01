@@ -46,6 +46,8 @@ Der Server prüft stündlich. Scheitern in einer Stunde 30 Anmeldungen, entsteht
 
 Schnittstellen unter `/api/internal/incidents`: `GET` Liste, `POST` melden, `GET /{id}`, `POST /{id}/assessments`, `/measures`, `/submissions`, `/notices`, `/waiver`, `/closure`. Zeitpunkte aus Formularen sind deutsche Ortszeit, `JJJJ-MM-TTThh:mm`.
 
+Beide Delegierten Verordnungen stehen seit Schritt 76 in der [Rechtsdatenbank](../recht/rechtsdatenbank.md).
+
 ## Grenzen
 
 - Beschreibungen sollen keine Namen von Kunden enthalten. Die App weist darauf hin, prüft es aber nicht. Ein Löschlauf ändert diese Texte nicht.

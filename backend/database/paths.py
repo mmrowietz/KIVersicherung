@@ -48,3 +48,29 @@ def ai_path():
 def cross_test_path():
     """Erzeugte Testfälle mit erfundenen Texten, Antworten der Modelle und Urteile der Prüfung."""
     return data_dir() / "cases.db"
+
+
+# Alle Datenbanken mit ihrem Zweck. Die tägliche Sicherung und das Systemverzeichnis richten sich danach.
+DATABASES = (
+    (contracts_path, "Anträge, Verträge, Zahlungen, Schäden, Schriftverkehr und Nachweise"),
+    (calculations_path, "Beitragsberechnungen ohne Bezug zu Kunden"),
+    (auth_path, "Konten, Sitzungen und zweite Faktoren"),
+    (legal_path, "Rechtsquellen, Gutachten und Prüfbefunde"),
+    (market_path, "Produkte anderer Versicherer"),
+    (experiments_path, "Experimente unter Pseudonym"),
+    (analysis_path, "Produktentwicklung mit erzeugten Daten"),
+    (ai_path, "Protokoll des Modellzugangs"),
+    (cross_test_path, "Erzeugte Testfälle und Antworten der Modelle"),
+)
+
+
+def backup_dir():
+    """Ort der täglichen Sicherungen. ``KIV_BACKUP_DIR`` sollte auf einen anderen Datenträger zeigen.
+
+    Ohne Angabe liegen sie neben dem Ordner ``data``. Ist nur ``KIV_DATA_DIR`` gesetzt, bleibt kein anderer bekannter Ort als darin.
+    """
+    if chosen := os.environ.get("KIV_BACKUP_DIR"):
+        return Path(chosen)
+    if os.environ.get("KIV_DATA_DIR"):
+        return data_dir() / "backups" / "taeglich"
+    return Path(__file__).resolve().parents[2] / "sicherungen"

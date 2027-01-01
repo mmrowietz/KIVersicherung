@@ -63,6 +63,7 @@ Schritt 47 im [Umbauplan](../plaene/automatisierungsumbau.md#47-aufsicht-über-a
 | `birth-date-corrections` | [Geburtsdatum berichtigen](../kunden/kundenportal-daten.md) | ja | Art. 16, 22 DSGVO; § 19 VVG | Jede Berichtigung geht als Anliegen an eine Person. |
 | `duplicate-offers` | [Dubletten zur Bestätigung anbieten](../kunden/kundenportal-daten.md) | nein | Art. 5, 32 DSGVO | Die Bitte des Kunden geht als Anliegen an eine Person. |
 | `incident-watch` | [Vorfälle erkennen und an Meldefristen erinnern](vorfaelle.md) | nein | Art. 17, 19 DORA; Art. 33 DSGVO | Vorfälle meldet nur noch eine Person. Gesetzliche Fristen laufen weiter und stehen im Arbeitskorb. |
+| `it-operations` | [Daten sichern und Systeme erfassen](it-betrieb.md) | nein | Art. 8, 12 DORA; Art. 32 DSGVO | Es entstehen keine neuen Sicherungen. Von Hand geht es mit `python3 -m backend.jobs.backups create`. |
 
 Die Angaben stehen in `backend/modules/oversight/register.py`, die geltenden Regelversionen in `backend/jobs/rulesets.py`.
 

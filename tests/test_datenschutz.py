@@ -116,6 +116,8 @@ class InventoryTests(PrivacyCase):
                                                                          ("votes", "reason"), ("notices", "reference"))}
         rule_texts |= {("incidents", "title"), ("incident_assessments", "reason"), ("incident_notices", "reason"), ("incident_notices", "content"),
                        *(("incident_submissions", name) for name in ("content", "reference", "late_reason"))}
+        # Systemverzeichnis und Dienstleister beschreiben das Unternehmen, die beauftragte Person ist ein Konto.
+        rule_texts |= {("system_registers", "content"), ("service_providers", "title"), ("service_providers", "reason")}
         pattern = re.compile(r"name|street|house|postal|city|email|birth|holder$|iban|evidence|reason$|reference|content$|snapshot$|details?$|title")
         with closing(store.open_store()) as db:
             for (name,) in db.execute("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'").fetchall():

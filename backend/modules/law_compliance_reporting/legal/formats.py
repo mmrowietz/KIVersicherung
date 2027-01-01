@@ -153,6 +153,8 @@ def german_law(content, sections=()):
 
 _EU = {"p", "div", "tr", "table", "li"}
 _EU_SKIP = ("modref", "arrow", "title-article-norm", "title-annex-1")
+# Das Amtsblatt nennt dieselben Bausteine anders als die konsolidierte Fassung.
+_JOURNAL = {"oj-ti-art": "title-article-norm", "oj-sti-art": "stitle-article-norm", "oj-doc-ti": "title-doc-first", "oj-super oj-note-tag": "modref"}
 
 
 def _eu_render(element, blocks=(), skip=()):
@@ -194,11 +196,14 @@ def _eu_containers(root):
 
 
 def eu_act(content, annexes=True):
-    """Konsolidierte Fassung des Amts für Veröffentlichungen als XHTML. Erwägungsgründe und Fußnoten sind nicht enthalten.
+    """Konsolidierte Fassung oder Amtsblatt als XHTML. Erwägungsgründe und Fußnoten sind nicht enthalten.
 
     ``annexes=False`` lässt Anhänge weg, etwa die Namenslisten von Sanktionen.
     """
     root = _root(content)
+    for node in root.iter():
+        if node.get("class") in _JOURNAL:
+            node.set("class", _JOURNAL[node.get("class")])
     provisions, headings = [], 0
     for kind, number, element in _eu_containers(root):
         if kind != "art" and not annexes:

@@ -35,10 +35,12 @@ def _get(pace, url, *args, **options):
     return patient(fetch, pace, url, *args, **options)
 
 
-def _eu_versions(pace, reference, today, stored=None):
+def _eu_versions(pace, reference, today, stored=None, original_from=""):
     """Heute geltende konsolidierte Fassung, alle bereits veröffentlichten künftigen und seit dem ersten Abruf versäumte.
 
     ``stored`` nennt die gespeicherten Fassungen mit ihrem Datum. Ohne sie bleiben frühere Fassungen außen vor.
+    ``original_from`` ist das Inkrafttreten der Fassung im Amtsblatt. Sie gilt, bis eine spätere Änderung konsolidiert ist. Eine Konsolidierung
+    vom Tag der Veröffentlichung enthält keine Änderung und ist oft nur angekündigt.
     """
     query = ("PREFIX cdm: <http://publications.europa.eu/ontology/cdm#> SELECT DISTINCT ?celex WHERE { "
              f'?w cdm:resource_legal_id_celex ?celex . FILTER(STRSTARTS(STR(?celex), "{reference}-")) }}')
@@ -49,6 +51,8 @@ def _eu_versions(pace, reference, today, stored=None):
         days = {date(*map(int, item.groups())).isoformat(): item[0] for item in found if item}
     except (ValueError, KeyError, TypeError):
         raise formats.FormatError("Das Verzeichnis der Fassungen ist nicht lesbar.") from None
+    if original_from:
+        days = {original_from: "3" + reference[1:]} | {day: key for day, key in days.items() if day > original_from}
     past = [day for day in days if day <= today]
     if not past:
         raise formats.FormatError("Zu diesem Rechtsakt gibt es keine geltende konsolidierte Fassung.")
@@ -92,7 +96,7 @@ def import_act(item, today=None):
         return [_import_version(pace, item, CURRENT, today, "observed", url, lambda content: formats.german_law(content, item.sections))]
     started = clock.utc_now()
     try:
-        versions = _eu_versions(pace, item.reference, today, legal_store.stored_act_versions(item.id))
+        versions = _eu_versions(pace, item.reference, today, legal_store.stored_act_versions(item.id), item.original_from)
     except ERRORS as error:
         return [_failed(item, "", started, error)]
     return [_import_version(pace, item, key, day, "source", "https://publications.europa.eu/resource/celex/" + key, lambda content: formats.eu_act(content, item.annexes),

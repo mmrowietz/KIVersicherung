@@ -5,7 +5,7 @@ Die Stufen ordnen eine Quelle nach ihrer Art ein. Sie sind ein Vorschlag und noc
 import re
 from dataclasses import dataclass
 
-VERSION = "rechtsquellen-v5"
+VERSION = "rechtsquellen-v6"
 
 BINDING = {
     "direct": ("Unmittelbar geltend", "Gesetz, Rechtsverordnung oder EU-Verordnung. Enthält Anforderungen."),
@@ -44,6 +44,7 @@ class Act:
     cited_abroad: str = ""  # Wie ``cited_as`` für englische und französische Texte
     annexes: bool = True  # Anhänge von EU-Rechtsakten. Namenslisten gehören nicht in den Bestand
     since: str = ""  # Beginn der heutigen Zählung. Ältere Entscheidungen meinen ein Vorgängergesetz
+    original_from: str = ""  # Inkrafttreten der Fassung im Amtsblatt. Sie gilt, solange es keine konsolidierte gibt
 
     def __post_init__(self):
         if not re.fullmatch(r"[a-z0-9-]+", self.id) or self.source not in SOURCES or self.binding not in BINDING:
@@ -63,7 +64,7 @@ class Act:
     @property
     def public_url(self):
         if self.source == "eu":
-            return "https://eur-lex.europa.eu/legal-content/DE/TXT/?uri=CELEX:" + self.reference
+            return "https://eur-lex.europa.eu/legal-content/DE/TXT/?uri=CELEX:" + (self.base_celex if self.original_from else self.reference)
         return f"https://www.gesetze-im-internet.de/{self.reference}/"
 
 
@@ -73,7 +74,7 @@ SOURCES = {item.id: item for item in (
            "Gesetzestexte sind nach § 5 UrhG nicht geschützt. Maßgeblich ist das Bundesgesetzblatt.",
            "Nur die geltende Fassung. Frühere Fassungen sind erst ab dem ersten Abruf belegt."),
     Source("eu", "Amt für Veröffentlichungen der EU", "Europäische Union", "https://eur-lex.europa.eu/",
-           "Konsolidierte EU-Rechtsakte auf Deutsch, auch bereits beschlossene künftige Fassungen",
+           "Konsolidierte EU-Rechtsakte auf Deutsch, auch bereits beschlossene künftige Fassungen, sonst die Fassung des Amtsblatts",
            "Weiterverwendung nach Beschluss 2011/833/EU erlaubt. Konsolidierte Texte haben keine Rechtswirkung. Maßgeblich ist das Amtsblatt der EU.",
            "Ohne Erwägungsgründe. Das Datum der Fassung ist nicht immer der Tag, ab dem eine Vorschrift anzuwenden ist. "
            "Zu manchen Entscheidungen gibt es keinen deutschen Text."),
@@ -206,6 +207,13 @@ ACTS = {item.id: item for item in (
     Act("dora", "eu", "02022R2554", "DORA", "Verordnung (EU) 2022/2554 über digitale operationale Resilienz", "direct",
         "Anzuwenden ab dem 17. Januar 2025, siehe Artikel 64.", cited_as=r"DORA|Verordnung (?:\(EU\) )?2022/2554", catalogue="EUV 2022/2554",
         cited_abroad=r"DORA|[Rr](?:egulation|èglement) (?:\((?:EU|UE)\) )?2022/2554"),
+    Act("dora-einstufung", "eu", "02024R1772", "Delegierte Verordnung (EU) 2024/1772", "Delegierte Verordnung (EU) 2024/1772 über die Einstufung von IKT-Vorfällen", "direct",
+        "Ergänzt Artikel 18 DORA um Merkmale und Schwellen. Bisher nicht geändert, daher die Fassung des Amtsblatts.",
+        cited_as=r"(?:Delegierte[nr]? )?Verordnung (?:\(EU\) )?2024/1772", catalogue="EUV 2024/1772",
+        cited_abroad=r"[Rr](?:egulation|èglement délégué) (?:\((?:EU|UE)\) )?2024/1772", original_from="2024-07-15"),
+    Act("dora-meldungen", "eu", "02025R0301", "Delegierte Verordnung (EU) 2025/301", "Delegierte Verordnung (EU) 2025/301 über Inhalt und Fristen der Meldung von IKT-Vorfällen", "direct",
+        "Ergänzt Artikel 20 DORA. Bisher nicht geändert, daher die Fassung des Amtsblatts.", cited_as=r"(?:Delegierte[nr]? )?Verordnung (?:\(EU\) )?2025/301", catalogue="EUV 2025/301",
+        cited_abroad=r"[Rr](?:egulation|èglement délégué) (?:\((?:EU|UE)\) )?2025/301", original_from="2025-03-12"),
     Act("sanktionen-terror", "eu", "02001R2580", "Verordnung (EG) Nr. 2580/2001", "Verordnung (EG) Nr. 2580/2001 über Finanzsanktionen zur Bekämpfung des Terrorismus", "direct",
         "Ohne Anhänge. Betroffene Personen stehen in eigenen Durchführungsakten.", cited_as=r"(?:Verordnung|VO) (?:\(EG\) )?(?:Nr\. )?2580/2001", catalogue="EGV 2580/2001",
         cited_abroad=r"[Rr](?:egulation|èglement) (?:\((?:EC|CE)\) )?(?:[Nn][o°] ?)?2580/2001", annexes=False),

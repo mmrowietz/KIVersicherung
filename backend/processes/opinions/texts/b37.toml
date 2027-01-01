@@ -1,0 +1,180 @@
+written_on = "2027-01-01"
+model = "claude-opus-5-6"
+subject = "4696a84c0ad1863f"
+certainty = "medium"
+builds_on = ["G2"]
+
+question = '''
+Was darf die App beim Betrieb ihrer Technik selbst tun, und wofür braucht sie Menschen: Sicherungen, Systemverzeichnis, Dienstleister und Notfallplan?
+'''
+
+short_answer = '''
+Sichern, zur Probe wiederherstellen, löschen und das Verzeichnis der Systeme führen darf die App ohne Menschen. Das Gesetz verlangt Ergebnisse, keine Handarbeit.
+Ob ein Dienstleister eine wichtige Aufgabe übernimmt, muss eine Person beurteilen. Das Unternehmen bleibt für ausgegliederte Aufgaben verantwortlich [4].
+Den Notfallplan genehmigt die Leitung und überprüft ihn regelmäßig [7]. Dafür gilt der Ablauf für Beschlüsse (Gutachten B35).
+'''
+
+facts = '''
+Jeden Tag kopiert eine Regel alle Datenbanken und Anhänge, bevor andere Läufe beginnen. Sie hält Prüfsummen und die Zahl der Einträge fest. Alle 7 Tage stellt sie die neueste Sicherung in einem vorläufigen Ordner wieder her und vergleicht sie. Nach 14 Tagen löscht sie Sicherungen, die neueste bleibt immer. Fehler stehen im Arbeitskorb.
+Das Systemverzeichnis liest die App aus Programm und Konfiguration. Es nennt Datenbanken, Schnittstellen, Verbindungen nach außen, Dienstleister und Pakete. Geänderte Stände bleiben gespeichert.
+Dienstleister stuft eine Person ein. Sie nennt Art, Bedeutung, Vertrag, Ausstieg und die beauftragte Person. Bei einer wichtigen Ausgliederung verlangt die App einen angenommenen Beschluss der Leitung und erinnert an die Anzeige bei der Aufsicht. Sie sendet nichts.
+Den Entwurf des Notfallplans erstellt die App aus dem Verzeichnis. Eine Person ergänzt ihn und legt ihn vor. 60 Tage vor Ablauf eines Jahres steht die neue Vorlage im Arbeitskorb.
+'''
+
+counter = '''
+Eine Sicherung auf demselben Datenträger schützt nicht vor dessen Ausfall. Man kann deshalb sagen, dass die Anforderung an getrennte Systeme [2] noch nicht erfüllt ist. Die App zeigt das an und lässt einen anderen Ort einstellen. Wählen muss ihn das Unternehmen.
+Gegen das automatische Verzeichnis spricht, dass es nur findet, was im Programm steht. Verträge ohne Spur im Programm, etwa mit einer Druckerei, trägt eine Person ein.
+'''
+
+minimum = '''
+Auslöser: neuer oder geänderter Dienstleister, gescheiterte Sicherung oder Probe, jährliche Vorlage des Notfallplans.
+Person: für Dienstleister eine beauftragte Person mit Zugang zur internen Steuerung, für Plan und wichtige Ausgliederungen die Geschäftsleitung.
+Angaben: Leistung, Bedeutung, Vertrag, Daten, Ausstieg, Ergebnis der letzten Probe und Entwurf des Plans.
+Handlung: einstufen, beauftragen, anzeigen, ergänzen, beschließen.
+Frist: bei Ausgliederungen vor dem Vertragsschluss, beim Plan mindestens jährlich.
+Nachweis: Einträge mit Person und Zeitpunkt, Beschluss und Ergebnisse der Proben.
+'''
+
+own_rules = '''
+Tägliche Sicherung, 14 Tage Aufbewahrung, Probe alle 7 Tage und der Vorlauf von 60 Tagen sind eigene Festlegungen. Das Gesetz nennt dafür keine Zahlen.
+'''
+
+changes = '''
+1. Sicherungen verschlüsselt an einem anderen Ort aufbewahren.
+2. Den Notfallplan jährlich praktisch üben und das Ergebnis speichern.
+3. Verfügbarkeit und Fehler der Dienstleister messen.
+4. Das Informationsregister im amtlichen Format ausgeben, sobald es verlangt wird.
+'''
+
+open_points = '''
+- Ob für ein kleines Unternehmen Erleichterungen gelten, hängt von seiner Größe ab.
+- Das amtliche Format des Informationsregisters steht in einem technischen Standard, der in der Rechtsdatenbank fehlt.
+- Wie lange Nachweise über Sicherungen aufzubewahren sind, ist nicht geprüft.
+'''
+
+[[sections]]
+title = "Darf die App ohne Menschen sichern und löschen?"
+text = '''
+Verlangt sind Verfahren zur Sicherung mit festgelegtem Umfang und Mindesthäufigkeit [1]. Wiederhergestellte Daten müssen auf getrennten Systemen nutzbar sein [2]. Der Datenschutz fordert, Daten nach einem Zwischenfall rasch wiederherstellen zu können [3].
+Kopien enthalten Daten von Kunden. Werden diese gelöscht, dürfen sie nicht unbegrenzt in Sicherungen bleiben. 14 Tage begrenzen das. Nach einer Wiederherstellung müssen spätere Löschungen wiederholt werden.
+'''
+result = '''
+Sichern, Prüfen und Löschen brauchen keine Person. Eine Person klärt Fehler.
+'''
+
+[[sections]]
+title = "Wer führt das Verzeichnis?"
+text = '''
+Unternehmen führen Inventare ihrer Systeme und aktualisieren sie regelmäßig sowie bei wesentlichen Änderungen [5]. Ein Verzeichnis aus dem Programm ist dafür genauer als eine Liste von Hand.
+'''
+result = '''
+Die App führt das Verzeichnis allein.
+'''
+
+[[sections]]
+title = "Wer entscheidet über Dienstleister und Notfallplan?"
+text = '''
+Wer Aufgaben ausgliedert, bleibt verantwortlich [4]. Für Verträge über Informationstechnik ist ein Register zu führen [6]. Ob eine Aufgabe wichtig ist und ob der Ausstieg gelingt, sind Wertungen. Die Absicht, wichtige Aufgaben auszugliedern, ist der Aufsicht anzuzeigen [8].
+Den Notfallplan genehmigt das Leitungsorgan [7]. Getestet wird er mindestens jährlich [9].
+'''
+result = '''
+Einstufung und Plan brauchen Menschen. Entwurf, Fristen und Erinnerung übernimmt die App.
+'''
+
+[[ratings]]
+event = "backup_creation"
+title = ""
+level = "0"
+reason = "Umfang und Häufigkeit stehen fest [1]. Die Ausführung ist technisch."
+provisions = "Art. 12 DORA; Art. 32 DSGVO"
+
+[[ratings]]
+event = "backup_test"
+title = ""
+level = "0"
+reason = "Der Vergleich von Prüfsummen und Zahlen ist genauer als eine Sichtprüfung. Er belegt, dass sich Daten wiederherstellen lassen [3]."
+provisions = "Art. 12 DORA; Art. 32 DSGVO"
+
+[[ratings]]
+event = "backup_expiry"
+title = ""
+level = "0"
+reason = "Der Ablauf ist eine Frist. Sie begrenzt, wie lange gelöschte Daten in Kopien bleiben."
+provisions = "Art. 5 DSGVO; Art. 12 DORA"
+
+[[ratings]]
+event = "system_register_update"
+title = ""
+level = "0"
+reason = "Das Inventar [5] entsteht aus Tatsachen im Programm, ohne Wertung."
+provisions = "Art. 8 DORA"
+
+[[ratings]]
+event = "provider_assessment"
+title = ""
+level = "3"
+reason = "Bedeutung, Risiko und Ausstieg sind Wertungen, für die das Unternehmen einsteht [4]."
+provisions = "§ 32 VAG; Art. 28 DORA"
+
+[[sources]]
+kind = "provision"
+act = "dora"
+key = "art12"
+direction = "limits"
+quote = '''Richtlinien und Verfahren für die Datensicherung, in denen der Umfang der Daten, die der Sicherung unterliegen, und die Mindesthäufigkeit der Sicherung'''
+
+[[sources]]
+kind = "provision"
+act = "dora"
+key = "art12"
+direction = "limits"
+quote = '''IKT-Systeme, die von ihrem Quellsystem physisch und logisch getrennt sind'''
+
+[[sources]]
+kind = "provision"
+act = "dsgvo"
+key = "art32"
+direction = "limits"
+quote = '''bei einem physischen oder technischen Zwischenfall rasch wiederherzustellen'''
+
+[[sources]]
+kind = "provision"
+act = "vag"
+key = "p32"
+direction = "limits"
+quote = '''bleibt für die Erfüllung aller aufsichtsrechtlichen Vorschriften und Anforderungen verantwortlich'''
+
+[[sources]]
+kind = "provision"
+act = "dora"
+key = "art8"
+direction = "supports"
+quote = '''entsprechende Inventare, die sie regelmäßig sowie bei jeder wesentlichen Änderung'''
+
+[[sources]]
+kind = "provision"
+act = "dora"
+key = "art28"
+direction = "limits"
+quote = '''ein Informationsregister, das sich auf alle vertraglichen Vereinbarungen über die Nutzung'''
+
+[[sources]]
+kind = "provision"
+act = "dora"
+key = "art5"
+direction = "limits"
+quote = '''genehmigt, überwacht und überprüft regelmäßig die Umsetzung der in Artikel 11 Absatz 1 genannten IKT-Geschäftsfortführungsleitlinie'''
+
+[[sources]]
+kind = "provision"
+act = "vag"
+key = "p47"
+direction = "limits"
+quote = '''die Absicht, wichtige Funktionen oder Versicherungstätigkeiten auszugliedern'''
+
+[[sources]]
+kind = "provision"
+act = "dora"
+key = "art11"
+direction = "limits"
+quote = '''mindestens jährlich sowie im Falle jeglicher wesentlicher Änderungen an IKT-Systemen'''

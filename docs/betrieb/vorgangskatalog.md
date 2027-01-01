@@ -222,6 +222,8 @@ Diese Vorgänge gelten für alle Sparten. Ihr Ablauf führt die Folgen selbst au
 | Konten und Anmeldung | `login` Anmeldung | Kontoinhaber | umgesetzt |
 | Konten und Anmeldung | `logout` Abmeldung | Kontoinhaber | umgesetzt |
 | Konten und Anmeldung | `password_change` Änderung des eigenen Passworts | Kontoinhaber | umgesetzt |
+| Konten und Anmeldung | `second_factor_setup` Einrichtung des zweiten Faktors | Kontoinhaber | umgesetzt |
+| Konten und Anmeldung | `second_factor_check` Prüfung des zweiten Faktors | Kontoinhaber | umgesetzt |
 | Konten und Anmeldung | `personnel_import` Einlesen der Personaldatei | Versicherer | umgesetzt |
 | Konten und Anmeldung | `account_creation` Anlage eines Kontos | Versicherer | umgesetzt |
 | Konten und Anmeldung | `account_role_change` Änderung der Rollen | Versicherer | umgesetzt |
@@ -237,6 +239,8 @@ Diese Vorgänge gelten für alle Sparten. Ihr Ablauf führt die Folgen selbst au
 | Konten und Anmeldung | `portal_confirmation_request` Code für den zweiten Faktor | Kunde | umgesetzt |
 | Konten und Anmeldung | `portal_confirmation` Zweiter Faktor im Kundenportal | Kunde | umgesetzt |
 | Konten und Anmeldung | `password_reset` Zurücksetzen eines Passworts | Versicherer | umgesetzt |
+| Konten und Anmeldung | `second_factor_reset_request` Antrag auf Zurücksetzen des zweiten Faktors | Versicherer | umgesetzt |
+| Konten und Anmeldung | `second_factor_reset` Zurücksetzen des zweiten Faktors | Versicherer | umgesetzt |
 | Experimente | `element_catalogue_release` Freigabe der Schutzstufen | Versicherer | umgesetzt |
 | Experimente | `experiment_registration` Eintrag eines Experiments | Versicherer | umgesetzt |
 | Experimente | `experiment_approval` Freigabe eines Experiments | Versicherer | umgesetzt |
@@ -330,6 +334,11 @@ Diese Vorgänge gelten für alle Sparten. Ihr Ablauf führt die Folgen selbst au
 | Recht und Aufsicht | `incident_notice_waiver` Auf die Unterrichtung verzichten | Versicherer | umgesetzt |
 | Recht und Aufsicht | `incident_reminder` An eine Meldefrist erinnern | Versicherer | umgesetzt |
 | Recht und Aufsicht | `incident_closure` Vorfall abschließen | Versicherer | umgesetzt |
+| Recht und Aufsicht | `backup_creation` Daten sichern | Versicherer | umgesetzt |
+| Recht und Aufsicht | `backup_test` Sicherung zur Probe wiederherstellen | Versicherer | umgesetzt |
+| Recht und Aufsicht | `backup_expiry` Sicherung löschen | Versicherer | umgesetzt |
+| Recht und Aufsicht | `system_register_update` Systemverzeichnis aktualisieren | Versicherer | umgesetzt |
+| Recht und Aufsicht | `provider_assessment` Dienstleister einstufen | Versicherer | umgesetzt |
 | Kunde und Datenschutz | `death_report_intake` [Online-Meldung eines Todesfalls](../kunden/todesfall.md#online-meldung) | Dritter | umgesetzt |
 | Kunde und Datenschutz | `death_report_certificate` Sterbeurkunde zur Online-Meldung | Dritter | umgesetzt |
 | Kunde und Datenschutz | `death_report_dismissal` Online-Meldung zurückweisen | Versicherer | umgesetzt |

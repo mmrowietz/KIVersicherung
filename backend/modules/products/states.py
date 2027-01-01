@@ -251,9 +251,15 @@ SUBJECTS = {item.code: item for item in (
     )),
     Subject("session", "Sitzung", (
         State("none", "Keine Sitzung", "Niemand ist mit diesem Zugang angemeldet."),
+        State("pending", "Zweiter Faktor fehlt", "Das Passwort stimmt. Mitarbeitende müssen binnen 15 Minuten den zweiten Faktor nachweisen."),
         State("active", "Angemeldet", "Die Sitzung gilt höchstens acht Stunden."),
         State("ended", "Beendet", "Das Sitzungstoken gilt nicht mehr."),
     ), "Eine Sitzung endet auch ohne Vorgang nach acht Stunden. Fünf Fehlversuche sperren die Anmeldung für 15 Minuten."),
+    Subject("second_factor", "Zweiter Faktor eines Mitarbeiterkontos", (
+        State("none", "Nicht eingerichtet", "Bei der nächsten Anmeldung ist eine Authenticator-App einzurichten."),
+        State("active", "Eingerichtet", "Jede Anmeldung verlangt einen Code aus der App."),
+        State("requested", "Zurücksetzen beantragt", "Bei besonderen Rechten muss ein zweiter Admin freigeben. Bis dahin gilt die App weiter."),
+    )),
     Subject("portal_code", "Code zum Kundenportal", (
         State("none", "Kein Code", "Es wurde noch kein Code versendet."),
         State("open", "Gültig", "Der Code gilt 30 Tage und nur für seinen Vertrag."),
@@ -595,6 +601,21 @@ SUBJECTS = {item.code: item for item in (
         State("assessed", "In Arbeit", "Eine Person hat eingestuft. Offene Meldungen und Schreiben stehen mit Frist beim Vorfall."),
         State("closed", "Abgeschlossen", "Alle Pflichten sind erfüllt, Ursache und Vorbeugung sind festgehalten."),
     )),
+    Subject("backup", "Sicherung", (
+        State("none", "Keine Sicherung", "An diesem Tag wurde noch nichts gesichert."),
+        State("stored", "Gespeichert", "Die Kopien liegen mit Prüfsummen am Ort der Sicherungen."),
+        State("passed", "Probe bestanden", "Sie ließ sich vollständig wiederherstellen."),
+        State("failed", "Probe gescheitert", "Die wiederhergestellten Daten weichen ab oder sind nicht lesbar."),
+        State("removed", "Gelöscht", "Die Aufbewahrung von 14 Tagen ist vorbei."),
+    )),
+    Subject("system_register", "Stand des Systemverzeichnisses", (
+        State("none", "Nicht erfasst", "Dieser Stand ist noch nicht gespeichert."),
+        State("stored", "Gespeichert", "Der Stand bleibt unverändert, Änderungen ergeben einen neuen."),
+    )),
+    Subject("service_provider", "Dienstleister", (
+        State("none", "Nicht eingestuft", "Art, Bedeutung und beauftragte Person stehen noch nicht fest."),
+        State("assessed", "Eingestuft", "Art der Leistung und beauftragte Person sind eingetragen. Jede Änderung ist ein neuer Eintrag."),
+    ), "Ein eingetragenes Vertragsende wirkt am genannten Tag."),
 )}
 
 

@@ -58,7 +58,7 @@ ROUTE_EVENTS = {
     "propose_resolution": ("board_resolution_proposal",), "vote_resolution": ("board_resolution_vote",), "notify_resolution": ("key_function_notice",),
     "report_incident": ("incident_report",), "assess_incident": ("incident_assessment",), "add_incident_measure": ("incident_measure",),
     "submit_incident_report": ("incident_submission",), "notify_incident_customers": ("incident_customer_notice",), "waive_incident_notice": ("incident_notice_waiver",),
-    "close_incident": ("incident_closure",),
+    "close_incident": ("incident_closure",), "assess_provider": ("provider_assessment",),
     "assign_worklist_deputy": ("worklist_deputy_assignment",),
     "set_ai_switch": ("ai_switch_change",), "set_ai_budget": ("ai_budget_change",),
     "assign_ai_model": ("ai_assignment_change",), "release_ai_path": ("ai_path_release",), "revoke_ai_path": ("ai_path_revocation",),
@@ -140,7 +140,7 @@ ROUTE_EVENTS = {
     "create_report": ("supervisory_report_draft",), "approve_report": ("supervisory_report_approval",), "return_report": ("supervisory_report_return",),
     "import_personnel": ("personnel_import",),
     "create_account": ("account_creation",), "change_account_roles": ("account_role_change",), "confirm_account_right": ("account_right_request", "account_right_grant"), "disable_account": ("account_disabling",),
-    "enable_account": ("account_enabling",), "reset_account_password": ("password_reset",),
+    "enable_account": ("account_enabling",), "reset_account_password": ("password_reset",), "reset_account_second_factor": ("second_factor_reset_request", "second_factor_reset"),
     "preview_erasure": ("erasure_preview",), "approve_erasure": ("erasure_approval",), "reject_erasure": ("erasure_rejection",),
 }
 JOB_EVENTS = {
@@ -159,13 +159,18 @@ JOB_EVENTS = {
     daily.STAFF_JOB: ("account_creation", "account_disabling"), daily.IDEA_JOB: ("benefit_simulation",),
     daily.OVERSIGHT_JOB: ("automation_sample_draw", "automation_report"),
     daily.WORKLIST_JOB: ("worklist_reminder",), daily.REPORT_JOB: ("supervisory_report_draft",), daily.INCIDENT_JOB: ("incident_detection", "incident_reminder"),
+    daily.IT_JOB: ("backup_creation", "backup_test", "backup_expiry", "system_register_update"),
     daily.REVIEW_JOB: ("event_review_closure", "event_document_reissue"), daily.RETRY_JOB: ("delivery_retry",), daily.REMEDY_JOB: ("dispute_decision",),
     daily.RECOVERY_JOB: ("recovery_proposal",), daily.ERASURE_JOB: ("erasure_preview", "erasure_approval", "erasure_rejection"),
 }
-AUTH_EVENTS = {"login": ("login",), "logout": ("logout",), "password": ("password_change",)}  # /api/auth/…
+AUTH_EVENTS = {"login": ("login",), "logout": ("logout",), "password": ("password_change",),
+               "second-factor-setup": ("second_factor_setup",), "second-factor": ("second_factor_setup", "second_factor_check")}  # /api/auth/…
 
 # python3 -m backend.auth
-CLI_EVENTS = ("personnel_import", "account_creation", "account_role_change", "account_disabling", "account_enabling", "password_reset")
+CLI_EVENTS = ("personnel_import", "account_creation", "account_role_change", "account_disabling", "account_enabling", "password_reset", "second_factor_reset")
+
+# python3 -m backend.jobs.backups
+IT_CLI_EVENTS = ("backup_creation", "backup_test")
 
 # Tägliche Aktualisierung im Server und python3 -m backend.jobs.legal_daily, legal_import, legal_decisions und legal_positions
 LEGAL_CLI_EVENTS = ("legal_source_update", "legal_decision_withdrawal")
@@ -229,7 +234,7 @@ def triggers():
     add(READING_EVENTS, "Post lesen mit KI")
     add(MARKET_EVENTS, "Marktabruf")
     add(OPINION_EVENTS, "Serverstart und Rechtsabgleich")
-    add(CLI_EVENTS + LEGAL_CLI_EVENTS + MARKET_EVENTS + AGENT_CLI_EVENTS + OPINION_EVENTS, "Kommandozeile")
+    add(CLI_EVENTS + IT_CLI_EVENTS + LEGAL_CLI_EVENTS + MARKET_EVENTS + AGENT_CLI_EVENTS + OPINION_EVENTS, "Kommandozeile")
     return result
 
 

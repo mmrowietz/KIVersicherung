@@ -17,6 +17,7 @@ import { mountOversight } from './internal-workspace/oversight.mjs';
 import { mountReports } from './internal-workspace/reports.mjs';
 import { mountGovernance } from './internal-workspace/governance.mjs';
 import { mountIncidents } from './internal-workspace/incidents.mjs';
+import { mountItOperations } from './internal-workspace/it-operations.mjs';
 import { caseBanner, mountWorklist } from './internal-workspace/worklist.mjs';
 import { mountEventReviews } from './internal-workspace/event-reviews.mjs';
 import { mountDeathReports } from './internal-workspace/death-reports.mjs';
@@ -46,7 +47,7 @@ import { menuEntry, publicLinks, publicTitle } from './public-site/navigation.mj
 import { customerLinks } from './customer-portal/navigation.mjs';
 import { renderCustomerPortal } from './customer-portal/index.mjs';
 import { showUnread } from './customer-portal/mailbox.mjs';
-import { currentUser, hasRole, logout, renderLogin, renderPasswordChange } from './shared/auth.mjs';
+import { currentUser, hasRole, isStaff, logout, renderLogin, renderPasswordChange, renderSecondFactor } from './shared/auth.mjs';
 import { mountAccounts } from './admin/accounts-view.mjs';
 import { mountErasure } from './admin/erasure-view.mjs';
 
@@ -229,6 +230,7 @@ function internalOverview() {
     ['#/reports', 'Quartalsberichte', 'Kennzahlen des Bestands prüfen, freigeben und herunterladen.', 'chart'],
     ['#/governance', 'Leitung und Beschlüsse', 'Schlüsselfunktionen besetzen und wesentliche Entscheidungen beschließen.', 'people'],
     ['#/incidents', 'Vorfälle', 'Störungen und Datenpannen einstufen und fristgerecht melden.', 'shield'],
+    ['#/it-operations', 'IT-Betrieb', 'Sicherungen, Systeme, Dienstleister und Notfallplan.', 'layers'],
     ['#/work-customers', 'Kundenverwaltung', 'Kundendaten und Historien bearbeiten.', 'people'],
     ['#/work-products', 'Produktverwaltung', 'Tarif und Produktregeln einsehen.', 'coins'],
     ['#/market-products', 'Marktprodukte', 'Versicherer, Tarife und Leistungen am Markt erkunden.', 'layers'],
@@ -267,7 +269,7 @@ function workPage(id) {
 /** Ohne Zugang steht nur die Anmeldung auf der Seite, dort passt kein Hinweis zur Seite. */
 function currentPageKey() {
   const route = areaLocation(location.pathname, location.hash);
-  return hasRole(state.user, route.area) && (route.area === 'public' || !state.user?.must_change_password) ? pageKey(route) : null;
+  return hasRole(state.user, route.area) && (route.area === 'public' || !state.user?.must_change_password && !state.user?.second_factor) ? pageKey(route) : null;
 }
 watchPage(content, currentPageKey);
 
@@ -281,6 +283,11 @@ function renderRoute() {
   if (!hasRole(state.user, route.area)) {
     document.querySelector('#current-page').textContent = 'Anmelden';
     renderLogin(content, state.user, start);
+    return;
+  }
+  if (route.area !== 'public' && state.user?.second_factor) {
+    document.querySelector('#current-page').textContent = 'Zweiter Faktor';
+    renderSecondFactor(content, state.user.second_factor, start);
     return;
   }
   if (route.area !== 'public' && state.user?.must_change_password) {
@@ -311,7 +318,7 @@ function renderRoute() {
     window.scrollTo(0, 0);
     return;
   }
-  const title = route.page === 'overview' ? 'Übersicht' : route.page === 'worklist' ? 'Arbeitskorb' : route.page === 'mailbox' ? 'Postfach' : route.page === 'disputes' ? 'Einsprüche' : route.page === 'recoveries' ? 'Forderungen' : route.page === 'bank' ? 'Zahlungsverkehr' : route.page === 'project-status' ? 'Projektstand' : route.page === 'ai-models' ? 'KI-Modelle' : route.page === 'staff-tasks' ? 'Mitarbeiterbeteiligung' : route.page === 'modules' ? 'Modulkatalog' : route.page === 'product-catalog' ? 'Sparten und Produkte' : ['processes', 'process'].includes(route.page) ? 'Prozesswege' : ['events', 'event', 'event-state'].includes(route.page) ? 'Vorgangskatalog' : route.page === 'architecture' ? 'Datenarchitektur' : route.page === 'automation' ? 'Automatisierung' : route.page === 'applications' ? 'Neuanträge' : route.page === 'policies' ? 'Policenverwaltung' : route.page === 'premium-adjustments' ? 'Beitragsanpassung' : route.page === 'claims' ? 'Schäden' : route.page === 'legal' ? 'Rechtsdatenbank' : route.page === 'market' ? 'Marktvergleich' : route.page === 'market-landscape' ? 'Privathaftpflicht im Überblick' : route.page === 'market-products' ? 'Marktprodukte' : route.page === 'product-development' ? 'Produktentwicklung' : route.page === 'experiments' ? 'Experimente' : route.page === 'deliveries' ? 'Versand' : route.page === 'event-reviews' ? 'Prüfliste' : route.page === 'death-reports' ? 'Sterbemeldungen' : route.page === 'governance' ? 'Leitung und Beschlüsse' : route.page === 'incidents' ? 'Vorfälle' : route.page === 'transfers' ? 'Übertragungen' : route.page === 'decision-reasons' ? 'Begründungen' : route.page === 'oversight' ? 'Automatische Abläufe' : route.page === 'reports' ? 'Quartalsberichte' : route.page === 'database' ? 'Datenbank-Explorer' : module?.name || 'Seite nicht gefunden';
+  const title = route.page === 'overview' ? 'Übersicht' : route.page === 'worklist' ? 'Arbeitskorb' : route.page === 'mailbox' ? 'Postfach' : route.page === 'disputes' ? 'Einsprüche' : route.page === 'recoveries' ? 'Forderungen' : route.page === 'bank' ? 'Zahlungsverkehr' : route.page === 'project-status' ? 'Projektstand' : route.page === 'ai-models' ? 'KI-Modelle' : route.page === 'staff-tasks' ? 'Mitarbeiterbeteiligung' : route.page === 'modules' ? 'Modulkatalog' : route.page === 'product-catalog' ? 'Sparten und Produkte' : ['processes', 'process'].includes(route.page) ? 'Prozesswege' : ['events', 'event', 'event-state'].includes(route.page) ? 'Vorgangskatalog' : route.page === 'architecture' ? 'Datenarchitektur' : route.page === 'automation' ? 'Automatisierung' : route.page === 'applications' ? 'Neuanträge' : route.page === 'policies' ? 'Policenverwaltung' : route.page === 'premium-adjustments' ? 'Beitragsanpassung' : route.page === 'claims' ? 'Schäden' : route.page === 'legal' ? 'Rechtsdatenbank' : route.page === 'market' ? 'Marktvergleich' : route.page === 'market-landscape' ? 'Privathaftpflicht im Überblick' : route.page === 'market-products' ? 'Marktprodukte' : route.page === 'product-development' ? 'Produktentwicklung' : route.page === 'experiments' ? 'Experimente' : route.page === 'deliveries' ? 'Versand' : route.page === 'event-reviews' ? 'Prüfliste' : route.page === 'death-reports' ? 'Sterbemeldungen' : route.page === 'governance' ? 'Leitung und Beschlüsse' : route.page === 'incidents' ? 'Vorfälle' : route.page === 'it-operations' ? 'IT-Betrieb' : route.page === 'transfers' ? 'Übertragungen' : route.page === 'decision-reasons' ? 'Begründungen' : route.page === 'oversight' ? 'Automatische Abläufe' : route.page === 'reports' ? 'Quartalsberichte' : route.page === 'database' ? 'Datenbank-Explorer' : module?.name || 'Seite nicht gefunden';
   document.querySelector('#current-page').textContent = title;
   document.title = title + ' | KIVersicherung';
   if (route.page === 'overview') internalOverview();
@@ -372,6 +379,10 @@ function renderRoute() {
   else if (route.page === 'incidents') {
     content.innerHTML = '<div id="incidents-view"></div>';
     mountIncidents(content.querySelector('#incidents-view'), route.id);
+  }
+  else if (route.page === 'it-operations') {
+    content.innerHTML = '<div id="it-operations-view"></div>';
+    mountItOperations(content.querySelector('#it-operations-view'));
   }
   else if (route.page === 'death-reports') {
     content.innerHTML = '<div id="death-reports-view"></div>';
@@ -471,7 +482,8 @@ function renderAccount() {
 document.querySelector('#change-password').addEventListener('click', () => {
   closeMenu();
   document.querySelector('#current-page').textContent = 'Passwort ändern';
-  renderPasswordChange(content, Boolean(state.user?.must_change_password), () => start());
+  if (state.user?.second_factor) { renderRoute(); return; }
+  renderPasswordChange(content, Boolean(state.user?.must_change_password), () => start(), isStaff(state.user));
 });
 
 document.querySelector('#logout').addEventListener('click', async () => {
@@ -483,7 +495,7 @@ async function start() {
   try {
     state.user = await currentUser();
     const area = areaLocation(location.pathname, location.hash).area;
-    if (['internal', 'technical'].includes(area) && hasRole(state.user, area) && !state.user.must_change_password) {
+    if (['internal', 'technical'].includes(area) && hasRole(state.user, area) && !state.user.must_change_password && !state.user.second_factor) {
       const response = await fetch('/api/' + area + '/modules');
       if (!response.ok) throw new Error('API nicht erreichbar');
       state.modules = (await response.json()).modules;

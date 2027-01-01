@@ -1,7 +1,7 @@
 """Merkmale, Einstufung und Fristen eines Vorfalls.
 
 Schwellen: Art. 1 bis 9 der Delegierten Verordnung (EU) 2024/1772. Fristen: Art. 5 der Delegierten Verordnung (EU) 2025/301, Art. 33 und 34 DSGVO.
-Beide Verordnungen wurden am 1. Januar 2027 auf EUR-Lex gelesen und fehlen noch in der Rechtsdatenbank.
+Beide Verordnungen stehen in der Rechtsdatenbank (``dora-einstufung`` und ``dora-meldungen``).
 """
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone

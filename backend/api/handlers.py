@@ -6,7 +6,7 @@ from urllib.parse import unquote
 from .. import project_status
 from ..auth import service as auth
 from ..automation.store import history
-from ..database import ai_store, analysis_store, applications, claim_analysis_store, clock, cross_test_store, experiment_store, personnel_store, explorer, governance_store, incident_store, legal_store, market_store, measurement_store, oversight_store, report_store, worklist_store
+from ..database import ai_store, analysis_store, applications, claim_analysis_store, clock, cross_test_store, experiment_store, personnel_store, explorer, governance_store, incident_store, it_store, legal_store, market_store, measurement_store, oversight_store, report_store, worklist_store
 from ..database.bank_store import UnknownEntry
 from ..database.calculation_history import record_calculation
 from ..database.sanctions_store import UnknownHit
@@ -742,6 +742,14 @@ def _incident(action, request, *values):
         return {"incident": action(_number(request, "Vorfall nicht gefunden."), *values)}
     except incident_store.UnknownIncident as error:
         raise NotFound(str(error)) from None
+
+
+def it_operations(request):
+    return it_store.overview()
+
+
+def assess_provider(request):
+    return {"provider": it_store.record_provider(request.data("Angaben zum Dienstleister werden benötigt."), request.user["username"])}
 
 
 def incidents(request):
@@ -2589,6 +2597,11 @@ def reset_account_password(request):
         raise ValueError("Das eigene Passwort bitte über „Passwort ändern“ setzen.")
     auth.reset_password(username, data.get("password"), actor=request.user["username"])
     return {"username": username}
+
+
+def reset_account_second_factor(request):
+    _, username = _account(request)
+    return {"username": username, "state": auth.reset_second_factor(username, request.user["username"])}
 
 
 HANDLERS = {name: value for name, value in globals().items() if callable(value)}
