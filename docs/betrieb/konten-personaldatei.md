@@ -16,13 +16,12 @@ Einlesen unter **Kontenverwaltung** oder mit `python3 -m backend.auth personnel 
 
 - Ab dem ersten Tag entsteht ein Konto nur mit der Rolle `internal`, mit einem zufälligen Passwort, das niemand kennt. Ein Admin übergibt den Zugang durch Zurücksetzen.
 - Am Austrittstag wird das Konto gesperrt und die Sitzungen enden. Bei Wiedereintritt gibt ein Admin es frei.
-- Besondere Rechte (`admin`, `technical`, `legal`, `management`) vergibt nur ein Admin.
+- Besondere Rechte (`admin`, `technical`, `legal`, `management`) vergibt nur ein Admin, [befristet und einzeln freigegeben](besondere-rechte.md).
 - Konten von Kunden und der letzte aktive Admin werden nie geändert. Solche Fälle stehen auf der Seite und im Lauf als Fehler.
 - Ein angehaltener Ablauf `staff-accounts` ändert nichts.
 
 ## Offen
 
-- Besondere Rechte sind noch nicht befristet (Gutachten B26, Vorschlag 3).
 - Klärfälle stehen auf der Seite **Kontenverwaltung**, nicht im Arbeitskorb.
 - Mitbestimmung und DORA-Einzelregeln sind nicht geprüft.
 

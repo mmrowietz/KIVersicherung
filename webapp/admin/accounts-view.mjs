@@ -24,6 +24,16 @@ function roleFields(customers, selected = [], customerId = '') {
 const passwordField = '<label>Startpasswort (mindestens 12 Zeichen)' +
   '<input name="password" type="password" autocomplete="new-password" minlength="12" required></label>';
 
+const RIGHTS = { valid: 'gültig bis ', pending: 'wirkt noch nicht', expired: 'abgelaufen am ', overdue: 'überfällig seit ' };
+
+function rightForms(rights) {
+  return Object.entries(rights || {}).map(([role, right]) => '<form class="application-form" data-action="accounts/rights"><p>' +
+    escapeHtml([ROLE_LABELS[role]?.split(' (')[0] || role, RIGHTS[right.state] + (right.state === 'pending' ? '' : right.expires_on),
+      right.requested_by ? 'Antrag von ' + right.requested_by + ' wartet auf eine andere Person' : ''].filter(Boolean).join(' · ')) +
+    '</p><input type="hidden" name="role" value="' + escapeHtml(role) + '"><button class="filter">' +
+    (right.requested_by ? 'Antrag freigeben' : right.state === 'valid' ? 'Verlängern' : 'Freigabe beantragen') + '</button></form>').join('');
+}
+
 export function accountCard(account, customers) {
   const active = !account.disabled_at;
   return '<article class="application-card" data-username="' + escapeHtml(account.username) + '"><h3>' +
@@ -32,7 +42,7 @@ export function accountCard(account, customers) {
     (account.must_change_password ? ' · Passwortwechsel ausstehend' : '') + '</p>' +
     '<form class="application-form" data-action="accounts/roles">' +
     roleFields(customers, account.roles.split(','), account.customer_id) +
-    '<button class="filter">Rollen speichern</button></form>' +
+    '<button class="filter">Rollen speichern</button></form>' + rightForms(account.rights) +
     '<form class="application-form" data-action="accounts/' + (active ? 'disable' : 'enable') + '">' +
     '<button class="filter">' + (active ? 'Sperren' : 'Freigeben') + '</button></form>' +
     '<details><summary>Passwort zurücksetzen</summary><form class="application-form" data-action="accounts/password">' +
@@ -59,7 +69,8 @@ export async function mountAccounts(root, message = '') {
       'Jede Änderung wird protokolliert.</p></div><p role="status"></p>' +
       '<section class="detail-panel"><h2>Neues Konto</h2><form class="application-form" data-action="accounts">' +
       '<label>Benutzername<input name="username" autocomplete="off" minlength="3" maxlength="80" required></label>' +
-      passwordField + roleFields(customers) + '<button class="primary-button">Konto anlegen</button></form></section>' +
+      passwordField + roleFields(customers) + '<p class="scope-note">Admin, Technik, Recht und Geschäftsleitung gelten 365 Tage. ' +
+      'Gibt es einen weiteren Admin, muss er die Vergabe freigeben.</p><button class="primary-button">Konto anlegen</button></form></section>' +
       personnelSection(people) + '<section class="detail-panel"><h2>Konten</h2>' + accounts.map((a) => accountCard(a, customers)).join('') +
       '</section><section class="detail-panel"><details><summary>Änderungsprotokoll</summary><ul>' +
       events.map((e) => '<li>' + escapeHtml([e.recorded_at.slice(0, 19).replace('T', ' ') + ' UTC', e.username,
@@ -78,6 +89,7 @@ export async function mountAccounts(root, message = '') {
       const action = form.dataset.action;
       const body = { username: form.closest('[data-username]')?.dataset.username || data.get('username') };
       if (data.has('password')) body.password = data.get('password');
+      if (data.has('role')) body.role = data.get('role');
       if (action === 'accounts' || action === 'accounts/roles') {
         body.roles = data.getAll('roles');
         body.customer_id = data.get('customer_id') || null;

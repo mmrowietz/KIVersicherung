@@ -252,6 +252,10 @@ def snapshot(today):
     for app in store.list_applications():
         result["application", app["id"]] = "unassigned" if app["status"] == "legacy" else app["status"]
     if auth_path().is_file():
+        with closing(sqlite3.connect(auth_path())) as db:
+            if db.execute("SELECT 1 FROM sqlite_master WHERE name = 'role_grants'").fetchone():
+                for username, role, action in db.execute("SELECT username, role, action FROM role_grants ORDER BY id"):
+                    result["account_right", f"{username} {role}"] = action
         for user in auth.list_users():
             result["account", user["username"]] = ("disabled" if user["disabled_at"] else
                                                    "start_password" if user["must_change_password"] else "active")

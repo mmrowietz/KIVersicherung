@@ -217,6 +217,8 @@ Diese Vorgänge gelten für alle Sparten. Ihr Ablauf führt die Folgen selbst au
 | Konten und Anmeldung | `personnel_import` Einlesen der Personaldatei | Versicherer | umgesetzt |
 | Konten und Anmeldung | `account_creation` Anlage eines Kontos | Versicherer | umgesetzt |
 | Konten und Anmeldung | `account_role_change` Änderung der Rollen | Versicherer | umgesetzt |
+| Konten und Anmeldung | `account_right_request` Antrag auf ein besonderes Recht | Versicherer | umgesetzt |
+| Konten und Anmeldung | `account_right_grant` Freigabe eines besonderen Rechts | Versicherer | umgesetzt |
 | Konten und Anmeldung | `account_disabling` Sperrung eines Kontos | Versicherer | umgesetzt |
 | Konten und Anmeldung | `account_enabling` Freigabe eines Kontos | Versicherer | umgesetzt |
 | Konten und Anmeldung | `portal_invitation` Einladung ins Kundenportal | Versicherer | umgesetzt |

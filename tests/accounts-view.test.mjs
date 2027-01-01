@@ -16,3 +16,12 @@ test('Kontokarte maskiert Eingaben und zeigt den Sperrstatus', () => {
   assert.ok(!html.includes('<b>x') && !html.includes('<i>Kunde'));
   assert.ok(html.includes('Gesperrt') && html.includes('accounts/enable'));
 });
+
+test('besondere Rechte zeigen Stand und die passende Handlung', () => {
+  const html = accountCard({ username: 'x', roles: 'admin,legal', rights: {
+    admin: { state: 'valid', expires_on: '2028-01-01', requested_by: null }, legal: { state: 'pending', expires_on: null, requested_by: '<y>' } } }, []);
+  assert.match(html, /gültig bis 2028-01-01/);
+  assert.match(html, /Verlängern/);
+  assert.match(html, /Antrag von &lt;y&gt;/);
+  assert.match(html, /Antrag freigeben/);
+});

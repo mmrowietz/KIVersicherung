@@ -32,7 +32,7 @@ DATASETS = (
             "Auswertung der Ereignisse und Abschluss der Prüfliste"),
     DataSet("offers", ("offers", "offer_acceptances"), "append", "Angebote mit festgehaltenem Beitrag, Gültigkeit und Annahme durch einen Antrag"),
     DataSet("standalone_prices", ("premium_calculations",), "append", "Separater Beitragsrechner in calculations.db"),
-    DataSet("accounts", ("users", "sessions", "login_attempts", "account_events", "portal_codes", "portal_code_attempts"), "history",
+    DataSet("accounts", ("users", "sessions", "login_attempts", "account_events", "role_grants", "portal_codes", "portal_code_attempts"), "history",
             "Konten, Kontoänderungen, Sitzungen, Anmeldeversuche und Hashwerte der Codes zum Portalzugang in auth.db"),
     DataSet("personnel", ("personnel_records",), "append",
             "Stände der Personaldatei je Personalnummer mit Benutzername, erstem Tag und Austrittstag in auth.db"),

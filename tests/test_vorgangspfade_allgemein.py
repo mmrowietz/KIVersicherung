@@ -821,7 +821,8 @@ class OperationProcessTests(ProcessCase):
 
 class AccountProcessTests(ProcessCase):
     codes = ("login", "logout", "password_change", "account_creation", "account_role_change", "account_disabling", "account_enabling",
-             "password_reset", "personnel_import")
+             "password_reset", "personnel_import",
+             "account_right_request", "account_right_grant")
 
     def test_every_path(self):
         with self.step("account_creation"), patch("sys.stdin", io.StringIO(PASSWORD + "\n")), patch("sys.stdout", io.StringIO()):
@@ -850,6 +851,30 @@ class AccountProcessTests(ProcessCase):
         auth.disable_user("neu")
         with self.step("password_reset"):
             auth.reset_password("neu", PASSWORD)
+        auth.create_user("drei", PASSWORD, ["internal"])
+        for name in ("zweite", "dritte"):
+            with self.step("account_creation"):
+                auth.create_user(name, PASSWORD, ["admin"], actor="chefin")
+        with self.step("account_creation"):
+            auth.create_user("vier", PASSWORD, ["technical"], actor="chefin", second_person=True)
+        with self.step("account_right_grant"):
+            auth.confirm_right("vier", "technical", "zweite")
+        with self.step("account_right_request"):
+            auth.confirm_right("vier", "technical", "chefin")
+        with self.step("account_right_grant"):
+            auth.confirm_right("vier", "technical", "zweite")
+        with self.step("account_role_change"):
+            auth.set_roles("vier", ["internal"], actor="chefin", second_person=True)
+        with self.step("account_role_change"):
+            auth.set_roles("vier", ["technical"], actor="chefin", second_person=True)
+        with self.step("account_role_change"):
+            auth.set_roles("vier", ["internal"], actor="chefin", second_person=True)
+        with self.step("account_role_change"):
+            auth.set_roles("vier", ["technical"])
+        with self.step("account_role_change"):
+            auth.set_roles("vier", ["internal"])
+        with self.step("account_role_change"):
+            auth.set_roles("drei", ["internal", "technical"], actor="chefin", second_person=True)
         with self.step("personnel_import"):
             personnel_store.import_file([{"staff_number": "P-1", "username": "nora", "starts_on": str(TODAY)}], "chefin")
         with self.step("personnel_import"):

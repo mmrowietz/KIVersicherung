@@ -564,9 +564,9 @@ state = "done"
 size = "M"
 needs = [47]
 decisions = ["E42", "E43"]
-docs = ["automatisierungsumbau.md", "konten-personaldatei.md"]
+docs = ["automatisierungsumbau.md", "konten-personaldatei.md", "besondere-rechte.md"]
 model = "Sonnet 5.6, mittel"
-rest = "Besondere Rechte sind noch nicht befristet. Testarten erst nach Rechtsprüfung E25 freigeben. Die Personaldatei wird von Hand eingelesen"
+rest = "Testarten erst nach Rechtsprüfung E25 freigeben. Die Personaldatei wird von Hand eingelesen"
 
 [[steps]]
 id = 55

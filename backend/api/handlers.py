@@ -2364,15 +2364,20 @@ def import_personnel(request):
 def create_account(request):
     data, username = _account(request)
     auth.create_user(username, data.get("password"), data.get("roles"), _known_customer(data.get("customer_id")),
-                     actor=request.user["username"], must_change=True)
+                     actor=request.user["username"], must_change=True, second_person=True)
     return {"username": username}
 
 
 def change_account_roles(request):
     data, username = _account(request)
     auth.set_roles(username, data.get("roles"), _known_customer(data.get("customer_id")),
-                   actor=request.user["username"])
+                   actor=request.user["username"], second_person=True)
     return {"username": username}
+
+
+def confirm_account_right(request):
+    data, username = _account(request)
+    return {"username": username, "state": auth.confirm_right(username, data.get("role"), request.user["username"])}
 
 
 def disable_account(request):
