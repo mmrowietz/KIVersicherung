@@ -35,7 +35,7 @@ Konten für Mitarbeitende legt ein Admin in der App unter `/verwaltung` an. Kund
 
 Jedes Konto mit einer anderen Rolle als `customer` braucht eine Authenticator-App (E66, Art. 9 Abs. 4 DORA). Jede App nach RFC 6238 passt. Es entstehen keine Kosten.
 
-- **Einrichten:** Nach dem nächsten richtigen Passwort zeigt die App einen QR-Code und den Schlüssel als Text. Erst ein richtiger Code aktiviert den Faktor. Dafür bleiben 15 Minuten. Bis dahin ist kein Bereich offen.
+- **Einrichten:** Nach dem nächsten richtigen Passwort zeigt die App einen QR-Code und den Schlüssel als Text. Erst ein richtiger Code aktiviert den Faktor. Dafür bleiben 15 Minuten. Bis dahin ist kein Bereich offen. Danach zeigt die Seite wieder die Anmeldung mit einem Hinweis.
 - **Anmelden:** Passwort, dann Code. Jeder Code gilt einmal und höchstens einen Zeitschritt von 30 Sekunden früher oder später.
 - **Fehlversuche:** Falsche Codes und falsche Passwörter zählen zusammen. Fünf sperren den Namen 15 Minuten.
 - **Andere App:** Unter „Passwort ändern“, mit einem Code aus der bisherigen. Alle anderen Sitzungen enden.

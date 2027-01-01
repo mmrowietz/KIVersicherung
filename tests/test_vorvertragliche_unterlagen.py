@@ -18,7 +18,7 @@ from backend.processes.policy_issuance import service as issuance
 
 class InformationCase(OfferCase):
     def documents(self, start=str(TODAY), **more):
-        return issuance.information({"inputs": INPUTS, "effective_at": start, **more})
+        return issuance.information({"inputs": INPUTS, "effective_at": start, **more}, "public")
 
     def submit(self, consents, start=str(TODAY), channel="public", **more):
         return issuance.submit({"inputs": INPUTS, "effective_at": start, "customer": DEMO_CUSTOMER,

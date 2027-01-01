@@ -35,11 +35,12 @@ from backend.auth import __main__ as cli
 from backend.auth import service as auth
 from backend.database import applications as store
 from backend.database import access_store, analysis_store, claim_analysis_store, conclusion_store, experiment_store, legal_store, market_store, oversight_store, report_store, small_claim_store, worklist_store, withdrawal_store
-from backend.database import backups, clock, governance_store, incident_store, it_store, privacy_record_store, transfer_store
+from backend.database import backups, clock, governance_store, incident_store, it_store, privacy_record_store, product_approval_store, transfer_store
 from backend.database import personnel_store
 from backend.database.paths import contracts_path, data_dir
 from backend.jobs import bank_sample, claim_analysis, daily, erasure, legal_agent, legal_decisions, legal_import, legal_opinions, legal_positions, legal_prediction, market_fetch, readings, rulesets
 from backend.modules.billing import dunning
+from backend.modules.product_approval import metrics as product_metrics
 from backend.modules.customers import identity
 from backend.modules.oversight import register, sampling
 from backend.modules.oversight.register import BANK, CONCLUSION, DUNNING
@@ -154,7 +155,7 @@ class ApplicationProcessTests(ProcessCase):
 
         wanted = {"inputs": INPUTS, "effective_at": ahead(5)}
         with self.step("application_information", "premium_calculation"):
-            given = issuance.information(wanted)
+            given = issuance.information(wanted, "public")
         with self.step("application_submission"), patch.object(store, "conclude", store.application_status):
             issuance.submit(dict(wanted, customer=self.person("Zoe"), consents=agree(given)), "public")
 
@@ -800,6 +801,26 @@ class PrivacyRecordProcessTests(ProcessCase):
             document = privacy_record_store.save({"subject": "register"}, "anna")
         with patch.object(privacy_record_store.governance, "holder", return_value="dora"), self.step("privacy_advice"):
             privacy_record_store.advise(document["id"], "Passt.", "dora")
+        self.assert_complete()
+
+
+class ProductApprovalProcessTests(ProcessCase):
+    codes = ("product_dossier_save", "product_opinion", "product_sale_stop", "product_metrics")
+    begins_in = -40
+
+    def test_every_path(self):
+        data = {"product": "phv-demo", "version": "demo-3", "channels": ["public"], "target_market": "Haushalte", "excluded": "Firmen", "basis": "Keine", "risks": "Keine", "tests": "Bestanden"}
+        with self.step("product_dossier_save"):
+            dossier = product_approval_store.save(data, "anna")
+        with patch.object(product_approval_store.governance, "holder", return_value="vera"), self.step("product_opinion"):
+            product_approval_store.give_opinion(dossier["id"], "suitable", "Passt.", "vera")
+        with self.step("product_sale_stop"):
+            product_approval_store.stop("phv-demo", "demo-3", "Prüfen", "max")
+        with self.step("product_metrics"):
+            product_approval_store.measure_due()
+        later, strict = TODAY + timedelta(days=40), tuple(replace(limit, minimum=0, limit=-1.0) for limit in product_metrics.LIMITS if not limit.below)
+        with self.at(str(later)), patch.object(product_metrics, "LIMITS", strict), self.step("product_metrics", today=str(later)):
+            product_approval_store.measure_due()
         self.assert_complete()
 
 

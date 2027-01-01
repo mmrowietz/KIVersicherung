@@ -47,6 +47,7 @@ Schritt 48 im [Umbauplan](../plaene/automatisierungsumbau.md#48-ein-arbeitskorb-
 | Vorfall bearbeiten | [IT-Vorfälle und Datenpannen bearbeiten](vorfaelle.md) | incidents |  |
 | IT-Betrieb klären | [Dienstleister einstufen und überwachen](it-betrieb.md), gescheiterte Sicherung oder Probe, fälliger Notfallplan | it-operations |  |
 | Datenschutz-Nachweise klären | [Nachweise beraten, Lücken schließen](../recht/datenschutz-nachweise.md) | privacy_records |  |
+| Produkt prüfen oder freigeben | [Fehlende, überholte oder fällige Freigabe, Abweichung einer Kennzahl](../vertrag/produktfreigabe.md) | product-approval | Jährliche Prüfung, eigene Frist |
 
 ## Ausnahmen
 
@@ -81,7 +82,7 @@ Fälle ohne gesetzliche oder eigene Frist stehen am Ende. Der Korb erfindet kein
 
 ## Umsetzung
 
-- `backend/modules/worklist/register.py`: Arten, abgedeckte Aufgaben, Ausnahmen, Regel `arbeitskorb-demo-v7`.
+- `backend/modules/worklist/register.py`: Arten, abgedeckte Aufgaben, Ausnahmen, Regel `arbeitskorb-demo-v8`.
 - `backend/database/worklist_store.py`: Fälle aus den Fachbeständen, Vertretung und Erinnerung. Migration v049 mit `worklist_deputies` und `worklist_reminders`.
 - `GET /api/internal/worklist`, `POST /api/internal/worklist/kinds/{art}/deputy` mit `deputy` (nur Rolle `management`).
 - Ein Ablauf, der ohne Freigabe gewollt nur mitrechnet ([kleine Schäden](../schaden/kleine-schaeden.md)), ist kein Fall. Angehalten ist er einer.

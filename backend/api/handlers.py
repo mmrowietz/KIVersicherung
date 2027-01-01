@@ -6,7 +6,7 @@ from urllib.parse import unquote
 from .. import project_status
 from ..auth import service as auth
 from ..automation.store import history
-from ..database import ai_store, analysis_store, applications, claim_analysis_store, clock, cross_test_store, experiment_store, personnel_store, explorer, governance_store, incident_store, it_store, legal_store, market_store, measurement_store, oversight_store, report_store, worklist_store, privacy_record_store
+from ..database import ai_store, analysis_store, applications, claim_analysis_store, clock, cross_test_store, experiment_store, personnel_store, explorer, governance_store, incident_store, it_store, legal_store, market_store, measurement_store, oversight_store, report_store, worklist_store, privacy_record_store, product_approval_store
 from ..database.bank_store import UnknownEntry
 from ..database.calculation_history import record_calculation
 from ..database.sanctions_store import UnknownHit
@@ -45,6 +45,7 @@ from ..modules.law_compliance_reporting.legal.register import POSITION_SOURCES, 
 from ..modules.law_compliance_reporting.assessment import RULES, RULESET_ID, assess as run_assessment
 from ..modules.products.catalog import version_rules
 from ..modules.products.demo_tariff import calculate_demo
+from ..modules.governance.register import OWN_FLOW
 from ..modules.products.presentation import product_catalog, product_details as details_of
 from ..processes import opinions, review_subjects, staff_reviews, termination_reviews
 from ..processes.catalog import process_catalog
@@ -100,11 +101,11 @@ def health(request):
 
 
 def public_catalog(request):
-    return {"lines": product_catalog(public=True)}
+    return {"lines": product_catalog(public=True, on_sale=product_approval_store.on_sale("public"))}
 
 
 def full_catalog(request):
-    return {"lines": product_catalog()}
+    return {"lines": product_catalog(on_sale=product_approval_store.on_sale())}
 
 
 def product_details(request):
@@ -119,12 +120,13 @@ def product_versions(request):
 
 
 def quote(request):
-    return issuance.quote(request.body)
+    return issuance.quote(request.body, "public")
 
 
 def demo_premium(request):
     inputs = with_age(request.body, clock.today())
     report = calculate_demo(inputs)
+    product_approval_store.require_on_sale(report["product"], report["version"])
     report["calculation_id"] = record_calculation(inputs, report)
     return report
 
@@ -191,7 +193,7 @@ def _accept_offer(request, channel):
 
 
 def application_information(request):
-    return issuance.information(request.body)
+    return issuance.information(request.body, "public")
 
 
 def offer_information(request):
@@ -723,7 +725,10 @@ def governance(request):
 
 
 def propose_resolution(request):
-    return {"resolution": governance_store.propose(request.data("Angaben zum Beschluss werden benötigt."), request.user["username"])}
+    payload = request.data("Angaben zum Beschluss werden benötigt.")
+    if payload.get("kind") in OWN_FLOW:
+        raise ValueError("Für diese Entscheidung gibt es einen eigenen Ablauf.")
+    return {"resolution": governance_store.propose(payload, request.user["username"])}
 
 
 def vote_resolution(request):
@@ -767,6 +772,37 @@ def advise_privacy_document(request):
 
 def submit_privacy_document(request):
     return {"resolution": privacy_record_store.submit(_number(request, "Dokument nicht gefunden."), request.user["username"])}
+
+
+def product_approvals(request):
+    return product_approval_store.overview(request.user["username"]) | {"can_stop": _leads(request)}
+
+
+def save_product_dossier(request):
+    return {"dossier": product_approval_store.save(request.data("Angaben zum Produkt werden benötigt."), request.user["username"])}
+
+
+def _dossier(action, request, *values):
+    try:
+        return action(_number(request, "Unterlagen nicht gefunden."), *values, request.user["username"])
+    except product_approval_store.UnknownDossier as error:
+        raise NotFound(str(error)) from None
+
+
+def give_product_opinion(request):
+    values = _fields(request, ("outcome", "text"))
+    return {"dossier": _dossier(product_approval_store.give_opinion, request, values["outcome"], values["text"])}
+
+
+def submit_product_dossier(request):
+    _fields(request, ())
+    return {"resolution": _dossier(product_approval_store.submit, request)}
+
+
+def stop_product_sale(request):
+    _require_management(request)
+    values = _fields(request, ("product", "version", "reason"))
+    return {"version": product_approval_store.stop(values["product"], values["version"], values["reason"], request.user["username"])}
 
 
 def incidents(request):

@@ -9,6 +9,7 @@ from .store import open_store
 from .termination_store import active_on
 from ..modules.billing import payments
 from ..modules.policies import endorsements, holders, renewals, tariffs
+from ..modules.product_approval import journal as approvals
 from ..modules.products import conditions
 from ..modules.products.age import age_on
 from ..modules.products.catalog import product_version
@@ -49,6 +50,7 @@ def _decide(db, policy_id, contract, version):
     target = product_version(source.product.id, version)
     if effective < str(target.valid_from) or (target.valid_until and effective > str(target.valid_until)):
         raise ValueError("Der Tarif ist zum gewünschten Datum nicht verfügbar.")
+    approvals.require_on_sale(db, source.product.id, version)
     rule, outcome, reason, details = _assess(db, contract["customer_id"], {"product": source.product.id, "version": version},
                                              contract["inputs"], effective, renewals.agreed_end(db, policy_id), policy_id)
     premium, changed = None, differences(source, target)

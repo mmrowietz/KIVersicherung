@@ -271,6 +271,10 @@ Diese Vorgänge gelten für alle Sparten. Ihr Ablauf führt die Folgen selbst au
 | Produktentwicklung | `benefit_simulation` As-if-Auswertung einer Leistungsidee | Versicherer | umgesetzt |
 | Produktentwicklung | `tariff_sample_creation` Erzeugung künstlicher Tarife | Versicherer | umgesetzt |
 | Produktentwicklung | `benefit_price_estimation` Schätzung des Preises je Leistung | Versicherer | umgesetzt |
+| Produktentwicklung | `product_dossier_save` Unterlagen zur Produktfreigabe speichern | Versicherer | umgesetzt |
+| Produktentwicklung | `product_opinion` Stellung zum Tarif nehmen | Versicherer | umgesetzt |
+| Produktentwicklung | `product_sale_stop` Verkauf einer Produktversion anhalten | Versicherer | umgesetzt |
+| Produktentwicklung | `product_metrics` Kennzahlen eines Produkts berechnen | Versicherer | umgesetzt |
 | Recht und Aufsicht | `compliance_assessment` Beispielprüfung gegen Rechtsregeln | Versicherer | umgesetzt |
 | Recht und Aufsicht | `legal_source_update` Abruf einer Rechtsquelle | Versicherer | umgesetzt |
 | Recht und Aufsicht | `legal_fetch_rate_change` Abfragerate einer Rechtsquelle ändern | Versicherer | umgesetzt |
@@ -363,6 +367,9 @@ Voraussetzungen, Folgen und Pfade stehen in `general_events.py` und in der Webap
 | `mail_address` E-Mail-Adresse | `unconfirmed`, `confirmed`, `undeliverable` |
 | `receipt` Zugang der letzten Mahnung | `none`, `proven` |
 | `product_analysis` Auswertung der Produktentwicklung | `none`, `stored` |
+| `product_dossier` Unterlagen zur Produktfreigabe | `none`, `saved`, `advised` |
+| `product_stop` Verkaufsstopp | `none`, `stopped` |
+| `product_metrics` Kennzahlen eines Produkts | `none`, `normal`, `deviating` |
 | `mail_notice` Hinweis auf neue Post | `none`, `sent`, `failed` |
 | `conversation` Anliegen im Postfach | `none`, `waiting`, `replied`, `closed` |
 | `attachment` Datei | `none`, `pending`, `released`, `blocked` |

@@ -24,6 +24,7 @@ OWN_REQUESTS, BIRTH_DATES, DUPLICATES = "own-data-requests", "birth-date-correct
 DEATH_PROTECTION, TRANSFERS = "death-report-protection", "contract-transfers"
 INCIDENTS = "incident-watch"
 IT_OPERATIONS = "it-operations"
+PRODUCT_MONITORING = "product-monitoring"
 
 
 @dataclass(frozen=True)
@@ -160,4 +161,7 @@ PROCESSES = {item.code: item for item in (
     Process(IT_OPERATIONS, "Daten sichern und Systeme erfassen", "Sichert täglich alle Daten, stellt wöchentlich eine Sicherung zur Probe wieder her und hält das Systemverzeichnis aktuell.",
             "Es entstehen keine neuen Sicherungen. Bei einem Ausfall gehen alle Daten seit der letzten verloren. Mitarbeitende können von Hand sichern.", "Art. 8, 12 DORA; Art. 32 DSGVO",
             ("B37",), ("backup_creation", "backup_test", "backup_expiry", "system_register_update"), "#/it-operations"),
+    Process(PRODUCT_MONITORING, "Produkte überwachen", "Berechnet jeden Monat Kennzahlen je Produkt und verlangt bei Abweichungen eine neue Prüfung.",
+            "Es entstehen keine neuen Kennzahlen. Der Verkauf läuft weiter, Termine für die jährliche Prüfung bleiben im Arbeitskorb.", "§ 23 VAG",
+            ("B39",), ("product_metrics",), "#/product-approval"),
 )}

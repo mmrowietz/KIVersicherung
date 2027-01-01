@@ -12,7 +12,7 @@ Die Seite „Leitung und Beschlüsse“ (`/intern#/governance`) nimmt wesentlich
 | Beschlossen | Zwei verschiedene Personen haben zugestimmt (§ 23 VAG in der Auslegung der BaFin). |
 | Abgelehnt | Eine Person hat mit Begründung abgelehnt. |
 
-Wortlaut und Stimmen sind unveränderlich. Vor jeder Stimme vergleicht die App den Wortlaut mit seiner Prüfsumme. Ein Text mit der Markierung „[bitte ergänzen]“ lässt sich nicht vorlegen. Den Entwurf des Notfallplans schreibt der [IT-Betrieb](it-betrieb.md#notfallplan). Beitragsanpassung, Quartalsbericht und automatische Abläufe behalten ihre eigenen Freigaben.
+Wortlaut und Stimmen sind unveränderlich. Vor jeder Stimme vergleicht die App den Wortlaut mit seiner Prüfsumme. Ein Text mit der Markierung „[bitte ergänzen]“ lässt sich nicht vorlegen. Den Entwurf des Notfallplans schreibt der [IT-Betrieb](it-betrieb.md#notfallplan). Beschlüsse zu [Produkten](../vertrag/produktfreigabe.md) und [Datenschutz-Nachweisen](../recht/datenschutz-nachweise.md) legt nur deren eigener Ablauf vor. Beitragsanpassung, Quartalsbericht und automatische Abläufe behalten ihre eigenen Freigaben.
 
 ## Schlüsselfunktionen
 

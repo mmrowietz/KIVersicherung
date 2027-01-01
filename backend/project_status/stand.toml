@@ -572,7 +572,7 @@ state = "partly"
 size = "mehrere L"
 needs = [47]
 docs = ["automatisierungsumbau.md", "pflichtprozesse-plan.md"]
-rest = "Plan liegt vor, Schritte 74 bis 77 sind fertig. Offen sind 78 bis 82"
+rest = "Plan liegt vor, Schritte 74 bis 78 sind fertig. Offen sind 79 bis 82"
 model = "Sonnet 5.6, mittel"
 
 [[steps]]
@@ -817,11 +817,12 @@ rest = "Anschrift und Verarbeitungen außerhalb der App ergänzen, Folgenabschä
 id = 78
 title = "Produkt- und Tariffreigabe"
 area = "Pflichtprozesse"
-state = "proposed"
+state = "done"
 size = "L"
 needs = [74]
-docs = ["pflichtprozesse-plan.md"]
+docs = ["pflichtprozesse-plan.md", "produktfreigabe.md"]
 model = "Opus 5.6, hoch"
+rest = "Übernommene Tarife regulär freigeben, Zielmarkt im Antrag prüfen, Grenzen mit echten Daten festlegen"
 
 [[steps]]
 id = 79

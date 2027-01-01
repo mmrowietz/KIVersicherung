@@ -621,6 +621,20 @@ SUBJECTS = {item.code: item for item in (
         State("saved", "Gespeichert", "Die Fassung wartet auf den Rat des Datenschutzes."),
         State("advised", "Beraten", "Der Rat liegt vor. Die Geschäftsleitung bestätigt die Fassung mit einem Beschluss."),
     ), "Bestätigt ist sie mit dem angenommenen Beschluss."),
+    Subject("product_dossier", "Unterlagen zur Produktfreigabe", (
+        State("none", "Nicht gespeichert", "Zu dieser Version liegen keine Unterlagen vor."),
+        State("saved", "Gespeichert", "Die Unterlagen warten auf die Stellungnahme der Versicherungsmathematik."),
+        State("advised", "Begutachtet", "Die Stellungnahme liegt vor. Die Geschäftsleitung gibt die Version mit einem Beschluss frei."),
+    ), "Freigegeben ist die Version mit dem angenommenen Beschluss."),
+    Subject("product_stop", "Verkaufsstopp", (
+        State("none", "Nicht angehalten", "Niemand hat den Verkauf angehalten."),
+        State("stopped", "Angehalten", "Es entstehen keine neuen Angebote. Verträge und gespeicherte Angebote gelten weiter."),
+    ), "Eine Freigabe mit neuen Unterlagen beendet die Wirkung."),
+    Subject("product_metrics", "Kennzahlen eines Produkts", (
+        State("none", "Nicht gemessen", "Für diesen Zeitraum gibt es keine Kennzahlen."),
+        State("normal", "Ohne Abweichung", "Alle Kennzahlen liegen in ihren Grenzen oder die Menge ist zu klein."),
+        State("deviating", "Mit Abweichung", "Mindestens eine Kennzahl überschreitet ihre Grenze."),
+    )),
 )}
 
 

@@ -5,7 +5,7 @@ Welche Vorgänge Mitarbeitende auslösen, folgt aus den freigegebenen Routen. Je
 """
 from dataclasses import dataclass
 
-VERSION, AS_OF = "mitarbeit-v35", "2027-01-01"
+VERSION, AS_OF = "mitarbeit-v36", "2027-01-01"
 NOTICE = ("Vorläufige Einschätzung anhand der gespeicherten Rechtstexte, nicht juristisch geprüft. "
           "Verbindlich wird sie erst mit einem Befund, den die Rolle „legal“ freigibt.")
 AREAS = {"application": "Angebot, Antrag und Abschluss", "customer": "Kunde und Datenschutz", "change": "Änderung am Vertrag", "term": "Laufzeit",
@@ -392,6 +392,10 @@ TASKS = (
          "Verzeichnis, Löschplan und Entwurf der Folgenabschätzung entstehen aus den Katalogen. Personen ergänzen die Bewertung, der Datenschutz rät, die Geschäftsleitung bestätigt.",
          "Lücken im Entwurf mit Angaben aus dem Betrieb füllen.", "Risiken bewerten, Rat geben und bestätigen.", "conditions",
          "Der Verantwortliche trägt die Bewertung und holt den Rat ein.", "Art. 30, 35 DSGVO"),
+    Task("product-approval", "development", "Produkte und Tarife freigeben", ("product_dossier_save", "product_opinion", "product_sale_stop"), "required", "human",
+         "Produktangaben, Tarifprüfung und Kennzahlen entstehen nach Regeln. Personen beschreiben Zielmarkt und Risiken, die Versicherungsmathematik nimmt Stellung, die Geschäftsleitung entscheidet.",
+         "Statistische Grundlage aus echten Schäden berechnen.", "Zielmarkt und Risiken bewerten, Stellung nehmen, freigeben oder anhalten.", "conditions",
+         "Das Gesetz verlangt vor dem Verkauf eine interne Freigabe mit Zielmarkt.", "§§ 23, 31 VAG"),
 )
 _TASK_OF = {event: task for task in TASKS for event in task.events}
 

@@ -66,4 +66,4 @@ def agree(documents):
 
 def consents(inputs, start, **more):
     """Lässt sich die Unterlagen anzeigen und stimmt zu, wie es der öffentliche Antrag verlangt."""
-    return agree(issuance.information({"inputs": inputs, "effective_at": start, **more}))
+    return agree(issuance.information({"inputs": inputs, "effective_at": start, **more}, "public"))
