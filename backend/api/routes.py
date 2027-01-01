@@ -90,6 +90,13 @@ def _user(token):
     return user if user and user["roles"] else None
 
 
+def _factor_code(handler):
+    payload = _body(handler)
+    if not isinstance(payload, dict):
+        raise ValueError("Der Code wird benötigt.")
+    return payload.get("code")
+
+
 def _session(handler, method, action):
     if method == "GET" and action == "session":
         user = _user(_token(handler))
@@ -116,9 +123,14 @@ def _session(handler, method, action):
         payload = _body(handler)
         if not isinstance(payload, dict):
             raise ValueError("Bisheriges und neues Passwort werden benötigt.")
-        token = auth.change_password(user["username"], payload.get("current"), payload.get("new"))
+        token = auth.change_password(user["username"], payload.get("current"), payload.get("new"), _token(handler))
         _send_json(handler, 200, {"user": _user(token)},
                    _cookie(token, int(auth.SESSION_LIFETIME.total_seconds())))
+    elif method == "POST" and action == "second-factor-setup":
+        _send_json(handler, 200, {"setup": auth.begin_second_factor(_token(handler), _factor_code(handler))})
+    elif method == "POST" and action == "second-factor":
+        token = auth.confirm_second_factor(_token(handler), _factor_code(handler))
+        _send_json(handler, 200, {"user": _user(token)}, _cookie(token, int(auth.SESSION_LIFETIME.total_seconds())))
     else:
         _send_json(handler, 404, {"error": "API-Route nicht gefunden"})
 
@@ -161,6 +173,9 @@ def _dispatch(handler, method):
                 return
             if not auth.may_enter(user, area, method):
                 _send_json(handler, 403, {"error": "Die Revision darf hier nur lesen." if auth.AUDIT in user["roles"] and area in auth.AUDIT_AREAS else "Für diesen Bereich fehlt die Berechtigung."})
+                return
+            if user.get("second_factor"):
+                _send_json(handler, 403, {"error": "Bitte zuerst den zweiten Faktor einrichten." if user["second_factor"] == "setup" else "Bitte zuerst den Code aus der Authenticator-App eingeben."})
                 return
             if user.get("must_change_password"):
                 _send_json(handler, 403, {"error": "Bitte zuerst das Passwort ändern."})

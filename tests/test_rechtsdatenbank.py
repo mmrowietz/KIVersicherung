@@ -183,6 +183,20 @@ class ImportTests(LegalCase):
         self.web.european(IDD, {"2030-01-01": samples.european(("1", "A", ""))})
         self.assertEqual(self.load(IDD), ["failed"])
 
+    def test_the_official_journal_counts_until_an_amendment_is_consolidated(self):
+        item = act("dora-meldungen")
+        journal = samples.european(("5", "Fristen", "<p>Vier Stunden.</p>")).replace(b"title-article-norm", b"oj-ti-art")
+        for versions in ({}, {"2025-02-20": b""}):  # Eine angekündigte Konsolidierung ohne Änderung ist nicht abrufbar
+            self.web.european(item, versions)
+            self.web.pages["https://publications.europa.eu/resource/celex/32025R0301"] = (journal, "")
+            self.load(item)
+        details = legal_store.act_details(item.id, "2026-12-24")
+        self.assertEqual([(v["valid_from"], v["state"]) for v in details["versions"]], [("2025-03-12", "current")])
+        self.web.european(item, {"2026-12-01": samples.european(("5", "Fristen", "<p>Sechs Stunden.</p>"))})
+        self.load(item)
+        self.assertEqual(legal_store.act_details(item.id, "2026-12-24")["version"]["valid_from"], "2026-12-01")
+        self.assertTrue(item.public_url.endswith("CELEX:32025R0301"))
+
     def test_etag_avoids_the_download_until_the_format_changes(self):
         self.web.german(VVG, samples.german(P1), '"1"')
         self.assertEqual([self.load(VVG), self.load(VVG)], [["new"], ["unchanged"]])

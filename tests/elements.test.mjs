@@ -12,7 +12,7 @@ const folder = (name) => readdirSync(new URL(name, root)).map((file) => name + f
 // Ganze Dateien der Kundensicht. Gemeinsame Dateien mit internen Teilen stehen mit den Formularen, die nur Mitarbeitende sehen, in INTERNAL.
 const FILES = ['index.html', ...folder('public-site/'), ...folder('customer-portal/'), 'policies-view.mjs', 'tariff-change.mjs', 'documents-view.mjs', 'payment-terms.mjs',
   ...['claims', 'disputes', 'mailbox', 'mail-hints', 'withdrawal', 'portal-access', 'application-confirmation', 'application-documents', 'auth', 'offers', 'product-catalog-view', 'conditions', 'claim-dialogue', 'experiments', 'info', 'instant-decision', 'second-factor', 'transfer'].map((name) => `shared/${name}.mjs`)];
-const INTERNAL = [/data-mail="\$\{!enabled\}"/, /data-mail-return=/, /data-consent-withdrawal/, /id="(?:scrim|menu-button|logout|change-password)"/];
+const INTERNAL = [/data-mail="\$\{!enabled\}"/, /data-mail-return=/, /data-consent-withdrawal/, /data-staff-form/, /id="(?:scrim|menu-button|logout|change-password)"/];
 const keys = ELEMENTS.map(([key]) => key);
 
 test('Schlüssel sind eindeutig, einheitlich benannt und eingestuft', () => {

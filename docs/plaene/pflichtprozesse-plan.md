@@ -74,6 +74,8 @@ Leitung und Zuständige kommen zuerst, weil spätere Teile Beschlüsse und benan
 5. Ausgliederungen stehen mit beauftragter Person im Verzeichnis (§ 32 VAG, Art. 28 DORA).
 6. Die beiden Delegierten Verordnungen stehen in der Rechtsdatenbank.
 
+**Umgesetzt am 1. Januar 2027**, siehe [IT-Betrieb und Notfall](../betrieb/it-betrieb.md) und [Zweiter Faktor](../kunden/zugriff-und-konten.md#zweiter-faktor).
+
 ## 77. Datenschutz-Nachweise
 
 **Wo eine Person nötig ist:** Der Verantwortliche bestätigt Verzeichnis und Folgenabschätzung und holt den Rat der Datenschutzbeauftragten ein (Art. 30, 35 DSGVO).
@@ -114,7 +116,7 @@ Leitung und Zuständige kommen zuerst, weil spätere Teile Beschlüsse und benan
 
 | Nr. | Frage | Vorschlag | Betrifft |
 | --- | --- | --- | --- |
-| E66 | Welcher zweite Faktor für Mitarbeitende? | Code aus einer Authenticator-App, weil er ohne Kosten und Zusatzgerät funktioniert | 76 |
+| E66 (entschieden am 1. Januar 2027) | Welcher zweite Faktor für Mitarbeitende? | Code aus einer Authenticator-App, weil er ohne Kosten und Zusatzgerät funktioniert | 76 |
 | E67 | Ab welcher Höhe ist ein Schaden ein Großschaden? | 50.000 Euro | 80 |
 
 Die Gutachten empfehlen als Rückfall eine automatische Erstmeldung kurz vor Ablauf der 72 Stunden. Das setzt einen echten Meldeweg voraus und bleibt deshalb außen vor.

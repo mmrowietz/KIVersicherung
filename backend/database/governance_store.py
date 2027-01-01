@@ -7,7 +7,7 @@ from .store import open_store
 from ..auth import service as auth
 from ..modules.billing.payments import text_input
 from ..modules.governance import journal
-from ..modules.governance.register import (APPOINTMENT, APPROVALS, DISMISSAL, ELSEWHERE, FUNCTIONS, KINDS, MAX_CONTENT, MAX_TITLE, STAFFING, VERSION, conflicts)
+from ..modules.governance.register import (APPOINTMENT, APPROVALS, DISMISSAL, ELSEWHERE, FUNCTIONS, KINDS, MAX_CONTENT, MAX_TITLE, MISSING, STAFFING, VERSION, conflicts)
 
 
 class UnknownResolution(LookupError):
@@ -73,6 +73,8 @@ def propose(payload, actor, path=None):
     if set(payload) - allowed:
         raise ValueError("Die Angaben enthalten unbekannte Felder.")
     content = _long(payload.get("content"), "Der Nachweis der Eignung" if kind == APPOINTMENT else "Der Wortlaut", MAX_CONTENT)
+    if MISSING in content:
+        raise ValueError(f"Im Wortlaut fehlen noch Angaben, markiert mit „{MISSING}“.")
     with closing(open_store(path)) as db, db:
         db.execute("BEGIN IMMEDIATE")
         recorded = clock.utc_now()

@@ -23,6 +23,7 @@ BANK, SANCTIONS = "bank-statements", "sanctions-screening"
 OWN_REQUESTS, BIRTH_DATES, DUPLICATES = "own-data-requests", "birth-date-corrections", "duplicate-offers"
 DEATH_PROTECTION, TRANSFERS = "death-report-protection", "contract-transfers"
 INCIDENTS = "incident-watch"
+IT_OPERATIONS = "it-operations"
 
 
 @dataclass(frozen=True)
@@ -156,4 +157,7 @@ PROCESSES = {item.code: item for item in (
     Process(INCIDENTS, "Vorfälle überwachen", "Legt bei auffällig vielen gescheiterten Anmeldungen einen Vorfall an und erinnert an Meldefristen.",
             "Angriffe auf Anmeldungen bleiben unbemerkt, Erinnerungen entfallen. Fristen laufen weiter und stehen auf der Seite der Vorfälle.", "Art. 10, 17, 19 DORA; Art. 33 DSGVO",
             ("B36",), ("incident_detection", "incident_reminder"), "#/incidents"),
+    Process(IT_OPERATIONS, "Daten sichern und Systeme erfassen", "Sichert täglich alle Daten, stellt wöchentlich eine Sicherung zur Probe wieder her und hält das Systemverzeichnis aktuell.",
+            "Es entstehen keine neuen Sicherungen. Bei einem Ausfall gehen alle Daten seit der letzten verloren. Mitarbeitende können von Hand sichern.", "Art. 8, 12 DORA; Art. 32 DSGVO",
+            ("B37",), ("backup_creation", "backup_test", "backup_expiry", "system_register_update"), "#/it-operations"),
 )}

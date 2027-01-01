@@ -29,7 +29,7 @@ Auslöser: jeder gemeldete oder erkannte Vorfall.
 Person: eine geschulte Person mit der Rolle internal, beraten von den Datenschutzbeauftragten.
 Angaben: Zeitpunkt der Kenntnis, Beschreibung, Merkmale mit Vorschlag, Maßnahmen, Fristen und Entwürfe.
 Handlung: einstufen, melden, Kunden unterrichten, abschließen.
-Frist: Datenpannen möglichst binnen 72 Stunden [4], schwerwiegende IT-Vorfälle nach den kürzeren Fristen der technischen Standards.
+Frist: Datenpannen möglichst binnen 72 Stunden [4], schwerwiegende IT-Vorfälle nach den kürzeren Fristen der technischen Standards [10].
 Nachweis: alle Einstufungen, Wortlaute, Zeitpunkte und Gründe, auch wenn keine Meldung nötig war [5].
 '''
 
@@ -44,7 +44,6 @@ changes = '''
 '''
 
 open_points = '''
-- Die technischen Standards mit Schwellen und Fristen stehen noch nicht in der Rechtsdatenbank. Die App nennt sie deshalb nur als Grundlage.
 - Fällt eine Frist auf ein Wochenende, kann sie länger sein. Die App zeigt vorsichtshalber den früheren Zeitpunkt.
 - Wie lange die Nachweise aufzubewahren sind, ist nicht geprüft.
 '''
@@ -61,7 +60,7 @@ Erkennen, Fristen und Entwürfe brauchen keine Person.
 [[sections]]
 title = "Wer stuft ein und meldet?"
 text = '''
-Vorfälle sind nach festen Merkmalen einzustufen [2], schwerwiegende der Aufsicht zu melden [3]. Für Datenpannen entfällt die Meldung nur, wenn voraussichtlich kein Risiko besteht [4]. Beides verlangt am Anfang Urteile über unvollständige Angaben. Jede Entscheidung ist zu dokumentieren [5].
+Vorfälle sind nach festen Merkmalen einzustufen [2], schwerwiegende der Aufsicht zu melden [3]. Die Erstmeldung ist binnen vier Stunden nach der Einstufung fällig, spätestens 24 Stunden nach Kenntnis [10]. Für Datenpannen entfällt die Meldung nur, wenn voraussichtlich kein Risiko besteht [4]. Beides verlangt am Anfang Urteile über unvollständige Angaben. Jede Entscheidung ist zu dokumentieren [5].
 '''
 result = '''
 Jede Einstufung und jede Meldung braucht eine Person.
@@ -201,3 +200,10 @@ act = "dora"
 key = "art17"
 direction = "limits"
 quote = '''um sicherzustellen, dass Ursachen ermittelt, dokumentiert und angegangen werden'''
+
+[[sources]]
+kind = "provision"
+act = "dora-meldungen"
+key = "art5"
+direction = "limits"
+quote = '''innerhalb von vier Stunden nach Einstufung des IKT-bezogenen Vorfalls als schwerwiegend und spätestens 24 Stunden'''

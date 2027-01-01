@@ -4,6 +4,7 @@ from dataclasses import dataclass
 VERSION = "leitung-demo-v1"
 APPROVALS = 2  # § 23 VAG in der Auslegung der BaFin: Zwei Personen, die das Unternehmen leiten, wirken mit
 MAX_TITLE, MAX_CONTENT = 160, 4000
+MISSING = "[bitte ergänzen]"  # Lücke in einem Entwurf
 BAFIN, PRIVACY = "BaFin", "Datenschutzaufsicht"
 
 

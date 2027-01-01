@@ -6,6 +6,7 @@ from unittest.mock import patch
 
 from api_client import request
 from holder_case import use_empty_store
+from second_factor import confirm_cookie
 from backend.auth import service as auth
 
 PASSWORD = "nur-ein-test-kennwort"
@@ -26,7 +27,7 @@ class AccountTests(unittest.TestCase):
     def login(self, username, password=PASSWORD):
         handler = request("/api/auth/login", {"username": username, "password": password})
         self.assertEqual(handler.status, 200, handler.wfile.getvalue())
-        return {"Cookie": dict(handler.sent)["Set-Cookie"].split(";")[0]}
+        return confirm_cookie({"Cookie": dict(handler.sent)["Set-Cookie"].split(";")[0]})
 
     def post(self, path, body, cookie=None):
         return request("/api/admin/" + path, body, headers=cookie or self.admin)
@@ -96,7 +97,7 @@ class AccountTests(unittest.TestCase):
         self.post("accounts/disable", {"username": "neu"})
         events = request("/api/admin/accounts/history", headers=self.admin).json()["events"]
         self.assertEqual([(e["username"], e["action"], e["actor"]) for e in events],
-                         [("neu", "disabled", "chefin"), ("neu", "created", "chefin"), ("chefin", "created", "cli")])
+                         [("neu", "disabled", "chefin"), ("neu", "created", "chefin"), ("chefin", "factor_activated", "chefin"), ("chefin", "created", "cli")])
         listed = request("/api/admin/accounts", headers=self.admin).json()["accounts"]
         self.assertNotIn(PASSWORD, str(events) + str(listed))
         self.assertFalse({"salt", "password_hash"} & set(listed[0]))

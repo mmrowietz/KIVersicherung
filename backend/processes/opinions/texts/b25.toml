@@ -1,6 +1,6 @@
 written_on = "2026-12-29"
 model = "claude-opus-5-6"
-subject = "a43d87d9d92339a3"
+subject = "46f9b71cd66c73e3"
 certainty = "high"
 builds_on = ["G1", "G2"]
 
@@ -11,6 +11,7 @@ Darf der Zugang zum Kundenportal vollständig ohne Mitarbeitende eingerichtet, v
 short_answer = '''
 Ja. Kein geprüftes Gesetz verlangt eine Person. Verlangt sind Maßnahmen, die dem Risiko angemessen sind [1], und starke Verfahren zur Anmeldung [2].
 Der heutige Ablauf ist schon vollständig automatisch. Für Auskunft, Kontaktdaten, Bankverbindung und Geburtsdatum verlangt er neben dem Passwort einen zweiten Faktor. Ungewöhnliche Anmeldungen meldet er noch nicht.
+Auch Mitarbeitende melden sich ohne Hilfe an. Sie brauchen dafür Passwort und Authenticator-App.
 Wer den Zugang nicht nutzen kann oder will, braucht einen anderen Weg zu seinen Rechten.
 '''
 
@@ -19,6 +20,7 @@ Zu jedem neuen Vertrag schickt die App einen Code an die gespeicherte Anschrift.
 Nach einer geänderten Anschrift bekommt auch die alte eine Nachricht. Weitere Verträge derselben Person ordnet der Kunde mit einem Code zu.
 Vor einer Datenauskunft, einem Löschersuchen und einer Einschränkung sowie vor Änderungen an Kontaktdaten, Bankverbindung und Geburtsdatum gibt der Kunde einen zweiten Code ein. Er kommt per E-Mail und gilt 10 Minuten, oder per Brief und gilt 14 Tage. Ein Brief ist 30 Tage lang ausgeschlossen, wenn auch das Passwort mit einem Code aus einem Brief gesetzt wurde. Die Bestätigung gilt 15 Minuten für eine Sitzung.
 Nach einer solchen Änderung und nach einem neuen Passwort geht eine E-Mail an die bisherige Adresse. Das Portal nennt einen Weg ohne Portal.
+Mitarbeitende geben seit Schritt 76 bei jeder Anmeldung zusätzlich einen Code aus einer Authenticator-App ein. Ohne ihn öffnet sich kein Bereich. Jeder Code gilt einmal, falsche Codes zählen als Fehlversuche.
 '''
 
 counter = '''
@@ -83,6 +85,20 @@ title = ""
 level = "0"
 reason = "Der Nutzer weist sich mit dem alten Passwort aus."
 provisions = "Art. 32 DSGVO"
+
+[[ratings]]
+event = "second_factor_setup"
+title = ""
+level = "0"
+reason = "Die Person weist sich mit ihrem Passwort aus, beim Wechsel der App zusätzlich mit einem Code. Starke Verfahren sind verlangt [2], eine Freigabe nicht."
+provisions = "Art. 9 DORA; Art. 32 DSGVO"
+
+[[ratings]]
+event = "second_factor_check"
+title = ""
+level = "0"
+reason = "Die Prüfung des Codes ist technisch."
+provisions = "Art. 9 DORA; Art. 32 DSGVO"
 
 [[ratings]]
 event = "portal_invitation"

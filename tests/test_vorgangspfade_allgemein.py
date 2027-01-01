@@ -17,6 +17,7 @@ from business_time import today
 import legal_samples as samples
 import opinion_samples
 import portal_confirmation
+import second_factor
 import test_urteilsvorhersage
 from demo_customers import DEMO_CUSTOMER
 from dunning_case import as_later_premium, dun
@@ -34,7 +35,7 @@ from backend.auth import __main__ as cli
 from backend.auth import service as auth
 from backend.database import applications as store
 from backend.database import access_store, analysis_store, claim_analysis_store, conclusion_store, experiment_store, legal_store, market_store, oversight_store, report_store, small_claim_store, worklist_store, withdrawal_store
-from backend.database import clock, governance_store, incident_store, transfer_store
+from backend.database import backups, clock, governance_store, incident_store, it_store, transfer_store
 from backend.database import personnel_store
 from backend.database.paths import contracts_path, data_dir
 from backend.jobs import bank_sample, claim_analysis, daily, erasure, legal_agent, legal_decisions, legal_import, legal_opinions, legal_positions, legal_prediction, market_fetch, readings, rulesets
@@ -756,6 +757,41 @@ class IncidentProcessTests(ProcessCase):
         self.assert_complete()
 
 
+class ItOperationsProcessTests(ProcessCase):
+    codes = ("backup_creation", "backup_test", "backup_expiry", "system_register_update", "provider_assessment")
+
+    def test_every_path(self):
+        def save():
+            with self.step("backup_creation"):
+                return backups.backup_dir() / it_store.back_up("cli")["folder"] / "automation.db.gz"
+
+        def rehearse():
+            with self.step("backup_test"):
+                it_store.rehearse("cli")
+        save()
+        packed = save()
+        rehearse()
+        rehearse()
+        whole = packed.read_bytes()
+        packed.write_bytes(b"defekt")
+        rehearse()
+        rehearse()
+        packed.write_bytes(whole)
+        rehearse()
+        packed = save()
+        packed.write_bytes(b"defekt")
+        rehearse()
+        save()
+        with self.step("backup_expiry"):
+            self.assertEqual(it_store._expire(str(TODAY + timedelta(days=15)), None), 3)
+        with self.step("system_register_update"):
+            it_store.record_systems()
+        for reason in ("Nur Programmcode", "Nur Programmcode und Tests"):
+            with self.step("provider_assessment"):
+                it_store.record_provider({"code": "github", "kind": "none", "important": False, "reason": reason}, "anna")
+        self.assert_complete()
+
+
 class ModelAccessProcessTests(ProcessCase):
     codes = ("ai_switch_change", "ai_budget_change", "ai_path_release", "ai_path_revocation", "ai_assignment_change")
 
@@ -1001,7 +1037,55 @@ class ReissueProcessTests(ProcessCase):
 class AccountProcessTests(ProcessCase):
     codes = ("login", "logout", "password_change", "account_creation", "account_role_change", "account_disabling", "account_enabling",
              "password_reset", "personnel_import",
-             "account_right_request", "account_right_grant")
+             "account_right_request", "account_right_grant", "second_factor_setup", "second_factor_check", "second_factor_reset_request", "second_factor_reset")
+
+    def factor_paths(self):
+        """Zweiter Faktor mit Wechsel der App und Zurücksetzen, allein und mit zweiter Person. ``chefin`` und ``zweite`` sind Admins."""
+        def code(name):
+            with closing(sqlite3.connect(auth.auth_path())) as db, db:  # Als wäre seit dem letzten Code Zeit vergangen
+                db.execute("UPDATE second_factors SET last_step = 0 WHERE username = ?", (name,))
+            return second_factor.current_code(second_factor.stored_secret(name))
+
+        def enter(name, password):
+            return auth.confirm_second_factor(auth.login(name, password), code(name))
+        for name in ("drei", "vier"):
+            auth.login(name, PASSWORD)
+            token = auth.login(name, PASSWORD)
+            secret = auth.begin_second_factor(token)["secret"]
+            with self.step("second_factor_setup"):
+                token = auth.confirm_second_factor(token, second_factor.current_code(secret))
+            auth.login(name, PASSWORD)
+            secret = auth.begin_second_factor(token, code(name))["secret"]
+            with self.step("second_factor_setup"):  # Andere App
+                auth.confirm_second_factor(token, second_factor.current_code(secret))
+        auth.set_roles("vier", ["internal", "technical"])
+        with self.step("second_factor_reset_request"):
+            auth.reset_second_factor("vier", "chefin")
+        token = auth.login("vier", PASSWORD)
+        with self.step("second_factor_check"):
+            token = auth.confirm_second_factor(token, code("vier"))
+        secret = auth.begin_second_factor(token, code("vier"))["secret"]
+        with self.step("second_factor_setup"):
+            auth.confirm_second_factor(token, second_factor.current_code(secret))
+        with self.step("second_factor_reset_request"):
+            auth.reset_second_factor("vier", "chefin")
+        auth.login("vier", PASSWORD)
+        with self.step("second_factor_reset"):
+            auth.reset_second_factor("vier", "zweite")
+        token = enter("drei", PASSWORD)
+        with self.step("password_change"):
+            token = auth.change_password("drei", PASSWORD, OTHER, token)
+        with self.step("logout"):
+            auth.logout(token)
+        enter("drei", OTHER)
+        with self.step("password_reset"):
+            auth.reset_password("drei", PASSWORD)
+        enter("drei", PASSWORD)
+        auth.login("drei", PASSWORD)
+        with self.step("account_disabling"):
+            auth.disable_user("drei")
+        with self.step("second_factor_reset"):
+            auth.reset_second_factor("drei")
 
     def test_every_path(self):
         with self.step("account_creation"), patch("sys.stdin", io.StringIO(PASSWORD + "\n")), patch("sys.stdout", io.StringIO()):
@@ -1058,6 +1142,10 @@ class AccountProcessTests(ProcessCase):
             personnel_store.import_file([{"staff_number": "P-1", "username": "nora", "starts_on": str(TODAY)}], "chefin")
         with self.step("personnel_import"):
             personnel_store.import_file([{"staff_number": "P-1", "username": "nora", "starts_on": str(TODAY), "left_on": str(TODAY)}], "chefin")
+        self.factor_paths()
+        auth.create_user("kundin", PASSWORD, ["customer"], self.ada)
+        with self.step("login"):
+            auth.login("kundin", PASSWORD)
         self.assert_complete()
 
 

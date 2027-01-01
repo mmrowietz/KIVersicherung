@@ -2,7 +2,7 @@
 
 Automatisch erzeugt aus `backend/project_status/stand.toml`, nicht von Hand ändern. Pflege und Bedeutung der Zustände: [Änderungsplanung](aenderungsplanung.md). In der Webapp: **Technischer Arbeitsplatz → Projektstand**.
 
-**58 von 82 Schritten sind fertig.**
+**59 von 82 Schritten sind fertig.**
 
 ## Wartet auf dich
 
@@ -15,7 +15,6 @@ Offene Entscheidungen, die wichtigsten zuerst:
 
 | Nr. | Frage | Vorschlag | Hält auf |
 | --- | --- | --- | --- |
-| E66 | Welcher zweite Faktor für Mitarbeitende? | Code aus einer Authenticator-App, ohne Kosten und Zusatzgerät | Schritt 76 |
 | E67 | Ab welcher Höhe ist ein Schaden ein Großschaden? | 50.000 Euro. Darüber entscheiden zwei Personen der Geschäftsleitung | Schritt 80 |
 
 ## Als Nächstes möglich
@@ -23,7 +22,7 @@ Offene Entscheidungen, die wichtigsten zuerst:
 | Schritt | Inhalt | Umfang | Offen | Wartet auf | Modell | Plan |
 | --- | --- | --- | --- | --- | --- | --- |
 | 17 | Rechtsquellen und Prüfagent | L | Probelauf mit einem echten Modell | – | – | [plaene/compliance-entwicklungsplan](plaene/compliance-entwicklungsplan.md), [ki/ki-agent](ki/ki-agent.md), [plaene/externe-modelle-plan](plaene/externe-modelle-plan.md) |
-| 55 | Pflichtprozesse für einen echten Betrieb | mehrere L | Plan liegt vor, Schritte 74 und 75 sind fertig. Offen sind 76 bis 82 | – | Opus 5.6, hoch | [plaene/automatisierungsumbau](plaene/automatisierungsumbau.md), [plaene/pflichtprozesse-plan](plaene/pflichtprozesse-plan.md) |
+| 55 | Pflichtprozesse für einen echten Betrieb | mehrere L | Plan liegt vor, Schritte 74 bis 76 sind fertig. Offen sind 77 bis 82 | – | Sonnet 5.6, mittel | [plaene/automatisierungsumbau](plaene/automatisierungsumbau.md), [plaene/pflichtprozesse-plan](plaene/pflichtprozesse-plan.md) |
 
 ## Freigegeben, aber blockiert
 
@@ -48,7 +47,6 @@ Offene Entscheidungen, die wichtigsten zuerst:
 | 63 | Privathaftpflicht vollständig, danach weitere Sparten | je Sparte L | – | Schritt 61, Schritt 62 | Sonnet 5.6, mittel | [plaene/marktleistungen-plan](plaene/marktleistungen-plan.md) |
 | 68 | Internes Menü in Gruppen ordnen | S | – | – | Sonnet 5.6, mittel | [aenderungsplanung](aenderungsplanung.md) |
 | 73 | Externe Wege für Kundendaten öffnen | M | – | Datenschutzprüfung und Verträge mit den Anbietern | Opus 5.6, hoch | [plaene/externe-modelle-plan](plaene/externe-modelle-plan.md) |
-| 76 | IT-Betrieb: Sicherung, zweiter Faktor, Notfallplan, Dienstleister | L | – | E66 | Opus 5.6, hoch | [plaene/pflichtprozesse-plan](plaene/pflichtprozesse-plan.md) |
 | 77 | Datenschutz-Nachweise: Verzeichnis, Folgenabschätzung, Löschplan | M | – | – | Sonnet 5.6, mittel | [plaene/pflichtprozesse-plan](plaene/pflichtprozesse-plan.md) |
 | 78 | Produkt- und Tariffreigabe | L | – | – | Opus 5.6, hoch | [plaene/pflichtprozesse-plan](plaene/pflichtprozesse-plan.md) |
 | 79 | Falsche Angaben, Gefahrerhöhung und Wegfall des Risikos | L | – | – | Opus 5.6, hoch | [plaene/pflichtprozesse-plan](plaene/pflichtprozesse-plan.md) |
@@ -124,6 +122,7 @@ Offene Entscheidungen, die wichtigsten zuerst:
 | 72 | Seite „KI-Modelle“ ausbauen und Wege freigeben | KI | – | [ki/modellzugang](ki/modellzugang.md), [plaene/externe-modelle-plan](plaene/externe-modelle-plan.md) |
 | 74 | Schlüsselfunktionen und Beschlüsse der Geschäftsleitung | Pflichtprozesse | Berichte der Funktionen folgen mit Schritt 82 | [plaene/pflichtprozesse-plan](plaene/pflichtprozesse-plan.md), [betrieb/schluesselfunktionen](betrieb/schluesselfunktionen.md) |
 | 75 | IT-Vorfälle und Datenpannen mit Fristen und Meldungen | Pflichtprozesse | Die App sendet nichts an Behörden. Vor echtem Betrieb Meldewege anbinden | [plaene/pflichtprozesse-plan](plaene/pflichtprozesse-plan.md), [betrieb/vorfaelle](betrieb/vorfaelle.md) |
+| 76 | IT-Betrieb: Sicherung, zweiter Faktor, Notfallplan, Dienstleister | Pflichtprozesse | Vor echtem Betrieb Sicherungen verschlüsselt an einen anderen Ort legen und den Notfallplan üben | [plaene/pflichtprozesse-plan](plaene/pflichtprozesse-plan.md), [betrieb/it-betrieb](betrieb/it-betrieb.md), [kunden/zugriff-und-konten](kunden/zugriff-und-konten.md) |
 
 ## Entscheidungen
 
@@ -198,7 +197,7 @@ Offene Entscheidungen, die wichtigsten zuerst:
 | E62 | Dürfen interne Prozessbeschreibungen an externe Anbieter? | Entschieden am 31.12.2026 | Ja, ohne Personenbezug und nur bei Zugängen ohne Training mit unseren Daten | [plaene/externe-modelle-plan](plaene/externe-modelle-plan.md) |
 | E63 | Offizielle Pakete der Anbieter oder weiter die Standardbibliothek? | Entschieden am 31.12.2026 | Offizielle Pakete, freiwillig je eingerichtetem Anbieter. Nachteil: bis zu vier weitere Abhängigkeiten | [plaene/externe-modelle-plan](plaene/externe-modelle-plan.md) |
 | E64 | Gilt der API-Schalter im Technischen Arbeitsplatz auch für den eigenen Modellserver? | Entschieden am 31.12.2026 | Nein. Der API-Schalter sperrt nur die externen Anbieter. Der eigene Modellserver bekommt einen eigenen Schalter. Standard für beide ist aus | [plaene/externe-modelle-plan](plaene/externe-modelle-plan.md) |
-| E66 | Welcher zweite Faktor für Mitarbeitende? | Offen | Code aus einer Authenticator-App, ohne Kosten und Zusatzgerät | [plaene/pflichtprozesse-plan](plaene/pflichtprozesse-plan.md) |
+| E66 | Welcher zweite Faktor für Mitarbeitende? | Entschieden am 01.01.2027 | Code aus einer Authenticator-App, ohne Kosten und Zusatzgerät | [plaene/pflichtprozesse-plan](plaene/pflichtprozesse-plan.md) |
 | E67 | Ab welcher Höhe ist ein Schaden ein Großschaden? | Offen | 50.000 Euro. Darüber entscheiden zwei Personen der Geschäftsleitung | [plaene/pflichtprozesse-plan](plaene/pflichtprozesse-plan.md) |
 
 ## Ideen und Vorgaben

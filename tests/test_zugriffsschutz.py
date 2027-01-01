@@ -7,6 +7,7 @@ from unittest.mock import patch
 from api_client import consents, request
 from holder_case import use_empty_store
 from portal_confirmation import confirm
+from second_factor import confirm_cookie
 from backend.auth import service as auth
 from backend.database import applications as store
 from demo_customers import DEMO_CUSTOMER
@@ -33,7 +34,7 @@ class AccessTests(unittest.TestCase):
         cookie = dict(handler.sent)["Set-Cookie"]
         self.assertIn("HttpOnly", cookie)
         self.assertIn("SameSite=Strict", cookie)
-        return {"Cookie": cookie.split(";")[0]}
+        return confirm_cookie({"Cookie": cookie.split(";")[0]})
 
     def apply(self, **customer):
         handler = request("/api/public/applications", {"inputs": INPUTS, "effective_at": f"{YEAR}-01-01",

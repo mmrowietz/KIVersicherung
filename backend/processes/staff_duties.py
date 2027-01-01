@@ -64,6 +64,7 @@ BY_TASK = {
     "board-resolutions": Duty("required", "Geschäftsleiter sind natürliche Personen. Nach der Auslegung der BaFin wirken an wesentlichen Entscheidungen zwei leitende Personen mit (Gutachten B35).", "§§ 23, 24 VAG"),
     "key-functions": Duty("none", "Verlangt ist die unverzügliche Anzeige, nicht wer sie absendet.", "§ 47 VAG; Art. 37 DSGVO"),
     "incidents": Duty("required", "Ob für Betroffene ein Risiko besteht, muss der Verantwortliche beurteilen und belegen. Erkennen, Rechnen und Erinnern darf eine Regel (Gutachten B36).", "Art. 33, 34 DSGVO; Art. 17, 18 DORA"),
+    "service-providers": Duty("required", "Für ausgegliederte Aufgaben bleibt das Unternehmen verantwortlich, und die Überwachung braucht zuständige Personen. Das Verzeichnis selbst führt eine Regel (Gutachten B37).", "§ 32 VAG; Art. 28 DORA"),
     "worklist": Duty("required", "Zuständigkeiten sind klar zuzuweisen. Ohne Vertretung erfährt niemand von einer nahen Frist, wenn die zuständige Person fehlt (Gutachten B33).", "§ 23 VAG"),
     "automation-oversight": Duty("required", "Nach der Auslegung der BaFin braucht jeder automatische Ablauf verantwortliche Personen, die bei Bedarf eingreifen können (Gutachten G2 und B33).", "§ 23 VAG"),
     "ai-access": Duty("required", "Nach der Auslegung der BaFin müssen verantwortliche Personen eingreifen können. Der Schalter ist dieser Eingriff (Gutachten B33). Für das Budget ist keine Pflicht erkannt.", "§ 23 VAG"),

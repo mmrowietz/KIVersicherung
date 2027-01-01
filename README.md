@@ -12,13 +12,13 @@ python3 -m backend
 
 Danach die angezeigte lokale Adresse im Browser öffnen (standardmäßig <http://127.0.0.1:8000>). Mit `PORT=8080 python3 -m backend` lässt sich ein anderer Port verwenden. Der Server entscheidet einmal täglich über [Verlängerungen](docs/vertrag/vertragsverlaengerung.md), erstellt fällige Folgerechnungen und [Mahnungen](docs/zahlung/mahnung.md) und schlägt [Kündigungen](docs/vertrag/versichererkuendigung.md) vor, siehe [docs/betrieb/tageslauf.md](docs/betrieb/tageslauf.md). Zahlungen und offene Posten beschreibt [docs/zahlung/zahlungen.md](docs/zahlung/zahlungen.md), Raten und Lastschriftmandate [docs/zahlung/zahlweise-mandat.md](docs/zahlung/zahlweise-mandat.md), den Wechsel des Versicherungsnehmers [docs/kunden/versicherungsnehmerwechsel.md](docs/kunden/versicherungsnehmerwechsel.md), den Todesfall [docs/kunden/todesfall.md](docs/kunden/todesfall.md), Auskunft und Löschung [docs/recht/auskunft-loeschung.md](docs/recht/auskunft-loeschung.md).
 
-Für Kundenportal, interne Steuerung, technischen Arbeitsplatz und Kontenverwaltung ist ein Konto nötig. Das erste Konto entsteht auf dem Server, die für Mitarbeitende unter `/verwaltung`. Kunden richten ihres mit einem Code selbst ein:
+Für Kundenportal, interne Steuerung, technischen Arbeitsplatz und Kontenverwaltung ist ein Konto nötig. Das erste Konto entsteht auf dem Server, die für Mitarbeitende unter `/verwaltung`. Mitarbeitende brauchen zusätzlich eine Authenticator-App, die Einrichtung startet bei der ersten Anmeldung. Kunden richten ihres mit einem Code selbst ein:
 
 ```bash
 python3 -m backend.auth create mein-name --role admin --role internal --role technical
 ```
 
-Details stehen in [docs/kunden/zugriff-und-konten.md](docs/kunden/zugriff-und-konten.md). Den Umgang mit dem Geburtsdatum beschreibt [docs/recht/datenschutz-loeschkonzept.md](docs/recht/datenschutz-loeschkonzept.md).
+Details stehen in [docs/kunden/zugriff-und-konten.md](docs/kunden/zugriff-und-konten.md). Tägliche Sicherungen und die Wiederherstellung beschreibt [docs/betrieb/it-betrieb.md](docs/betrieb/it-betrieb.md). `KIV_BACKUP_DIR` legt sie auf einen anderen Datenträger. Den Umgang mit dem Geburtsdatum beschreibt [docs/recht/datenschutz-loeschkonzept.md](docs/recht/datenschutz-loeschkonzept.md).
 
 ## Projektstand
 

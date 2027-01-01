@@ -5,7 +5,7 @@ Welche Vorgänge Mitarbeitende auslösen, folgt aus den freigegebenen Routen. Je
 """
 from dataclasses import dataclass
 
-VERSION, AS_OF = "mitarbeit-v33", "2027-01-01"
+VERSION, AS_OF = "mitarbeit-v34", "2027-01-01"
 NOTICE = ("Vorläufige Einschätzung anhand der gespeicherten Rechtstexte, nicht juristisch geprüft. "
           "Verbindlich wird sie erst mit einem Befund, den die Rolle „legal“ freigibt.")
 AREAS = {"application": "Angebot, Antrag und Abschluss", "customer": "Kunde und Datenschutz", "change": "Änderung am Vertrag", "term": "Laufzeit",
@@ -298,8 +298,8 @@ TASKS = (
          "Keine weitere Automatisierung.", "Importe, unbekannte Ereignisse und entfallene Kundenänderungen.", "clear",
          "Der Abschluss ändert den Vertrag nicht. Die Liste ist selbst eine Kontrolle der automatischen Abläufe und sollte bleiben.", "§§ 23, 29 VAG"),
     # Konten
-    Task("staff-accounts", "account", "Konten und Rechte verwalten", ("personnel_import", "account_creation", "account_role_change", "account_right_request", "account_right_grant", "account_disabling", "account_enabling", "password_reset"), "required", "human",
-         "Aus der Personaldatei legt eine Regel Konten mit der Rolle internal an und sperrt sie am Austrittstag. Admins vergeben besondere Rechte für 365 Tage, möglichst zu zweit, setzen Passwörter und übergeben neue Zugänge. Kunden richten ihren Zugang selbst ein.",
+    Task("staff-accounts", "account", "Konten und Rechte verwalten", ("personnel_import", "account_creation", "account_role_change", "account_right_request", "account_right_grant", "account_disabling", "account_enabling", "password_reset", "second_factor_reset_request", "second_factor_reset"), "required", "human",
+         "Aus der Personaldatei legt eine Regel Konten mit der Rolle internal an und sperrt sie am Austrittstag. Admins vergeben besondere Rechte für 365 Tage, möglichst zu zweit, setzen Passwörter und verlorene zweite Faktoren zurück und übergeben neue Zugänge. Kunden richten ihren Zugang selbst ein.",
          "Ein Anmeldedienst übernimmt Passwörter und liefert die Personaldatei selbst.", "Vergabe von Rollen.", "conditions",
          "Zugriffe sind auf das nötige Maß zu beschränken und zu verwalten. Wer Rechte erhält, bleibt eine verantwortete Entscheidung.", "Art. 9 DORA; Art. 32 DSGVO", ("Anmeldedienst für den öffentlichen Betrieb",)),
     # Experimente
@@ -384,6 +384,10 @@ TASKS = (
          "Betroffene Kunden aus Zugriffsprotokollen ermitteln und Meldungen über die Portale der Behörden abgeben.", "Beurteilung des Risikos, Ergänzung der Entwürfe und Abschluss.", "conditions",
          "Die Bewertung des Risikos für Betroffene ist eine Prognose, für die der Verantwortliche einsteht. Die Schwellen der Einstufung sind fest.", "Art. 17 bis 19 DORA; Art. 33, 34 DSGVO",
          ("Schritt 76",)),
+    Task("service-providers", "compliance", "Dienstleister einstufen und überwachen", ("provider_assessment",), "required", "human",
+         "Das Verzeichnis findet Dienstleister im Code. Mitarbeitende stufen sie ein und benennen die beauftragte Person. Fehlende Angaben, Anzeigen und Personen meldet der Arbeitskorb.",
+         "Verfügbarkeit und Fehler der Dienstleister messen.", "Einstufung, Beauftragung und Plan für den Ausstieg.", "conditions",
+         "Das Unternehmen bleibt für ausgegliederte Aufgaben verantwortlich. Ob eine Aufgabe wichtig ist, ist eine Wertung.", "§ 32 VAG; Art. 28 DORA"),
 )
 _TASK_OF = {event: task for task in TASKS for event in task.events}
 

@@ -223,6 +223,13 @@ def _incidents(db, today):
             yield _case("incident", item["id"], title, "Alle Meldungen sind erledigt. Ursache festhalten und abschließen.", href=link)
 
 
+def _it_operations(db, today):
+    from . import it_store  # lädt Fachmodule, die selbst auf den Bestand zugreifen
+
+    for key, title, reason, due, basis in it_store.problems(db, today):
+        yield _case("it-operations", key, title, reason, due=due, basis=basis, source=LAW if due else None)
+
+
 def _external(db, today):
     """Eigene Datenbanken: Ohne ersten Eintrag gibt es keine Datei."""
     with legal_store.reading() as legal:
@@ -254,7 +261,7 @@ def _erasure(db, today):
         yield _case("erasure", row["id"], f"Löschlauf {row['id']}", "Zu viele Einträge für einen Lauf der Regel. Es wurde nichts gelöscht.")
 
 
-_COLLECTORS = (_erasure, _identity, _claims, _disputes, _conversations, _recoveries, _bank, _adjustments, _terminations, _operations, _releases, _online, _governance, _incidents, _external)
+_COLLECTORS = (_erasure, _identity, _claims, _disputes, _conversations, _recoveries, _bank, _adjustments, _terminations, _operations, _releases, _online, _governance, _incidents, _it_operations, _external)
 
 
 def cases(db, today):
