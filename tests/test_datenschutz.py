@@ -115,7 +115,8 @@ class InventoryTests(PrivacyCase):
         rule_texts |= {(f"governance_{table}", name) for table, name in (("resolutions", "title"), ("resolutions", "content"), ("resolutions", "details"),
                                                                          ("votes", "reason"), ("notices", "reference"))}
         # Datenschutz-Nachweise beschreiben Verarbeitungen und laut Formular keine Kunden.
-        rule_texts |= {("privacy_documents", "content"), ("privacy_documents", "sha256"), ("privacy_advice", "text")}
+        rule_texts |= {("privacy_documents", "content"), ("privacy_documents", "sha256"), ("privacy_advice", "text"),
+                       *(("product_dossiers", name) for name in ("content", "facts", "tariff", "metrics", "sha256")), ("product_opinions", "text"), ("product_stops", "reason"), ("product_metrics", "content")}
         rule_texts |= {("incidents", "title"), ("incident_assessments", "reason"), ("incident_notices", "reason"), ("incident_notices", "content"),
                        *(("incident_submissions", name) for name in ("content", "reference", "late_reason"))}
         # Systemverzeichnis und Dienstleister beschreiben das Unternehmen, die beauftragte Person ist ein Konto.

@@ -104,6 +104,7 @@ DATASETS = (
     DataSet("system_registers", ("system_registers",), "append", "Stände des Systemverzeichnisses, ohne Werte von Einstellungen"),
     DataSet("service_providers", ("service_providers",), "append", "Einstufung der Dienstleister mit beauftragter Person, Beschluss, Anzeige und Vertragsende"),
     DataSet("privacy_records", ("privacy_documents", "privacy_advice", "privacy_setup"), "append", "Fassungen von Verzeichnis und Folgenabschätzung mit Prüfsumme und Rat, Merker für neue Bestände"),
+    DataSet("product_approvals", ("product_dossiers", "product_opinions", "product_adoptions", "product_stops", "product_metrics"), "append", "Unterlagen je Produktversion mit Zielmarkt, Vertriebsweg, Tarifprüfung und Stellungnahme, Verkaufsstopps, übernommene Versionen und monatliche Kennzahlen"),
     DataSet("worklist_deputies", ("worklist_deputies",), "append", "Vertretung je Art von Fall im Arbeitskorb"),
     DataSet("worklist_reminders", ("worklist_reminders",), "append", "Erinnerungen an nahe Fristen, ohne Angaben zu Personen"),
     DataSet("automation_reports", ("automation_reports",), "append", "Monatsberichte mit Kennzahlen je Ablauf, ohne Angaben zu Mitarbeitenden"),

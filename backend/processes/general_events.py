@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from ..modules.products.states import Transition as T
 from ..modules.products.states import paths
 
-VERSION = "uebergreifend-datenschutz-nachweise-v38"
+VERSION = "uebergreifend-produktfreigabe-v39"
 CATEGORIES = ("application", "customer", "billing", "termination", "change", "claim", "operation", "account", "experiment", "market", "development", "compliance")
 INITIATORS = ("customer", "insurer", "third_party", "user")  # user: Inhaber eines Kontos
 NOW = "Sofort mit der Erfassung"
@@ -1025,6 +1025,22 @@ EVENTS = (
                  ("Rat der bestellten Person zu einer Fassung speichern. Danach kann die Geschäftsleitung sie bestätigen.",),
                  (T("privacy_document", ("saved",), "advised"),),
                  preconditions=("Die bestellte Person für den Datenschutz gibt den Rat",)),
+    GeneralEvent("product_dossier_save", "Unterlagen zur Produktfreigabe speichern", "development", "insurer",
+                 ("Zielmarkt, Vertriebsweg, Risiken, Tests, Tarifprüfung und Kennzahlen einer Produktversion mit Prüfsumme speichern.",),
+                 (T("product_dossier", ("none",), "saved"),),
+                 preconditions=("Version ist für Neuanträge vorgesehen", "Keine Lücke in den Angaben")),
+    GeneralEvent("product_opinion", "Stellung zum Tarif nehmen", "development", "insurer",
+                 ("Stellungnahme der Versicherungsmathematik speichern. Danach kann die Geschäftsleitung entscheiden.",),
+                 (T("product_dossier", ("saved",), "advised"),),
+                 preconditions=("Die bestellte Person für die Versicherungsmathematik nimmt Stellung", "Sie hat die Unterlagen nicht selbst erstellt")),
+    GeneralEvent("product_sale_stop", "Verkauf einer Produktversion anhalten", "development", "insurer",
+                 ("Neue Angebote, Anträge und Wechsel in diesen Tarif sofort sperren.",),
+                 (T("product_stop", ("none",), "stopped"),),
+                 preconditions=("Eine Person der Geschäftsleitung mit Begründung",)),
+    GeneralEvent("product_metrics", "Kennzahlen eines Produkts berechnen", "development", "insurer",
+                 ("Schäden, Ablehnungen, Widerrufe, Kündigungen und Einsprüche der letzten zwölf Monate je Produkt speichern.", "Abweichungen lösen eine neue Prüfung aus."),
+                 (T("product_metrics", ("none",), "normal", "Keine Kennzahl überschreitet ihre Grenze"), T("product_metrics", ("none",), "deviating", "Mindestens eine Kennzahl überschreitet ihre Grenze")),
+                 preconditions=("Einmal je Monat und Produkt",)),
 )
 
 if len({event.code for event in EVENTS}) != len(EVENTS):

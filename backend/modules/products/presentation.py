@@ -18,10 +18,11 @@ def _serializable(value):
     return value
 
 
-def product_catalog(public=False):
+def product_catalog(public=False, on_sale=NEW_BUSINESS_VERSIONS):
+    """``on_sale`` nennt die Versionen mit gültiger Freigabe."""
     lines = {}
     for key, version in VERSIONS.items():
-        available = key in NEW_BUSINESS_VERSIONS
+        available = key in NEW_BUSINESS_VERSIONS and key in on_sale
         if public and not available:
             continue
         line_id = version.acceptance_rules.line_id

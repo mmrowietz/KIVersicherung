@@ -90,6 +90,8 @@ Leitung und Zuständige kommen zuerst, weil spätere Teile Beschlüsse und benan
 
 **Abnahme:** Ohne gültige Freigabe entsteht für eine Produktversion kein neues Angebot, bestehende Verträge laufen weiter. Gespeichert sind Zielmarkt, Vertriebsweg, Prüfung des Tarifs und Stellungnahme. Kennzahlen je Produkt entstehen von selbst, eine Regel verlangt bei Abweichung oder nach einem Jahr eine neue Prüfung.
 
+**Umgesetzt am 1. Januar 2027**, siehe [Produkt- und Tariffreigabe](../vertrag/produktfreigabe.md).
+
 ## 79. Falsche Angaben und Gefahrerhöhung
 
 **Wo eine Person nötig ist:** Rücktritt, Kündigung und Anfechtung wirken gegen den Kunden und brauchen die Bewertung seines Verschuldens (§§ 19 bis 22 VVG, Art. 22 DSGVO).

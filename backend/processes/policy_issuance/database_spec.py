@@ -1,6 +1,6 @@
 from ...database.specifications.types import WorkflowSpec, step
 
-SPEC = WorkflowSpec("policy-issuance", "5", (
+SPEC = WorkflowSpec("policy-issuance", "6", (
     step("customer", "implemented", "separate", "Kundenangaben kommen mit dem Antrag. Fehlt die Eindeutigkeit, weist sich der Kunde nach.",
          reads=("customers", "customer_versions", "customer_intervals", "customer_merges", "privacy_requests", "applications", "identity_review", "application_inquiries"),
          appends=("customers", "customer_versions", "identity_review", "assignments", "application_inquiries", "application_decisions", "application_prices"),
@@ -9,7 +9,7 @@ SPEC = WorkflowSpec("policy-issuance", "5", (
                 "Ohne Nachweis eigener neuer Kunde. Entsprechen alle Angaben einem früheren Stand, endet der Antrag.",
                 "Der Code steht nur im Schreiben, die Datenbank kennt seinen Hashwert. Fünf Fehlversuche sperren ihn.")),
     step("product", "implemented", "read_only", "Produktkatalog im Programm.",
-         reads=("products",), rules=("Gebundene Produktversion bestimmt Tarif und Prüfregeln.",)),
+         reads=("products", "product_approvals", "governance", "privacy_records"), rules=("Gebundene Produktversion bestimmt Tarif und Prüfregeln.", "Regel produktfreigabe-demo-v1: Angebot, Beitrag, Unterlagen und Antrag nur mit gültiger Freigabe für den Vertriebsweg. Gespeicherte Angebote bleiben annehmbar.")),
     step("information", "implemented", "separate", "Unterlagen vor dem Antrag erstellen, im Wortlaut speichern und anzeigen.",
          reads=("products", "offers"), appends=("application_information", "standalone_prices"),
          rules=("Regel pre-contract-demo-v1: Produktinformationsblatt, Bedingungen, Vertragsinformationen und Widerrufsbelehrung, ohne Angaben zur Person.",

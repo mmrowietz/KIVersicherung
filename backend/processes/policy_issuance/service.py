@@ -1,6 +1,6 @@
 """Fiktive lokale Antragsannahme und Angebote mit festgehaltenem Beitrag."""
 from ..portal_access import service as portal_access
-from ...database import applications
+from ...database import applications, product_approval_store
 from ...database.calculation_history import record_calculation
 from ...modules.products.demo_tariff import DEMO_VERSION
 from ...modules.products.catalog import new_business_version
@@ -8,11 +8,17 @@ from ...modules.products.pricing import price
 from ...modules.customers.service import FIELDS, normalize
 
 
-def _terms(payload):
+def _offered(product, version, channel):
+    """Produktversion für Neuanträge mit gültiger Freigabe für den Vertriebsweg (§ 23 VAG)."""
+    selected = new_business_version(product, version)
+    product_approval_store.require_on_sale(product, version, channel)
+    return selected
+
+
+def _terms(payload, channel):
     """Gewählte Produktversion mit geprüftem Beginn und Ende."""
     start = applications.effective_date(payload.get("effective_at"))
-    selected = new_business_version(payload.get("product", DEMO_VERSION.product.id),
-                                   payload.get("version", DEMO_VERSION.version))
+    selected = _offered(payload.get("product", DEMO_VERSION.product.id), payload.get("version", DEMO_VERSION.version), channel)
     end = applications.effective_date(payload["effective_until"]) if payload.get("effective_until") else None
     if end is not None and end <= start:
         raise ValueError("Das fachliche Ende muss nach dem Beginn liegen.")
@@ -44,25 +50,25 @@ def _consents(consents, channel):
     return consents
 
 
-def quote(payload):
+def quote(payload, channel):
     """Beitrag vor dem Antrag. Mit Beginn zählt das Alter an diesem Tag, wie im Antrag, sonst das heutige."""
     required = {"product", "version", "inputs"}
     if not isinstance(payload, dict) or not required <= set(payload) <= {*required, "effective_at"}:
         raise ValueError("Produkt, Version und Tarifeingaben werden benötigt.")
     if "effective_at" in payload:
-        selected, start, _ = _terms(payload)
+        selected, start, _ = _terms(payload, channel)
     else:
-        selected, start = new_business_version(payload["product"], payload["version"]), applications.clock.today()
+        selected, start = _offered(payload["product"], payload["version"], channel), applications.clock.today()
     inputs, report = price(selected.product.id, selected.version, payload["inputs"], start)
     return dict(report, calculation_id=record_calculation(inputs, report))
 
 
-def information(payload):
+def information(payload, channel):
     """Unterlagen zum gewünschten Tarif, Beginn und Beitrag, bevor der Kunde den Antrag stellt."""
     fields = {"product", "version", "inputs", "effective_at", "payment_frequency"}
     if not isinstance(payload, dict) or not {"inputs", "effective_at"} <= set(payload) <= fields:
         raise ValueError("Die Angaben für die Unterlagen sind unvollständig oder nicht vorgesehen.")
-    selected, start, end = _terms(payload)
+    selected, start, end = _terms(payload, channel)
     inputs, quote = price(selected.product.id, selected.version, payload["inputs"], start)
     record_calculation(inputs, quote)
     return applications.provide_information(quote, start, end, payload.get("payment_frequency", "yearly"))
@@ -82,7 +88,7 @@ def submit(payload, channel="internal"):
         raise ValueError("Der Neuantrag enthält nicht vorgesehene Angaben.")
     if not isinstance(payload.get("customer"), dict) or set(payload["customer"]) - set(FIELDS):
         raise ValueError("Der Neuantrag enthält nicht vorgesehene Kundenangaben.")
-    selected, start, end = _terms(payload)
+    selected, start, end = _terms(payload, channel)
     inputs = payload.get("inputs")
     customer = normalize(payload.get("customer"))
     if not isinstance(inputs, dict) or inputs.get("postal_code") != customer["postal_code"]:
@@ -98,7 +104,7 @@ def offer(payload, channel, actor=None):
     optional = {"product", "version", "payment_frequency", *(("effective_until",) if channel == "internal" else ())}
     if not isinstance(payload, dict) or not {"inputs", "effective_at"} <= set(payload) <= {"inputs", "effective_at", *optional}:
         raise ValueError("Die Angaben zum Angebot sind unvollständig oder nicht vorgesehen.")
-    selected, start, end = _terms(payload)
+    selected, start, end = _terms(payload, channel)
     inputs, quote = price(selected.product.id, selected.version, payload["inputs"], start)
     outcome, reason, _ = selected.acceptance_rules.evaluate(inputs)
     if outcome != "accepted":

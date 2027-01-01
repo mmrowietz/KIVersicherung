@@ -18,6 +18,8 @@ Für Kundenportal, interne Steuerung, technischen Arbeitsplatz und Kontenverwalt
 python3 -m backend.auth create mein-name --role admin --role internal --role technical
 ```
 
+In einem neu angelegten Bestand sind Neuanträge und automatische Entscheidungen zunächst gesperrt. Nötig sind die [Produktfreigabe](docs/vertrag/produktfreigabe.md#neue-und-vorhandene-bestände) und die [Folgenabschätzung](docs/recht/datenschutz-nachweise.md).
+
 Details stehen in [docs/kunden/zugriff-und-konten.md](docs/kunden/zugriff-und-konten.md). Tägliche Sicherungen und die Wiederherstellung beschreibt [docs/betrieb/it-betrieb.md](docs/betrieb/it-betrieb.md). `KIV_BACKUP_DIR` legt sie auf einen anderen Datenträger. Den Umgang mit dem Geburtsdatum beschreibt [docs/recht/datenschutz-loeschkonzept.md](docs/recht/datenschutz-loeschkonzept.md).
 
 ## Projektstand

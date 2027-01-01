@@ -65,7 +65,7 @@ class QuoteTests(OfferCase):
         born = TODAY.replace(year=TODAY.year - 40, day=min(TODAY.day, 28)) + timedelta(days=20)  # Der Geburtstag liegt vor dem Beginn.
         inputs = dict(INPUTS, birth_date=str(born))
         status, found = self.quote(inputs=inputs, effective_at=START)
-        documents = issuance.information({"inputs": inputs, "effective_at": START})
+        documents = issuance.information({"inputs": inputs, "effective_at": START}, "public")
         self.assertEqual((status, found["premium"]), (200, documents["premium"]))
         self.assertEqual(found["premium"], self.offer(inputs=inputs)["quote"]["premium"])
         with closing(sqlite3.connect(os.path.join(os.environ["KIV_DATA_DIR"], "calculations.db"))) as db:

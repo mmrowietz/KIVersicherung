@@ -22,7 +22,7 @@ Die Seite „Datenschutz-Nachweise“ (`/intern#/data-protection`) zeigt Verzeic
 
 ## Neue Bestände
 
-Legt der Server oder der Tageslauf einen Bestand neu an, setzt er einen Merker. Entscheidende Abläufe stehen dann auf „Folgenabschätzung fehlt“, bis eine bestätigte Fassung sie nennt. Vorhandene Bestände laufen weiter. Ein später hinzugefügter entscheidender Ablauf wartet dort ebenfalls auf eine neue Fassung.
+Legt der Server oder der Tageslauf einen Bestand neu an, setzt er einen Merker. Entscheidende Abläufe stehen dann auf „Folgenabschätzung fehlt“, bis eine bestätigte Fassung sie nennt. Derselbe Merker verlangt vor dem ersten Verkauf eine [Produktfreigabe](../vertrag/produktfreigabe.md). Vorhandene Bestände laufen weiter. Ein später hinzugefügter entscheidender Ablauf wartet dort ebenfalls auf eine neue Fassung.
 
 ## Neue Verarbeitungen
 

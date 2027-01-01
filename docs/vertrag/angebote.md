@@ -16,6 +16,7 @@ Teil von Schritt 18 im [Umsetzungsplan](../plaene/umsetzungsplan.md). Eine Beitr
 
 | Regel | Festlegung |
 | --- | --- |
+| Freigabe | Nur mit gültiger [Produktfreigabe](produktfreigabe.md) für den Vertriebsweg |
 | Beginn | Ab heute und innerhalb der Tarifgültigkeit |
 | Alter | Zum Versicherungsbeginn, wie im Antrag |
 | Annahmeregeln | Lehnt die Produktversion die Angaben ab, entsteht kein Angebot |

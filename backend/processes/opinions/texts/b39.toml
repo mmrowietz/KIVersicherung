@@ -1,0 +1,148 @@
+written_on = "2027-01-01"
+model = "claude-opus-5-6"
+subject = "c1e64ba263957734"
+certainty = "medium"
+builds_on = ["G2"]
+
+question = '''
+Was darf die App bei Freigabe, Überwachung und Verkaufsstopp eines Tarifs selbst tun, und wofür braucht sie Menschen?
+'''
+
+short_answer = '''
+Kein Produkt darf ohne interne Freigabe verkauft werden [1]. Vorher muss ein Zielmarkt feststehen [3]. Beides ist eine Wertung, die als wesentliche Entscheidung zwei Personen der Leitung treffen [2].
+Die Versicherungsmathematik nimmt Stellung [5]. Das Gesetz verlangt das zur Zeichnungspolitik im Ganzen. Die Stellungnahme je Tarif ist eine eigene Festlegung.
+Produktangaben, Tarifprüfung, Kennzahlen und Termine erledigt die App. Die Sperre ohne Freigabe wirkt automatisch.
+'''
+
+facts = '''
+Mitarbeitende speichern je Produktversion Zielmarkt, Vertriebsweg, statistische Grundlage, Risiken und Testergebnisse. Die App ergänzt Produktangaben, eine Prüfung des Tarifs und die letzten Kennzahlen. Die bestellte Person für die Versicherungsmathematik nimmt Stellung, zwei Personen der Geschäftsleitung beschließen.
+Ohne gültige Freigabe entstehen weder Beitrag, Angebot, Antrag noch ein Wechsel in den Tarif. Ändert sich der Inhalt der Version, endet die Freigabe. Gespeicherte Angebote und Verträge gelten weiter.
+Ein Lauf berechnet jeden Monat Kennzahlen über zwölf Monate. Nach einem Jahr oder bei einer Abweichung verlangt der Arbeitskorb eine neue Prüfung. Eine Person der Geschäftsleitung kann den Verkauf sofort anhalten.
+Bestände, die es vor dieser Regel gab, übernehmen die verkauften Versionen. Sie sind nach 90 Tagen erstmals zu prüfen.
+'''
+
+counter = '''
+Gegen die Übernahme spricht, dass diese Versionen nie geprüft wurden. In einem echten Betrieb müsste die Freigabe vorliegen, bevor der Verkauf weiterläuft. In der Demo gibt es keine echten Kunden.
+Man könnte verlangen, dass eine überfällige Prüfung den Verkauf beendet. Das Gesetz ordnet das nicht an.
+'''
+
+minimum = '''
+Auslöser: neue oder geänderte Version, Abweichung einer Kennzahl, Ablauf eines Jahres.
+Person: Produktentwicklung für die Unterlagen, Versicherungsmathematik für die Stellungnahme, zwei Personen der Leitung für die Freigabe, eine für den Stopp.
+Angaben: Zielmarkt, Vertriebsweg, Leistungen, Tarifprüfung, Risiken, Tests, Kennzahlen und Stellungnahme.
+Handlung: freigeben, ablehnen oder anhalten.
+Frist: vor dem Verkauf, danach jährlich.
+Nachweis: Unterlagen mit Prüfsumme, Stellungnahme und Beschluss.
+'''
+
+own_rules = '''
+Die Frist von einem Jahr, die 90 Tage nach der Übernahme, alle Grenzen der Kennzahlen und der Hinweis bei Beitragssprüngen ab 30 % sind eigene Festlegungen ohne statistische Grundlage.
+'''
+
+changes = '''
+1. Vor echtem Betrieb jede Version regulär freigeben und die Übernahme beenden.
+2. Den Zielmarkt im Antrag prüfen, nicht nur speichern.
+3. Die Grenzen der Kennzahlen mit echten Daten festlegen.
+'''
+
+open_points = '''
+- Die europäische Verordnung mit Einzelheiten zur Produktfreigabe fehlt in der Rechtsdatenbank.
+- Wann eine Änderung wesentlich ist, sagt das Gesetz nicht. Die App behandelt jede Änderung an Leistung, Beitrag, Annahme und Fristen so.
+'''
+
+[[sections]]
+title = "Wer gibt ein Produkt frei?"
+text = '''
+Das Gesetz verlangt ein Verfahren für die interne Freigabe [1] und vorher einen bestimmten Zielmarkt [3]. Ob ein Produkt Kunden nützt, lässt sich nicht ausrechnen. An wesentlichen Entscheidungen wirken zwei Personen der Leitung mit [2].
+'''
+result = '''
+Zwei Personen der Leitung entscheiden. Die App bereitet vor und setzt die Sperre durch.
+'''
+
+[[sections]]
+title = "Wer beurteilt den Tarif?"
+text = '''
+Die versicherungsmathematische Funktion nimmt zur allgemeinen Zeichnungs- und Annahmepolitik Stellung [5]. Unterschiede nach dem Alter brauchen eine anerkannte Kalkulation [6].
+'''
+result = '''
+Eine fachkundige Person nimmt Stellung. Rechnen darf die App.
+'''
+
+[[sections]]
+title = "Was gilt nach dem Verkaufsstart?"
+text = '''
+Produkte sind regelmäßig zu überprüfen [4]. Kennzahlen und Termine kann eine Regel überwachen. Die Folgen beurteilt eine Person.
+'''
+result = '''
+Überwachung automatisch, neue Freigabe oder Stopp durch Menschen.
+'''
+
+[[ratings]]
+event = "product_dossier_save"
+title = ""
+level = "3"
+reason = "Zielmarkt und Risiken sind Wertungen [3]. Zahlen und Prüfungen ergänzt die App."
+provisions = "§ 23 VAG"
+
+[[ratings]]
+event = "product_opinion"
+title = ""
+level = "3"
+reason = "Die Stellungnahme ist eine Aufgabe der versicherungsmathematischen Funktion [5]."
+provisions = "§ 31 VAG"
+
+[[ratings]]
+event = "product_sale_stop"
+title = ""
+level = "3"
+reason = "Ob ein Produkt noch zum Zielmarkt passt, ist zu beurteilen [4]. Ein Stopp schützt Kunden, deshalb genügt eine Person."
+provisions = "§ 23 VAG"
+
+[[ratings]]
+event = "product_metrics"
+title = ""
+level = "0"
+reason = "Die Berechnung bereitet die Überprüfung nur vor [4]."
+provisions = "§ 23 VAG"
+
+[[sources]]
+kind = "provision"
+act = "vag"
+key = "p23"
+direction = "limits"
+quote = '''ein Verfahren für die interne Freigabe zum Vertrieb jedes einzelnen Versicherungsprodukts'''
+
+[[sources]]
+kind = "position"
+id = "bafin-rs-rundschreiben-09-25-va"
+place = "51"
+direction = "limits"
+quote = '''dass an jeder wesentlichen Entscheidung des Unternehmens mindestens zwei Personen, die das Unternehmen tatsächlich leiten, beteiligt sind, bevor die betreffende Entscheidung umgesetzt wird'''
+
+[[sources]]
+kind = "provision"
+act = "vag"
+key = "p23"
+direction = "limits"
+quote = '''ein bestimmter Zielmarkt festgelegt wird'''
+
+[[sources]]
+kind = "provision"
+act = "vag"
+key = "p23"
+direction = "limits"
+quote = '''Die Unternehmen haben die Versicherungsprodukte regelmäßig zu überprüfen.'''
+
+[[sources]]
+kind = "provision"
+act = "vag"
+key = "p31"
+direction = "limits"
+quote = '''eine Stellungnahme zur allgemeinen Zeichnungs- und Annahmepolitik und zur Angemessenheit der Rückversicherungsvereinbarungen'''
+
+[[sources]]
+kind = "provision"
+act = "agg"
+key = "p20"
+direction = "limits"
+quote = '''auf anerkannten Prinzipien risikoadäquater Kalkulation beruht'''

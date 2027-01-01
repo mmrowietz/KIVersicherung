@@ -230,6 +230,13 @@ def _data_protection(db, today):
         yield _case("data-protection", key, "Datenschutz-Nachweise", reason)
 
 
+def _product_approval(db, today):
+    from . import product_approval_store
+
+    for key, title, reason, due in product_approval_store.problems(db, today):
+        yield _case("product-approval", key, title, reason, due=due, basis="Eigene Frist für die regelmäßige Überprüfung (§ 23 VAG)" if due else None, source=OWN if due else None)
+
+
 def _it_operations(db, today):
     from . import it_store  # lädt Fachmodule, die selbst auf den Bestand zugreifen
 
@@ -268,7 +275,7 @@ def _erasure(db, today):
         yield _case("erasure", row["id"], f"Löschlauf {row['id']}", "Zu viele Einträge für einen Lauf der Regel. Es wurde nichts gelöscht.")
 
 
-_COLLECTORS = (_erasure, _identity, _claims, _disputes, _conversations, _recoveries, _bank, _adjustments, _terminations, _operations, _releases, _online, _governance, _incidents, _it_operations, _data_protection, _external)
+_COLLECTORS = (_erasure, _identity, _claims, _disputes, _conversations, _recoveries, _bank, _adjustments, _terminations, _operations, _releases, _online, _governance, _incidents, _it_operations, _data_protection, _product_approval, _external)
 
 
 def cases(db, today):

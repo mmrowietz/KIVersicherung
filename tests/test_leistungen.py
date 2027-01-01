@@ -97,7 +97,7 @@ class ContractTests(ContractCase):
         return answer.status, answer.json()
 
     def test_conditions_belong_to_the_documents_before_consent(self):
-        given = issuance.information({"inputs": INPUTS, "effective_at": START, **self.TERMS})["content"]
+        given = issuance.information({"inputs": INPUTS, "effective_at": START, **self.TERMS}, "public")["content"]
         for item in NEW.contents:
             for text in (*item.terms, *(exclusion.text for exclusion in item.exclusions)):
                 self.assertIn(text, given)
@@ -105,7 +105,7 @@ class ContractTests(ContractCase):
             self.assertIn(exclusion.text, given)
         self.assertIn("Selbstbeteiligung 150 EUR", given)
         self.assertNotIn("keine weiteren Ausschlüsse", given)
-        self.assertNotIn("Leistung 1:", issuance.information({"inputs": INPUTS, "effective_at": START})["content"])
+        self.assertNotIn("Leistung 1:", issuance.information({"inputs": INPUTS, "effective_at": START}, "public")["content"])
 
     def test_the_contract_shows_the_terms_of_its_version_over_time(self):
         policy_id, customer_id = self.contract("demo-3")
