@@ -65,6 +65,7 @@ Schritt 47 im [Umbauplan](../plaene/automatisierungsumbau.md#47-aufsicht-über-a
 | `incident-watch` | [Vorfälle erkennen und an Meldefristen erinnern](vorfaelle.md) | nein | Art. 17, 19 DORA; Art. 33 DSGVO | Vorfälle meldet nur noch eine Person. Gesetzliche Fristen laufen weiter und stehen im Arbeitskorb. |
 | `it-operations` | [Daten sichern und Systeme erfassen](it-betrieb.md) | nein | Art. 8, 12 DORA; Art. 32 DSGVO | Es entstehen keine neuen Sicherungen. Von Hand geht es mit `python3 -m backend.jobs.backups create`. |
 | `product-monitoring` | [Produkte überwachen](../vertrag/produktfreigabe.md) | nein | § 23 VAG | Es entstehen keine neuen Kennzahlen. Der Verkauf läuft weiter. |
+| `annuity-payments` | [Fällige Renten zahlen](../schaden/personenschaeden-renten.md#renten) | nein | § 843 BGB; § 14 VVG | Fällige Raten bleiben offen. Nach dem Anhalten holt der nächste Lauf sie nach. Bis dahin droht Verzug. |
 | `disclosure-deadlines` | [Rechte aus falschen Angaben verfallen lassen](../vertrag/anzeigepflicht.md) | nein | §§ 21, 24 VVG; § 124 BGB | Abgelaufene Fälle bleiben im Arbeitskorb stehen. Eine verspätete Erklärung verhindert das Programm trotzdem. |
 
 Die Angaben stehen in `backend/modules/oversight/register.py`, die geltenden Regelversionen in `backend/jobs/rulesets.py`.

@@ -36,12 +36,13 @@ KINDS = {  # Art des Beschlusses: Bezeichnung und Vorschrift
     "emergency": ("Notfallplan", "Art. 5, 11 DORA"),
     "privacy": ("Datenschutz-Nachweis bestätigen", "Art. 24, 30, 35 DSGVO"),
     "product": ("Produkt oder Tarif freigeben", "§§ 23, 31 VAG"),
+    "large_loss": ("Großschaden zustimmen", "§ 23 VAG"),
     "audit_measure": ("Maßnahme nach einer Feststellung der Revision", "§ 30 Abs. 2 VAG"),
     "other": ("Andere wesentliche Entscheidung", "§ 23 VAG"),
 }
 # Wesentliche Entscheidungen mit eigenem Ablauf
-ELSEWHERE = (("Beitragsanpassung", "#/premium-adjustments"), ("Quartalsbericht", "#/reports"), ("Automatische Abläufe", "#/oversight"), ("Datenschutz-Nachweise", "#/data-protection"), ("Produktfreigabe", "#/product-approval"))
-OWN_FLOW = ("privacy", "product")  # Beschlüsse, die nur ihr eigener Ablauf vorlegt
+ELSEWHERE = (("Beitragsanpassung", "#/premium-adjustments"), ("Quartalsbericht", "#/reports"), ("Automatische Abläufe", "#/oversight"), ("Datenschutz-Nachweise", "#/data-protection"), ("Produktfreigabe", "#/product-approval"), ("Großschäden", "#/injuries"))
+OWN_FLOW = ("privacy", "product", "large_loss")  # Beschlüsse, die nur ihr eigener Ablauf vorlegt
 _CONFLICTING = {"admin": "Kontenverwaltung", "management": "Geschäftsleitung", "technical": "Technik"}
 
 

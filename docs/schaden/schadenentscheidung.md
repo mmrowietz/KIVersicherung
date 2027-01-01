@@ -33,6 +33,8 @@ Teil 2 der Schadenbearbeitung, baut auf der [Schadenmeldung](schadenmeldung.md) 
 
 Die Vorgänge `claim_review` und `claim_decision` mit ihren Folgen stehen im [Vorgangskatalog](../betrieb/vorgangskatalog.md).
 
+Steigen die Leistungen eines Schadens über 50.000 Euro, müssen vorher zwei Personen der Geschäftsleitung zustimmen, siehe [Großschäden](personenschaeden-renten.md#großschäden). Das gilt auch für Abschläge.
+
 ## Abschlag bei langer Prüfung
 
 Regel `claim-advance-demo-v1`, Vorlage ist § 14 Abs. 2 VVG. Der Kunde kann einen Monat nach der Anzeige verlangen, was der Versicherer voraussichtlich mindestens zahlen muss.

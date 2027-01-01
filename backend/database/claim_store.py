@@ -9,6 +9,7 @@ from ..modules.claims import advances, consents, coverage, decisions, dialogue, 
 from ..modules.customers import identity
 from ..modules.customers.privacy import erasure_journal, measures
 from ..modules.documents import attachments
+from ..modules.injuries import annuities, large_losses
 from ..modules.policies import holders, tariffs
 from ..modules.products.catalog import VERSIONS
 
@@ -342,9 +343,33 @@ def propose_with_decision(db, claim_id, position, recipient, actor, recorded):
         apply_event(db, "claim_payment_proposal", claim, recorded, {"item": item, "recipient": recipient, "actor": actor})
 
 
-def decide(db, claim, decided, actor, recorded, basis=None, automatic=False):
-    """Prüft und speichert Entscheidungen in der Transaktion des Aufrufers. ``basis`` fehlt nach Einspruch und Urteil und bei ``automatic``, der Zusage nach Regel."""
+def require_management(db, claim, recorded, amounts=None):
+    """Großschaden: Steigen die Leistungen über die Grenze, müssen vorher zwei Personen der Geschäftsleitung zustimmen. Ohne ``amounts`` zählt der erreichte Stand."""
+    capital = annuities.capital(db, claim["id"], clock.business_day(recorded))
+    before = large_losses.benefit(claim["items"]) + capital if amounts is not None else large_losses.ZERO
+    large_losses.require(db, claim, large_losses.benefit(claim["items"], amounts) + capital, before)
+
+
+def _require_room(db, claim, recorded, amounts):
+    """Auch Renten verbrauchen die Leistungsgrenze. Eine Kürzung bleibt möglich."""
+    for part in (item for item in claim["items"] if amounts.get(item["position"]) and item["coverage_limit"] is not None):
+        same = [item for item in claim["items"] if item["coverage_id"] == part["coverage_id"]]
+        capital = annuities.capital(db, claim["id"], clock.business_day(recorded), items={item["id"] for item in same})
+        total = large_losses.benefit(same, amounts) + capital
+        if capital and total > Decimal(part["coverage_limit"]) and total > large_losses.benefit(same) + capital:
+            raise ValueError(f"Mit den Renten überschreiten die Leistungen von zusammen {total:.2f} {part['currency']} die Leistungsgrenze von {part['coverage_limit']} {part['currency']} je Schaden.")
+
+
+def decide(db, claim, decided, actor, recorded, basis=None, automatic=False, judged=False):
+    """Prüft und speichert Entscheidungen in der Transaktion des Aufrufers. ``basis`` fehlt nach Einspruch und Urteil und bei ``automatic``, der Zusage nach Regel.
+
+    ``judged``: Ein Gericht hat entschieden. Das hält die Geschäftsleitung nicht auf, erst die Zahlung braucht ihre Zustimmung.
+    """
     decisions.check(claim["items"], decided)
+    if not judged:
+        amounts = {decision.position: decision.amount for decision in decided}
+        _require_room(db, claim, recorded, amounts)
+        require_management(db, claim, recorded, amounts)
     chosen = {decision.position for decision in decided}
     for item in claim["items"]:
         if item["position"] in chosen:
@@ -376,6 +401,8 @@ def answer_claim_advance(claim_id, request_id, outcome, reason, preparation, act
         advances.check_amounts(claim, granted, clock.business_day(recorded))
         chosen = [decisions.Decision(entry["position"], entry["assessment_id"], "partial", chosen_reason["text"], entry["amount"]) for entry in granted]
         decisions.check(claim["items"], chosen)
+        _require_room(db, claim, recorded, {entry.position: entry.amount for entry in chosen})
+        require_management(db, claim, recorded, {entry.position: entry.amount for entry in chosen})
         for entry in chosen:
             require_current_cover(db, claim, _item(claim, entry.position))
         apply_event(db, "claim_advance_decision", claim, recorded, {

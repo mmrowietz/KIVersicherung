@@ -314,7 +314,7 @@ class DisclosureTests(PortalCase):
         # Texte, die eine Regel schreibt oder die nur Kennungen enthalten
         by_rule = {("customer_privacy_requests", "note"), ("sepa_mandates", "reference"), ("policy_change_evaluations", "reason"), ("dunning_closures", "reason"),
                    ("cancellation_cure_results", "reason"), ("termination_proposals", "reason"), ("withdrawal_results", "reason"), ("refund_results", "reason"),
-                   ("identity_decisions", "reason"), ("application_decisions", "reason"), ("attachment_checks", "reason"), ("action_decisions", "reason"),
+                   ("identity_decisions", "reason"), ("application_decisions", "reason"), ("attachment_checks", "reason"), ("action_decisions", "reason"), ("expert_invoices", "reason"),
                    ("application_information", "content"), ("change_reviews", "reason")}  # Zu Kündigungen heißt die eigene Begründung ``request_reason``.
         with closing(store.open_store()) as db:
             for table in inventory.TABLES:

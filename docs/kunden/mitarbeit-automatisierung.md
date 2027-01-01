@@ -16,12 +16,12 @@ Die Seite `/technik#/staff-tasks` zeigt, an welchen Abläufen Mitarbeitende noch
 
 ## Ergebnis
 
-48 Aufgaben, davon 29 nur mit Mitarbeitenden möglich. 77 von 259 umgesetzten Vorgängen laufen ohne sie, 54 weitere lösen Mitarbeitende nur ersatzweise oder ausnahmsweise aus.
+59 Aufgaben, davon 37 nur mit Mitarbeitenden möglich (Stand Schritt 80). 97 von 334 umgesetzten Vorgängen laufen ohne sie, 64 weitere lösen Mitarbeitende nur ersatzweise oder ausnahmsweise aus.
 
 | Einstufung | Aufgaben |
 | --- | --- |
 | Automatisierbar | Vertrag auf eine andere Person übertragen |
-| Teilweise automatisierbar | 22 Aufgaben, darunter [Kontoauszüge, Guthaben und Rückzahlungen](../zahlung/zahlungsverkehr.md), [Begründungskatalog](../schaden/fallaufbereitung-begruendungen.md), [Verfahren](../schaden/verfahren.md), [Klagen gegen Kunden](../schaden/abwehr-fuer-kunden.md), [eigene Klagen](../schaden/eigene-klagen.md), Schadenentscheidung, Abschläge, Schadenzahlung, Todesfall und Kündigung wegen Zahlungsverzugs |
+| Teilweise automatisierbar | 28 Aufgaben, darunter [Personenschäden, Renten und Gutachten](../schaden/personenschaeden-renten.md), [Kontoauszüge, Guthaben und Rückzahlungen](../zahlung/zahlungsverkehr.md), [Begründungskatalog](../schaden/fallaufbereitung-begruendungen.md), [Verfahren](../schaden/verfahren.md), [Klagen gegen Kunden](../schaden/abwehr-fuer-kunden.md), [eigene Klagen](../schaden/eigene-klagen.md), Schadenentscheidung, Abschläge, Schadenzahlung, Todesfall und Kündigung wegen Zahlungsverzugs |
 | Bleibt beim Menschen | [Sanktionstreffer und Abweichungen der Bank](../zahlung/zahlungsverkehr.md) klären, Ausnahmen bei Geburtsdatum, Dubletten, Auskunft und Löschung (Normalfall [im Portal](kundenportal-daten.md)), unklare Identität klären, [Einsprüche](../schaden/einsprueche.md) bearbeiten, Beiträge im Bestand anpassen, ordentliche Kündigung und Kündigung nach einem Schaden, Rollen vergeben, [Experimente](../betrieb/experimente.md) freigeben, [Produktentwicklung](../vertrag/produktentwicklung.md), [Zugang zu KI-Modellen](../ki/modellzugang.md#schalter), Berichte an die Aufsicht |
 | Läuft schon ohne | Antrag, Kundendaten, Vertragsänderungen, Kündigung, Schadenmeldung und Eingang von Einsprüchen |
 

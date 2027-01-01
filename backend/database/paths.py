@@ -50,6 +50,11 @@ def cross_test_path():
     return data_dir() / "cases.db"
 
 
+def health_path():
+    """Gesundheitsakten zu Personenschäden. Nur Zuständige lesen sie, der Explorer öffnet sie nicht."""
+    return data_dir() / "health.db"
+
+
 # Alle Datenbanken mit ihrem Zweck. Die tägliche Sicherung und das Systemverzeichnis richten sich danach.
 DATABASES = (
     (contracts_path, "Anträge, Verträge, Zahlungen, Schäden, Schriftverkehr und Nachweise"),
@@ -60,6 +65,7 @@ DATABASES = (
     (experiments_path, "Experimente unter Pseudonym"),
     (analysis_path, "Produktentwicklung mit erzeugten Daten"),
     (ai_path, "Protokoll des Modellzugangs"),
+    (health_path, "Gesundheitsakten zu Personenschäden mit Protokoll der Zugriffe"),
     (cross_test_path, "Erzeugte Testfälle und Antworten der Modelle"),
 )
 

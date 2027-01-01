@@ -45,6 +45,7 @@ Schnittstellen unter `/api/internal/governance`: `GET` Übersicht, `POST /resolu
 
 ## Grenzen
 
+- Die Vorlage eines [Großschadens](../schaden/personenschaeden-renten.md#großschäden) entsteht nur auf der Seite „Große Schäden“, abgestimmt wird hier.
 - Ob jemand geeignet ist, beurteilt die Geschäftsleitung. Die App speichert nur den Nachweis.
 - Ob eine Abberufung der Datenschutzbeauftragten zulässig ist (Art. 38 Abs. 3 DSGVO), prüft sie nicht.
 - Die Bestellung der Geschäftsleitung selbst fehlt. Wer dazugehört, folgt aus der Rolle `management`.

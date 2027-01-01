@@ -63,5 +63,5 @@ Die Reserve gehört zum Teilschaden, weil Schadenart, Deckung und Entscheidung d
 - Nur Einzelreserven für gemeldete Schäden. Reserven für noch nicht gemeldete Schäden, Regulierungskosten und Rückversicherung fehlen.
 - Die Pauschale wird je Teilschaden auf die Leistungsgrenze begrenzt, nicht über alle Teilschäden zusammen.
 - Kosten der Abwehr stehen als eigene Reserve beim Verfahren und nicht hier.
-- Eine manuelle Anpassung im Einzelfall ist nicht vorgesehen.
+- Eine manuelle Anpassung im Einzelfall ist nicht vorgesehen. Die Rückstellung einer [Rente](personenschaeden-renten.md#renten) bestätigt die Versicherungsmathematik getrennt davon.
 - Beträge sind fiktiv und weder versicherungsmathematisch noch bilanziell geprüft.

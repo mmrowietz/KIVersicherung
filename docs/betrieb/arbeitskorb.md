@@ -29,6 +29,9 @@ Schritt 48 im [Umbauplan](../plaene/automatisierungsumbau.md#48-ein-arbeitskorb-
 | Vertragsübertragung entscheiden | [Übertragungen](../kunden/versicherungsnehmerwechsel.md#übertragung-im-portal), die eine Regel weitergibt | transfers |  |
 | Kündigung prüfen | Wegen Zahlungsverzugs kündigen oder zurücktreten, Ordentlich oder nach einem Schaden kündigen | policies |  |
 | Falsche Angaben oder Gefahrerhöhung | [Über falsche Angaben und Gefahrerhöhungen entscheiden](../vertrag/anzeigepflicht.md) | disclosure-cases | Letzter Tag für die Absendung |
+| Rente freigeben oder prüfen | [Renten festsetzen und prüfen](../schaden/personenschaeden-renten.md) | injuries | Prüfung spätestens nach zwölf Monaten |
+| Gutachten nachfragen | [Sachverständige einsetzen](../schaden/personenschaeden-renten.md#sachverständige) | injuries | Frist aus dem Auftrag |
+| Gesundheitsakte ohne Zuständige | [Gesundheitsakten führen](../schaden/personenschaeden-renten.md#gesundheitsakte) | injuries | Rolle management |
 | Beitragsanpassung beschließen | Beiträge im Bestand anpassen | premium-adjustments | Rolle management |
 | Quartalsbericht freigeben | [Quartalsbericht](../recht/quartalsbericht.md) | reports | Rolle management |
 | Umsatz zuordnen | [Kontoauszüge](../zahlung/zahlungsverkehr.md) einlesen und unklare Umsätze klären, Rückzahlungen zu Schäden buchen | bank |  |
@@ -83,7 +86,7 @@ Fälle ohne gesetzliche oder eigene Frist stehen am Ende. Der Korb erfindet kein
 
 ## Umsetzung
 
-- `backend/modules/worklist/register.py`: Arten, abgedeckte Aufgaben, Ausnahmen, Regel `arbeitskorb-demo-v9`.
+- `backend/modules/worklist/register.py`: Arten, abgedeckte Aufgaben, Ausnahmen, Regel `arbeitskorb-demo-v10`.
 - `backend/database/worklist_store.py`: Fälle aus den Fachbeständen, Vertretung und Erinnerung. Migration v049 mit `worklist_deputies` und `worklist_reminders`.
 - `GET /api/internal/worklist`, `POST /api/internal/worklist/kinds/{art}/deputy` mit `deputy` (nur Rolle `management`).
 - Ein Ablauf, der ohne Freigabe gewollt nur mitrechnet ([kleine Schäden](../schaden/kleine-schaeden.md)), ist kein Fall. Angehalten ist er einer.

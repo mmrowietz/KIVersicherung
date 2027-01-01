@@ -591,6 +591,38 @@ SUBJECTS = {item.code: item for item in (
         State("returned", "Zurückgegeben", "Die Geschäftsleitung hat die Fassung mit Begründung zurückgegeben."),
         State("superseded", "Abgelöst", "Eine neuere Fassung ist an die Stelle getreten."),
     ), "Interner Bericht ohne Übermittlung an Behörden. Jede Fassung hat einen eigenen Stand."),
+    Subject("annuity", "Rente nach einem Personenschaden", (
+        State("none", "Keine Rente", "Zu diesem Teilschaden ist keine Rente festgesetzt."),
+        State("proposed", "Wartet auf Freigabe", "Festgesetzt, aber Rückstellung oder zweite Person fehlen. Es fließt kein Geld."),
+        State("rejected", "Abgelehnt", "Die zweite Person hat die Festsetzung mit Begründung abgelehnt."),
+        State("running", "Läuft", "Fällige Raten zahlt der Tageslauf. Eine Person prüft spätestens nach zwölf Monaten."),
+        State("ended", "Beendet", "Der letzte Zeitraum ist vorbei. Neue Raten entstehen nicht."),
+    ), "Ändern und beenden kann nur eine Person, eine zweite gibt frei."),
+    Subject("health_staff", "Zulassung für Gesundheitsakten", (
+        State("none", "Nicht zugelassen", "Diese Person öffnet keine Gesundheitsakte."),
+        State("admitted", "Zugelassen", "Diese Person kann für einzelne Akten zuständig werden."),
+        State("ended", "Beendet", "Alle Zuständigkeiten dieser Person sind ohne Wirkung."),
+    )),
+    Subject("health_case", "Gesundheitsakte", (
+        State("none", "Keine Akte", "Zu diesem Personenschaden sind keine Gesundheitsdaten gespeichert."),
+        State("open", "Angelegt", "Nur Zuständige lesen die Akte. Jeder Zugriff steht im Protokoll."),
+    )),
+    Subject("health_consent", "Einwilligung in die Erhebung von Gesundheitsdaten", (
+        State("none", "Keine Einwilligung", "Von dieser Stelle darf keine Unterlage kommen."),
+        State("valid", "Gültig", "Unterlagen dieser Stelle dürfen gespeichert werden."),
+        State("withdrawn", "Widerrufen", "Ab jetzt dürfen keine weiteren Unterlagen kommen."),
+    ), "Eine Einwilligung für eine einzelne Anfrage deckt genau eine Unterlage."),
+    Subject("expert", "Sachverständige Stelle", (
+        State("none", "Nicht zugelassen", "Diese Stelle erhält keine Aufträge."),
+        State("admitted", "Zugelassen", "Die Regel kann diese Stelle beauftragen."),
+        State("ended", "Zulassung beendet", "Keine neuen Aufträge. Laufende bleiben bestehen."),
+    )),
+    Subject("expert_commission", "Auftrag für ein Gutachten", (
+        State("none", "Kein Auftrag", "Es ist niemand beauftragt."),
+        State("commissioned", "Beauftragt", "Die Stelle hat eine Frist für das Gutachten."),
+        State("report", "Gutachten liegt vor", "Eine Person würdigt es. Am Schaden ändert es nichts von selbst."),
+        State("withdrawn", "Zurückgezogen", "Der Auftrag endete ohne Gutachten."),
+    )),
     Subject("board_resolution", "Beschluss der Geschäftsleitung", (
         State("none", "Kein Beschluss", "Zu dieser Entscheidung liegt nichts vor."),
         State("open", "Offen", "Es fehlen Stimmen. Zwei verschiedene Mitglieder der Geschäftsleitung müssen zustimmen."),

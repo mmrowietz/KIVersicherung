@@ -94,7 +94,10 @@ _DISCLOSED = f"case_id IN (SELECT id FROM disclosure_cases WHERE {_OWN})"
 _DECLARATIONS = f"(SELECT declaration_id FROM withdrawal_results WHERE {_in('application_id', 'applications')})"
 _INQUIRIES = f"inquiry_id IN (SELECT id FROM application_inquiries WHERE {_in('application_id', 'applications')})"
 _REFUNDS = f"order_id IN (SELECT id FROM refund_orders WHERE {_OWN})"
-_ORDERS = f"({_OWN} OR claim_payment_id IN (SELECT id FROM claim_payments WHERE {_CLAIM_ITEMS}))"
+_ANNUITIES = f"annuity_id IN (SELECT id FROM annuities WHERE claim_id IN {_CLAIMS})"
+_COMMISSIONS = f"commission_id IN (SELECT id FROM expert_commissions WHERE claim_id IN {_CLAIMS})"
+_ORDERS = f"""({_OWN} OR claim_payment_id IN (SELECT id FROM claim_payments WHERE {_CLAIM_ITEMS}) OR annuity_payment_id IN (SELECT id FROM annuity_payments WHERE {_ANNUITIES})
+    OR expert_invoice_id IN (SELECT id FROM expert_invoices WHERE {_COMMISSIONS}))"""
 _BANK_ENTRIES = f"(SELECT entry_id FROM bank_assignments WHERE {_OWN})"
 _CANDIDATE_ENTRIES = f"(SELECT entry_id FROM bank_candidates WHERE {_in('customer_id', 'customers')})"
 # Prüfungen gehören zum Kunden, auch wenn eine Schadenzahlung an jemand anderen ging.
@@ -381,7 +384,7 @@ TABLES = (
     Table("payments", "contract", "Zahlungen", _OWN, {"reference": ERASED, "reason": ERASED}, early="recorded_at < :cutoff_at", staff_text=("reference", "reason")),
     # Empfänger einer Schadenzahlung kann jemand anderes sein.
     Table("payment_orders", "contract", "Zahlungsaufträge", _ORDERS, {"recipient": ERASED, "iban": ERASED},
-          withheld=lambda row: ("recipient", "iban") if row["kind"] == "claim" and row["customer_id"] is None else ()),
+          withheld=lambda row: ("recipient", "iban") if row["kind"] in ("claim", "annuity", "expert") and row["customer_id"] is None else ()),
     Table("bank_entries", "contract", "Umsätze im Kontoauszug", f"id IN {_BANK_ENTRIES}",
           {"party_name": ERASED, "iban": ERASED, "purpose": ERASED, "end_to_end": ERASED, "content_key": ERASED}),
     Table("bank_assignments", "contract", "Zuordnung der Umsätze", _OWN, {"reason": ERASED}, staff_text=("reason",)),
@@ -446,6 +449,17 @@ TABLES = (
           withheld=lambda row: ("recipient_name",)),
     Table("claim_payment_decisions", "contract", "Freigaben von Schadenzahlungen",
           f"payment_id IN (SELECT id FROM claim_payments WHERE {_CLAIM_ITEMS})", {"reason": ERASED}, withheld=lambda row: ("reason",)),
+    # Renten stehen einer verletzten dritten Person zu. Der Kunde sieht Höhe und Dauer, nicht Namen, Konto und Begründung.
+    Table("claim_large_losses", "contract", "Zustimmungen der Geschäftsleitung zu Großschäden", f"claim_id IN {_CLAIMS}"),
+    Table("annuities", "contract", "Renten an Geschädigte", f"claim_id IN {_CLAIMS}", {"recipient_name": ERASED}, withheld=lambda row: ("recipient_name",)),
+    Table("annuity_decisions", "contract", "Entscheidungen zu Renten", _ANNUITIES, {"iban": ERASED, "reason": ERASED}, withheld=lambda row: ("iban", "reason")),
+    Table("annuity_reserves", "contract", "Rückstellungen zu Renten", _ANNUITIES, {"note": ERASED}, withheld=lambda row: ("note",)),
+    Table("annuity_approvals", "contract", "Freigaben zu Renten", f"decision_id IN (SELECT id FROM annuity_decisions WHERE {_ANNUITIES})", {"reason": ERASED}, withheld=lambda row: ("reason",)),
+    Table("annuity_payments", "contract", "Raten von Renten", _ANNUITIES),
+    Table("annuity_reviews", "contract", "Prüfungen von Renten", _ANNUITIES, {"reason": ERASED}, withheld=lambda row: ("reason", "alive_on")),
+    Table("expert_commissions", "contract", "Aufträge an Sachverständige", f"claim_id IN {_CLAIMS}", {"content": "{}", "sha256": ERASED_HASH}, withheld=lambda row: ("content",)),
+    Table("expert_results", "contract", "Ergebnisse von Gutachten", _COMMISSIONS, {"summary": ERASED}, withheld=lambda row: ("summary",)),
+    Table("expert_invoices", "contract", "Rechnungen von Sachverständigen", _COMMISSIONS),
     Table("claim_repayments", "contract", "Rückzahlungen zu Schäden", _CLAIM_ITEMS),
     *_proceedings("contract", "_defence", f"claim_id IN {_CLAIMS}", "Klagen gegen den Kunden", ("claimant", "subject"), _defence_result),
     Table("proceeding_claim_items", "contract", "Teilschäden einer Klage gegen den Kunden",
@@ -514,6 +528,8 @@ WITHOUT_PERSON = {
     "governance_resolutions": "Beschlüsse und Besetzungen mit Mitarbeitenden, ohne Angaben zu Kunden",
     "governance_votes": "Stimmen der Geschäftsleitung",
     "governance_notices": "Anzeigen an Behörden zu Mitarbeitenden",
+    "experts": "Zugelassene Stellen mit Nachweisen und Konto, Geschäftspartner und keine Kunden",
+    "expert_endings": "Ende der Zulassung einer Stelle",
     "incidents": "Beschreibung eines Vorfalls, laut Hinweis im Formular ohne Namen",
     "incident_assessments": "Merkmale und Einstufung ohne Angaben zur Person",
     "incident_measures": "Maßnahmen ohne Angaben zur Person",

@@ -35,7 +35,7 @@ Der Versicherungsschein und andere Vertragsunterlagen folgen abweichend vom erst
 
 ## Was überschrieben wird
 
-Name, Anschrift, E-Mail, Geburtsdatum, Kontoinhaber, IBAN, Dokumentinhalte, Dateinamen und Freitexte. Die Inhalte von [Dateien](../betrieb/dateianhaenge.md) und lokal abgelegte [E-Mails](../betrieb/email-hinweise.md) werden entfernt. Kennungen, Zeiträume, Beträge, Alter, Familienstand, Kinderzahl und Entscheidungen bleiben, damit Beiträge nachvollziehbar sind. Benutzernamen reiner Kundenkonten werden überall ersetzt. Pseudonym, Zuweisungen, Ereignisse und Widersprüche aus [Experimenten](../betrieb/experimente.md) werden mit dem Kunden gelöscht, die Auskunft enthält sie als eigenen Abschnitt.
+Name, Anschrift, E-Mail, Geburtsdatum, Kontoinhaber, IBAN, Dokumentinhalte, Dateinamen und Freitexte. Die Inhalte von [Dateien](../betrieb/dateianhaenge.md) und lokal abgelegte [E-Mails](../betrieb/email-hinweise.md) werden entfernt. Kennungen, Zeiträume, Beträge, Alter, Familienstand, Kinderzahl und Entscheidungen bleiben, damit Beiträge nachvollziehbar sind. Benutzernamen reiner Kundenkonten werden überall ersetzt. Pseudonym, Zuweisungen, Ereignisse und Widersprüche aus [Experimenten](../betrieb/experimente.md) werden mit dem Kunden gelöscht, die Auskunft enthält sie als eigenen Abschnitt. [Gesundheitsakten](../schaden/personenschaeden-renten.md#gesundheitsakte) entfernt der Löschlauf samt ihrem Protokoll.
 
 SQLite läuft dabei mit `secure_delete`. Alte Inhalte werden in der Datei mit Nullen überschrieben.
 

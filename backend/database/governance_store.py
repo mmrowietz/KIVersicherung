@@ -85,10 +85,14 @@ def propose(payload, actor, path=None):
                 raise ValueError("Zu dieser Funktion wartet schon ein Beschluss auf die Abstimmung.")
         else:
             details, title = {}, _long(payload.get("title"), "Der Titel", MAX_TITLE)
-        number = journal.insert(db, "governance_resolutions", {
-            "kind": kind, "title": title, "content": content, "details": json.dumps(details, ensure_ascii=False, sort_keys=True),
-            "content_sha256": journal.digest(kind, title, content, details), "ruleset": VERSION}, actor, recorded)
-        return journal.find(db, number)
+        return journal.find(db, submit(db, kind, title, content, details, actor, recorded))
+
+
+def submit(db, kind, title, content, details, actor, recorded):
+    """Speichert die Vorlage in der Transaktion des Aufrufers und liefert ihre Nummer."""
+    return journal.insert(db, "governance_resolutions", {
+        "kind": kind, "title": title, "content": content, "details": json.dumps(details, ensure_ascii=False, sort_keys=True),
+        "content_sha256": journal.digest(kind, title, content, details), "ruleset": VERSION}, actor, recorded)
 
 
 def _find(db, resolution_id):

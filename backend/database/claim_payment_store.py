@@ -1,6 +1,6 @@
 """Schadenzahlung: Vorschlag, Freigabe durch eine zweite Person, Ablehnung und Rückzahlung, je in einer Transaktion."""
 from . import sanctions_store
-from .claim_store import apply_event, require_current_cover, write_claim
+from .claim_store import apply_event, require_current_cover, require_management, write_claim
 from ..modules.claims import models, payments
 
 
@@ -20,6 +20,7 @@ def approve_claim_payment(claim_id, payment_id, actor, path=None):
     def action(db, claim, members, recorded):
         item, payment = payments.find(claim, payment_id)
         payments.check_approval(item, payment, actor)
+        require_management(db, claim, recorded)
         require_current_cover(db, claim, item)
         apply_event(db, "claim_payment_approval", claim, recorded, {"claim": claim, "item": item, "payment": payment, "actor": actor})
     return sanctions_store.guarded(path, lambda: write_claim(claim_id, action, path=path))

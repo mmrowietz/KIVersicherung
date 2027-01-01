@@ -34,3 +34,17 @@ def order_return(db, entry, actor, recorded):
     payee = sanctions_store.Payee(f"bank:{entry['iban']}", (entry["party_name"],))
     check_id = sanctions_store.require_clear(db, (payee,), recorded)
     return orders.create(db, "bank_return", entry["party_name"], entry["amount"], entry["currency"], check_id, actor, recorded, iban=entry["iban"], entry_id=entry["id"])
+
+
+def order_annuity(db, annuity, claim, decision, payment_id, actor, recorded):
+    """Auftrag zu einer fälligen Rentenrate. Geprüft werden die verletzte Person und der Kunde, für den gezahlt wird."""
+    payees = (sanctions_store.Payee(f"claim:{claim['id']}", (annuity["recipient_name"],), claim_id=claim["id"]), sanctions_store.customer(db, claim["customer_id"]))
+    check_id = sanctions_store.require_clear(db, payees, recorded)
+    return orders.create(db, "annuity", annuity["recipient_name"], decision["amount"], annuity["currency"], check_id, actor, recorded,
+                         policy_id=claim["policy_id"], iban=decision["iban"], annuity_payment_id=payment_id)
+
+
+def order_expert(db, expert, claim, amount, currency, invoice_id, actor, recorded):
+    """Auftrag zum vereinbarten Honorar eines Sachverständigen."""
+    check_id = sanctions_store.require_clear(db, (sanctions_store.Payee(f"expert:{expert['id']}", (expert["name"],)),), recorded)
+    return orders.create(db, "expert", expert["name"], amount, currency, check_id, actor, recorded, policy_id=claim["policy_id"], iban=expert["iban"], expert_invoice_id=invoice_id)

@@ -52,6 +52,11 @@ BY_TASK = {
     "default-termination": Duty("open", "Ob eine Regel allein kündigen darf, hängt davon ab, ob das für die Erfüllung des Vertrags erforderlich ist. Auch dann kann der Kunde eine Person verlangen.", "§ 38 VVG; Art. 22 DSGVO"),
     "discretionary-termination": Duty("required", "Die Kündigung wirkt rechtlich gegen den Kunden. Keine der drei Ausnahmen passt nach dieser Einschätzung: Sie ist für den Vertrag nicht erforderlich, nicht gesetzlich als "
                                       "automatische Entscheidung zugelassen und nicht ausdrücklich eingewilligt.", "Art. 22 Abs. 1 DSGVO; § 11 VVG"),
+    "health-records": Duty("required", "Gesundheitsdaten sind besonders geschützt. Wer sie liest, muss bestimmt und unterwiesen sein, und über einen Personenschaden entscheidet hier immer eine Person (Gutachten B42).",
+                           "Art. 9, 22, 32 DSGVO; § 22 BDSG; § 213 VVG"),
+    "annuities": Duty("required", "Festsetzung, Kürzung und Ende hängen von einer Wertung im Einzelfall ab, und die Rückstellung bestätigt die versicherungsmathematische Funktion. Die Raten zahlt ein Programm (Gutachten B42).",
+                      "§ 843 BGB; § 31 VAG; § 341g HGB; Art. 22 DSGVO"),
+    "experts": Duty("cases", "Auswahl, Inhalt des Auftrags und Rechnung prüft eine Regel. Eine Person lässt Stellen zu und würdigt ein Gutachten, bevor es dem Kunden schadet (Gutachten B43).", "§§ 23, 32 VAG; Art. 5, 22, 28 DSGVO"),
     "duty-of-disclosure": Duty("required", "Rücktritt, Kündigung und Anfechtung wirken rechtlich gegen den Kunden und hängen von seinem Verschulden ab. Fristen, Anhörung, zulässige Folgen und Schreiben liefert eine Regel (Gutachten B40).",
                                "§§ 19, 21, 22, 24 VVG; Art. 22 DSGVO"),
     "risk-end-entry": Duty("none", "Das Ende folgt aus dem Gesetz, sobald der Versicherer vom Wegfall erfährt oder der Kunde es verlangt (Gutachten B41).", "§§ 79, 80 VVG"),

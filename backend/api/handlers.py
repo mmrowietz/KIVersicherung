@@ -6,7 +6,7 @@ from urllib.parse import unquote
 from .. import project_status
 from ..auth import service as auth
 from ..automation.store import history
-from ..database import ai_store, analysis_store, applications, claim_analysis_store, clock, cross_test_store, disclosure_store, experiment_store, personnel_store, explorer, governance_store, incident_store, it_store, legal_store, market_store, measurement_store, oversight_store, report_store, worklist_store, privacy_record_store, product_approval_store
+from ..database import ai_store, analysis_store, annuity_store, applications, claim_analysis_store, clock, cross_test_store, disclosure_store, experiment_store, expert_store, health_store, injury_store, large_loss_store, personnel_store, explorer, governance_store, incident_store, it_store, legal_store, market_store, measurement_store, oversight_store, report_store, worklist_store, privacy_record_store, product_approval_store
 from ..database.bank_store import UnknownEntry
 from ..database.calculation_history import record_calculation
 from ..database.sanctions_store import UnknownHit
@@ -624,6 +624,167 @@ def cancel_after_disclosure(request):
 def report_risk_end(request):
     values = _fields(request, ("kind", "facts"))
     return {"report": disclosure_store.report_risk_end(request.params[0], values["kind"], values["facts"], request.user["username"], customer_id=request.viewer)}
+
+
+def _injury(action, *values):
+    """Unbekanntes meldet 404, eine verweigerte Gesundheitsakte 403."""
+    try:
+        return action(*values)
+    except (UnknownClaim, annuity_store.UnknownAnnuity, expert_store.UnknownExpert, health_store.UnknownCase) as error:
+        raise NotFound(str(error)) from None
+    except health_store.Refused as error:
+        raise Forbidden(str(error)) from None
+
+
+def injuries(request):
+    roles = set(request.user["roles"])
+    return injury_store.overview(request.user["username"], bool(roles & {"management", "audit", "legal"})) | {"can_decide": _leads(request), "user": request.user["username"]}
+
+
+def injury_claim(request):
+    return {"claim": _injury(injury_store.of_claim, request.params[0], request.user["username"]), "can_decide": _leads(request), "user": request.user["username"]}
+
+
+def _injury_claim(request, action, *values):
+    _injury(action, request.params[0], *values)
+    return injury_claim(request)
+
+
+def admit_health_staff(request):
+    _require_management(request)
+    values = _fields(request, ("person", "outcome", "reason"))
+    health_store.admit(values["person"], values["outcome"], values["reason"], request.user["username"], injury_store.suitable())
+    return injuries(request)
+
+
+def admit_expert(request):
+    _require_management(request)
+    values = _fields(request, ("name", "field", "contact", "iban", "qualification", "independence", "privacy"))
+    expert_store.admit(**values, actor=request.user["username"])
+    return injuries(request)
+
+
+def end_expert(request):
+    _require_management(request)
+    _injury(expert_store.end, _number(request, "Sachverständige Stelle nicht gefunden."), _fields(request, ("reason",))["reason"], request.user["username"])
+    return injuries(request)
+
+
+def submit_large_loss(request):
+    values = _fields(request, ("up_to", "reason"))
+    return _injury_claim(request, large_loss_store.submit, values["up_to"], values["reason"], request.user["username"])
+
+
+def propose_annuity(request):
+    names = ("position", "recipient_name", "iban", "monthly", "starts_on", "ends_on", "reason")
+    values = _fields(request, names)
+    return _injury_claim(request, annuity_store.propose, *(values[name] for name in names), request.user["username"])
+
+
+def _annuity(request, action, *values):
+    item = _injury(action, _number(request, "Rente nicht gefunden."), *values)
+    return {"claim_id": item["claim_id"]}
+
+
+def change_annuity(request):
+    names = ("kind", "reason", "monthly", "iban", "starts_on", "ends_on")
+    values = _fields(request, names)
+    return _annuity(request, lambda number: annuity_store.change(number, values["kind"], values["reason"], request.user["username"], *(values[name] for name in names[2:])))
+
+
+def confirm_annuity_reserve(request):
+    values = _fields(request, ("amount", "note"))
+    return _annuity(request, annuity_store.confirm_reserve, values["amount"], values["note"], request.user["username"])
+
+
+def decide_annuity(request):
+    values = _fields(request, ("decision_id", "outcome", "reason"))
+    return _annuity(request, annuity_store.decide, values["decision_id"], values["outcome"], values["reason"], request.user["username"])
+
+
+def review_annuity(request):
+    values = _fields(request, ("alive_on", "outcome", "reason", "next_on"))
+    return _annuity(request, annuity_store.review, values["alive_on"], values["outcome"], values["reason"], values["next_on"], request.user["username"])
+
+
+_COMMISSION = ("field", "questions", "facts", "fee", "due_on", "documents")
+
+
+def preview_commission(request):
+    values = _fields(request, ("position", *_COMMISSION))
+    return _injury(expert_store.preview, request.params[0], values["position"], {name: values[name] for name in _COMMISSION}, request.user["username"])
+
+
+def commission_expert(request):
+    values = _fields(request, ("position", *_COMMISSION, "sha256"))
+    return _injury_claim(request, expert_store.commission, values["position"], {name: values[name] for name in _COMMISSION}, values["sha256"], request.user["username"])
+
+
+def record_expert_result(request):
+    values = _fields(request, ("outcome", "finding", "summary"))
+    return {"claim_id": _injury(expert_store.record_result, _number(request, "Auftrag nicht gefunden."), values["outcome"], values["finding"], values["summary"], request.user["username"])}
+
+
+def record_expert_invoice(request):
+    values = _fields(request, ("number", "amount"))
+    return {"claim_id": _injury(expert_store.record_invoice, _number(request, "Auftrag nicht gefunden."), values["number"], values["amount"], request.user["username"])}
+
+
+def _position(request):
+    value = request.params[1]
+    if not value.isascii() or not value.isdigit() or len(value) > 4:
+        raise ValueError("Gesundheitsakte nicht gefunden.")
+    return int(value)
+
+
+def health_file(request):
+    """Nur Zuständige. Jeder Aufruf steht im Protokoll."""
+    return {"file": _injury(health_store.read, request.params[0], _position(request), request.user["username"])}
+
+
+def _health(request, action, *values):
+    _injury(action, request.params[0], _position(request), *values, request.user["username"])
+    return {"claim_id": request.params[0]}
+
+
+def open_health_case(request):
+    _fields(request, ())
+    return _health(request, health_store.open_case)
+
+
+def add_health_entry(request):
+    values = _fields(request, ("kind", "content"))
+    return _health(request, health_store.add_entry, values["kind"], values["content"])
+
+
+def add_health_consent(request):
+    names = ("scope", "source", "informed_on", "given_on")
+    values = _fields(request, names)
+    return _health(request, health_store.add_consent, *(values[name] for name in names))
+
+
+def withdraw_health_consent(request):
+    values = _fields(request, ("consent_id", "reason"))
+    return _health(request, health_store.withdraw_consent, values["consent_id"], values["reason"])
+
+
+def change_health_members(request):
+    """Die Geschäftsleitung kann Zuständige eintragen, ohne selbst zuständig zu sein. Lesen kann sie dadurch nichts."""
+    values, actor = _fields(request, ("person", "outcome", "reason")), request.user["username"]
+    _injury(lambda: health_store.set_member(request.params[0], _position(request), values["person"], values["outcome"], values["reason"], actor, management=_leads(request)))
+    return {"claim_id": request.params[0]}
+
+
+def attach_health_document(request):
+    """Der letzte Teil des Pfads nennt die Einwilligung, ``0`` steht für eine Unterlage der verletzten Person selbst."""
+    consent = request.params[2]
+    if not consent.isascii() or not consent.isdigit() or len(consent) > 18:
+        raise ValueError("Diese Einwilligung gibt es nicht.")
+    return _health(request, health_store.add_document, int(consent) or None, request.body.name, request.body.content)
+
+
+def health_document(request):
+    return Download(*_injury(health_store.download, request.params[0], _position(request), request.params[2], request.user["username"]))
 
 
 def _disclosure(action, request, *values, **options):

@@ -1,0 +1,220 @@
+written_on = "2027-01-01"
+model = "claude-opus-5-6"
+subject = "83c47157e0fe7ae6"
+certainty = "medium"
+builds_on = ["G1", "G2"]
+
+question = '''
+Wofür braucht die App bei Personenschäden einen Menschen: bei Gesundheitsdaten, Großschäden und Renten?
+'''
+
+short_answer = '''
+Über den Anspruch der verletzten Person entscheidet hier immer ein Mensch. Eine Ablehnung oder Kürzung wirkt rechtlich gegen sie, und eine allein automatische Entscheidung darf nur in engen Ausnahmen auf Gesundheitsdaten beruhen [3].
+Gesundheitsdaten sind besonders geschützt. Der Versicherer darf sie für einen Rechtsanspruch verarbeiten [1], muss aber den Zugang beschränken und nachprüfbar halten, wer Daten eingibt oder ändert [2]. Bei Ärzten und Krankenhäusern darf er sie nur mit Einwilligung erheben [4].
+Fällige Raten einer festgesetzten Rente darf ein Programm zahlen. Die Höhe ergibt sich dann aus dem freigegebenen Plan. Die Rückstellung bestätigt eine fachkundige Person [6] [7].
+'''
+
+facts = '''
+Gesundheitsdaten liegen in einer eigenen Datenbank. Die Geschäftsleitung lässt Personen zu. Lesen kann nur, wer zugelassen und für diese Akte zuständig ist. Jeder Zugriff wird vorher gespeichert, auch ein abgewiesener. Suche, KI und allgemeine Schadenakte öffnen die Datenbank nicht.
+Für Unterlagen anderer Stellen verlangt die App eine gültige Einwilligung mit dem Tag der Belehrung. Nach einem Widerruf nimmt sie keine weiteren an.
+Steigen die Leistungen eines Schadens über 50.000 Euro, stimmen vorher zwei Mitglieder der Geschäftsleitung zu. Gerichtliche Urteile speichert die App ohne diese Zustimmung, die Zahlung wartet darauf.
+Eine Rente braucht drei Personen: Eine setzt sie fest, die bestellte Person für die Versicherungsmathematik bestätigt die Rückstellung, eine dritte gibt frei. Der Tageslauf zahlt je drei Monate im Voraus, nach der Sanktionsprüfung. Spätestens nach zwölf Monaten prüft eine Person Lebensnachweis und Höhe. Kürzen und beenden kann nur eine Person, eine zweite gibt frei.
+'''
+
+counter = '''
+Für mehr Automatik spricht, dass eine Zusage die verletzte Person nur begünstigt. Ihre Höhe hängt aber von Erwerbsminderung und Bedarf ab. Das lässt sich nicht aus einem Katalog ablesen.
+Ohne Lebensnachweis könnte ein Programm die Zahlung anhalten. Das träfe auch Menschen, die den Nachweis nur vergessen haben. Die App zahlt deshalb weiter und meldet den Fall.
+Das Gesetz nennt keine Betragsgrenze für zwei Mitglieder der Geschäftsleitung. Verlangt ist eine solide Leitung mit getrennten Zuständigkeiten [8].
+'''
+
+minimum = '''
+Auslöser: Personenschaden, Überschreiten der Grenze, Antrag auf Rente oder Frist zur Prüfung.
+Person: Zuständige für die Akte, Sachbearbeitung, versicherungsmathematische Funktion, weitere Person zur Freigabe und bei Großschäden zwei Mitglieder der Geschäftsleitung.
+Angaben: Ärztliche Unterlagen, Einwilligungen, Erwerbsminderung, Bedarf, Leistungsgrenze, Summe aller Leistungen und Rückstellung.
+Handlung: bewerten, festsetzen, bestätigen, freigeben, prüfen.
+Frist: Raten je drei Monate im Voraus, Prüfung spätestens nach zwölf Monaten.
+Nachweis: Entscheidung, Begründung, Rückstellung, Freigabe, Zahlungsauftrag und Protokoll der Zugriffe.
+'''
+
+own_rules = '''
+Die Grenze von 50.000 Euro (E67), die Prüfung nach zwölf Monaten, der höchstens 90 Tage alte Lebensnachweis und die drei Personen je Rente sind eigene Festlegungen. Ebenso entscheidet über Personenschäden nach E36 nie eine Regel, auch nicht bei einer Zusage.
+'''
+
+changes = '''
+1. Vor echtem Betrieb einen Verantwortlichen Aktuar für Renten bestellen und der Aufsicht benennen. Die App kennt nur das Amt der Versicherungsmathematik.
+2. Die Datenbank mit Gesundheitsdaten und ihre Sicherungen verschlüsseln.
+3. Die verletzte Person über die Verarbeitung ihrer Daten informieren. Sie ist nicht Kunde und erhält heute kein Schreiben aus der App.
+4. Großschäden an den Rückversicherer melden, sobald es einen gibt.
+'''
+
+open_points = '''
+- § 760 BGB, auf den § 843 Abs. 2 BGB verweist, fehlt in der Rechtsdatenbank. Die Zahlung für je drei Monate im Voraus beruht auf allgemeinem Wissen und ist zu prüfen.
+- Ob § 213 VVG auch für die Erhebung bei einer geschädigten dritten Person in der Haftpflicht gilt, ist ungeklärt. Die App wendet ihn vorsichtig auf sie an.
+- Ob nach einem Widerruf vorhandene Unterlagen bleiben dürfen, hängt davon ab, ob sie für den Rechtsanspruch nötig sind. Das prüft eine Person.
+- Eine Abfindung statt der Rente und den Rückgriff der Sozialversicherung bildet die App nicht ab.
+'''
+
+[[sections]]
+title = "Dürfen Gesundheitsdaten verarbeitet werden?"
+text = '''
+Das Verbot gilt nicht, soweit die Verarbeitung für Rechtsansprüche nötig ist [1]. Als Schutz nennt das Gesetz unter anderem einen beschränkten Zugang und eine nachträgliche Prüfung, wer Daten eingegeben hat [2]. Die Erhebung bei Ärzten und Krankenhäusern setzt Erforderlichkeit und Einwilligung voraus [4].
+'''
+result = '''
+Getrennte Akte, zugelassene Zuständige, Protokoll und Einwilligung je Stelle.
+'''
+
+[[sections]]
+title = "Wer entscheidet über eine Rente?"
+text = '''
+Bei geminderter Erwerbsfähigkeit oder vermehrten Bedürfnissen steht dem Verletzten eine Geldrente zu [5]. Beides verlangt eine Wertung. Für die Rückstellung gelten anerkannte versicherungsmathematische Methoden [6], und für Renten in der Haftpflicht sieht das Gesetz einen Verantwortlichen Aktuar vor [7].
+'''
+result = '''
+Festsetzung, Rückstellung und Freigabe durch Menschen, die Raten durch ein Programm.
+'''
+
+[[ratings]]
+event = "health_staff_admission"
+title = ""
+level = "4"
+reason = "Wer besonders geschützte Daten lesen darf, legt die Leitung fest [2]."
+provisions = "Art. 9, 32 DSGVO; § 22 BDSG"
+
+[[ratings]]
+event = "health_case_opening"
+title = ""
+level = "3"
+reason = "Nur wer den Schaden bearbeitet und zugelassen ist, legt die Akte an [2]."
+provisions = "§ 22 BDSG"
+
+[[ratings]]
+event = "health_entry"
+title = ""
+level = "3"
+reason = "Medizinische Angaben ordnet eine zuständige Person ein."
+provisions = "Art. 9 DSGVO"
+
+[[ratings]]
+event = "health_member_change"
+title = ""
+level = "3"
+reason = "Der Kreis der Zuständigen bleibt auf das Nötige beschränkt [2]."
+provisions = "§ 22 BDSG"
+
+[[ratings]]
+event = "health_consent_record"
+title = ""
+level = "3"
+reason = "Die Einwilligung und die Belehrung davor prüft eine Person [4]."
+provisions = "§ 213 VVG"
+
+[[ratings]]
+event = "health_consent_withdrawal"
+title = ""
+level = "0"
+reason = "Der Widerruf wirkt sofort. Die App weist weitere Unterlagen selbst ab."
+provisions = "Art. 7 DSGVO; § 213 VVG"
+
+[[ratings]]
+event = "health_document"
+title = ""
+level = "3"
+reason = "Ob die Unterlage für den Schaden nötig ist, beurteilt eine Person [4]. Datei und Einwilligung prüft die App."
+provisions = "§ 213 VVG"
+
+[[ratings]]
+event = "annuity_proposal"
+title = ""
+level = "3"
+reason = "Erwerbsminderung und Bedarf verlangen eine Wertung [5]."
+provisions = "§ 843 BGB; Art. 22 DSGVO"
+
+[[ratings]]
+event = "annuity_change"
+title = ""
+level = "3"
+reason = "Kürzung und Ende treffen die verletzte Person erheblich [3]."
+provisions = "§ 843 BGB; Art. 22 DSGVO"
+
+[[ratings]]
+event = "annuity_reserve"
+title = ""
+level = "4"
+reason = "Die Rückstellung für Renten verlangt versicherungsmathematische Fachkunde [6] [7]."
+provisions = "§ 162 VAG; § 341g Abs. 5 HGB"
+
+[[ratings]]
+event = "annuity_decision"
+title = ""
+level = "3"
+reason = "Die Freigabe trennt Zuständigkeiten [8]. Dass es eine weitere Person sein muss, ist eine eigene Festlegung."
+provisions = "§ 23 VAG"
+
+[[ratings]]
+event = "annuity_payment"
+title = ""
+level = "0"
+reason = "Die Rate folgt dem freigegebenen Plan."
+provisions = "§ 843 BGB"
+
+[[ratings]]
+event = "annuity_review"
+title = ""
+level = "3"
+reason = "Ob sich die Verhältnisse geändert haben, beurteilt eine Person."
+provisions = "§ 843 BGB"
+
+[[sources]]
+kind = "provision"
+act = "dsgvo"
+key = "art9"
+direction = "supports"
+quote = '''die Verarbeitung ist zur Geltendmachung, Ausübung oder Verteidigung von Rechtsansprüchen'''
+
+[[sources]]
+kind = "provision"
+act = "bdsg"
+key = "p22"
+direction = "supports"
+quote = '''Beschränkung des Zugangs zu den personenbezogenen Daten innerhalb der verantwortlichen Stelle'''
+
+[[sources]]
+kind = "provision"
+act = "dsgvo"
+key = "art22"
+direction = "supports"
+quote = '''dürfen nicht auf besonderen Kategorien personenbezogener Daten nach Artikel 9 Absatz 1 beruhen'''
+
+[[sources]]
+kind = "provision"
+act = "vvg"
+key = "p213"
+direction = "supports"
+quote = '''die betroffene Person eine Einwilligung erteilt hat'''
+
+[[sources]]
+kind = "provision"
+act = "bgb"
+key = "p843"
+direction = "supports"
+quote = '''so ist dem Verletzten durch Entrichtung einer Geldrente Schadensersatz zu leisten'''
+
+[[sources]]
+kind = "provision"
+act = "hgb"
+key = "p341g"
+direction = "supports"
+quote = '''so müssen die Rückstellungsbeträge nach anerkannten versicherungsmathematischen Methoden berechnet werden'''
+
+[[sources]]
+kind = "provision"
+act = "vag"
+key = "p162"
+direction = "supports"
+quote = '''Für die Berechnung der Deckungsrückstellung von Renten in der Allgemeinen Haftpflichtversicherung'''
+
+[[sources]]
+kind = "provision"
+act = "vag"
+key = "p23"
+direction = "supports"
+quote = '''eine angemessene, transparente Organisationsstruktur mit einer klaren Zuweisung und einer angemessenen Trennung der Zuständigkeiten'''

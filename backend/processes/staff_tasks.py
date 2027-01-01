@@ -5,7 +5,7 @@ Welche Vorgänge Mitarbeitende auslösen, folgt aus den freigegebenen Routen. Je
 """
 from dataclasses import dataclass
 
-VERSION, AS_OF = "mitarbeit-v37", "2027-01-01"
+VERSION, AS_OF = "mitarbeit-v38", "2027-01-01"
 NOTICE = ("Vorläufige Einschätzung anhand der gespeicherten Rechtstexte, nicht juristisch geprüft. "
           "Verbindlich wird sie erst mit einem Befund, den die Rolle „legal“ freigibt.")
 AREAS = {"application": "Angebot, Antrag und Abschluss", "customer": "Kunde und Datenschutz", "change": "Änderung am Vertrag", "term": "Laufzeit",
@@ -286,6 +286,20 @@ TASKS = (
          "Vom Kunden hochgeladene Klagen erkennen und zur Aufnahme vorschlagen.", "Prozessführung, Anerkenntnis, Vergleich und jede Leistung.", "conditions",
          "Der Versicherer schuldet Prüfung, Abwehr und Freistellung. Nach bindender Feststellung bleiben zwei Wochen für die Freistellung. Interessen des Kunden und des Versicherers können sich widersprechen.",
          "§§ 100, 101, 106, 111 VVG"),
+    Task("health-records", "claim", "Gesundheitsakten führen",
+         ("health_staff_admission", "health_case_opening", "health_entry", "health_member_change", "health_consent_record", "health_consent_withdrawal", "health_document"), "required", "partly",
+         "Die Geschäftsleitung lässt Personen zu. Zuständige pflegen Angaben, Einwilligungen und Unterlagen. Die App prüft jeden Zugriff, protokolliert ihn und weist Unterlagen ohne gültige Einwilligung ab.",
+         "Keine weitere Automatisierung. Eine KI liest diese Akten nicht.", "Zulassen, lesen und bewerten.", "conditions",
+         "Gesundheitsdaten darf nur verarbeiten, wer sie für den Schaden braucht. Eine automatische Entscheidung über Personenschäden ist ausgeschlossen (E36).", "Art. 9, 22, 32 DSGVO; § 22 BDSG; § 213 VVG"),
+    Task("annuities", "claim", "Renten festsetzen und prüfen",
+         ("annuity_proposal", "annuity_change", "annuity_reserve", "annuity_decision", "annuity_review"), "required", "partly",
+         "Eine Person setzt die Rente fest, die Versicherungsmathematik bestätigt die Rückstellung, eine dritte gibt frei. Fällige Raten zahlt der Tageslauf, er meldet auch fällige Prüfungen.",
+         "Lebensnachweise automatisch anfordern.", "Festsetzen, ändern, beenden und einmal im Jahr prüfen.", "conditions",
+         "Höhe und Dauer folgen aus einer Wertung im Einzelfall. Die Raten folgen dann einem festen Plan.", "§ 843 BGB; § 31 VAG; § 341g HGB; Art. 22 DSGVO"),
+    Task("experts", "claim", "Sachverständige einsetzen", ("expert_admission", "expert_ending", "expert_commissioning", "expert_result", "expert_invoice"), "exception", "partly",
+         "Die Geschäftsleitung lässt Stellen zu. Eine Regel wählt die Stelle, begrenzt den Inhalt des Auftrags und zahlt passende Rechnungen. Eine Person beauftragt und würdigt das Gutachten.",
+         "Aufträge auf einem gesicherten Weg versenden und Gutachten dort empfangen.", "Zulassung und Würdigung des Gutachtens.", "conditions",
+         "Ein Gutachten ersetzt die Entscheidung nicht. Wer zugelassen ist, verantwortet die Geschäftsleitung.", "§§ 23, 32 VAG; Art. 5, 28 DSGVO"),
     Task("claim-payment", "claim", "Schadenzahlungen vorschlagen und freigeben", ("claim_payment_proposal", "claim_payment_approval", "claim_payment_rejection"), "required", "partly",
          "Nennt die entscheidende Person den Empfänger, entsteht der Vorschlag mit der Entscheidung, sonst schlägt eine Person die Zahlung vor. Eine zweite gibt sie frei. So legt es Entscheidung E8 fest. Nur bei Zusagen der freigegebenen Regel für kleine Schäden entfallen beide Schritte (E37).",
          "Mit höheren Grenzen der Regel für kleine Schäden sinkt auch die Zahl der Freigaben.",

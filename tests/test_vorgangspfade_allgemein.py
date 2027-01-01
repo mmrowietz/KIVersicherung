@@ -38,6 +38,8 @@ from backend.database import applications as store
 from backend.database import access_store, analysis_store, claim_analysis_store, conclusion_store, experiment_store, legal_store, market_store, oversight_store, report_store, small_claim_store, worklist_store, withdrawal_store
 from backend.database import backups, clock, disclosure_store, governance_store, incident_store, it_store, privacy_record_store, product_approval_store, transfer_store
 from backend.database import personnel_store
+from backend.database import annuity_store, expert_store, health_store
+from injury_case import STAFF, InjuryCase
 from backend.database.paths import contracts_path, data_dir
 from backend.jobs import bank_sample, claim_analysis, daily, erasure, legal_agent, legal_decisions, legal_import, legal_opinions, legal_positions, legal_prediction, market_fetch, readings, rulesets
 from backend.modules.billing import dunning
@@ -2389,6 +2391,80 @@ class MailReadingTests(ProcessCase):
                 store.dismiss_finding(letter()["id"], second, "Nur eine Bitte", "anton")
             with self.step("proceeding_letter_check"):
                 store.close_letter(letter()["id"], "anton")
+        self.assert_complete()
+
+
+class InjuryProcessTests(ProcessCase, InjuryCase):
+    begins_in = -200
+    codes = ("health_staff_admission", "health_case_opening", "health_entry", "health_member_change", "health_consent_record", "health_consent_withdrawal", "health_document",
+             "annuity_proposal", "annuity_change", "annuity_reserve", "annuity_decision", "annuity_payment", "annuity_review",
+             "expert_admission", "expert_ending", "expert_commissioning", "expert_result", "expert_invoice")
+
+    def health(self):
+        for outcome in ("admitted", "ended", "admitted"):
+            with self.step("health_staff_admission"):
+                health_store.admit("anna", outcome, "Aufgabe", "lena", STAFF)
+        self.admit("bernd")
+        claim = self.injury()["id"]
+        with self.step("health_case_opening"):
+            health_store.open_case(claim, 1, "anna")
+        with self.step("health_entry"):
+            health_store.add_entry(claim, 1, "injury", "Armbruch", "anna")
+        with self.step("health_member_change"):
+            health_store.set_member(claim, 1, "bernd", "granted", "Vertretung", "anna")
+        with self.step("health_consent_record"):
+            health_store.add_consent(claim, 1, "general", "Klinik", str(TODAY), str(TODAY), "anna")
+        with self.step("health_document"):
+            health_store.add_document(claim, 1, 1, "befund.pdf", pdf(), "anna")
+        with self.step("health_consent_withdrawal"):
+            health_store.withdraw_consent(claim, 1, 1, "Brief", "anna")
+
+    def annuities_of(self, claim):
+        past = clock.effective_date(annuity_store.annuities.after(str(TODAY), -3))
+        over = annuity_store.annuities.before(annuity_store.annuities.after(past, 3))
+        for end, outcome in ((None, "approved"), (over, "approved"), (None, "rejected"), (None, "approved")):
+            with self.step("annuity_proposal"):
+                item = self.annuity(claim, starts_on=past, ends_on=end)
+            with self.step("annuity_reserve"):
+                item = self.reserve(item)
+            with self.step("annuity_decision"):
+                item = self.decide_open(item, outcome, None if outcome == "approved" else "Unklar")
+        with self.step("annuity_change"):  # Die zuletzt freigegebene Rente endet, bevor eine Rate fließt.
+            item = annuity_store.change(item["id"], "end", "Erwerbsfähig", "anna", ends_on=over)
+        with self.step("annuity_decision"):
+            self.decide_open(item)
+        with self.step("annuity_payment"):
+            self.assertEqual(annuity_store.pay_due()[2], 0)
+        item = self.annuities(claim)[0]
+        with self.step("annuity_review"):
+            annuity_store.review(item["id"], str(TODAY), "unchanged", "Geprüft", ahead(100), "anna")
+        with self.step("annuity_change"):
+            item = annuity_store.change(item["id"], "change", "Mehr Bedarf", "anna", "150", IBAN, item["next_due"])
+        with self.step("annuity_reserve"):
+            item = self.reserve(item)
+        with self.step("annuity_decision"):
+            self.decide_open(item)
+
+    def experts(self, claim):
+        for name in ("Büro Nord", "Büro West"):
+            with self.step("expert_admission"):
+                self.expert(name)
+        for outcome in ("report", "withdrawn"):
+            with self.step("expert_commissioning"):
+                item = self.commission(claim)
+            for number in ("1", "2"):
+                with self.step("expert_invoice"):
+                    expert_store.record_invoice(item["id"], number, "800", "anna")
+                if number == "1":
+                    with self.step("expert_result"):
+                        expert_store.record_result(item["id"], outcome, "open" if outcome == "report" else None, "Unklar", "anna")
+        with self.step("expert_ending"):
+            expert_store.end(1, "Vertrag beendet", "lena")
+
+    def test_every_path(self):
+        self.health()
+        self.annuities_of(self.injury(day=101))
+        self.experts(self.reviewed(day=102))
         self.assert_complete()
 
 

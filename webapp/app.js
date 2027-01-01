@@ -20,6 +20,7 @@ import { mountIncidents } from './internal-workspace/incidents.mjs';
 import { mountItOperations } from './internal-workspace/it-operations.mjs';
 import { mountDataProtection } from './internal-workspace/data-protection.mjs';
 import { mountDisclosureCases } from './internal-workspace/disclosure-cases.mjs';
+import { mountInjuries } from './internal-workspace/injuries.mjs';
 import { mountProductApproval } from './internal-workspace/product-approval.mjs';
 import { caseBanner, mountWorklist } from './internal-workspace/worklist.mjs';
 import { mountEventReviews } from './internal-workspace/event-reviews.mjs';
@@ -235,6 +236,7 @@ function internalOverview() {
     ['#/incidents', 'Vorfälle', 'Störungen und Datenpannen einstufen und fristgerecht melden.', 'shield'],
     ['#/it-operations', 'IT-Betrieb', 'Sicherungen, Systeme, Dienstleister und Notfallplan.', 'layers'],
     ['#/data-protection', 'Datenschutz-Nachweise', 'Verzeichnis, Löschplan und Folgenabschätzung.', 'shield'],
+    ['#/injuries', 'Große Schäden', 'Personenschäden, Renten, Großschäden und Sachverständige.', 'shield'],
     ['#/disclosure-cases', 'Falsche Angaben und Gefahrerhöhung', 'Kunden anhören, Verschulden bewerten und Schreiben unterschreiben.', 'shield'],
     ['#/product-approval', 'Produktfreigabe', 'Tarife prüfen, freigeben und den Verkauf anhalten.', 'coins'],
     ['#/work-customers', 'Kundenverwaltung', 'Kundendaten und Historien bearbeiten.', 'people'],
@@ -324,7 +326,7 @@ function renderRoute() {
     window.scrollTo(0, 0);
     return;
   }
-  const title = route.page === 'overview' ? 'Übersicht' : route.page === 'worklist' ? 'Arbeitskorb' : route.page === 'mailbox' ? 'Postfach' : route.page === 'disputes' ? 'Einsprüche' : route.page === 'recoveries' ? 'Forderungen' : route.page === 'bank' ? 'Zahlungsverkehr' : route.page === 'project-status' ? 'Projektstand' : route.page === 'ai-models' ? 'KI-Modelle' : route.page === 'staff-tasks' ? 'Mitarbeiterbeteiligung' : route.page === 'modules' ? 'Modulkatalog' : route.page === 'product-catalog' ? 'Sparten und Produkte' : ['processes', 'process'].includes(route.page) ? 'Prozesswege' : ['events', 'event', 'event-state'].includes(route.page) ? 'Vorgangskatalog' : route.page === 'architecture' ? 'Datenarchitektur' : route.page === 'automation' ? 'Automatisierung' : route.page === 'applications' ? 'Neuanträge' : route.page === 'policies' ? 'Policenverwaltung' : route.page === 'premium-adjustments' ? 'Beitragsanpassung' : route.page === 'claims' ? 'Schäden' : route.page === 'legal' ? 'Rechtsdatenbank' : route.page === 'market' ? 'Marktvergleich' : route.page === 'market-landscape' ? 'Privathaftpflicht im Überblick' : route.page === 'market-products' ? 'Marktprodukte' : route.page === 'product-development' ? 'Produktentwicklung' : route.page === 'experiments' ? 'Experimente' : route.page === 'deliveries' ? 'Versand' : route.page === 'event-reviews' ? 'Prüfliste' : route.page === 'death-reports' ? 'Sterbemeldungen' : route.page === 'governance' ? 'Leitung und Beschlüsse' : route.page === 'incidents' ? 'Vorfälle' : route.page === 'it-operations' ? 'IT-Betrieb' : route.page === 'data-protection' ? 'Datenschutz-Nachweise' : route.page === 'disclosure-cases' ? 'Falsche Angaben und Gefahrerhöhung' : route.page === 'product-approval' ? 'Produktfreigabe' : route.page === 'transfers' ? 'Übertragungen' : route.page === 'decision-reasons' ? 'Begründungen' : route.page === 'oversight' ? 'Automatische Abläufe' : route.page === 'reports' ? 'Quartalsberichte' : route.page === 'database' ? 'Datenbank-Explorer' : module?.name || 'Seite nicht gefunden';
+  const title = route.page === 'overview' ? 'Übersicht' : route.page === 'worklist' ? 'Arbeitskorb' : route.page === 'mailbox' ? 'Postfach' : route.page === 'disputes' ? 'Einsprüche' : route.page === 'recoveries' ? 'Forderungen' : route.page === 'bank' ? 'Zahlungsverkehr' : route.page === 'project-status' ? 'Projektstand' : route.page === 'ai-models' ? 'KI-Modelle' : route.page === 'staff-tasks' ? 'Mitarbeiterbeteiligung' : route.page === 'modules' ? 'Modulkatalog' : route.page === 'product-catalog' ? 'Sparten und Produkte' : ['processes', 'process'].includes(route.page) ? 'Prozesswege' : ['events', 'event', 'event-state'].includes(route.page) ? 'Vorgangskatalog' : route.page === 'architecture' ? 'Datenarchitektur' : route.page === 'automation' ? 'Automatisierung' : route.page === 'applications' ? 'Neuanträge' : route.page === 'policies' ? 'Policenverwaltung' : route.page === 'premium-adjustments' ? 'Beitragsanpassung' : route.page === 'claims' ? 'Schäden' : route.page === 'legal' ? 'Rechtsdatenbank' : route.page === 'market' ? 'Marktvergleich' : route.page === 'market-landscape' ? 'Privathaftpflicht im Überblick' : route.page === 'market-products' ? 'Marktprodukte' : route.page === 'product-development' ? 'Produktentwicklung' : route.page === 'experiments' ? 'Experimente' : route.page === 'deliveries' ? 'Versand' : route.page === 'event-reviews' ? 'Prüfliste' : route.page === 'death-reports' ? 'Sterbemeldungen' : route.page === 'governance' ? 'Leitung und Beschlüsse' : route.page === 'incidents' ? 'Vorfälle' : route.page === 'it-operations' ? 'IT-Betrieb' : route.page === 'data-protection' ? 'Datenschutz-Nachweise' : route.page === 'injuries' ? 'Große Schäden' : route.page === 'disclosure-cases' ? 'Falsche Angaben und Gefahrerhöhung' : route.page === 'product-approval' ? 'Produktfreigabe' : route.page === 'transfers' ? 'Übertragungen' : route.page === 'decision-reasons' ? 'Begründungen' : route.page === 'oversight' ? 'Automatische Abläufe' : route.page === 'reports' ? 'Quartalsberichte' : route.page === 'database' ? 'Datenbank-Explorer' : module?.name || 'Seite nicht gefunden';
   document.querySelector('#current-page').textContent = title;
   document.title = title + ' | KIVersicherung';
   if (route.page === 'overview') internalOverview();
@@ -393,6 +395,10 @@ function renderRoute() {
   else if (route.page === 'data-protection') {
     content.innerHTML = '<div id="data-protection-view"></div>';
     mountDataProtection(content.querySelector('#data-protection-view'));
+  }
+  else if (route.page === 'injuries') {
+    content.innerHTML = '<div id="injuries-view"></div>';
+    mountInjuries(content.querySelector('#injuries-view'), route.id);
   }
   else if (route.page === 'disclosure-cases') {
     content.innerHTML = '<div id="disclosure-cases-view"></div>';

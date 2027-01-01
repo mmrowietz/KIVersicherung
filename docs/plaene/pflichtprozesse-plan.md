@@ -102,6 +102,8 @@ Leitung und Zuständige kommen zuerst, weil spätere Teile Beschlüsse und benan
 
 ## 80. Personenschäden, Renten und Großschäden
 
+**Umgesetzt am 1. Januar 2027**, siehe [Personenschäden, Großschäden, Renten und Sachverständige](../schaden/personenschaeden-renten.md).
+
 **Wo eine Person nötig ist:** Über Personenschäden entscheidet immer eine Person (Gutachten N9).
 
 **Abnahme:** Gesundheitsdaten liegen getrennt und sind nur für Zuständige lesbar, jeder Zugriff wird protokolliert. Schäden über der Grenze (E67) brauchen zwei leitende Personen. Renten laufen nach Plan und werden regelmäßig geprüft. Sachverständige erhalten nur die nötigen Angaben.

@@ -119,6 +119,8 @@ class InventoryTests(PrivacyCase):
                        *(("product_dossiers", name) for name in ("content", "facts", "tariff", "metrics", "sha256")), ("product_opinions", "text"), ("product_stops", "reason"), ("product_metrics", "content")}
         rule_texts |= {("incidents", "title"), ("incident_assessments", "reason"), ("incident_notices", "reason"), ("incident_notices", "content"),
                        *(("incident_submissions", name) for name in ("content", "reference", "late_reason"))}
+        # Zugelassene Stellen sind Geschäftspartner, der Grund zu einer Rechnung ist ein fester Satz der Regel.
+        rule_texts |= {("experts", "name"), ("experts", "iban"), ("expert_endings", "reason"), ("expert_invoices", "reason")}
         # Systemverzeichnis und Dienstleister beschreiben das Unternehmen, die beauftragte Person ist ein Konto.
         rule_texts |= {("system_registers", "content"), ("service_providers", "title"), ("service_providers", "reason")}
         pattern = re.compile(r"name|street|house|postal|city|email|birth|holder$|iban|evidence|reason$|reference|content$|snapshot$|details?$|title")
