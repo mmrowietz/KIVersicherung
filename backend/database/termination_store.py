@@ -175,9 +175,14 @@ def propose(db, policy_id, today, recorded):
     return result
 
 
+def _offered(catalog):
+    """Vorgänge, die hier wählbar sind. Erklärungen zu falschen Angaben und Gefahrerhöhung entstehen nur aus einem Fall mit Anhörung."""
+    return [event for event in catalog.events("insurer", "termination") if "heard_disclosure" not in event.preconditions]
+
+
 def _options(db, policy_id, start, catalog, today):
     options = []
-    for event in catalog.events("insurer", "termination"):
+    for event in _offered(catalog):
         earliest, problem = _review(db, policy_id, event, start, today)
         options.append({"code": event.code, "label": event.label, "earliest": earliest,
                         "allowed": problem is None, "message": problem, "retroactive": event.effective_rule == "contract_start"})
@@ -255,6 +260,8 @@ def insurer_cancel(policy_id, reason, effective, justification, preparation, act
         today = clock.business_day(recorded)
         start, _, catalog = contract_terms(db, policy_id)
         event = catalog.resolve(reason, "insurer")
+        if event not in _offered(catalog):
+            raise ValueError("Diese Erklärung setzt einen Fall mit Anhörung voraus, siehe „Falsche Angaben und Gefahrerhöhung“.")
         issue, customer_id, previous = open_cancellation(db, policy_id, effective)
         case = case_store.require(_current_case(db, policy_id, today), preparation)
         earliest, problem = _review(db, policy_id, event, start, today, effective)

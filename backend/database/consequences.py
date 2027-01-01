@@ -184,6 +184,19 @@ def _cure_letter(db, context):
                                    settlement.holder(db, context.policy_id), context.recorded, rescission=cancellation["change_code"] == RESCISSION)
 
 
+def _adjust_disclosed_risk(db, context):
+    """Richtige Angabe ab dem Tag der Regel, auch nach einer Kündigung. Den Beitrag davor und danach nennt das Schreiben."""
+    change = context.change
+    _endorse(db, context, "birth_date" if "birth_date" in change["values"] else "family", customer_version_id=change["customer_version_id"], allow_inactive=True)
+
+
+def _disclosure_letter(db, context):
+    """``compose`` liefert Art, Titel und Zeilen zum neuen Vertragsstand."""
+    context.document_id = documents.create_disclosure_document(
+        db, context.policy_id, *context.change["compose"](db), settlement.holder(db, context.policy_id), context.recorded)
+    context.change["document_id"] = context.document_id
+
+
 def _settle_premium(db, context):
     settlement.settle(db, context.policy_id, context.recorded)
 
@@ -589,6 +602,8 @@ HANDLERS = {
     "insurer_cancellation_letter": _insurer_cancellation_letter,
     "offer_cure": _offer_cure,
     "cure_letter": _cure_letter,
+    "adjust_disclosed_risk": _adjust_disclosed_risk,
+    "disclosure_letter": _disclosure_letter,
     "settle_premium": _settle_premium,
     "reprice_birth_date": _reprice_birth_date,
     "endorsement_letters": _endorsement_letters,

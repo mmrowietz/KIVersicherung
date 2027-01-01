@@ -4,6 +4,7 @@ from .states import Transition
 
 _DEATH = ("settle_premium", "pause_dunning", "suspend_mandate", "lock_portal_access", "death_letter")
 _INSURER_CANCELLATION = ("end_contract", "record_case_reason", "insurer_cancellation_letter", "settle_premium")
+_DISCLOSED_END = ("end_contract", "disclosure_letter", "settle_premium")
 
 # Zustandsübergänge. Ob ein Übergang im Einzelfall möglich ist, entscheiden zusätzlich Fristen und Voraussetzungen.
 _RUNNING = ("active", "expiring", "cancelled_customer")
@@ -60,6 +61,10 @@ TRANSITIONS = {
                                  Transition("termination_proposal", ("open",), "approved"), _GAP),
     "insurer_ordinary": (*_BY_INSURER, Transition("termination_proposal", ("open",), "approved", "Eine Regel fand einen Grund gegen die Verlängerung"), _GAP),
     "insurer_after_claim": (*_BY_INSURER, _GAP),
+    **dict.fromkeys(("disclosure_rescission", "disclosure_contest", "disclosure_termination", "risk_increase_termination"),
+                    (*_BY_INSURER, Transition("contract", ("expiring",), "cancelled_insurer"))),
+    "disclosure_adjustment": (_UNTIL_END,),
+    **dict.fromkeys(("customer_after_disclosure", "risk_lapsed", "double_insurance"), _BY_CUSTOMER),
     "policyholder_death": (
         Transition("contract", _CONTRACT[:4], "ended_death", "Vertrag läuft nach dem Todestag noch"),
         Transition("contract", _CONTRACT, None, "Vertrag ist für den Kunden schon beendet oder übertragen"), *_RESTRICTIONS,
@@ -132,7 +137,7 @@ def _event(code, *values, **options):
 
 
 PRIVATE_LIABILITY_EVENTS = LineEventCatalog(
-    "privathaftpflicht", "phv-vorfaelle-v26", (
+    "privathaftpflicht", "phv-vorfaelle-v27", (
         _event("contract_issue", "Vertragsbeginn", "insurer",
                ("issue_contract", "agree_payment_frequency", "policy_letter", "first_invoice", "invite_to_portal"), effective_rule="agreed_start",
                preconditions=("accepted_application",), category="application"),
@@ -166,6 +171,24 @@ PRIVATE_LIABILITY_EVENTS = LineEventCatalog(
         _event("insurer_after_claim", "Kündigung durch den Versicherer nach einem Schaden", "insurer",
                _INSURER_CANCELLATION, notice_days=30, notice_months=1, delivery_days=DELIVERY_DAYS,
                preconditions=("recent_claim_benefit",), legal_basis="§§ 92, 111 VVG"),
+        _event("disclosure_rescission", "Rücktritt wegen falscher Angaben", "insurer", _DISCLOSED_END, effective_rule="disclosure_receipt",
+               preconditions=("heard_disclosure",), legal_basis="§§ 19, 21 VVG"),
+        _event("disclosure_contest", "Anfechtung wegen arglistiger Täuschung", "insurer", _DISCLOSED_END, effective_rule="disclosure_receipt",
+               preconditions=("heard_disclosure",), legal_basis="§ 22 VVG; §§ 123, 124, 142 BGB"),
+        _event("disclosure_termination", "Kündigung wegen falscher Angaben", "insurer", _DISCLOSED_END, effective_rule="disclosure_receipt",
+               preconditions=("heard_disclosure",), legal_basis="§§ 19, 21 VVG"),
+        _event("risk_increase_termination", "Kündigung wegen Gefahrerhöhung", "insurer", _DISCLOSED_END, effective_rule="disclosure_receipt",
+               preconditions=("heard_disclosure",), legal_basis="§§ 23, 24 VVG"),
+        _event("disclosure_adjustment", "Vertragsanpassung nach falscher Angabe oder Gefahrerhöhung", "insurer",
+               ("adjust_disclosed_risk", "disclosure_letter", "endorsement_letters", "settle_premium"), effective_rule="disclosed_risk",
+               preconditions=("heard_disclosure",), category="change", legal_basis="§§ 19, 21, 25 VVG"),
+        _event("customer_after_disclosure", "Kündigung durch den Kunden nach einer Vertragsanpassung", "customer",
+               ("end_contract", "confirm_cancellation", "settle_premium"), effective_rule="after_report",
+               preconditions=("disclosure_increase",), legal_basis="§§ 19, 25 VVG"),
+        _event("risk_lapsed", "Wegfall des versicherten Risikos", "customer",
+               ("end_contract", "confirm_cancellation", "settle_premium"), effective_rule="after_report", preconditions=("lapsed_risk",), legal_basis="§ 80 VVG"),
+        _event("double_insurance", "Aufhebung wegen Mehrfachversicherung", "customer",
+               ("end_contract", "confirm_cancellation", "settle_premium"), effective_rule="after_report", preconditions=("earlier_insurance",), legal_basis="§ 79 VVG"),
         _event("policyholder_death", "Tod des Versicherungsnehmers", "third_party",
                ("end_contract", *_DEATH), effective_rule="day_after_event", legal_basis="§ 80 VVG"),
         _event("policyholder_death_continuation", "Fortführung nach Tod des Versicherungsnehmers", "third_party",

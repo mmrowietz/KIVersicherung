@@ -40,7 +40,7 @@ Beim Abgleich mit den Vorschriften im Bestand aufgefallen. Das ist ein Hinweis v
 | Kein Widerruf im Internet (erledigt, die Bestätigung wird noch nicht per E-Mail versendet) | § 8 Abs. 1 VVG, § 356a BGB | Bei Abschluss im Internet ist eine gut sichtbare Widerrufsfunktion verlangt |
 | Fristen zählen ab Dokumentdatum (für Schreiben des Versicherers erledigt: vier Tage bis zum angenommenen Zugang) | § 130 BGB | Empfangsbedürftige Erklärungen wirken erst mit Zugang |
 | Nach Ablauf der letzten Mahnfrist prüft die Deckungsprüfung den Zahlungsverzug nicht | § 38 Abs. 2 VVG | Der Schutz kann entfallen. Die Mahnung weist jetzt darauf hin |
-| Rücktritt bei Nichtzahlung der Erstprämie, falschen Angaben oder verletzten Pflichten fehlt | §§ 19, 28, 37 VVG | Fachlich zu entscheiden, ob das Produkt diese Rechte nutzt |
+| Rücktritt bei Nichtzahlung der Erstprämie und bei [falschen Angaben](../vertrag/anzeigepflicht.md) ist umgesetzt. Folgen verletzter Pflichten im Schadenfall fehlen | §§ 19, 28, 37 VVG | Für § 28 VVG fachlich zu entscheiden, ob das Produkt diese Rechte nutzt |
 
 ## Anforderungen
 

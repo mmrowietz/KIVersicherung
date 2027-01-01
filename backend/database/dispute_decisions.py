@@ -10,14 +10,14 @@ from ..modules.customers import identity
 from ..modules.customers.privacy import erasure_journal
 from ..modules.disputes import assessments, journal
 from ..modules.policies import holders
-from ..modules.policies.change_types import LABELS
+from ..modules.policies.change_types import INSURER_TERMINATIONS, LABELS
 
-_INSURER = ("payment_default", "first_premium_rescission", "insurer_ordinary", "insurer_after_claim")
 _REFUSED = {
     "customer_cancellation": "Abgelehnte Kündigung", "special_cancellation": "Abgelehnte Sonderkündigung",
     "customer_after_claim": "Abgelehnte Kündigung nach einem Schaden", "application_withdrawal": "Abgelehnter Widerruf",
     "tariff_change": "Abgelehnter Tarifwechsel", "policyholder_change": "Abgelehnter Wechsel des Versicherungsnehmers",
-    "contract_renewal": "Abgelehnte Verlängerung"}
+    "contract_renewal": "Abgelehnte Verlängerung", "risk_lapsed": "Abgelehnte Meldung zum Wegfall des Risikos",
+    "double_insurance": "Abgelehnte Meldung einer doppelten Versicherung"}
 LEGAL_KINDS = ("insurer_cancellation",)  # Diese Fälle bearbeitet nur, wer auch die Rolle ``legal`` hat.
 _REVIEW = """SELECT id, change_code, policy_id, COALESCE(previous_customer_id, customer_id) AS customer_id, adjustment_id, recorded_by, recorded_at
              FROM change_reviews"""
@@ -142,7 +142,7 @@ def _of_contract(db, policy_id, members):
     outcomes = dict(db.execute("SELECT id, outcome FROM change_reviews WHERE policy_id = ?", (policy_id,)).fetchall())
     reversed_ones = {row[0] for row in db.execute("SELECT r.id FROM change_reviews r JOIN policy_change_withdrawals w ON w.change_id = r.change_id "
                                                   "WHERE r.policy_id = ?", (policy_id,))}
-    cancelled = max((row["id"] for (code, _), row in latest.items() if code in _INSURER and outcomes[row["id"]] == "accepted"), default=None)
+    cancelled = max((row["id"] for (code, _), row in latest.items() if code in INSURER_TERMINATIONS and outcomes[row["id"]] == "accepted"), default=None)
     for (code, _), row in latest.items():
         outcome = outcomes[row["id"]]
         build = (_cancellation if ended_by == "insurer" and row["id"] == cancelled else

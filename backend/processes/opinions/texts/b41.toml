@@ -1,0 +1,99 @@
+written_on = "2027-01-01"
+model = "claude-opus-5-6"
+subject = "94f06dcceca70746"
+certainty = "medium"
+builds_on = ["G1"]
+
+question = '''
+Braucht es einen Menschen, wenn der Kunde wegen einer Anpassung kündigt, den Wegfall des Risikos meldet oder doppelt versichert war?
+'''
+
+short_answer = '''
+Nein. In allen drei Fällen geht das Ende vom Kunden aus. Die Voraussetzungen ergeben sich aus gespeicherten Daten und seinen Angaben.
+Nach einer Anpassung um mehr als 10 Prozent darf er innerhalb eines Monats ohne Frist kündigen [1]. Fällt das Risiko weg, steht dem Versicherer der Beitrag nur bis zu dem Tag zu, an dem er davon erfährt [2]. War der Kunde ohne sein Wissen doppelt versichert, kann er die Aufhebung des späteren Vertrags verlangen [3].
+Lehnt die Regel eine Meldung ab, bleibt die übliche Kündigung möglich, und der Kunde kann Einspruch einlegen.
+'''
+
+facts = '''
+Im Portal meldet der Kunde den Wegfall des Risikos mit Grund und Tag oder nennt den anderen Versicherer, den Beginn des anderen Vertrags und ob er davon wusste. Mitarbeitende können dasselbe für ihn erfassen. Eine Regel entscheidet sofort und speichert auch Ablehnungen.
+Passt die Meldung, endet der Vertrag mit Ablauf des Tages, an dem sie eingeht, oder an einem späteren genannten Tag. Als Wegfall gilt nur der dauerhafte Umzug ins Ausland. Nach einer Anpassung zeigt das Portal das Kündigungsrecht mit seinem letzten Tag.
+'''
+
+counter = '''
+Gegen die Entscheidung allein durch die Regel spricht, dass eine Ablehnung den Kunden am Vertrag festhält. Sie nimmt ihm aber nichts, was er vorher hatte, und er kann mit der üblichen Frist kündigen. Zweifel klärt eine Person im Einspruch.
+Die Angaben prüft niemand. Das Risiko trägt der Versicherer, und die Folge ist höchstens ein früheres Vertragsende.
+'''
+
+minimum = '''
+Auslöser: Erklärung des Kunden.
+Person: keine, nur im Einspruch.
+Angaben: Grund, Tag, anderer Versicherer, Beginn und Kenntnis.
+Handlung: keine.
+Frist: nach einer Anpassung ein Monat ab Zugang der Mitteilung.
+Nachweis: Meldung, Regel, Ergebnis und Bestätigung.
+'''
+
+own_rules = '''
+Dass ein dauerhafter Umzug ins Ausland das versicherte Risiko beendet, ist eine eigene Festlegung zugunsten des Kunden. Welcher Vertrag der spätere ist, bestimmt die App nach dem Beginn des anderen Vertrags, weil der Kunde den Tag des Abschlusses oft nicht kennt.
+'''
+
+changes = '''
+1. Den Tag des Abschlusses des anderen Vertrags abfragen, wenn der Beginn nahe beieinander liegt.
+2. Weitere Gründe für den Wegfall aufnehmen, sobald neue Sparten hinzukommen.
+'''
+
+open_points = '''
+- Ob in der privaten Haftpflicht ein Umzug ins Ausland das versicherte Interesse entfallen lässt, hängt von den Bedingungen ab.
+- Statt der Aufhebung kann der Kunde eine Herabsetzung der Versicherungssumme verlangen. Die App bietet nur die Aufhebung.
+'''
+
+[[sections]]
+title = "Wer entscheidet über das Ende?"
+text = '''
+Das Gesetz knüpft an die Mitteilung der Anpassung [1], die Kenntnis vom Wegfall [2] oder das Verlangen des Kunden [3] an. Ein Ermessen des Versicherers gibt es nicht.
+'''
+result = '''
+Eine Regel genügt.
+'''
+
+[[ratings]]
+event = "customer_after_disclosure"
+title = ""
+level = "0"
+reason = "Höhe und Frist stehen in den gespeicherten Daten [1]."
+provisions = "§ 19 Abs. 6, § 25 Abs. 2 VVG"
+
+[[ratings]]
+event = "risk_lapsed"
+title = ""
+level = "0"
+reason = "Der Beitrag endet mit der Kenntnis des Versicherers [2]."
+provisions = "§ 80 VVG"
+
+[[ratings]]
+event = "double_insurance"
+title = ""
+level = "0"
+reason = "Der Kunde kann die Aufhebung verlangen [3]. Seine Angaben reichen der Regel."
+provisions = "§ 79 VVG"
+
+[[sources]]
+kind = "provision"
+act = "vvg"
+key = "p25"
+direction = "supports"
+quote = '''innerhalb eines Monats nach Zugang der Mitteilung des Versicherers ohne Einhaltung einer Frist kündigen'''
+
+[[sources]]
+kind = "provision"
+act = "vvg"
+key = "p80"
+direction = "supports"
+quote = '''zu dem der Versicherer vom Wegfall des Interesses Kenntnis erlangt hat'''
+
+[[sources]]
+kind = "provision"
+act = "vvg"
+key = "p79"
+direction = "supports"
+quote = '''ohne Kenntnis von dem Entstehen der Mehrfachversicherung geschlossen, kann er verlangen, dass der später geschlossene Vertrag aufgehoben'''

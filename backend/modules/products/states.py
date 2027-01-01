@@ -192,6 +192,13 @@ SUBJECTS = {item.code: item for item in (
         State("approved", "Umgesetzt", "Der Versicherer hat gekündigt."),
         State("rejected", "Abgelehnt", "Für dasselbe Mahnverfahren oder Vertragsende entsteht kein neuer Vorschlag."),
     )),
+    Subject("disclosure_case", "Fall zu falschen Angaben oder Gefahrerhöhung", (
+        State("none", "Kein Fall", "Es ist kein Umstand bekannt, der den Vertrag ändert."),
+        State("hearing", "Anhörung läuft", "Der Kunde kann Stellung nehmen. Vorher entscheidet niemand."),
+        State("decision", "Entscheidung offen", "Der Kunde hat geantwortet oder die Zeit dafür ist vorbei. Eine Person bewertet das Verschulden."),
+        State("signature", "Schreiben zu unterschreiben", "Die Entscheidung wirkt erst mit dem unterschriebenen Schreiben."),
+        State("closed", "Abgeschlossen", "Das Ergebnis steht fest. Ohne Erklärung bis zum letzten Tag bleibt der Vertrag unverändert."),
+    )),
     Subject("receipt", "Zugang der letzten Mahnung", (
         State("none", "Nicht nachgewiesen", "Ohne Nachweis folgt aus der Mahnung keine Kündigung."),
         State("proven", "Nachgewiesen", "Der Kunde hat das Schreiben geöffnet, oder die Post hat die Zustellung gemeldet."),

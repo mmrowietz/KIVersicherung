@@ -11,6 +11,7 @@ from ..modules.claims import repository as claims
 from ..modules.customers import identity
 from ..modules.customers.privacy import measures
 from ..modules.customers import repository as customers
+from ..modules.disclosure import journal as disclosures, risk_end
 from ..modules.policies import adjustments, cancellations, endorsements, holders, renewals, tariffs
 from .rules_store import _termination_request, _reference_calculation, _check_policy_span
 
@@ -132,6 +133,12 @@ def cancel(policy_id, effective, path=None, reason=None, *, customer_id=None):
                         cancellation_reason_code=selected.code, reason_catalog_version=catalog.version,
                         termination_ruleset=terms.version, cancelled_by="customer")
         return consequences.apply(db, event, consequences.Context(policy_id, recorded, snapshot, previous))
+
+
+def _disclosure_termination(db, policy_id, start, cancellation, today):
+    """Kündigungsrecht ohne Frist nach einer Anpassung um mehr als 10 Prozent (§ 19 Abs. 6, § 25 Abs. 2 VVG), sonst ``None``."""
+    right, day = disclosures.termination_right(db, policy_id, today), risk_end.first_day(start, today)
+    return None if right is None or cancellation and cancellation["effective_at"] <= day else {"terminable_until": right["terminable_until"], "contract_day": day}
 
 
 def _special_termination(db, policy_id, today):
@@ -458,6 +465,8 @@ def list_policies(customer_id=None, effective=None, path=None):
                                "effective_at", "terminable_until", "previous_premium", "premium", "currency")}
                            if right and not problem and running else None,
                            "claim_termination": after_claim if after_claim and not obstacle else None,
+                           "disclosure_answer_until": disclosures.answer_until(db, row["id"], root, today),
+                           "disclosure_termination": _disclosure_termination(db, row["id"], start, cancellation, today) if running else None,
                            "cancellation_withdrawable_until": _withdrawable_until(db, row["id"], cancellation, today) if running else None,
                            "earliest_cancellation": str(cancellations.earliest(db, row["id"], tariffs.at(db, row["id"], today), today))
                            if status in ("active", "scheduled") else None,

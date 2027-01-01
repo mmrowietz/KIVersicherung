@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from ..modules.products.states import Transition as T
 from ..modules.products.states import paths
 
-VERSION = "uebergreifend-produktfreigabe-v39"
+VERSION = "uebergreifend-anzeigepflicht-v40"
 CATEGORIES = ("application", "customer", "billing", "termination", "change", "claim", "operation", "account", "experiment", "market", "development", "compliance")
 INITIATORS = ("customer", "insurer", "third_party", "user")  # user: Inhaber eines Kontos
 NOW = "Sofort mit der Erfassung"
@@ -292,6 +292,25 @@ EVENTS = (
                  ("Ablehnung mit Begründung speichern.", "Aufbereitung des Falls und gewählte Begründung aus dem Katalog oder Freitext mit dem Hinweis, was fehlt, festhalten."),
                  (T("termination_proposal", ("open",), "rejected"), T("reason_gap", ("none",), "open", "Keine Begründung des Katalogs passte")),
                  preconditions=(_REASON, "Aufbereitung entspricht dem heutigen Stand")),
+    GeneralEvent("disclosure_case_opening", "Fall zu falschen Angaben oder Gefahrerhöhung anlegen", "change", "insurer",
+                 ("Umstand, Quelle und Tag der Kenntnis speichern. Ab diesem Tag läuft die Frist von einem Monat.", "Beitrag und Annahme mit den Regeln von damals neu prüfen.",
+                  "Kunden anhören. Besteht kein Recht oder reicht die Zeit nicht, den Fall ohne Folge schließen."),
+                 (T("disclosure_case", ("none",), "hearing", "Ein Recht kommt in Betracht"), T("disclosure_case", ("none",), "closed", "Kein Recht oder keine Zeit für eine Anhörung")),
+                 preconditions=("Heutiger Versicherungsnehmer hat die Angaben gemacht oder war bei der Erhöhung Versicherungsnehmer", "Kein offener Fall derselben Art")),
+    GeneralEvent("disclosure_answer", "Stellungnahme zu einem Fall", "change", "customer",
+                 ("Stellungnahme speichern. Jede Fassung bleibt erhalten.",),
+                 (T("disclosure_case", ("hearing",), "decision", "Erste Stellungnahme"), T("disclosure_case", ("decision", "signature"), None, "Weitere Stellungnahme vor dem Abschluss")),
+                 preconditions=("Der Fall ist noch offen",)),
+    GeneralEvent("disclosure_decision", "Entscheidung über falsche Angaben oder Gefahrerhöhung", "change", "insurer",
+                 ("Verschulden, Begründung, Folge und Rechtsgrundlage speichern.", "Folgen ohne Schriftform sofort ausführen. Andere warten auf das unterschriebene Schreiben."),
+                 (T("disclosure_case", ("decision", "signature"), "signature", "Die Folge braucht die Schriftform"), T("disclosure_case", ("decision", "signature"), "closed", "Keine Folge oder ohne Schriftform")),
+                 preconditions=("Kunde hat geantwortet oder die Zeit dafür ist vorbei", "Die Regel lässt diese Folge bei diesem Verschulden zu", _REASON)),
+    GeneralEvent("disclosure_dispatch", "Unterschriebene Erklärung absenden", "change", "insurer",
+                 ("Unterschrift und Versand mit Person und Zeitpunkt speichern.", "Erst jetzt den Vertrag anpassen oder beenden."),
+                 (T("disclosure_case", ("signature",), "closed"),), preconditions=("Das gezeigte Schreiben ist unverändert", "Das Schreiben geht rechtzeitig zu")),
+    GeneralEvent("disclosure_expiry", "Ablauf der Rechte aus einem Fall", "change", "insurer",
+                 ("Fall ohne Folge schließen. Der Vertrag bleibt unverändert.",), (T("disclosure_case", ("hearing", "decision", "signature"), "closed"),), DAILY,
+                 ("Letzter Tag für eine rechtzeitige Erklärung ist vorbei",)),
     GeneralEvent("adjustment_preview", "Vorschau einer Beitragsanpassung", "change", "insurer",
                  ("Prozentsatz, Stichtag, Bestand und erwartete Beiträge speichern. Kein Vertrag wird geändert.",),
                  (T("adjustment_run", ("none",), "pending"),), "Stichtag innerhalb eines Jahres",

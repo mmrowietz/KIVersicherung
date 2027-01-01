@@ -52,6 +52,9 @@ BY_TASK = {
     "default-termination": Duty("open", "Ob eine Regel allein kündigen darf, hängt davon ab, ob das für die Erfüllung des Vertrags erforderlich ist. Auch dann kann der Kunde eine Person verlangen.", "§ 38 VVG; Art. 22 DSGVO"),
     "discretionary-termination": Duty("required", "Die Kündigung wirkt rechtlich gegen den Kunden. Keine der drei Ausnahmen passt nach dieser Einschätzung: Sie ist für den Vertrag nicht erforderlich, nicht gesetzlich als "
                                       "automatische Entscheidung zugelassen und nicht ausdrücklich eingewilligt.", "Art. 22 Abs. 1 DSGVO; § 11 VVG"),
+    "duty-of-disclosure": Duty("required", "Rücktritt, Kündigung und Anfechtung wirken rechtlich gegen den Kunden und hängen von seinem Verschulden ab. Fristen, Anhörung, zulässige Folgen und Schreiben liefert eine Regel (Gutachten B40).",
+                               "§§ 19, 21, 22, 24 VVG; Art. 22 DSGVO"),
+    "risk-end-entry": Duty("none", "Das Ende folgt aus dem Gesetz, sobald der Versicherer vom Wegfall erfährt oder der Kunde es verlangt (Gutachten B41).", "§§ 79, 80 VVG"),
     "claim-entry": Duty("none", "Das Gesetz regelt die Pflicht des Kunden zur Anzeige, nicht die Aufnahme.", "§§ 30, 31 VVG"),
     "claim-review": Duty("none", "Vorbereitung und Zuordnung sind noch keine Entscheidung. Für die Entscheidung gilt die Aufgabe „Über Schäden entscheiden“.", "Art. 22 DSGVO; § 14 VVG"),
     "claim-decision": Duty("cases", "Volle Leistungen darf eine Regel zusprechen. Bei Ablehnung und Kürzung greift diese Ausnahme nicht, dort muss der Kunde mindestens eine Person einschalten können.", "§ 37 BDSG; Art. 22 DSGVO"),

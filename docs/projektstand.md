@@ -2,7 +2,7 @@
 
 Automatisch erzeugt aus `backend/project_status/stand.toml`, nicht von Hand ändern. Pflege und Bedeutung der Zustände: [Änderungsplanung](aenderungsplanung.md). In der Webapp: **Technischer Arbeitsplatz → Projektstand**.
 
-**61 von 82 Schritten sind fertig.**
+**62 von 82 Schritten sind fertig.**
 
 ## Wartet auf dich
 
@@ -22,7 +22,7 @@ Offene Entscheidungen, die wichtigsten zuerst:
 | Schritt | Inhalt | Umfang | Offen | Wartet auf | Modell | Plan |
 | --- | --- | --- | --- | --- | --- | --- |
 | 17 | Rechtsquellen und Prüfagent | L | Probelauf mit einem echten Modell | – | – | [plaene/compliance-entwicklungsplan](plaene/compliance-entwicklungsplan.md), [ki/ki-agent](ki/ki-agent.md), [plaene/externe-modelle-plan](plaene/externe-modelle-plan.md) |
-| 55 | Pflichtprozesse für einen echten Betrieb | mehrere L | Plan liegt vor, Schritte 74 bis 78 sind fertig. Offen sind 79 bis 82 | – | Sonnet 5.6, mittel | [plaene/automatisierungsumbau](plaene/automatisierungsumbau.md), [plaene/pflichtprozesse-plan](plaene/pflichtprozesse-plan.md) |
+| 55 | Pflichtprozesse für einen echten Betrieb | mehrere L | Plan liegt vor, Schritte 74 bis 79 sind fertig. Offen sind 80 bis 82 | – | Sonnet 5.6, mittel | [plaene/automatisierungsumbau](plaene/automatisierungsumbau.md), [plaene/pflichtprozesse-plan](plaene/pflichtprozesse-plan.md) |
 
 ## Freigegeben, aber blockiert
 
@@ -47,7 +47,6 @@ Offene Entscheidungen, die wichtigsten zuerst:
 | 63 | Privathaftpflicht vollständig, danach weitere Sparten | je Sparte L | – | Schritt 61, Schritt 62 | Sonnet 5.6, mittel | [plaene/marktleistungen-plan](plaene/marktleistungen-plan.md) |
 | 68 | Internes Menü in Gruppen ordnen | S | – | – | Sonnet 5.6, mittel | [aenderungsplanung](aenderungsplanung.md) |
 | 73 | Externe Wege für Kundendaten öffnen | M | – | Datenschutzprüfung und Verträge mit den Anbietern | Opus 5.6, hoch | [plaene/externe-modelle-plan](plaene/externe-modelle-plan.md) |
-| 79 | Falsche Angaben, Gefahrerhöhung und Wegfall des Risikos | L | – | – | Opus 5.6, hoch | [plaene/pflichtprozesse-plan](plaene/pflichtprozesse-plan.md) |
 | 80 | Personenschäden, Renten, Großschäden und Sachverständige | L | – | E67 | Opus 5.6, hoch | [plaene/pflichtprozesse-plan](plaene/pflichtprozesse-plan.md) |
 | 81 | Rückgriff bei Dritten und Betrugshinweise | M | – | Schritt 80 | Opus 5.6, mittel | [plaene/pflichtprozesse-plan](plaene/pflichtprozesse-plan.md) |
 | 82 | Reserven, Solvabilität und Aufsichtsberichte | L | – | – | Opus 5.6, hoch | [plaene/pflichtprozesse-plan](plaene/pflichtprozesse-plan.md) |
@@ -123,6 +122,7 @@ Offene Entscheidungen, die wichtigsten zuerst:
 | 76 | IT-Betrieb: Sicherung, zweiter Faktor, Notfallplan, Dienstleister | Pflichtprozesse | Vor echtem Betrieb Sicherungen verschlüsselt an einen anderen Ort legen und den Notfallplan üben | [plaene/pflichtprozesse-plan](plaene/pflichtprozesse-plan.md), [betrieb/it-betrieb](betrieb/it-betrieb.md), [kunden/zugriff-und-konten](kunden/zugriff-und-konten.md) |
 | 77 | Datenschutz-Nachweise: Verzeichnis, Folgenabschätzung, Löschplan | Pflichtprozesse | Anschrift und Verarbeitungen außerhalb der App ergänzen, Folgenabschätzung juristisch prüfen | [plaene/pflichtprozesse-plan](plaene/pflichtprozesse-plan.md), [recht/datenschutz-nachweise](recht/datenschutz-nachweise.md) |
 | 78 | Produkt- und Tariffreigabe | Pflichtprozesse | Übernommene Tarife regulär freigeben, Zielmarkt im Antrag prüfen, Grenzen mit echten Daten festlegen | [plaene/pflichtprozesse-plan](plaene/pflichtprozesse-plan.md), [vertrag/produktfreigabe](vertrag/produktfreigabe.md) |
+| 79 | Falsche Angaben, Gefahrerhöhung und Wegfall des Risikos | Pflichtprozesse | Hinweis vor dem Antrag und Schreiben juristisch prüfen lassen, Unterschrift mit Vollmacht verbinden, Umstände aus Nachrichten und Schäden vorschlagen | [plaene/pflichtprozesse-plan](plaene/pflichtprozesse-plan.md), [vertrag/anzeigepflicht](vertrag/anzeigepflicht.md) |
 
 ## Entscheidungen
 

@@ -6,7 +6,7 @@ from urllib.parse import unquote
 from .. import project_status
 from ..auth import service as auth
 from ..automation.store import history
-from ..database import ai_store, analysis_store, applications, claim_analysis_store, clock, cross_test_store, experiment_store, personnel_store, explorer, governance_store, incident_store, it_store, legal_store, market_store, measurement_store, oversight_store, report_store, worklist_store, privacy_record_store, product_approval_store
+from ..database import ai_store, analysis_store, applications, claim_analysis_store, clock, cross_test_store, disclosure_store, experiment_store, personnel_store, explorer, governance_store, incident_store, it_store, legal_store, market_store, measurement_store, oversight_store, report_store, worklist_store, privacy_record_store, product_approval_store
 from ..database.bank_store import UnknownEntry
 from ..database.calculation_history import record_calculation
 from ..database.sanctions_store import UnknownHit
@@ -610,6 +610,59 @@ def cancel_after_increase(request):
 def cancel_after_claim(request):
     return applications.cancel_after_claim(request.params[0], _fields(request, ("effective_at",))["effective_at"],
                                            customer_id=request.viewer, actor=request.user["username"])
+
+
+def policy_disclosure(request):
+    return disclosure_store.own_cases(request.params[0], request.viewer)
+
+
+def cancel_after_disclosure(request):
+    _fields(request, ())
+    return disclosure_store.terminate_after_adjustment(request.params[0], request.user["username"], customer_id=request.viewer)
+
+
+def report_risk_end(request):
+    values = _fields(request, ("kind", "facts"))
+    return {"report": disclosure_store.report_risk_end(request.params[0], values["kind"], values["facts"], request.user["username"], customer_id=request.viewer)}
+
+
+def _disclosure(action, request, *values, **options):
+    try:
+        return action(_number(request, "Fall nicht gefunden."), *values, **options)
+    except disclosure_store.UnknownCase as error:
+        raise NotFound(str(error)) from None
+
+
+def answer_disclosure(request):
+    values = _fields(request, ("position", "content"))
+    return {"case": _disclosure(disclosure_store.answer, request, values["position"], values["content"], request.user["username"], customer_id=request.user["customer_id"])}
+
+
+def disclosure_cases(request):
+    return disclosure_store.overview()
+
+
+def open_disclosure_case(request):
+    values = _fields(request, ("policy_id", "case"))
+    return {"case": disclosure_store.open_case(values["policy_id"], values["case"], request.user["username"])}
+
+
+def disclosure_case(request):
+    return {"case": _disclosure(disclosure_store.details, request)}
+
+
+def record_disclosure_answer(request):
+    values = _fields(request, ("position", "content"))
+    return {"case": _disclosure(disclosure_store.answer, request, values["position"], values["content"], request.user["username"])}
+
+
+def decide_disclosure_case(request):
+    values = _fields(request, ("fault", "measure", "reason"))
+    return {"case": _disclosure(disclosure_store.decide, request, values["fault"], values["measure"], values["reason"], request.user["username"])}
+
+
+def sign_disclosure_letter(request):
+    return {"case": _disclosure(disclosure_store.sign, request, _fields(request, ("sha256",))["sha256"], request.user["username"])}
 
 
 def premium_adjustments(request):

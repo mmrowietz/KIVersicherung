@@ -44,6 +44,11 @@ Geschäftsvorfälle wie Kündigung oder Todesfall werden zentral definiert, zusa
 | `first_premium_rescission` | Versicherer | Vertrag ab Beginn beenden, [Rücktrittsschreiben](../vertrag/versichererkuendigung.md#rücktritt-beim-ersten-beitrag), Betrag für die Unwirksamkeit festhalten, Beitragsausgleich | umgesetzt |
 | `insurer_ordinary` | Versicherer | Vertragsende, Kündigungsschreiben, Beitragsausgleich | umgesetzt |
 | `insurer_after_claim` | Versicherer | Vertragsende, Kündigungsschreiben, Beitragsausgleich | umgesetzt |
+| `disclosure_rescission` | Versicherer | Vertragsende, [Rücktritt wegen falscher Angaben](../vertrag/anzeigepflicht.md), Beitragsausgleich | umgesetzt |
+| `disclosure_contest` | Versicherer | Vertragsende, [Anfechtung wegen Täuschung](../vertrag/anzeigepflicht.md), Beitragsausgleich | umgesetzt |
+| `disclosure_termination` | Versicherer | Vertragsende, [Kündigung wegen falscher Angaben](../vertrag/anzeigepflicht.md), Beitragsausgleich | umgesetzt |
+| `risk_increase_termination` | Versicherer | Vertragsende, [Kündigung wegen Gefahrerhöhung](../vertrag/anzeigepflicht.md), Beitragsausgleich | umgesetzt |
+| `disclosure_adjustment` | Versicherer | Richtige Angabe übernehmen und neu berechnen, [Erklärung](../vertrag/anzeigepflicht.md), Nachträge, Beitragsausgleich | umgesetzt |
 | `policyholder_death` | Dritte | Vertragsende, Beitragsausgleich, Mahnungen anhalten, Mandat ruhen lassen, Portalzugang sperren, Schreiben an den Ansprechpartner | umgesetzt |
 | `policyholder_death_continuation` | Dritte | Vertrag übertragen und neu berechnen, Versicherungsschein für die neue Person, danach wie beim Todesfall ab Beitragsausgleich | umgesetzt |
 | `policyholder_death_retraction` | Versicherer | Vertragsstand wiederherstellen, Nachträge, Beitragsausgleich, Schreiben | umgesetzt |
@@ -57,6 +62,9 @@ Geschäftsvorfälle wie Kündigung oder Todesfall werden zentral definiert, zusa
 | `premium_adjustment_reversal` | Versicherer, nach einem [Einspruch](../schaden/einspruch-entscheidung.md) | Anpassung zurücknehmen, spätere Stände neu berechnen, Nachträge, Beitragsausgleich | umgesetzt |
 | `special_cancellation` | Kunde, Erfassung auch intern | Vertragsende zum Anpassungstag, Kündigungsbestätigung, Beitragsausgleich | umgesetzt |
 | `customer_after_claim` | Kunde, Erfassung auch intern | Vertragsende ab dem Folgetag, Kündigungsbestätigung, Beitragsausgleich | umgesetzt |
+| `customer_after_disclosure` | Kunde, Erfassung auch intern | Vertragsende nach einer Anpassung um mehr als 10 %, Kündigungsbestätigung, Beitragsausgleich | umgesetzt |
+| `risk_lapsed` | Kunde, Erfassung auch intern | Vertragsende nach dem [Wegfall des Risikos](../vertrag/anzeigepflicht.md), Bestätigung, Beitragsausgleich | umgesetzt |
+| `double_insurance` | Kunde, Erfassung auch intern | Vertragsende wegen doppelter Versicherung, Bestätigung, Beitragsausgleich | umgesetzt |
 | `contract_renewal` | Versicherer, durch den Tageslauf | Vertrag verlängern und neu berechnen, Mitteilung, Rechnung | umgesetzt |
 | `claim_report` | Kunde, Erfassung auch intern | Schaden mit Teilschäden anlegen, Vertrag festhalten, Deckung je Teilschaden prüfen, Reserven bilden, Eingangsbestätigung | umgesetzt |
 | `claim_item_report` | Kunde, Erfassung auch intern | Teilschaden anlegen, Deckung prüfen, Reserve bilden, Bestätigung | umgesetzt |
@@ -160,6 +168,11 @@ Diese Vorgänge gelten für alle Sparten. Ihr Ablauf führt die Folgen selbst au
 | Änderung am Vertrag | `adjustment_preview` Vorschau einer Beitragsanpassung | Versicherer | umgesetzt |
 | Änderung am Vertrag | `adjustment_approval` Zustimmung zu einer Beitragsanpassung | Versicherer | umgesetzt |
 | Änderung am Vertrag | `adjustment_rejection` Verwerfen einer Beitragsanpassung | Versicherer | umgesetzt |
+| Änderung am Vertrag | `disclosure_case_opening` [Fall zu falschen Angaben oder Gefahrerhöhung](../vertrag/anzeigepflicht.md) anlegen | Versicherer | umgesetzt |
+| Änderung am Vertrag | `disclosure_answer` Stellungnahme zu einem Fall | Kunde | umgesetzt |
+| Änderung am Vertrag | `disclosure_decision` Entscheidung über falsche Angaben oder Gefahrerhöhung | Versicherer | umgesetzt |
+| Änderung am Vertrag | `disclosure_dispatch` Unterschriebene Erklärung absenden | Versicherer | umgesetzt |
+| Änderung am Vertrag | `disclosure_expiry` Ablauf der Rechte aus einem Fall | Versicherer | umgesetzt |
 | Änderung am Vertrag | `policy_transfer_invitation` [Einladung zur Vertragsübernahme](../kunden/versicherungsnehmerwechsel.md#übertragung-im-portal) | Kunde | umgesetzt |
 | Änderung am Vertrag | `policy_transfer_consent` Antwort der neuen Person | Dritter | umgesetzt |
 | Änderung am Vertrag | `policy_transfer_review_request` Prüfung der Übertragung verlangen | Dritter | umgesetzt |
@@ -370,6 +383,7 @@ Voraussetzungen, Folgen und Pfade stehen in `general_events.py` und in der Webap
 | `product_dossier` Unterlagen zur Produktfreigabe | `none`, `saved`, `advised` |
 | `product_stop` Verkaufsstopp | `none`, `stopped` |
 | `product_metrics` Kennzahlen eines Produkts | `none`, `normal`, `deviating` |
+| `disclosure_case` Fall zu falschen Angaben oder Gefahrerhöhung | `none`, `hearing`, `decision`, `signature`, `closed` |
 | `mail_notice` Hinweis auf neue Post | `none`, `sent`, `failed` |
 | `conversation` Anliegen im Postfach | `none`, `waiting`, `replied`, `closed` |
 | `attachment` Datei | `none`, `pending`, `released`, `blocked` |

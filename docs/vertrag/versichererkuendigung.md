@@ -1,5 +1,7 @@
 # Kündigung und Rücktritt durch den Versicherer
 
+Folgen falscher Angaben und einer Gefahrerhöhung beschreibt [Falsche Angaben, Gefahrerhöhung und Wegfall des Risikos](anzeigepflicht.md).
+
 ## Abnahmekriterien
 
 1. Gründe und Fristen sind von der Kundenkündigung getrennt. Kundenkonten können diesen Weg nicht aufrufen.

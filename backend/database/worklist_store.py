@@ -13,6 +13,7 @@ from ..modules.bank import journal as bank
 from ..modules.billing import refunds
 from ..modules.claims import payments as claim_payments, repository as claims, small_claim_journal
 from ..modules.customers import conversations, deaths
+from ..modules.disclosure.rules import KINDS as DISCLOSURE_KINDS
 from ..modules.disputes import journal as disputes, proceedings, recoveries
 from ..modules.followups import journal as rule_journal
 from ..modules.governance.register import FUNCTIONS
@@ -137,6 +138,14 @@ def _terminations(db, today):
         yield _case("termination", item["id"], f"Police {item['policy_id']}: {item['label']}", "Über eine Kündigung entscheidet eine Person.",
                     due=item["decide_until"], basis="§ 11 VVG: bis dahin muss eine Kündigung zugehen" if item["decide_until"] else None,
                     source=LAW if item["decide_until"] else None)
+
+
+def _disclosures(db, today):
+    from . import disclosure_store
+
+    for case, reason in disclosure_store.waiting(db, today):
+        yield _case("disclosure-case", case["id"], f"Police {case['policy_id']}: {DISCLOSURE_KINDS[case['kind']]}", reason, due=case["act_until"],
+                    basis="§ 21 Abs. 1, § 24 Abs. 3 VVG, § 124 BGB: danach geht keine Erklärung mehr rechtzeitig zu", source=LAW, href=f"#/disclosure-cases/{case['id']}")
 
 
 def _operations(db, today):
@@ -275,7 +284,7 @@ def _erasure(db, today):
         yield _case("erasure", row["id"], f"Löschlauf {row['id']}", "Zu viele Einträge für einen Lauf der Regel. Es wurde nichts gelöscht.")
 
 
-_COLLECTORS = (_erasure, _identity, _claims, _disputes, _conversations, _recoveries, _bank, _adjustments, _terminations, _operations, _releases, _online, _governance, _incidents, _it_operations, _data_protection, _product_approval, _external)
+_COLLECTORS = (_erasure, _identity, _claims, _disputes, _conversations, _recoveries, _bank, _adjustments, _terminations, _disclosures, _operations, _releases, _online, _governance, _incidents, _it_operations, _data_protection, _product_approval, _external)
 
 
 def cases(db, today):

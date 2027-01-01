@@ -9,7 +9,7 @@ from test_todesfall import DeathCase, ago
 from backend.database import applications as store
 from backend.database.migrations import (runner, v001_baseline, v009_insurer_termination, v012_policy_holders, v015_renewals,
                                          v016_tariff_changes, v017_premium_adjustments, v027_change_reviews,
-                                         v030_customer_termination, v044_statutory_rights)
+                                         v030_customer_termination, v044_statutory_rights, v063_disclosure)
 from backend.database.paths import contracts_path
 from backend.modules.policies import change_reviews
 
@@ -197,7 +197,7 @@ class RuleTests(ReviewCase):
             yield rule, row
 
     def test_code_and_migration_know_the_same_types(self):
-        later = {v030_customer_termination.ADDED, v030_customer_termination.REVERSAL, v044_statutory_rights.ADDED}
+        later = {v030_customer_termination.ADDED, v030_customer_termination.REVERSAL, v044_statutory_rights.ADDED, *v063_disclosure.TERMINATIONS}
         self.assertEqual({tuple(code for code in kind.codes if code not in later) for kind in change_reviews.TYPES},
                          {rule.codes for rule in RULES.values()})
         self.assertLessEqual(later, set(change_reviews.TERMINATION.codes))

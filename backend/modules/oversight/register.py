@@ -25,6 +25,7 @@ DEATH_PROTECTION, TRANSFERS = "death-report-protection", "contract-transfers"
 INCIDENTS = "incident-watch"
 IT_OPERATIONS = "it-operations"
 PRODUCT_MONITORING = "product-monitoring"
+DISCLOSURES = "disclosure-deadlines"
 
 
 @dataclass(frozen=True)
@@ -164,4 +165,7 @@ PROCESSES = {item.code: item for item in (
     Process(PRODUCT_MONITORING, "Produkte überwachen", "Berechnet jeden Monat Kennzahlen je Produkt und verlangt bei Abweichungen eine neue Prüfung.",
             "Es entstehen keine neuen Kennzahlen. Der Verkauf läuft weiter, Termine für die jährliche Prüfung bleiben im Arbeitskorb.", "§ 23 VAG",
             ("B39",), ("product_metrics",), "#/product-approval"),
+    Process(DISCLOSURES, "Rechte aus falschen Angaben verfallen lassen", "Schließt Fälle zu falschen Angaben und Gefahrerhöhung, sobald keine Erklärung mehr rechtzeitig zugehen kann.",
+            "Abgelaufene Fälle bleiben im Arbeitskorb stehen. Eine verspätete Erklärung verhindert das Programm trotzdem.", "§§ 21, 24 VVG; § 124 BGB",
+            ("B40",), ("disclosure_expiry",), "#/disclosure-cases"),
 )}
