@@ -4,7 +4,7 @@
 def current():
     # Erst beim Aufruf geladen, weil auch die Migration des Vertragsbestands diese Angaben braucht.
     from ..automation import rules as event_rules
-    from ..database import access_store, adjustment_store, conclusion_store, conversation_store, dispute_store, experiment_store, mail_store, proceeding_store, renewal_store, termination_store, withdrawal_store
+    from ..database import access_store, adjustment_store, bank_store, conclusion_store, conversation_store, dispute_store, experiment_store, mail_store, proceeding_store, renewal_store, sanctions_store, termination_store, withdrawal_store
     from ..modules.billing import dunning, refunds
     from ..modules.billing import service as billing
     from ..modules.claims import analysis
@@ -24,6 +24,7 @@ def current():
         register.CONCLUSION: conclusion_store.RULES.version, register.INVITATIONS: access_store.RULES.version, register.RENEWALS: renewal_store.RULESET,
         register.ADJUSTMENTS: adjustment_store.RULESET, register.INVOICES: billing.FOLLOW_UP_RULESET, register.DUNNING: dunning.RULES.version,
         register.PROPOSALS: termination_store.PROPOSAL_RULESET, register.WITHDRAWALS: withdrawal_store.MATCH_RULESET, register.REFUNDS: refunds.RULESET,
+        register.BANK: bank_store.RULESET, register.SANCTIONS: sanctions_store.RULESET,
         register.EVENTS: event_rules.RULESET, register.DELIVERY: deliveries.RULESET, register.MAIL: mail_store.RULES.version,
         register.MAILBOX: conversation_store.RULES.version,
         register.DISPUTES: f"{dispute_store.RULES.version}, {proceeding_store.RULES.version}, {recoveries.RULES.version}",

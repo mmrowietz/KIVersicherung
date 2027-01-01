@@ -1,4 +1,4 @@
-written_on = "2026-12-29"
+written_on = "2027-01-01"
 model = "claude-sonnet-5-6"
 subject = "45d4f8c701745b00"
 certainty = "medium"
@@ -15,8 +15,8 @@ Eine Person ist nötig, wenn eine fällige Zahlung angehalten oder verweigert we
 '''
 
 facts = '''
-Nennt die Person bei der Entscheidung über den Schaden den Empfänger, entsteht der Zahlungsvorschlag von selbst, sonst schlägt eine Person die Zahlung vor. Auch ein rechtskräftiges Urteil mit festem Betrag führt zum Vorschlag. Eine zweite gibt frei oder lehnt mit Begründung ab. Das gilt für jeden Betrag. Mit der Freigabe bucht die App die Zahlung, passt die Reserve an und informiert den Kunden. Eine Bank ist nicht angebunden.
-Wurde mehr gezahlt als später entschieden, entsteht eine Rückforderung. Mitarbeitende buchen eingehende Rückzahlungen. Ein Verzicht ist nur nach dem Ergebnis einer eigenen Klage möglich.
+Nennt die Person bei der Entscheidung über den Schaden den Empfänger, entsteht der Zahlungsvorschlag von selbst, sonst schlägt eine Person die Zahlung vor. Auch ein rechtskräftiges Urteil mit festem Betrag führt zum Vorschlag. Eine zweite gibt frei oder lehnt mit Begründung ab. Das gilt für jeden Betrag. Mit der Freigabe bucht die App die Zahlung, passt die Reserve an und informiert den Kunden. Vorher vergleicht sie Empfänger und Kunden mit der Sanktionsliste und legt einen Zahlungsauftrag an. Bei einem Treffer bleibt die Zahlung offen. Eine Bank ist nicht angebunden.
+Wurde mehr gezahlt als später entschieden, entsteht eine Rückforderung. Nennt der Zahler die Schadennummer, bucht eine Regel die Rückzahlung aus dem Kontoauszug, sonst eine Person. Ein Verzicht ist nur nach dem Ergebnis einer eigenen Klage möglich.
 '''
 
 counter = '''
@@ -40,9 +40,7 @@ changes = '''
 1. Den Zahlungsvorschlag mit der Entscheidung von selbst erzeugen.
 2. Für automatisch zugesagte Kleinschäden die zweite Person durch Kontrollen ersetzen: feste Grenze, Tageslimit, unveränderte Bankverbindung, keine doppelte Zahlung, tägliche Abstimmung mit dem Konto.
 3. Oberhalb der Grenze und bei neuer Bankverbindung weiter eine zweite Person verlangen.
-4. Vor jeder Zahlung den Empfänger mit den Sanktionslisten vergleichen (Gutachten N11).
-5. Rückzahlungen aus dem Kontoauszug zuordnen.
-6. Eine Stichprobe gezahlter Fälle durch eine unabhängige Stelle prüfen.
+4. Eine Stichprobe gezahlter Fälle durch eine unabhängige Stelle prüfen.
 '''
 
 open_points = '''

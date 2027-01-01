@@ -140,6 +140,8 @@ Umfang wie im [Umsetzungsplan](umsetzungsplan.md): S, M, L. „Rang“ verweist 
 
 ### 51. Bankdaten und Sanktionsprüfung
 
+**Umgesetzt** am 1. Januar 2027 mit erfundenen Auszügen und einer erfundenen Liste, siehe [Zahlungsverkehr](../zahlung/zahlungsverkehr.md). Keine Bank ist angebunden.
+
 - Kontoauszüge einlesen und Zahlungen, Rücklastschriften und Rückzahlungen zuordnen (B12, B18).
 - Bei unklarer Zuordnung beim Zahler nachfragen und so lange weder mahnen noch kündigen.
 - Alle Guthaben nach derselben Regel auszahlen, täglich Bank und Buchung vergleichen.

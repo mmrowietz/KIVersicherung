@@ -91,6 +91,13 @@ _CONTRACT_CONVERSATIONS = f"""(SELECT id FROM conversations WHERE topic IN ('con
 _DECLARATIONS = f"(SELECT declaration_id FROM withdrawal_results WHERE {_in('application_id', 'applications')})"
 _INQUIRIES = f"inquiry_id IN (SELECT id FROM application_inquiries WHERE {_in('application_id', 'applications')})"
 _REFUNDS = f"order_id IN (SELECT id FROM refund_orders WHERE {_OWN})"
+_ORDERS = f"({_OWN} OR claim_payment_id IN (SELECT id FROM claim_payments WHERE {_CLAIM_ITEMS}))"
+_BANK_ENTRIES = f"(SELECT entry_id FROM bank_assignments WHERE {_OWN})"
+_CANDIDATE_ENTRIES = f"(SELECT entry_id FROM bank_candidates WHERE {_in('customer_id', 'customers')})"
+# Prüfungen gehören zum Kunden, auch wenn eine Schadenzahlung an jemand anderen ging.
+_SCREENED = f"({_in('customer_id', 'customers')} OR claim_id IN (SELECT id FROM claims WHERE {_in('customer_id', 'customers')}))"
+_HITS = f"check_id IN (SELECT id FROM sanctions_checks WHERE {_SCREENED})"
+_HIT_IDS = f"hit_id IN (SELECT id FROM sanctions_hits WHERE {_HITS})"
 _BY_CUSTOMER = f"policy_id IS NULL AND application_id IS NULL AND {_in('customer_id', 'customers')}"
 _CUSTOMER_SAMPLES = f"source = 'rule_decisions' AND source_id IN (SELECT id FROM rule_decisions WHERE {_BY_CUSTOMER})"
 _CONFIRMATIONS = f"code_id IN (SELECT id FROM portal_confirmation_codes WHERE {_in('customer_id', 'customers')})"
@@ -227,6 +234,14 @@ TABLES = (
     Table("customer_merge_reversals", "customer", "Rücknahmen von Zusammenführungen",
           f"merge_id IN (SELECT id FROM customer_merges WHERE {_MERGED})", {"reason": ERASED},
           withheld=lambda row: ("reason",)),
+    # Wer als Zahler infrage kam, hat vielleicht nichts gezahlt. Die Auskunft nennt nur zugeordnete Umsätze.
+    Table("bank_reviews", "customer", "Unklare Umsätze", f"entry_id IN {_CANDIDATE_ENTRIES}", disclosed=False),
+    Table("bank_candidates", "customer", "Mögliche Zahler unklarer Umsätze", _in("customer_id", "customers"), disclosed=False),
+    # Ob und wann Betroffene von einem Treffer erfahren, klärt die Rolle legal im Einzelfall (Gutachten B34).
+    Table("sanctions_checks", "customer", "Sanktionsprüfungen", _SCREENED, {"names": ERASED, "birth_date": None, "person_key": ERASED}, disclosed=False),
+    Table("sanctions_hits", "customer", "Mögliche Sanktionstreffer", _HITS, {"name": ERASED, "person_key": ERASED}, disclosed=False),
+    Table("sanctions_decisions", "customer", "Klärung von Sanktionstreffern", _HIT_IDS, {"reason": ERASED}, disclosed=False),
+    Table("sanctions_reports", "customer", "Meldungen von Sanktionstreffern", _HIT_IDS, disclosed=False),
     Table("change_cases", "customer", "Todesfallmeldungen und ihre Rücknahme", _in("customer_id", "customers"),
           {"reason": ERASED, **{"contact_" + name: _NAMES[name] for name in ADDRESS_FIELDS}},
           withheld=lambda row: ("reason", *("contact_" + name for name in ADDRESS_FIELDS))),
@@ -325,14 +340,20 @@ TABLES = (
     Table("cancellation_cure_results", "contract", "Ergebnis dieser Zahlungen",
           f"cure_id IN (SELECT id FROM cancellation_cures WHERE {_OWN})"),
     Table("withdrawal_instructions", "contract", "Schreiben mit Widerrufsbelehrung", _DOCUMENTS),
-    Table("refund_orders", "contract", "Erstattungen nach Widerruf", _OWN),
-    Table("refund_accounts", "contract", "Konten für Erstattungen", _REFUNDS, {"account_holder": ERASED, "iban": ERASED},
+    Table("refund_orders", "contract", "Aufträge zur Auszahlung von Guthaben", _OWN),
+    Table("refund_accounts", "contract", "Konten für Auszahlungen", _REFUNDS, {"account_holder": ERASED, "iban": ERASED},
           early="order_id IN (SELECT order_id FROM refund_results WHERE recorded_at < :cutoff_at)"),
-    Table("refund_results", "contract", "Ergebnis der Erstattungen", _REFUNDS),
+    Table("refund_results", "contract", "Ergebnis der Auszahlungen", _REFUNDS),
     Table("invoices", "contract", "Rechnungen", _OWN),
     Table("invoice_installments", "contract", "Raten", _INVOICES),
     Table("invoice_segments", "contract", "Zeitabschnitte der Rechnungen", _INVOICES),
     Table("payments", "contract", "Zahlungen", _OWN, {"reference": ERASED, "reason": ERASED}, early="recorded_at < :cutoff_at", staff_text=("reference", "reason")),
+    # Empfänger einer Schadenzahlung kann jemand anderes sein.
+    Table("payment_orders", "contract", "Zahlungsaufträge", _ORDERS, {"recipient": ERASED, "iban": ERASED},
+          withheld=lambda row: ("recipient", "iban") if row["kind"] == "claim" and row["customer_id"] is None else ()),
+    Table("bank_entries", "contract", "Umsätze im Kontoauszug", f"id IN {_BANK_ENTRIES}",
+          {"party_name": ERASED, "iban": ERASED, "purpose": ERASED, "end_to_end": ERASED, "content_key": ERASED}),
+    Table("bank_assignments", "contract", "Zuordnung der Umsätze", _OWN, {"reason": ERASED}, staff_text=("reason",)),
     Table("payment_frequencies", "contract", "Zahlweise", _DURING, {"reason": ERASED}, staff_text=("reason",)),
     Table("sepa_mandates", "contract", "Lastschriftmandate", _OWN, {"account_holder": ERASED, "iban": ERASED},
           early="id IN (SELECT mandate_id FROM sepa_mandate_endings WHERE recorded_at < :cutoff_at)"),
@@ -439,6 +460,12 @@ WITHOUT_PERSON = {
     "event_outbox_history": "Kennungen und Zeitpunkte",
     "action_decisions": "Regelergebnisse ohne Angaben zur Person",
     "job_runs": "Summen der Läufe",
+    "bank_statements": "Auszüge des eigenen Kontos mit Saldo, Umsätze stehen einzeln",
+    "bank_reconciliations": "Ergebnis des täglichen Vergleichs mit Kennungen",
+    "bank_clearances": "Begründungen zu Abweichungen ohne Angaben zur Person",
+    "sanctions_lists": "Stand und Umfang der veröffentlichten Liste",
+    "sanctions_entries": "Einträge der veröffentlichten Liste, keine Angaben zu Kunden",
+    "sanctions_refreshes": "Zeitpunkte der Abrufe",
     "premium_adjustment_approvals": "Zustimmungen ohne Angaben zur Person",
     "automation_owners": "Zuständige Mitarbeitende je Ablauf",
     "automation_switches": "Anhalten und Fortsetzen ohne Angaben zur Person",

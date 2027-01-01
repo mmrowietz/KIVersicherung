@@ -5,20 +5,25 @@ Der Korb speichert keine Fälle. Entfällt der Grund, verschwindet der Fall von 
 from contextlib import closing
 from datetime import date, timedelta
 
-from . import claim_store, clock, experiment_store, legal_store, market_store, receivables, recovery_statement
+from . import bank_store, claim_store, clock, experiment_store, legal_store, market_store, receivables, recovery_statement
 from .store import open_store
 from ..auth import service as auth
 from ..jobs import rulesets
+from ..modules.bank import journal as bank
+from ..modules.billing import refunds
 from ..modules.claims import payments as claim_payments, repository as claims
-from ..modules.customers import conversations
+from ..modules.customers import conversations, deaths
 from ..modules.disputes import journal as disputes, proceedings, recoveries
 from ..modules.followups import journal as rule_journal
 from ..modules.law_compliance_reporting.reports import journal as reports, quarters
 from ..modules.oversight import journal as oversight, register as processes, sampling
 from ..modules.policies import adjustments, periods
 from ..modules.reasons import journal as reasons
+from ..modules.sanctions import journal as sanctions
 from ..modules.worklist.register import KINDS, LAW, OWN, REMINDER_DAYS, VERSION
 
+ENTRY_DAYS = 5     # So lange darf ein unklarer Umsatz höchstens offen bleiben
+ACCOUNT_DAYS = 14  # So lange hat der Kunde Zeit, ein Konto zu nennen, bevor eine Person nachfasst
 NOTICE_DAYS = 40  # Letzter Tag für die Mitteilung einer Beitragsanpassung, siehe premium_adjustment.py
 
 
@@ -138,6 +143,26 @@ def _operations(db, today):
         yield _case("event-review", item["id"], item["label"], "Eine Regel gibt das Ereignis an eine Person.")
 
 
+def _bank(db, today):
+    """Unklare Umsätze, Abweichungen, Treffer und Guthaben, die keine Regel auszahlen kann."""
+    for item in bank.waiting(db):
+        yield _case("bank-entry", item["id"], f"{'Eingang' if item['direction'] == 'credit' else 'Abbuchung'} vom {item['booked_on']}",
+                    bank.REASONS.get(item["reason"], "Die Regel hat ihn noch nicht ausgewertet. Solange ruhen alle Mahnungen."),
+                    due=_add_days(item["since"], ENTRY_DAYS), basis="Solange ruhen Mahnungen an mögliche Zahler", source=OWN)
+    for item in bank_store.deviations(db):
+        yield _case("bank-deviation", f"{item['kind']}-{item['subject']}", item["label"], item["text"])
+    for item in sanctions.hits(db):
+        if item["outcome"] is None or item["outcome"] == "confirmed" and not item["report"]:
+            yield _case("sanctions-hit", item["id"], f"Treffer {item['id']}", "Der bestätigte Treffer ist noch nicht gemeldet." if item["outcome"] else "Zahlungen an diese Person sind angehalten.",
+                        due=item["effective_at"], basis="Klärung am selben Tag", source=OWN)
+    for order in refunds.without_account(db, today):
+        if _add_days(order["effective_at"], ACCOUNT_DAYS) <= today and not deaths.active(db, order["customer_id"]):
+            yield _case("credit", order["id"], f"Guthaben zu Vertrag {order['policy_id']}", "Der Kunde hat kein nutzbares Konto genannt.")
+    for policy_id, customer_id in refunds.credits(db):
+        if deaths.active(db, customer_id):
+            yield _case("credit", f"{policy_id}-{customer_id}", f"Guthaben zu Vertrag {policy_id}", "Nach einer Todesfallmeldung klärt eine Person, wem es zusteht.")
+
+
 def _releases(db, today):
     for item in reasons.listed(db):
         if item["state"] == "proposed":
@@ -189,7 +214,7 @@ def _erasure(db, today):
         yield _case("erasure", row["id"], f"Löschlauf {row['id']}", "Zu viele Einträge für einen Lauf der Regel. Es wurde nichts gelöscht.")
 
 
-_COLLECTORS = (_erasure, _identity, _claims, _disputes, _conversations, _recoveries, _adjustments, _terminations, _operations, _releases, _external)
+_COLLECTORS = (_erasure, _identity, _claims, _disputes, _conversations, _recoveries, _bank, _adjustments, _terminations, _operations, _releases, _external)
 
 
 def cases(db, today):

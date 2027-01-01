@@ -14,6 +14,8 @@ _DEATH = ("policyholder_death", "policyholder_death_continuation")
 _AFTER = ("contract_issue", "application_rejection", "start_confirmation_request", "application_refusal", "portal_invitation")  # Schritte des automatischen Abschlusses
 _SUBMISSION = ("application_submission", "identity_proof_request", "identity_proof_expiry", *_AFTER)
 _CONFIRMATION = ("identity_proof_result", "start_confirmation", *_AFTER)
+_SCREENED = ("sanctions_list_update", "sanctions_screening")  # Vor jeder Zahlung
+_BANK = ("bank_entry_assignment", "payment_receipt", "payment_reversal", "claim_repayment", "payment_default_cure", "refund_order", "insurer_message")
 _WITHDRAWAL = ("withdrawal_declaration", "application_withdrawal")
 # Abhilfen, die eine Entscheidung über einen Einspruch im selben Schritt ausführt
 _REMEDIES = ("invoice_waiver", "dunning_hold_placement", "premium_adjustment_reversal", "cancellation_withdrawal", "customer_cancellation",
@@ -47,7 +49,7 @@ ROUTE_EVENTS = {
     "reject_termination_proposal": ("termination_proposal_rejection",),
     "propose_decision_reason": ("decision_reason_proposal",), "release_decision_reason": ("decision_reason_release",),
     "reject_decision_reason": ("decision_reason_rejection",), "retire_decision_reason": ("decision_reason_retirement",), "dismiss_reason_gap": ("reason_gap_dismissal",),
-    "record_payment": ("payment_receipt", "payment_default_cure", "refund_order"), "record_payout": ("payment_payout",), "reverse_payment": ("payment_reversal",),
+    "record_payment": ("payment_receipt", "payment_default_cure", "refund_order"), "record_payout": ("payment_payout", *_SCREENED), "reverse_payment": ("payment_reversal",),
     "place_dunning_hold": ("dunning_hold_placement",), "release_dunning_hold": ("dunning_hold_release",),
     "preview_adjustment": ("adjustment_preview",), "approve_adjustment": ("adjustment_approval",), "reject_adjustment": ("adjustment_rejection",),
     "assign_process_owner": ("automation_owner_assignment",), "pause_process": ("automation_pause",), "resume_process": ("automation_resume",),
@@ -64,7 +66,7 @@ ROUTE_EVENTS = {
     "start_claim_analysis": ("claim_analysis",), "review_claim_analysis": ("claim_analysis_review",),
     "request_claim_advance": ("claim_advance_request",), "answer_claim_advance": ("claim_advance_decision",),
     "decide_claim": ("claim_decision", "claim_payment_proposal"), "propose_claim_payment": ("claim_payment_proposal",),
-    "approve_claim_payment": ("claim_payment_approval",), "reject_claim_payment": ("claim_payment_rejection",),
+    "approve_claim_payment": ("claim_payment_approval", *_SCREENED), "reject_claim_payment": ("claim_payment_rejection",),
     "record_claim_repayment": ("claim_repayment",),
     "start_conversation": ("customer_message", "insurer_message"), "send_message": ("customer_message", "insurer_message"),
     "request_mail_code": ("mail_code_request",), "confirm_mail_address": ("mail_confirmation",), "record_mail_return": ("mail_return",),
@@ -73,6 +75,9 @@ ROUTE_EVENTS = {
     "read_conversation": ("conversation_reading",), "note_conversation": ("conversation_note",),
     "assign_conversation": ("conversation_assignment",), "close_conversation": ("conversation_closure",),
     "review_message": ("conversation_review",), "start_message_triage": ("message_triage",),
+    "import_bank_statement": ("bank_statement_import", *_BANK), "assign_bank_entry": ("bank_entry_resolution", "payment_receipt", "payment_reversal", "claim_repayment", "payment_default_cure", "refund_order"),
+    "explain_bank_entry": ("bank_entry_resolution",), "return_bank_entry": ("bank_entry_return", *_SCREENED), "clear_bank_deviation": ("bank_deviation_clearance",),
+    "decide_sanctions_hit": ("sanctions_hit_decision",), "report_sanctions_hit": ("sanctions_report_submission",),
     "add_letter": ("proceeding_letter",), "adopt_finding": ("proceeding_letter_check", "deadline_entry"), "dismiss_finding": ("proceeding_letter_check",),
     "close_letter": ("proceeding_letter_check",), "start_letter_reading": ("letter_reading",),
     "file_dispute": ("dispute_filing", "dispute_decision"), "supplement_dispute": ("dispute_supplement",), "withdraw_dispute": ("dispute_withdrawal",),
@@ -126,7 +131,8 @@ JOB_EVENTS = {
     daily.ACCESS_JOB: ("portal_invitation", "portal_code_request", "portal_code_expiry"),
     daily.RENEWAL_JOB: ("contract_renewal",), daily.ADJUSTMENT_JOB: ("premium_adjustment",),
     daily.JOB: ("invoice_creation",), daily.DUNNING_JOB: ("dunning_notice",), daily.PROPOSAL_JOB: ("termination_proposal", "nonrenewal_proposal"),
-    daily.REFUND_JOB: ("withdrawal_check", "application_withdrawal", "refund_order", "refund_payout"),
+    daily.REFUND_JOB: ("withdrawal_check", "application_withdrawal", "refund_order", "refund_payout", *_SCREENED),
+    daily.BANK_JOB: (*_BANK, "bank_reconciliation"), daily.SANCTIONS_JOB: _SCREENED,
     daily.EVENT_JOB: ("event_evaluation",), daily.DELIVERY_JOB: ("document_delivery", "mail_notice", "receipt_proof"), daily.MAIL_JOB: ("mail_notice",),
     daily.MAILBOX_JOB: ("conversation_supervision", "file_check"), daily.DISPUTE_JOB: ("dispute_supervision", "proceeding_supervision", "recovery_lapse"),
     daily.EXPERIMENT_JOB: ("experiment_end", "experiment_evaluation", "experiment_data_deletion"),

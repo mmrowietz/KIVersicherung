@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Vollständig erfunden. Aufbau wie ein Auszug der konsolidierten EU-Finanzsanktionsliste, kein Eintrag bezeichnet eine echte Person. -->
+<export generationDate="2026-12-31T08:00:00" globalFileId="DEMO-1">
+  <sanctionEntity euReferenceNumber="DEMO.1.01">
+    <regulation programme="DEMO"/><subjectType code="person"/>
+    <nameAlias firstName="Zarkon" lastName="Testowitsch" wholeName="Zarkon Testowitsch"/>
+    <nameAlias wholeName="Sarkon Testowitz"/>
+    <birthdate birthdate="1961-04-12"/><citizenship countryIso2Code="ZZ"/>
+  </sanctionEntity>
+  <sanctionEntity euReferenceNumber="DEMO.2.02">
+    <regulation programme="DEMO"/><subjectType code="person"/>
+    <nameAlias wholeName="Mirabella Fantasova-Müsterlin"/>
+    <birthdate birthdate="1974-09-30"/><citizenship countryIso2Code="ZZ"/>
+  </sanctionEntity>
+  <sanctionEntity euReferenceNumber="DEMO.3.03">
+    <regulation programme="DEMO"/><subjectType code="person"/>
+    <nameAlias wholeName="Ottokar Beispielinski"/><nameAlias wholeName="O. Beispielinsky"/>
+    <citizenship countryIso2Code="ZZ"/>
+  </sanctionEntity>
+  <sanctionEntity euReferenceNumber="DEMO.4.04">
+    <regulation programme="DEMO"/><subjectType code="enterprise"/>
+    <nameAlias wholeName="Nirgendwo Frachtlinien GmbH"/><nameAlias wholeName="Nirgendwo Cargo Lines Ltd"/>
+  </sanctionEntity>
+</export>

@@ -3,7 +3,7 @@ import json
 from dataclasses import dataclass, field
 from decimal import Decimal
 
-from . import cancellation_journal, case_store, clock, events, holder_requests, proceeding_opening, projections, refund_store, settlement, tariff_requests
+from . import cancellation_journal, case_store, clock, events, holder_requests, payout_store, proceeding_opening, projections, refund_store, settlement, tariff_requests
 from .rules_store import _decision, _reference_calculation
 from .store import encode
 from ..modules.billing import cures, installments, mandates, payments
@@ -527,6 +527,7 @@ def _propose_claim_payment(db, context):
 
 def _pay_claim_item(db, context):
     change = context.change
+    payout_store.order_claim_payment(db, change["claim"], change["payment"], change["actor"], context.recorded)
     claim_payments.decide(db, change["payment"]["id"], "approved", None, change["actor"], context.recorded)
 
 

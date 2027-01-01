@@ -1,7 +1,7 @@
 """Transaktionen für Zahlungen, Mahnsperren, Zahlweise und Mandate. Prüfung und Buchung erfolgen unter derselben Schreibsperre."""
 from contextlib import closing
 
-from . import clock, consequences, cure_store, recovery_view, refund_store, settlement
+from . import clock, consequences, cure_store, payout_store, recovery_view, refund_store, sanctions_store, settlement
 from .clock import effective_date
 from .policy_store import require_living_holder
 from .store import open_store
@@ -17,17 +17,19 @@ def _transaction(path, action):
         return action(db, clock.utc_now())
 
 
+def book(db, policy_id, booking, recorded):
+    """Folgen einer Buchung, auch wenn eine Regel sie aus dem Kontoauszug übernimmt."""
+    # Nach der Löschung darf keine neue Angabe zu dieser Person entstehen.
+    if erasure_journal.contract_erased(db, policy_id, identity.members(db, booking["customer_id"])):
+        raise ValueError(endorsements.ERASED)
+    cure = cure_store.apply_payment(db, policy_id, booking, recorded)
+    dunning.close_settled(db, policy_id, clock.business_day(recorded), recorded)
+    refund_store.after_booking(db, policy_id, booking, recorded)
+    return dict(booking, cure=cure) if cure else booking
+
+
 def _book(path, policy_id, action):
-    def book(db, recorded):
-        booking = action(db, recorded)
-        # Nach der Löschung darf keine neue Angabe zu dieser Person entstehen.
-        if erasure_journal.contract_erased(db, policy_id, identity.members(db, booking["customer_id"])):
-            raise ValueError(endorsements.ERASED)
-        cure = cure_store.apply_payment(db, policy_id, booking, recorded)
-        dunning.close_settled(db, policy_id, clock.business_day(recorded), recorded)
-        refund_store.after_booking(db, policy_id, booking, recorded)
-        return dict(booking, cure=cure) if cure else booking
-    return _transaction(path, book)
+    return _transaction(path, lambda db, recorded: book(db, policy_id, action(db, recorded), recorded))
 
 
 def record_payment(policy_id, amount, effective, actor, invoice_id=None, reference=None, path=None,
@@ -39,8 +41,8 @@ def record_payment(policy_id, amount, effective, actor, invoice_id=None, referen
 
 def record_payout(policy_id, amount, effective, actor, reason, path=None, customer_id=None):
     effective = effective_date(effective)
-    return _book(path, policy_id, lambda db, recorded: payments.record_payout(
-        db, policy_id, amount, effective, recorded, actor, reason, customer_id))
+    return sanctions_store.guarded(path, lambda: _book(path, policy_id, lambda db, recorded: payout_store.pay_credit(
+        db, policy_id, amount, effective, recorded, actor, reason, customer_id)))
 
 
 def reverse_payment(policy_id, payment_id, kind, effective, actor, reason, path=None):

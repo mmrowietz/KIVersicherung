@@ -4,6 +4,7 @@ from contextlib import closing
 from ..automation import worker
 from ..database import access_store, adjustment_store, clock, conclusion_store, delivery_store, refund_store, renewal_store, termination_store, withdrawal_store
 from ..database.store import open_store
+from ..modules.bank import journal as bank
 from ..modules.billing import dunning
 from ..modules.billing import service as billing
 from ..modules.readings import journal as reading_journal
@@ -15,6 +16,7 @@ from ..modules.oversight import register
 _FIND = {register.CONCLUSION: lambda db, today: conclusion_store.open_applications(db), register.WITHDRAWALS: lambda db, today: withdrawal_store.open_declarations(db),
          register.RENEWALS: renewal_store.policies_due, register.ADJUSTMENTS: adjustment_store.policies_due, register.INVOICES: billing.policies_due_for_follow_up,
          register.DUNNING: dunning.policies_to_check, register.PROPOSALS: termination_store.policies_to_propose, register.REFUNDS: refund_store.policies_due,
+         register.BANK: lambda db, today: bank.pending(db),
          register.EVENTS: worker.policies_open, register.DELIVERY: delivery_store.policies_due,
          register.CLAIM_ANALYSIS: lambda db, today: analysis_journal.waiting(db),
          register.MESSAGE_TRIAGE: lambda db, today: reading_journal.waiting(db, triage.APPLICATION),

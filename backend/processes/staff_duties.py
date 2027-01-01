@@ -43,6 +43,7 @@ BY_TASK = {
     "death": Duty("open", "Nicht geprüft ist, welcher Nachweis der Erben genügt und wer ihn beurteilen muss. Das Erbrecht fehlt im Bestand."),
     "premium-adjustment": Duty("required", "Nach der Auslegung der BaFin müssen an jeder wesentlichen Entscheidung zwei Personen mitwirken, die das Unternehmen leiten. Eine Anpassung des Bestands zählt nach dieser Einschätzung dazu (Gutachten B7).", "§ 23 VAG"),
     "payment-entry": Duty("none", "Verlangt sind Kontrollen, keine Buchung von Hand.", "§ 29 VAG"),
+    "bank-deviations": Duty("required", "Verlangt ist ein wirksames Kontrollsystem. Die verantwortliche Person muss Abweichungen sehen und eingreifen können (Gutachten G2 und B12).", "§§ 23, 29 VAG"),
     "credit-payout": Duty("none", "Verlangt sind Kontrollen, keine Auszahlung von Hand.", "§ 39 VVG; § 29 VAG"),
     "recoveries": Duty("open", "Den Mahnantrag darf auch eine Maschine bearbeiten. Ungeklärt sind die Vertretung vor Gericht (§§ 78 und 79 der Zivilprozessordnung, nicht im Bestand) und ob der Entschluss zur Klage unter "
                        "Art. 22 DSGVO fällt. Die Freigabe durch eine zweite Person ist eine eigene Festlegung.", "§ 689 ZPO; Art. 22 DSGVO"),
@@ -72,5 +73,6 @@ BY_TASK = {
     "product-development": Duty("none", "Eine Auswertung ist keine Produktfreigabe. Vor dem Verkauf eines Produkts verlangt das Gesetz ein Freigabeverfahren, das die App nicht abbildet.", "§ 23 VAG"),
     "reason-catalog": Duty("none", "Kein Gesetz verlangt einen Katalog oder seine Freigabe. Die Freigabe durch die Rolle legal ist eine eigene Festlegung (E35).", "§§ 23, 29 VAG"),
     "legal-review": Duty("required", "Vorgeschrieben ist eine Compliance-Funktion, die berät und Risiken beurteilt. Personen mit Schlüsselaufgaben müssen zuverlässig und fachlich geeignet sein.", "§§ 24, 29 VAG"),
+    "sanctions-hits": Duty("required", "Ob dieselbe Person gemeint ist, muss nach dieser Einschätzung ein Mensch feststellen, weil eine falsche Sperre erheblich beeinträchtigt (Gutachten B34).", "Art. 22 DSGVO; § 18 AWG"),
     "supervisory-report": Duty("cases", "Den Solvabilitäts- und Finanzbericht muss das Geschäftsführungsorgan vor der Veröffentlichung genehmigen. Der interne Quartalsbericht wird nicht übermittelt, seine Freigabe ist eine eigene Festlegung (E10e).", "§§ 40, 43 VAG"),
 }

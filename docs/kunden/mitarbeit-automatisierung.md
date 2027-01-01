@@ -16,16 +16,16 @@ Die Seite `/technik#/staff-tasks` zeigt, an welchen Abläufen Mitarbeitende noch
 
 ## Ergebnis
 
-43 Aufgaben, davon 29 nur mit Mitarbeitenden möglich. 70 von 226 umgesetzten Vorgängen laufen ohne sie, 44 weitere lösen Mitarbeitende nur ersatzweise oder ausnahmsweise aus.
+48 Aufgaben, davon 29 nur mit Mitarbeitenden möglich. 74 von 255 umgesetzten Vorgängen laufen ohne sie, 54 weitere lösen Mitarbeitende nur ersatzweise oder ausnahmsweise aus.
 
 | Einstufung | Aufgaben |
 | --- | --- |
-| Automatisierbar | Vertrag auf eine andere Person übertragen, Zahlungen und Rücklastschriften buchen, Guthaben auszahlen, Rückzahlungen zu Schäden buchen |
-| Teilweise automatisierbar | 18 Aufgaben, darunter [Begründungskatalog](../schaden/fallaufbereitung-begruendungen.md), [Verfahren](../schaden/verfahren.md), [Klagen gegen Kunden](../schaden/abwehr-fuer-kunden.md), [eigene Klagen](../schaden/eigene-klagen.md), Schadenentscheidung, Abschläge, Schadenzahlung, Todesfall und Kündigung wegen Zahlungsverzugs |
-| Bleibt beim Menschen | Ausnahmen bei Geburtsdatum, Dubletten, Auskunft und Löschung (Normalfall [im Portal](kundenportal-daten.md)), unklare Identität klären, [Einsprüche](../schaden/einsprueche.md) bearbeiten, Beiträge im Bestand anpassen, ordentliche Kündigung und Kündigung nach einem Schaden, Rollen vergeben, [Experimente](../betrieb/experimente.md) freigeben, [Produktentwicklung](../vertrag/produktentwicklung.md), [Zugang zu KI-Modellen](../ki/modellzugang.md#schalter), Berichte an die Aufsicht |
+| Automatisierbar | Vertrag auf eine andere Person übertragen |
+| Teilweise automatisierbar | 22 Aufgaben, darunter [Kontoauszüge, Guthaben und Rückzahlungen](../zahlung/zahlungsverkehr.md), [Begründungskatalog](../schaden/fallaufbereitung-begruendungen.md), [Verfahren](../schaden/verfahren.md), [Klagen gegen Kunden](../schaden/abwehr-fuer-kunden.md), [eigene Klagen](../schaden/eigene-klagen.md), Schadenentscheidung, Abschläge, Schadenzahlung, Todesfall und Kündigung wegen Zahlungsverzugs |
+| Bleibt beim Menschen | [Sanktionstreffer und Abweichungen der Bank](../zahlung/zahlungsverkehr.md) klären, Ausnahmen bei Geburtsdatum, Dubletten, Auskunft und Löschung (Normalfall [im Portal](kundenportal-daten.md)), unklare Identität klären, [Einsprüche](../schaden/einsprueche.md) bearbeiten, Beiträge im Bestand anpassen, ordentliche Kündigung und Kündigung nach einem Schaden, Rollen vergeben, [Experimente](../betrieb/experimente.md) freigeben, [Produktentwicklung](../vertrag/produktentwicklung.md), [Zugang zu KI-Modellen](../ki/modellzugang.md#schalter), Berichte an die Aufsicht |
 | Läuft schon ohne | Antrag, Kundendaten, Vertragsänderungen, Kündigung, Schadenmeldung und Eingang von Einsprüchen |
 
-**Als Nächstes sinnvoll:** Verträge im Portal übertragen, Zahlungen aus Kontoauszügen buchen und Guthaben auszahlen. Sie sparen wiederkehrende Arbeit und haben keine offene Rechtsfrage. Sie sind im [Umbauplan](../plaene/automatisierungsumbau.md) in den Schritten 49 und 51 eingeordnet. Folgearbeiten wie den Zahlungsvorschlag erledigen seit Schritt 50 [Regeln](../betrieb/folgearbeiten.md).
+**Als Nächstes sinnvoll:** eindeutige kleine Schäden ohne Person zahlen, Schritt 52 im [Umbauplan](../plaene/automatisierungsumbau.md). Zahlungen und Guthaben bucht seit Schritt 51 eine [Regel](../zahlung/zahlungsverkehr.md). Folgearbeiten wie den Zahlungsvorschlag erledigen seit Schritt 50 [Regeln](../betrieb/folgearbeiten.md).
 
 **Offene Rechtsfragen:** Kündigung wegen Zahlungsverzugs ohne menschliche Entscheidung (Art. 22 DSGVO) und Todesfall (Nachweis der Erben). Beide behandeln inzwischen die Gutachten B10 und B6, freigegeben sind sie noch nicht. Beim [Marktkatalog](../vertrag/marktkatalog.md) fehlt die Rechtsprüfung je Quelle, bei [Experimenten](../betrieb/experimente.md) die Prüfung aus E25. Vorschläge zur Schadenzahlung berühren außerdem die Entscheidung E8.
 

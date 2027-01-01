@@ -30,6 +30,7 @@ Verfahren, die nach `dunning-demo-v1` begonnen haben, erhalten eine dritte Mahnu
 - Teilzahlungen verringern den angemahnten Betrag und beenden das Verfahren nicht.
 - Wird eine Zahlung nach dem Ende des Verfahrens zurückgebucht, beginnt ein neues Verfahren mit der ersten Stufe.
 - Nach einer [Todesfallmeldung](../kunden/todesfall.md) ruhen nur die Verfahren dieses Kunden, bis die Meldung zurückgenommen wird.
+- Kommt ein Kunde als Zahler eines [unklaren Umsatzes](zahlungsverkehr.md#unklare-umsätze) infrage, ruhen seine Verfahren bis zur Klärung. Nicht ausgewertete Eingänge halten alle Mahnungen an.
 - **Zugang der letzten Mahnung** (`receipt-proof-demo-v1`): Er ist nachgewiesen, wenn der Kunde sie im Portal geöffnet oder die Post die Zustellung gemeldet hat. Hat er sie beim nächsten Versandlauf noch nicht geöffnet, geht sie zusätzlich als Brief mit Zustellnachweis hinaus, siehe [Dokumentenversand](../betrieb/dokumentenversand.md#nachweis-des-zugangs). Der frühere Tag zählt.
 - Bei Verfahren aus der Zeit vor dieser Regel fehlt der Nachweis. Der nächste Versandlauf holt den Brief nach, die zwei Wochen beginnen dann neu.
 - Während einer Sperre laufen gesetzte Fristen weiter. Danach entsteht höchstens die nächste Stufe.

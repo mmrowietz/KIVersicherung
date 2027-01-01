@@ -32,10 +32,10 @@ from backend.auth import service as auth
 from backend.database import applications as store
 from backend.database import access_store, analysis_store, claim_analysis_store, conclusion_store, experiment_store, legal_store, market_store, oversight_store, report_store, worklist_store, withdrawal_store
 from backend.database.paths import contracts_path, data_dir
-from backend.jobs import claim_analysis, daily, erasure, legal_agent, legal_decisions, legal_import, legal_opinions, legal_positions, legal_prediction, market_fetch, readings, rulesets
+from backend.jobs import bank_sample, claim_analysis, daily, erasure, legal_agent, legal_decisions, legal_import, legal_opinions, legal_positions, legal_prediction, market_fetch, readings, rulesets
 from backend.modules.billing import dunning
 from backend.modules.oversight import sampling
-from backend.modules.oversight.register import CONCLUSION, DUNNING
+from backend.modules.oversight.register import BANK, CONCLUSION, DUNNING
 from backend.modules.market import providers
 from backend.modules.documents import channels, file_checks, mail
 from backend.modules.law_compliance_reporting.legal.register import act
@@ -62,7 +62,8 @@ CONTACT = {"first_name": "Carla", "last_name": "Kontakt", "street": "Briefweg", 
 INPUTS = {"postal_code": "10115", "birth_date": "1990-05-01", "family": "Single", "children": 0}
 # Mit einer Sperre ruhen offene Versandaufträge, siehe Hinweis am Gegenstand.
 # Der Passwortwechsel prüft das alte Passwort mit einer Anmeldung, deren Sitzung sofort endet.
-DERIVED = {("delivery", "pending", "held"), ("delivery", "held", "pending"), ("session", "none", "ended")}
+# Die erste Zahlung des Tages ruft die Sanktionsliste ab.
+DERIVED = {("sanctions_list", "outdated", "current"), ("delivery", "pending", "held"), ("delivery", "held", "pending"), ("session", "none", "ended")}
 from test_marktprodukte import BASIC, table
 
 
@@ -587,6 +588,60 @@ class HeldApplicationProcessTests(ProcessCase):
         for application in held:
             with self.step("application_assessment"):
                 self.assertEqual(conclusion_store.advance_once(application), "application_assessment")
+        self.assert_complete()
+
+
+class BankProcessTests(ProcessCase):
+    begins_in = -40
+    codes = ("bank_statement_import", "bank_entry_assignment", "bank_entry_resolution", "bank_entry_return", "bank_reconciliation", "bank_deviation_clearance",
+             "sanctions_list_update", "sanctions_screening", "sanctions_hit_decision", "sanctions_report_submission")
+
+    def load(self, *items, opening="0.00", day=None):
+        items = [dict({"name": "Fremde Person", "iban": bank_sample.PAYERS[0], "purpose": "Danke"}, **item) for item in items]
+        return store.import_statement(bank_sample.statement(items, day or str(TODAY), opening), "tester")
+
+    def turn(self, state):
+        oversight_store.switch(BANK, state, "Prüfung", "chefin", True, rulesets.current())
+
+    def test_every_path(self):
+        number = store.policy_account(self.pid)["invoices"][0]["number"]
+        with self.step("bank_entry_assignment", "payment_receipt"):
+            self.load({"amount": "5.00", "purpose": number}, {"amount": "6.00"})
+        self.turn("paused")
+        with self.step("bank_statement_import"):
+            self.load({"amount": "7.00", "purpose": number}, {"amount": "8.00"}, {"amount": "9.00"})
+        self.turn("running")
+        with self.step("bank_entry_assignment", "payment_receipt"):
+            self.assertEqual(daily.run_bank()["failed"], 0)
+        first, second, third = (item["id"] for item in store.bank_overview()["waiting"])
+        with self.step("bank_entry_resolution", "payment_receipt"):
+            store.assign_entry(first, number, "Laut Zahler", "tester")
+        with self.step("bank_entry_resolution"):
+            store.explain_entry(second, "Spende", "tester")
+        with self.step("bank_entry_return"):
+            store.send_back(third, "Gehört niemandem", "tester")
+        with self.at(ahead(1)):
+            self.load({"amount": "-1.00"}, opening="500.00", day=ahead(1))
+            with self.step("bank_reconciliation", today=ahead(1)):
+                self.assertEqual(daily.run_bank(ahead(1))["failed"], 0)
+            gap = store.bank_overview()["deviations"][0]
+            with self.step("bank_deviation_clearance", today=ahead(1)):
+                store.clear_deviation(gap["kind"], gap["subject"], "Auszug fehlt bei der Bank", "tester")
+        self.apply_for("Listed", customer=dict(self.person("Listed"), first_name="Zarkon", last_name="Testowitsch"))
+        with self.at(ahead(2)):
+            with self.step("sanctions_list_update", "sanctions_screening", today=ahead(2)):
+                self.assertEqual(daily.run_sanctions(ahead(2))["created"], 1)
+            hit = store.bank_overview()["sanctions"]["hits"][0]["id"]
+            for outcome in ("excluded", "confirmed", "excluded", "confirmed"):
+                with self.step("sanctions_hit_decision", today=ahead(2)):
+                    store.decide_hit(hit, outcome, "Geprüft", "legal")
+            with self.step("sanctions_report_submission", today=ahead(2)):
+                store.report_hit(hit, ahead(2), "legal")
+        self.apply_for("Andere", customer=dict(self.person("Andere"), first_name="Ottokar", last_name="Beispielinski"))
+        with self.at(ahead(3)):
+            daily.run_sanctions(ahead(3))
+            with self.step("sanctions_hit_decision", today=ahead(3)):
+                store.decide_hit(store.bank_overview()["sanctions"]["hits"][0]["id"], "confirmed", "Geprüft", "legal")
         self.assert_complete()
 
 

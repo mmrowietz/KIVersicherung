@@ -1,4 +1,5 @@
 """Schadenzahlung: Vorschlag, Freigabe durch eine zweite Person, Ablehnung und Rückzahlung, je in einer Transaktion."""
+from . import sanctions_store
 from .claim_store import apply_event, require_current_cover, write_claim
 from ..modules.claims import models, payments
 
@@ -15,13 +16,13 @@ def propose_claim_payment(claim_id, position, decision_id, recipient, actor, rec
 
 
 def approve_claim_payment(claim_id, payment_id, actor, path=None):
-    """Gibt die Zahlung frei und bucht sie."""
+    """Gibt die Zahlung frei und bucht sie. Ohne aktuelle Sanktionsprüfung von Empfänger und Kunde bleibt sie offen."""
     def action(db, claim, members, recorded):
         item, payment = payments.find(claim, payment_id)
         payments.check_approval(item, payment, actor)
         require_current_cover(db, claim, item)
-        apply_event(db, "claim_payment_approval", claim, recorded, {"item": item, "payment": payment, "actor": actor})
-    return write_claim(claim_id, action, path=path)
+        apply_event(db, "claim_payment_approval", claim, recorded, {"claim": claim, "item": item, "payment": payment, "actor": actor})
+    return sanctions_store.guarded(path, lambda: write_claim(claim_id, action, path=path))
 
 
 def reject_claim_payment(claim_id, payment_id, reason, actor, path=None):

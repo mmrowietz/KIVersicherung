@@ -10,7 +10,7 @@ import { holderForms, submitHolder } from './holder-change.mjs';
 import { documentButtons, downloadPdf } from './documents-view.mjs';
 import { compareForm, loadComparison, submitTariff } from './tariff-change.mjs';
 import { today } from './shared/dates.mjs';
-import { portalSection, submitWithdrawal } from './shared/withdrawal.mjs';
+import { creditSection, portalSection, submitWithdrawal } from './shared/withdrawal.mjs';
 
 const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (c) =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -163,6 +163,7 @@ export function mountPolicies(root, { customerOnly = false } = {}) {
             <button class="primary-button">Anschrift ändern</button>
           </form></details>` : ''}
         ${p.status === 'transferred' ? '' : '<details data-payment-terms><summary>Zahlweise und Bankverbindung</summary>' + info('account.frequency') + '<div data-terms-forms></div></details>'}
+        ${customerOnly ? '<details data-credit><summary>Guthaben</summary>' + info('policy.credit') + '<div data-credit-forms></div></details>' : ''}
         ${customerOnly && p.status !== 'transferred' ? '<details><summary>Zahlungsaufschub</summary>' + info('policy.deferral') + deferralForm() + '</details>' : ''}
         ${customerOnly && p.status !== 'transferred' ? '<details data-withdrawals><summary>Vertrag widerrufen</summary>' + info('policy.withdrawal') + '<div data-withdrawal-forms></div></details>' : ''}
         ${customerOnly || perspective.value === 'customer' ? '' : `<details data-payments><summary>Zahlungen und Mahnsperre</summary>${info('policy.hold')}
@@ -215,6 +216,11 @@ export function mountPolicies(root, { customerOnly = false } = {}) {
     card.querySelector('[data-withdrawal-forms]').innerHTML = portalSection(withdrawal);
   }
 
+  async function loadCredit(card) {
+    const { account } = await request('/api/policies/' + card.dataset.id + '/account');
+    card.querySelector('[data-credit-forms]').innerHTML = creditSection(account);
+  }
+
   async function loadHolderForms(card) {
     card.querySelector('[data-holder-forms]').innerHTML =
       holderForms(await request('/api/policies/' + card.dataset.id + '/holders'), customers);
@@ -239,9 +245,9 @@ export function mountPolicies(root, { customerOnly = false } = {}) {
 
   // „toggle“ steigt nicht auf, deshalb in der Erfassungsphase.
   list.addEventListener('toggle', (event) => {
-    if (!event.target.matches('[data-payments], [data-insurer], [data-payment-terms], [data-holders], [data-withdrawals], [data-conditions]') || !event.target.open) return;
+    if (!event.target.matches('[data-payments], [data-insurer], [data-payment-terms], [data-holders], [data-withdrawals], [data-credit], [data-conditions]') || !event.target.open) return;
     const load = event.target.matches('[data-insurer]') ? loadInsurerForms : event.target.matches('[data-holders]') ? loadHolderForms
-      : event.target.matches('[data-withdrawals]') ? loadWithdrawal : event.target.matches('[data-conditions]') ? loadConditions
+      : event.target.matches('[data-withdrawals]') ? loadWithdrawal : event.target.matches('[data-credit]') ? loadCredit : event.target.matches('[data-conditions]') ? loadConditions
       : event.target.matches('[data-payment-terms]') ? loadTermsForms : loadPaymentForms;
     load(event.target.closest('[data-id]')).catch((e) => { message.textContent = e.message; });
   }, true);
@@ -311,8 +317,9 @@ export function mountPolicies(root, { customerOnly = false } = {}) {
           const { withdrawal } = await submitWithdrawal(request, id, form.dataset.withdrawal, f);
           if (withdrawal) await refresh();
           const current = list.querySelector(`[data-id="${CSS.escape(id)}"]`);
-          current.querySelector('[data-withdrawals]').open = true;
-          await loadWithdrawal(current);
+          const fromCredit = Boolean(form.closest('[data-credit]'));
+          current.querySelector(fromCredit ? '[data-credit]' : '[data-withdrawals]').open = true;
+          await (fromCredit ? loadCredit : loadWithdrawal)(current);
           if (withdrawal) current.querySelector('.application-result').textContent = withdrawal.confirmation;
           message.textContent = withdrawal ? 'Ihr Widerruf ist eingegangen. ' + withdrawal.reason : 'Konto gespeichert.';
         } finally { button.disabled = false; }

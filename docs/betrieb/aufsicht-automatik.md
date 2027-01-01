@@ -23,7 +23,9 @@ Schritt 47 im [Umbauplan](../plaene/automatisierungsumbau.md#47-aufsicht-über-a
 | `dunning` | Mahnen | ja | § 38 VVG | Es entsteht keine Mahnung. Zahlungen werden weiter gebucht. |
 | `termination-proposals` | Kündigungen vorschlagen | nein | §§ 11, 38 VVG; Art. 22 DSGVO | Es entstehen keine Vorschläge. Mitarbeitende können Voraussetzungen je Vertrag selbst prüfen. |
 | `withdrawal-check` | Widerrufe prüfen | ja | §§ 8, 9 VVG; § 355 BGB | Der Eingang wird weiter sofort bestätigt und zählt für die Frist. Mitarbeitende können je Antrag entscheiden. |
-| `withdrawal-refunds` | Erstattungen auszahlen | ja | §§ 8, 9 VVG; § 357a BGB | Es wird nichts ausgezahlt. Die gesetzliche Frist für die Erstattung läuft weiter. |
+| `bank-statements` | [Kontoauszüge zuordnen](../zahlung/zahlungsverkehr.md) | nein | § 38 VVG; § 29 VAG | Eingelesene Umsätze warten. Solange wird niemand gemahnt. Mitarbeitende können Zahlungen von Hand buchen und Umsätze zuordnen. |
+| `sanctions-screening` | [Namen mit Sanktionslisten vergleichen](../zahlung/zahlungsverkehr.md#sanktionsprüfung) | nein | § 18 AWG; § 23 VAG; Art. 22 DSGVO | Keine Zahlung verlässt das System. |
+| `withdrawal-refunds` | Guthaben auszahlen | ja | §§ 8, 9, 39 VVG; § 357a BGB | Es wird nichts ausgezahlt. Die gesetzliche Frist für die Erstattung nach einem Widerruf läuft weiter. |
 | `event-decisions` | Vertragsereignisse auswerten | nein | § 23 VAG | Ereignisse bleiben in der Warteschlange. |
 | `document-delivery` | Dokumente versenden | nein | § 126b BGB; § 38 VVG | Schreiben bleiben im Versand offen. Fristen, die mit dem Zugang beginnen, beginnen später. |
 | `mail-hints` | Auf neue Post hinweisen | nein | Art. 6 DSGVO | Es gehen keine Hinweise hinaus. Nachrichten stehen weiter im Portal. |

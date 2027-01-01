@@ -23,7 +23,7 @@ AREAS = (
     Area("policy_changes", "Änderung und Beendigung", "Geschlüsselte Änderungen, von der Vertragsänderung bis zu Kündigung und Todesfall.",
          ("change_types", "policy_changes", "change_cases", "change_reviews", "premium_adjustments", "termination_proposals",
           "cancellation_cures")),
-    Area("billing", "Rechnung und Zahlung", "Forderungen, Lastschriftmandate, Zahlungen und Erstattungen.", ("billing", "mandates", "payments", "refunds")),
+    Area("billing", "Rechnung und Zahlung", "Forderungen, Lastschriftmandate, Zahlungen, Auszahlungen, Kontoauszüge und Sanktionsprüfung.", ("billing", "mandates", "payments", "refunds", "bank_statements", "payment_orders", "sanctions")),
     Area("dunning", "Mahnung", "Mahnverfahren mit Stufen, Sperren und Abschluss.", ("dunning",)),
     Area("claims", "Schäden", "Von der Meldung über Prüfung und Reserve bis zur Zahlung.",
          ("claims", "claim_analyses", "claim_decisions", "claim_reserves", "claim_payments", "instant_decision_consents")),

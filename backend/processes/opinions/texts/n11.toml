@@ -1,4 +1,4 @@
-written_on = "2026-12-27"
+written_on = "2027-01-01"
 model = "claude-opus-5-6"
 subject = "0b5d751d39242355"
 certainty = "medium"
@@ -15,7 +15,7 @@ Das Geldwäschegesetz gilt für einen reinen Haftpflichtversicherer nach dem gep
 '''
 
 facts = '''
-Eine Prüfung auf Sanktionen gibt es weder beim Antrag noch vor Zahlungen. Empfänger einer Schadenzahlung können Kunden, Geschädigte oder Dienstleister sein.
+Den Abgleich vor jeder Zahlung und im Bestand gibt es, allerdings mit einer erfundenen Liste. Seine Regeln behandelt das Gutachten B34. Es fehlen der Abruf der geltenden Listen der EU und eine Einordnung weiterer Verordnungen. Empfänger einer Schadenzahlung können Kunden, Geschädigte oder Dienstleister sein.
 '''
 
 counter = '''
@@ -32,16 +32,14 @@ Nachweis: Listenstand, Vergleich, Entscheidung und Meldung.
 '''
 
 own_rules = '''
-Keine, weil die Prüfung fehlt.
+Siehe Gutachten B34.
 '''
 
 changes = '''
-1. Vor jeder Zahlung und bei jedem neuen Vertrag Namen mit den geltenden EU-Listen abgleichen.
-2. Den Bestand bei jeder Änderung der Listen erneut prüfen.
-3. Bei möglichen Treffern Zahlung anhalten und sofort eine Person benachrichtigen.
-4. Ausgeschlossene Treffer mit Begründung merken, damit derselbe Mensch nicht immer wieder gesperrt wird.
-5. Listenstand und Ergebnis jeder Prüfung speichern.
-6. Diese Lücke zuerst schließen, bevor echte Zahlungen möglich werden.
+1. Die geltenden Listen der EU täglich abrufen statt der erfundenen Liste.
+2. Neue Kunden schon bei Vertragsschluss prüfen und nicht erst im nächsten Tageslauf.
+3. Anschrift und Staatsangehörigkeit in den Vergleich einbeziehen, soweit sie bekannt sind.
+4. Diese Lücken schließen, bevor echte Zahlungen möglich werden.
 '''
 
 open_points = '''

@@ -52,7 +52,7 @@ Eine Fortführung wird über eine eigene Rücknahme der Vertragsänderung aufgeh
 ## Grenzen
 
 - Es gibt keine Erben als Vertragspartner. Rechnungen und Gutschriften bleiben auf den Namen des Verstorbenen ausgestellt, der Ansprechpartner erhält den Kontostand im Schreiben.
-- Guthaben werden nicht automatisch ausgezahlt.
+- Guthaben werden nach einer Meldung nicht [automatisch ausgezahlt](../zahlung/zahlungsverkehr.md#guthaben).
 - Ein ruhendes Mahnverfahren lässt sich nur durch Rücknahme der Meldung fortsetzen.
 - Ein bereits beendeter Vertrag wird nachträglich fortgeführt, indem die Meldung zurückgenommen und mit Fortführung neu erfasst wird. Die Fortführung beginnt dann am neuen Meldetag.
 - Nachweise werden nicht als Datei gespeichert.

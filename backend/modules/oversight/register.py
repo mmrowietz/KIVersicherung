@@ -17,6 +17,7 @@ MESSAGE_TRIAGE = "message-triage"
 MESSAGE_ANSWERS = "message-answers"
 LETTER_READING = "letter-reading"
 QUARTERLY_REPORTS = "quarterly-reports"
+BANK, SANCTIONS = "bank-statements", "sanctions-screening"
 OWN_REQUESTS, BIRTH_DATES, DUPLICATES = "own-data-requests", "birth-date-corrections", "duplicate-offers"
 
 
@@ -60,8 +61,13 @@ PROCESSES = {item.code: item for item in (
     Process(WITHDRAWALS, "Widerrufe prüfen", "Ordnet Widerrufe einem Vertrag zu und entscheidet nach der Frist.",
             "Der Eingang wird weiter sofort bestätigt und zählt für die Frist. Mitarbeitende können je Antrag entscheiden.", "§§ 8, 9 VVG; § 355 BGB", ("G1", "B3"),
             ("withdrawal_check", "application_withdrawal"), "#/applications", True),
-    Process(REFUNDS, "Erstattungen auszahlen", "Bildet nach einem Widerruf den Auftrag zur Erstattung und zahlt ihn aus.",
-            "Es wird nichts ausgezahlt. Die gesetzliche Frist für die Erstattung läuft weiter.", "§§ 8, 9 VVG; § 357a BGB", ("B3", "B12"),
+    Process(BANK, "Kontoauszüge zuordnen", "Bucht eindeutige Umsätze, gibt unklare an eine Person und vergleicht täglich Bank und Buchung.",
+            "Eingelesene Umsätze warten. Solange wird niemand gemahnt. Mitarbeitende können Zahlungen von Hand buchen und Umsätze zuordnen.", "§ 38 VVG; § 29 VAG", ("B12", "B18"),
+            ("bank_entry_assignment", "payment_receipt", "payment_reversal", "claim_repayment", "bank_reconciliation", "insurer_message"), "#/bank"),
+    Process(SANCTIONS, "Namen mit Sanktionslisten vergleichen", "Holt täglich die Liste, prüft alle Kunden und jede Zahlung. Einen Treffer klärt immer eine Person.",
+            "Keine Zahlung verlässt das System.", "§ 18 AWG; § 23 VAG; Art. 22 DSGVO", ("B34",), ("sanctions_list_update", "sanctions_screening"), "#/bank"),
+    Process(REFUNDS, "Guthaben auszahlen", "Bildet zu jedem Guthaben, das dem Kunden zusteht, einen Auftrag und zahlt ihn nach der Sanktionsprüfung aus.",
+            "Es wird nichts ausgezahlt. Die gesetzliche Frist für die Erstattung nach einem Widerruf läuft weiter.", "§§ 8, 9, 39 VVG; § 357a BGB", ("B3", "B12"),
             ("refund_order", "refund_payout", "payment_default_cure"), "#/policies", True),
     Process(EVENTS, "Vertragsereignisse auswerten", "Prüft, ob zu jedem Ereignis die erwarteten Folgen vorliegen, und füllt sonst die Prüfliste.",
             "Ereignisse bleiben in der Warteschlange.", "§ 23 VAG", ("B24",), ("event_evaluation",), "#/event-reviews"),

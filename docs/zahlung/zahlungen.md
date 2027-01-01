@@ -2,7 +2,7 @@
 
 ## Abnahmekriterien
 
-1. Zahlungseingänge werden manuell erfasst und lassen sich einer Rechnung zuordnen. Es gibt keine Bankanbindung.
+1. Zahlungseingänge kommen aus [Kontoauszügen](zahlungsverkehr.md) oder werden von Hand erfasst und lassen sich einer Rechnung zuordnen. Es gibt keine Bankanbindung.
 2. Der offene Betrag je Vertrag ist jederzeit aus Rechnungen und Buchungen ableitbar. Die Summe der offenen Posten entspricht immer dem Saldo.
 3. Teil-, Über- und Fehlzahlungen, Rücklastschriften und die Auszahlung eines Guthabens sind möglich.
 4. Buchungen werden nie geändert. Korrekturen sind Gegenbuchungen mit Begründung, je Buchung höchstens eine.
@@ -57,13 +57,13 @@ Prüfung und Buchung laufen unter derselben Schreibsperre. Ein Datenbank-Trigger
 
 ## Übergangslösung
 
-Die manuelle Erfassung ersetzt vorerst eine Bankschnittstelle. Zielbild ist der Import von Kontoumsätzen. Auslöser ist der Betrieb mit echten Zahlungen. Schnittstelle bleibt `record_payment()`, ergänzt um eine eindeutige Umsatzkennung gegen Doppelimporte. Bestehende Buchungen bleiben gültig. Die Tests in `tests/test_zahlungen.py` müssen weiter gelten.
+Seit Schritt 51 liest die App [Kontoauszüge](zahlungsverkehr.md) aus Dateien ein. Die Anbindung einer Bank ist dort unter Übergangslösungen beschrieben. Die Erfassung von Hand bleibt möglich.
 
 ## Grenzen
 
-- Zahlungen ohne erkennbaren Vertrag lassen sich nicht erfassen.
-- Zwei gleiche Eingänge sind zulässig und werden nicht als doppelt erkannt. Die Oberfläche sperrt nur den Doppelklick.
+- Eine Zahlung ohne erkennbaren Vertrag steht als unklarer Umsatz im [Zahlungsverkehr](zahlungsverkehr.md#unklare-umsätze). Von Hand lässt sie sich nicht erfassen.
+- Zwei gleiche Eingänge von Hand sind zulässig und werden nicht als doppelt erkannt. Die Oberfläche sperrt nur den Doppelklick.
 - Es gibt keine Verrechnung zwischen Verträgen und keine Freigabe durch eine zweite Person.
-- Nur ein Guthaben zu einem widerrufenen Vertrag zahlt der Tageslauf selbst aus, siehe [Erstattung](widerruf-fristen.md#erstattung-withdrawal-refund-demo-v1). Jedes andere zahlen Mitarbeitende aus.
+- Jedes [Guthaben](zahlungsverkehr.md#guthaben) zahlt der Tageslauf aus. Mitarbeitende können es früher tun. Beides braucht die [Sanktionsprüfung](zahlungsverkehr.md#sanktionsprüfung).
 - Überfällige Beträge führen zur [Mahnung](mahnung.md).
 - Die Verrechnungsreihenfolge ist eine Demoannahme und vor einem echten Betrieb rechtlich zu prüfen.

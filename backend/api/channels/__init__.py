@@ -24,7 +24,7 @@ _DISPUTES = (("GET", "disputes", "disputes"),
              ("GET", "disputes/{}", "dispute_details"),
              ("POST", "disputes/{}/statements", "supplement_dispute"),
              ("POST", "disputes/{}/withdrawal", "withdraw_dispute"))
-UPLOADS = {"attach_to_conversation", "attach_to_claim", "attach_birth_date_proof"}
+UPLOADS = {"attach_to_conversation", "attach_to_claim", "attach_birth_date_proof", "import_bank_statement"}
 # Diese Behandlungen verlangen im Kundenbereich den zweiten Faktor. Jede andere schreibende Route des Bereichs steht mit Grund in
 # ``UNCONFIRMED``, sonst schlägt tests/test_kundenportal_daten.py fehl.
 CONFIRMED = {"change_own_customer", "grant_mandate", "name_refund_account", "disclose_own_data", "request_own_erasure", "request_own_restriction",
@@ -198,6 +198,14 @@ ROUTES = {
         ("POST", "disputes/{}/assessment", "assess_dispute"),
         ("POST", "disputes/{}/decision", "decide_dispute"),
         ("POST", "disputes/{}/proceedings", "open_proceeding"),
+        ("GET", "bank", "bank"),
+        ("POST", "bank/statements", "import_bank_statement"),
+        ("POST", "bank/entries/{}/assignment", "assign_bank_entry"),
+        ("POST", "bank/entries/{}/return", "return_bank_entry"),
+        ("POST", "bank/entries/{}/explanation", "explain_bank_entry"),
+        ("POST", "bank/deviations", "clear_bank_deviation"),
+        ("POST", "sanctions/hits/{}/decision", "decide_sanctions_hit"),
+        ("POST", "sanctions/hits/{}/report", "report_sanctions_hit"),
         ("GET", "recoveries", "recoveries"),
         ("POST", "recoveries", "propose_recovery"),
         ("GET", "recoveries/{}", "recovery_details"),

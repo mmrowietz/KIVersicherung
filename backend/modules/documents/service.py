@@ -256,9 +256,12 @@ def _received(stamp):
 
 def _refund_lines(refund):
     amount, account = f"{refund['amount']} {refund['currency']}", refund["account"]
+    if account and refund["waits_until"]:
+        return [f"Wir erstatten {amount} ab dem {refund['waits_until']} auf das Konto {account['iban']} von {account['account_holder']}. Die Bankverbindung ist neu, "
+                "deshalb warten wir sieben Tage. Haben Sie sie nicht selbst geändert, melden Sie sich bitte sofort."]
     if account:
         return [f"Wir erstatten {amount} bis zum {refund['due_date']} auf das Konto {account['iban']} von {account['account_holder']}."]
-    return [f"Wir erstatten Ihnen {amount}. Bitte nennen Sie uns dafür im Kundenportal beim Vertrag unter „Vertrag widerrufen“ ein Konto."]
+    return [f"Wir erstatten Ihnen {amount}. Bitte nennen Sie uns dafür im Kundenportal beim Vertrag unter „Guthaben“ ein Konto."]
 
 
 def create_withdrawal_document(db, policy_id, received_at, covered_until, early_agreed, refund, customer, recorded):
@@ -288,13 +291,21 @@ def create_withdrawal_rejection(db, policy_id, received_at, reason, earliest, cu
 
 def create_refund_document(db, policy_id, refund, customer, recorded):
     _store(db, policy_id, "refund", "Erstattung zu Police " + policy_id, customer, [
-        "Zu Ihrem widerrufenen Vertrag besteht ein Guthaben.", *_refund_lines(refund)], recorded)
+        f"Zu Ihrem Vertrag besteht ein Guthaben. Anlass: {refund['cause_label']}.", *_refund_lines(refund)], recorded)
 
 
 def create_payout_document(db, policy_id, amount, currency, account, customer, recorded):
     _store(db, policy_id, "refund", "Auszahlung zu Police " + policy_id, customer, [
         f"Wir haben {amount} {currency} auf das Konto {account['iban']} von {account['account_holder']} ausgezahlt.",
         "In dieser Demo ist die Auszahlung simuliert."], recorded)
+
+
+def create_chargeback_document(db, policy_id, amount, currency, booked_on, customer, recorded):
+    """Der Grund der Bank fehlt bewusst, er kann etwas über das Konto verraten."""
+    _store(db, policy_id, "chargeback", "Zurückgebuchte Zahlung zu Police " + policy_id, customer, [
+        f"Ihre Zahlung über {amount} {currency} wurde am {booked_on} von der Bank zurückgebucht. Der Betrag ist damit wieder offen.",
+        "Bitte prüfen Sie Ihre Bankverbindung und überweisen Sie den Betrag mit der Nummer der Rechnung. Den offenen Stand sehen Sie im Kundenportal.",
+        "Gebühren berechnen wir nicht."], recorded)
 
 
 def create_death_letter(db, policy_id, contact, deceased, effective, continued, account, recorded):

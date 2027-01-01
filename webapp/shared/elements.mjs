@@ -102,7 +102,7 @@ export const ELEMENTS = [
   ['portal.policy.claim_termination_form', 'rights', 'Vertrag: nach einem Schaden kündigen'],
   ['portal.policy.termination_withdrawal_form', 'rights', 'Vertrag: Kündigung zurücknehmen'],
   ['portal.withdrawal.form', 'rights', 'Vertrag: widerrufen'],
-  ['portal.withdrawal.account_form', 'rights', 'Widerruf: Konto für die Erstattung'],
+  ['portal.withdrawal.account_form', 'rights', 'Guthaben: Konto für die Auszahlung'],
   ['portal.claim.report_form', 'open', 'Schaden melden'],
   ['portal.claim.add_item', 'open', 'Schaden: weiterer Teilschaden in der Meldung'],
   ['portal.claim.remove_item', 'open', 'Schaden: Teilschaden aus der Meldung entfernen'],

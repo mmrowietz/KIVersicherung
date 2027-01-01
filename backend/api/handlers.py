@@ -7,7 +7,9 @@ from .. import project_status
 from ..auth import service as auth
 from ..automation.store import history
 from ..database import ai_store, analysis_store, applications, claim_analysis_store, clock, cross_test_store, experiment_store, explorer, legal_store, market_store, measurement_store, oversight_store, report_store, worklist_store
+from ..database.bank_store import UnknownEntry
 from ..database.calculation_history import record_calculation
+from ..database.sanctions_store import UnknownHit
 from ..database.specifications.catalog import specification_catalog
 from ..database.store import open_store
 from ..jobs import case_sets, claim_analysis, cross_test, erasure, legal_agent, legal_daily, legal_opinions, market_fetch, market_register, measurements, model_choices, readings, rulesets, waiting
@@ -1034,6 +1036,58 @@ def _proceeding(run, request, required, optional=()):
 def open_defence(request):
     return _claim(applications.open_defence, request.params[0], actor=request.user["username"], **_fields(
         request, ("body", "subject", "received_on", "claimant", "positions"), ("reference", "claimed_amount")))
+
+
+def _bank_view(request, **more):
+    return applications.bank_overview() | {"can_decide": _is_legal(request)} | more
+
+
+def bank(request):
+    return _bank_view(request)
+
+
+def import_bank_statement(request):
+    return _bank_view(request, result=applications.import_statement(request.body.content, request.user["username"]))
+
+
+def _bank_change(run, request, required, *first):
+    """Die Antwort ist immer der ganze Stand, damit die Seite nichts Veraltetes zeigt."""
+    try:
+        run(*first, **_fields(request, required), actor=request.user["username"])
+    except (UnknownEntry, UnknownHit) as error:
+        raise NotFound(str(error)) from None
+    return _bank_view(request)
+
+
+def assign_bank_entry(request):
+    return _bank_change(applications.assign_entry, request, ("number", "reason"), _key(request))
+
+
+def return_bank_entry(request):
+    return _bank_change(applications.send_back, request, ("reason",), _key(request))
+
+
+def explain_bank_entry(request):
+    return _bank_change(applications.explain_entry, request, ("reason",), _key(request))
+
+
+def clear_bank_deviation(request):
+    return _bank_change(applications.clear_deviation, request, ("kind", "subject", "reason"))
+
+
+def _require_sanctions_role(request):
+    if not _is_legal(request):
+        raise Forbidden("Treffer der Sanktionsprüfung klärt nur die Rolle legal.")
+
+
+def decide_sanctions_hit(request):
+    _require_sanctions_role(request)
+    return _bank_change(applications.decide_hit, request, ("outcome", "reason"), _key(request))
+
+
+def report_sanctions_hit(request):
+    _require_sanctions_role(request)
+    return _bank_change(applications.report_hit, request, ("submitted_on",), _key(request))
 
 
 def recoveries(request):
