@@ -1,7 +1,7 @@
 """Arten von Fällen im Arbeitskorb, die Aufgaben, die sie abdecken, und die begründeten Ausnahmen."""
 from dataclasses import dataclass
 
-VERSION = "arbeitskorb-demo-v2"
+VERSION = "arbeitskorb-demo-v3"
 REMINDER_DAYS = 3  # Werktage vor Fristablauf
 LAW, OWN = "law", "own"
 
@@ -25,6 +25,10 @@ KINDS = {
     "proceeding": Kind("Frist in einem Verfahren", ("proceedings",), "#/disputes"),
     "recovery": Kind("Eigene Forderung", ("recoveries",), "#/recoveries"),
     "mailbox": Kind("Anliegen beantworten", ("mailbox",), "#/mailbox"),
+    "bank-entry": Kind("Umsatz zuordnen", ("payment-entry", "claim-repayment"), "#/bank"),
+    "bank-deviation": Kind("Abweichung zwischen Bank und Buchung", ("bank-deviations",), "#/bank"),
+    "credit": Kind("Guthaben ohne Konto", ("credit-payout",), "#/policies"),
+    "sanctions-hit": Kind("Möglichen Sanktionstreffer klären", ("sanctions-hits",), "#/bank", "legal"),
     "termination": Kind("Kündigung prüfen", ("default-termination", "discretionary-termination"), "#/policies"),
     "adjustment": Kind("Beitragsanpassung beschließen", ("premium-adjustment",), "#/premium-adjustments", "management"),
     "report": Kind("Quartalsbericht freigeben", ("supervisory-report",), "#/reports", "management"),
@@ -47,10 +51,7 @@ EXEMPT = {
     "erasure-hold": "Wird von einer Person aus eigenem Anlass gesetzt.",
     "holder-change": "Wird auf Verlangen beider Kunden erfasst und sofort geprüft, ein offener Fall wird nicht gespeichert.",
     "death": "Die Meldung erfasst eine Person, ihre Folgen laufen sofort. Offene Nachfragen erscheinen als Anliegen im Postfach.",
-    "payment-entry": "Buchungen folgen einem Zahlungseingang, für den es noch keine Schnittstelle gibt (Schritt 51).",
-    "credit-payout": "Wird von einer Person ausgelöst. Guthaben ohne Auftrag sind noch nicht erhoben.",
     "dunning-hold": "Wird von einer Person aus eigenem Anlass gesetzt.",
-    "claim-repayment": "Buchung eines Geldeingangs, für den es noch keine Schnittstelle gibt (Schritt 51).",
     "ai-access": "Einstellung aus eigenem Anlass, es wartet kein Fall.",
     "ai-model-release": "Freigabe aus eigenem Anlass. Bis dahin arbeitet das Modell nicht, es wartet kein Kunde.",
     "cross-test": "Start aus eigenem Anlass. Erzeugte Testfälle haben keine Frist, ungeprüfte zählen mit (E65).",

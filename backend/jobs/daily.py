@@ -5,7 +5,7 @@ from contextlib import closing
 from ..automation import rules as event_rules
 from ..automation import worker
 from . import erasure, rulesets
-from ..database import access_store, adjustment_store, attachment_store, clock, conclusion_store, confirmation_store, conversation_store, delivery_store, dispute_rule_store, dispute_store, experiment_store, mail_store, oversight_store, proceeding_store, recovery_rule_store, recovery_store, refund_store, renewal_store, report_store, review_store, settlement, termination_store, withdrawal_store, worklist_store
+from ..database import access_store, adjustment_store, attachment_store, bank_store, clock, conclusion_store, confirmation_store, conversation_store, delivery_store, dispute_rule_store, dispute_store, experiment_store, mail_store, oversight_store, proceeding_store, recovery_rule_store, recovery_store, refund_store, renewal_store, report_store, review_store, sanctions_store, settlement, termination_store, withdrawal_store, worklist_store
 from ..database.store import open_store
 from ..modules.billing import dunning, refunds
 from ..modules.billing import service as billing
@@ -40,6 +40,8 @@ REMEDY_JOB = register.DISPUTE_REMEDIES
 RECOVERY_JOB = register.RECOVERY_PROPOSALS
 ERASURE_JOB = register.ERASURE
 REPORT_JOB = register.QUARTERLY_REPORTS
+BANK_JOB = register.BANK
+SANCTIONS_JOB = register.SANCTIONS
 CHECK_SECONDS = 3600
 
 
@@ -203,10 +205,24 @@ def run_proposals(today=None, path=None):
 
 
 def run_refunds(today=None, path=None):
-    """Wiederholt gescheiterte Prüfungen von Widerrufen und zahlt danach fällige Erstattungen aus."""
+    """Wiederholt gescheiterte Prüfungen von Widerrufen und zahlt danach fällige Guthaben aus, nie ohne Sanktionsliste von heute."""
     still_open = withdrawal_store.evaluate_open(path)
+    try:
+        sanctions_store.ensure_current(path)
+    except sanctions_store.Held as error:  # Aufträge entstehen trotzdem, nur ausgezahlt wird nichts.
+        print(error)
     result = _run(REFUND_JOB, refunds.RULESET, refund_store.policies_due, _refunds, today, path)
     return dict(result, failed=result["failed"] + still_open)
+
+
+def run_bank(today=None, path=None):
+    """Ordnet offene Umsätze zu und vergleicht Bank und Buchung."""
+    return _supervise(BANK_JOB, bank_store.RULESET, (lambda: bank_store.supervise(path), lambda: bank_store.reconcile(path)), today, path)
+
+
+def run_sanctions(today=None, path=None):
+    """Holt die Sanktionsliste und prüft alle Kunden, die noch nicht mit ihr verglichen sind."""
+    return _supervise(SANCTIONS_JOB, sanctions_store.RULESET, (lambda: sanctions_store.screen_customers(path),), today, path)
 
 
 def run_events(today=None, path=None):
@@ -306,8 +322,9 @@ def run_reports(today=None, path=None):
 # Versand nach allen Läufen, die Dokumente erstellen. Er sendet den Hinweis dazu, danach folgen Hinweise auf Nachrichten.
 # Die Freigabe zum erneuten Versuch davor, die Prüfliste nach der Auswertung, die Abhilfe vor der Fristenprüfung der Einsprüche.
 # Der Quartalsbericht nach allen Buchungen des Tages. Die Aufsicht zuletzt, damit sie die Entscheidungen des Tages sieht.
+# Umsätze vor den Mahnungen, damit niemand trotz Zahlung gemahnt wird. Die Sanktionsprüfung vor den Auszahlungen.
 # Abschlüsse vor allen anderen, damit neue Verträge am selben Tag berücksichtigt werden.
-JOBS = ((CONCLUSION_JOB, run_conclusions), (ACCESS_JOB, run_invitations), (RENEWAL_JOB, run_renewals), (ADJUSTMENT_JOB, run_adjustments), (JOB, run), (DUNNING_JOB, run_dunning), (PROPOSAL_JOB, run_proposals),
+JOBS = ((CONCLUSION_JOB, run_conclusions), (ACCESS_JOB, run_invitations), (RENEWAL_JOB, run_renewals), (ADJUSTMENT_JOB, run_adjustments), (JOB, run), (BANK_JOB, run_bank), (SANCTIONS_JOB, run_sanctions), (DUNNING_JOB, run_dunning), (PROPOSAL_JOB, run_proposals),
         (REFUND_JOB, run_refunds), (EVENT_JOB, run_events), (REVIEW_JOB, run_reviews), (RETRY_JOB, run_retries), (DELIVERY_JOB, run_deliveries), (MAIL_JOB, run_mail_hints), (MAILBOX_JOB, run_mailbox),
         (REMEDY_JOB, run_remedies), (DISPUTE_JOB, run_disputes), (RECOVERY_JOB, run_recovery_proposals), (EXPERIMENT_JOB, run_experiments), (ERASURE_JOB, run_erasure),
         (REPORT_JOB, run_reports), (WORKLIST_JOB, run_worklist), (OVERSIGHT_JOB, run_oversight))
@@ -353,6 +370,10 @@ def summary(result):
     if result["job"] in (RETRY_JOB, REVIEW_JOB, REMEDY_JOB, RECOVERY_JOB, ERASURE_JOB):
         return (f"Tageslauf: {register.PROCESSES[result['job']].title}: {result['checked']} Fälle geprüft, {result['created']} ausgeführt, "
                 f"{result['failed']} Fehler.")
+    if result["job"] == BANK_JOB:
+        return f"Tageslauf: {result['checked']} Umsätze und Buchungen verglichen, {result['created']} zugeordnet oder als Abweichung gemeldet, {result['failed']} Fehler."
+    if result["job"] == SANCTIONS_JOB:
+        return f"Tageslauf: {result['checked']} Namen mit der Sanktionsliste verglichen, {result['created']} neue Treffer, {result['failed']} Fehler."
     if result["job"] == CONCLUSION_JOB:
         return (f"Tageslauf: {result['checked']} offene Anträge geprüft, {result['created']} Schritte ausgeführt, "
                 f"{result['failed']} Fehler.")

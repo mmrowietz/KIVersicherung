@@ -10,6 +10,7 @@ from ...claims import repository as claims
 from ...disputes import journal as disputes
 from ...disputes import recoveries
 from ...policies import holders, renewals
+from ...sanctions import journal as sanctions
 from ....database.clock import business_day
 
 
@@ -27,13 +28,14 @@ class RetentionRules:
             raise ValueError("Regelversion und positive Fristen werden benötigt.")
 
 
-RULES = RetentionRules("retention-demo-v4", application_years=3, contract_years=10, calculation_days=90, security_days=30,
+RULES = RetentionRules("retention-demo-v5", application_years=3, contract_years=10, calculation_days=90, security_days=30,
                        backup_days=90)
 RUNNING = "Vertrag läuft"
 OPEN_AMOUNT = "Offener Betrag oder Guthaben"
 OPEN_CLAIM = "Offener Schaden"
 OPEN_CONVERSATION = "Unbeantwortetes Anliegen"
 OPEN_DISPUTE = "Offener Einspruch oder laufendes Verfahren"
+OPEN_HIT = "Sanktionstreffer ohne Ausschluss"
 HOLD = "Löschsperre"
 DEPENDENT = "Verträge oder Anträge sind noch nicht gelöscht"
 
@@ -155,7 +157,7 @@ def customer_units(db, customer_id, today):
         due = erasable_from(trigger, RULES.application_years)
     # Mitfällige Verträge desselben Laufs hindern nicht, sie werden vorher gelöscht.
     waiting = next((unit.blocked or DEPENDENT for unit in own if not unit.erased and not unit.due(today)), None) \
-        or (OPEN_CONVERSATION if conversations.is_open(db, members) else None)
+        or (OPEN_CONVERSATION if conversations.is_open(db, members) else OPEN_HIT if sanctions.unresolved(db, members) else None)
     return [*units, Unit("customer", root, trigger_at=trigger, erasable_from=due, blocked=held or waiting,
                          erased=erasure_journal.customer_erased(db, root))]
 

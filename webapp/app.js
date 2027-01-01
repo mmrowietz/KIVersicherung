@@ -27,6 +27,7 @@ import { mountLandscape } from './internal-workspace/market-landscape.mjs';
 import { mountLegal } from './internal-workspace/legal.mjs';
 import { mountMailbox } from './internal-workspace/mailbox.mjs';
 import { mountDisputes } from './internal-workspace/disputes.mjs';
+import { mountBank } from './internal-workspace/bank.mjs';
 import { mountRecoveries } from './internal-workspace/recoveries.mjs';
 import { mountAiModels } from './technical-workspace/ai-models.mjs';
 import { mountProjectStatus } from './technical-workspace/project-status.mjs';
@@ -210,6 +211,7 @@ function internalOverview() {
     ['#/policies', 'Policenverwaltung', 'Verträge verwalten und ändern.', 'file'],
     ['#/claims', 'Schäden', 'Schäden erfassen und Verträgen zuordnen.', 'shield'],
     ['#/disputes', 'Einsprüche', 'Einsprüche und Beschwerden aufnehmen und fristgerecht bearbeiten.', 'scale'],
+    ['#/bank', 'Zahlungsverkehr', 'Kontoauszüge zuordnen, Zahlungen prüfen und Unklares klären.', 'coins'],
     ['#/recoveries', 'Forderungen', 'Offene Beiträge und Rückforderungen gerichtlich geltend machen.', 'coins'],
     ['#/mailbox', 'Postfach', 'Nachrichten der Kunden nach Frist beantworten.', 'mail'],
     ['#/premium-adjustments', 'Beitragsanpassung', 'Beiträge im Bestand ändern und freigeben.', 'chart'],
@@ -301,7 +303,7 @@ function renderRoute() {
     window.scrollTo(0, 0);
     return;
   }
-  const title = route.page === 'overview' ? 'Übersicht' : route.page === 'worklist' ? 'Arbeitskorb' : route.page === 'mailbox' ? 'Postfach' : route.page === 'disputes' ? 'Einsprüche' : route.page === 'recoveries' ? 'Forderungen' : route.page === 'project-status' ? 'Projektstand' : route.page === 'ai-models' ? 'KI-Modelle' : route.page === 'staff-tasks' ? 'Mitarbeiterbeteiligung' : route.page === 'modules' ? 'Modulkatalog' : route.page === 'product-catalog' ? 'Sparten und Produkte' : ['processes', 'process'].includes(route.page) ? 'Prozesswege' : ['events', 'event', 'event-state'].includes(route.page) ? 'Vorgangskatalog' : route.page === 'architecture' ? 'Datenarchitektur' : route.page === 'automation' ? 'Automatisierung' : route.page === 'applications' ? 'Neuanträge' : route.page === 'policies' ? 'Policenverwaltung' : route.page === 'premium-adjustments' ? 'Beitragsanpassung' : route.page === 'claims' ? 'Schäden' : route.page === 'legal' ? 'Rechtsdatenbank' : route.page === 'market' ? 'Marktvergleich' : route.page === 'market-landscape' ? 'Privathaftpflicht im Überblick' : route.page === 'market-products' ? 'Marktprodukte' : route.page === 'product-development' ? 'Produktentwicklung' : route.page === 'experiments' ? 'Experimente' : route.page === 'deliveries' ? 'Versand' : route.page === 'event-reviews' ? 'Prüfliste' : route.page === 'decision-reasons' ? 'Begründungen' : route.page === 'oversight' ? 'Automatische Abläufe' : route.page === 'reports' ? 'Quartalsberichte' : route.page === 'database' ? 'Datenbank-Explorer' : module?.name || 'Seite nicht gefunden';
+  const title = route.page === 'overview' ? 'Übersicht' : route.page === 'worklist' ? 'Arbeitskorb' : route.page === 'mailbox' ? 'Postfach' : route.page === 'disputes' ? 'Einsprüche' : route.page === 'recoveries' ? 'Forderungen' : route.page === 'bank' ? 'Zahlungsverkehr' : route.page === 'project-status' ? 'Projektstand' : route.page === 'ai-models' ? 'KI-Modelle' : route.page === 'staff-tasks' ? 'Mitarbeiterbeteiligung' : route.page === 'modules' ? 'Modulkatalog' : route.page === 'product-catalog' ? 'Sparten und Produkte' : ['processes', 'process'].includes(route.page) ? 'Prozesswege' : ['events', 'event', 'event-state'].includes(route.page) ? 'Vorgangskatalog' : route.page === 'architecture' ? 'Datenarchitektur' : route.page === 'automation' ? 'Automatisierung' : route.page === 'applications' ? 'Neuanträge' : route.page === 'policies' ? 'Policenverwaltung' : route.page === 'premium-adjustments' ? 'Beitragsanpassung' : route.page === 'claims' ? 'Schäden' : route.page === 'legal' ? 'Rechtsdatenbank' : route.page === 'market' ? 'Marktvergleich' : route.page === 'market-landscape' ? 'Privathaftpflicht im Überblick' : route.page === 'market-products' ? 'Marktprodukte' : route.page === 'product-development' ? 'Produktentwicklung' : route.page === 'experiments' ? 'Experimente' : route.page === 'deliveries' ? 'Versand' : route.page === 'event-reviews' ? 'Prüfliste' : route.page === 'decision-reasons' ? 'Begründungen' : route.page === 'oversight' ? 'Automatische Abläufe' : route.page === 'reports' ? 'Quartalsberichte' : route.page === 'database' ? 'Datenbank-Explorer' : module?.name || 'Seite nicht gefunden';
   document.querySelector('#current-page').textContent = title;
   document.title = title + ' | KIVersicherung';
   if (route.page === 'overview') internalOverview();
@@ -408,6 +410,10 @@ function renderRoute() {
   else if (route.page === 'disputes') {
     content.innerHTML = '<div id="disputes-view"></div>';
     mountDisputes(content.querySelector('#disputes-view'), route.id);
+  }
+  else if (route.page === 'bank') {
+    content.innerHTML = '<div id="bank-view"></div>';
+    mountBank(content.querySelector('#bank-view'));
   }
   else if (route.page === 'recoveries') {
     content.innerHTML = '<div id="recoveries-view"></div>';

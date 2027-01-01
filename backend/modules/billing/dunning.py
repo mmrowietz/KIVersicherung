@@ -8,6 +8,7 @@ from decimal import Decimal
 
 from . import burdens, payments
 from .dunning_rules import RULES, STATUTORY_DAYS, VERSIONS as _VERSIONS
+from ..bank import journal as bank
 from ..customers import deaths, identity
 from ..disputes import journal as disputes
 from ..documents import receipts
@@ -15,6 +16,8 @@ from ..documents import service as documents
 from ..policies import holders
 from ..policies.periods import next_working_day
 from ..products.business_events import DELIVERY_DAYS
+
+PAUSES = {"death": "Todesfallmeldung", "bank": "Ein Zahlungseingang wird geklärt"}
 
 
 def policies_to_check(db, today):
@@ -77,8 +80,14 @@ def active_hold(db, policy_id, today):
 
 
 def _paused(db, policy_id, customer_id):
-    """Eine Todesfallmeldung hält nur die Verfahren dieses Kunden an, die Mahnsperre alle des Vertrags."""
-    return deaths.restricted_since(db, "dunning", customer_id, policy_id)
+    """Art und Beginn einer Pause für diesen Kunden, sonst ``None``. Die Mahnsperre gilt dagegen für den ganzen Vertrag.
+
+    Neben einer Todesfallmeldung hält ein unklarer Zahlungseingang an, der von ihm stammen kann.
+    """
+    for kind, since in (("death", deaths.restricted_since(db, "dunning", customer_id, policy_id)), ("bank", bank.paused_since(db, customer_id))):
+        if since:
+            return kind, since
+    return None
 
 
 def _contested(db, policy_id):
@@ -300,7 +309,7 @@ def overview(db, policy_id, today, customer_id):
     if hold:
         shown = dict({key: hold[key] for key in ("id", "reason", "last_day", "recorded_by", "effective_at")}, kind="manual")
     else:
-        shown = {"kind": "death", "reason": "Todesfallmeldung", "last_day": None, "effective_at": paused} if paused else None
+        shown = paused and {"kind": paused[0], "reason": PAUSES[paused[0]], "last_day": None, "effective_at": paused[1]}
     return {"cases": cases, "hold": shown}
 
 

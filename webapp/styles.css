@@ -301,6 +301,7 @@ a.filter { display: inline-block; }
 .application-letters pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 .application-decisions { white-space: pre-wrap; overflow-wrap: anywhere; }
 .application-intervals { overflow-x: auto; margin: 1rem 0; }
+.application-intervals caption { text-align: left; }
 .application-intervals table { border-collapse: collapse; width: 100%; font-size: .85rem; overflow-wrap: normal; }
 .application-intervals th, .application-intervals td { border: 1px solid var(--line); padding: .5rem; text-align: left; }
 .db-label { display: grid; gap: .35rem; font-size: .9rem; }
@@ -372,6 +373,10 @@ body[data-area="public"] .content { max-width: 1150px; }
 .letter-text { white-space: pre-wrap; border: 1px solid var(--line); border-radius: 12px; padding: .7rem 1rem; max-height: 24rem; overflow: auto; }
 .letter-text mark { background: #f8efdf; color: inherit; border-radius: 4px; padding: 0 2px; }
 .letter-findings { display: grid; gap: .8rem; }
+.bank-compare { display: grid; grid-template-columns: max-content 1fr; gap: .35rem 1rem; margin: .6rem 0; }
+.bank-compare dt { color: var(--muted); }
+.bank-compare dd { margin: 0; }
+.bank-alert { padding: .8rem 1rem; border: 1px solid var(--line); border-radius: 12px; background: #fff8e6; }
 .claim-text { white-space: pre-wrap; overflow-wrap: anywhere; }
 .application-form fieldset { display: flex; flex-wrap: wrap; gap: .8rem; border: 1px solid var(--line); border-radius: .45rem; padding: .4rem .7rem; }
 .application-form fieldset label { display: flex; align-items: center; gap: .3rem; }

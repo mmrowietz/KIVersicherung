@@ -97,7 +97,7 @@ class InventoryTests(PrivacyCase):
         personal = {}
         for table in inventory.TABLES:
             personal.setdefault(table.name, set()).update(table.personal)
-        # Regeltexte des Systems, keine Eingaben.
+        # Regeltexte des Systems, das eigene Konto und die veröffentlichte Sanktionsliste, keine Eingaben zu Kunden.
         rule_texts = {("application_decisions", "reason"), ("application_decisions", "details"), ("identity_decisions", "reason"),
                       ("change_reviews", "decision_reason"), ("change_reviews", "details"),
                       ("policy_change_evaluations", "reason"), ("dunning_closures", "reason"), ("cancellation_cure_results", "reason"),
@@ -108,7 +108,9 @@ class InventoryTests(PrivacyCase):
                       ("customer_privacy_requests", "details"), ("action_decisions", "reason"), ("erasure_results", "reason"),
                       ("erasure_run_decisions", "reason"), ("sepa_mandates", "reference"), ("documents", "title"),
                       ("application_information", "content"), ("decision_reasons", "title"), ("automation_switches", "reason"), ("automation_reports", "content"),
-                      ("supervisory_reports", "content"), ("supervisory_reports", "content_sha256"), ("supervisory_report_decisions", "reason"), ("portal_letters", "title"), ("customer_letters", "title"), ("attachment_checks", "reason")}
+                      ("supervisory_reports", "content"), ("supervisory_reports", "content_sha256"), ("supervisory_report_decisions", "reason"), ("portal_letters", "title"), ("customer_letters", "title"), ("attachment_checks", "reason"),
+                      ("bank_reviews", "reason"), ("bank_clearances", "reason"), ("bank_statements", "reference"), ("bank_statements", "iban"), ("bank_entries", "bank_reference"),
+                      ("bank_entries", "mandate_reference")} | {("sanctions_hits", "matched_name"), *(("sanctions_entries", name) for name in ("reference", "names", "birth_dates"))}
         pattern = re.compile(r"name|street|house|postal|city|email|birth|holder$|iban|evidence|reason$|reference|content$|snapshot$|details?$|title")
         with closing(store.open_store()) as db:
             for (name,) in db.execute("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'").fetchall():

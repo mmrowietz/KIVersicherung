@@ -54,8 +54,8 @@ Die Freigabe ist die Buchung. Mit einem echten Zahlungsweg kommen Auftrag, Ausf�
 
 ## Grenzen
 
-- Kein Zahlungsverkehr und keine Bankverbindung des Empfängers.
+- Die Freigabe legt einen [Zahlungsauftrag](../zahlung/zahlungsverkehr.md) an und braucht die [Sanktionsprüfung](../zahlung/zahlungsverkehr.md#sanktionsprüfung). Die Bankverbindung des Empfängers fehlt, es fließt kein Geld.
 - Die Trennung der Personen beruht auf Konten. Wer mehrere Konten nutzt, kann sie umgehen.
-- Eine Rückzahlung bucht eine Person allein. Ein Verzicht auf eine Rückforderung entsteht nur nach einer [eigenen Klage](eigene-klagen.md). Bis dahin hält sie den Schaden offen.
+- Eine Rückzahlung bucht der [Kontoauszug](../zahlung/zahlungsverkehr.md#zuordnung-von-umsätzen) oder eine Person allein. Ein Verzicht auf eine Rückforderung entsteht nur nach einer [eigenen Klage](eigene-klagen.md). Bis dahin hält sie den Schaden offen.
 - Selbstbeteiligung, Raten, Renten und Regress fehlen.
 - Fristen und Texte sind fiktiv und rechtlich nicht geprüft. Der [Versand](../betrieb/dokumentenversand.md) ist simuliert.

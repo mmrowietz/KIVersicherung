@@ -66,14 +66,19 @@ def _public(row):
             "effective_at": row["effective_at"]}
 
 
-def grant(db, policy_id, customer_id, account_holder, iban, actor, recorded):
-    """Erteilt ein Mandat. Ein bestehendes endet im selben Vorgang und bleibt gespeichert."""
-    holder, iban = text_input(account_holder, "Der Kontoinhaber", required=True), normalize_iban(iban)
-    if not db.execute("""
+def running(db, policy_id, today):
+    """Besteht der Vertrag heute oder beginnt er noch?"""
+    return db.execute("""
         SELECT 1 FROM policy_time_intervals i JOIN policy_versions v ON v.id = i.version_id
         WHERE i.policy_id = ? AND i.technical_valid_to IS NULL AND json_extract(v.snapshot, '$.status') = 'active'
           AND (i.business_valid_to IS NULL OR i.business_valid_to > ?)
-    """, (policy_id, business_day(recorded))).fetchone():
+    """, (policy_id, today)).fetchone() is not None
+
+
+def grant(db, policy_id, customer_id, account_holder, iban, actor, recorded):
+    """Erteilt ein Mandat. Ein bestehendes endet im selben Vorgang und bleibt gespeichert."""
+    holder, iban = text_input(account_holder, "Der Kontoinhaber", required=True), normalize_iban(iban)
+    if not running(db, policy_id, business_day(recorded)):
         raise ValueError("Ein Mandat ist nur für einen bestehenden Vertrag möglich.")
     previous = _active(db, policy_id, business_day(recorded))
     if previous and (previous["iban"], previous["account_holder"]) == (iban, holder):

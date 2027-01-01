@@ -5,7 +5,7 @@ Welche Vorgänge Mitarbeitende auslösen, folgt aus den freigegebenen Routen. Je
 """
 from dataclasses import dataclass
 
-VERSION, AS_OF = "mitarbeit-v27", "2026-12-31"
+VERSION, AS_OF = "mitarbeit-v28", "2027-01-01"
 NOTICE = ("Vorläufige Einschätzung anhand der gespeicherten Rechtstexte, nicht juristisch geprüft. "
           "Verbindlich wird sie erst mit einem Befund, den die Rolle „legal“ freigibt.")
 AREAS = {"application": "Angebot, Antrag und Abschluss", "customer": "Kunde und Datenschutz", "change": "Änderung am Vertrag", "term": "Laufzeit",
@@ -27,6 +27,8 @@ BY_RULE = {
     **dict.fromkeys(("identity_proof_request", "identity_proof_expiry", "start_confirmation_request", "inquiry_closure", "application_refusal", "application_assessment",
                      "application_rejection", "contract_issue", "portal_invitation"), "Schritt des automatischen Abschlusses"),
     "refund_order": "Folge einer gebuchten Zahlung", "payment_default_cure": "Folge einer gebuchten Zahlung",
+    "bank_entry_assignment": "Folge eines eingelesenen Kontoauszugs", "sanctions_list_update": "Läuft vor der ersten Zahlung des Tages von selbst",
+    "sanctions_screening": "Läuft vor jeder Zahlung von selbst",
     **dict.fromkeys(("legal_source_update", "legal_decision_withdrawal"), "Läuft täglich von selbst, ein Start in der Webapp zieht den Abruf nur vor"),
     **dict.fromkeys(("market_fetch", "market_register_import"), "Läuft regelmäßig von selbst, ein Start in der Webapp zieht den Abruf nur vor"),
     "market_tariff_recognition": "Folge eines Abrufs mit neuem Inhalt",
@@ -197,17 +199,23 @@ TASKS = (
          "Die Entscheidung betrifft alle Verträge und gehört zur Leitung und Risikosteuerung. Der Kunde muss mindestens einen Monat vorher informiert werden und darf kündigen. "
          "Die Anpassungsklausel selbst muss der Inhaltskontrolle standhalten.", "§ 40 VVG; § 307 BGB; §§ 23, 26 VAG"),
     # Zahlung
-    Task("payment-entry", "billing", "Zahlungen und Rücklastschriften buchen", ("payment_receipt", "payment_reversal"), "required", "automate",
-         "Mitarbeitende tragen jeden Zahlungseingang von Hand ein, weil keine Bank angebunden ist.",
-         "Kontoauszüge werden eingelesen und über Rechnungsnummer und Betrag zugeordnet. Eine Zahlung nach einer Kündigung wirkt damit am Tag des Eingangs.",
-         "Zahlungen ohne eindeutige Zuordnung.", "clear",
+    Task("payment-entry", "billing", "Kontoauszüge einlesen und unklare Umsätze klären",
+         ("payment_receipt", "payment_reversal", "bank_statement_import", "bank_entry_resolution", "bank_entry_return"), "exception", "partly",
+         "Eine Person liest den Kontoauszug ein. Eine Regel bucht eindeutige Zahlungen und Rücklastschriften und fragt bei einem unklaren Eingang höchstens einen möglichen Zahler. "
+         "Den Rest ordnen Mitarbeitende zu oder überweisen ihn zurück.",
+         "Eine Bankanbindung holt den Auszug täglich selbst.",
+         "Umsätze ohne eindeutige Zuordnung.", "clear",
          "Buchen ist keine Entscheidung über den Kunden. Fehler wirken aber auf Mahnung und Kündigung, deshalb braucht die Zuordnung Kontrollen.", "§ 38 VVG; § 29 VAG",
-         ("Format der Kontoauszüge und Bankanbindung wählen",), True),
-    Task("credit-payout", "billing", "Guthaben auszahlen", ("payment_payout",), "required", "automate",
-         "Mitarbeitende buchen Auszahlungen einzeln. Erstattungen nach einem Widerruf laufen schon automatisch.",
-         "Dieselbe Regel zahlt jedes Guthaben nach Vertragsende auf das Mandatskonto oder ein im Portal genanntes Konto aus.",
-         "Guthaben ohne Konto, nach einem Todesfall oder mit kürzlich geändertem Konto.", "clear",
-         "Der Kunde erhält, was ihm zusteht. Endet der Vertrag vorzeitig, darf der Versicherer nur den Beitrag bis zum Ende behalten.", "§ 39 VVG; § 29 VAG", (), True),
+         ("Beschluss über eine echte Bankanbindung",)),
+    Task("bank-deviations", "billing", "Abweichungen zwischen Bank und Buchung klären", ("bank_deviation_clearance",), "exception", "human",
+         "Der Tageslauf vergleicht Bank und Buchung. Mitarbeitende klären, was nicht zusammenpasst.", "Keine weitere Automatisierung.",
+         "Ursache finden, richtig buchen oder die Abweichung begründen.", "clear",
+         "Der Vergleich ist selbst eine Kontrolle der automatischen Buchungen. Ihr Ergebnis muss jemand ansehen.", "§ 29 VAG"),
+    Task("credit-payout", "billing", "Guthaben auszahlen", ("payment_payout",), "exception", "partly",
+         "Der Tageslauf zahlt jedes Guthaben auf das Mandatskonto oder ein im Portal genanntes Konto aus, nach Vertragsende sofort und im laufenden Vertrag nach 30 Tagen ohne Bewegung. Mitarbeitende zahlen nur im Einzelfall aus.",
+         "Kunden ohne Portal nennen ihr Konto auf einem vorbereiteten Rückschreiben.",
+         "Guthaben ohne Konto und nach einem Todesfall.", "clear",
+         "Der Kunde erhält, was ihm zusteht. Endet der Vertrag vorzeitig, darf der Versicherer nur den Beitrag bis zum Ende behalten.", "§ 39 VVG; § 29 VAG"),
     Task("recoveries", "billing", "Offene Forderungen gerichtlich geltend machen",
          ("recovery_proposal", "recovery_approval", "recovery_rejection", "recovery_withdrawal", "recovery_filing", "claim_reclaim_waiver"), "required", "partly",
          "Eine Regel schlägt Mahnbescheide über Beiträge nach Betrag und Alter vor. Klagen schlägt eine Person vor. Eine Person mit der Rolle „legal“ gibt frei, und die Einreichung geschieht außerhalb der App. Vor der Verjährung warnt der Arbeitskorb.",
@@ -270,9 +278,10 @@ TASKS = (
          "Freigabe aller übrigen Zahlungen.", "conditions",
          "Kein geprüftes Gesetz verlangt zwei Personen je Schadenzahlung. Gefordert sind ein wirksames Kontrollsystem und getrennte Zuständigkeiten. "
          "Das Vier-Augen-Prinzip der Aufsicht betrifft wesentliche Entscheidungen der Leitung.", "§ 14 VVG; §§ 23, 29 VAG", ("Bestätigung oder Änderung von E8", "Konto des Empfängers erfassen"), True),
-    Task("claim-repayment", "claim", "Rückzahlungen zu Schäden buchen", ("claim_repayment",), "required", "automate",
-         "Mitarbeitende tragen eingegangene Rückzahlungen ein.", "Eingänge werden wie Beitragszahlungen aus dem Kontoauszug zugeordnet.", "Unklare Eingänge und die Entscheidung, etwas zurückzufordern.",
-         "clear", "Buchen ist keine Entscheidung über den Kunden, die Rückforderung schon.", "§ 29 VAG", ("Kontoauszüge einlesen",)),
+    Task("claim-repayment", "claim", "Rückzahlungen zu Schäden buchen", ("claim_repayment",), "exception", "partly",
+         "Nennt der Zahler die Schadennummer, bucht eine Regel die Rückzahlung aus dem Kontoauszug. Alles andere tragen Mitarbeitende ein.", "Rückzahlungen werden auch am bekannten Konto erkannt.",
+         "Unklare Eingänge und die Entscheidung, etwas zurückzufordern.",
+         "clear", "Buchen ist keine Entscheidung über den Kunden, die Rückforderung schon.", "§ 29 VAG"),
     # Dokumente und Prüflisten
     Task("delivery-exceptions", "operation", "Gescheiterten Versand klären", ("delivery_retry", "delivery_closure", "mail_return"), "exception", "partly",
          "Der Tageslauf versendet, wiederholt und gibt einen gescheiterten Auftrag nach drei Tagen einmal per Post neu frei. Mitarbeitende geben gescheiterte Schreiben erneut frei oder schließen sie. Unzustellbare E-Mails tragen sie ein, solange kein Mailserver sie meldet.",
@@ -349,6 +358,10 @@ TASKS = (
          "Die Technik startet Messungen und Läufe. Die Rolle legal beurteilt abweichende Fälle und eine Stichprobe der bestandenen, je zwei Personen, und übernimmt geprüfte Läufe in den Fallbestand.",
          "Erzeugen, Beantworten, Vergleich und Auswahl der Fälle laufen ohne Mitarbeitende.", "Start mit Kostengrenze, die Urteile und die Übernahme.", "conditions",
          "Ein von einem Modell erzeugter Wahrheitswert ist nicht geprüft. Ob er stimmt, beurteilen fachkundige Personen.", "§ 23 VAG, Art. 14 KI-VO"),
+    Task("sanctions-hits", "compliance", "Mögliche Sanktionstreffer klären und melden", ("sanctions_hit_decision", "sanctions_report_submission"), "exception", "human",
+         "Eine Regel vergleicht alle Kunden und jeden Empfänger mit der Sanktionsliste und hält bei einem Treffer die Zahlung an. Die Rolle „legal“ klärt den Treffer am selben Tag und trägt eine Meldung ein.",
+         "Die Meldung wird ausgefüllt vorbereitet.", "Feststellen, ob dieselbe Person gemeint ist, und die Meldung an die Behörde.", "conditions",
+         "Gelistete dürfen kein Geld erhalten. Namen sind mehrdeutig, und eine falsche Sperre trifft einen Unbeteiligten erheblich.", "Art. 22 DSGVO; § 18 AWG", ("Abruf der echten Liste der EU",)),
     Task("supervisory-report", "compliance", "Quartalsbericht", ("supervisory_report_draft", "supervisory_report_approval", "supervisory_report_return"), "required", "human",
          "Den Entwurf erstellt und prüft eine Regel nach jedem Quartal. Die Geschäftsleitung gibt ihn frei oder zurück.", "Keine weitere Regel. Eine neue Fassung nach späteren Buchungen startet eine Person, damit eine freigegebene nicht unbemerkt altert.",
          "Freigabe oder Rückgabe, Klärung offener Punkte.", "conditions",

@@ -133,9 +133,15 @@ Diese Vorgänge gelten für alle Sparten. Ihr Ablauf führt die Folgen selbst au
 | Rechnung, Zahlung und Mahnung | `payment_receipt` Zahlungseingang | Kunde | umgesetzt |
 | Rechnung, Zahlung und Mahnung | `payment_payout` Auszahlung eines Guthabens | Versicherer | umgesetzt |
 | Rechnung, Zahlung und Mahnung | `payment_reversal` Rücklastschrift oder Korrektur einer Buchung | Versicherer | umgesetzt |
-| Rechnung, Zahlung und Mahnung | `refund_order` Erstattung eines späteren Guthabens | Versicherer | umgesetzt |
-| Rechnung, Zahlung und Mahnung | `refund_account` Konto für eine Erstattung | Kunde | umgesetzt |
-| Rechnung, Zahlung und Mahnung | `refund_payout` Auszahlung einer Erstattung | Versicherer | umgesetzt |
+| Rechnung, Zahlung und Mahnung | `refund_order` Auftrag zur Auszahlung eines Guthabens | Versicherer | umgesetzt |
+| Rechnung, Zahlung und Mahnung | `refund_account` Konto für eine Auszahlung | Kunde | umgesetzt |
+| Rechnung, Zahlung und Mahnung | `refund_payout` Auszahlung eines beauftragten Guthabens | Versicherer | umgesetzt |
+| Rechnung, Zahlung und Mahnung | `bank_statement_import` [Kontoauszug](../zahlung/zahlungsverkehr.md) einlesen | Versicherer | umgesetzt |
+| Rechnung, Zahlung und Mahnung | `bank_entry_assignment` Zuordnung eines Umsatzes | Versicherer | umgesetzt |
+| Rechnung, Zahlung und Mahnung | `bank_entry_resolution` Klärung eines unklaren Umsatzes | Versicherer | umgesetzt |
+| Rechnung, Zahlung und Mahnung | `bank_entry_return` Rücküberweisung an den Absender | Versicherer | umgesetzt |
+| Rechnung, Zahlung und Mahnung | `bank_reconciliation` Vergleich von Bank und Buchung | Versicherer | umgesetzt |
+| Rechnung, Zahlung und Mahnung | `bank_deviation_clearance` Erklärung einer Abweichung | Versicherer | umgesetzt |
 | Rechnung, Zahlung und Mahnung | `dunning_notice` Mahnung | Versicherer | umgesetzt |
 | Rechnung, Zahlung und Mahnung | `payment_deferral` Bitte um [Zahlungsaufschub](folgearbeiten.md) | Kunde | umgesetzt |
 | Rechnung, Zahlung und Mahnung | `dunning_hold_placement` Mahnsperre setzen | Versicherer | umgesetzt |
@@ -288,6 +294,10 @@ Diese Vorgänge gelten für alle Sparten. Ihr Ablauf führt die Folgen selbst au
 | Recht und Aufsicht | `model_check` Messung eines Sprachmodells | Versicherer | umgesetzt |
 | Recht und Aufsicht | `prediction_set_creation` Fallsammlung für die Urteilsvorhersage | Versicherer | umgesetzt |
 | Recht und Aufsicht | `model_prediction` Urteilsvorhersage durch ein Sprachmodell | Versicherer | umgesetzt |
+| Recht und Aufsicht | `sanctions_list_update` Abruf der [Sanktionsliste](../zahlung/zahlungsverkehr.md#sanktionsprüfung) | Versicherer | umgesetzt |
+| Recht und Aufsicht | `sanctions_screening` Abgleich mit der Sanktionsliste | Versicherer | umgesetzt |
+| Recht und Aufsicht | `sanctions_hit_decision` Klärung eines Sanktionstreffers | Versicherer | umgesetzt |
+| Recht und Aufsicht | `sanctions_report_submission` Meldung eines Sanktionstreffers eintragen | Versicherer | umgesetzt |
 | Recht und Aufsicht | `supervisory_report_draft` Entwurf eines [Quartalsberichts](../recht/quartalsbericht.md) | Versicherer | umgesetzt |
 | Recht und Aufsicht | `supervisory_report_approval` Freigabe eines Quartalsberichts | Versicherer | umgesetzt |
 | Recht und Aufsicht | `supervisory_report_return` Rückgabe eines Quartalsberichts | Versicherer | umgesetzt |

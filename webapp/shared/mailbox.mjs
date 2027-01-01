@@ -28,15 +28,18 @@ export function fileSection(files, area) {
     : '<p>Keine Datei.</p>'}${uploadForm}`;
 }
 
-export async function upload(path, file) {
+/** Sendet eine Datei und liefert die ganze Antwort. */
+export async function sendFile(path, file) {
   if (!file?.size) throw new Error('Bitte eine Datei auswählen, die nicht leer ist.');
   if (file.size > MAX_FILE_BYTES) throw new Error('Die Datei ist zu groß. Erlaubt sind höchstens 5 MB.');
   const response = await fetch(path, { method: 'POST', body: file,
     headers: { 'Content-Type': 'application/octet-stream', 'X-File-Name': encodeURIComponent(file.name) } });
   const result = await response.json();
   if (!response.ok) throw Object.assign(new Error(result.error || 'Die Datei konnte nicht gesendet werden.'), { confirmationRequired: result.confirmation_required });
-  return result.attachment;
+  return result;
 }
+
+export const upload = async (path, file) => (await sendFile(path, file)).attachment;
 
 export const uploadMessage = (file) => file.state === 'released' ? 'Datei gespeichert.'
   : file.state === 'blocked' ? `Die Datei wurde nicht angenommen. ${file.reason}` : 'Datei gespeichert. Sie wird noch geprüft.';

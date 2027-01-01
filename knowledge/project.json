@@ -17,6 +17,7 @@
     "docs/betrieb/tageslauf.md",
     "docs/plaene/umsetzungsplan.md",
     "docs/zahlung/zahlungen.md",
+    "docs/zahlung/zahlungsverkehr.md",
     "docs/zahlung/mahnung.md",
     "docs/zahlung/zahlweise-mandat.md",
     "docs/kunden/versicherungsnehmerwechsel.md",
@@ -110,7 +111,7 @@
     },
     "vertrag": {
       "datei": "knowledge/bereiche/vertrag.json",
-      "beschreibung": "Anträge, Abschluss, Verträge, Änderungen, Zahlungen, Mahnung und Beendigung."
+      "beschreibung": "Anträge, Abschluss, Verträge, Änderungen, Zahlungen, Kontoauszüge, Sanktionsprüfung, Mahnung und Beendigung."
     },
     "produkte": {
       "datei": "knowledge/bereiche/produkte.json",

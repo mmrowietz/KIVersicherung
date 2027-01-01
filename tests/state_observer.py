@@ -12,6 +12,7 @@ from backend.modules.law_compliance_reporting.legal import agent_repository, cla
 from backend.database.cancellation_journal import current_cancellation
 from backend.database.paths import auth_path, calculations_path
 from backend.database.policy_store import _cancelled_by
+from backend.modules.bank import journal as bank
 from backend.modules.billing import dunning, installments, mandates, payments, refunds
 from backend.modules.claims import analysis_journal, consents
 from backend.modules.claims import repository as claims
@@ -26,6 +27,7 @@ from backend.modules.oversight import journal as oversight
 from backend.modules.policies import holders, renewals
 from backend.modules.products.states import SUBJECTS
 from backend.modules.reasons import journal as reason_journal
+from backend.modules.sanctions import journal as sanctions
 from backend.processes import opinions as opinion_texts
 from backend.processes import review_subjects
 
@@ -122,6 +124,19 @@ def undeclared(events, seen):
         (entry[0], "contract") == item[:2] for item in known))})
 
 
+def _bank(db, today):
+    """Umsätze, Abweichungen des letzten Vergleichs und Sanktionsprüfung."""
+    for row in db.execute("SELECT e.id, a.outcome, r.entry_id AS reviewed FROM bank_entries e LEFT JOIN bank_assignments a ON a.entry_id = e.id LEFT JOIN bank_reviews r ON r.entry_id = e.id").fetchall():
+        yield "bank_entry", row["id"], ({"sent_back": "returned", "explained": "explained"}.get(row["outcome"], "assigned") if row["outcome"] else "unclear" if row["reviewed"] else "open")
+    cleared, last = bank.cleared(db), bank.last_reconciliation(db)
+    for key in cleared | {(item["kind"], item["subject"]) for item in (last["deviations"] if last else ())}:
+        yield "bank_deviation", key, "explained" if key in cleared else "open"
+    current = sanctions.current_list(db)
+    yield "sanctions_list", "liste", "current" if current and current["refreshed_on"] == today else "outdated"
+    for hit in sanctions.hits(db):
+        yield "sanctions_hit", hit["id"], "reported" if hit["report"] else hit["outcome"] or "open"
+
+
 def _general(db, today):
     """Zustände der Gegenstände außerhalb des Vertrags, jeweils mit Kennung."""
     rows = lambda sql: db.execute(sql).fetchall()
@@ -166,6 +181,7 @@ def _general(db, today):
             if not erasure_journal.customer_erased(db, customer):
                 yield "mail_address", customer, mail_addresses.state(db, customer, today)
             yield "portal_access", customer, "locked" if measures.portal_locked(db, customer) else "open"
+    yield from _bank(db, today)
     for number, state in _refunds(db, today):
         yield "refund", number, state
     for number, state in analysis_journal.states(db).items():

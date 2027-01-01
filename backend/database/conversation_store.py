@@ -174,6 +174,11 @@ def open_in(db, customer_id, topic, subject, content, actor, recorded):
     return _open(db, customer_id, customer_id, topic, subject, content, actor, recorded)
 
 
+def ask_in(db, customer_id, subject, content, actor, recorded):
+    """Frage des Versicherers an einen Kunden innerhalb eines anderen Vorgangs. Ohne nutzbares Portal folgt ein Fehler."""
+    return _open(db, customer_id, None, "general", subject, content, actor, recorded)
+
+
 def _write(conversation_id, action, customer_id, path):
     with closing(open_store(path)) as db, db:
         db.execute("BEGIN IMMEDIATE")

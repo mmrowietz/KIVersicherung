@@ -51,13 +51,14 @@ Erklärung -> gespeichert und bestätigt -> Name und Nummer passen zusammen? -> 
 
 Hat der Kunde vor dem Antrag dem Beginn vor dem Ende der Widerrufsfrist [zugestimmt](../vertrag/vorvertragliche-unterlagen.md) und der Schutz schon begonnen, bleibt er in jedem Fall bis zum Ende des Eingangstags bestehen. Der Beitrag dafür ist dann ganz geschuldet (§ 9 Abs. 2 VVG). Ohne Zustimmung gilt die Tabelle, die für Kunden günstige Seite von § 9 VVG. Entscheidungen über offene Schäden gleicht der Tageslauf nachträglich aus.
 
-## Erstattung `withdrawal-refund-demo-v1`
+## Erstattung `credit-refund-demo-v2`
 
 1. Der Auftrag entsteht im selben Vorgang wie der Widerruf und ist 30 Tage nach dem Eingang fällig.
 2. Besteht ein Mandat des Kunden, gilt dessen Konto. Sonst fragt das Schreiben danach, und der Kunde nennt es im Portal unter **Vertrag widerrufen**.
-3. Der nächste Tageslauf zahlt das aktuelle Guthaben aus, ohne zweite Person. Schadenzahlungen brauchen weiter zwei Personen (E8).
+3. Der nächste Tageslauf zahlt das aktuelle Guthaben aus, ohne zweite Person, aber nur nach der [Sanktionsprüfung](zahlungsverkehr.md#sanktionsprüfung). Nach einem Kontowechsel wartet er sieben Tage. Schadenzahlungen brauchen weiter zwei Personen (E8).
 4. Geht später noch eine Zahlung ein, entsteht ein weiterer Auftrag.
 5. Endet das Mandat vor der Auszahlung oder ist ein Todesfall gemeldet, wird nicht gezahlt.
+6. Dieselbe Regel zahlt auch jedes andere [Guthaben](zahlungsverkehr.md#guthaben) aus.
 
 Der Stand steht im Vertragskonto: Konto fehlt, beauftragt, ausgezahlt oder ohne Auszahlung erledigt.
 
@@ -98,7 +99,7 @@ Die Fristen legt das Produkt innerhalb der [gesetzlichen Grenzen](../recht/geset
 | Heute | Zielsystem | Auslöser | Schnittstelle | Datenmigration | Abnahme |
 | --- | --- | --- | --- | --- | --- |
 | Bestätigung auf der Seite zum Speichern, keine E-Mail | E-Mail-Dienst, siehe [E-Mail-Hinweise](../betrieb/email-hinweise.md#übergangslösung) | Öffentlicher Betrieb | `confirmation` und `email` der Erklärung | Keine, frühere Bestätigungen bleiben gespeichert | Die E-Mail enthält denselben Text, ein Versandfehler ändert den Eingang nicht |
-| Auszahlung nur gebucht | Zahlungsdienst der Bank | Betrieb mit echten Zahlungen | `refund_store.process()` | Offene Aufträge übergeben, erledigte bleiben | Je Auftrag eine Überweisung, auch nach einem Abbruch |
+| Auszahlung nur gebucht | Zahlungsdienst der Bank, siehe [Zahlungsverkehr](zahlungsverkehr.md#übergangslösungen) | Betrieb mit echten Zahlungen | `payment_orders` | Offene Aufträge übergeben, erledigte bleiben | Je Auftrag eine Überweisung, auch nach einem Abbruch |
 
 ## Grenzen
 

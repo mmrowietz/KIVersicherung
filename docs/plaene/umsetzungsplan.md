@@ -29,7 +29,7 @@ Ein täglicher Lauf (`python3 -m backend.jobs`) erstellt die Rechnung für das n
 
 ### 2. Zahlungen und offene Posten
 
-Zahlungseingänge werden manuell erfasst und Rechnungen zugeordnet. Es gibt keine Bankanbindung.
+Zahlungseingänge werden manuell erfasst und Rechnungen zugeordnet. Seit Schritt 51 kommen sie auch aus [Kontoauszügen](../zahlung/zahlungsverkehr.md). Es gibt keine Bankanbindung.
 
 - Der offene Betrag je Vertrag ist jederzeit aus Rechnungen und Zahlungen ableitbar.
 - Teil-, Über- und Fehlzahlungen, Rücklastschrift und Auszahlung eines Guthabens sind möglich. Korrekturen sind Gegenbuchungen.

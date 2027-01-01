@@ -1,6 +1,6 @@
 # Gutachten zur Automatisierung
 
-Stand 27. Dezember 2026. **Status: Schritte 40 bis 43 umgesetzt. Alle 61 Gutachten sind geschrieben, keines ist freigegeben.** Eintrag `AP-44` im [Projektstand](../projektstand.md), Schritte 40 bis 43.
+Stand 1. Januar 2027. **Status: Schritte 40 bis 43 umgesetzt. Alle 62 Gutachten sind geschrieben, keines ist freigegeben.** Eintrag `AP-44` im [Projektstand](../projektstand.md), Schritte 40 bis 43.
 
 ## Ziel
 
@@ -26,7 +26,7 @@ Die vorhandene [Mitarbeiterbeteiligung](../kunden/mitarbeit-automatisierung.md) 
 
 ## Zuschnitt
 
-**61 Gutachten:** 3 Grundlagen, 33 zu vorhandenen und 25 zu fehlenden Prozessen. Ein Gutachten umfasst Vorgänge mit derselben Rechtsfrage und stuft jeden davon einzeln ein. Mit den drei Vorgängen der Gutachten selbst (B31), dem Rücktritt (B10), den beiden zum Abschlag (B17) und der Einwilligung in die Sofortbearbeitung (B15) und der Pflege der Begründungen (B31) waren es 211. Seit Schritt 47 beschreibt B33 die [Aufsicht über automatische Abläufe](../betrieb/aufsicht-automatik.md). So viele Einzelgutachten würden sich größtenteils wiederholen.
+**62 Gutachten:** 3 Grundlagen, 34 zu vorhandenen und 25 zu fehlenden Prozessen. Ein Gutachten umfasst Vorgänge mit derselben Rechtsfrage und stuft jeden davon einzeln ein. Mit den drei Vorgängen der Gutachten selbst (B31), dem Rücktritt (B10), den beiden zum Abschlag (B17) und der Einwilligung in die Sofortbearbeitung (B15) und der Pflege der Begründungen (B31) waren es 211. Seit Schritt 47 beschreibt B33 die [Aufsicht über automatische Abläufe](../betrieb/aufsicht-automatik.md), seit Schritt 51 B34 den [Abgleich mit Sanktionslisten](../zahlung/zahlungsverkehr.md#sanktionsprüfung). So viele Einzelgutachten würden sich größtenteils wiederholen.
 
 ### Grundlagen
 
@@ -53,7 +53,7 @@ Die übrigen Gutachten verweisen darauf und behandeln nur, was beim jeweiligen P
 | B9 | Kündigung durch den Kunden | 4 | `customer_cancellation`, `customer_after_claim`, `special_cancellation`, `cancellation_withdrawal` |
 | B10 | Kündigung wegen Zahlungsverzugs | 5 | `payment_default`, `first_premium_rescission`, `payment_default_cure`, `termination_proposal`, `termination_proposal_rejection` |
 | B11 | Ordentliche Kündigung und Kündigung nach Schaden durch den Versicherer | 2 | `insurer_ordinary`, `insurer_after_claim` |
-| B12 | Rechnung, Zahlung und Guthaben | 7 | `invoice_creation`, `payment_receipt`, `payment_reversal`, `payment_payout`, `refund_order`, `refund_account`, `refund_payout` |
+| B12 | Rechnung, Zahlung und Guthaben | 13 | `invoice_creation`, `payment_receipt`, `payment_reversal`, `payment_payout`, `refund_order`, `refund_account`, `refund_payout`, `bank_statement_import`, `bank_entry_assignment`, `bank_entry_resolution`, `bank_entry_return`, `bank_reconciliation`, `bank_deviation_clearance` |
 | B13 | Mahnung, Mahnsperre und Erlass | 5 | `dunning_notice`, `dunning_hold_placement`, `dunning_hold_release`, `payment_deferral`, `invoice_waiver` |
 | B14 | Offene Forderungen gerichtlich geltend machen | 6 | `recovery_proposal`, `recovery_approval`, `recovery_rejection`, `recovery_withdrawal`, `recovery_lapse`, `recovery_filing` |
 | B15 | Schaden melden und ergänzen | 8 | `claim_report`, `claim_item_report`, `claim_reassignment`, `claim_supplement`, `claim_note`, `claim_dialogue_answer`, `claim_dialogue_completion`, `instant_decision_change` |
@@ -75,6 +75,7 @@ Die übrigen Gutachten verweisen darauf und behandeln nur, was beim jeweiligen P
 | B31 | Prozesse und Begründungen rechtlich prüfen, auch mit KI | 21 | `compliance_assessment`, `process_draft`, `compliance_review`, `compliance_finding_proposal`, `compliance_approval`, `compliance_rejection`, `agent_order`, `agent_run`, `model_check`, `prediction_set_creation`, `model_prediction`, `cross_test_run`, `cross_test_verdict`, `legal_opinion_proposal`, `legal_opinion_release`, `legal_opinion_rejection`, `decision_reason_proposal`, `decision_reason_release`, `decision_reason_rejection`, `decision_reason_retirement`, `reason_gap_dismissal` |
 | B32 | Berichte an die Aufsicht | 3 | `supervisory_report_draft`, `supervisory_report_approval`, `supervisory_report_return` |
 | B33 | Automatische Abläufe beaufsichtigen | 14 | `automation_owner_assignment`, `automation_pause`, `automation_resume`, `automation_rule_release`, `automation_sample_draw`, `automation_sample_review`, `automation_report`, `worklist_deputy_assignment`, `worklist_reminder`, `ai_switch_change`, `ai_budget_change`, `ai_path_release`, `ai_path_revocation`, `ai_assignment_change` |
+| B34 | Sanktionslisten abgleichen und Treffer klären | 4 | `sanctions_list_update`, `sanctions_screening`, `sanctions_hit_decision`, `sanctions_report_submission` |
 
 ### Fehlende versicherungstypische Prozesse
 
@@ -183,13 +184,13 @@ Beim Schreiben der übrigen 54 Gutachten wurden alle 60 noch einmal verglichen: 
 
 ## Ergebnisse aus Schritt 42
 
-Alle 230 Vorgänge sind eingestuft: **172 brauchen keinen Menschen**, 4 nur auf Verlangen, 36 in bestimmten Fällen, 7 in jedem Fall, 10 eine bestimmte Funktion, einer ist ungeklärt. Das ist die Rechtslage nach Ansicht der Gutachten und nicht der heutige Ablauf.
+Alle 255 Vorgänge sind eingestuft (Stand Schritt 51): **184 brauchen keinen Menschen**, 4 nur auf Verlangen, 43 in bestimmten Fällen, 8 in jedem Fall, 15 eine bestimmte Funktion, einer ist ungeklärt. Das ist die Rechtslage nach Ansicht der Gutachten und nicht der heutige Ablauf.
 
 | Stufe | Vorgänge |
 | --- | --- |
-| Bestimmte Funktion | Beitragsanpassung freigeben (B7), Auslegungen und Einordnungen freigeben (B30), Prüfbefunde und Gutachten freigeben (B31), Bericht an die Aufsicht genehmigen (B32), Zuständige für automatische Abläufe benennen, Abläufe fortsetzen und neue Regeln freigeben (B33) |
-| In jedem Fall | Kündigung und Rücktritt wegen Zahlungsverzugs (B10), ordentliche Kündigung, auch statt einer Verlängerung (B8), und Kündigung nach Schaden (B11), Klage oder Mahnbescheid freigeben (B14), Klagen gegen Kunden abwehren (B19), Stichproben prüfen (B33) |
-| In bestimmten Fällen | Unklare Identität und Dubletten (B2), Geburtsdatum mit Folgen für den Vertrag (B4), Todesfall (B6), Mahnsperre vorzeitig aufheben (B13), unklare oder verneinte Deckung (B15, B16), Ablehnung, Kürzung und Abschlag (B17), Zahlung verweigern (B18), Einspruch zurückweisen (B20), Vergleich, Rechtsmittel und Fristen (B21), unklare Nachrichten (B22), Datenschutzantrag ablehnen (B23), besondere Rechte vergeben (B26), Tests mit Kunden abwägen (B27), Zugang zu KI-Modellen sperren und Budget festlegen (B33) |
+| Bestimmte Funktion | Beitragsanpassung freigeben (B7), Auslegungen und Einordnungen freigeben (B30), Prüfbefunde und Gutachten freigeben (B31), Bericht an die Aufsicht genehmigen (B32), Zuständige für automatische Abläufe benennen, Abläufe fortsetzen und neue Regeln freigeben (B33), Abweichungen zwischen Bank und Buchung erklären (B12) |
+| In jedem Fall | Kündigung und Rücktritt wegen Zahlungsverzugs (B10), ordentliche Kündigung, auch statt einer Verlängerung (B8), und Kündigung nach Schaden (B11), Klage oder Mahnbescheid freigeben (B14), Klagen gegen Kunden abwehren (B19), Stichproben prüfen (B33), mögliche Sanktionstreffer klären (B34) |
+| In bestimmten Fällen | Unklare Identität und Dubletten (B2), Geburtsdatum mit Folgen für den Vertrag (B4), Todesfall (B6), Mahnsperre vorzeitig aufheben (B13), bestätigte Sanktionstreffer melden (B34), unklare oder verneinte Deckung (B15, B16), Ablehnung, Kürzung und Abschlag (B17), Zahlung verweigern (B18), Einspruch zurückweisen (B20), Vergleich, Rechtsmittel und Fristen (B21), unklare Nachrichten (B22), Datenschutzantrag ablehnen (B23), besondere Rechte vergeben (B26), Tests mit Kunden abwägen (B27), Zugang zu KI-Modellen sperren und Budget festlegen (B33) |
 | Auf Verlangen | Antrag ablehnen (B1), Antrag ohne Identitätsnachweis beenden (B2), Widerruf ablehnen (B3), Wechsel des Versicherungsnehmers (B5) |
 | Ungeklärt | Fremde Website zum Abruf freigeben (B28), weil Urheberrecht und Schutz von Datenbanken in der Rechtsdatenbank fehlen |
 
@@ -205,7 +206,7 @@ Verglichen wurde je Aufgabe der heutige Ablauf mit der Einstufung. Die Reihenfol
 | 4 | Fehlende Dokumente nachholen und Prüfliste schließen, Versand nach fester Regel wiederholen | B24, B22 | Fälle, die sich nicht lösen lassen | – |
 | 5 | Geburtsdatum im Portal berichtigen | B4 | Fälle, in denen der Vertrag nicht zustande gekommen wäre | – |
 | 6 | Dubletten vom Kunden mit einem Code bestätigen lassen | B2 | Fälle ohne eindeutigen Nachweis | – |
-| 7 | Zahlungen aus Kontoauszügen buchen, Guthaben auszahlen, Rückzahlungen erkennen | B12, B18 | Nach Gesetz nichts, sinnvoll bei unklarer Zuordnung | Anbindung einer Bank, Sanktionsprüfung (N11) |
+| 7 | Zahlungen aus Kontoauszügen buchen, Guthaben auszahlen, Rückzahlungen erkennen | B12, B18 | Nach Gesetz nichts, sinnvoll bei unklarer Zuordnung | Umgesetzt mit [Schritt 51](../zahlung/zahlungsverkehr.md) für erfundene Auszüge, offen ist die Anbindung einer Bank |
 | 8 | Löschlauf nach festem Plan ohne Freigabe | B23 | Abbruch bei ungewöhnlichen Mengen | Entscheidung über eigene Kontrolle |
 | 9 | Mahnsperre bei Stundung und Einspruch von selbst setzen und beenden | B13 | Vorzeitiges Aufheben | Regeln für Stundungen |
 | 10 | Eindeutige Schäden ohne Person prüfen und voll zusagen | B16, B17 | Jede Ablehnung und Kürzung, Personenschäden, unklare Fälle | Betragsgrenze der Geschäftsleitung, Folgenabschätzung, Betrugshinweise (N10) |
@@ -263,7 +264,7 @@ Die 25 Gutachten zu fehlenden Prozessen stufen 108 Schritte ein: 49 ohne Mensche
 
 Die Anforderungen stehen je Gutachten im Abschnitt „Umsetzung“. Empfohlene Reihenfolge:
 
-1. **Vor jeder echten Zahlung:** Sanktionsprüfung (N11).
+1. **Vor jeder echten Zahlung:** Sanktionsprüfung (N11, B34). Der Ablauf steht seit [Schritt 51](../zahlung/zahlungsverkehr.md#sanktionsprüfung), es fehlt der tägliche Abruf der echten Liste.
 2. **Vor echten Kunden:** Leitung und Schlüsselfunktionen als Rollen (N18), Produktfreigabe (N1), Tarif mit belegten Faktoren (N2), Sicherheit und Notfälle (N20), Datenpannen (N21).
 3. **Vor KI oder automatischen Zusagen:** Einführung und Überwachung von KI (N22), Betrugshinweise (N10), Beratung (N3).
 4. **Für den laufenden Versicherungsbetrieb:** falsche Angaben (N5), Personenschäden (N9), Reserven (N12), Rückgriff (N7), Dienstleister (N8, N19), Aufbewahrung (N25).

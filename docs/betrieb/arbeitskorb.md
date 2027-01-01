@@ -28,6 +28,10 @@ Schritt 48 im [Umbauplan](../plaene/automatisierungsumbau.md#48-ein-arbeitskorb-
 | Kündigung prüfen | Wegen Zahlungsverzugs kündigen oder zurücktreten, Ordentlich oder nach einem Schaden kündigen | policies |  |
 | Beitragsanpassung beschließen | Beiträge im Bestand anpassen | premium-adjustments | Rolle management |
 | Quartalsbericht freigeben | [Quartalsbericht](../recht/quartalsbericht.md) | reports | Rolle management |
+| Umsatz zuordnen | [Kontoauszüge](../zahlung/zahlungsverkehr.md) einlesen und unklare Umsätze klären, Rückzahlungen zu Schäden buchen | bank |  |
+| Abweichung zwischen Bank und Buchung | Abweichungen klären | bank |  |
+| Guthaben ohne Konto | Guthaben auszahlen, wenn der Kunde 14 Tage lang kein Konto nennt oder verstorben ist | policies |  |
+| Möglichen Sanktionstreffer klären | [Mögliche Sanktionstreffer](../zahlung/zahlungsverkehr.md#sanktionsprüfung) klären und melden | bank | Rolle legal |
 | Zustellung klären | Gescheiterten Versand klären | deliveries |  |
 | Unklares Vertragsereignis | Prüfliste abarbeiten | event-reviews |  |
 | Begründung freigeben | Begründungskatalog pflegen | decision-reasons | Rolle legal |
@@ -50,10 +54,7 @@ Diese Aufgaben erzeugen keinen offenen Fall:
 | Löschsperre setzen und aufheben | Wird von einer Person aus eigenem Anlass gesetzt. |
 | Vertrag auf eine andere Person übertragen | Wird auf Verlangen beider Kunden erfasst und sofort geprüft, ein offener Fall wird nicht gespeichert. |
 | Todesfall bearbeiten | Die Meldung erfasst eine Person, ihre Folgen laufen sofort. Offene Nachfragen erscheinen als Anliegen im Postfach. |
-| Zahlungen und Rücklastschriften buchen | Buchungen folgen einem Zahlungseingang, für den es noch keine Schnittstelle gibt (Schritt 51). |
-| Guthaben auszahlen | Wird von einer Person ausgelöst. Guthaben ohne Auftrag sind noch nicht erhoben. |
 | Mahnsperre setzen und aufheben | Wird von einer Person aus eigenem Anlass gesetzt. |
-| Rückzahlungen zu Schäden buchen | Buchung eines Geldeingangs, für den es noch keine Schnittstelle gibt (Schritt 51). |
 | Konten und Rechte verwalten | Kontenverwaltung durch die Rolle admin, getrennt vom Fachbetrieb. |
 | Leistungsideen und Preise auswerten | Erprobung an erzeugten Daten, ohne wartende Kunden. |
 
@@ -66,13 +67,15 @@ Diese Aufgaben erzeugen keinen offenen Fall:
 | Beitragsanpassung | 40 Tage vor dem Anpassungstag (§ 40 VVG) | Gesetz |
 | Kündigung vor einer Verlängerung | Bis dahin muss sie zugehen (§ 11 VVG) | Gesetz |
 | Frist in einem Verfahren | Aus dem Verfahren | Gericht oder Behörde |
+| Umsatz im Kontoauszug | Fünf Tage nach der Auswertung, so lange ruhen Mahnungen an mögliche Zahler | eigene |
+| Möglicher Sanktionstreffer | Am selben Tag | eigene |
 | Einspruch, Anliegen | Regeln der [Einsprüche](../schaden/einsprueche.md) und des [Postfachs](postfach.md) | eigene |
 
 Fälle ohne gesetzliche oder eigene Frist stehen am Ende. Der Korb erfindet keine Fristen.
 
 ## Umsetzung
 
-- `backend/modules/worklist/register.py`: Arten, abgedeckte Aufgaben, Ausnahmen, Regel `arbeitskorb-demo-v1`.
+- `backend/modules/worklist/register.py`: Arten, abgedeckte Aufgaben, Ausnahmen, Regel `arbeitskorb-demo-v3`.
 - `backend/database/worklist_store.py`: Fälle aus den Fachbeständen, Vertretung und Erinnerung. Migration v049 mit `worklist_deputies` und `worklist_reminders`.
 - `GET /api/internal/worklist`, `POST /api/internal/worklist/kinds/{art}/deputy` mit `deputy` (nur Rolle `management`).
 - Tageslauf `worklist-reminders`, ein [automatischer Ablauf](aufsicht-automatik.md). Er wird angehalten und freigegeben wie die übrigen. In einem bestehenden Bestand beginnen die Erinnerungen erst, wenn die Rolle `legal` die Gutachten B33 freigegeben hat und jemand die Regel freigibt. Nur ein neu angelegter Bestand übernimmt sie beim Einrichten.

@@ -214,7 +214,7 @@ def open_on(db, policy_id, customer_id, day):
 
 
 def _insert(db, **values):
-    values["id"] = str(uuid4())
+    values.setdefault("id", str(uuid4()))
     db.execute(f"INSERT INTO payments ({', '.join(values)}) VALUES ({', '.join('?' for _ in values)})",
                tuple(values.values()))
     return values
@@ -240,12 +240,20 @@ def record_receipt(db, policy_id, amount, effective, recorded, actor, invoice_id
                    recorded_at=recorded, effective_at=_booking_day(effective, recorded))
 
 
-def record_payout(db, policy_id, amount, effective, recorded, actor, reason, customer_id=None):
+def check_payout(db, policy_id, amount, recorded, reason, customer_id=None):
+    """Prüft eine Auszahlung, bevor ihr Auftrag entsteht. Liefert das Konto des Kunden."""
     amount = positive_amount(amount)
+    text_input(reason, "Eine Begründung", required=True)
     current = account(db, policy_id, business_day(recorded), customer_id)
     if amount > Decimal(current["credit"]):
         raise ValueError(f"Es sind höchstens {current['credit']} {current['currency']} Guthaben auszahlbar.")
-    return _insert(db, policy_id=policy_id, customer_id=current["customer_id"], kind="payout", amount=str(-amount), currency=current["currency"],
+    return current
+
+
+def record_payout(db, policy_id, amount, effective, recorded, actor, reason, customer_id, payment_id):
+    """Bucht die Auszahlung zu einem vorhandenen Zahlungsauftrag, siehe ``database/payout_store.py``."""
+    current = check_payout(db, policy_id, amount, recorded, reason, customer_id)
+    return _insert(db, id=payment_id, policy_id=policy_id, customer_id=current["customer_id"], kind="payout", amount=str(-positive_amount(amount)), currency=current["currency"],
                    invoice_id=None, related_payment_id=None, reference=None,
                    reason=text_input(reason, "Eine Begründung", required=True), recorded_by=actor,
                    recorded_at=recorded, effective_at=_booking_day(effective, recorded))

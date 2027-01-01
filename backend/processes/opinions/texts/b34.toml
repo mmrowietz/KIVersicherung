@@ -1,0 +1,122 @@
+written_on = "2027-01-01"
+model = "claude-opus-5-6"
+subject = "43379b220596e6b3"
+certainty = "medium"
+builds_on = ["G1", "G2"]
+
+question = '''
+Was darf beim Abgleich mit Sanktionslisten eine Regel erledigen, und was muss eine Person entscheiden?
+'''
+
+short_answer = '''
+Abruf der Liste, Vergleich und Anhalten der Zahlung dürfen vollständig automatisch laufen. Gelistete dürfen weder unmittelbar noch mittelbar Geld bekommen [1].
+Ob ein Treffer dieselbe Person meint, muss eine Person entscheiden. Eine falsche Sperre kann einen Unbeteiligten erheblich beeinträchtigen [2].
+Ob überhaupt eine Pflicht zur Prüfung besteht und welche Listen gelten, behandelt das Gutachten N11.
+'''
+
+facts = '''
+Der Tageslauf ruft die Liste ab und vergleicht alle Kunden, deren Name sich geändert hat oder die mit dieser Fassung noch nicht geprüft sind. Vor jeder Zahlung werden Empfänger, abweichender Kontoinhaber und der Kunde noch einmal verglichen. Ist die Liste nicht von heute, entsteht kein Zahlungsauftrag, das sichert auch die Datenbank.
+Ein Treffer hält alle Zahlungen an diese Person an und steht sofort im Arbeitskorb. Nur die Rolle legal schließt ihn mit Begründung aus oder bestätigt ihn. Ein Ausschluss gilt, solange Name und Listeneintrag gleich bleiben. Nach einer Bestätigung bleibt das Geld eingefroren, und eine Person trägt die Meldung ein. Die App sendet nichts an eine Behörde.
+Die mitgelieferte Liste ist erfunden.
+'''
+
+counter = '''
+Ein Vergleich, der Geburtsdaten berücksichtigt, könnte viele Treffer selbst ausschließen. Die App zeigt das Geburtsdatum deshalb der Person, schließt aber nichts selbst aus. Geburtsdaten in Listen sind oft unvollständig, und eine falsche Freigabe ist ein Verstoß [3].
+'''
+
+minimum = '''
+Auslöser: Ein Name stimmt ganz, fast oder in wesentlichen Teilen mit einem Listeneintrag überein.
+Person: Rolle legal.
+Angaben: verglichener Name, Geburtsdatum, Listeneintrag mit Namen, Geburtsdaten, Ländern und Maßnahme, Stand der Liste, Regel.
+Handlung: ausschließen oder bestätigen, bei Bestätigung melden.
+Frist: am selben Tag. Informationen sind unverzüglich zu übermitteln [4].
+Nachweis: Listenstand, Vergleich, Entscheidung mit Begründung, Tag der Meldung.
+'''
+
+own_rules = '''
+Dass nur die Rolle legal entscheidet und ein Treffer am selben Tag zu klären ist, sind eigene Festlegungen. Auch wie ähnlich zwei Namen sein müssen, sagt keine der geprüften Vorschriften.
+'''
+
+changes = '''
+1. Die Meldung ausgefüllt vorbereiten.
+2. Der betroffenen Person erklären können, warum eine Zahlung dauert, ohne Ermittlungen zu gefährden. Was dabei erlaubt ist, muss vorher geprüft werden.
+'''
+
+open_points = '''
+- Ob und wann eine gesperrte Person von dem Treffer erfahren muss, ist nicht geprüft. Die App nennt ihn in der Auskunft vorerst nicht einzeln.
+- Wie lange Prüfungen aufzubewahren sind, ist nicht geprüft.
+'''
+
+[[sections]]
+title = "Was darf die Regel allein?"
+text = '''
+Das Verbot gilt unmittelbar und lässt keinen Spielraum [1]. Den Vergleich selbst verlangt es nicht ausdrücklich, doch ohne ihn lässt es sich bei vielen Zahlungen nicht einhalten. Das kurze Anhalten ist eine Schutzmaßnahme. Wer erst zahlt und dann prüft, kann sich strafbar machen [3].
+'''
+result = '''
+Abruf, Vergleich und Anhalten brauchen keine Person.
+'''
+
+[[sections]]
+title = "Warum klärt eine Person jeden Treffer?"
+text = '''
+Viele Menschen tragen denselben Namen. Bleibt eine fällige Zahlung gesperrt, wirkt das wie eine Ablehnung und kann erheblich beeinträchtigen [2]. Eine Regel kennt nur Name und Geburtsdatum und kann Zweifel nicht ausräumen.
+'''
+result = '''
+Ausschluss und Bestätigung bleiben bei einer Person.
+'''
+
+[[ratings]]
+event = "sanctions_list_update"
+title = ""
+level = "0"
+reason = "Der Abruf übernimmt eine veröffentlichte Liste und entscheidet nichts."
+provisions = "Art. 2 VO (EU) Nr. 269/2014"
+
+[[ratings]]
+event = "sanctions_screening"
+title = ""
+level = "0"
+reason = "Der Vergleich sichert das Verbot [1]. Die Sperre ist kurz, weil eine Person den Treffer am selben Tag klärt."
+provisions = "Art. 2 VO (EU) Nr. 269/2014; Art. 2 VO (EG) Nr. 2580/2001; Art. 22 DSGVO"
+
+[[ratings]]
+event = "sanctions_hit_decision"
+title = ""
+level = "3"
+reason = "Ob dieselbe Person gemeint ist, entscheidet ein Mensch. Eine falsche Sperre beeinträchtigt erheblich [2], eine falsche Freigabe ist ein Verstoß [1]."
+provisions = "Art. 2 VO (EU) Nr. 269/2014; Art. 22 DSGVO"
+
+[[ratings]]
+event = "sanctions_report_submission"
+title = ""
+level = "2"
+reason = "Die Meldung ist unverzüglich nötig [4]. Eine Person bestätigt den Sachverhalt und trägt die Meldung ein."
+provisions = "Art. 8 VO (EU) Nr. 269/2014"
+
+[[sources]]
+kind = "provision"
+act = "sanktionen-ukraine"
+key = "art2"
+direction = "limits"
+quote = '''dürfen weder unmittelbar noch mittelbar Gelder oder wirtschaftliche Ressourcen zur Verfügung gestellt werden oder zugutekommen'''
+
+[[sources]]
+kind = "provision"
+act = "dsgvo"
+key = "art22"
+direction = "limits"
+quote = '''die ihr gegenüber rechtliche Wirkung entfaltet oder sie in ähnlicher Weise erheblich beeinträchtigt'''
+
+[[sources]]
+kind = "provision"
+act = "awg"
+key = "p18"
+direction = "limits"
+quote = '''Mit Freiheitsstrafe von drei Monaten bis zu fünf Jahren wird bestraft'''
+
+[[sources]]
+kind = "provision"
+act = "sanktionen-ukraine"
+key = "art8"
+direction = "limits"
+quote = '''Informationen, die die Anwendung dieser Verordnung erleichtern, unverzüglich zu übermitteln'''

@@ -145,13 +145,37 @@ SUBJECTS = {item.code: item for item in (
         State("booked", "Gebucht", "Zahlung oder Auszahlung ist im Vertragskonto erfasst."),
         State("reversed", "Zurückgebucht", "Eine Gegenbuchung hebt die Buchung auf."),
     )),
-    Subject("refund", "Erstattung nach Widerruf", (
-        State("none", "Nicht beauftragt", "Es gibt nichts zu erstatten."),
+    Subject("refund", "Auszahlung eines Guthabens", (
+        State("none", "Nicht beauftragt", "Es gibt nichts auszuzahlen."),
         State("account_missing", "Konto fehlt", "Der Kunde muss im Portal ein Konto nennen."),
         State("ordered", "Beauftragt", "Der nächste Tageslauf zahlt das Guthaben aus."),
         State("paid", "Ausgezahlt", "Das Guthaben ist gebucht und ausgezahlt."),
         State("settled", "Ohne Auszahlung erledigt", "Bis zur Auszahlung bestand kein Guthaben mehr."),
-    ), "Endet das Mandat vor der Auszahlung, fehlt wieder ein Konto."),
+    ), "Endet das Mandat vor der Auszahlung oder kommt eine Zahlung zurück, fehlt wieder ein Konto."),
+    Subject("bank_entry", "Umsatz im Kontoauszug", (
+        State("none", "Nicht eingelesen", "Kein eingelesener Auszug nennt den Umsatz."),
+        State("open", "Eingelesen", "Die Regel hat ihn noch nicht ausgewertet. Solange ruhen alle Mahnungen."),
+        State("unclear", "Unklar", "Eine Person ordnet ihn zu. Mögliche Zahler werden so lange nicht gemahnt."),
+        State("assigned", "Zugeordnet", "Er gehört zu einer Buchung, einem Schaden oder einem Zahlungsauftrag."),
+        State("returned", "Zurücküberwiesen", "Der Betrag geht an den Absender zurück."),
+        State("explained", "Erklärt", "Eine Person hat begründet, warum er zu keinem Vertrag gehört."),
+    )),
+    Subject("bank_deviation", "Abweichung zwischen Bank und Buchung", (
+        State("none", "Keine", "Bank und Buchung stimmen überein."),
+        State("open", "Offen", "Eine Zahlung fehlt auf einer Seite oder Auszüge schließen nicht aneinander an."),
+        State("explained", "Erklärt", "Eine Person hat die Abweichung begründet."),
+    ), "Kommt der fehlende Umsatz später, entfällt die Abweichung von selbst."),
+    Subject("sanctions_list", "Sanktionsliste", (
+        State("outdated", "Nicht von heute", "Ohne Abruf von heute verlässt keine Zahlung das System."),
+        State("current", "Von heute", "Der letzte Abruf ist von heute."),
+    )),
+    Subject("sanctions_hit", "Möglicher Sanktionstreffer", (
+        State("none", "Kein Treffer", "Kein Name stimmt überein."),
+        State("open", "Offen", "Zahlungen an diese Person sind angehalten, eine Person klärt den Treffer am selben Tag."),
+        State("excluded", "Ausgeschlossen", "Gemeint ist eine andere Person. Der Ausschluss gilt, solange Name und Listeneintrag gleich bleiben."),
+        State("confirmed", "Bestätigt", "Es ist die gelistete Person. Zahlungen bleiben angehalten."),
+        State("reported", "Gemeldet", "Die Meldung an die Behörde ist eingetragen."),
+    )),
     Subject("dunning_case", "Mahnverfahren", (
         State("none", "Kein Verfahren", "Die Forderung ist nicht gemahnt."),
         State("first_notice", "Erste Mahnung", "Erste Zahlungsfrist läuft oder ist abgelaufen."),

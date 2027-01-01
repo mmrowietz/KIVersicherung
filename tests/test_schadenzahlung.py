@@ -153,6 +153,8 @@ class ApprovalTests(PaymentCase):
                     VALUES (?, ?, 'customer', '1', 'EUR', 'x', 'x', 'x')"""
         approve = """INSERT INTO claim_payment_decisions (payment_id, outcome, recorded_by, recorded_at, effective_at)
                      VALUES (?, 'approved', ?, 'x', 'x')"""
+        with closing(store.open_store()) as db, db:  # Ohne Zahlungsauftrag scheitert jede Freigabe schon vorher, siehe test_sanktionen.py.
+            db.execute("DROP TRIGGER claim_payment_decisions_ordered")
         with closing(store.open_store()) as db:
             for sql, values, message in ((insert, (item["id"], item["decision_id"]), "already has a payment"),
                                          (insert, (item["id"], 999), "benefit decision"), (approve, (payment, "anna"), "second person")):

@@ -525,11 +525,12 @@ model = "Sonnet 5.6, mittel"
 id = 51
 title = "Bankdaten und Sanktionsprüfung"
 area = "Automatisierung"
-state = "approved"
+state = "done"
 size = "L"
 needs = [47]
-docs = ["automatisierungsumbau.md"]
+docs = ["automatisierungsumbau.md", "zahlungsverkehr.md"]
 model = "Opus 5.6, hoch"
+rest = "Auszüge und Sanktionsliste sind erfunden, es fließt kein Geld. Offen: Bankanbindung mit eigenem Beschluss, täglicher Abruf der EU-Liste, Konto von Empfängern einer Schadenzahlung, Speicherdauer von Umsätzen ohne Kunden"
 
 [[steps]]
 id = 52

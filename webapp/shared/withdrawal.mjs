@@ -35,15 +35,33 @@ export function receipt(answer, { supplement = true, values = {} } = {}) {
 
 export function refundText(refund) {
   if (!refund) return '';
-  if (refund.state === 'paid') return `Erstattung: Guthaben am ${refund.finished_on} ausgezahlt (Auftrag über ${money(refund)}).`;
-  if (refund.state === 'settled') return 'Erstattung: ohne Auszahlung erledigt, es bestand kein Guthaben mehr.';
-  if (refund.account) return `Erstattung: ${money(refund)} bis zum ${refund.due_date} auf das Konto ${refund.account.iban} von ${refund.account.account_holder}.`;
-  return `Erstattung: ${money(refund)}. Es fehlt ein Konto für die Auszahlung.`;
+  if (refund.state === 'paid') return `Auszahlung: Guthaben am ${refund.finished_on} ausgezahlt (Auftrag über ${money(refund)}).`;
+  if (refund.state === 'settled') return 'Auszahlung: nicht nötig, es bestand kein Guthaben mehr.';
+  if (refund.account) {
+    const when = refund.waits_until ? `ab dem ${refund.waits_until}, weil das Konto neu ist,` : `bis zum ${refund.due_date}`;
+    return `Auszahlung: ${money(refund)} ${when} auf das Konto ${refund.account.iban} von ${refund.account.account_holder}.`;
+  }
+  return `Auszahlung: ${money(refund)}. Es fehlt ein Konto für die Auszahlung.`;
+}
+
+const isOpen = (refund) => ['account_missing', 'ordered'].includes(refund?.state);
+
+const accountForm = (refund) => `<form data-element="portal.withdrawal.account_form" class="application-form" data-withdrawal="account" autocomplete="off">
+  <p>Die Auszahlung ist in dieser Demo simuliert. Bitte nur Beispiel-IBANs verwenden.</p>
+  <label>Kontoinhaber <input name="account_holder" required maxlength="200"></label>
+  <label>IBAN <input name="iban" required maxlength="42" spellcheck="false"></label>
+  <button class="primary-button">${refund.account ? 'Anderes Konto nennen' : 'Konto nennen'}</button></form>`;
+
+/** Guthaben eines Vertrags mit Stand der Auszahlung. */
+export function creditSection({ credit, currency, refund }) {
+  const open = isOpen(refund), amount = `${credit} ${currency}`;
+  const none = Number(credit) > 0 ? `Ihr Guthaben beträgt ${amount}. Wir verrechnen es mit dem nächsten Beitrag oder zahlen es nach 30 Tagen ohne Bewegung aus.` : 'Zurzeit besteht kein Guthaben.';
+  return `${refund ? `<p>${escapeHtml(refundText(refund))}</p>` : ''}${open ? accountForm(refund) : `<p>${escapeHtml(none)}</p>`}`;
 }
 
 /** Widerruf und Erstattung eines eigenen Vertrags. */
 export function portalSection(view) {
-  const refund = view.refund, open = refund && ['account_missing', 'ordered'].includes(refund.state);
+  const { refund } = view;
   if (!view.withdrawn_at) {
     return view.possible ? `<p>${view.deadline ? `Ein Widerruf ist bis zum ${escapeHtml(view.deadline)} möglich.` : 'Ein Widerruf ist derzeit ohne Enddatum möglich.'}
       ${view.early_start_agreed ? 'Hat der Schutz schon begonnen, besteht er bis zum Ende des heutigen Tages. Den Beitrag bis dahin behalten wir, weil Sie dem frühen Beginn zugestimmt haben.'
@@ -53,11 +71,7 @@ export function portalSection(view) {
   }
   return `<p>Der Vertrag ist widerrufen.${view.covered_until ? ` Versicherungsschutz bestand bis zum ${escapeHtml(view.covered_until)} (ausschließlich).` : ''}</p>
     ${refund ? `<p>${escapeHtml(refundText(refund))}</p>` : '<p>Es ist nichts zu erstatten.</p>'}
-    ${open ? `<form data-element="portal.withdrawal.account_form" class="application-form" data-withdrawal="account" autocomplete="off">
-      <p>Die Auszahlung ist in dieser Demo simuliert. Bitte nur Beispiel-IBANs verwenden.</p>
-      <label>Kontoinhaber <input name="account_holder" required maxlength="200"></label>
-      <label>IBAN <input name="iban" required maxlength="42" spellcheck="false"></label>
-      <button class="primary-button">${refund.account ? 'Anderes Konto nennen' : 'Konto nennen'}</button></form>` : ''}`;
+    ${isOpen(refund) ? accountForm(refund) : ''}`;
 }
 
 export function submitWithdrawal(request, policyId, action, form) {

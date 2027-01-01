@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { confirmForm, declarationForm, portalSection, receipt, refundText, submitWithdrawal, withdrawalList } from '../webapp/shared/withdrawal.mjs';
+import { confirmForm, creditSection, declarationForm, portalSection, receipt, refundText, submitWithdrawal, withdrawalList } from '../webapp/shared/withdrawal.mjs';
 import { accountText } from '../webapp/payments-view.mjs';
 
 const values = { first_name: '<Ada>', last_name: 'Beispiel', contract_number: 'p-1', email: 'ada@example.invalid' };
@@ -34,12 +34,22 @@ test('Das Portal zeigt Frist, Entscheidung und Erstattung', () => {
   assert.doesNotMatch(portalSection({ ...view, withdrawn_at: 'x', refund: { ...ordered, state: 'paid' } }), /<form/);
 });
 
+test('Ein Guthaben außerhalb des Widerrufs führt zum selben Formular', () => {
+  const account = { credit: '50.00', currency: 'EUR', refund: { ...ordered, state: 'account_missing', account: null } };
+  assert.match(creditSection(account), /fehlt ein Konto[\s\S]*data-withdrawal="account"/);
+  assert.match(creditSection({ ...account, refund: null }), /Guthaben beträgt 50\.00 EUR/);
+  const done = creditSection({ credit: '0.00', currency: 'EUR', refund: { ...ordered, state: 'paid', finished_on: '2027-01-03' } });
+  assert.match(done, /ausgezahlt[\s\S]*kein Guthaben/);
+  assert.doesNotMatch(done, /<form/);
+});
+
 test('Jeder Stand der Erstattung hat einen Text, auch im Konto', () => {
   assert.equal(refundText(null), '');
   assert.match(refundText({ ...ordered, state: 'paid', finished_on: '2027-01-03' }), /am 2027-01-03 ausgezahlt/);
   assert.match(refundText({ ...ordered, state: 'settled' }), /kein Guthaben/);
+  assert.match(refundText({ ...ordered, waits_until: '2027-01-08' }), /ab dem 2027-01-08, weil das Konto neu ist/);
   const account = { currency: 'EUR', billed: '0.00', paid: '0.00', balance: '0.00', overdue: '0.00', credit: '50.00', payments: [], invoices: [] };
-  assert.match(accountText({ ...account, refund: ordered }), /Erstattung: 50\.00 EUR bis zum 2027-01-30/);
+  assert.match(accountText({ ...account, refund: ordered }), /Auszahlung: 50\.00 EUR bis zum 2027-01-30/);
 });
 
 test('Vorgänge gehen an die passende Route', () => {

@@ -1,6 +1,6 @@
-written_on = "2026-12-27"
+written_on = "2027-01-01"
 model = "claude-opus-5-6"
-subject = "a341b21ea295a295"
+subject = "e5a8716819d6cb98"
 certainty = "high"
 builds_on = ["G1", "G2"]
 
@@ -9,14 +9,15 @@ Muss ein Mensch mitwirken, wenn der Versicherer Rechnungen stellt, Zahlungen buc
 '''
 
 short_answer = '''
-Nein. Für keinen der sieben Vorgänge verlangt eine der geprüften Vorschriften eine Person. Buchen stellt fest, was gezahlt ist, und entscheidet nichts über den Kunden. Eine Auszahlung erfüllt einen Anspruch, der schon besteht [1].
+Nein. Für das Berechnen, Buchen, Zuordnen und Auszahlen verlangt keine der geprüften Vorschriften eine Person. Buchen stellt fest, was gezahlt ist, und entscheidet nichts über den Kunden. Eine Auszahlung erfüllt einen Anspruch, der schon besteht [1].
 Nötig sind verlässliche Regeln: Die Zahlung muss der richtigen Forderung zugeordnet werden [2], falsche Buchungen müssen berichtigt werden, und das interne Kontrollsystem muss auch diese Abläufe erfassen [3].
-Zwei Vorgänge laufen heute nur von Hand, weil keine Bank angebunden ist und die Auszahlung einzeln gebucht wird. Einen rechtlichen Grund dafür gibt es nicht.
+Zum Kontrollsystem gehört, dass jemand Abweichungen zwischen Bank und Buchung ansieht und eingreifen kann. Unklare Umsätze von einer Person zuordnen zu lassen, ist dagegen zweckmäßig und nicht vorgeschrieben.
 '''
 
 facts = '''
-Der Tageslauf erstellt Rechnungen 30 Tage vor dem neuen Versicherungsjahr. Zahlungseingänge und Rücklastschriften tragen Mitarbeitende von Hand ein, weil keine Bankverbindung besteht. Eine Zahlung lässt sich einer Rechnung zuordnen. Ohne Zuordnung gilt die Reihenfolge des § 366 Abs. 2 BGB: fällige vor anderen, dann lästigere, dann ältere Forderungen und bei gleichem Alter anteilig. Sind alle gemahnten Forderungen beglichen, endet das Mahnverfahren.
-Guthaben zahlen Mitarbeitende einzeln mit Begründung aus, höchstens bis zur Höhe des Guthabens. Erstattungen nach einem Widerruf laufen ohne sie: Die Regel stellt das Guthaben fest, der angemeldete Kunde nennt bei Bedarf ein Konto, und der Tageslauf zahlt aus.
+Der Tageslauf erstellt Rechnungen 30 Tage vor dem neuen Versicherungsjahr. Eine Person liest den Kontoauszug als Datei ein. Eine Regel bucht Zahlungen und Rücklastschriften, die der Zahler bezeichnet oder die von einem bekannten Konto genau eine offene Forderung treffen. Bei allen anderen mahnt sie mögliche Zahler nicht und fragt höchstens einen von ihnen im Postfach, ohne Betrag und Absender. Eine Person ordnet den Umsatz dann zu oder überweist ihn zurück. Ohne Zuordnung gilt die Reihenfolge des § 366 Abs. 2 BGB: fällige vor anderen, dann lästigere, dann ältere Forderungen und bei gleichem Alter anteilig. Sind alle gemahnten Forderungen beglichen, endet das Mahnverfahren.
+Jedes Guthaben folgt derselben Regel: Sie stellt es nach einem Widerruf, nach dem Ende des Vertrags, nach einem Wechsel des Versicherungsnehmers oder nach 30 Tagen ohne Bewegung fest. Der angemeldete Kunde nennt bei Bedarf ein Konto, und der Tageslauf zahlt nach der Sanktionsprüfung aus. Nach einem Todesfall geschieht das nicht, nach einem Wechsel des Kontos erst nach sieben Tagen. Mitarbeitende können im Einzelfall mit Begründung auszahlen.
+Der Tageslauf vergleicht Bank und Buchung. Abweichungen stehen im Arbeitskorb, bis sie sich erledigen oder eine Person sie begründet.
 Bankverkehr und Versand sind simuliert.
 '''
 
@@ -30,23 +31,23 @@ Kein gesetzlicher Mindestbeitrag je Fall. Für den Ablauf als Ganzes bleibt die 
 '''
 
 own_rules = '''
+Die 30 Tage im laufenden Vertrag und die sieben Tage nach einem Wechsel des Kontos sind eigene Festlegungen.
 Die App verlangt eine Begründung für jede Auszahlung und jede Rückbuchung. Bei Vorgängen, die eine Regel auslöst, kann die Regel selbst die Begründung liefern.
 Nicht zugeordnete Zahlungen durch eine Person klären zu lassen, ist zweckmäßig, aber nicht vorgeschrieben. Eine Regel darf auch beim Zahler nachfragen.
 '''
 
 changes = '''
-1. Kontoauszüge einlesen und Zahlungen über Rechnungsnummer, Betrag und bekanntes Konto zuordnen. Eine Angabe des Zahlers geht immer vor.
-2. Ohne eindeutige Zuordnung die Zahlung als Eingang festhalten, Mahnung und Kündigung für diesen Kunden aussetzen und nachfragen.
-3. Rücklastschriften aus dem Kontoauszug buchen und den Kunden informieren.
-4. Jedes Guthaben nach Vertragsende mit derselben Regel auszahlen wie Erstattungen nach einem Widerruf.
-5. Bei kürzlich geändertem Konto oder nach einem Todesfall die Auszahlung anhalten, bis der Empfänger feststeht.
-6. Täglich Bank und Buchung vergleichen. Abweichungen meldet der Lauf der verantwortlichen Person.
+Die früheren Empfehlungen sind umgesetzt. Vor dem Betrieb mit echtem Geld fehlt noch:
+1. Den Kontoauszug täglich von der Bank abrufen und Zahlungsaufträge dorthin übergeben.
+2. Prüfen, ob das genannte Konto der genannten Person gehört.
+3. Kunden ohne Portal einen einfachen Weg geben, ihr Konto zu nennen.
 '''
 
 open_points = '''
 - Welche Forderung lästiger ist, bestimmt das Gesetz nicht näher. Die App wertet den ersten Beitrag im Verzug, eine letzte Mahnung und eine Klage so. Das ist juristisch zu prüfen.
 - Vorschriften zum Zahlungsverkehr, zum Lastschriftverfahren und zur Buchführung sind hier nicht geprüft. Die Buchführung behandelt das Gutachten N15.
-- Den Abgleich mit Sanktionslisten vor Auszahlungen behandelt das Gutachten N11.
+- Den Abgleich mit Sanktionslisten vor Auszahlungen behandeln die Gutachten N11 und B34.
+- Wann ein Guthaben im laufenden Vertrag spätestens auszuzahlen ist, ist nicht geprüft.
 '''
 
 [[sections]]
@@ -128,6 +129,48 @@ title = ""
 level = "0"
 reason = "Die Auszahlung erfüllt den festgestellten Anspruch an das Konto aus dem Mandat oder aus dem Portal [1]. Das Kontrollsystem muss den Lauf erfassen [3]."
 provisions = "§ 362 BGB; § 29 VAG; Art. 22 DSGVO"
+
+[[ratings]]
+event = "bank_statement_import"
+title = ""
+level = "0"
+reason = "Das Einlesen hält fest, was die Bank mitteilt. Eine fehlerhafte Datei lehnt die Regel ab. Die Person stellt nur die Datei bereit, weil eine Anbindung fehlt."
+provisions = "§ 29 VAG; Art. 22 DSGVO"
+
+[[ratings]]
+event = "bank_entry_assignment"
+title = ""
+level = "0"
+reason = "Die Angabe des Zahlers geht vor [2]. Ohne eindeutigen Bezug bucht die Regel nichts und setzt Mahnungen aus. Das schützt den Kunden."
+provisions = "§ 366 BGB; § 362 BGB; Art. 22 DSGVO"
+
+[[ratings]]
+event = "bank_entry_resolution"
+title = ""
+level = "0"
+reason = "Auch die Klärung stellt nur fest, was gezahlt ist. Eine Person ist zweckmäßig, weil die Regel hier nicht weiterkommt, aber nicht vorgeschrieben."
+provisions = "§ 366 BGB; Art. 22 DSGVO"
+
+[[ratings]]
+event = "bank_entry_return"
+title = ""
+level = "0"
+reason = "Der Absender erhält sein Geld zurück, niemand verliert ein Recht. Ob vorher genug nach dem Zahler gesucht wurde, ist eine Frage der Sorgfalt."
+provisions = "§ 362 BGB; Art. 22 DSGVO"
+
+[[ratings]]
+event = "bank_reconciliation"
+title = ""
+level = "0"
+reason = "Der Vergleich ist eine technische Kontrolle und Teil des Kontrollsystems [3]."
+provisions = "§ 29 VAG"
+
+[[ratings]]
+event = "bank_deviation_clearance"
+title = ""
+level = "4"
+reason = "Abweichungen muss jemand sehen, der für den Ablauf verantwortlich ist und eingreifen kann. Das folgt aus dem Kontrollsystem [3] und Gutachten G2."
+provisions = "§ 29 VAG"
 
 [[sources]]
 kind = "provision"
