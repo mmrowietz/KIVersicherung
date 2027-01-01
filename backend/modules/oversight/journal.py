@@ -1,8 +1,9 @@
 """Protokoll der Aufsicht: Zuständige, Schalter und Freigaben. Alle Einträge bleiben erhalten, der letzte gilt."""
 from .register import PROCESSES
+from ..data_protection import gate
 from ...database.clock import business_day
 
-STATES = {"running": "Läuft", "paused": "Angehalten", "unreleased": "Regel nicht freigegeben"}
+STATES = {"running": "Läuft", "paused": "Angehalten", "unreleased": "Regel nicht freigegeben", "unassessed": "Folgenabschätzung fehlt"}
 
 
 def entry(actor, recorded):
@@ -41,6 +42,8 @@ def standing(db, code, ruleset):
     switch = last_switch(db, code)
     if switch and switch["state"] == "paused":
         return "paused"
+    if gate.blocked(db, code, PROCESSES[code].decides):
+        return "unassessed"
     return "running" if released(db, code, ruleset) else "unreleased"
 
 

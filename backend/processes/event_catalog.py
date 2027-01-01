@@ -59,6 +59,7 @@ ROUTE_EVENTS = {
     "report_incident": ("incident_report",), "assess_incident": ("incident_assessment",), "add_incident_measure": ("incident_measure",),
     "submit_incident_report": ("incident_submission",), "notify_incident_customers": ("incident_customer_notice",), "waive_incident_notice": ("incident_notice_waiver",),
     "close_incident": ("incident_closure",), "assess_provider": ("provider_assessment",),
+    "save_privacy_document": ("privacy_record_save",), "advise_privacy_document": ("privacy_advice",), "submit_privacy_document": ("board_resolution_proposal",),
     "assign_worklist_deputy": ("worklist_deputy_assignment",),
     "set_ai_switch": ("ai_switch_change",), "set_ai_budget": ("ai_budget_change",),
     "assign_ai_model": ("ai_assignment_change",), "release_ai_path": ("ai_path_release",), "revoke_ai_path": ("ai_path_revocation",),

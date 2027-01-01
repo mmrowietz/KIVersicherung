@@ -572,7 +572,7 @@ state = "partly"
 size = "mehrere L"
 needs = [47]
 docs = ["automatisierungsumbau.md", "pflichtprozesse-plan.md"]
-rest = "Plan liegt vor, Schritte 74 bis 76 sind fertig. Offen sind 77 bis 82"
+rest = "Plan liegt vor, Schritte 74 bis 77 sind fertig. Offen sind 78 bis 82"
 model = "Sonnet 5.6, mittel"
 
 [[steps]]
@@ -806,11 +806,12 @@ rest = "Vor echtem Betrieb Sicherungen verschlüsselt an einen anderen Ort legen
 id = 77
 title = "Datenschutz-Nachweise: Verzeichnis, Folgenabschätzung, Löschplan"
 area = "Pflichtprozesse"
-state = "proposed"
+state = "done"
 size = "M"
 needs = [74]
-docs = ["pflichtprozesse-plan.md"]
+docs = ["pflichtprozesse-plan.md", "datenschutz-nachweise.md"]
 model = "Sonnet 5.6, mittel"
+rest = "Anschrift und Verarbeitungen außerhalb der App ergänzen, Folgenabschätzung juristisch prüfen"
 
 [[steps]]
 id = 78

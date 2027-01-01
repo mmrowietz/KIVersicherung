@@ -339,6 +339,8 @@ Diese Vorgänge gelten für alle Sparten. Ihr Ablauf führt die Folgen selbst au
 | Recht und Aufsicht | `backup_expiry` Sicherung löschen | Versicherer | umgesetzt |
 | Recht und Aufsicht | `system_register_update` Systemverzeichnis aktualisieren | Versicherer | umgesetzt |
 | Recht und Aufsicht | `provider_assessment` Dienstleister einstufen | Versicherer | umgesetzt |
+| Recht und Aufsicht | `privacy_record_save` Datenschutz-Nachweis speichern | Versicherer | umgesetzt |
+| Recht und Aufsicht | `privacy_advice` Rat des Datenschutzes festhalten | Versicherer | umgesetzt |
 | Kunde und Datenschutz | `death_report_intake` [Online-Meldung eines Todesfalls](../kunden/todesfall.md#online-meldung) | Dritter | umgesetzt |
 | Kunde und Datenschutz | `death_report_certificate` Sterbeurkunde zur Online-Meldung | Dritter | umgesetzt |
 | Kunde und Datenschutz | `death_report_dismissal` Online-Meldung zurückweisen | Versicherer | umgesetzt |

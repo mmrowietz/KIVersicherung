@@ -250,6 +250,8 @@ def _general(db, today):
         yield "system_register", row["id"], "stored"
     for row in rows("SELECT DISTINCT code FROM service_providers"):
         yield "service_provider", row["code"], "assessed"
+    for row in rows("SELECT d.id, a.id AS advice FROM privacy_documents d LEFT JOIN privacy_advice a ON a.document_id = d.id"):
+        yield "privacy_document", row["id"], "advised" if row["advice"] else "saved"
     for row in rows("SELECT kind FROM worklist_deputies"):
         yield "worklist_deputy", row["kind"], "assigned"
     for row in rows("""SELECT c.id, (SELECT COUNT(*) FROM portal_confirmation_entries WHERE code_id = c.id AND outcome = 'confirmed') AS right,

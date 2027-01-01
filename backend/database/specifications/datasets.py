@@ -103,6 +103,7 @@ DATASETS = (
     DataSet("backups", ("backups", "backup_tests", "backup_removals"), "append", "Sicherungen mit Umfang und Ort, Ergebnisse der Proben und Löschungen"),
     DataSet("system_registers", ("system_registers",), "append", "Stände des Systemverzeichnisses, ohne Werte von Einstellungen"),
     DataSet("service_providers", ("service_providers",), "append", "Einstufung der Dienstleister mit beauftragter Person, Beschluss, Anzeige und Vertragsende"),
+    DataSet("privacy_records", ("privacy_documents", "privacy_advice", "privacy_setup"), "append", "Fassungen von Verzeichnis und Folgenabschätzung mit Prüfsumme und Rat, Merker für neue Bestände"),
     DataSet("worklist_deputies", ("worklist_deputies",), "append", "Vertretung je Art von Fall im Arbeitskorb"),
     DataSet("worklist_reminders", ("worklist_reminders",), "append", "Erinnerungen an nahe Fristen, ohne Angaben zu Personen"),
     DataSet("automation_reports", ("automation_reports",), "append", "Monatsberichte mit Kennzahlen je Ablauf, ohne Angaben zu Mitarbeitenden"),

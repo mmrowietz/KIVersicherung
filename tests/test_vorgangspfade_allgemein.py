@@ -35,7 +35,7 @@ from backend.auth import __main__ as cli
 from backend.auth import service as auth
 from backend.database import applications as store
 from backend.database import access_store, analysis_store, claim_analysis_store, conclusion_store, experiment_store, legal_store, market_store, oversight_store, report_store, small_claim_store, worklist_store, withdrawal_store
-from backend.database import backups, clock, governance_store, incident_store, it_store, transfer_store
+from backend.database import backups, clock, governance_store, incident_store, it_store, privacy_record_store, transfer_store
 from backend.database import personnel_store
 from backend.database.paths import contracts_path, data_dir
 from backend.jobs import bank_sample, claim_analysis, daily, erasure, legal_agent, legal_decisions, legal_import, legal_opinions, legal_positions, legal_prediction, market_fetch, readings, rulesets
@@ -789,6 +789,17 @@ class ItOperationsProcessTests(ProcessCase):
         for reason in ("Nur Programmcode", "Nur Programmcode und Tests"):
             with self.step("provider_assessment"):
                 it_store.record_provider({"code": "github", "kind": "none", "important": False, "reason": reason}, "anna")
+        self.assert_complete()
+
+
+class PrivacyRecordProcessTests(ProcessCase):
+    codes = ("privacy_record_save", "privacy_advice")
+
+    def test_every_path(self):
+        with self.step("privacy_record_save"):
+            document = privacy_record_store.save({"subject": "register"}, "anna")
+        with patch.object(privacy_record_store.governance, "holder", return_value="dora"), self.step("privacy_advice"):
+            privacy_record_store.advise(document["id"], "Passt.", "dora")
         self.assert_complete()
 
 

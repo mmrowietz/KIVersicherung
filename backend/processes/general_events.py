@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from ..modules.products.states import Transition as T
 from ..modules.products.states import paths
 
-VERSION = "uebergreifend-it-betrieb-v37"
+VERSION = "uebergreifend-datenschutz-nachweise-v38"
 CATEGORIES = ("application", "customer", "billing", "termination", "change", "claim", "operation", "account", "experiment", "market", "development", "compliance")
 INITIATORS = ("customer", "insurer", "third_party", "user")  # user: Inhaber eines Kontos
 NOW = "Sofort mit der Erfassung"
@@ -1017,6 +1017,14 @@ EVENTS = (
                  ("Art der Leistung, Bedeutung, beauftragte Person, Ausstieg und Anzeige an die Aufsicht als neuen Eintrag speichern.",),
                  (T("service_provider", ("none", "assessed"), "assessed"),),
                  preconditions=("Beauftragte Person hat ein aktives Konto", "Wichtige Ausgliederung nur mit angenommenem Beschluss", "Wichtige Aufgabe nur mit Plan für den Ausstieg")),
+    GeneralEvent("privacy_record_save", "Datenschutz-Nachweis speichern", "compliance", "insurer",
+                 ("Verzeichnis der Verarbeitungen oder Folgenabschätzung als neue Fassung mit Prüfsumme speichern.",),
+                 (T("privacy_document", ("none",), "saved"),),
+                 preconditions=("Keine Lücke im Wortlaut",)),
+    GeneralEvent("privacy_advice", "Rat des Datenschutzes festhalten", "compliance", "insurer",
+                 ("Rat der bestellten Person zu einer Fassung speichern. Danach kann die Geschäftsleitung sie bestätigen.",),
+                 (T("privacy_document", ("saved",), "advised"),),
+                 preconditions=("Die bestellte Person für den Datenschutz gibt den Rat",)),
 )
 
 if len({event.code for event in EVENTS}) != len(EVENTS):

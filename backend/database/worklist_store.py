@@ -193,7 +193,7 @@ def _releases(db, today):
     for code, process in processes.PROCESSES.items():
         state = oversight.standing(db, code, current[code])
         if state != "running" and not (process.trial and state == "unreleased"):  # Mitrechnen ohne Freigabe ist gewollt, nichts wartet darauf
-            yield _case("oversight", code, process.title, "Angehalten." if state == "paused" else "Neue Regel wartet auf Freigabe.")
+            yield _case("oversight", code, process.title, {"paused": "Angehalten.", "unassessed": "Folgenabschätzung fehlt."}.get(state, "Neue Regel wartet auf Freigabe."))
     for item in sampling.listed(db):
         if not item["outcome"]:
             yield _case("oversight", f"sample-{item['id']}", item["title"], "Eine Stichprobe ist zu prüfen.")
@@ -221,6 +221,13 @@ def _incidents(db, today):
                         basis=duty.basis, source=duty.source, href=link)
         if not duties:
             yield _case("incident", item["id"], title, "Alle Meldungen sind erledigt. Ursache festhalten und abschließen.", href=link)
+
+
+def _data_protection(db, today):
+    from . import privacy_record_store
+
+    for key, reason in privacy_record_store.problems(db):
+        yield _case("data-protection", key, "Datenschutz-Nachweise", reason)
 
 
 def _it_operations(db, today):
@@ -261,7 +268,7 @@ def _erasure(db, today):
         yield _case("erasure", row["id"], f"Löschlauf {row['id']}", "Zu viele Einträge für einen Lauf der Regel. Es wurde nichts gelöscht.")
 
 
-_COLLECTORS = (_erasure, _identity, _claims, _disputes, _conversations, _recoveries, _bank, _adjustments, _terminations, _operations, _releases, _online, _governance, _incidents, _it_operations, _external)
+_COLLECTORS = (_erasure, _identity, _claims, _disputes, _conversations, _recoveries, _bank, _adjustments, _terminations, _operations, _releases, _online, _governance, _incidents, _it_operations, _data_protection, _external)
 
 
 def cases(db, today):

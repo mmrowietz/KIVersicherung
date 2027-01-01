@@ -132,7 +132,7 @@ BASES = {
     "automation_reports": ("{r}.recorded_at", "{r}.effective_at"),
     **dict.fromkeys(("governance_resolutions", "governance_votes", "governance_notices", "incidents", "incident_assessments", "incident_measures", "incident_submissions",
                      "incident_notices", "incident_recipients", "incident_reminders", "incident_closures", "backups", "backup_tests", "backup_removals", "system_registers",
-                     "service_providers"), ("{r}.recorded_at", "{r}.effective_at")),
+                     "service_providers", "privacy_setup", "privacy_documents", "privacy_advice"), ("{r}.recorded_at", "{r}.effective_at")),
     "supervisory_reports": ("{r}.recorded_at", "{r}.effective_at"),
     "supervisory_report_decisions": ("{r}.recorded_at", "{r}.effective_at"),
     "portal_confirmation_codes": ("{r}.recorded_at", "{r}.effective_at"),

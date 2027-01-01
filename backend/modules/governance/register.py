@@ -34,11 +34,12 @@ KINDS = {  # Art des Beschlusses: Bezeichnung und Vorschrift
     "guideline": ("Leitlinie oder Strategie", "§§ 23, 26 VAG"),
     "outsourcing": ("Aufgaben ausgliedern", "§ 32 VAG"),
     "emergency": ("Notfallplan", "Art. 5, 11 DORA"),
+    "privacy": ("Datenschutz-Nachweis bestätigen", "Art. 24, 30, 35 DSGVO"),
     "audit_measure": ("Maßnahme nach einer Feststellung der Revision", "§ 30 Abs. 2 VAG"),
     "other": ("Andere wesentliche Entscheidung", "§ 23 VAG"),
 }
 # Wesentliche Entscheidungen mit eigenem Ablauf
-ELSEWHERE = (("Beitragsanpassung", "#/premium-adjustments"), ("Quartalsbericht", "#/reports"), ("Automatische Abläufe", "#/oversight"))
+ELSEWHERE = (("Beitragsanpassung", "#/premium-adjustments"), ("Quartalsbericht", "#/reports"), ("Automatische Abläufe", "#/oversight"), ("Datenschutz-Nachweise", "#/data-protection"))
 _CONFLICTING = {"admin": "Kontenverwaltung", "management": "Geschäftsleitung", "technical": "Technik"}
 
 

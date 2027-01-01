@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 
 from .api.routes import handle_api_post, handle_api_request
+from .database import privacy_record_store
 from .database.migrations.temporal_startup import migrate_existing_databases
 from .jobs import claim_analysis, legal_agent, legal_daily, legal_opinions, market_refresh, readings
 from .jobs.daily import start_background
@@ -52,6 +53,7 @@ def run():
     legal_opinions.run()
     port = int(os.environ.get("PORT", "8000"))
     server = ThreadingHTTPServer(("127.0.0.1", port), AppHandler)
+    privacy_record_store.mark_new_installation()
     print(f"KIVersicherung läuft lokal unter http://127.0.0.1:{port}")
     print("Beenden mit Strg+C")
     jobs, stop_legal, stop_agent = start_background(), legal_daily.start_background(), legal_agent.start_background()

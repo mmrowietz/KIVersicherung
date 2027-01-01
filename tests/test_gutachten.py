@@ -212,7 +212,7 @@ class InterfaceTests(OpinionCase):
         data = self.get("opinions")
         self.assertEqual(sum(sum(area["counts"].values()) for area in data["areas"]), len(opinions.OF_EVENT))
         self.assertEqual(sum(area["counts"]["2"] for area in data["areas"]), len(opinions.SCOPES[SMALL].events))
-        self.assertEqual(self.get("acts")["opinions"], {"written": 1, "planned": 65})
+        self.assertEqual(self.get("acts")["opinions"], {"written": 1, "planned": 66})
         short = self.get("opinions", USERS["technical"], "/api/technical/")
         item = next(entry for entry in short["opinions"] if entry["code"] == SMALL)
         self.assertEqual((item["events"][0]["code"], item["events"][0]["level"]["id"]), (FIRST, "2"))

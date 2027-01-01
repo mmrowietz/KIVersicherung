@@ -6,7 +6,7 @@ from urllib.parse import unquote
 from .. import project_status
 from ..auth import service as auth
 from ..automation.store import history
-from ..database import ai_store, analysis_store, applications, claim_analysis_store, clock, cross_test_store, experiment_store, personnel_store, explorer, governance_store, incident_store, it_store, legal_store, market_store, measurement_store, oversight_store, report_store, worklist_store
+from ..database import ai_store, analysis_store, applications, claim_analysis_store, clock, cross_test_store, experiment_store, personnel_store, explorer, governance_store, incident_store, it_store, legal_store, market_store, measurement_store, oversight_store, report_store, worklist_store, privacy_record_store
 from ..database.bank_store import UnknownEntry
 from ..database.calculation_history import record_calculation
 from ..database.sanctions_store import UnknownHit
@@ -750,6 +750,23 @@ def it_operations(request):
 
 def assess_provider(request):
     return {"provider": it_store.record_provider(request.data("Angaben zum Dienstleister werden benötigt."), request.user["username"])}
+
+
+def data_protection(request):
+    return privacy_record_store.overview(request.user["username"])
+
+
+def save_privacy_document(request):
+    return {"document": privacy_record_store.save(request.data("Angaben zum Nachweis werden benötigt."), request.user["username"])}
+
+
+def advise_privacy_document(request):
+    values = _fields(request, ("text",), ())
+    return {"document": privacy_record_store.advise(_number(request, "Dokument nicht gefunden."), values["text"], request.user["username"])}
+
+
+def submit_privacy_document(request):
+    return {"resolution": privacy_record_store.submit(_number(request, "Dokument nicht gefunden."), request.user["username"])}
 
 
 def incidents(request):
