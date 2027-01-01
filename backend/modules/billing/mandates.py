@@ -6,7 +6,7 @@ import re
 from uuid import uuid4
 
 from .payments import text_input
-from ..customers import deaths
+from ..customers import death_intake, deaths
 from ..policies import holders
 from ...database.clock import business_day
 
@@ -119,4 +119,7 @@ def overview(db, policy_id, today, customer_id):
             if suspended and not (tenure and tenure["to"] and tenure["to"] <= today):
                 ended_at, kind = suspended, "death"
         rows.append(dict(_public(row), ended_at=ended_at, ended_kind=kind))
-    return {"active": next((r for r in rows if not r["ended_at"]), None), "ended": [r for r in rows if r["ended_at"]]}
+    current, held = next((r for r in rows if not r["ended_at"]), None), death_intake.held_since(db, customer_id)
+    if current and held:
+        current = dict(current, suspended_since=held)
+    return {"active": current, "ended": [r for r in rows if r["ended_at"]]}

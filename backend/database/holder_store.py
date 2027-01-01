@@ -16,6 +16,10 @@ from ..modules.policies import endorsements, holders, renewals, tariffs
 from ..modules.products.age import age_on, parse_birth_date
 
 
+class NotAccepted(ValueError):
+    """Die Annahmeregeln lehnen den neuen Versicherungsnehmer ab."""
+
+
 def _contract(db, policy_id, day):
     """Vertragsbeginn, Antragstag und die Produktversion am Tag des Wechsels."""
     row = db.execute("""
@@ -77,8 +81,11 @@ def _features(db, customer_id, birth_date, family, children, effective):
 
 
 def prepare(db, policy_id, effective, family, children, reason, actor, recorded, customer_id=None, customer=None,
-            create_new=False, birth_date=None, change_code="policyholder_change"):
-    """Prüft einen Wechsel. Eine fachliche Ablehnung wird mit Regelversion und Grund gespeichert und beendet den Vorgang."""
+            create_new=False, birth_date=None, change_code="policyholder_change", record_rejection=True, override=None):
+    """Prüft einen Wechsel. Eine fachliche Ablehnung wird mit Regelversion und Grund gespeichert und beendet den Vorgang.
+
+    ``override`` nennt den Grund, aus dem eine Person die Ablehnung aufhebt.
+    """
     contract, product = _contract(db, policy_id, effective)
     end = _check_date(db, policy_id, contract, product, effective, clock.business_day(recorded))
     new = _customer(db, customer_id, customer, create_new, clock.business_day(recorded))
@@ -94,9 +101,13 @@ def prepare(db, policy_id, effective, family, children, reason, actor, recorded,
     request = {"previous_customer_id": previous, "customer_id": new, "decision_reason": message,
                "ruleset": rule["ruleset"], "details": details, "reason": reason, "actor": actor, "features": features}
     if outcome != "accepted":
-        holder_requests.record(db, policy_id, change_code, request, "rejected", recorded, effective)
-        db.commit()
-        raise ValueError(message)
+        if override:
+            request["decision_reason"] = f"Von einer Person angenommen: {override}"
+        else:
+            if record_rejection:
+                holder_requests.record(db, policy_id, change_code, request, "rejected", recorded, effective)
+                db.commit()
+            raise NotAccepted(message)
     return product.business_events, request
 
 

@@ -56,7 +56,7 @@ function dunningLines(dunning) {
     `${notice.effective_at} · ${notice.stage}. Mahnung · ${notice.amount} ${notice.currency} · zahlbar bis ${notice.deadline}`
     + (index === item.notices.length - 1 ? ` · ${item.disputed ? 'ruht wegen eines Einspruchs oder Verfahrens' : (item.needs_proof && 'läuft, Zugang noch nicht nachgewiesen') || caseLabels[item.status] || item.status}` : '')
     + (notice.receipt ? ` · zugegangen am ${notice.receipt.received_on} (${notice.receipt.source_label})` : '')));
-  const hold = dunning.hold && (['death', 'bank'].includes(dunning.hold.kind) ? `Mahnungen ruhen seit ${dunning.hold.effective_at} · ${dunning.hold.reason}`
+  const hold = dunning.hold && (['death', 'death_report', 'bank'].includes(dunning.hold.kind) ? `Mahnungen ruhen seit ${dunning.hold.effective_at} · ${dunning.hold.reason}`
     : `Mahnsperre ${dunning.hold.last_day ? 'bis ' + dunning.hold.last_day : 'ohne Enddatum'} · ${dunning.hold.reason}`);
   return cases.length || hold ? ['', 'Mahnungen:', ...cases, ...(hold ? [hold] : [])] : [];
 }
@@ -117,7 +117,7 @@ export function paymentForms(account, today) {
         <option value="chargeback">Rücklastschrift</option></select></label>
       ${day}${reason}
       <button class="primary-button">Gegenbuchung erfassen</button></form>` : ''}
-    ${account.dunning?.hold?.kind === 'death' ? '<p>Mahnungen ruhen wegen einer Todesfallmeldung.</p>' : account.dunning?.hold ? `<form class="application-form" data-payment="release"><h4>Mahnsperre aufheben</h4>
+    ${['death', 'death_report'].includes(account.dunning?.hold?.kind) ? '<p>Mahnungen ruhen wegen einer Todesfallmeldung.</p>' : account.dunning?.hold ? `<form class="application-form" data-payment="release"><h4>Mahnsperre aufheben</h4>
       ${reason}<button class="primary-button">Mahnsperre aufheben</button></form>`
     : `<form class="application-form" data-payment="hold"><h4>Mahnsperre setzen</h4>
       <label>Letzter Tag (optional) <input name="last_day" type="date" min="${escapeHtml(today)}"></label>

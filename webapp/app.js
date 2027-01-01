@@ -17,6 +17,8 @@ import { mountOversight } from './internal-workspace/oversight.mjs';
 import { mountReports } from './internal-workspace/reports.mjs';
 import { caseBanner, mountWorklist } from './internal-workspace/worklist.mjs';
 import { mountEventReviews } from './internal-workspace/event-reviews.mjs';
+import { mountDeathReports } from './internal-workspace/death-reports.mjs';
+import { mountTransfers } from './internal-workspace/transfers.mjs';
 import { mountDeliveries } from './internal-workspace/deliveries.mjs';
 import { mountPremiumAdjustments } from './internal-workspace/premium-adjustments.mjs';
 import { mountExperiments } from './internal-workspace/experiments.mjs';
@@ -216,6 +218,8 @@ function internalOverview() {
     ['#/mailbox', 'Postfach', 'Nachrichten der Kunden nach Frist beantworten.', 'mail'],
     ['#/premium-adjustments', 'Beitragsanpassung', 'Beiträge im Bestand ändern und freigeben.', 'chart'],
     ['#/deliveries', 'Versand', 'Zustellung der Dokumente verfolgen und klären.', 'file'],
+    ['#/death-reports', 'Sterbemeldungen', 'Online gemeldete Todesfälle prüfen.', 'file'],
+    ['#/transfers', 'Übertragungen', 'Vertragsübertragungen, die eine Person brauchen.', 'flow'],
     ['#/event-reviews', 'Prüfliste', 'Unklare Vertragsereignisse prüfen und abschließen.', 'flow'],
     ['#/decision-reasons', 'Begründungen', 'Begründungen für Entscheidungen pflegen und freigeben.', 'file'],
     ['#/worklist', 'Arbeitskorb', 'Alle Fälle, die eine Person brauchen, nach Frist.', 'flow'],
@@ -303,7 +307,7 @@ function renderRoute() {
     window.scrollTo(0, 0);
     return;
   }
-  const title = route.page === 'overview' ? 'Übersicht' : route.page === 'worklist' ? 'Arbeitskorb' : route.page === 'mailbox' ? 'Postfach' : route.page === 'disputes' ? 'Einsprüche' : route.page === 'recoveries' ? 'Forderungen' : route.page === 'bank' ? 'Zahlungsverkehr' : route.page === 'project-status' ? 'Projektstand' : route.page === 'ai-models' ? 'KI-Modelle' : route.page === 'staff-tasks' ? 'Mitarbeiterbeteiligung' : route.page === 'modules' ? 'Modulkatalog' : route.page === 'product-catalog' ? 'Sparten und Produkte' : ['processes', 'process'].includes(route.page) ? 'Prozesswege' : ['events', 'event', 'event-state'].includes(route.page) ? 'Vorgangskatalog' : route.page === 'architecture' ? 'Datenarchitektur' : route.page === 'automation' ? 'Automatisierung' : route.page === 'applications' ? 'Neuanträge' : route.page === 'policies' ? 'Policenverwaltung' : route.page === 'premium-adjustments' ? 'Beitragsanpassung' : route.page === 'claims' ? 'Schäden' : route.page === 'legal' ? 'Rechtsdatenbank' : route.page === 'market' ? 'Marktvergleich' : route.page === 'market-landscape' ? 'Privathaftpflicht im Überblick' : route.page === 'market-products' ? 'Marktprodukte' : route.page === 'product-development' ? 'Produktentwicklung' : route.page === 'experiments' ? 'Experimente' : route.page === 'deliveries' ? 'Versand' : route.page === 'event-reviews' ? 'Prüfliste' : route.page === 'decision-reasons' ? 'Begründungen' : route.page === 'oversight' ? 'Automatische Abläufe' : route.page === 'reports' ? 'Quartalsberichte' : route.page === 'database' ? 'Datenbank-Explorer' : module?.name || 'Seite nicht gefunden';
+  const title = route.page === 'overview' ? 'Übersicht' : route.page === 'worklist' ? 'Arbeitskorb' : route.page === 'mailbox' ? 'Postfach' : route.page === 'disputes' ? 'Einsprüche' : route.page === 'recoveries' ? 'Forderungen' : route.page === 'bank' ? 'Zahlungsverkehr' : route.page === 'project-status' ? 'Projektstand' : route.page === 'ai-models' ? 'KI-Modelle' : route.page === 'staff-tasks' ? 'Mitarbeiterbeteiligung' : route.page === 'modules' ? 'Modulkatalog' : route.page === 'product-catalog' ? 'Sparten und Produkte' : ['processes', 'process'].includes(route.page) ? 'Prozesswege' : ['events', 'event', 'event-state'].includes(route.page) ? 'Vorgangskatalog' : route.page === 'architecture' ? 'Datenarchitektur' : route.page === 'automation' ? 'Automatisierung' : route.page === 'applications' ? 'Neuanträge' : route.page === 'policies' ? 'Policenverwaltung' : route.page === 'premium-adjustments' ? 'Beitragsanpassung' : route.page === 'claims' ? 'Schäden' : route.page === 'legal' ? 'Rechtsdatenbank' : route.page === 'market' ? 'Marktvergleich' : route.page === 'market-landscape' ? 'Privathaftpflicht im Überblick' : route.page === 'market-products' ? 'Marktprodukte' : route.page === 'product-development' ? 'Produktentwicklung' : route.page === 'experiments' ? 'Experimente' : route.page === 'deliveries' ? 'Versand' : route.page === 'event-reviews' ? 'Prüfliste' : route.page === 'death-reports' ? 'Sterbemeldungen' : route.page === 'transfers' ? 'Übertragungen' : route.page === 'decision-reasons' ? 'Begründungen' : route.page === 'oversight' ? 'Automatische Abläufe' : route.page === 'reports' ? 'Quartalsberichte' : route.page === 'database' ? 'Datenbank-Explorer' : module?.name || 'Seite nicht gefunden';
   document.querySelector('#current-page').textContent = title;
   document.title = title + ' | KIVersicherung';
   if (route.page === 'overview') internalOverview();
@@ -356,6 +360,14 @@ function renderRoute() {
   else if (route.page === 'reports') {
     content.innerHTML = '<div id="reports-view"></div>';
     mountReports(content.querySelector('#reports-view'), route.id);
+  }
+  else if (route.page === 'death-reports') {
+    content.innerHTML = '<div id="death-reports-view"></div>';
+    mountDeathReports(content.querySelector('#death-reports-view'));
+  }
+  else if (route.page === 'transfers') {
+    content.innerHTML = '<div id="transfers-view"></div>';
+    mountTransfers(content.querySelector('#transfers-view'));
   }
   else if (route.page === 'event-reviews') {
     content.innerHTML = '<div id="event-reviews-view"></div>';

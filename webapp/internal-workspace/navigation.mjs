@@ -1,7 +1,7 @@
 export const internalLinks = [
   ['overview', 'Übersicht', 'grid'], ['worklist', 'Arbeitskorb', 'flow'], ['applications', 'Neuanträge', 'flow'], ['policies', 'Policenverwaltung', 'file'],
   ['claims', 'Schäden', 'shield'], ['disputes', 'Einsprüche', 'scale'], ['bank', 'Zahlungsverkehr', 'coins'], ['recoveries', 'Forderungen', 'coins'], ['mailbox', 'Postfach', 'mail'], ['premium-adjustments', 'Beitragsanpassung', 'chart'],
-  ['deliveries', 'Versand', 'file'], ['event-reviews', 'Prüfliste', 'flow'], ['decision-reasons', 'Begründungen', 'file'], ['oversight', 'Automatische Abläufe', 'flow'], ['reports', 'Quartalsberichte', 'chart'],
+  ['deliveries', 'Versand', 'file'], ['death-reports', 'Sterbemeldungen', 'file'], ['transfers', 'Übertragungen', 'flow'], ['event-reviews', 'Prüfliste', 'flow'], ['decision-reasons', 'Begründungen', 'file'], ['oversight', 'Automatische Abläufe', 'flow'], ['reports', 'Quartalsberichte', 'chart'],
   ['work-customers', 'Kundenverwaltung', 'people'], ['work-products', 'Produktverwaltung', 'coins'],
   ['market-products', 'Marktprodukte', 'layers'],
   ['market', 'Marktvergleich', 'chart'],

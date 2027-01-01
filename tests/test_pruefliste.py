@@ -150,6 +150,42 @@ class EvaluationTests(ReviewCase):
         self.assertEqual([(i["reason"], i["ruleset"]) for i in store.list_reviews()["reviews"]], [("Alt", "local-example-v1")])
 
 
+class ReissueTests(ReviewCase):
+    def remove(self, *kinds):
+        self.execute("DELETE FROM document_deliveries")
+        self.execute("DELETE FROM withdrawal_instructions")
+        for kind in kinds:
+            self.execute("DELETE FROM documents WHERE kind = ?", kind)
+
+    def titles(self):
+        return sorted((row["kind"], row["title"].startswith("Nachträglich erstellt: ")) for row in self.rows("SELECT kind, title FROM documents"))
+
+    def test_missing_contract_documents_are_created_once(self):
+        self.remove("policy", "invoice")
+        self.assertEqual(self.evaluate(), 1)
+        self.assertEqual(daily.run_reviews()["created"], 1)
+        self.assertEqual(self.titles(), [("invoice", True), ("policy", True)])
+        self.assertEqual(store.list_reviews()["total"], 0)
+        self.assertEqual(daily.run_reviews()["created"], 0)
+        self.assertEqual(len(self.titles()), 2)
+        self.assertEqual(len(self.rows("SELECT 1 FROM withdrawal_instructions")), 1)
+
+    def test_missing_cancellation_confirmation_is_created(self):
+        store.cancel(self.pid, str(TODAY + timedelta(days=100)), reason="customer_request")
+        self.remove("cancellation")
+        self.assertEqual(self.evaluate(), 1)
+        self.assertEqual(daily.run_reviews()["created"], 1)
+        self.assertIn(("cancellation", True), self.titles())
+
+    def test_later_events_leave_the_entry_to_a_person(self):
+        self.remove("policy")
+        store.change_policy(self.pid, {"family": "Couple"}, str(TODAY), "Heirat")
+        self.assertEqual(self.evaluate(), 1)
+        self.assertEqual(daily.run_reviews()["created"], 0)
+        self.assertEqual(store.list_reviews()["total"], 1)
+        self.assertNotIn(("policy", True), self.titles())
+
+
 class ClosureTests(ReviewCase):
     def test_closing_needs_a_reason_and_happens_once(self):
         item = self.lapse()

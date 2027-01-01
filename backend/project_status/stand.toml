@@ -502,24 +502,20 @@ docs = ["arbeitskorb.md"]
 id = 49
 title = "Kunden erledigen mehr im Portal"
 area = "Automatisierung"
-state = "partly"
+state = "done"
 size = "L"
 needs = [47]
-docs = ["automatisierungsumbau.md", "kundenportal-daten.md"]
-rest = "Teil 2: Vertrag im Portal übertragen, Todesfall online melden"
-model = "Opus 5.6, hoch"
+docs = ["automatisierungsumbau.md", "kundenportal-daten.md", "versicherungsnehmerwechsel.md", "todesfall.md"]
 
 [[steps]]
 id = 50
 title = "Folgearbeiten laufen von selbst"
 area = "Automatisierung"
-state = "partly"
+state = "done"
 size = "L"
 needs = [47]
 decisions = ["E39", "E40", "E44"]
 docs = ["folgearbeiten.md"]
-rest = "Fehlende Dokumente nacherzeugen"
-model = "Sonnet 5.6, mittel"
 
 [[steps]]
 id = 51

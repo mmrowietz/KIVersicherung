@@ -1,6 +1,6 @@
-written_on = "2026-12-27"
-model = "claude-opus-5-6"
-subject = "6da730d0c53c0513"
+written_on = "2027-01-01"
+model = "claude-sonnet-5-6"
+subject = "aeddfe3b83913b84"
 certainty = "medium"
 builds_on = ["G1", "G2"]
 
@@ -14,7 +14,8 @@ Lehnt die Regel den neuen Kunden ab, muss er eine Person einschalten können [2]
 '''
 
 facts = '''
-Heute erfassen Mitarbeitende den Wechsel, weil zwei Kunden beteiligt sind. Er gilt ab dem Tag der Erfassung, frühestens nach Beginn und Ablauf der Widerrufsfrist. Die App berechnet den Beitrag mit den Merkmalen des neuen Kunden, informiert den bisherigen und stellt dem neuen einen Versicherungsschein aus.
+Der Versicherungsnehmer lädt die neue Person im Portal mit einem Code ein. Diese sieht Unterlagen und Beitrag und stimmt zu. Dann prüfen die Annahmeregeln, und der Tageslauf führt den Wechsel frühestens nach 15 Tagen aus. Bis dahin können beide Seiten zurückziehen.
+Eine Person entscheidet, wenn ein ähnlicher Kunde vorhanden ist, nach einer Ablehnung auf Verlangen und bei Abweichungen. Mitarbeitende können den Wechsel weiterhin selbst erfassen.
 Der Wechsel nach einem Todesfall ist ein eigener Vorgang (Gutachten B6).
 '''
 
@@ -82,6 +83,55 @@ title = ""
 level = "1"
 reason = "Mit nachgewiesener Zustimmung beider Kunden genügt eine Regel [1]. Lehnt sie den neuen Kunden ab, kann er eine Person verlangen [2]."
 provisions = "§ 311 BGB; § 415 BGB; Art. 22 DSGVO"
+
+[[ratings]]
+event = "policy_transfer_invitation"
+title = ""
+level = "0"
+reason = "Die Einladung ändert am Vertrag nichts. Ohne Zustimmung der neuen Person entsteht keine Rechtsfolge."
+provisions = "§ 311 BGB"
+
+[[ratings]]
+event = "policy_transfer_consent"
+title = ""
+level = "1"
+reason = "Bei erfüllten Annahmeregeln genügt eine Regel. Nach einer Ablehnung kann die neue Person eine Prüfung durch eine Person verlangen."
+provisions = "§ 415 BGB; Art. 22 DSGVO"
+
+[[ratings]]
+event = "policy_transfer_review_request"
+title = ""
+level = "0"
+reason = "Die Bitte gibt den Fall nur an eine Person weiter und entscheidet nichts."
+provisions = "Art. 22 DSGVO"
+
+[[ratings]]
+event = "policy_transfer_decision"
+title = ""
+level = "2"
+reason = "Eine Person entscheidet nur Fälle mit unklarer Identität, verlangter Prüfung oder abweichenden Angaben."
+provisions = "Art. 22 DSGVO"
+
+[[ratings]]
+event = "policy_transfer_withdrawal"
+title = ""
+level = "0"
+reason = "Beide Seiten ziehen ihre eigene Erklärung zurück. Dafür ist keine Prüfung nötig."
+provisions = "§ 311 BGB"
+
+[[ratings]]
+event = "policy_transfer_expiry"
+title = ""
+level = "0"
+reason = "Die Frist der Einladung läuft ab. Es gibt nichts zu entscheiden."
+provisions = "§ 311 BGB"
+
+[[ratings]]
+event = "policy_transfer_execution"
+title = ""
+level = "0"
+reason = "Die Zustimmungen liegen vor. Die Regel führt nur aus, was vereinbart ist, und gibt Abweichungen an eine Person."
+provisions = "§ 415 BGB"
 
 [[sources]]
 kind = "provision"

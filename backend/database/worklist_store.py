@@ -144,6 +144,17 @@ def _operations(db, today):
         yield _case("event-review", item["id"], item["label"], "Eine Regel gibt das Ereignis an eine Person.")
 
 
+def _online(db, today):
+    """Online-Meldungen eines Todesfalls und Übertragungen, die eine Regel weitergegeben hat."""
+    from . import online_death_store, transfer_store
+
+    for item in db.execute(f"SELECT r.id, r.customer_id, r.recorded_at FROM online_death_reports r WHERE {online_death_store.OPEN} ORDER BY r.recorded_at").fetchall():
+        yield _case("death-report", item["id"], f"Meldung vom {clock.business_day(item['recorded_at'])}",
+                    "Mahnungen und Lastschriften ruhen bis zur Prüfung." if item["customer_id"] else "Die Angaben passen zu keinem Vertrag.")
+    for item in transfer_store.referred(db, today):
+        yield _case("transfer", item["id"], f"Police {item['policy_id']}", "Eine Person entscheidet über die Übernahme.")
+
+
 def _bank(db, today):
     """Unklare Umsätze, Abweichungen, Treffer und Guthaben, die keine Regel auszahlen kann."""
     for item in bank.waiting(db):
@@ -215,7 +226,7 @@ def _erasure(db, today):
         yield _case("erasure", row["id"], f"Löschlauf {row['id']}", "Zu viele Einträge für einen Lauf der Regel. Es wurde nichts gelöscht.")
 
 
-_COLLECTORS = (_erasure, _identity, _claims, _disputes, _conversations, _recoveries, _bank, _adjustments, _terminations, _operations, _releases, _external)
+_COLLECTORS = (_erasure, _identity, _claims, _disputes, _conversations, _recoveries, _bank, _adjustments, _terminations, _operations, _releases, _online, _external)
 
 
 def cases(db, today):

@@ -44,6 +44,22 @@ def restriction_placed(db, recipient, recorded):
         "Möchten Sie die Einschränkung beenden? Schreiben Sie uns, dann hebt eine Person sie auf."], recorded)
 
 
+def death_reported(db, recipient, recorded):
+    return _store(db, str(uuid4()), "death_report", "Meldung über einen Todesfall", recipient, [
+        "Uns wurde Ihr Tod gemeldet. Wenn Sie dieses Schreiben lesen, melden Sie sich bitte sofort bei uns.",
+        "Bis zur Prüfung mahnen wir nicht und ziehen keine Beiträge ein. Ihr Vertrag besteht unverändert weiter."], recorded)
+
+
+def death_report_dismissed(db, recipient, recorded):
+    return _store(db, str(uuid4()), "death_report", "Meldung über einen Todesfall ist erledigt", recipient, [
+        "Wir haben die Meldung geprüft. Sie hat keine Folgen für Ihren Vertrag.",
+        "Mahnungen und Lastschriften laufen wieder wie zuvor."], recorded)
+
+
+def transfer_notice(db, recipient, title, lines, recorded):
+    return _store(db, str(uuid4()), "transfer", title, recipient, lines, recorded)
+
+
 def of_customer(db, members):
     marks = ", ".join("?" for _ in members)
     return [dict(row) for row in db.execute(

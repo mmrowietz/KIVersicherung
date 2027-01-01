@@ -11,6 +11,7 @@ import { documentButtons, downloadPdf } from './documents-view.mjs';
 import { compareForm, loadComparison, submitTariff } from './tariff-change.mjs';
 import { today } from './shared/dates.mjs';
 import { creditSection, portalSection, submitWithdrawal } from './shared/withdrawal.mjs';
+import { holderSection } from './shared/transfer.mjs';
 
 const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (c) =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -165,6 +166,7 @@ export function mountPolicies(root, { customerOnly = false } = {}) {
         ${p.status === 'transferred' ? '' : '<details data-payment-terms><summary>Zahlweise und Bankverbindung</summary>' + info('account.frequency') + '<div data-terms-forms></div></details>'}
         ${customerOnly ? '<details data-credit><summary>Guthaben</summary>' + info('policy.credit') + '<div data-credit-forms></div></details>' : ''}
         ${customerOnly && p.status !== 'transferred' ? '<details><summary>Zahlungsaufschub</summary>' + info('policy.deferral') + deferralForm() + '</details>' : ''}
+        ${customerOnly && p.status !== 'transferred' ? '<details data-element="portal.transfer.section" data-transfer><summary>Vertrag an eine andere Person übertragen</summary>' + info('policy.transfer') + '<div data-transfer-view></div></details>' : ''}
         ${customerOnly && p.status !== 'transferred' ? '<details data-withdrawals><summary>Vertrag widerrufen</summary>' + info('policy.withdrawal') + '<div data-withdrawal-forms></div></details>' : ''}
         ${customerOnly || perspective.value === 'customer' ? '' : `<details data-payments><summary>Zahlungen und Mahnsperre</summary>${info('policy.hold')}
           <div data-payment-forms></div></details>
@@ -226,6 +228,11 @@ export function mountPolicies(root, { customerOnly = false } = {}) {
       holderForms(await request('/api/policies/' + card.dataset.id + '/holders'), customers);
   }
 
+  async function loadTransfer(card, invitation) {
+    const place = card.querySelector('[data-transfer-view]');
+    place.innerHTML = holderSection(await request('/api/policies/' + card.dataset.id + '/transfer'), invitation);
+  }
+
   async function loadInsurerForms(card) {
     const { options, preparation } = await request('/api/policies/' + card.dataset.id + '/insurer-cancellation');
     preparations.set(card.dataset.id, preparation);
@@ -245,8 +252,8 @@ export function mountPolicies(root, { customerOnly = false } = {}) {
 
   // „toggle“ steigt nicht auf, deshalb in der Erfassungsphase.
   list.addEventListener('toggle', (event) => {
-    if (!event.target.matches('[data-payments], [data-insurer], [data-payment-terms], [data-holders], [data-withdrawals], [data-credit], [data-conditions]') || !event.target.open) return;
-    const load = event.target.matches('[data-insurer]') ? loadInsurerForms : event.target.matches('[data-holders]') ? loadHolderForms
+    if (!event.target.matches('[data-payments], [data-insurer], [data-payment-terms], [data-holders], [data-withdrawals], [data-credit], [data-conditions], [data-transfer]') || !event.target.open) return;
+    const load = event.target.matches('[data-transfer]') ? loadTransfer : event.target.matches('[data-insurer]') ? loadInsurerForms : event.target.matches('[data-holders]') ? loadHolderForms
       : event.target.matches('[data-withdrawals]') ? loadWithdrawal : event.target.matches('[data-credit]') ? loadCredit : event.target.matches('[data-conditions]') ? loadConditions
       : event.target.matches('[data-payment-terms]') ? loadTermsForms : loadPaymentForms;
     load(event.target.closest('[data-id]')).catch((e) => { message.textContent = e.message; });
@@ -257,6 +264,17 @@ export function mountPolicies(root, { customerOnly = false } = {}) {
       return;
     }
     if ([perspective, customer, date].includes(event.target)) refresh().catch((e) => { message.textContent = e.message; });
+  });
+  list.addEventListener('click', async (event) => {
+    const button = event.target.closest('[data-transfer-invite], [data-transfer-withdraw]');
+    if (!button) return;
+    const card = button.closest('[data-id]'), base = '/api/policies/' + card.dataset.id + '/transfer';
+    button.disabled = true;
+    try {
+      const invitation = button.hasAttribute('data-transfer-invite') ? await request(base, {}) : null;
+      if (!invitation) await request(base + '/withdraw', {});
+      await loadTransfer(card, invitation);
+    } catch (e) { card.querySelector('[data-transfer-message]').textContent = e.message; button.disabled = false; }
   });
   list.addEventListener('click', async (event) => {
     const button = event.target.closest('button');

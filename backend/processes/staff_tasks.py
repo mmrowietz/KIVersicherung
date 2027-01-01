@@ -5,7 +5,7 @@ Welche Vorgänge Mitarbeitende auslösen, folgt aus den freigegebenen Routen. Je
 """
 from dataclasses import dataclass
 
-VERSION, AS_OF = "mitarbeit-v31", "2027-01-01"
+VERSION, AS_OF = "mitarbeit-v32", "2027-01-01"
 NOTICE = ("Vorläufige Einschätzung anhand der gespeicherten Rechtstexte, nicht juristisch geprüft. "
           "Verbindlich wird sie erst mit einem Befund, den die Rolle „legal“ freigibt.")
 AREAS = {"application": "Angebot, Antrag und Abschluss", "customer": "Kunde und Datenschutz", "change": "Änderung am Vertrag", "term": "Laufzeit",
@@ -181,15 +181,20 @@ TASKS = (
          ("household_change", "tariff_change", "payment_frequency_change", "mandate_grant", "mandate_revocation"), "channel", "done",
          "Mitarbeitende erfassen Änderungen, die Kunden nicht selbst im Portal vornehmen.", "Keine weitere Automatisierung.", "Hilfe und Beratung.", "conditions",
          "Während der Laufzeit besteht eine Beratungspflicht, wenn ein Anlass erkennbar ist. Vor einem Tarifwechsel mit weniger Schutz sollte das Portal darauf hinweisen.", "§ 6 VVG"),
-    Task("holder-change", "change", "Vertrag auf eine andere Person übertragen", ("policyholder_change",), "required", "automate",
-         "Mitarbeitende erfassen den Wechsel, weil zwei Kunden beteiligt sind.",
-         "Der bisherige Kunde lädt den neuen per Code ein. Dieser bestätigt seine Angaben, Unterlagen und den Beitrag. Dann prüfen die vorhandenen Annahmeregeln, und der Wechsel gilt.",
-         "Eingriff, wenn die Regel den neuen Kunden ablehnt.", "conditions",
+    Task("holder-change", "change", "Vertrag auf eine andere Person übertragen",
+         ("policyholder_change", "policy_transfer_decision"), "exception", "partly",
+         "Der Versicherungsnehmer lädt im Portal ein, die neue Person stimmt nach Unterlagen und Beitrag zu, der Tageslauf führt den Wechsel aus. "
+         "Mitarbeitende entscheiden nur Fälle mit ähnlichem Kunden, verlangte Prüfungen und Abweichungen bei der Ausführung.",
+         "Keine weitere Automatisierung. Der interne Wechsel bleibt als Ersatzweg.",
+         "Eingriff, wenn die Regel den neuen Kunden ablehnt oder die Identität unklar ist.", "conditions",
          "Bisheriger Kunde, neuer Kunde und Versicherer müssen zustimmen. Ob der neue Kunde wie bei einem Abschluss Unterlagen und Widerrufsrecht erhält, ist zu klären. "
-         "Eine Ablehnung fällt unter Art. 22 DSGVO.", "§§ 311, 415 BGB; §§ 7, 8 VVG; Art. 22 DSGVO", ("Unterlagen und Zustimmungen wie beim Antrag",)),
-    Task("death", "change", "Todesfall bearbeiten", ("policyholder_death", "policyholder_death_continuation", "policyholder_death_retraction"), "required", "partly",
-         "Mitarbeitende prüfen die Meldung, beenden oder übertragen die Verträge und nehmen falsche Meldungen zurück.",
-         "Angehörige melden online und laden die Sterbeurkunde hoch. Mahnungen und Lastschriften ruhen sofort. Nach der Prüfung laufen alle Folgen wie heute automatisch.",
+         "Eine Ablehnung fällt unter Art. 22 DSGVO.", "§§ 311, 415 BGB; §§ 7, 8 VVG; Art. 22 DSGVO"),
+    Task("death", "change", "Todesfall bearbeiten",
+         ("policyholder_death", "policyholder_death_continuation", "policyholder_death_retraction", "death_report_dismissal",
+          "death_report_confirmation"), "required", "partly",
+         "Angehörige melden online und laden die Urkunde hoch, Mahnungen und Lastschriften ruhen sofort. Mitarbeitende prüfen die Meldung, "
+         "erfassen den Todesfall oder weisen sie zurück, führen Verträge fort und nehmen falsche Erfassungen zurück.",
+         "Keine weitere Automatisierung ohne verlässlichen Nachweis des Todes.",
          "Prüfung der Urkunde und des Ansprechpartners, Fortführung und Rücknahme.", "open",
          "Eine falsche Meldung beendet den Schutz eines lebenden Kunden, eine ungeprüfte Meldung darf das nicht auslösen. Zu klären sind der Nachweis der Erben und "
          "der Zeitpunkt, bis zu dem der Beitrag zusteht. Das Erbrecht fehlt noch in der Rechtsdatenbank.", "§ 80 VVG; Art. 5, 22 DSGVO", ("Erbrecht in die Rechtsdatenbank aufnehmen",)),
@@ -289,8 +294,8 @@ TASKS = (
          "Suche nach der Anschrift und Abschluss ohne Zustellung.", "conditions",
          "Kündigungen und Mahnfristen wirken erst mit dem Zugang. Ein geschlossener Versand darf keine Frist auslösen.", "§ 130 BGB; § 38 VVG"),
     Task("event-reviews", "operation", "Prüfliste abarbeiten", ("event_review_closure",), "exception", "partly",
-         "Eine Regel wertet jedes Vertragsereignis aus und schließt Einträge, deren fehlendes Dokument inzwischen vorliegt. Unklare Fälle schließen Mitarbeitende mit Begründung ab.",
-         "Fehlt ein Dokument, erzeugt die App es nach.", "Importe, unbekannte Ereignisse und entfallene Kundenänderungen.", "clear",
+         "Eine Regel wertet jedes Vertragsereignis aus, erzeugt fehlende Dokumente nach, soweit die Angaben reichen, und schließt diese Einträge. Unklare Fälle schließen Mitarbeitende mit Begründung ab.",
+         "Keine weitere Automatisierung.", "Importe, unbekannte Ereignisse und entfallene Kundenänderungen.", "clear",
          "Der Abschluss ändert den Vertrag nicht. Die Liste ist selbst eine Kontrolle der automatischen Abläufe und sollte bleiben.", "§§ 23, 29 VAG"),
     # Konten
     Task("staff-accounts", "account", "Konten und Rechte verwalten", ("personnel_import", "account_creation", "account_role_change", "account_right_request", "account_right_grant", "account_disabling", "account_enabling", "password_reset"), "required", "human",

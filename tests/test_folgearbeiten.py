@@ -12,7 +12,7 @@ from test_datenschutz import PrivacyCase
 from test_dokumentenversand import DeliveryCase, broken
 from test_eigene_klagen import RecoveryCase
 from test_einspruch import Disputes
-from test_pruefliste import ReviewCase
+from test_pruefliste import TODAY, ReviewCase
 from test_schadenzahlung import PaymentCase
 from test_verfahren import NOW, Proceedings
 from backend.database import applications as store
@@ -278,13 +278,14 @@ class DeliveryRetryTests(DeliveryCase):
 
 
 class ReviewClosureTests(ReviewCase):
-    """7: Liegt das fehlende Dokument vor, schließt die Regel den Eintrag."""
+    """7: Liegt das fehlende Dokument vor, schließt die Regel den Eintrag. Nach einem späteren Ereignis erzeugt sie es nicht selbst."""
 
     def test_entry_closes_only_with_the_document(self):
         self.execute("DELETE FROM document_deliveries")
         self.execute("DELETE FROM withdrawal_instructions")
         [document] = self.rows("SELECT * FROM documents WHERE kind = 'policy'")
         self.execute("DELETE FROM documents WHERE kind = 'policy'")
+        store.change_policy(self.pid, {"family": "Couple"}, str(TODAY + timedelta(days=5)), "Heirat")
         self.assertEqual(self.evaluate(), 1)
         self.assertEqual(daily.run_reviews()["created"], 0)
         self.execute(f"INSERT INTO documents ({', '.join(document)}) VALUES ({', '.join('?' for _ in document)})", *document.values())

@@ -2,7 +2,7 @@
  *  `fixed` erlaubt keine Varianten, `rights` keinen schwereren Weg, `open` freie Varianten.
  *  Bis zur Freigabe durch die Rolle legal gelten alle Elemente als `fixed`. Das Backend liest die Stufen aus dieser Datei, eine Zeile je Element.
  *  Siehe docs/vertrag/elementkatalog.md und docs/betrieb/experimente.md. */
-export const VERSION = 'elemente-v6';
+export const VERSION = 'elemente-v7';
 
 export const ELEMENTS = [
   ['public.info.open', 'fixed', 'Hinweis „i“ öffnen, auch im Kundenportal'],
@@ -11,6 +11,7 @@ export const ELEMENTS = [
   ['public.nav.produkte', 'open', 'Menü: Produkte'],
   ['public.nav.antrag', 'open', 'Menü: Antrag'],
   ['public.nav.widerruf', 'rights', 'Menü: Vertrag widerrufen'],
+  ['public.nav.todesfall', 'open', 'Menü: Todesfall melden'],
   ['public.nav.zugang', 'open', 'Menü: Zugang einrichten'],
   ['public.nav.portal', 'open', 'Kopfzeile: Kundenportal'],
   ['public.footer.withdrawal', 'rights', 'Fußzeile: Vertrag widerrufen'],
@@ -51,6 +52,15 @@ export const ELEMENTS = [
   ['public.withdrawal.edit', 'open', 'Widerruf: Angaben ändern'],
   ['public.withdrawal.save_receipt', 'fixed', 'Widerruf: Eingangsbestätigung speichern'],
   ['public.withdrawal.supplement_form', 'rights', 'Widerruf: Angaben berichtigen'],
+  ['public.death.report_form', 'rights', 'Todesfall: Angaben melden'],
+  ['public.death.certificate_form', 'rights', 'Todesfall: Sterbeurkunde senden'],
+  ['public.transfer.code_form', 'open', 'Übernahme: Vertragsnummer und Code'],
+  ['public.transfer.data_form', 'fixed', 'Übernahme: Angaben der neuen Person'],
+  ['public.transfer.documents', 'fixed', 'Übernahme: Unterlagen'],
+  ['public.transfer.save_documents', 'fixed', 'Übernahme: Unterlagen speichern'],
+  ['public.transfer.consent_form', 'rights', 'Übernahme: zustimmen'],
+  ['public.transfer.withdraw', 'rights', 'Übernahme: zurücktreten'],
+  ['public.transfer.review', 'rights', 'Übernahme: Prüfung durch eine Person verlangen'],
   ['public.access.code_form', 'open', 'Zugang: Code eingeben, auch weiteren Vertrag zuordnen'],
   ['public.access.request_form', 'open', 'Zugang: Code anfordern'],
   ['public.access.account_form', 'open', 'Zugang: Konto oder Passwort wählen'],
@@ -102,6 +112,10 @@ export const ELEMENTS = [
   ['portal.policy.claim_termination_form', 'rights', 'Vertrag: nach einem Schaden kündigen'],
   ['portal.policy.termination_withdrawal_form', 'rights', 'Vertrag: Kündigung zurücknehmen'],
   ['portal.withdrawal.form', 'rights', 'Vertrag: widerrufen'],
+  ['portal.transfer.section', 'open', 'Vertrag: an eine andere Person übertragen'],
+  ['portal.transfer.invite', 'fixed', 'Übertragung: Einladung erstellen'],
+  ['portal.transfer.withdraw', 'rights', 'Übertragung: zurückziehen'],
+  ['portal.transfer.revoke', 'rights', 'Übernahme: zurücktreten'],
   ['portal.withdrawal.account_form', 'rights', 'Guthaben: Konto für die Auszahlung'],
   ['portal.claim.report_form', 'open', 'Schaden melden'],
   ['portal.claim.add_item', 'open', 'Schaden: weiterer Teilschaden in der Meldung'],

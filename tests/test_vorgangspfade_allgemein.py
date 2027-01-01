@@ -34,10 +34,12 @@ from backend.auth import __main__ as cli
 from backend.auth import service as auth
 from backend.database import applications as store
 from backend.database import access_store, analysis_store, claim_analysis_store, conclusion_store, experiment_store, legal_store, market_store, oversight_store, report_store, small_claim_store, worklist_store, withdrawal_store
+from backend.database import transfer_store
 from backend.database import personnel_store
 from backend.database.paths import contracts_path, data_dir
 from backend.jobs import bank_sample, claim_analysis, daily, erasure, legal_agent, legal_decisions, legal_import, legal_opinions, legal_positions, legal_prediction, market_fetch, readings, rulesets
 from backend.modules.billing import dunning
+from backend.modules.customers import identity
 from backend.modules.oversight import register, sampling
 from backend.modules.oversight.register import BANK, CONCLUSION, DUNNING
 from backend.modules.market import providers
@@ -816,6 +818,131 @@ class OperationProcessTests(ProcessCase):
         held = [d for d in store.list_deliveries()["deliveries"] if d["state"] == "held"]
         with self.step("delivery_closure"):
             store.close_delivery(held[0]["id"], "Empfänger verstorben", "tester")
+        self.assert_complete()
+
+
+class OnlineDeathProcessTests(ProcessCase):
+    codes = ("death_report_intake", "death_report_certificate", "death_report_dismissal", "death_report_confirmation")
+
+    def send(self, name):
+        with self.step("death_report_intake"):
+            return store.report_death_online({"contract_number": self.pid, "last_name": name, "birth_date": "1990-01-01",
+                                              "date_of_death": str(TODAY), "relation": "Tochter", "contact": CONTACT})["reference"]
+
+    def test_every_path(self):
+        first = self.send("Anders")
+        with self.step("death_report_certificate"):
+            store.attach_death_certificate(first, "urkunde.pdf", pdf())
+        with self.step("death_report_dismissal"):
+            store.dismiss_death_report(first, "Verwechslung", "tester")
+        with closing(store.open_store()) as db, db:
+            identity.adopt_birth_date(db, self.ada, "1990-01-01")
+        self.send(DEMO_CUSTOMER["last_name"])
+        with self.step("death_report_confirmation", "policyholder_death"):
+            store.report_death(self.ada, str(TODAY), "Sterbeurkunde", CONTACT, "tester")
+        self.assert_complete()
+
+
+class TransferProcessTests(ProcessCase):
+    codes = ("policy_transfer_invitation", "policy_transfer_consent", "policy_transfer_review_request", "policy_transfer_decision",
+             "policy_transfer_withdrawal", "policy_transfer_expiry", "policy_transfer_execution")
+    begins_in = -100
+
+    def invite(self):
+        with self.step("policy_transfer_invitation"):
+            return store.invite_transfer(self.pid, self.ada, "ada")
+
+    def applicant(self, name, born="1980-05-05"):
+        return {"person": self.person(name, birth_date=born), "family": "Couple", "children": 1}
+
+    def answer(self, invitation, payload):
+        with self.step("policy_transfer_consent", "application_information"):
+            shown = store.preview_transfer(self.pid, invitation["code"], payload)
+            if shown.get("status") == "rejected":
+                return shown
+            return store.consent_transfer(self.pid, invitation["code"],
+                                          {**payload, "information": shown["information"]["reference"], "accepted": True})
+
+    def reject(self, invitation, name="Alt"):
+        old = str(TODAY.replace(year=TODAY.year - 92, day=1))
+        self.assertEqual(self.answer(invitation, self.applicant(name, old))["status"], "rejected")
+
+    def known(self, name):
+        """Eine Person, die es als Kunden schon gibt."""
+        self.apply_for(name, customer=self.person(name, birth_date="1975-03-03"))
+        return self.applicant(name, "1975-03-03")
+
+    def decide(self, invitation, decision, **more):
+        with self.step("policy_transfer_decision"):
+            store.resolve_transfer(invitation["reference"], decision, "Geprüft", "staff", **more)
+
+    def withdraw(self, invitation=None):
+        with self.step("policy_transfer_withdrawal"):
+            if invitation:
+                store.revoke_transfer(self.pid, invitation["code"])
+            else:
+                store.withdraw_transfer(self.pid, self.ada, "ada")
+
+    def run_on(self, days, *codes):
+        with self.at(ahead(days)), self.step(*codes, today=ahead(days)):
+            self.assertEqual(transfer_store.run(ahead(days))[2], 0)
+
+    def test_every_path(self):
+        twin = self.known("Otto")
+        self.invite()
+        self.withdraw()  # eingeladen
+        invitation = self.invite()
+        self.assertEqual(self.answer(invitation, self.applicant("Eins"))["status"], "consented")
+        self.withdraw(invitation)  # zugestimmt
+        invitation = self.invite()
+        self.reject(invitation)
+        self.reject(invitation, "Greis")
+        self.withdraw(invitation)  # abgelehnt
+        invitation = self.invite()
+        self.assertEqual(self.answer(invitation, twin)["status"], "referred")
+        self.withdraw()  # bei einer Person
+        invitation = self.invite()
+        self.assertEqual(self.answer(invitation, twin)["status"], "referred")
+        self.decide(invitation, "reject")
+        invitation = self.invite()
+        self.reject(invitation)
+        with self.step("policy_transfer_review_request"):
+            store.review_transfer(self.pid, invitation["code"])
+        self.decide(invitation, "accept", create_new=True)
+        self.withdraw()
+        invitation = self.invite()
+        self.reject(invitation)
+        self.assertEqual(self.answer(invitation, self.applicant("Zwei"))["status"], "consented")
+        self.withdraw()
+        invitation = self.invite()
+        self.reject(invitation)
+        self.assertEqual(self.answer(invitation, twin)["status"], "referred")
+        self.withdraw()
+        self.invite()
+        self.run_on(15, "policy_transfer_expiry")
+        invitation = self.invite()
+        self.answer(invitation, self.applicant("Drei"))
+        with patch.object(transfer_store, "_quote", lambda *_: {"premium": "0.00"}):
+            self.run_on(15, "policy_transfer_execution")
+        self.withdraw()
+        invitation = self.invite()
+        self.answer(invitation, self.applicant("Vier"))
+        self.run_on(15, "policy_transfer_execution", "policyholder_change")
+        self.assert_complete()
+
+
+class ReissueProcessTests(ProcessCase):
+    codes = ("event_document_reissue",)
+
+    def test_every_path(self):
+        with closing(store.open_store()) as db, db:
+            db.execute("DELETE FROM document_deliveries")
+            db.execute("DELETE FROM withdrawal_instructions")
+            db.execute("DELETE FROM documents WHERE kind = 'policy'")
+        with self.step("event_evaluation"):
+            self.assertEqual(daily.run_events()["failed"], 0)
+        with self.step("event_document_reissue"):
+            self.assertEqual(daily.run_reviews()["created"], 1)
         self.assert_complete()
 
 

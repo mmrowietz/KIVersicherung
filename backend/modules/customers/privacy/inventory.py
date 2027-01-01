@@ -103,6 +103,8 @@ _CUSTOMER_SAMPLES = f"source = 'rule_decisions' AND source_id IN (SELECT id FROM
 _CONFIRMATIONS = f"code_id IN (SELECT id FROM portal_confirmation_codes WHERE {_in('customer_id', 'customers')})"
 _SAMPLED = f"({_in('application_id', 'applications')} OR application_id IS NULL AND {_DURING})"
 _MERGED = f"({_in('source_id', 'customers')} OR {_in('target_id', 'customers')})"
+_DEATH_REPORTS = f"report_id IN (SELECT id FROM online_death_reports WHERE {_in('customer_id', 'customers')})"
+_OWN_TRANSFERS = f"transfer_id IN (SELECT id FROM policy_transfers WHERE {_in('previous_customer_id', 'customers')})"
 _EITHER = f"({_in('previous_customer_id', 'customers')} OR {_in('customer_id', 'customers')})"
 
 
@@ -246,6 +248,24 @@ TABLES = (
           {"reason": ERASED, **{"contact_" + name: _NAMES[name] for name in ADDRESS_FIELDS}},
           withheld=lambda row: ("reason", *("contact_" + name for name in ADDRESS_FIELDS))),
     Table("change_effects", "customer", "Folgen einer Todesfallmeldung", _CHANGE_CASES),
+    # Kontakt und Verhältnis nennen eine andere Person. Meldungen ohne passenden Kunden gehören zu niemandem.
+    Table("online_death_reports", "customer", "Online-Meldungen eines Todesfalls", _in("customer_id", "customers"),
+          {**dict.fromkeys(("last_name", "birth_date", "date_of_death", "relation"), ERASED), **{"contact_" + name: ERASED for name in ADDRESS_FIELDS}},
+          withheld=lambda row: ("relation", *("contact_" + name for name in ADDRESS_FIELDS))),
+    Table("online_death_report_files", "customer", "Urkunden zu Online-Meldungen", _DEATH_REPORTS, {"file_name": ERASED, "sha256": ERASED_HASH},
+          withheld=lambda row: ("file_name", "sha256")),
+    Table("online_death_report_results", "customer", "Prüfung der Online-Meldungen", _DEATH_REPORTS, {"reason": ERASED}, staff_text=("reason",)),
+    # Übertragungen: Der bisherige Versicherungsnehmer sieht nie Angaben der neuen Person.
+    Table("policy_transfers", "customer", "Von Ihnen eingeleitete Übertragungen", _in("previous_customer_id", "customers"),
+          {"salt": ERASED, "code_hash": ERASED}, withheld=lambda row: ("salt", "code_hash")),
+    Table("policy_transfer_steps", "customer", "Ihre Vertragsübernahme", _in("customer_id", "customers"), {"person": None, "reason": ERASED},
+          staff_text=("reason",)),
+    Table("policy_transfer_steps", "customer", "Stand Ihrer Übertragungen", _OWN_TRANSFERS,
+          columns="id, transfer_id, state, takes_effect, recorded_at", section="policy_transfer_progress"),
+    # Wer nie Kunde wurde, ist nur über den Vertrag erreichbar, zu dem die Einladung gehörte.
+    Table("policy_transfer_steps", "customer", "Angaben Eingeladener", f"customer_id IS NULL AND {_OWN_TRANSFERS}",
+          {"person": None, "reason": ERASED}, disclosed=False),
+    Table("policy_transfer_attempts", "customer", "Fehlversuche beim Einladungscode", _OWN_TRANSFERS, disclosed=False),
     Table("customer_privacy_requests", "customer", "Datenschutzersuchen", _in("customer_id", "customers"), {"reason": ERASED}, staff_text=("reason",)),
     Table("customer_privacy_measures", "customer", "Einschränkungen und Löschsperren", _in("customer_id", "customers"),
           {"reason": ERASED}, staff_text=("reason",)),

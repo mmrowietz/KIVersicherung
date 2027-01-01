@@ -15,6 +15,8 @@ export function parseRoute(hash) {
   if (path === 'policies') return { page: 'policies' };
   if (path === 'premium-adjustments') return { page: 'premium-adjustments' };
   if (path === 'event-reviews') return { page: 'event-reviews' };
+  if (path === 'death-reports') return { page: 'death-reports' };
+  if (path === 'transfers') return { page: 'transfers' };
   if (path === 'oversight') return { page: 'oversight' };
   if (path === 'bank') return { page: 'bank' };
   if (path === 'worklist') return { page: 'worklist' };

@@ -41,4 +41,4 @@ RECOVERY_PROPOSALS = RecoveryProposalRules("klagevorschlag-demo-v1", minimum_cen
 RETRIES = RetryRules("wiederholung-demo-v1", after_days=3)
 REMEDIES = "einspruch-abhilfe-demo-v1"
 JUDGMENTS = "urteil-umsetzung-demo-v1"
-REVIEWS = "pruefliste-demo-v1"
+REVIEWS = "pruefliste-demo-v2"

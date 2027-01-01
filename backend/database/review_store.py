@@ -1,7 +1,7 @@
 """Prüfliste: Vertragsereignisse, die eine Regel an einen Menschen gibt."""
 from contextlib import closing
 
-from . import clock
+from . import clock, reissue_store
 from .store import open_store
 from ..automation.rules import EXPECTED, LABELS, MISSING_DOCUMENT, ORIGINS
 from ..modules.billing.payments import text_input
@@ -43,20 +43,28 @@ def _completed(db, entry):
 
 
 def close_completed(today=None, path=None):
-    """Tageslauf: Schließt Einträge, deren fehlendes Dokument vorliegt. Liefert die Zahl der geprüften, geschlossenen und Fehler."""
+    """Tageslauf: Erzeugt fehlende Dokumente, soweit möglich, und schließt Einträge, deren Dokumente vorliegen.
+
+    Liefert die Zahl der geprüften, geschlossenen und Fehler.
+    """
     changed = failed = 0
     with closing(open_store(path)) as db:
-        found = db.execute(f"SELECT d.id, e.policy_id, e.kind, e.recorded_at {_OPEN} AND d.reason = ? ORDER BY d.id", (MISSING_DOCUMENT,)).fetchall()
+        found = db.execute(f"""SELECT d.id, e.id AS event_id, e.policy_id, e.kind, e.recorded_at {_OPEN} AND d.reason = ?
+            ORDER BY d.id""", (MISSING_DOCUMENT,)).fetchall()
         for entry in found:
             try:
                 with db:
                     db.execute("BEGIN IMMEDIATE")
-                    if not oversight.may_run(db, REVIEW_CLOSURE, REVIEWS) or not db.execute(f"SELECT 1 {_OPEN} AND d.id = ?", (entry["id"],)).fetchone() \
-                            or not _completed(db, entry):
+                    if not oversight.may_run(db, REVIEW_CLOSURE, REVIEWS) or not db.execute(f"SELECT 1 {_OPEN} AND d.id = ?", (entry["id"],)).fetchone():
                         continue
-                    recorded, reason = clock.utc_now(), "Die erwarteten Dokumente liegen inzwischen vor."
+                    recorded = clock.utc_now()
+                    created = [] if _completed(db, entry) else reissue_store.reissue(db, entry, recorded)
+                    if not _completed(db, entry):
+                        continue
+                    reason = "Die fehlenden Dokumente wurden nachträglich erstellt." if created else "Die erwarteten Dokumente liegen inzwischen vor."
                     _close(db, entry["id"], reason, journal.ACTOR, recorded)
-                    journal.record(db, REVIEW_CLOSURE, REVIEWS, "event_review", entry["id"], "closed", reason, {"kind": entry["kind"]},
+                    journal.record(db, REVIEW_CLOSURE, REVIEWS, "event_review", entry["id"], "closed", reason,
+                                   {"kind": entry["kind"], "created": created},
                                    "§ 23 VAG", recorded, policy_id=db.execute("SELECT id FROM issued_policies WHERE id = ?",
                                                                               (entry["policy_id"],)).fetchone() and entry["policy_id"])
                     changed += 1

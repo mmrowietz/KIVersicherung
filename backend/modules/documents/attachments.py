@@ -121,9 +121,13 @@ def discard_unneeded(db, erased_hash):
     """Entfernt Inhalte gelöschter und beanstandeter Einträge."""
     for row in db.execute(f"{_VIEW} WHERE a.sha256 = ? OR c.outcome = 'blocked'", (erased_hash,)).fetchall():
         files.discard(row["id"])
+    for row in db.execute("SELECT file_id FROM online_death_report_files WHERE sha256 = ?", (erased_hash,)).fetchall():
+        files.discard(row[0])
 
 
 def unknown(db, names):
     """Abgelegte Dateien ohne Eintrag, etwa nach einem Absturz während des Speicherns."""
-    known = {row[0] for row in db.execute("SELECT id FROM attachments WHERE id IN (SELECT value FROM json_each(?))", (json.dumps(names),))}
+    wanted = json.dumps(names)
+    known = {row[0] for row in db.execute("""SELECT id FROM attachments WHERE id IN (SELECT value FROM json_each(?))
+        UNION SELECT file_id FROM online_death_report_files WHERE file_id IN (SELECT value FROM json_each(?))""", (wanted, wanted))}
     return [name for name in names if name not in known]

@@ -25,6 +25,8 @@ Schritt 48 im [Umbauplan](../plaene/automatisierungsumbau.md#48-ein-arbeitskorb-
 | Frist in einem Verfahren | Verfahren vor Schlichtung, Aufsicht und Gericht führen | disputes |  |
 | Eigene Forderung | Offene Forderungen gerichtlich geltend machen | recoveries |  |
 | Anliegen beantworten | Nachrichten der Kunden beantworten | mailbox |  |
+| Sterbemeldung prüfen | [Online-Meldungen eines Todesfalls](../kunden/todesfall.md#online-meldung) prüfen und Todesfälle erfassen | death-reports |  |
+| Vertragsübertragung entscheiden | [Übertragungen](../kunden/versicherungsnehmerwechsel.md#übertragung-im-portal), die eine Regel weitergibt | transfers |  |
 | Kündigung prüfen | Wegen Zahlungsverzugs kündigen oder zurücktreten, Ordentlich oder nach einem Schaden kündigen | policies |  |
 | Beitragsanpassung beschließen | Beiträge im Bestand anpassen | premium-adjustments | Rolle management |
 | Quartalsbericht freigeben | [Quartalsbericht](../recht/quartalsbericht.md) | reports | Rolle management |
@@ -52,8 +54,6 @@ Diese Aufgaben erzeugen keinen offenen Fall:
 | Datenauskunft erstellen | Das Portal erteilt sie sofort. Texte, die eine Person durchsieht, kommen als Anliegen ins Postfach. |
 | Verarbeitung einschränken | Das Portal setzt sie sofort. Fälle für eine Person kommen als Anliegen ins Postfach. |
 | Löschsperre setzen und aufheben | Wird von einer Person aus eigenem Anlass gesetzt. |
-| Vertrag auf eine andere Person übertragen | Wird auf Verlangen beider Kunden erfasst und sofort geprüft, ein offener Fall wird nicht gespeichert. |
-| Todesfall bearbeiten | Die Meldung erfasst eine Person, ihre Folgen laufen sofort. Offene Nachfragen erscheinen als Anliegen im Postfach. |
 | Mahnsperre setzen und aufheben | Wird von einer Person aus eigenem Anlass gesetzt. |
 | Konten und Rechte verwalten | Kontenverwaltung durch die Rolle admin, getrennt vom Fachbetrieb. |
 | Leistungsideen und Preise auswerten | Erprobung an erzeugten Daten, ohne wartende Kunden. |
@@ -75,7 +75,7 @@ Fälle ohne gesetzliche oder eigene Frist stehen am Ende. Der Korb erfindet kein
 
 ## Umsetzung
 
-- `backend/modules/worklist/register.py`: Arten, abgedeckte Aufgaben, Ausnahmen, Regel `arbeitskorb-demo-v3`.
+- `backend/modules/worklist/register.py`: Arten, abgedeckte Aufgaben, Ausnahmen, Regel `arbeitskorb-demo-v4`.
 - `backend/database/worklist_store.py`: Fälle aus den Fachbeständen, Vertretung und Erinnerung. Migration v049 mit `worklist_deputies` und `worklist_reminders`.
 - `GET /api/internal/worklist`, `POST /api/internal/worklist/kinds/{art}/deputy` mit `deputy` (nur Rolle `management`).
 - Ein Ablauf, der ohne Freigabe gewollt nur mitrechnet ([kleine Schäden](../schaden/kleine-schaeden.md)), ist kein Fall. Angehalten ist er einer.

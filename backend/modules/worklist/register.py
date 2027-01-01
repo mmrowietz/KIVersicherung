@@ -1,7 +1,7 @@
 """Arten von Fällen im Arbeitskorb, die Aufgaben, die sie abdecken, und die begründeten Ausnahmen."""
 from dataclasses import dataclass
 
-VERSION = "arbeitskorb-demo-v3"
+VERSION = "arbeitskorb-demo-v4"
 REMINDER_DAYS = 3  # Werktage vor Fristablauf
 LAW, OWN = "law", "own"
 
@@ -23,6 +23,8 @@ KINDS = {
     "defence": Kind("Klage gegen einen Kunden", ("claim-defence",), "#/claims"),
     "dispute": Kind("Einspruch oder Beschwerde", ("dispute-handling",), "#/disputes"),
     "proceeding": Kind("Frist in einem Verfahren", ("proceedings",), "#/disputes"),
+    "death-report": Kind("Sterbemeldung prüfen", ("death",), "#/death-reports"),
+    "transfer": Kind("Vertragsübertragung entscheiden", ("holder-change",), "#/transfers"),
     "recovery": Kind("Eigene Forderung", ("recoveries",), "#/recoveries"),
     "mailbox": Kind("Anliegen beantworten", ("mailbox",), "#/mailbox"),
     "bank-entry": Kind("Umsatz zuordnen", ("payment-entry", "claim-repayment"), "#/bank"),
@@ -49,8 +51,6 @@ EXEMPT = {
     "disclosure": "Das Portal erteilt sie sofort. Texte, die eine Person durchsieht, kommen als Anliegen ins Postfach.",
     "processing-restriction": "Das Portal setzt sie sofort. Fälle für eine Person kommen als Anliegen ins Postfach.",
     "erasure-hold": "Wird von einer Person aus eigenem Anlass gesetzt.",
-    "holder-change": "Wird auf Verlangen beider Kunden erfasst und sofort geprüft, ein offener Fall wird nicht gespeichert.",
-    "death": "Die Meldung erfasst eine Person, ihre Folgen laufen sofort. Offene Nachfragen erscheinen als Anliegen im Postfach.",
     "dunning-hold": "Wird von einer Person aus eigenem Anlass gesetzt.",
     "ai-access": "Einstellung aus eigenem Anlass, es wartet kein Fall.",
     "ai-model-release": "Freigabe aus eigenem Anlass. Bis dahin arbeitet das Modell nicht, es wartet kein Kunde.",

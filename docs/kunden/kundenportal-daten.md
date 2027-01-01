@@ -1,6 +1,6 @@
 # Eigene Daten im Kundenportal
 
-Schritt 49 Teil 1 des [Umbaus](../plaene/automatisierungsumbau.md). Kunden erledigen Auskunft, Löschersuchen, Einschränkung, Berichtigung des Geburtsdatums und das Zusammenführen doppelter Datensätze selbst. Davor steht ein zweiter Faktor. Teil 2, Übertragung und Todesfall, folgt getrennt.
+Schritt 49 Teil 1 des [Umbaus](../plaene/automatisierungsumbau.md). Kunden erledigen Auskunft, Löschersuchen, Einschränkung, Berichtigung des Geburtsdatums und das Zusammenführen doppelter Datensätze selbst. Davor steht ein zweiter Faktor. Teil 2 sind die [Übertragung eines Vertrags](versicherungsnehmerwechsel.md#übertragung-im-portal) und die [Online-Meldung eines Todesfalls](todesfall.md#online-meldung).
 
 ## Abnahmekriterien
 

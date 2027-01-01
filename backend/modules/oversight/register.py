@@ -21,6 +21,7 @@ LETTER_READING = "letter-reading"
 QUARTERLY_REPORTS = "quarterly-reports"
 BANK, SANCTIONS = "bank-statements", "sanctions-screening"
 OWN_REQUESTS, BIRTH_DATES, DUPLICATES = "own-data-requests", "birth-date-corrections", "duplicate-offers"
+DEATH_PROTECTION, TRANSFERS = "death-report-protection", "contract-transfers"
 
 
 @dataclass(frozen=True)
@@ -134,7 +135,7 @@ PROCESSES = {item.code: item for item in (
     Process(DELIVERY_RETRIES, "Versand wiederholen", "Gibt einen gescheiterten Versand nach drei Tagen einmal neu frei, dann per Post.", "Gescheiterte Schreiben warten auf eine Person.",
             "§ 126b BGB", ("B22",), ("delivery_retry",), "#/deliveries"),
     Process(REVIEW_CLOSURE, "Prüfliste nachhalten", "Schließt Einträge, deren fehlendes Dokument inzwischen vorliegt.", "Einträge bleiben für eine Person stehen.",
-            "§ 23 VAG", ("B24",), ("event_review_closure",), "#/event-reviews"),
+            "§ 23 VAG", ("B24",), ("event_review_closure", "event_document_reissue"), "#/event-reviews"),
     Process(ERASURE, "Löschlauf", "Löscht monatlich nach festem Plan, mit Sicherung und Obergrenze.",
             "Es wird nichts von selbst gelöscht. Ein Admin kann Läufe weiter ansehen und freigeben.", "Art. 17 DSGVO; § 35 BDSG", ("B23",),
             ("erasure_preview", "erasure_approval", "erasure_rejection"), "/verwaltung#/erasure"),
@@ -145,4 +146,10 @@ PROCESSES = {item.code: item for item in (
             "Jede Berichtigung geht als Anliegen an eine Person.", "Art. 16, 22 DSGVO; § 19 VVG", ("G1", "B4"), ("birth_date_correction",), "#/mailbox", True),
     Process(DUPLICATES, "Dubletten zur Bestätigung anbieten", "Erkennt einen zweiten Datensatz derselben Person und sendet auf Wunsch einen Code an die gemeinsame Anschrift.",
             "Die Bitte des Kunden geht als Anliegen an eine Person.", "Art. 5, 32 DSGVO", ("B2",), ("portal_code_request",), "#/mailbox"),
+    Process(DEATH_PROTECTION, "Bei Sterbemeldungen schützen", "Hält bei einer passenden Online-Meldung Mahnungen an und informiert den Kunden.",
+            "Meldungen werden gespeichert, Mahnungen laufen weiter. Eine Person hält sie selbst an.", "Art. 5, 22 DSGVO", ("B6",),
+            ("death_report_intake", "death_report_confirmation"), "#/death-reports"),
+    Process(TRANSFERS, "Verträge übertragen", "Prüft nach der Zustimmung beider Seiten die Annahmeregeln und führt die Übertragung nach der Widerrufsfrist aus.",
+            "Zustimmungen gehen an eine Person. Fällige Übertragungen werden nicht ausgeführt.", "§§ 311, 415 BGB; § 7 VVG; Art. 22 DSGVO", ("B5",),
+            ("policy_transfer_consent", "policy_transfer_execution", "policy_transfer_expiry", "policyholder_change"), "#/transfers", True),
 )}

@@ -45,9 +45,12 @@ def _term(end, renews):
     return lines
 
 
-def create_policy_document(db, policy, quote, customer, recorded, product, frequency, early_agreed):
+REISSUED = "Nachträglich erstellt: "  # Steht vor dem Titel eines Dokuments, das erst später entstand.
+
+
+def create_policy_document(db, policy, quote, customer, recorded, product, frequency, early_agreed, *, reissued=False):
     """Versicherungsschein mit Bedingungen, Vertragsinformationen und Belehrung. Ihr Zugang setzt die Widerrufsfrist in Gang."""
-    return _store(db, policy["policy_id"], "policy", "Versicherungsschein " + policy["policy_id"], customer, [
+    return _store(db, policy["policy_id"], "policy", (REISSUED if reissued else "") + "Versicherungsschein " + policy["policy_id"], customer, [
         f"Produkt: {quote['product']} · Tarif {quote['version']}",
         f"Beginn: {policy['effective_at']}",
         *_term(policy.get("effective_until"), policy.get("renewal_ruleset")),
@@ -80,8 +83,8 @@ def create_endorsement(db, policy_id, change, premium, currency, repriced, custo
     ], recorded)
 
 
-def create_cancellation_document(db, policy_id, snapshot, customer, recorded, *, updated=False):
-    title = ("Aktualisierte Kündigungsbestätigung " if updated else "Kündigungsbestätigung ") + policy_id
+def create_cancellation_document(db, policy_id, snapshot, customer, recorded, *, updated=False, reissued=False):
+    title = (REISSUED if reissued else "") + ("Aktualisierte Kündigungsbestätigung " if updated else "Kündigungsbestätigung ") + policy_id
     _store(db, policy_id, "cancellation", title, customer, [
         f"Der Vertrag endet zum {snapshot['effective_at']}. Ab diesem Tag besteht kein Versicherungsschutz mehr.",
         f"Grund: {snapshot['cancellation_reason']}",
@@ -349,8 +352,8 @@ def create_reinstatement_document(db, policy_id, effective, customer, recorded, 
 INVOICE_TITLES = {"premium": "Beitragsrechnung ", "adjustment": "Nachbelastung ", "credit": "Gutschrift ", "goodwill": "Verzicht "}
 
 
-def create_invoice_document(db, invoice, customer):
-    title = INVOICE_TITLES[invoice["kind"]] + invoice["number"]
+def create_invoice_document(db, invoice, customer, *, reissued=False):
+    title = (REISSUED if reissued else "") + INVOICE_TITLES[invoice["kind"]] + invoice["number"]
     basis = []
     if "segments" in invoice:
         basis = ["Berechnung:", *(f"- {s['period_from']} bis {s['period_to']} (ausschließlich): {s['amount']} "
