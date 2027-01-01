@@ -224,12 +224,23 @@ def scan_tariffs():
 
 def tariff_suggestions():
     with reading() as db:
-        return tariffs.suggestions(db) if db else {"open": [], "gone": [], "products": []}
+        if not db:
+            return {"open": [], "gone": [], "products": [], "automatic": [], "quality": None}
+        return tariffs.suggestions(db) | {"automatic": tariffs.automatic(db), "quality": tariffs.quality(db)}
 
 
 def decide_tariff(suggestion_id, data, actor):
     with writing() as db:
         return tariffs.decide(db, suggestion_id, data, actor, clock.utc_now())
+
+
+def adopt_tariffs():
+    """Tageslauf (E43): nur wenn schon eine Datei besteht."""
+    with reading() as db:
+        if not db:
+            return 0, 0, 0
+    with writing() as db:
+        return tariffs.adopt(db, clock.utc_now())
 
 
 def link_product(product_id, entry, actor):

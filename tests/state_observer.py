@@ -318,6 +318,12 @@ def snapshot(today):
                 "SELECT DISTINCT p.customer_id FROM experiment_pseudonyms p JOIN experiment_assignments a ON a.pseudonym = p.pseudonym")}
             result |= {("experiment_participation", row[0]): "objected" for row in db.execute(
                 "SELECT customer_id FROM experiment_objections WHERE id IN (SELECT MAX(id) FROM experiment_objections GROUP BY customer_id) AND objected = 1")}
+    for kind in register["kinds"]:
+        result["experiment_kind", kind["id"]] = kind["state"]
+    if auth_path().is_file():
+        with closing(sqlite3.connect(auth_path())) as db:
+            for (number,) in db.execute("SELECT DISTINCT staff_number FROM personnel_records") if db.execute("SELECT 1 FROM sqlite_master WHERE name = 'personnel_records'").fetchone() else ():
+                result["personnel_record", number] = "stored"
     with analysis_store.reading() as db:
         for table in ("claim_samples", "benefit_ideas", "benefit_simulations", "tariff_samples", "benefit_price_estimates") if db else ():
             result |= {("product_analysis", (table, row[0])): "stored" for row in db.execute(f"SELECT id FROM {table}")}

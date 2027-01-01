@@ -26,10 +26,18 @@ function suggestionCard(item, products) {
     <details><summary>Ablehnen</summary><form class="application-form" ${action}>${hidden('decision', 'reject')}${field('Begründung', '<input name="reason" maxlength="300" value="Kein Tarif" required>')}<button class="primary-button">Ablehnen</button></form></details></article>`;
 }
 
+function adoptionNote({ quality, automatic = [] }) {
+  if (!quality) return '';
+  const found = automatic.map((item) => `<li><a href="#/market-products/${Number(item.product_id)}">${escapeHtml(item.provider)}, ${escapeHtml(item.name)}</a> – automatisch erkannt</li>`).join('');
+  return `<p class="scope-note">Geprüfte Vorschläge: ${Number(quality.reviewed)} von ${Number(quality.needed)}, davon ${Number(quality.errors)} falsch. ${quality.active
+    ? 'Eindeutige Tarife übernimmt die Regel selbst.' : `Die Regel übernimmt erst ab ${Number(quality.needed)} mit höchstens ${Number(quality.error_percent)} Prozent Fehlern.`}</p>${
+    found ? `<h3>Automatisch erkannt</h3><ul>${found}</ul>` : ''}`;
+}
+
 export function suggestionList(state) {
   const gone = state.gone.map((item) => `<li><a href="#/market-products/${Number(item.product_id)}">${escapeHtml(item.provider)}, ${escapeHtml(item.name)}</a>: Die Seite nennt den Tarif nicht mehr. Er bleibt gespeichert, bitte prüfen.</li>`).join('');
   return `<h2>Tarifvorschläge (${state.open.length})</h2><p class="scope-note">Nach festen Regeln auf abgerufenen Produktseiten erkannt. Ein Vorschlag wird erst durch Ihre Entscheidung zum Tarif. Die Leistungen bestätigen Sie danach beim Tarif.</p>
-    ${gone ? `<h3>Nicht mehr auf der Seite</h3><ul>${gone}</ul>` : ''}${state.open.map((item) => suggestionCard(item, state.products)).join('') || '<p>Kein Vorschlag offen. Vorschläge entstehen, wenn Seiten freigegebener Quellen abgerufen werden. Quellen stehen unter <a href="#/market">Marktvergleich</a>.</p>'}`;
+    ${adoptionNote(state)}${gone ? `<h3>Nicht mehr auf der Seite</h3><ul>${gone}</ul>` : ''}${state.open.map((item) => suggestionCard(item, state.products)).join('') || '<p>Kein Vorschlag offen. Vorschläge entstehen, wenn Seiten freigegebener Quellen abgerufen werden. Quellen stehen unter <a href="#/market">Marktvergleich</a>.</p>'}`;
 }
 
 /** Verknüpfung mit einem Anbieter aus dem Verzeichnis, auch nachträglich. */

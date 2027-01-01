@@ -1,8 +1,10 @@
 """Verwaltung lokaler Konten: python3 -m backend.auth --help"""
 import argparse
 import getpass
+import json
 import sys
 
+from ..database import personnel_store
 from ..database.store import open_store
 from ..modules.customers import repository as customers
 from .service import ROLES, create_user, disable_user, enable_user, list_users, reset_password, set_roles
@@ -33,6 +35,8 @@ def main(argv=None):
     create.add_argument("--customer-id")
     create.add_argument("--password-stdin", action="store_true")
     commands.add_parser("list", help="Konten anzeigen")
+    staff = commands.add_parser("personnel", help="Personaldatei einlesen (JSON-Liste)")
+    staff.add_argument("file")
     commands.add_parser("customers", help="Kunden-IDs anzeigen")
     disable = commands.add_parser("disable", help="Konto sperren und Sitzungen beenden")
     disable.add_argument("username")
@@ -64,6 +68,10 @@ def main(argv=None):
         elif args.command == "disable":
             disable_user(args.username)
             print("Konto gesperrt.")
+        elif args.command == "personnel":
+            with open(args.file, encoding="utf-8") as source:
+                count = personnel_store.import_file(json.load(source), "cli")
+            print(f"{count} geänderte Stände gespeichert. Konten folgen mit dem Tageslauf.")
         elif args.command == "list":
             for user in list_users():
                 print(user["username"], user["roles"], user["customer_id"] or "-",
@@ -72,7 +80,7 @@ def main(argv=None):
             with open_store() as db:
                 for customer in customers.list_customers(db):
                     print(customer["id"], customer["first_name"], customer["last_name"])
-    except ValueError as error:
+    except (OSError, ValueError) as error:
         parser.exit(1, f"Fehler: {error}\n")
 
 

@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from ..modules.products.states import Transition as T
 from ..modules.products.states import paths
 
-VERSION = "uebergreifend-vorfaelle-v32"
+VERSION = "uebergreifend-vorfaelle-v33"
 CATEGORIES = ("application", "customer", "billing", "termination", "change", "claim", "operation", "account", "experiment", "market", "development", "compliance")
 INITIATORS = ("customer", "insurer", "third_party", "user")  # user: Inhaber eines Kontos
 NOW = "Sofort mit der Erfassung"
@@ -369,6 +369,8 @@ EVENTS = (
                  ("Neues Passwort als Hash speichern.", "Alle Sitzungen beenden und eine neue anlegen."),
                  (T("account", ("start_password",), "active"), T("account", ("active",), None), _SESSIONS_END, T("session", ("none",), "active")),
                  preconditions=("Bisheriges Passwort",)),
+    GeneralEvent("personnel_import", "Einlesen der Personaldatei", "account", "insurer", ("Geänderte Stände je Personalnummer speichern.", "Der Tageslauf legt Konten an und sperrt sie."),
+                 (T("personnel_record", ("none", "stored"), "stored"),), preconditions=(_ADMIN,)),
     GeneralEvent("account_creation", "Anlage eines Kontos", "account", "insurer", ("Konto mit Rollen und Startpasswort anlegen.",),
                  (T("account", ("none",), "start_password", "Anlage über die Kontenverwaltung"), T("account", ("none",), "active", "Anlage über die Kommandozeile")),
                  preconditions=(_ADMIN,)),
@@ -604,8 +606,14 @@ EVENTS = (
                  (T("experiment", ("none",), "draft"),), preconditions=("Schutzstufen sind freigegeben", "Varianten sind an diesem Element erlaubt")),
     GeneralEvent("experiment_approval", "Freigabe eines Experiments", "experiment", "insurer", ("Freigabe mit Begründung speichern, bei der Rolle legal mit Abwägung und Folgenabschätzung.",),
                  (T("experiment", ("draft",), None, "Erste Freigabe"), T("experiment", ("draft",), "approved", "Zweite Freigabe")), preconditions=("Zwei verschiedene Personen", "Eine davon mit der Rolle legal")),
+    GeneralEvent("experiment_kind_approval", "Freigabe einer Testart", "experiment", "insurer", ("Art mit Stellen, Laufzeit, Kennzahlen und Abbruchregel sowie die Freigabe speichern.",),
+                 (T("experiment_kind", ("none",), "draft", "Eintrag mit erster Freigabe"), T("experiment_kind", ("draft",), "approved", "Zweite Person, eine davon mit der Rolle legal")),
+                 preconditions=("Nur Stellen ohne Rechte des Kunden", _REASON)),
+    GeneralEvent("experiment_kind_revocation", "Rücknahme einer Testart", "experiment", "insurer", ("Rücknahme speichern.", "Laufende Experimente der Art abschalten."),
+                 (T("experiment_kind", ("draft", "approved"), "revoked"),), preconditions=(_REASON,)),
     GeneralEvent("experiment_start", "Start eines Experiments", "experiment", "insurer", ("Beginn und letzten Tag speichern.", "Portal zeigt die zugeteilten Varianten."),
-                 (T("experiment", ("approved",), "running"),), preconditions=("Kein anderes Experiment läuft an diesem Element", _REASON)),
+                 (T("experiment", ("approved",), "running", "Mit zwei Freigaben"), T("experiment", ("draft",), "running", "Regel, innerhalb einer freigegebenen Testart")),
+                 preconditions=("Kein anderes Experiment läuft an diesem Element", _REASON)),
     GeneralEvent("experiment_shutdown", "Abschaltung eines Experiments", "experiment", "insurer", ("Abschaltung speichern.", "Portal zeigt sofort die Standardvariante."),
                  (T("experiment", ("approved", "running"), "shut_down"),), preconditions=(_REASON,)),
     GeneralEvent("experiment_end", "Ende der Laufzeit eines Experiments", "experiment", "insurer", ("Ende speichern.",),

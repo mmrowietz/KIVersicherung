@@ -106,7 +106,7 @@ ROUTE_EVENTS = {
     "reject_interpretation": ("legal_interpretation_rejection",),
     "start_legal_updates": ("legal_source_update", "legal_decision_withdrawal"),
     "set_legal_fetch_rates": ("legal_fetch_rate_change",),
-    "release_elements": ("element_catalogue_release",), "add_experiment": ("experiment_registration",), "approve_experiment": ("experiment_approval",),
+    "release_elements": ("element_catalogue_release",), "add_experiment": ("experiment_registration",), "add_experiment_kind": ("experiment_kind_approval",), "approve_experiment_kind": ("experiment_kind_approval",), "revoke_experiment_kind": ("experiment_kind_revocation",), "approve_experiment": ("experiment_approval",),
     "start_experiment": ("experiment_start",), "shut_down_experiment": ("experiment_shutdown",), "evaluate_experiment": ("experiment_evaluation",),
     "observe_experience": ("experience_observation",), "object_to_experiments": ("experiment_objection",),
     "add_claim_sample": ("claim_sample_creation",), "add_benefit_idea": ("benefit_idea",), "simulate_benefit": ("benefit_simulation",),
@@ -124,6 +124,7 @@ ROUTE_EVENTS = {
     "release_finding": ("compliance_approval",), "reject_finding": ("compliance_rejection",),
     "release_opinion": ("legal_opinion_release",), "reject_opinion": ("legal_opinion_rejection",),
     "create_report": ("supervisory_report_draft",), "approve_report": ("supervisory_report_approval",), "return_report": ("supervisory_report_return",),
+    "import_personnel": ("personnel_import",),
     "create_account": ("account_creation",), "change_account_roles": ("account_role_change",), "disable_account": ("account_disabling",),
     "enable_account": ("account_enabling",), "reset_account_password": ("password_reset",),
     "preview_erasure": ("erasure_preview",), "approve_erasure": ("erasure_approval",), "reject_erasure": ("erasure_rejection",),
@@ -139,6 +140,8 @@ JOB_EVENTS = {
     daily.EVENT_JOB: ("event_evaluation",), daily.DELIVERY_JOB: ("document_delivery", "mail_notice", "receipt_proof"), daily.MAIL_JOB: ("mail_notice",),
     daily.MAILBOX_JOB: ("conversation_supervision", "file_check"), daily.DISPUTE_JOB: ("dispute_supervision", "proceeding_supervision", "recovery_lapse"),
     daily.EXPERIMENT_JOB: ("experiment_end", "experiment_evaluation", "experiment_data_deletion"),
+    daily.EXPERIMENT_START_JOB: ("experiment_start", "experiment_shutdown"), daily.TARIFF_JOB: ("market_tariff_decision", "market_capture", "market_page_registration", "market_provider_link"),
+    daily.STAFF_JOB: ("account_creation", "account_disabling"), daily.IDEA_JOB: ("benefit_simulation",),
     daily.OVERSIGHT_JOB: ("automation_sample_draw", "automation_report"),
     daily.WORKLIST_JOB: ("worklist_reminder",), daily.REPORT_JOB: ("supervisory_report_draft",),
     daily.REVIEW_JOB: ("event_review_closure",), daily.RETRY_JOB: ("delivery_retry",), daily.REMEDY_JOB: ("dispute_decision",),
@@ -147,7 +150,7 @@ JOB_EVENTS = {
 AUTH_EVENTS = {"login": ("login",), "logout": ("logout",), "password": ("password_change",)}  # /api/auth/…
 
 # python3 -m backend.auth
-CLI_EVENTS = ("account_creation", "account_role_change", "account_disabling", "account_enabling", "password_reset")
+CLI_EVENTS = ("personnel_import", "account_creation", "account_role_change", "account_disabling", "account_enabling", "password_reset")
 
 # Tägliche Aktualisierung im Server und python3 -m backend.jobs.legal_daily, legal_import, legal_decisions und legal_positions
 LEGAL_CLI_EVENTS = ("legal_source_update", "legal_decision_withdrawal")

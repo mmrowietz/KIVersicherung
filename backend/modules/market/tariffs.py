@@ -233,6 +233,46 @@ def suggested(db, product_id):
             "gone": item is None, "values": item["benefits"] if item else {}}
 
 
+def quality(db):
+    """Von Personen geprüfte Vorschläge. Ein Fehler ist eine Ablehnung oder ein berichtigter Name."""
+    rows = db.execute("""SELECT d.decision, s.name, p.name AS product FROM market_tariff_decisions d JOIN market_tariff_suggestions s ON s.id = d.suggestion_id
+                         LEFT JOIN market_products p ON p.id = d.product_id WHERE d.recorded_by <> ?""", (tariff_rules.ACTOR,)).fetchall()
+    errors = sum(row["decision"] == "rejected" or row["decision"] == "accepted" and row["product"].casefold() != row["name"].casefold() for row in rows)
+    rule, reviewed = tariff_rules.ADOPTION, len(rows)
+    return {"reviewed": reviewed, "errors": errors, "needed": rule.reviewed, "error_percent": rule.error_percent,
+            "active": reviewed >= rule.reviewed and errors * 100 <= rule.error_percent * reviewed}
+
+
+def adopt(db, now):
+    """Eindeutige Vorschläge übernehmen: ein Anbieter, der die Sparte meldet, und der Name steht noch auf der Seite. Liefert geprüfte, übernommene, gescheiterte."""
+    if not quality(db)["active"]:
+        return 0, 0, 0
+    checked = taken = failed = 0
+    for item in suggestions(db)["open"]:
+        checked += 1
+        fitting = [candidate for candidate in item["candidates"] if candidate["declares"]]
+        if len(fitting) != 1 or item["gone"] or item["id"] % tariff_rules.ADOPTION.sample_every == 0:
+            continue
+        entry = fitting[0]["entry"]
+        known = db.execute("SELECT id FROM market_products WHERE line = ? AND provider = ? AND name = ? COLLATE NOCASE", (COMPARED, _provider(db, entry)["name"], item["name"])).fetchone()
+        data = {"decision": "assign", "product_id": known["id"], "entry": entry} if known else {"decision": "new", "name": item["name"], "entry": entry}
+        db.execute("SAVEPOINT adopt")
+        try:
+            decide(db, item["id"], data, tariff_rules.ACTOR, now)
+            taken += 1
+        except ValueError:
+            db.execute("ROLLBACK TO adopt")
+            failed += 1
+        db.execute("RELEASE adopt")
+    return checked, taken, failed
+
+
+def automatic(db):
+    """Von der Regel übernommene Tarife, in der Oberfläche als „automatisch erkannt“ gekennzeichnet."""
+    return [dict(row) for row in db.execute("""SELECT d.product_id, p.provider, p.name, d.recorded_at FROM market_tariff_decisions d JOIN market_products p ON p.id = d.product_id
+                                               WHERE d.recorded_by = ? ORDER BY d.id DESC LIMIT 50""", (tariff_rules.ACTOR,))]
+
+
 def value_list(data):
     """Angaben zu mehreren Themen einer Seite. Die Prüfung je Angabe folgt beim Speichern."""
     data = fields(data, ("source_id", "url", "read_on", "values"), ("snapshot_id",))

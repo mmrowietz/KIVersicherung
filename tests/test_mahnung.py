@@ -205,8 +205,8 @@ class DunningTests(unittest.TestCase):
         self.assertEqual([r["job"] for r in daily.run_if_due()], ["application-conclusion", "portal-invitations", "contract-renewals", "premium-adjustments", "follow-up-invoices", "bank-statements", "sanctions-screening", "small-claims", "dunning",
                                                                     "termination-proposals", "withdrawal-refunds",
                                                            "event-decisions", "event-review-closure", "delivery-retries", "document-delivery", "mail-hints", "mailbox",
-                                                           "dispute-remedies", "disputes", "recovery-proposals", "experiments", "erasure-runs", "quarterly-reports", "worklist-reminders",
-                                                           "automation-oversight"])
+                                                           "dispute-remedies", "disputes", "recovery-proposals", "experiments", "erasure-runs", "quarterly-reports", "experiment-start", "tariff-adoption", "staff-accounts", "product-ideas",
+                                                           "worklist-reminders", "automation-oversight"])
         self.assertIsNone(daily.run_if_due())
         for result in daily.run_all():
             self.assertIn("0 Fehler", daily.summary(result))

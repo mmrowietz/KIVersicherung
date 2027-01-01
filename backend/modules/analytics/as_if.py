@@ -12,6 +12,7 @@ from ..products.coverage_features import FEATURES, Condition, require_unique
 from ..products.models import Coverage
 
 VERSION = "as-if-v1"
+RECALCULATION = "ideen-neuberechnung-v1"  # Wann der Tageslauf eine Idee neu rechnet
 IDEA = "idea"
 FEW = 30  # Darunter ist die Bandbreite nur ein grober Anhalt.
 GROUPS = {"new": "Neu gedeckt", "already": "Heute schon gedeckt", "open": "Offen wegen fehlender Angaben", "unaffected": "Nicht betroffen"}

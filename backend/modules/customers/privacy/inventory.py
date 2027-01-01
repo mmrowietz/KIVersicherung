@@ -25,7 +25,7 @@ SECURITY_COLUMNS = {"salt", "code_hash", "session_ref"}  # Prüfwerte von Codes 
 IN_REVIEW = "wird von einer Person geprüft, kann Angaben zu Dritten enthalten"
 # Spalten mit freiem Text. Im Portal prüft eine Person, was davon intern bleibt.
 FREE_TEXT = {"reason", "request_reason", "note", "reference", "content", "remedy_details", "facts", "fields", "text", "missing"}
-AUTOMATED = {"Regel", "Kleinschadenregel", "system"}  # Erfasser, hinter denen keine Person steht
+AUTOMATED = {"Regel", "Kleinschadenregel", "Testregel", "Tarifregel", "Personalregel", "Rechenregel", "system"}  # Erfasser, hinter denen keine Person steht
 # Freitexte, die der Kunde schon kennt. Jede andere Spalte steht bei ihrer Tabelle in ``staff_text`` oder ``withheld``.
 KNOWN_TEXT = {
     **dict.fromkeys(("portal_letters", "customer_letters", "documents", "application_letters"), "Schreiben an den Kunden"),

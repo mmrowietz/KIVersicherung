@@ -5,11 +5,15 @@ from contextlib import closing
 from ..automation import rules as event_rules
 from ..automation import worker
 from . import erasure, rulesets
-from ..database import access_store, adjustment_store, attachment_store, bank_store, clock, conclusion_store, confirmation_store, conversation_store, delivery_store, dispute_rule_store, dispute_store, experiment_store, mail_store, oversight_store, proceeding_store, recovery_rule_store, recovery_store, refund_store, renewal_store, report_store, review_store, sanctions_store, settlement, small_claim_store, termination_store, withdrawal_store, worklist_store
+from ..database import access_store, analysis_store, market_store, personnel_store, adjustment_store, attachment_store, bank_store, clock, conclusion_store, confirmation_store, conversation_store, delivery_store, dispute_rule_store, dispute_store, experiment_store, mail_store, oversight_store, proceeding_store, recovery_rule_store, recovery_store, refund_store, renewal_store, report_store, review_store, sanctions_store, settlement, small_claim_store, termination_store, withdrawal_store, worklist_store
 from ..database.store import open_store
 from ..modules.billing import dunning, refunds
 from ..modules.billing import service as billing
 from ..modules.claims import small_claims
+from ..modules.access import personnel
+from ..modules.analytics import as_if
+from ..modules.experiments import register as experiment_register
+from ..modules.market import tariff_rules
 from ..modules.disputes import recoveries
 from ..modules.documents import deliveries
 from ..modules.followups import rules as followups
@@ -44,6 +48,7 @@ REPORT_JOB = register.QUARTERLY_REPORTS
 BANK_JOB = register.BANK
 SANCTIONS_JOB = register.SANCTIONS
 SMALL_CLAIM_JOB = register.SMALL_CLAIMS
+EXPERIMENT_START_JOB, TARIFF_JOB, STAFF_JOB, IDEA_JOB = register.EXPERIMENT_STARTS, register.TARIFF_ADOPTION, register.STAFF_ACCOUNTS, register.PRODUCT_IDEAS
 CHECK_SECONDS = 3600
 
 
@@ -232,6 +237,26 @@ def run_small_claims(today=None, path=None):
     return _supervise(SMALL_CLAIM_JOB, small_claims.RULES.version, (lambda: small_claim_store.supervise(path), lambda: small_claim_store.forget_hints(path)), today, path)
 
 
+def run_experiment_starts(today=None, path=None):
+    """Startet Experimente innerhalb einer freigegebenen Art und prüft deren Abbruchregel."""
+    return _supervise(EXPERIMENT_START_JOB, experiment_register.START_RULES.version, (experiment_store.abort_harmful, lambda: experiment_store.start_within_kinds(today)), today, path)
+
+
+def run_tariff_adoption(today=None, path=None):
+    """Übernimmt eindeutige Tarifvorschläge, solange die gemessene Fehlerquote klein ist."""
+    return _supervise(TARIFF_JOB, tariff_rules.ADOPTION.version, (market_store.adopt_tariffs,), today, path)
+
+
+def run_staff_accounts(today=None, path=None):
+    """Legt Konten aus der Personaldatei an und sperrt sie am Austrittstag."""
+    return _supervise(STAFF_JOB, personnel.RULES.version, (lambda: personnel_store.apply(today),), today, path)
+
+
+def run_product_ideas(today=None, path=None):
+    """Rechnet Leistungsideen neu, wenn sich Schäden, Regeln oder Produkt geändert haben."""
+    return _supervise(IDEA_JOB, as_if.RECALCULATION, (analysis_store.recalculate,), today, path)
+
+
 def run_events(today=None, path=None):
     """Wertet neue Vertragsereignisse aus. Unklare Fälle kommen in die Prüfliste."""
     return _run(EVENT_JOB, event_rules.RULESET, worker.policies_open, _events, today, path)
@@ -335,7 +360,7 @@ def run_reports(today=None, path=None):
 JOBS = ((CONCLUSION_JOB, run_conclusions), (ACCESS_JOB, run_invitations), (RENEWAL_JOB, run_renewals), (ADJUSTMENT_JOB, run_adjustments), (JOB, run), (BANK_JOB, run_bank), (SANCTIONS_JOB, run_sanctions), (SMALL_CLAIM_JOB, run_small_claims), (DUNNING_JOB, run_dunning), (PROPOSAL_JOB, run_proposals),
         (REFUND_JOB, run_refunds), (EVENT_JOB, run_events), (REVIEW_JOB, run_reviews), (RETRY_JOB, run_retries), (DELIVERY_JOB, run_deliveries), (MAIL_JOB, run_mail_hints), (MAILBOX_JOB, run_mailbox),
         (REMEDY_JOB, run_remedies), (DISPUTE_JOB, run_disputes), (RECOVERY_JOB, run_recovery_proposals), (EXPERIMENT_JOB, run_experiments), (ERASURE_JOB, run_erasure),
-        (REPORT_JOB, run_reports), (WORKLIST_JOB, run_worklist), (OVERSIGHT_JOB, run_oversight))
+        (REPORT_JOB, run_reports), (EXPERIMENT_START_JOB, run_experiment_starts), (TARIFF_JOB, run_tariff_adoption), (STAFF_JOB, run_staff_accounts), (IDEA_JOB, run_product_ideas), (WORKLIST_JOB, run_worklist), (OVERSIGHT_JOB, run_oversight))
 
 
 def run_all(today=None, path=None):
@@ -384,6 +409,14 @@ def summary(result):
         return f"Tageslauf: {result['checked']} Namen mit der Sanktionsliste verglichen, {result['created']} neue Treffer, {result['failed']} Fehler."
     if result["job"] == SMALL_CLAIM_JOB:
         return f"Tageslauf: {result['checked']} bestätigte Schäden geprüft, {result['created']} zugesagt oder alte Auffälligkeiten gelöscht, {result['failed']} Fehler."
+    if result["job"] == EXPERIMENT_START_JOB:
+        return f"Tageslauf: {result['checked']} Experimente geprüft, {result['created']} gestartet oder abgeschaltet, {result['failed']} Fehler."
+    if result["job"] == TARIFF_JOB:
+        return f"Tageslauf: {result['checked']} Tarifvorschläge geprüft, {result['created']} übernommen, {result['failed']} Fehler."
+    if result["job"] == STAFF_JOB:
+        return f"Tageslauf: {result['checked']} Personen geprüft, {result['created']} Konten angelegt oder gesperrt, {result['failed']} Fehler."
+    if result["job"] == IDEA_JOB:
+        return f"Tageslauf: {result['checked']} Leistungsideen geprüft, {result['created']} neu berechnet, {result['failed']} Fehler."
     if result["job"] == CONCLUSION_JOB:
         return (f"Tageslauf: {result['checked']} offene Anträge geprüft, {result['created']} Schritte ausgeführt, "
                 f"{result['failed']} Fehler.")

@@ -16,6 +16,9 @@ def current():
     from ..modules.market import page_text, register_file, tariff_rules
     from ..modules.oversight import register, sampling
     from ..modules.worklist.register import VERSION as worklist
+    from ..modules.experiments import register as experiment_register
+    from ..modules.analytics import as_if
+    from ..modules.access import personnel
     from ..modules.followups import rules as followups
     from ..modules.customers import self_service
     from ..modules.customers.privacy import retention
@@ -37,5 +40,7 @@ def current():
         register.JUDGMENT_PAYMENTS: followups.JUDGMENTS, register.RECOVERY_PROPOSALS: followups.RECOVERY_PROPOSALS.version,
         register.DELIVERY_RETRIES: followups.RETRIES.version, register.REVIEW_CLOSURE: followups.REVIEWS,
         register.ERASURE: f"{followups.ERASURE.version}, {retention.RULES.version}",
+        register.EXPERIMENT_STARTS: experiment_register.START_RULES.version, register.TARIFF_ADOPTION: tariff_rules.ADOPTION.version,
+        register.STAFF_ACCOUNTS: personnel.RULES.version, register.PRODUCT_IDEAS: as_if.RECALCULATION,
         register.OWN_REQUESTS: self_service.REQUESTS.version, register.BIRTH_DATES: self_service.BIRTH_DATES.version, register.DUPLICATES: self_service.DUPLICATES.version,
     }

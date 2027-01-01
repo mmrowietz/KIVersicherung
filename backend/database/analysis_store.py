@@ -13,6 +13,7 @@ from .own_files import OwnDatabase, immutable
 from .paths import analysis_path
 
 SHOWN = 20  # Neueste Einträge je Art
+RULE_ACTOR = "Rechenregel"
 TABLES = ("claim_samples", "claim_sample_cases", "benefit_ideas", "benefit_simulations", "tariff_samples", "tariff_sample_tariffs", "benefit_price_estimates")
 _BY = "recorded_by TEXT NOT NULL, recorded_at TEXT NOT NULL"
 _V1 = f"""
@@ -107,6 +108,28 @@ def simulate(idea_id, sample_id, actor):
         result = as_if.simulate(json.loads(found["definition"]), PRODUCT, cases, years) | {"today": as_if.coverage_costs(PRODUCT, cases, years)}
         return _insert(db, "benefit_simulations", {"idea_id": idea_id, "sample_id": sample_id, "product_version": PRODUCT.version, "ruleset": as_if.VERSION,
                                                    "assignment_ruleset": assignment.RULESET, "result": result}, actor)
+
+
+def recalculate():
+    """Tageslauf: rechnet jede Idee mit den neuesten Schäden neu, wenn es für diesen Stand noch kein Ergebnis gibt. Liefert geprüfte, neue und gescheiterte."""
+    with reading() as db:
+        sample = db and db.execute("SELECT id FROM claim_samples ORDER BY id DESC LIMIT 1").fetchone()
+        if not sample:
+            return 0, 0, 0
+        ideas = [row["id"] for row in db.execute("SELECT id FROM benefit_ideas ORDER BY id")]
+        known = {row["idea_id"] for row in db.execute("SELECT idea_id FROM benefit_simulations WHERE sample_id = ? AND product_version = ? AND ruleset = ? AND assignment_ruleset = ?",
+                                                      (sample["id"], PRODUCT.version, as_if.VERSION, assignment.RULESET))}
+    added = failed = 0
+    for number in ideas:
+        if number in known:
+            continue
+        try:
+            simulate(number, sample["id"], RULE_ACTOR)
+            added += 1
+        except (ValueError, KeyError) as error:  # Eine alte Idee passt nicht mehr zum Produkt. Die übrigen laufen weiter.
+            failed += 1
+            print(f"Leistungsidee {number}: {type(error).__name__}")
+    return len(ideas), added, failed
 
 
 def add_tariffs(data, actor):

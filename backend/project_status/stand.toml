@@ -560,12 +560,13 @@ rest = "Die feste Regel arbeitet immer, die KI nur für erfundene Texte. Offen: 
 id = 54
 title = "Interne Abläufe: Markt, Experimente, Konten, Produktideen"
 area = "Automatisierung"
-state = "approved"
+state = "done"
 size = "M"
 needs = [47]
 decisions = ["E42", "E43"]
-docs = ["automatisierungsumbau.md"]
+docs = ["automatisierungsumbau.md", "konten-personaldatei.md"]
 model = "Sonnet 5.6, mittel"
+rest = "Besondere Rechte sind noch nicht befristet. Testarten erst nach Rechtsprüfung E25 freigeben. Die Personaldatei wird von Hand eingelesen"
 
 [[steps]]
 id = 55

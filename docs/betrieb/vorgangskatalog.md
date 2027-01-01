@@ -214,6 +214,7 @@ Diese Vorgänge gelten für alle Sparten. Ihr Ablauf führt die Folgen selbst au
 | Konten und Anmeldung | `login` Anmeldung | Kontoinhaber | umgesetzt |
 | Konten und Anmeldung | `logout` Abmeldung | Kontoinhaber | umgesetzt |
 | Konten und Anmeldung | `password_change` Änderung des eigenen Passworts | Kontoinhaber | umgesetzt |
+| Konten und Anmeldung | `personnel_import` Einlesen der Personaldatei | Versicherer | umgesetzt |
 | Konten und Anmeldung | `account_creation` Anlage eines Kontos | Versicherer | umgesetzt |
 | Konten und Anmeldung | `account_role_change` Änderung der Rollen | Versicherer | umgesetzt |
 | Konten und Anmeldung | `account_disabling` Sperrung eines Kontos | Versicherer | umgesetzt |
@@ -229,6 +230,8 @@ Diese Vorgänge gelten für alle Sparten. Ihr Ablauf führt die Folgen selbst au
 | Experimente | `element_catalogue_release` Freigabe der Schutzstufen | Versicherer | umgesetzt |
 | Experimente | `experiment_registration` Eintrag eines Experiments | Versicherer | umgesetzt |
 | Experimente | `experiment_approval` Freigabe eines Experiments | Versicherer | umgesetzt |
+| Experimente | `experiment_kind_approval` Freigabe einer Testart | Versicherer | umgesetzt |
+| Experimente | `experiment_kind_revocation` Rücknahme einer Testart | Versicherer | umgesetzt |
 | Experimente | `experiment_start` Start eines Experiments | Versicherer | umgesetzt |
 | Experimente | `experiment_shutdown` Abschaltung eines Experiments | Versicherer | umgesetzt |
 | Experimente | `experiment_end` Ende der Laufzeit eines Experiments | Versicherer | umgesetzt |

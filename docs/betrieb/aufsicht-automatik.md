@@ -40,6 +40,10 @@ Schritt 47 im [Umbauplan](../plaene/automatisierungsumbau.md#47-aufsicht-über-a
 | `legal-updates` | Rechtsquellen abgleichen | nein | § 29 VAG | Der Bestand altert. Mitarbeitende können einen Abruf selbst starten. |
 | `legal-opinions` | Gutachten übernehmen | nein | § 29 VAG | Neue Fassungen werden nicht übernommen. |
 | `small-claims` | [Kleine Schäden zusagen](../schaden/kleine-schaeden.md) | ja | Art. 22 DSGVO; § 37 BDSG | Die Regel rechnet nur mit. Jeden Schaden entscheidet eine Person. |
+| `experiment-start` | [Experimente einer freigegebenen Art starten](experimente.md#testarten-schritt-54-e42) | nein | Art. 5, 6, 21 DSGVO | Entwürfe warten auf zwei Freigaben. Laufende Experimente lassen sich abschalten. |
+| `tariff-adoption` | [Erkannte Tarife übernehmen](../vertrag/tarifvorschlaege.md#übernahme-ohne-bestätigung-schritt-54-e43) | nein | § 23 VAG | Jeden Vorschlag entscheidet eine Person. |
+| `staff-accounts` | [Konten aus der Personaldatei führen](konten-personaldatei.md) | nein | Art. 32 DSGVO; § 26 BDSG | Konten legt und sperrt ein Admin von Hand. |
+| `product-ideas` | [Leistungsideen neu berechnen](../vertrag/produktentwicklung.md#neu-rechnen-von-selbst-schritt-54) | nein | § 23 VAG | Mitarbeitende starten Auswertungen selbst. |
 | `claim-analysis` | Schadenauswertung | nein | Art. 9, 22 DSGVO; Art. 4 KI-Verordnung | Auswertungen warten. Schäden werden ohne sie bearbeitet. |
 | `message-triage` | [Nachrichten einordnen](post-mit-ki.md) | nein | § 130 BGB; Art. 4 KI-Verordnung | Läufe warten. Die feste Regel markiert eilige Nachrichten weiter beim Eingang. |
 | `message-answers` | [Einfache Fragen beantworten](post-mit-ki.md) | ja | Art. 50 KI-Verordnung; § 6 VVG | Es entstehen nur Entwürfe. Jede Nachricht beantwortet eine Person. |

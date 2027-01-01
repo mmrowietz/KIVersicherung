@@ -1,6 +1,6 @@
-written_on = "2026-12-27"
-model = "claude-opus-5-6"
-subject = "28e61af90cb831a8"
+written_on = "2027-01-01"
+model = "claude-sonnet-5-6"
+subject = "3e575c4505778bd5"
 certainty = "medium"
 builds_on = ["G2"]
 
@@ -15,7 +15,7 @@ Sperren sollten immer sofort und automatisch wirken.
 '''
 
 facts = '''
-Ein Administrator legt Konten mit Rollen und Startpasswort an, ändert Rollen, sperrt, gibt frei und setzt Passwörter zurück. Der letzte aktive Administrator kann nicht entfernt werden. Alle Schritte werden protokolliert. Eine Verbindung zu einer Personalverwaltung gibt es nicht.
+Ein Administrator legt Konten mit Rollen und Startpasswort an, ändert Rollen, sperrt, gibt frei und setzt Passwörter zurück. Der letzte aktive Administrator kann nicht entfernt werden. Alle Schritte werden protokolliert. Seit Schritt 54 liest ein Administrator eine Personaldatei ein. Eine Regel legt daraus Konten nur mit der Rolle internal an und sperrt sie am Austrittstag. Besondere Rechte vergibt die Regel nie. Eine Befristung besonderer Rechte gibt es noch nicht.
 '''
 
 counter = '''
@@ -66,6 +66,13 @@ Ein Administrator kann Kontrollen umgehen. Mit der Rolle legal gibt jemand Texte
 result = '''
 Bei besonderen Rechten entscheidet eine Person.
 '''
+
+[[ratings]]
+event = "personnel_import"
+title = ""
+level = "0"
+reason = "Die Datei übernimmt Angaben, die die Personalverwaltung bereits festgestellt hat, und wird vollständig geprüft."
+provisions = "Art. 32 DSGVO; § 26 BDSG"
 
 [[ratings]]
 event = "account_creation"

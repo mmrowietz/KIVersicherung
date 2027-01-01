@@ -183,6 +183,16 @@ Baut auf den geplanten Schritten [26, 33 und 45](../betrieb/umsetzung-aenderunge
 
 **Abnahme:** Kein besonderes Recht entsteht ohne Freigabe. Fremde Websites werden weiter nur nach Prüfung durch `legal` abgerufen.
 
+**Akzeptanzkriterien der Umsetzung (1. Januar 2027):**
+
+1. **Testart:** Zwei Personen, eine mit der Rolle `legal`, geben eine Art frei: Elemente, längste Laufzeit, erlaubte Kennzahlen, Abbruchregel und Abwägung. Ein Experiment innerhalb der Art startet ohne eigene Freigabe. Elemente der Stufe `rights` starten nie von selbst. Liegt eine Variante nach der Abbruchregel schlechter, schaltet die Regel sie ab.
+2. **Tarife:** Erst ab 200 von Personen geprüften Vorschlägen mit höchstens 2 Prozent Fehlern übernimmt die Regel eindeutige Vorschläge. Jeder zwanzigste bleibt bei der Person, damit die Quote gemessen bleibt. Steigt sie, hört die Regel auf. Übernahmen sind als „automatisch erkannt“ gekennzeichnet.
+3. **Konten:** Aus der Personaldatei entstehen Konten nur mit der Rolle `internal`. Am Austrittstag wird das Konto gesperrt. Besondere Rechte vergibt und entzieht weiter ein Mensch, der letzte Administrator bleibt aktiv.
+4. **Produktideen:** Nach neuen Schadensätzen, Regeln oder Produktversionen rechnet der Tageslauf jede Idee neu. Ohne Änderung entsteht kein Eintrag.
+5. Jeder neue Ablauf steht in der Aufsicht, lässt sich anhalten und braucht in bestehenden Beständen eine Freigabe.
+
+**Umgesetzt am 1. Januar 2027.** Einzelheiten: [Testarten](../betrieb/experimente.md#testarten-schritt-54-e42), [Tarifübernahme](../vertrag/tarifvorschlaege.md#übernahme-ohne-bestätigung-schritt-54-e43), [Personaldatei](../betrieb/konten-personaldatei.md), [Leistungsideen](../vertrag/produktentwicklung.md#neu-rechnen-von-selbst-schritt-54). Nicht umgesetzt: Befristung besonderer Rechte.
+
 ### 55. Pflichtprozesse für einen echten Betrieb
 
 Diese Prozesse sparen keinen Aufwand, das Gesetz verlangt sie: Notfälle und IT-Vorfälle (N20), Datenpannen (N21), Produktfreigabe (N1), Tarif (N2), falsche Angaben (N5), Personenschäden (N9), Aufsichtsberichte (B32) und weitere. Für die Demo sind sie nicht nötig. Die Reihenfolge steht [bei den Gutachten](../recht/automatisierungsgutachten.md#reihenfolge-für-eine-spätere-umsetzung).

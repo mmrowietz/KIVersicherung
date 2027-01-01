@@ -117,3 +117,12 @@ Mit der Freigabe der Umsetzung am 26. Dezember 2026 entschieden.
 - Für 28 der 80 Anbieter fehlt eine Produktseite. Sie bleiben beim Erfassen von Hand, bis eine Fundstelle ergänzt ist.
 - Dokumente (PDF) liefern Textstellen für die Leistungen, aber keine Tarifvorschläge.
 - Maßgeblich sind immer die Bedingungen des Anbieters, nicht die Produktseite.
+
+## Übernahme ohne Bestätigung (Schritt 54, E43)
+
+Die Regel `tarifuebernahme-v1` übernimmt Vorschläge erst, wenn Personen mindestens 200 Vorschläge entschieden haben und höchstens 2 Prozent falsch waren. Als falsch zählen eine Ablehnung und ein berichtigter Name.
+
+- Übernommen wird nur, wenn genau ein Anbieter der Website die Sparte meldet und die Seite den Tarif noch nennt. Ein vorhandener Tarif gleichen Namens wird zugeordnet.
+- Jeder zwanzigste Vorschlag bleibt bei der Person. So bleibt die Quote gemessen. Steigt sie, hört die Regel auf.
+- Übernahmen tragen den Erfasser `Tarifregel` und stehen auf der Seite unter „Automatisch erkannt“. Leistungen bleiben vorbelegt, bis eine Person sie bestätigt.
+- Quellen brauchen weiterhin die Freigabe durch `legal`. Tageslauf `tariff-adoption`, anhaltbar unter **Automatische Abläufe**.

@@ -233,6 +233,10 @@ SUBJECTS = {item.code: item for item in (
         State("review", "In der Prüfliste", "Eine Person muss den Fall prüfen."),
         State("closed", "Geprüft", "Der Eintrag ist mit Begründung abgeschlossen."),
     ), "Ereignisse entstehen mit jeder Bewegung eines Vertrags."),
+    Subject("personnel_record", "Stand der Personaldatei", (
+        State("none", "Nicht erfasst", "Zur Personalnummer ist nichts gespeichert."),
+        State("stored", "Gespeichert", "Erster Tag und Austrittstag sind bekannt. Neue Stände kommen hinzu."),
+    ), "Der neueste Stand je Personalnummer gilt."),
     Subject("account", "Konto", (
         State("none", "Kein Konto", "Es gibt kein Konto mit diesem Namen."),
         State("start_password", "Startpasswort", "Vor der Nutzung ist ein eigenes Passwort nötig."),
@@ -471,6 +475,12 @@ SUBJECTS = {item.code: item for item in (
         State("ended", "Beendet", "Die Laufzeit ist um. Alle sehen die Standardvariante."),
         State("shut_down", "Abgeschaltet", "Eine Person hat das Experiment abgeschaltet. Alle sehen die Standardvariante."),
     ), "Das Ende der Laufzeit wirkt sofort, der Tageslauf trägt es nach."),
+    Subject("experiment_kind", "Testart", (
+        State("none", "Nicht eingetragen", "Die Art steht nicht im Register."),
+        State("draft", "Entwurf", "Eine Person hat freigegeben, die zweite fehlt."),
+        State("approved", "Freigegeben", "Experimente innerhalb der Art starten ohne eigene Freigabe."),
+        State("revoked", "Zurückgenommen", "Aus der Art startet nichts mehr, laufende Experimente sind abgeschaltet."),
+    ), "Eine Art zurücknehmen darf jede Person allein."),
     Subject("experiment_participation", "Teilnahme eines Kunden an Experimenten", (
         State("none", "Keine Daten", "Zum Kunden sind keine Zuweisungen gespeichert."),
         State("assigned", "Zugeteilt", "Mindestens eine Variante ist unter einem Pseudonym zugeteilt."),
