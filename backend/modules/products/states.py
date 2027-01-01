@@ -616,6 +616,11 @@ SUBJECTS = {item.code: item for item in (
         State("none", "Nicht eingestuft", "Art, Bedeutung und beauftragte Person stehen noch nicht fest."),
         State("assessed", "Eingestuft", "Art der Leistung und beauftragte Person sind eingetragen. Jede Änderung ist ein neuer Eintrag."),
     ), "Ein eingetragenes Vertragsende wirkt am genannten Tag."),
+    Subject("privacy_document", "Datenschutz-Nachweise", (
+        State("none", "Nicht gespeichert", "Es gibt keine Fassung."),
+        State("saved", "Gespeichert", "Die Fassung wartet auf den Rat des Datenschutzes."),
+        State("advised", "Beraten", "Der Rat liegt vor. Die Geschäftsleitung bestätigt die Fassung mit einem Beschluss."),
+    ), "Bestätigt ist sie mit dem angenommenen Beschluss."),
 )}
 
 

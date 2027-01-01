@@ -132,6 +132,8 @@ SCOPES = {item.code: item for item in (Scope(*values) for values in (
       "incident_notice_waiver", "incident_reminder", "incident_closure")),
     ("B37", "Daten sichern, Systeme erfassen und Dienstleister einstufen", "company",
      ("backup_creation", "backup_test", "backup_expiry", "system_register_update", "provider_assessment")),
+    ("B38", "Datenschutz-Nachweise führen und bestätigen", "company",
+     ("privacy_record_save", "privacy_advice")),
     ("N1", "Produktfreigabe und Überwachung der Produkte", "development", (), "§ 23 VAG, IDD"),
     ("N2", "Tarifkalkulation und Zeichnungsrichtlinien", "development", (), "§ 31 VAG"),
     ("N3", "Beratung und Vertrieb, auch durch einen Chatbot", "application", (), "§§ 6, 7 VVG, KI-Verordnung"),

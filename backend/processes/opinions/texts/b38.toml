@@ -1,0 +1,98 @@
+written_on = "2027-01-01"
+model = "claude-sonnet-5-6"
+subject = "c4b21a9458963032"
+certainty = "medium"
+builds_on = ["G1"]
+
+question = '''
+Was darf die App beim Verzeichnis der Verarbeitungen, beim Löschplan und bei der Folgenabschätzung selbst tun, und wofür braucht sie Menschen?
+'''
+
+short_answer = '''
+Das Verzeichnis und den Löschplan kann die App aus ihren Katalogen bilden. Den Inhalt verantwortet das Unternehmen [1].
+Die Folgenabschätzung verlangt Wertungen zu Risiken, dafür braucht es Personen [2]. Den Rat der bestellten Person für den Datenschutz muss das Unternehmen einholen [3].
+Die Bestätigung durch zwei Personen der Geschäftsleitung ist eine eigene Festlegung.
+'''
+
+facts = '''
+Die App bildet das Verzeichnis aus Bereichen des Datenbestands, Personenbezugskatalog und Vorgangskatalog. Für die Folgenabschätzung erstellt sie einen Entwurf mit allen Abläufen, die ohne Person entscheiden. Eine Person ergänzt die markierten Lücken und speichert die Fassung. Die bestellte Person für den Datenschutz gibt Rat, zwei Personen der Geschäftsleitung beschließen.
+In neu eingerichteten Beständen laufen entscheidende Abläufe erst nach bestätigter Folgenabschätzung.
+'''
+
+counter = '''
+Gegen das Verzeichnis aus Katalogen spricht, dass Verarbeitungen außerhalb der App darin fehlen, etwa E-Mail oder Buchhaltung. Diese muss das Unternehmen ergänzen.
+'''
+
+minimum = '''
+Auslöser: erste Einrichtung, neue Verarbeitung oder neuer entscheidender Ablauf.
+Person: eine Person für die Ergänzung, die Person für den Datenschutz für den Rat, zwei Personen der Leitung für die Bestätigung.
+Angaben: Wortlaut, Prüfsumme und Rat.
+Handlung: ergänzen, beraten, bestätigen oder ablehnen.
+Nachweis: Fassungen, Rat und Beschluss mit Person und Zeitpunkt.
+'''
+
+own_rules = '''
+Die Bestätigung durch zwei Personen und die Sperre für neue Bestände sind eigene Festlegungen. Das Gesetz nennt dafür keine Zahl.
+'''
+
+changes = '''
+1. Anschrift des Verantwortlichen und Verarbeitungen außerhalb der App ergänzen.
+2. Die Folgenabschätzung vor echtem Betrieb juristisch prüfen lassen.
+'''
+
+open_points = '''
+- Ob jeder einzelne Ablauf ein hohes Risiko birgt, ist nicht geprüft. Die App behandelt alle entscheidenden Abläufe gemeinsam.
+'''
+
+[[sections]]
+title = "Wer führt das Verzeichnis?"
+text = '''
+Jeder Verantwortliche führt ein Verzeichnis seiner Verarbeitungen [1]. Wer es erstellt, schreibt die Verordnung nicht vor.
+'''
+result = '''
+Die App bildet es selbst. Eine Person prüft neue Fassungen.
+'''
+
+[[sections]]
+title = "Wer bewertet die Risiken?"
+text = '''
+Vor Verarbeitungen mit voraussichtlich hohem Risiko führt der Verantwortliche eine Abschätzung durch, für ähnliche Vorgänge genügt eine [2]. Er holt den Rat der bestellten Person ein [3].
+'''
+result = '''
+Bewertung und Rat brauchen Menschen. Die App bereitet den Entwurf vor und sperrt in neuen Beständen.
+'''
+
+[[ratings]]
+event = "privacy_record_save"
+title = ""
+level = "3"
+reason = "Der Verantwortliche steht für Inhalt und Bewertung ein [1] [2]."
+provisions = "Art. 30, 35 DSGVO"
+
+[[ratings]]
+event = "privacy_advice"
+title = ""
+level = "3"
+reason = "Der Rat ist eine Aufgabe der bestellten Person [3]."
+provisions = "Art. 35 DSGVO"
+
+[[sources]]
+kind = "provision"
+act = "dsgvo"
+key = "art30"
+direction = "limits"
+quote = '''Jeder Verantwortliche und gegebenenfalls sein Vertreter führen ein Verzeichnis aller Verarbeitungstätigkeiten'''
+
+[[sources]]
+kind = "provision"
+act = "dsgvo"
+key = "art35"
+direction = "limits"
+quote = '''führt der Verantwortliche vorab eine Abschätzung der Folgen der vorgesehenen Verarbeitungsvorgänge'''
+
+[[sources]]
+kind = "provision"
+act = "dsgvo"
+key = "art35"
+direction = "limits"
+quote = '''holt bei der Durchführung einer Datenschutz-Folgenabschätzung den Rat des Datenschutzbeauftragten'''

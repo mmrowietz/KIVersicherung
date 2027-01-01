@@ -114,6 +114,8 @@ class InventoryTests(PrivacyCase):
         # Beschlüsse nennen Mitarbeitende, Vorfälle laut Formular keine Namen. Empfänger stehen einzeln in incident_recipients.
         rule_texts |= {(f"governance_{table}", name) for table, name in (("resolutions", "title"), ("resolutions", "content"), ("resolutions", "details"),
                                                                          ("votes", "reason"), ("notices", "reference"))}
+        # Datenschutz-Nachweise beschreiben Verarbeitungen und laut Formular keine Kunden.
+        rule_texts |= {("privacy_documents", "content"), ("privacy_documents", "sha256"), ("privacy_advice", "text")}
         rule_texts |= {("incidents", "title"), ("incident_assessments", "reason"), ("incident_notices", "reason"), ("incident_notices", "content"),
                        *(("incident_submissions", name) for name in ("content", "reference", "late_reason"))}
         # Systemverzeichnis und Dienstleister beschreiben das Unternehmen, die beauftragte Person ist ein Konto.

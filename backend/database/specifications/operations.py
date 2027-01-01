@@ -866,6 +866,14 @@ OPERATIONS = (
         step("assess-provider", "implemented", "atomic", "Dienstleister einstufen und eine Person beauftragen.", reads=("service_providers", "governance", "accounts", "model_controls"), appends=("service_providers",),
              rules=("Wichtige Ausgliederungen nur mit angenommenem Beschluss (§ 32 VAG).", "Die App sendet keine Anzeige an die Aufsicht.")),
     ), False),
+    WorkflowSpec("privacy-records", "1", (
+        step("save", "implemented", "atomic", "Verzeichnis aus den Katalogen bilden oder Folgenabschätzung speichern.", reads=("privacy_records",), appends=("privacy_records",),
+             events=("privacy_record_save",), rules=("Regel datenschutz-demo-v1: keine Lücken, jede Fassung mit Prüfsumme.",)),
+        step("advise", "implemented", "atomic", "Rat der bestellten Person für den Datenschutz speichern.", reads=("privacy_records", "governance"), appends=("privacy_records",),
+             events=("privacy_advice",)),
+        step("submit", "implemented", "atomic", "Fassung der Geschäftsleitung zum Beschluss vorlegen.", reads=("privacy_records", "governance"), appends=("governance",),
+             events=("board_resolution_proposal",)),
+    ), False),
     WorkflowSpec("premium-adjustment", "2", (
         step("preview", "implemented", "atomic", "Prozentsatz, Stichtag, Bestand und erwartete Beiträge festhalten.",
              reads=("customers", "customer_merges", "policies", "policy_versions", "policy_changes", "policy_intervals",

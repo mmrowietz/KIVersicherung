@@ -51,7 +51,7 @@ export function governanceView(data) {
   return `<section class="detail-panel"><h2>Offen</h2>${cards(waiting) || '<p>Kein Beschluss wartet.</p>'}</section>
     <section class="detail-panel"><h2>Schlüsselfunktionen</h2><div class="application-list">${data.functions.map(functionCard).join('')}</div></section>
     <section class="detail-panel"><h2>Beschluss vorlegen</h2><form class="application-form" data-propose>
-      <label>Art <select name="kind">${data.kinds.filter((kind) => !kind.staffing).map((kind) => `<option value="${escapeHtml(kind.code)}">${escapeHtml(`${kind.label} (${kind.provisions})`)}</option>`).join('')}</select></label>
+      <label>Art <select name="kind">${data.kinds.filter((kind) => !kind.staffing && kind.code !== 'privacy').map((kind) => `<option value="${escapeHtml(kind.code)}">${escapeHtml(`${kind.label} (${kind.provisions})`)}</option>`).join('')}</select></label>
       <label>Titel <input name="title" maxlength="160" required></label><label>Wortlaut <textarea name="content" rows="5" maxlength="4000" required></textarea></label>
       <button class="primary-button">Zur Abstimmung vorlegen</button></form>
       <p>Eigene Abläufe haben: ${data.elsewhere.map((item) => `<a href="${escapeHtml(item.href)}">${escapeHtml(item.title)}</a>`).join(', ')}.</p></section>

@@ -82,6 +82,8 @@ Leitung und Zuständige kommen zuerst, weil spätere Teile Beschlüsse und benan
 
 **Abnahme:** Das Verzeichnis der Verarbeitungen entsteht aus Vorgangskatalog, Datenbestandskatalog und Personenbezugskatalog. Eine neue Verarbeitung fällt beim Test auf. Automatische Entscheidungen laufen in neuen Beständen erst nach gespeicherter Folgenabschätzung. Der Löschplan nennt je Datenart Frist und Vorschrift.
 
+**Umgesetzt am 1. Januar 2027**, siehe [Datenschutz-Nachweise](../recht/datenschutz-nachweise.md).
+
 ## 78. Produkt- und Tariffreigabe
 
 **Wo eine Person nötig ist:** Zwei leitende Personen geben jedes Produkt und jede wesentliche Änderung frei (§ 23 Abs. 1a VAG). Die Versicherungsmathematik nimmt Stellung (§ 31 Abs. 2 VAG).
