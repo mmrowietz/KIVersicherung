@@ -1,6 +1,6 @@
 written_on = "2027-01-01"
 model = "claude-sonnet-5-6"
-subject = "3e575c4505778bd5"
+subject = "652ef0d360148ac5"
 certainty = "medium"
 builds_on = ["G2"]
 
@@ -15,7 +15,7 @@ Sperren sollten immer sofort und automatisch wirken.
 '''
 
 facts = '''
-Ein Administrator legt Konten mit Rollen und Startpasswort an, ändert Rollen, sperrt, gibt frei und setzt Passwörter zurück. Der letzte aktive Administrator kann nicht entfernt werden. Alle Schritte werden protokolliert. Seit Schritt 54 liest ein Administrator eine Personaldatei ein. Eine Regel legt daraus Konten nur mit der Rolle internal an und sperrt sie am Austrittstag. Besondere Rechte vergibt die Regel nie. Eine Befristung besonderer Rechte gibt es noch nicht.
+Ein Administrator legt Konten mit Rollen und Startpasswort an, ändert Rollen, sperrt, gibt frei und setzt Passwörter zurück. Der letzte aktive Administrator kann nicht entfernt werden. Alle Schritte werden protokolliert. Seit Schritt 54 liest ein Administrator eine Personaldatei ein. Eine Regel legt daraus Konten nur mit der Rolle internal an und sperrt sie am Austrittstag. Besondere Rechte vergibt die Regel nie. Besondere Rechte gelten 365 Tage. Ein Administrator beantragt Vergabe oder Verlängerung, ein anderer gibt frei. Gibt es keinen anderen, genügt einer.
 '''
 
 counter = '''
@@ -86,6 +86,20 @@ event = "account_role_change"
 title = ""
 level = "2"
 reason = "Normale Wechsel folgen der Aufgabe. Besondere Rechte und unvereinbare Rollen [4] gibt eine verantwortliche Person frei, weil die Leitung Verantwortung klar zuweisen muss [3]."
+provisions = "Art. 5 DORA; § 23 VAG"
+
+[[ratings]]
+event = "account_right_request"
+title = ""
+level = "2"
+reason = "Ob jemand ein besonderes Recht braucht, ist eine Einschätzung zur Person und Aufgabe [3]."
+provisions = "Art. 5 DORA; § 23 VAG"
+
+[[ratings]]
+event = "account_right_grant"
+title = ""
+level = "2"
+reason = "Die Freigabe gibt eine zweite verantwortliche Person befristet, damit Zuständigkeiten klar und getrennt bleiben [3]."
 provisions = "Art. 5 DORA; § 23 VAG"
 
 [[ratings]]

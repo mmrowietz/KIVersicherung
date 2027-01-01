@@ -4,14 +4,18 @@ import hmac
 import secrets
 import sqlite3
 from contextlib import closing, contextmanager
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 
+from ..database import clock
 from ..database.paths import auth_path
 
 # ``legal`` und ``management`` öffnen keinen eigenen Bereich, sondern erlauben in der internen Steuerung weitere Entscheidungen: die Freigabe
 # rechtlicher Einordnungen und Beschlüsse der Geschäftsleitung.
 ROLES = ("admin", "customer", "internal", "legal", "management", "technical")
 WITH_INTERNAL = ("legal", "management")
+# Besondere Rechte gelten befristet und werden einzeln freigegeben, siehe docs/betrieb/besondere-rechte.md (Regel besondere-rechte-v1).
+SPECIAL = ("admin", "legal", "management", "technical")
+RIGHT_DAYS = 365
 SESSION_LIFETIME = timedelta(hours=8)
 LOCK_WINDOW = timedelta(minutes=15)
 MAX_FAILURES = 5
@@ -65,7 +69,65 @@ def _open():
     """)
     if "must_change_password" not in {row["name"] for row in db.execute("PRAGMA table_info(users)")}:
         db.execute("ALTER TABLE users ADD COLUMN must_change_password INTEGER NOT NULL DEFAULT 0")
+    if not _has_grants(db):
+        _create_grants(db)
     return db
+
+
+def _has_grants(db):
+    return db.execute("SELECT 1 FROM sqlite_master WHERE name = 'role_grants'").fetchone()
+
+
+def _create_grants(db):
+    """Legt den Verlauf der besonderen Rechte an. Bestehende Rechte gelten von da an für die volle Dauer."""
+    with db:
+        db.execute("BEGIN IMMEDIATE")
+        if _has_grants(db):
+            return
+        db.execute("CREATE TABLE role_grants (id INTEGER PRIMARY KEY, username TEXT NOT NULL, role TEXT NOT NULL, "
+                   "action TEXT NOT NULL CHECK (action IN ('requested', 'granted', 'revoked')), actor TEXT NOT NULL, expires_on TEXT, recorded_at TEXT NOT NULL)")
+        db.execute("CREATE INDEX role_grants_right ON role_grants(username, role, id)")
+        for user in db.execute("SELECT username, roles FROM users").fetchall():
+            for role in set(user["roles"].split(",")) & set(SPECIAL):
+                _record(db, user["username"], role, "granted", "uebernahme")
+
+
+def _record(db, username, role, action, actor):
+    expires_on = str(date.fromisoformat(clock.today()) + timedelta(days=RIGHT_DAYS)) if action == "granted" else None
+    db.execute("INSERT INTO role_grants (username, role, action, actor, expires_on, recorded_at) VALUES (?, ?, ?, ?, ?, ?)",
+               (username, role, action, actor, expires_on, _stamp(_now())))
+
+
+def _right(db, username, role):
+    """Letzte Freigabe und offener Antrag. Ein Antrag auf Verlängerung lässt die laufende Freigabe gelten."""
+    rows = db.execute("SELECT action, actor, expires_on FROM role_grants WHERE username = ? AND role = ? ORDER BY id DESC", (username, role)).fetchall()
+    decided = next((row for row in rows if row["action"] != "requested"), None)
+    return {"expires_on": decided["expires_on"] if decided else None,
+            "requested_by": rows[0]["actor"] if rows and rows[0]["action"] == "requested" else None}
+
+
+def _state(db, user, role):
+    """``valid``, ``pending`` (nie freigegeben), ``expired`` oder ``overdue`` (abgelaufen, wirkt als letzter Admin weiter)."""
+    expires_on = _right(db, user["username"], role)["expires_on"]
+    if not expires_on:
+        return "pending"
+    if expires_on >= clock.today():
+        return "valid"
+    if role == "admin" and not any("admin" in row["roles"].split(",") and (_right(db, row["username"], "admin")["expires_on"] or "") >= clock.today()
+                                   for row in db.execute("SELECT username, roles FROM users WHERE disabled_at IS NULL").fetchall()):
+        return "overdue"
+    return "expired"
+
+
+def _effective(db, user):
+    """Rollen, die heute wirken."""
+    return [role for role in user["roles"].split(",") if role not in SPECIAL or _state(db, user, role) in ("valid", "overdue")]
+
+
+def _has_second(db, actor, username):
+    """Gibt es außer Antragsteller und Empfänger einen Admin, der freigeben kann?"""
+    return any("admin" in _effective(db, row) for row in db.execute(
+        "SELECT username, roles FROM users WHERE disabled_at IS NULL AND username NOT IN (?, ?)", (actor, username)).fetchall())
 
 
 def _hash(password, salt):
@@ -108,11 +170,11 @@ def _find(db, username):
 
 
 def _keep_an_admin(db, user):
-    """Wird vor dem Sperren oder Entziehen der Rolle aufgerufen."""
-    if user["disabled_at"] or "admin" not in user["roles"].split(","):
+    """Wird vor dem Sperren oder Entziehen der Rolle aufgerufen. Ein nie freigegebenes Recht zählt nicht, ein abgelaufenes wirkt notfalls weiter."""
+    if user["disabled_at"] or "admin" not in _effective(db, user):
         return
-    others = db.execute("SELECT roles FROM users WHERE disabled_at IS NULL AND username <> ?", (user["username"],))
-    if not any("admin" in row["roles"].split(",") for row in others):
+    others = db.execute("SELECT username, roles FROM users WHERE disabled_at IS NULL AND username <> ?", (user["username"],)).fetchall()
+    if not any("admin" in row["roles"].split(",") and _right(db, row["username"], "admin")["expires_on"] for row in others):
         raise ValueError("Der letzte aktive Admin kann nicht gesperrt werden oder die Rolle verlieren.")
 
 
@@ -135,7 +197,7 @@ def _store_password(db, username, password, must_change):
     _revoke_sessions(db, username)
 
 
-def _insert_user(db, username, password, roles, customer_id, actor, must_change=False):
+def _insert_user(db, username, password, roles, customer_id, actor, must_change=False, second_person=False):
     """Prüft und speichert ein Konto in der Transaktion des Aufrufers."""
     if not isinstance(username, str) or not 3 <= len(username) <= 80 or username != username.strip():
         raise ValueError("Der Benutzername benötigt 3 bis 80 Zeichen ohne Randleerzeichen.")
@@ -149,20 +211,55 @@ def _insert_user(db, username, password, roles, customer_id, actor, must_change=
                     int(must_change)))
     except sqlite3.IntegrityError:
         raise ValueError("Der Benutzername ist bereits vergeben.") from None
+    _add_rights(db, username, set(roles) & set(SPECIAL), actor, second_person)
     _log(db, username, "created", actor)
 
 
-def create_user(username, password, roles, customer_id=None, *, actor="cli", must_change=False):
+def _add_rights(db, username, roles, actor, second_person):
+    """Neu vergebene besondere Rechte: sofort wirksam oder als Antrag, wenn eine zweite Person freigeben kann."""
+    if roles:
+        action = "requested" if second_person and _has_second(db, actor, username) else "granted"
+        for role in sorted(roles):
+            _record(db, username, role, action, actor)
+
+
+def create_user(username, password, roles, customer_id=None, *, actor="cli", must_change=False, second_person=False):
     with _write() as db:
-        _insert_user(db, username, password, roles, customer_id, actor, must_change)
+        _insert_user(db, username, password, roles, customer_id, actor, must_change, second_person)
 
 
-def set_roles(username, roles, customer_id=None, *, actor="cli"):
+def confirm_right(username, role, actor):
+    """Beantragt die Vergabe oder Verlängerung eines besonderen Rechts oder gibt den Antrag einer anderen Person frei."""
+    if role not in SPECIAL:
+        raise ValueError("Unbekanntes besonderes Recht.")
+    with _write() as db:
+        user = _find(db, username)
+        if role not in user["roles"].split(","):
+            raise ValueError("Das Konto hat diese Rolle nicht.")
+        requested_by = _right(db, username, role)["requested_by"]
+        if not _has_second(db, actor, username):
+            action = "granted"
+        elif not requested_by:
+            action = "requested"
+        elif actor in (requested_by, username):
+            raise ValueError("Der Antrag wartet auf die Freigabe durch eine andere Person.")
+        else:
+            action = "granted"
+        _record(db, username, role, action, actor)
+        _log(db, username, f"right_{action}:{role}", actor)
+    return action
+
+
+def set_roles(username, roles, customer_id=None, *, actor="cli", second_person=False):
     roles = _check_roles(roles, customer_id)
     with _write() as db:
         user = _find(db, username)
         if "admin" not in roles:
             _keep_an_admin(db, user)
+        previous = set(user["roles"].split(","))
+        for role in sorted((previous - set(roles)) & set(SPECIAL)):
+            _record(db, username, role, "revoked", actor)
+        _add_rights(db, username, (set(roles) - previous) & set(SPECIAL), actor, second_person)
         db.execute("UPDATE users SET roles = ?, customer_id = ? WHERE username = ?",
                    (",".join(roles), customer_id, username))
         _log(db, username, "roles_changed", actor)
@@ -209,10 +306,16 @@ def change_password(username, current, new):
 
 
 def list_users():
+    """Konten mit vergebenen Rollen (``roles``), heute wirkenden (``effective``) und dem Stand der besonderen Rechte (``rights``)."""
     with closing(_open()) as db:
-        return [dict(row) for row in db.execute(
+        users = [dict(row) for row in db.execute(
             "SELECT username, roles, customer_id, created_at, disabled_at, must_change_password "
             "FROM users ORDER BY username")]
+        for user in users:
+            user["effective"] = ",".join(_effective(db, user))
+            user["rights"] = {role: {**_right(db, user["username"], role), "state": _state(db, user, role)}
+                              for role in user["roles"].split(",") if role in SPECIAL}
+        return users
 
 
 def account_history():
@@ -274,9 +377,10 @@ def session_user(token):
             SELECT u.username, u.roles, u.customer_id, u.must_change_password FROM sessions s JOIN users u ON u.username = s.username
             WHERE s.token_hash = ? AND s.revoked_at IS NULL AND s.expires_at > ? AND u.disabled_at IS NULL
         """, (_token_hash(token), _stamp(_now()))).fetchone()
+        roles = _effective(db, row) if row else None
     if not row:
         return None
-    return {"username": row["username"], "roles": row["roles"].split(","), "customer_id": row["customer_id"],
+    return {"username": row["username"], "roles": roles, "customer_id": row["customer_id"],
             "must_change_password": bool(row["must_change_password"])}
 
 
@@ -305,7 +409,7 @@ def has_customer_access(customer_ids):
 def staff_names(*also):
     """Aktive Konten der internen Steuerung, denen Arbeit zugewiesen werden kann. ``also`` sind weitere nötige Rollen."""
     return [] if not auth_path().is_file() else [
-        user["username"] for user in list_users() if {"internal", *also} <= set(user["roles"].split(",")) and not user["disabled_at"]]
+        user["username"] for user in list_users() if {"internal", *also} <= set(user["effective"].split(",")) and not user["disabled_at"]]
 
 
 def customer_accounts(customer_ids):
@@ -369,5 +473,6 @@ def erase_customers(customer_ids):
             _log(db, username, "customer_erased", "erasure")
             for table in ("sessions", "login_attempts", "users"):
                 db.execute(f"DELETE FROM {table} WHERE username = ?", (username,))
-            for column in ("username", "actor"):
-                db.execute(f"UPDATE account_events SET {column} = 'gelöschtes Konto' WHERE {column} = ?", (username,))
+            for table in ("account_events", "role_grants"):
+                for column in ("username", "actor"):
+                    db.execute(f"UPDATE {table} SET {column} = 'gelöschtes Konto' WHERE {column} = ?", (username,))

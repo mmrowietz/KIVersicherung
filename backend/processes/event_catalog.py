@@ -125,7 +125,7 @@ ROUTE_EVENTS = {
     "release_opinion": ("legal_opinion_release",), "reject_opinion": ("legal_opinion_rejection",),
     "create_report": ("supervisory_report_draft",), "approve_report": ("supervisory_report_approval",), "return_report": ("supervisory_report_return",),
     "import_personnel": ("personnel_import",),
-    "create_account": ("account_creation",), "change_account_roles": ("account_role_change",), "disable_account": ("account_disabling",),
+    "create_account": ("account_creation",), "change_account_roles": ("account_role_change",), "confirm_account_right": ("account_right_request", "account_right_grant"), "disable_account": ("account_disabling",),
     "enable_account": ("account_enabling",), "reset_account_password": ("password_reset",),
     "preview_erasure": ("erasure_preview",), "approve_erasure": ("erasure_approval",), "reject_erasure": ("erasure_rejection",),
 }

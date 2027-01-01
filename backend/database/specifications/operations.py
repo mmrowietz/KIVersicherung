@@ -19,6 +19,8 @@ OPERATIONS = (
         step("change-account", "implemented", "atomic", "Konto anlegen, Rollen ändern, sperren oder freigeben.",
              reads=("accounts", "customers"), appends=("accounts",), revises=("accounts",),
              rules=("Nur die Rolle admin. Der letzte aktive Admin bleibt erhalten. Jede Änderung wird protokolliert.",)),
+        step("confirm-right", "implemented", "atomic", "Besonderes Recht beantragen oder als zweite Person für 365 Tage freigeben.",
+             reads=("accounts",), appends=("accounts",), rules=("Regel besondere-rechte-v1, siehe docs/betrieb/besondere-rechte.md.",)),
         step("import-personnel", "implemented", "atomic", "Geänderte Stände der Personaldatei speichern.", reads=("personnel",), appends=("personnel",),
              rules=("Die Datei wird vollständig geprüft.",)),
         step("apply-personnel", "implemented", "separate", "Konten mit der Rolle internal anlegen und am Austrittstag sperren.",

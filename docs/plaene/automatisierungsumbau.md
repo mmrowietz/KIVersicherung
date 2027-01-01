@@ -191,7 +191,7 @@ Baut auf den geplanten Schritten [26, 33 und 45](../betrieb/umsetzung-aenderunge
 4. **Produktideen:** Nach neuen Schadensätzen, Regeln oder Produktversionen rechnet der Tageslauf jede Idee neu. Ohne Änderung entsteht kein Eintrag.
 5. Jeder neue Ablauf steht in der Aufsicht, lässt sich anhalten und braucht in bestehenden Beständen eine Freigabe.
 
-**Umgesetzt am 1. Januar 2027.** Einzelheiten: [Testarten](../betrieb/experimente.md#testarten-schritt-54-e42), [Tarifübernahme](../vertrag/tarifvorschlaege.md#übernahme-ohne-bestätigung-schritt-54-e43), [Personaldatei](../betrieb/konten-personaldatei.md), [Leistungsideen](../vertrag/produktentwicklung.md#neu-rechnen-von-selbst-schritt-54). Nicht umgesetzt: Befristung besonderer Rechte.
+**Umgesetzt am 1. Januar 2027.** Einzelheiten: [Testarten](../betrieb/experimente.md#testarten-schritt-54-e42), [Tarifübernahme](../vertrag/tarifvorschlaege.md#übernahme-ohne-bestätigung-schritt-54-e43), [Personaldatei](../betrieb/konten-personaldatei.md), [Leistungsideen](../vertrag/produktentwicklung.md#neu-rechnen-von-selbst-schritt-54). Die [Befristung besonderer Rechte](../betrieb/besondere-rechte.md) folgte am selben Tag.
 
 ### 55. Pflichtprozesse für einen echten Betrieb
 

@@ -237,6 +237,12 @@ SUBJECTS = {item.code: item for item in (
         State("none", "Nicht erfasst", "Zur Personalnummer ist nichts gespeichert."),
         State("stored", "Gespeichert", "Erster Tag und Austrittstag sind bekannt. Neue Stände kommen hinzu."),
     ), "Der neueste Stand je Personalnummer gilt."),
+    Subject("account_right", "Besonderes Recht eines Kontos", (
+        State("none", "Nicht vergeben", "Das Konto hatte das Recht nie."),
+        State("requested", "Beantragt", "Eine zweite Person muss freigeben. Eine laufende Freigabe gilt bis zum Ablauf weiter."),
+        State("granted", "Freigegeben", "Gilt 365 Tage, danach wirkt das Recht nicht mehr."),
+        State("revoked", "Entzogen", "Das Konto hat die Rolle nicht mehr."),
+    ), "Der Ablauf ergibt sich aus dem Datum der Freigabe."),
     Subject("account", "Konto", (
         State("none", "Kein Konto", "Es gibt kein Konto mit diesem Namen."),
         State("start_password", "Startpasswort", "Vor der Nutzung ist ein eigenes Passwort nötig."),

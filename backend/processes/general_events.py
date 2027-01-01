@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from ..modules.products.states import Transition as T
 from ..modules.products.states import paths
 
-VERSION = "uebergreifend-vorfaelle-v33"
+VERSION = "uebergreifend-vorfaelle-v34"
 CATEGORIES = ("application", "customer", "billing", "termination", "change", "claim", "operation", "account", "experiment", "market", "development", "compliance")
 INITIATORS = ("customer", "insurer", "third_party", "user")  # user: Inhaber eines Kontos
 NOW = "Sofort mit der Erfassung"
@@ -372,10 +372,17 @@ EVENTS = (
     GeneralEvent("personnel_import", "Einlesen der Personaldatei", "account", "insurer", ("Geänderte Stände je Personalnummer speichern.", "Der Tageslauf legt Konten an und sperrt sie."),
                  (T("personnel_record", ("none", "stored"), "stored"),), preconditions=(_ADMIN,)),
     GeneralEvent("account_creation", "Anlage eines Kontos", "account", "insurer", ("Konto mit Rollen und Startpasswort anlegen.",),
-                 (T("account", ("none",), "start_password", "Anlage über die Kontenverwaltung"), T("account", ("none",), "active", "Anlage über die Kommandozeile")),
+                 (T("account", ("none",), "start_password", "Anlage über die Kontenverwaltung"), T("account", ("none",), "active", "Anlage über die Kommandozeile"),
+                  T("account_right", ("none",), "granted", "Besonderes Recht ohne zweite Person"), T("account_right", ("none",), "requested", "Besonderes Recht mit zweiter Person")),
                  preconditions=(_ADMIN,)),
     GeneralEvent("account_role_change", "Änderung der Rollen", "account", "insurer", ("Rollen ersetzen und protokollieren.",),
-                 (T("account", ("start_password", "active", "disabled"), None),), preconditions=(_ADMIN, "Ein aktiver Admin bleibt erhalten")),
+                 (T("account", ("start_password", "active", "disabled"), None), T("account_right", ("none", "revoked"), "granted", "Neues Recht ohne zweite Person"),
+                  T("account_right", ("none", "revoked"), "requested", "Neues Recht mit zweiter Person"), T("account_right", ("requested", "granted"), "revoked", "Recht entzogen")),
+                 preconditions=(_ADMIN, "Ein aktiver Admin bleibt erhalten")),
+    GeneralEvent("account_right_request", "Antrag auf ein besonderes Recht", "account", "insurer", ("Antrag auf Vergabe oder Verlängerung speichern.",),
+                 (T("account_right", ("granted",), "requested"),), preconditions=(_ADMIN, "Ein weiterer Admin kann freigeben")),
+    GeneralEvent("account_right_grant", "Freigabe eines besonderen Rechts", "account", "insurer", ("Recht für 365 Tage freigeben.",),
+                 (T("account_right", ("requested", "granted"), "granted"),), preconditions=(_ADMIN, "Nicht die Person, die das Recht bekommt, solange ein anderer Admin freigeben kann")),
     GeneralEvent("account_disabling", "Sperrung eines Kontos", "account", "insurer", ("Konto sperren und alle Sitzungen beenden.",),
                  (T("account", ("start_password", "active"), "disabled"), _SESSIONS_END),
                  preconditions=(_ADMIN, "Ein aktiver Admin bleibt erhalten")),

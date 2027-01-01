@@ -363,6 +363,7 @@ ROUTES = {
         ("GET", "accounts", "accounts"),
         ("POST", "accounts", "create_account"),
         ("POST", "accounts/roles", "change_account_roles"),
+        ("POST", "accounts/rights", "confirm_account_right"),
         ("POST", "accounts/disable", "disable_account"),
         ("POST", "accounts/enable", "enable_account"),
         ("POST", "accounts/password", "reset_account_password"),

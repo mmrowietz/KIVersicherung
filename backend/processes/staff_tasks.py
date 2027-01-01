@@ -5,7 +5,7 @@ Welche Vorgänge Mitarbeitende auslösen, folgt aus den freigegebenen Routen. Je
 """
 from dataclasses import dataclass
 
-VERSION, AS_OF = "mitarbeit-v30", "2027-01-01"
+VERSION, AS_OF = "mitarbeit-v31", "2027-01-01"
 NOTICE = ("Vorläufige Einschätzung anhand der gespeicherten Rechtstexte, nicht juristisch geprüft. "
           "Verbindlich wird sie erst mit einem Befund, den die Rolle „legal“ freigibt.")
 AREAS = {"application": "Angebot, Antrag und Abschluss", "customer": "Kunde und Datenschutz", "change": "Änderung am Vertrag", "term": "Laufzeit",
@@ -293,8 +293,8 @@ TASKS = (
          "Fehlt ein Dokument, erzeugt die App es nach.", "Importe, unbekannte Ereignisse und entfallene Kundenänderungen.", "clear",
          "Der Abschluss ändert den Vertrag nicht. Die Liste ist selbst eine Kontrolle der automatischen Abläufe und sollte bleiben.", "§§ 23, 29 VAG"),
     # Konten
-    Task("staff-accounts", "account", "Konten und Rechte verwalten", ("personnel_import", "account_creation", "account_role_change", "account_disabling", "account_enabling", "password_reset"), "required", "human",
-         "Aus der Personaldatei legt eine Regel Konten mit der Rolle internal an und sperrt sie am Austrittstag. Admins vergeben besondere Rechte, setzen Passwörter und übergeben neue Zugänge. Kunden richten ihren Zugang selbst ein.",
+    Task("staff-accounts", "account", "Konten und Rechte verwalten", ("personnel_import", "account_creation", "account_role_change", "account_right_request", "account_right_grant", "account_disabling", "account_enabling", "password_reset"), "required", "human",
+         "Aus der Personaldatei legt eine Regel Konten mit der Rolle internal an und sperrt sie am Austrittstag. Admins vergeben besondere Rechte für 365 Tage, möglichst zu zweit, setzen Passwörter und übergeben neue Zugänge. Kunden richten ihren Zugang selbst ein.",
          "Ein Anmeldedienst übernimmt Passwörter und liefert die Personaldatei selbst.", "Vergabe von Rollen.", "conditions",
          "Zugriffe sind auf das nötige Maß zu beschränken und zu verwalten. Wer Rechte erhält, bleibt eine verantwortete Entscheidung.", "Art. 9 DORA; Art. 32 DSGVO", ("Anmeldedienst für den öffentlichen Betrieb",)),
     # Experimente

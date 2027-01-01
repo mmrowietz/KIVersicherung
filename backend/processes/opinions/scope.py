@@ -97,7 +97,7 @@ SCOPES = {item.code: item for item in (Scope(*values) for values in (
      ("login", "logout", "password_change", "portal_invitation", "portal_code_request", "portal_activation", "portal_code_expiry",
       "portal_contract_link", "portal_confirmation_request", "portal_confirmation")),
     ("B26", "Konten und Rechte der Mitarbeitenden", "account",
-     ("personnel_import", "account_creation", "account_role_change", "account_disabling", "account_enabling", "password_reset")),
+     ("personnel_import", "account_creation", "account_role_change", "account_right_request", "account_right_grant", "account_disabling", "account_enabling", "password_reset")),
     ("B27", "Experimente mit Kunden", "experiment",
      ("element_catalogue_release", "experiment_registration", "experiment_approval", "experiment_kind_approval", "experiment_kind_revocation", "experiment_start", "experiment_shutdown", "experiment_end",
       "experiment_evaluation", "experiment_assignment", "experience_observation", "experiment_objection", "experiment_data_deletion")),
