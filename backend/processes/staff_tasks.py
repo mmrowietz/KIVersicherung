@@ -5,7 +5,7 @@ Welche Vorgänge Mitarbeitende auslösen, folgt aus den freigegebenen Routen. Je
 """
 from dataclasses import dataclass
 
-VERSION, AS_OF = "mitarbeit-v32", "2027-01-01"
+VERSION, AS_OF = "mitarbeit-v33", "2027-01-01"
 NOTICE = ("Vorläufige Einschätzung anhand der gespeicherten Rechtstexte, nicht juristisch geprüft. "
           "Verbindlich wird sie erst mit einem Befund, den die Rolle „legal“ freigibt.")
 AREAS = {"application": "Angebot, Antrag und Abschluss", "customer": "Kunde und Datenschutz", "change": "Änderung am Vertrag", "term": "Laufzeit",
@@ -371,6 +371,19 @@ TASKS = (
          "Den Entwurf erstellt und prüft eine Regel nach jedem Quartal. Die Geschäftsleitung gibt ihn frei oder zurück.", "Keine weitere Regel. Eine neue Fassung nach späteren Buchungen startet eine Person, damit eine freigegebene nicht unbemerkt altert.",
          "Freigabe oder Rückgabe, Klärung offener Punkte.", "conditions",
          "Angaben an die Aufsicht müssen vollständig, aktuell und genau sein. Dafür steht das Unternehmen ein. Der heutige Bericht bleibt intern.", "§ 43 VAG"),
+    Task("board-resolutions", "compliance", "Wesentliche Entscheidungen beschließen", ("board_resolution_proposal", "board_resolution_vote"), "required", "human",
+         "Mitarbeitende legen Beschlüsse vor. Zwei Mitglieder der Geschäftsleitung stimmen ab. Unvereinbare Rollen schließt eine Regel aus.",
+         "Keine weitere Regel. Prüfung, Auszählung und Besetzung laufen schon ohne Mitarbeitende.", "Vorlage und beide Stimmen.", "conditions",
+         "Die Leitung handelt durch natürliche Personen. Wesentliche Entscheidungen brauchen nach der Auslegung der BaFin zwei davon.", "§§ 23, 24 VAG"),
+    Task("key-functions", "compliance", "Wechsel in Schlüsselfunktionen anzeigen", ("key_function_notice",), "required", "automate",
+         "Eine Person sendet die Anzeige außerhalb der App und trägt den Tag ein.", "Mit einem echten Meldeweg sendet eine Regel die Anzeige nach dem Beschluss.", "Nichts, sobald ein Meldeweg besteht.", "clear",
+         "Verlangt ist die unverzügliche Anzeige, nicht wer sie absendet.", "§ 47 VAG; Art. 37 DSGVO"),
+    Task("incidents", "compliance", "IT-Vorfälle und Datenpannen bearbeiten",
+         ("incident_report", "incident_assessment", "incident_measure", "incident_submission", "incident_customer_notice", "incident_notice_waiver", "incident_closure"), "required", "partly",
+         "Mitarbeitende melden Vorfälle, stellen Merkmale fest, beurteilen das Risiko und geben Meldungen ab. Vorschlag, Fristen, Entwürfe, Schreiben und Erinnerungen entstehen nach Regeln.",
+         "Betroffene Kunden aus Zugriffsprotokollen ermitteln und Meldungen über die Portale der Behörden abgeben.", "Beurteilung des Risikos, Ergänzung der Entwürfe und Abschluss.", "conditions",
+         "Die Bewertung des Risikos für Betroffene ist eine Prognose, für die der Verantwortliche einsteht. Die Schwellen der Einstufung sind fest.", "Art. 17 bis 19 DORA; Art. 33, 34 DSGVO",
+         ("Schritt 76",)),
 )
 _TASK_OF = {event: task for task in TASKS for event in task.events}
 

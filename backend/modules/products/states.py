@@ -578,6 +578,23 @@ SUBJECTS = {item.code: item for item in (
         State("returned", "Zurückgegeben", "Die Geschäftsleitung hat die Fassung mit Begründung zurückgegeben."),
         State("superseded", "Abgelöst", "Eine neuere Fassung ist an die Stelle getreten."),
     ), "Interner Bericht ohne Übermittlung an Behörden. Jede Fassung hat einen eigenen Stand."),
+    Subject("board_resolution", "Beschluss der Geschäftsleitung", (
+        State("none", "Kein Beschluss", "Zu dieser Entscheidung liegt nichts vor."),
+        State("open", "Offen", "Es fehlen Stimmen. Zwei verschiedene Mitglieder der Geschäftsleitung müssen zustimmen."),
+        State("adopted", "Beschlossen", "Zwei Mitglieder der Geschäftsleitung haben zugestimmt."),
+        State("rejected", "Abgelehnt", "Ein Mitglied der Geschäftsleitung hat mit Begründung abgelehnt."),
+    )),
+    Subject("key_function_change", "Wechsel in einer Schlüsselfunktion", (
+        State("none", "Kein Wechsel", "Es ist keine Besetzung oder Abberufung beschlossen."),
+        State("unreported", "Nicht angezeigt", "Der Wechsel ist beschlossen, die Anzeige an die Behörde ist nicht eingetragen."),
+        State("reported", "Angezeigt", "Tag und Zeichen der Anzeige sind eingetragen."),
+    ), "Wer im Amt ist, folgt aus den beschlossenen Wechseln und ihrem Beginn."),
+    Subject("incident", "Vorfall", (
+        State("none", "Kein Vorfall", "Es wurde nichts gemeldet oder erkannt."),
+        State("reported", "Nicht eingestuft", "Der Zeitpunkt der Kenntnis steht fest, die Fristen laufen."),
+        State("assessed", "In Arbeit", "Eine Person hat eingestuft. Offene Meldungen und Schreiben stehen mit Frist beim Vorfall."),
+        State("closed", "Abgeschlossen", "Alle Pflichten sind erfüllt, Ursache und Vorbeugung sind festgehalten."),
+    )),
 )}
 
 

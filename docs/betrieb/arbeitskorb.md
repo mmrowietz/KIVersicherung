@@ -42,6 +42,9 @@ Schritt 48 im [Umbauplan](../plaene/automatisierungsumbau.md#48-ein-arbeitskorb-
 | Fremde Quelle prüfen | Marktprodukte erfassen und Quellen prüfen | market | Rolle legal |
 | Abgebrochenen Löschlauf prüfen | Löschersuchen und Löschlauf | Kontenverwaltung | Rolle admin |
 | Automatischen Ablauf beaufsichtigen | Automatische Abläufe beaufsichtigen | oversight |  |
+| Beschluss fassen | [Wesentliche Entscheidungen beschließen](schluesselfunktionen.md) | governance | Rolle management |
+| Schlüsselfunktion klären oder anzeigen | [Wechsel in Schlüsselfunktionen anzeigen](schluesselfunktionen.md), unvereinbare Rollen | governance |  |
+| Vorfall bearbeiten | [IT-Vorfälle und Datenpannen bearbeiten](vorfaelle.md) | incidents |  |
 
 ## Ausnahmen
 
@@ -75,7 +78,7 @@ Fälle ohne gesetzliche oder eigene Frist stehen am Ende. Der Korb erfindet kein
 
 ## Umsetzung
 
-- `backend/modules/worklist/register.py`: Arten, abgedeckte Aufgaben, Ausnahmen, Regel `arbeitskorb-demo-v4`.
+- `backend/modules/worklist/register.py`: Arten, abgedeckte Aufgaben, Ausnahmen, Regel `arbeitskorb-demo-v5`.
 - `backend/database/worklist_store.py`: Fälle aus den Fachbeständen, Vertretung und Erinnerung. Migration v049 mit `worklist_deputies` und `worklist_reminders`.
 - `GET /api/internal/worklist`, `POST /api/internal/worklist/kinds/{art}/deputy` mit `deputy` (nur Rolle `management`).
 - Ein Ablauf, der ohne Freigabe gewollt nur mitrechnet ([kleine Schäden](../schaden/kleine-schaeden.md)), ist kein Fall. Angehalten ist er einer.

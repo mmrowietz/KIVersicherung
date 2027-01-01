@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from contextlib import closing, contextmanager, nullcontext, redirect_stdout
 from dataclasses import replace
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
 from types import SimpleNamespace
@@ -34,7 +34,7 @@ from backend.auth import __main__ as cli
 from backend.auth import service as auth
 from backend.database import applications as store
 from backend.database import access_store, analysis_store, claim_analysis_store, conclusion_store, experiment_store, legal_store, market_store, oversight_store, report_store, small_claim_store, worklist_store, withdrawal_store
-from backend.database import transfer_store
+from backend.database import clock, governance_store, incident_store, transfer_store
 from backend.database import personnel_store
 from backend.database.paths import contracts_path, data_dir
 from backend.jobs import bank_sample, claim_analysis, daily, erasure, legal_agent, legal_decisions, legal_import, legal_opinions, legal_positions, legal_prediction, market_fetch, readings, rulesets
@@ -701,6 +701,58 @@ class ReportProcessTests(ProcessCase):
             with self.step("supervisory_report_approval" if outcome == "approved" else "supervisory_report_return"):
                 report_store.decide(number, outcome, "Reserve klären", "chefin")
         self.assertLess(first, second)
+        self.assert_complete()
+
+
+class GovernanceProcessTests(ProcessCase):
+    codes = ("board_resolution_proposal", "board_resolution_vote", "key_function_notice")
+
+    def test_every_path(self):
+        for name, roles in (("lena", ["internal", "management"]), ("max", ["internal", "management"]), ("ida", ["internal"])):
+            auth.create_user(name, PASSWORD, roles)
+        staffing = {"kind": "appointment", "function": "compliance", "person": "ida", "starts_on": str(TODAY), "content": "Zeugnisse liegen vor"}
+        guideline = {"kind": "guideline", "title": "Risikostrategie", "content": "Nur Privatkunden"}
+        for payload, last in ((staffing, "approved"), (guideline, "approved"), (guideline, "rejected")):
+            with self.step("board_resolution_proposal"):
+                number = governance_store.propose(payload, "ida")["id"]
+            for name, outcome in (("lena", "approved"), ("max", last)):
+                with self.step("board_resolution_vote"):
+                    governance_store.vote(number, outcome, "Geprüft", name)
+        with self.step("key_function_notice"):
+            governance_store.notify(1, str(TODAY), None, "ida")
+        self.assert_complete()
+
+
+class IncidentProcessTests(ProcessCase):
+    codes = ("incident_report", "incident_detection", "incident_assessment", "incident_measure", "incident_submission", "incident_customer_notice",
+             "incident_notice_waiver", "incident_reminder", "incident_closure")
+
+    def test_every_path(self):
+        start = datetime.now(clock.BUSINESS_ZONE)
+        now = start.strftime("%Y-%m-%dT%H:%M")
+        with self.step("incident_report"):
+            number = incident_store.report("Liste offen", "Ohne Anmeldung abrufbar", now, None, "anna")["id"]
+        with closing(auth._open()) as db, db:
+            db.executemany("INSERT INTO login_attempts VALUES (?, ?, 0)", [(f"name{index}", clock.utc_now()) for index in range(30)])
+        with self.step("incident_detection"):
+            self.assertEqual(incident_store.detect()[1], 1)
+        stamp = lambda hours: (start + timedelta(hours=hours)).astimezone(UTC).isoformat(timespec="microseconds")
+        for state, hours in (("reported", 9), ("assessed", 49)):
+            with self.subTest(state), self.step("incident_measure"):
+                incident_store.add_measure(number, "Gesperrt", "anna")
+            with self.step("incident_reminder"):
+                incident_store.remind(now=stamp(hours))
+            for _ in range(2):
+                with self.step("incident_assessment"):
+                    incident_store.assess(number, [], False, "high", "Konten betroffen", "anna")
+        with self.step("incident_submission"):
+            incident_store.submit(number, "data_breach", now, "Vollständig", None, None, "anna")
+        with self.step("incident_notice_waiver"):
+            incident_store.waive_notice(number, "averted", "Zugang war schon gesperrt", "anna")
+        with self.step("incident_customer_notice"):
+            incident_store.notify_customers(number, "all", {"what": "Was", "consequences": "Folgen", "measures": "Maßnahmen", "advice": "Rat"}, "anna")
+        with self.step("incident_closure"):
+            incident_store.close(number, "Freigabe entfernt", "anna")
         self.assert_complete()
 
 

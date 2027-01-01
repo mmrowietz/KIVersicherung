@@ -197,7 +197,7 @@ Baut auf den geplanten Schritten [26, 33 und 45](../betrieb/umsetzung-aenderunge
 
 ### 55. Pflichtprozesse für einen echten Betrieb
 
-Diese Prozesse sparen keinen Aufwand, das Gesetz verlangt sie: Notfälle und IT-Vorfälle (N20), Datenpannen (N21), Produktfreigabe (N1), Tarif (N2), falsche Angaben (N5), Personenschäden (N9), Aufsichtsberichte (B32) und weitere. Für die Demo sind sie nicht nötig. Die Reihenfolge steht [bei den Gutachten](../recht/automatisierungsgutachten.md#reihenfolge-für-eine-spätere-umsetzung).
+Diese Prozesse sparen keinen Aufwand, das Gesetz verlangt sie: Notfälle und IT-Vorfälle (N20), Datenpannen (N21), Produktfreigabe (N1), Tarif (N2), falsche Angaben (N5), Personenschäden (N9), Aufsichtsberichte (B32) und weitere. Für die Demo sind sie nicht nötig. Der [Plan für Pflichtprozesse](pflichtprozesse-plan.md) teilt sie in die Schritte 74 bis 82 mit Abnahme, Umfang und Modell. Umgesetzt sind die Schritte 74 und 75.
 
 ### 56. Automatische Ablehnung mit Einwilligung
 

@@ -130,6 +130,8 @@ BASES = {
     "automation_samples": ("{r}.recorded_at", "{r}.effective_at"),
     "automation_sample_results": ("{r}.recorded_at", "{r}.effective_at"),
     "automation_reports": ("{r}.recorded_at", "{r}.effective_at"),
+    **dict.fromkeys(("governance_resolutions", "governance_votes", "governance_notices", "incidents", "incident_assessments", "incident_measures", "incident_submissions",
+                     "incident_notices", "incident_recipients", "incident_reminders", "incident_closures"), ("{r}.recorded_at", "{r}.effective_at")),
     "supervisory_reports": ("{r}.recorded_at", "{r}.effective_at"),
     "supervisory_report_decisions": ("{r}.recorded_at", "{r}.effective_at"),
     "portal_confirmation_codes": ("{r}.recorded_at", "{r}.effective_at"),

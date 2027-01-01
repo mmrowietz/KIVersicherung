@@ -5,7 +5,7 @@ from contextlib import closing
 from ..automation import rules as event_rules
 from ..automation import worker
 from . import erasure, rulesets
-from ..database import access_store, analysis_store, market_store, personnel_store, adjustment_store, attachment_store, bank_store, clock, conclusion_store, confirmation_store, conversation_store, delivery_store, dispute_rule_store, dispute_store, experiment_store, mail_store, oversight_store, proceeding_store, recovery_rule_store, recovery_store, refund_store, renewal_store, report_store, review_store, sanctions_store, settlement, small_claim_store, termination_store, transfer_store, withdrawal_store, worklist_store
+from ..database import access_store, analysis_store, market_store, personnel_store, adjustment_store, attachment_store, bank_store, clock, conclusion_store, confirmation_store, conversation_store, delivery_store, dispute_rule_store, dispute_store, experiment_store, incident_store, mail_store, oversight_store, proceeding_store, recovery_rule_store, recovery_store, refund_store, renewal_store, report_store, review_store, sanctions_store, settlement, small_claim_store, termination_store, transfer_store, withdrawal_store, worklist_store
 from ..database.store import open_store
 from ..modules.billing import dunning, refunds
 from ..modules.billing import service as billing
@@ -20,6 +20,7 @@ from ..modules.followups import rules as followups
 from ..modules.law_compliance_reporting.reports import figures as reports
 from ..modules.oversight import journal as oversight
 from ..modules.oversight import register, sampling
+from ..modules.incidents.rules import VERSION as INCIDENT_VERSION
 from ..modules.worklist.register import VERSION as WORKLIST_VERSION
 from ..modules.policies import transfers
 from ..processes.portal_access import service as portal_access
@@ -51,6 +52,7 @@ BANK_JOB = register.BANK
 SANCTIONS_JOB = register.SANCTIONS
 SMALL_CLAIM_JOB = register.SMALL_CLAIMS
 EXPERIMENT_START_JOB, TARIFF_JOB, STAFF_JOB, IDEA_JOB = register.EXPERIMENT_STARTS, register.TARIFF_ADOPTION, register.STAFF_ACCOUNTS, register.PRODUCT_IDEAS
+INCIDENT_JOB = register.INCIDENTS
 CHECK_SECONDS = 3600
 
 
@@ -357,6 +359,11 @@ def run_reports(today=None, path=None):
     return _supervise(REPORT_JOB, reports.RULESET, (lambda: report_store.draft_due(path),), today, path)
 
 
+def run_incidents(today=None, path=None):
+    """Erkennt auffällige Anmeldungen und erinnert an Meldefristen. Läuft stündlich, weil die Fristen in Stunden laufen."""
+    return _supervise(INCIDENT_JOB, INCIDENT_VERSION, (lambda: incident_store.detect(path), lambda: incident_store.remind(path)), today, path)
+
+
 # Verlängerungen zuerst: Danach berechnet die Folgerechnung den neuen Zeitraum nicht noch einmal.
 # Anpassungen vor der Folgerechnung, damit diese den neuen Beitrag verwendet.
 # Versand nach allen Läufen, die Dokumente erstellen. Er sendet den Hinweis dazu, danach folgen Hinweise auf Nachrichten.
@@ -367,7 +374,7 @@ def run_reports(today=None, path=None):
 JOBS = ((CONCLUSION_JOB, run_conclusions), (ACCESS_JOB, run_invitations), (RENEWAL_JOB, run_renewals), (ADJUSTMENT_JOB, run_adjustments), (TRANSFER_JOB, run_transfers), (JOB, run), (BANK_JOB, run_bank), (SANCTIONS_JOB, run_sanctions), (SMALL_CLAIM_JOB, run_small_claims), (DUNNING_JOB, run_dunning), (PROPOSAL_JOB, run_proposals),
         (REFUND_JOB, run_refunds), (EVENT_JOB, run_events), (REVIEW_JOB, run_reviews), (RETRY_JOB, run_retries), (DELIVERY_JOB, run_deliveries), (MAIL_JOB, run_mail_hints), (MAILBOX_JOB, run_mailbox),
         (REMEDY_JOB, run_remedies), (DISPUTE_JOB, run_disputes), (RECOVERY_JOB, run_recovery_proposals), (EXPERIMENT_JOB, run_experiments), (ERASURE_JOB, run_erasure),
-        (REPORT_JOB, run_reports), (EXPERIMENT_START_JOB, run_experiment_starts), (TARIFF_JOB, run_tariff_adoption), (STAFF_JOB, run_staff_accounts), (IDEA_JOB, run_product_ideas), (WORKLIST_JOB, run_worklist), (OVERSIGHT_JOB, run_oversight))
+        (REPORT_JOB, run_reports), (EXPERIMENT_START_JOB, run_experiment_starts), (TARIFF_JOB, run_tariff_adoption), (STAFF_JOB, run_staff_accounts), (IDEA_JOB, run_product_ideas), (INCIDENT_JOB, run_incidents), (WORKLIST_JOB, run_worklist), (OVERSIGHT_JOB, run_oversight))
 
 
 def run_all(today=None, path=None):
@@ -385,7 +392,10 @@ def run_if_due(path=None):
 def _loop(stop):
     while not stop.is_set():
         try:
-            for result in run_if_due() or ():
+            results = run_if_due() or []
+            if all(result["job"] != INCIDENT_JOB for result in results):
+                results += [result for result in [run_incidents()] if result["created"] or result["failed"]]
+            for result in results:
                 print(summary(result))
         except Exception as error:  # Der Server bleibt erreichbar, der nächste Versuch folgt nach der Pause.
             print(f"Tageslauf fehlgeschlagen: {type(error).__name__}: {error}")
@@ -405,6 +415,8 @@ def summary(result):
     if result["job"] == OVERSIGHT_JOB:
         return (f"Tageslauf: {result['checked']} automatische Entscheidungen betrachtet, {result['created']} Stichproben und Berichte erstellt, "
                 f"{result['failed']} Fehler.")
+    if result["job"] == INCIDENT_JOB:
+        return f"Vorfälle: {result['checked']} Prüfungen, {result['created']} neue Vorfälle oder Erinnerungen, {result['failed']} Fehler."
     if result["job"] == WORKLIST_JOB:
         return f"Tageslauf: {result['checked']} Fälle mit naher Frist, {result['created']} Erinnerungen erstellt, {result['failed']} Fehler."
     if result["job"] in (RETRY_JOB, REVIEW_JOB, TRANSFER_JOB, REMEDY_JOB, RECOVERY_JOB, ERASURE_JOB):

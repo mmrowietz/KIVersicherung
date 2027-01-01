@@ -159,8 +159,8 @@ def _dispatch(handler, method):
             if user is None:
                 _send_json(handler, 401, {"error": "Bitte anmelden."})
                 return
-            if area not in user["roles"]:
-                _send_json(handler, 403, {"error": "Für diesen Bereich fehlt die Berechtigung."})
+            if not auth.may_enter(user, area, method):
+                _send_json(handler, 403, {"error": "Die Revision darf hier nur lesen." if auth.AUDIT in user["roles"] and area in auth.AUDIT_AREAS else "Für diesen Bereich fehlt die Berechtigung."})
                 return
             if user.get("must_change_password"):
                 _send_json(handler, 403, {"error": "Bitte zuerst das Passwort ändern."})

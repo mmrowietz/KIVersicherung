@@ -1,0 +1,146 @@
+written_on = "2027-01-01"
+model = "claude-opus-5-6"
+subject = "08c257942c62bbf1"
+certainty = "high"
+builds_on = ["G1", "G2"]
+
+question = '''
+Wie fasst die Geschäftsleitung wesentliche Beschlüsse, und was ist beim Besetzen der Schlüsselfunktionen zu beachten?
+'''
+
+short_answer = '''
+Die Abstimmung bleibt Menschen vorbehalten. An wesentlichen Entscheidungen müssen mindestens zwei Personen der Leitung mitwirken [1].
+Die App darf Beschlüsse vorbereiten, unvereinbare Rollen ablehnen und an die Anzeige erinnern. Die Anzeige selbst prüft und sendet eine Person [3].
+Was Leitung und Schlüsselfunktionen grundsätzlich verlangen, behandelt das Gutachten N18.
+'''
+
+facts = '''
+Mitarbeitende legen einen Beschluss mit Art und Wortlaut vor. Zwei verschiedene Konten mit der Rolle management müssen zustimmen, eine Ablehnung mit Begründung beendet ihn. Über die eigene Besetzung stimmt niemand ab.
+Für Risikocontrolling, Compliance, Versicherungsmathematik, Revision und Datenschutz speichert die App Person, Vertretung, Beginn und Eignungsnachweis. Sie prüft die Rollen bei der Vorlage und bei jeder Zustimmung. Ändern sie sich später, zeigt der Arbeitskorb den Widerspruch.
+Die Revision nutzt ein Konto, das alle internen Seiten lesen und nichts ändern kann. Jeder Wechsel bleibt im Arbeitskorb, bis Tag und Zeichen der Anzeige eingetragen sind. Die App sendet nichts an eine Behörde.
+'''
+
+counter = '''
+Zwei Stimmen für jeden Beschluss sind strenger als das Gesetz, das nur wesentliche Entscheidungen meint. Die App überlässt es der Leitung, was sie vorlegt, und stellt an alles Vorgelegte dieselbe Anforderung.
+Bei Datenschutzbeauftragten verbietet die Verordnung nur Interessenkonflikte [5] und nennt keine Rollen. Leitung, Technik und Kontenverwaltung auszuschließen ist eine vorsichtige Auslegung.
+'''
+
+minimum = '''
+Auslöser: eine wesentliche Entscheidung, oder ein Wechsel in einer Schlüsselfunktion.
+Person: zwei Mitglieder der Geschäftsleitung.
+Angaben: Wortlaut, Vorschrift, vorlegende Person, bei Besetzungen Eignung und Vertretung.
+Handlung: zustimmen oder mit Begründung ablehnen, danach den Wechsel anzeigen.
+Frist: Anzeigen sind unverzüglich nötig, die vorgesehene Bestellung schon vor ihrem Beginn [3].
+Nachweis: Wortlaut mit Prüfsumme, Stimmen, Tag und Zeichen der Anzeige.
+'''
+
+own_rules = '''
+Dass eine einzige Ablehnung genügt, niemand über sich selbst abstimmt und jede Funktion höchstens einen offenen Beschluss hat, sind eigene Festlegungen. Auch das eigene Konto für die Revision schreibt kein Gesetz vor.
+'''
+
+changes = '''
+1. Die Anzeige mit allen Angaben zur Eignung als Entwurf vorbereiten.
+2. Die fachliche Eignung regelmäßig neu prüfen und daran erinnern.
+'''
+
+open_points = '''
+- Die App prüft nicht, ob eine Abberufung der Datenschutzbeauftragten zulässig ist. Sie dürfen nicht wegen ihrer Aufgaben abberufen werden [6].
+- Mitglieder der Geschäftsleitung sind nur als Rolle im Konto erfasst, ihre eigene Bestellung durch den Aufsichtsrat fehlt.
+'''
+
+[[sections]]
+title = "Wer muss zustimmen?"
+text = '''
+Die Aufsicht erwartet, dass mindestens zwei Personen der Leitung beteiligt sind, bevor eine wesentliche Entscheidung umgesetzt wird [1]. Zwei Stimmen desselben Kontos genügen dafür nicht.
+'''
+result = '''
+Zwei verschiedene Personen stimmen ab. Eine Regel kann keine Stimme ersetzen.
+'''
+
+[[sections]]
+title = "Welche Rollen vertragen sich nicht?"
+text = '''
+Die Revision muss unabhängig von anderen operativen Tätigkeiten sein [2]. Wer den Datenschutz verantwortet, darf keine Aufgaben haben, die zu einem Interessenkonflikt führen [5]. Ob Rollen sich widersprechen, kann eine Regel aus den Konten ablesen.
+'''
+result = '''
+Die Regel darf unvereinbare Besetzungen ablehnen. Ob eine Person geeignet ist, beurteilt die Leitung.
+'''
+
+[[sections]]
+title = "Wann ist ein Wechsel anzuzeigen?"
+text = '''
+Anzuzeigen ist schon die vorgesehene Bestellung [3], ebenso das Ausscheiden [4]. Datenschutzbeauftragte sind der Datenschutzaufsicht mitzuteilen [7].
+'''
+result = '''
+Die App erinnert ab dem Beschluss. Eine Person bestätigt die Angaben und sendet sie.
+'''
+
+[[ratings]]
+event = "board_resolution_proposal"
+title = ""
+level = "0"
+reason = "Vorlegen und Rollen prüfen entscheidet noch nichts. Auch eine Regel könnte einen Entwurf vorlegen."
+provisions = "§ 23 VAG; § 30 VAG; Art. 38 DSGVO"
+
+[[ratings]]
+event = "board_resolution_vote"
+title = ""
+level = "4"
+reason = "Zwei Personen der Leitung müssen an wesentlichen Entscheidungen beteiligt sein [1]."
+provisions = "§ 23 VAG; § 24 VAG; § 76 AktG"
+
+[[ratings]]
+event = "key_function_notice"
+title = ""
+level = "2"
+reason = "Die Angaben zur Eignung [3] bestätigt eine Person. Erinnern und ausfüllen kann das System."
+provisions = "§ 47 VAG; Art. 37 DSGVO"
+
+[[sources]]
+kind = "position"
+id = "bafin-rs-rundschreiben-09-25-va"
+place = "51"
+direction = "limits"
+quote = '''dass an jeder wesentlichen Entscheidung des Unternehmens mindestens zwei Personen, die das Unternehmen tatsächlich leiten, beteiligt sind, bevor die betreffende Entscheidung umgesetzt wird'''
+
+[[sources]]
+kind = "provision"
+act = "vag"
+key = "p30"
+direction = "limits"
+quote = '''muss objektiv und unabhängig von anderen operativen Tätigkeiten sein'''
+
+[[sources]]
+kind = "provision"
+act = "vag"
+key = "p47"
+direction = "limits"
+quote = '''die vorgesehene Bestellung eines Geschäftsleiters und der weiteren Personen, die für Schlüsselaufgaben verantwortlich sind'''
+
+[[sources]]
+kind = "provision"
+act = "vag"
+key = "p47"
+direction = "limits"
+quote = '''das Ausscheiden oder den Entzug der Befugnis zur Vertretung'''
+
+[[sources]]
+kind = "provision"
+act = "dsgvo"
+key = "art38"
+direction = "limits"
+quote = '''dass derartige Aufgaben und Pflichten nicht zu einem Interessenkonflikt führen'''
+
+[[sources]]
+kind = "provision"
+act = "dsgvo"
+key = "art38"
+direction = "limits"
+quote = '''wegen der Erfüllung seiner Aufgaben nicht abberufen oder benachteiligt werden'''
+
+[[sources]]
+kind = "provision"
+act = "dsgvo"
+key = "art37"
+direction = "limits"
+quote = '''teilt diese Daten der Aufsichtsbehörde mit'''

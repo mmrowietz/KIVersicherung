@@ -111,6 +111,11 @@ class InventoryTests(PrivacyCase):
                       ("supervisory_reports", "content"), ("supervisory_reports", "content_sha256"), ("supervisory_report_decisions", "reason"), ("portal_letters", "title"), ("customer_letters", "title"), ("attachment_checks", "reason"),
                       ("bank_reviews", "reason"), ("bank_clearances", "reason"), ("bank_statements", "reference"), ("bank_statements", "iban"), ("bank_entries", "bank_reference"),
                       ("bank_entries", "mandate_reference")} | {("sanctions_hits", "matched_name"), *(("sanctions_entries", name) for name in ("reference", "names", "birth_dates"))}
+        # Beschlüsse nennen Mitarbeitende, Vorfälle laut Formular keine Namen. Empfänger stehen einzeln in incident_recipients.
+        rule_texts |= {(f"governance_{table}", name) for table, name in (("resolutions", "title"), ("resolutions", "content"), ("resolutions", "details"),
+                                                                         ("votes", "reason"), ("notices", "reference"))}
+        rule_texts |= {("incidents", "title"), ("incident_assessments", "reason"), ("incident_notices", "reason"), ("incident_notices", "content"),
+                       *(("incident_submissions", name) for name in ("content", "reference", "late_reason"))}
         pattern = re.compile(r"name|street|house|postal|city|email|birth|holder$|iban|evidence|reason$|reference|content$|snapshot$|details?$|title")
         with closing(store.open_store()) as db:
             for (name,) in db.execute("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'").fetchall():

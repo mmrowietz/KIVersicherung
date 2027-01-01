@@ -2,7 +2,7 @@
 
 Automatisch erzeugt aus `backend/project_status/stand.toml`, nicht von Hand ändern. Pflege und Bedeutung der Zustände: [Änderungsplanung](aenderungsplanung.md). In der Webapp: **Technischer Arbeitsplatz → Projektstand**.
 
-**56 von 73 Schritten sind fertig.**
+**58 von 82 Schritten sind fertig.**
 
 ## Wartet auf dich
 
@@ -15,13 +15,15 @@ Offene Entscheidungen, die wichtigsten zuerst:
 
 | Nr. | Frage | Vorschlag | Hält auf |
 | --- | --- | --- | --- |
+| E66 | Welcher zweite Faktor für Mitarbeitende? | Code aus einer Authenticator-App, ohne Kosten und Zusatzgerät | Schritt 76 |
+| E67 | Ab welcher Höhe ist ein Schaden ein Großschaden? | 50.000 Euro. Darüber entscheiden zwei Personen der Geschäftsleitung | Schritt 80 |
 
 ## Als Nächstes möglich
 
 | Schritt | Inhalt | Umfang | Offen | Wartet auf | Modell | Plan |
 | --- | --- | --- | --- | --- | --- | --- |
 | 17 | Rechtsquellen und Prüfagent | L | Probelauf mit einem echten Modell | – | – | [plaene/compliance-entwicklungsplan](plaene/compliance-entwicklungsplan.md), [ki/ki-agent](ki/ki-agent.md), [plaene/externe-modelle-plan](plaene/externe-modelle-plan.md) |
-| 55 | Pflichtprozesse für einen echten Betrieb | mehrere L | Beginnt mit einem eigenen Plan | – | Opus 5.6, hoch | [plaene/automatisierungsumbau](plaene/automatisierungsumbau.md) |
+| 55 | Pflichtprozesse für einen echten Betrieb | mehrere L | Plan liegt vor, Schritte 74 und 75 sind fertig. Offen sind 76 bis 82 | – | Opus 5.6, hoch | [plaene/automatisierungsumbau](plaene/automatisierungsumbau.md), [plaene/pflichtprozesse-plan](plaene/pflichtprozesse-plan.md) |
 
 ## Freigegeben, aber blockiert
 
@@ -46,6 +48,13 @@ Offene Entscheidungen, die wichtigsten zuerst:
 | 63 | Privathaftpflicht vollständig, danach weitere Sparten | je Sparte L | – | Schritt 61, Schritt 62 | Sonnet 5.6, mittel | [plaene/marktleistungen-plan](plaene/marktleistungen-plan.md) |
 | 68 | Internes Menü in Gruppen ordnen | S | – | – | Sonnet 5.6, mittel | [aenderungsplanung](aenderungsplanung.md) |
 | 73 | Externe Wege für Kundendaten öffnen | M | – | Datenschutzprüfung und Verträge mit den Anbietern | Opus 5.6, hoch | [plaene/externe-modelle-plan](plaene/externe-modelle-plan.md) |
+| 76 | IT-Betrieb: Sicherung, zweiter Faktor, Notfallplan, Dienstleister | L | – | E66 | Opus 5.6, hoch | [plaene/pflichtprozesse-plan](plaene/pflichtprozesse-plan.md) |
+| 77 | Datenschutz-Nachweise: Verzeichnis, Folgenabschätzung, Löschplan | M | – | – | Sonnet 5.6, mittel | [plaene/pflichtprozesse-plan](plaene/pflichtprozesse-plan.md) |
+| 78 | Produkt- und Tariffreigabe | L | – | – | Opus 5.6, hoch | [plaene/pflichtprozesse-plan](plaene/pflichtprozesse-plan.md) |
+| 79 | Falsche Angaben, Gefahrerhöhung und Wegfall des Risikos | L | – | – | Opus 5.6, hoch | [plaene/pflichtprozesse-plan](plaene/pflichtprozesse-plan.md) |
+| 80 | Personenschäden, Renten, Großschäden und Sachverständige | L | – | E67 | Opus 5.6, hoch | [plaene/pflichtprozesse-plan](plaene/pflichtprozesse-plan.md) |
+| 81 | Rückgriff bei Dritten und Betrugshinweise | M | – | Schritt 80 | Opus 5.6, mittel | [plaene/pflichtprozesse-plan](plaene/pflichtprozesse-plan.md) |
+| 82 | Reserven, Solvabilität und Aufsichtsberichte | L | – | Schritt 78 | Opus 5.6, hoch | [plaene/pflichtprozesse-plan](plaene/pflichtprozesse-plan.md) |
 
 ## Zurückgestellt
 
@@ -113,6 +122,8 @@ Offene Entscheidungen, die wichtigsten zuerst:
 | 70 | Wissensdatei für Agenten nach Fachbereichen aufteilen | Übersicht | – | [aenderungsplanung](aenderungsplanung.md) |
 | 71 | Anthropic, OpenAI, Google und Mistral anbinden, mit Monatsbudget und API-Schalter | KI | – | [ki/modellzugang](ki/modellzugang.md), [plaene/externe-modelle-plan](plaene/externe-modelle-plan.md) |
 | 72 | Seite „KI-Modelle“ ausbauen und Wege freigeben | KI | – | [ki/modellzugang](ki/modellzugang.md), [plaene/externe-modelle-plan](plaene/externe-modelle-plan.md) |
+| 74 | Schlüsselfunktionen und Beschlüsse der Geschäftsleitung | Pflichtprozesse | Berichte der Funktionen folgen mit Schritt 82 | [plaene/pflichtprozesse-plan](plaene/pflichtprozesse-plan.md), [betrieb/schluesselfunktionen](betrieb/schluesselfunktionen.md) |
+| 75 | IT-Vorfälle und Datenpannen mit Fristen und Meldungen | Pflichtprozesse | Die App sendet nichts an Behörden. Vor echtem Betrieb Meldewege anbinden | [plaene/pflichtprozesse-plan](plaene/pflichtprozesse-plan.md), [betrieb/vorfaelle](betrieb/vorfaelle.md) |
 
 ## Entscheidungen
 
@@ -187,6 +198,8 @@ Offene Entscheidungen, die wichtigsten zuerst:
 | E62 | Dürfen interne Prozessbeschreibungen an externe Anbieter? | Entschieden am 31.12.2026 | Ja, ohne Personenbezug und nur bei Zugängen ohne Training mit unseren Daten | [plaene/externe-modelle-plan](plaene/externe-modelle-plan.md) |
 | E63 | Offizielle Pakete der Anbieter oder weiter die Standardbibliothek? | Entschieden am 31.12.2026 | Offizielle Pakete, freiwillig je eingerichtetem Anbieter. Nachteil: bis zu vier weitere Abhängigkeiten | [plaene/externe-modelle-plan](plaene/externe-modelle-plan.md) |
 | E64 | Gilt der API-Schalter im Technischen Arbeitsplatz auch für den eigenen Modellserver? | Entschieden am 31.12.2026 | Nein. Der API-Schalter sperrt nur die externen Anbieter. Der eigene Modellserver bekommt einen eigenen Schalter. Standard für beide ist aus | [plaene/externe-modelle-plan](plaene/externe-modelle-plan.md) |
+| E66 | Welcher zweite Faktor für Mitarbeitende? | Offen | Code aus einer Authenticator-App, ohne Kosten und Zusatzgerät | [plaene/pflichtprozesse-plan](plaene/pflichtprozesse-plan.md) |
+| E67 | Ab welcher Höhe ist ein Schaden ein Großschaden? | Offen | 50.000 Euro. Darüber entscheiden zwei Personen der Geschäftsleitung | [plaene/pflichtprozesse-plan](plaene/pflichtprozesse-plan.md) |
 
 ## Ideen und Vorgaben
 
@@ -238,7 +251,7 @@ Offene Entscheidungen, die wichtigsten zuerst:
 | AP-44 | Recht, alle Prozesse, Webapp | Vorgabe: alle Systeme so weit automatisieren, wie das Gesetz es erlaubt, vorgeschriebene Beteiligung nur so weit wie nötig. Dazu Gutachten je vorhandenem und fehlendem versicherungstypischen Prozess, gespeichert und in der Webapp auffindbar | Vorgabe vom 27. Dezember 2026 | Fertig | 40, 41, 42, 43 | Keines der Gutachten ist freigegeben | [recht/automatisierungsgutachten](recht/automatisierungsgutachten.md) |
 | AP-45 | Schaden, Kündigung | Jeden Fall vor der Bearbeitung durch KI aufbereiten. Begründungen aus einem Katalog in der Datenbank wählen, Freitext nur ohne passende Begründung | Vorgabe vom 27. Dezember 2026 | Teilweise fertig | 44, 45 | – | [schaden/fallaufbereitung-begruendungen](schaden/fallaufbereitung-begruendungen.md) |
 | AP-46 | Webapp, Schaden | Einwilligung in die Sofortbearbeitung durch KI im Portal und je Schaden, zunächst aus. Hinweistexte hinter dem „i“ | Vorgabe vom 27. Dezember 2026 | Fertig | – | Die KI-Entscheidung selbst ist offen, siehe Schritt 56 | [recht/sofortentscheidung-einwilligung](recht/sofortentscheidung-einwilligung.md), [betrieb/hinweistexte](betrieb/hinweistexte.md) |
-| AP-47 | Alle Prozesse | Umbau auf so wenig menschlichen Aufwand wie erlaubt, unter der Annahme richtiger Gutachten | Vorgabe vom 28. Dezember 2026 | Teilweise fertig | 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56 | – | [plaene/automatisierungsumbau](plaene/automatisierungsumbau.md) |
+| AP-47 | Alle Prozesse | Umbau auf so wenig menschlichen Aufwand wie erlaubt, unter der Annahme richtiger Gutachten | Vorgabe vom 28. Dezember 2026 | Teilweise fertig | 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 74, 75, 76, 77, 78, 79, 80, 81, 82 | – | [plaene/automatisierungsumbau](plaene/automatisierungsumbau.md), [plaene/pflichtprozesse-plan](plaene/pflichtprozesse-plan.md) |
 | AP-48 | Produkte, Markt | Vertraglich zugesicherte Leistungen aller Produkte am Markt kennen und lokal speichern, aus Bedingungen statt Werbeseiten | Vorgabe vom 29. Dezember 2026 | Vorschlag | 57, 58, 59, 60, 61, 62, 63 | – | [plaene/marktleistungen-plan](plaene/marktleistungen-plan.md) |
 | AP-49 | KI, Benchmarks | Wo lokale Modelle vorgesehen sind, auch externe Modelle wie Claude oder ChatGPT nutzbar machen. Benchmarks je Anwendungsgebiet, mit Ground Truth oder, wo sie fehlt, mit den Frontier-Modellen von OpenAI und Anthropic als Ziel | Vorgabe vom 29. Dezember 2026 | Fertig | 64, 65, 66 | – | [ki/ki-zielbild](ki/ki-zielbild.md) |
 | AP-50 | Übersicht | Übersicht über das Projekt zurückgewinnen: Stand, Menü, Dokumente, Wissensdatei | Vorgabe vom 30. Dezember 2026 | Teilweise fertig | 67, 68, 69, 70 | – | [aenderungsplanung](aenderungsplanung.md) |

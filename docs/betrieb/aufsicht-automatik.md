@@ -62,6 +62,7 @@ Schritt 47 im [Umbauplan](../plaene/automatisierungsumbau.md#47-aufsicht-über-a
 | `own-data-requests` | [Datenschutzersuchen im Portal](../kunden/kundenportal-daten.md) | ja | Art. 12, 15, 17, 18, 22 DSGVO | Jedes Ersuchen geht als Anliegen an eine Person. Die gesetzliche Frist von einem Monat läuft weiter. |
 | `birth-date-corrections` | [Geburtsdatum berichtigen](../kunden/kundenportal-daten.md) | ja | Art. 16, 22 DSGVO; § 19 VVG | Jede Berichtigung geht als Anliegen an eine Person. |
 | `duplicate-offers` | [Dubletten zur Bestätigung anbieten](../kunden/kundenportal-daten.md) | nein | Art. 5, 32 DSGVO | Die Bitte des Kunden geht als Anliegen an eine Person. |
+| `incident-watch` | [Vorfälle erkennen und an Meldefristen erinnern](vorfaelle.md) | nein | Art. 17, 19 DORA; Art. 33 DSGVO | Vorfälle meldet nur noch eine Person. Gesetzliche Fristen laufen weiter und stehen im Arbeitskorb. |
 
 Die Angaben stehen in `backend/modules/oversight/register.py`, die geltenden Regelversionen in `backend/jobs/rulesets.py`.
 

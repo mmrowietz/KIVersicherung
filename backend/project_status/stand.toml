@@ -568,11 +568,11 @@ rest = "Testarten erst nach Rechtsprüfung E25 freigeben. Die Personaldatei wird
 id = 55
 title = "Pflichtprozesse für einen echten Betrieb"
 area = "Automatisierung"
-state = "approved"
+state = "partly"
 size = "mehrere L"
 needs = [47]
-docs = ["automatisierungsumbau.md"]
-rest = "Beginnt mit einem eigenen Plan"
+docs = ["automatisierungsumbau.md", "pflichtprozesse-plan.md"]
+rest = "Plan liegt vor, Schritte 74 und 75 sind fertig. Offen sind 76 bis 82"
 model = "Opus 5.6, hoch"
 
 [[steps]]
@@ -766,6 +766,100 @@ needs = [66]
 decisions = ["E53"]
 docs = ["externe-modelle-plan.md"]
 external = "Datenschutzprüfung und Verträge mit den Anbietern"
+model = "Opus 5.6, hoch"
+
+[[steps]]
+id = 74
+title = "Schlüsselfunktionen und Beschlüsse der Geschäftsleitung"
+area = "Pflichtprozesse"
+state = "done"
+size = "M"
+needs = [47]
+docs = ["pflichtprozesse-plan.md", "schluesselfunktionen.md"]
+model = "Opus 5.6, hoch"
+rest = "Berichte der Funktionen folgen mit Schritt 82"
+
+[[steps]]
+id = 75
+title = "IT-Vorfälle und Datenpannen mit Fristen und Meldungen"
+area = "Pflichtprozesse"
+state = "done"
+size = "L"
+needs = [74]
+docs = ["pflichtprozesse-plan.md", "vorfaelle.md"]
+model = "Opus 5.6, hoch"
+rest = "Die App sendet nichts an Behörden. Vor echtem Betrieb Meldewege anbinden"
+
+[[steps]]
+id = 76
+title = "IT-Betrieb: Sicherung, zweiter Faktor, Notfallplan, Dienstleister"
+area = "Pflichtprozesse"
+state = "proposed"
+size = "L"
+needs = [74, 75]
+decisions = ["E66"]
+docs = ["pflichtprozesse-plan.md"]
+model = "Opus 5.6, hoch"
+
+[[steps]]
+id = 77
+title = "Datenschutz-Nachweise: Verzeichnis, Folgenabschätzung, Löschplan"
+area = "Pflichtprozesse"
+state = "proposed"
+size = "M"
+needs = [74]
+docs = ["pflichtprozesse-plan.md"]
+model = "Sonnet 5.6, mittel"
+
+[[steps]]
+id = 78
+title = "Produkt- und Tariffreigabe"
+area = "Pflichtprozesse"
+state = "proposed"
+size = "L"
+needs = [74]
+docs = ["pflichtprozesse-plan.md"]
+model = "Opus 5.6, hoch"
+
+[[steps]]
+id = 79
+title = "Falsche Angaben, Gefahrerhöhung und Wegfall des Risikos"
+area = "Pflichtprozesse"
+state = "proposed"
+size = "L"
+needs = [75]
+docs = ["pflichtprozesse-plan.md"]
+model = "Opus 5.6, hoch"
+
+[[steps]]
+id = 80
+title = "Personenschäden, Renten, Großschäden und Sachverständige"
+area = "Pflichtprozesse"
+state = "proposed"
+size = "L"
+needs = [74]
+decisions = ["E67"]
+docs = ["pflichtprozesse-plan.md"]
+model = "Opus 5.6, hoch"
+
+[[steps]]
+id = 81
+title = "Rückgriff bei Dritten und Betrugshinweise"
+area = "Pflichtprozesse"
+state = "proposed"
+size = "M"
+needs = [80]
+docs = ["pflichtprozesse-plan.md"]
+model = "Opus 5.6, mittel"
+
+[[steps]]
+id = 82
+title = "Reserven, Solvabilität und Aufsichtsberichte"
+area = "Pflichtprozesse"
+state = "proposed"
+size = "L"
+needs = [74, 78]
+docs = ["pflichtprozesse-plan.md"]
 model = "Opus 5.6, hoch"
 
 [[decisions]]
@@ -1307,6 +1401,20 @@ date = 2026-12-31
 answer = "Nein. Der API-Schalter sperrt nur die externen Anbieter. Der eigene Modellserver bekommt einen eigenen Schalter. Standard für beide ist aus"
 docs = ["externe-modelle-plan.md"]
 
+[[decisions]]
+id = "E66"
+question = "Welcher zweite Faktor für Mitarbeitende?"
+state = "open"
+answer = "Code aus einer Authenticator-App, ohne Kosten und Zusatzgerät"
+docs = ["pflichtprozesse-plan.md"]
+
+[[decisions]]
+id = "E67"
+question = "Ab welcher Höhe ist ein Schaden ein Großschaden?"
+state = "open"
+answer = "50.000 Euro. Darüber entscheiden zwei Personen der Geschäftsleitung"
+docs = ["pflichtprozesse-plan.md"]
+
 [[entries]]
 id = "AP-1"
 area = "Rechtsdatenbank"
@@ -1690,8 +1798,8 @@ id = "AP-47"
 area = "Alle Prozesse"
 title = "Umbau auf so wenig menschlichen Aufwand wie erlaubt, unter der Annahme richtiger Gutachten"
 source = "Vorgabe vom 28. Dezember 2026"
-steps = [46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56]
-docs = ["automatisierungsumbau.md"]
+steps = [46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 74, 75, 76, 77, 78, 79, 80, 81, 82]
+docs = ["automatisierungsumbau.md", "pflichtprozesse-plan.md"]
 
 [[entries]]
 id = "AP-48"

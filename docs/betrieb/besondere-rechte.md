@@ -1,6 +1,6 @@
 # Besondere Rechte befristen
 
-Gutachten B26, Vorschlag 3. Besondere Rechte sind die Rollen `admin`, `technical`, `legal` und `management`. Eine Person muss sie freigeben (Art. 5 DORA, § 23 VAG). Dauer und zweite Person sind am 1. Januar 2027 entschieden.
+Gutachten B26, Vorschlag 3. Besondere Rechte sind die Rollen `admin`, `technical`, `legal`, `management` und [`audit`](schluesselfunktionen.md#rolle-audit). Eine Person muss sie freigeben (Art. 5 DORA, § 23 VAG). Dauer und zweite Person sind am 1. Januar 2027 entschieden.
 
 ## Akzeptanzkriterien (Regel `besondere-rechte-v1`)
 
