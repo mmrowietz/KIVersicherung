@@ -11,6 +11,8 @@ Schritt 47 im [Umbauplan](../plaene/automatisierungsumbau.md#47-aufsicht-über-a
 5. Kennzahlen und Berichte gelten je Ablauf und nennen nie Mitarbeitende.
 6. Eine einzelne Person kann keine [Beitragsanpassung](../vertrag/beitragsanpassung.md) beschließen, auch nicht an der Oberfläche vorbei.
 
+7. Ein Ablauf kann zusätzlich einen Nachweis verlangen. Fehlt er, ist keine Freigabe möglich. Das gilt für [kleine Schäden](../schaden/kleine-schaeden.md), die auch in einem neuen Bestand erst nach einer Freigabe entscheiden.
+
 ## Verzeichnis
 
 | Ablauf | Aufgabe | Entscheidet über Kunden | Grundlage | Wenn angehalten |
@@ -37,6 +39,7 @@ Schritt 47 im [Umbauplan](../plaene/automatisierungsumbau.md#47-aufsicht-über-a
 | `worklist-reminders` | An Fristen erinnern | nein | § 23 VAG | Es entstehen keine Erinnerungen. Fristen stehen weiter im Arbeitskorb. |
 | `legal-updates` | Rechtsquellen abgleichen | nein | § 29 VAG | Der Bestand altert. Mitarbeitende können einen Abruf selbst starten. |
 | `legal-opinions` | Gutachten übernehmen | nein | § 29 VAG | Neue Fassungen werden nicht übernommen. |
+| `small-claims` | [Kleine Schäden zusagen](../schaden/kleine-schaeden.md) | ja | Art. 22 DSGVO; § 37 BDSG | Die Regel rechnet nur mit. Jeden Schaden entscheidet eine Person. |
 | `claim-analysis` | Schadenauswertung | nein | Art. 9, 22 DSGVO; Art. 4 KI-Verordnung | Auswertungen warten. Schäden werden ohne sie bearbeitet. |
 | `message-triage` | [Nachrichten einordnen](post-mit-ki.md) | nein | § 130 BGB; Art. 4 KI-Verordnung | Läufe warten. Die feste Regel markiert eilige Nachrichten weiter beim Eingang. |
 | `message-answers` | [Einfache Fragen beantworten](post-mit-ki.md) | ja | Art. 50 KI-Verordnung; § 6 VVG | Es entstehen nur Entwürfe. Jede Nachricht beantwortet eine Person. |

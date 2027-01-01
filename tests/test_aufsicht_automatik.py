@@ -13,7 +13,7 @@ from business_time import today
 from demo_customers import DEMO_CUSTOMER
 from dunning_case import as_later_premium
 from holder_case import RISK, HolderCase
-from oversight_case import approve
+from oversight_case import approve, release
 from backend.automation import worker
 from backend.database import access_store, applications as store, oversight_store
 from backend.database.migrations import runner
@@ -87,9 +87,14 @@ class SwitchTests(OversightCase):
     begins_in = -270
 
     def test_every_daily_job_stops_and_continues(self):
+        release(register.SMALL_CLAIMS, rulesets.current()[register.SMALL_CLAIMS])
         for job, run in daily.JOBS:
             with self.subTest(job):
                 switch(job)
+                if job == register.SMALL_CLAIMS:  # Angehalten rechnet sie weiter mit, siehe tests/test_kleine_schaeden.py
+                    self.assertNotIn("held", run())
+                    switch(job, "running")
+                    continue
                 before = self.count("job_runs")
                 result = run()
                 self.assertEqual((result["held"], result["checked"], self.count("job_runs")), ("paused", 0, before))
@@ -218,11 +223,13 @@ class ReleaseTests(OversightCase):
         self.release(ruleset=ruleset, released=("G1", "B13"))
 
     def test_setup_adopts_the_shipped_rules_once(self):
+        shipped = {code: version for code, version in rulesets.current().items() if not oversight_store.PROCESSES[code].trial}
+        self.assertEqual(set(rulesets.current()) - set(shipped), {"small-claims"})  # Rechnet nur mit, bis jemand die Regel freigibt
         with closing(store.open_store()) as db:
-            self.assertEqual({row["process"]: row["ruleset"] for row in db.execute("SELECT * FROM automation_releases WHERE origin = 'initial'")}, rulesets.current())
+            self.assertEqual({row["process"]: row["ruleset"] for row in db.execute("SELECT * FROM automation_releases WHERE origin = 'initial'")}, shipped)
             journal.adopt(db, {"dunning": "spätere Version"}, "2099-01-01T00:00:00+00:00")
             self.assertFalse(journal.released(db, "dunning", "spätere Version"))
-        self.assertEqual(runner.LATEST, 55)
+        self.assertEqual(runner.LATEST, 56)
 
 
 CURRENT = rulesets.current()

@@ -25,7 +25,7 @@ SECURITY_COLUMNS = {"salt", "code_hash", "session_ref"}  # Prüfwerte von Codes 
 IN_REVIEW = "wird von einer Person geprüft, kann Angaben zu Dritten enthalten"
 # Spalten mit freiem Text. Im Portal prüft eine Person, was davon intern bleibt.
 FREE_TEXT = {"reason", "request_reason", "note", "reference", "content", "remedy_details", "facts", "fields", "text", "missing"}
-AUTOMATED = {"Regel", "system"}  # Erfasser, hinter denen keine Person steht
+AUTOMATED = {"Regel", "Kleinschadenregel", "system"}  # Erfasser, hinter denen keine Person steht
 # Freitexte, die der Kunde schon kennt. Jede andere Spalte steht bei ihrer Tabelle in ``staff_text`` oder ``withheld``.
 KNOWN_TEXT = {
     **dict.fromkeys(("portal_letters", "customer_letters", "documents", "application_letters"), "Schreiben an den Kunden"),
@@ -402,6 +402,13 @@ TABLES = (
     Table("case_preparations", "contract", "Aufbereitungen vor einer Entscheidung", _PREPARED, {"facts": ERASED}, staff_text=("facts",)),
     Table("case_reasons", "contract", "Gewählte Begründungen", _REASONED, {"fields": ERASED, "text": ERASED, "missing": ERASED}, staff_text=("fields", "text", "missing")),
     Table("case_reason_reviews", "contract", "Prüfung von Freitexten für den Begründungskatalog", f"case_reason_id IN (SELECT id FROM case_reasons WHERE {_REASONED})", {"note": ERASED}, staff_text=("note",)),
+    Table("claim_demands", "contract", "Bestätigte Forderungen zu Schäden", f"claim_id IN {_CLAIMS}", {"recipient_name": ERASED}, withheld=lambda row: ("recipient_name",)),
+    Table("claim_demand_items", "contract", "Forderung und Rechnung je Teilschaden", f"demand_id IN (SELECT id FROM claim_demands WHERE claim_id IN {_CLAIMS})",
+          {"invoice_number": ERASED, "issuer": ERASED, "invoice_key": ERASED_HASH}),
+    Table("claim_rule_checks", "contract", "Ergebnisse der Regel für kleine Schäden", f"claim_id IN {_CLAIMS}", withheld=lambda row: ("reasons",)),
+    # Ob und wie Betroffene von einer Auffälligkeit erfahren, klärt die Rolle legal im Einzelfall (Gutachten N10). Sie nennt auch Schäden Dritter.
+    Table("claim_hints", "contract", "Auffälligkeiten zu Schäden", f"claim_id IN {_CLAIMS}", disclosed=False),
+    Table("claim_hint_reviews", "contract", "Prüfung von Auffälligkeiten", f"hint_id IN (SELECT id FROM claim_hints WHERE claim_id IN {_CLAIMS})", {"reason": ERASED}, disclosed=False),
     Table("claim_reserves", "contract", "Reserven für Teilschäden",
           _CLAIM_ITEMS, withheld=lambda row: ("amount",)),
     Table("claim_payments", "contract", "Zahlungen zu Schäden", _CLAIM_ITEMS, {"recipient_name": ERASED},

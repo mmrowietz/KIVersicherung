@@ -58,3 +58,11 @@ test('Formulare senden nur die vorgesehenen Angaben', () => {
   assert.deepEqual(oversightRequest('release', 'dunning', new Map([['ruleset', 'v2'], ['test', 'ok'], ['impact', 'keine']]))[1], { ruleset: 'v2', test: 'ok', impact: 'keine' });
   assert.deepEqual(oversightRequest('review', '7', new Map([['outcome', 'correct'], ['note', '']])), ['/api/internal/oversight/samples/7/review', { outcome: 'correct' }]);
 });
+
+test('Ein fehlender Nachweis sperrt die Freigabe und nennt den Grund', () => {
+  const waiting = { ...process, state: 'unreleased', state_label: 'Nicht freigegeben', waiting: null, can_control: true };
+  const blocked = processCard({ ...waiting, evidence: { blocked: 'Falsche <Zusage>', lines: ['45 Fälle'] } }, [], false);
+  assert.match(blocked, /45 Fälle[^]*Falsche &lt;Zusage&gt;/);
+  assert.doesNotMatch(blocked, /data-oversight="release"/);
+  assert.match(processCard({ ...waiting, evidence: { blocked: null, lines: ['45 Fälle'] } }, [], false), /45 Fälle[^]*data-oversight="release"/);
+});

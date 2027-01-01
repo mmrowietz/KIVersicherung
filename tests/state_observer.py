@@ -186,6 +186,10 @@ def _general(db, today):
         yield "refund", number, state
     for number, state in analysis_journal.states(db).items():
         yield "claim_analysis", number, state
+    for claim, stage, outcome in rows("SELECT c.id, k.stage, k.outcome FROM claims c LEFT JOIN claim_rule_checks k ON k.id = (SELECT MAX(id) FROM claim_rule_checks WHERE claim_id = c.id)"):
+        yield "small_claim", claim, "none" if outcome is None else "person" if outcome == "person" else "granted" if stage == "decision" else "eligible"
+    for number, outcome in rows("SELECT h.id, r.outcome FROM claim_hints h LEFT JOIN claim_hint_reviews r ON r.hint_id = h.id"):
+        yield "claim_hint", number, outcome or "open"
     for number, outcome in rows("SELECT r.id, e.outcome FROM reading_runs r LEFT JOIN reading_results e ON e.run_id = r.id"):
         yield "reading", number, "waiting" if outcome is None else "completed" if outcome == "completed" else "failed"
     for number, done in rows("SELECT id, EXISTS (SELECT 1 FROM proceeding_letter_checks c WHERE c.letter_id = l.id AND c.outcome = 'done') FROM proceeding_letters l"):
@@ -335,7 +339,7 @@ def snapshot(today):
     return result
 
 
-def compare(before, after, removed=("account", "premium_calculation", "experiment_participation")):
+def compare(before, after, removed=("account", "premium_calculation", "experiment_participation", "claim_hint")):
     """Übergänge zwischen zwei Aufnahmen. Neue Einträge beginnen bei ``none``, sofern der Gegenstand diesen Zustand kennt."""
     for (subject, key), state in after.items():
         start = before.get((subject, key), "none" if "none" in {s.code for s in SUBJECTS[subject].states} else None)

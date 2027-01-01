@@ -7,7 +7,7 @@ import json
 from ...database.clock import business_day
 
 RULESET = "instant-decision-consent-demo-v1"
-CURRENT = "sofortentscheidung-demo-v1"
+CURRENT = "sofortentscheidung-demo-v2"
 
 # Alte Fassungen bleiben stehen. Sie belegen, wozu ein Kunde eingewilligt hat.
 NOTICES = {
@@ -21,6 +21,22 @@ NOTICES = {
             "Die KI wertet Ihre Meldung, Ihre Antworten und Ihren Vertrag aus. Sie erfahren die Gründe jeder Entscheidung.",
             "Sind Sie nicht einverstanden, teilen Sie uns Ihre Sicht mit und verlangen die Prüfung durch eine Person. Sie prüft den Fall neu und kann anders entscheiden.",
             "Personenschäden und Gesundheitsdaten entscheidet immer eine Person.",
+            "Sie können die Einwilligung jederzeit für die Zukunft zurücknehmen, im Portal oder über uns. Bis dahin getroffene Entscheidungen bleiben bestehen, eine Prüfung können Sie weiter verlangen.",
+            "Für Kündigungen gilt die Einwilligung nicht.",
+        ),
+    },
+    # Seit Schritt 52 kann eine feste Regel kleine Schäden ohne Einwilligung voll zusagen. Eine KI entscheidet weiterhin nicht.
+    "sofortentscheidung-demo-v2": {
+        "summary": (
+            "Eine KI entscheidet dann sofort und ohne eine Person über Ihren Schaden. Sie kann die Leistung zusagen, kürzen oder ablehnen.",
+            "Ihre Einwilligung ist freiwillig. Ohne sie entscheidet keine KI, Nachteile haben Sie dadurch nicht. Sie können jede Entscheidung der KI von einer Person prüfen lassen.",
+            "Die Sofortbearbeitung ist noch nicht in Betrieb. Bis dahin entscheidet keine KI über Ihren Schaden. Vor dem Start fragen wir Sie erneut.",
+        ),
+        "details": (
+            "Die KI wertet Ihre Meldung, Ihre Antworten und Ihren Vertrag aus. Sie erfahren die Gründe jeder Entscheidung.",
+            "Sind Sie nicht einverstanden, teilen Sie uns Ihre Sicht mit und verlangen die Prüfung durch eine Person. Sie prüft den Fall neu und kann anders entscheiden.",
+            "Personenschäden und Gesundheitsdaten entscheidet immer eine Person.",
+            "Unabhängig von der Einwilligung kann eine feste Regel eindeutige kleine Sachschäden voll zusagen. Sie ist keine KI, lehnt nie ab und kürzt nie.",
             "Sie können die Einwilligung jederzeit für die Zukunft zurücknehmen, im Portal oder über uns. Bis dahin getroffene Entscheidungen bleiben bestehen, eine Prüfung können Sie weiter verlangen.",
             "Für Kündigungen gilt die Einwilligung nicht.",
         ),

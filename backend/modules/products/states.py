@@ -307,6 +307,18 @@ SUBJECTS = {item.code: item for item in (
         State("released", "Geprüft", "Die Datei lässt sich herunterladen."),
         State("blocked", "Nicht angenommen", "Die Prüfung hat die Datei beanstandet, ihr Inhalt ist entfernt."),
     ), "Ein Löschlauf entfernt später Namen und Inhalt."),
+    Subject("small_claim", "Regel für kleine Schäden", (
+        State("none", "Kein Ergebnis", "Der Kunde hat keine Forderung bestätigt, oder die Regel hat noch nicht geprüft."),
+        State("eligible", "Könnte zugesagt werden", "Die Regel rechnet nur mit. Über den Schaden entscheidet eine Person."),
+        State("person", "Eine Person entscheidet", "Mindestens eine Bedingung fehlt. Die Gründe sind gespeichert."),
+        State("granted", "Zugesagt und gezahlt", "Die Regel hat die volle Forderung zugesagt und gezahlt."),
+    ), "Die Regel lehnt nie ab und kürzt nie."),
+    Subject("claim_hint", "Auffälligkeit zu einem Schaden", (
+        State("none", "Kein Hinweis", "Keine der festgelegten Tatsachen trifft zu, oder der Hinweis ist gelöscht."),
+        State("open", "Nicht geprüft", "Eine Tatsache stimmt mit einem anderen Schaden überein. Deshalb entscheidet eine Person."),
+        State("confirmed", "Trifft zu", "Die prüfende Person hat den Hinweis bestätigt. Daraus folgt nichts von selbst."),
+        State("dismissed", "Harmlos", "Die prüfende Person hat eine unverfängliche Erklärung festgehalten."),
+    ), "Ein Hinweis führt zu einer Person, nie zu einer Ablehnung."),
     Subject("claim_analysis", "Auswertung eines Schadens", (
         State("none", "Keine Auswertung", "Die Angaben sind nicht automatisch ausgewertet."),
         State("waiting", "Vorgemerkt", "Eine Person hat die Auswertung gestartet, das Ergebnis steht aus."),

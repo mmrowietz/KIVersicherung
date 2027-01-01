@@ -47,7 +47,7 @@ Die Regelwerte liegen im Modul `backend/modules/followups/`, das auch das Protok
 
 | Stelle | Person | Grund |
 | --- | --- | --- |
-| Freigabe jeder Schadenzahlung | zweite Person | Entscheidung E8 des Unternehmens, entfällt erst für Kleinschäden (Schritt 52) |
+| Freigabe jeder Schadenzahlung | zweite Person | Entscheidung E8 des Unternehmens, entfällt nur bei Zusagen der [Regel für kleine Schäden](../schaden/kleine-schaeden.md) |
 | Zurückweisung eines Einspruchs | unbeteiligte Person | Art. 22 Abs. 3 DSGVO |
 | Freigabe eines Mahnbescheids oder einer Klage | Rolle `legal` | [Gutachten B14](../recht/automatisierungsgutachten.md), Art. 22 DSGVO |
 | Längerer oder wiederholter Aufschub | Mitarbeitende | keine Vorschrift, Entscheidung E44 |

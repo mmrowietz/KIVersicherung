@@ -2,7 +2,7 @@
 
 Automatisch erzeugt aus `backend/project_status/stand.toml`, nicht von Hand ändern. Pflege und Bedeutung der Zustände: [Änderungsplanung](aenderungsplanung.md). In der Webapp: **Technischer Arbeitsplatz → Projektstand**.
 
-**52 von 73 Schritten sind fertig.**
+**53 von 73 Schritten sind fertig.**
 
 ## Wartet auf dich
 
@@ -23,7 +23,6 @@ Offene Entscheidungen, die wichtigsten zuerst:
 | 17 | Rechtsquellen und Prüfagent | L | Probelauf mit einem echten Modell | – | – | [plaene/compliance-entwicklungsplan](plaene/compliance-entwicklungsplan.md), [ki/ki-agent](ki/ki-agent.md), [plaene/externe-modelle-plan](plaene/externe-modelle-plan.md) |
 | 49 | Kunden erledigen mehr im Portal | L | Teil 2: Vertrag im Portal übertragen, Todesfall online melden | – | Opus 5.6, hoch | [plaene/automatisierungsumbau](plaene/automatisierungsumbau.md), [kunden/kundenportal-daten](kunden/kundenportal-daten.md) |
 | 50 | Folgearbeiten laufen von selbst | L | Fehlende Dokumente nacherzeugen | – | Sonnet 5.6, mittel | [betrieb/folgearbeiten](betrieb/folgearbeiten.md) |
-| 52 | Eindeutige kleine Schäden ohne Person | L | – | – | Opus 5.6, hoch | [plaene/automatisierungsumbau](plaene/automatisierungsumbau.md) |
 | 54 | Interne Abläufe: Markt, Experimente, Konten, Produktideen | M | – | – | Sonnet 5.6, mittel | [plaene/automatisierungsumbau](plaene/automatisierungsumbau.md) |
 | 55 | Pflichtprozesse für einen echten Betrieb | mehrere L | Beginnt mit einem eigenen Plan | – | Opus 5.6, hoch | [plaene/automatisierungsumbau](plaene/automatisierungsumbau.md) |
 
@@ -55,7 +54,7 @@ Offene Entscheidungen, die wichtigsten zuerst:
 
 | Schritt | Inhalt | Umfang | Offen | Wartet auf | Modell | Plan |
 | --- | --- | --- | --- | --- | --- | --- |
-| 56 | Automatische Ablehnung mit Einwilligung | L | – | Schritt 52, Anwaltliche Prüfung | – | [plaene/automatisierungsumbau](plaene/automatisierungsumbau.md) |
+| 56 | Automatische Ablehnung mit Einwilligung | L | – | Anwaltliche Prüfung | – | [plaene/automatisierungsumbau](plaene/automatisierungsumbau.md) |
 
 ## Fertig
 
@@ -104,6 +103,7 @@ Offene Entscheidungen, die wichtigsten zuerst:
 | 47 | Aufsicht über automatische Abläufe | Automatisierung | – | [betrieb/aufsicht-automatik](betrieb/aufsicht-automatik.md) |
 | 48 | Ein Arbeitskorb für alle Entscheidungen | Automatisierung | – | [betrieb/arbeitskorb](betrieb/arbeitskorb.md) |
 | 51 | Bankdaten und Sanktionsprüfung | Automatisierung | Auszüge und Sanktionsliste sind erfunden, es fließt kein Geld. Offen: Bankanbindung mit eigenem Beschluss, täglicher Abruf der EU-Liste, Konto von Empfängern einer Schadenzahlung, Speicherdauer von Umsätzen ohne Kunden | [plaene/automatisierungsumbau](plaene/automatisierungsumbau.md), [zahlung/zahlungsverkehr](zahlung/zahlungsverkehr.md) |
+| 52 | Eindeutige kleine Schäden ohne Person | Automatisierung | Die Regel rechnet nur mit, bis die Geschäftsleitung sie freigibt. Vorher offen: Prüfung der Folgenabschätzung und des erfundenen Testbestands, Freigabe der Gutachten. Belege liest keine Maschine | [plaene/automatisierungsumbau](plaene/automatisierungsumbau.md), [schaden/kleine-schaeden](schaden/kleine-schaeden.md) |
 | 53 | Post und Schäden mit KI vorbereiten | Automatisierung | Die feste Regel arbeitet immer, die KI nur für erfundene Texte. Offen: echtes Modell auf eigenem Rechner messen, Prüffälle fachlich prüfen, Text aus PDF lesen. Echte Kundendaten erst mit eigenem oder gemietetem Rechner (E10d) oder nach Schritt 73 | [plaene/automatisierungsumbau](plaene/automatisierungsumbau.md), [betrieb/post-mit-ki](betrieb/post-mit-ki.md) |
 | 64 | Gemeinsamer Modellzugang mit Datenklassen und Protokoll | KI | – | [ki/modellzugang](ki/modellzugang.md), [plaene/externe-modelle-plan](plaene/externe-modelle-plan.md), [ki/ki-zielbild](ki/ki-zielbild.md) |
 | 65 | Benchmarks je Anwendung, Modelle prüfen Modelle | KI | Gilt für die beiden Aufgaben des Rechtsagenten. Weitere Anwendungen erhalten Testfälle mit ihrer Umsetzung | [plaene/externe-modelle-plan](plaene/externe-modelle-plan.md), [ki/ki-zielbild](ki/ki-zielbild.md) |

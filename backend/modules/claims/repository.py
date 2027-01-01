@@ -373,7 +373,7 @@ def last_decision(db, policy_id, members):
 def last_record(db, policy_id, members):
     """Tag des letzten Eintrags zu Schäden dieser Kunden am Vertrag."""
     parts = " UNION ALL ".join(f"SELECT MAX(recorded_at) AS recorded_at FROM {table} WHERE claim_id = c.id" for table in (
-        "claim_statements", "claim_items", "claim_assignments", "claim_notes", "claim_reviews", "attachments"))
+        "claim_statements", "claim_items", "claim_assignments", "claim_notes", "claim_reviews", "attachments", "claim_demands", "claim_rule_checks"))
     parts += """ UNION ALL SELECT MAX(d.recorded_at) FROM claim_decisions d JOIN claim_item_assessments s ON s.id = d.assessment_id
         JOIN claim_items i ON i.id = s.item_id WHERE i.claim_id = c.id
         UNION ALL SELECT MAX(s.recorded_at) FROM claim_item_assessments s JOIN claim_items i ON i.id = s.item_id WHERE i.claim_id = c.id

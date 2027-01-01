@@ -536,12 +536,13 @@ rest = "Auszüge und Sanktionsliste sind erfunden, es fließt kein Geld. Offen: 
 id = 52
 title = "Eindeutige kleine Schäden ohne Person"
 area = "Automatisierung"
-state = "approved"
+state = "done"
 size = "L"
 needs = [47, 48, 51]
 decisions = ["E37", "E38"]
-docs = ["automatisierungsumbau.md"]
+docs = ["automatisierungsumbau.md", "kleine-schaeden.md"]
 model = "Opus 5.6, hoch"
+rest = "Die Regel rechnet nur mit, bis die Geschäftsleitung sie freigibt. Vorher offen: Prüfung der Folgenabschätzung und des erfundenen Testbestands, Freigabe der Gutachten. Belege liest keine Maschine"
 
 [[steps]]
 id = 53

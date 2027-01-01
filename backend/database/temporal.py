@@ -107,6 +107,7 @@ BASES = {
                     ("{r}.recorded_at", "{r}.effective_at")),
     **dict.fromkeys(("claim_analysis_runs", "claim_analysis_results", "claim_analysis_findings", "claim_analysis_coverage_terms", "claim_analysis_reviews"),
                     ("{r}.recorded_at", "{r}.effective_at")),
+    **dict.fromkeys(("claim_demands", "claim_demand_items", "claim_rule_checks", "claim_hints", "claim_hint_reviews"), ("{r}.recorded_at", "{r}.effective_at")),
     "claim_reserves": ("{r}.recorded_at", "{r}.effective_at"),
     "claim_payments": ("{r}.recorded_at", "{r}.effective_at"),
     "claim_payment_decisions": ("{r}.recorded_at", "{r}.effective_at"),

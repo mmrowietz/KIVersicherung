@@ -62,7 +62,7 @@ Diese Aufgaben erzeugen keinen offenen Fall:
 
 | Fall | Frist | Herkunft |
 | --- | --- | --- |
-| Schaden | Ein Monat nach der Meldung, danach kann ein Abschlag verlangt werden (§ 14 Abs. 2 VVG) | Gesetz |
+| Schaden, mit den Gründen der [Regel für kleine Schäden](../schaden/kleine-schaeden.md) | Ein Monat nach der Meldung, danach kann ein Abschlag verlangt werden (§ 14 Abs. 2 VVG) | Gesetz |
 | Widerruf ohne Vertrag | 14 Tage nach Eingang (§ 357a BGB) | Gesetz |
 | Beitragsanpassung | 40 Tage vor dem Anpassungstag (§ 40 VVG) | Gesetz |
 | Kündigung vor einer Verlängerung | Bis dahin muss sie zugehen (§ 11 VVG) | Gesetz |
@@ -78,6 +78,7 @@ Fälle ohne gesetzliche oder eigene Frist stehen am Ende. Der Korb erfindet kein
 - `backend/modules/worklist/register.py`: Arten, abgedeckte Aufgaben, Ausnahmen, Regel `arbeitskorb-demo-v3`.
 - `backend/database/worklist_store.py`: Fälle aus den Fachbeständen, Vertretung und Erinnerung. Migration v049 mit `worklist_deputies` und `worklist_reminders`.
 - `GET /api/internal/worklist`, `POST /api/internal/worklist/kinds/{art}/deputy` mit `deputy` (nur Rolle `management`).
+- Ein Ablauf, der ohne Freigabe gewollt nur mitrechnet ([kleine Schäden](../schaden/kleine-schaeden.md)), ist kein Fall. Angehalten ist er einer.
 - Tageslauf `worklist-reminders`, ein [automatischer Ablauf](aufsicht-automatik.md). Er wird angehalten und freigegeben wie die übrigen. In einem bestehenden Bestand beginnen die Erinnerungen erst, wenn die Rolle `legal` die Gutachten B33 freigegeben hat und jemand die Regel freigibt. Nur ein neu angelegter Bestand übernimmt sie beim Einrichten.
 - `webapp/internal-workspace/worklist.mjs`: Liste und, über den Fachseiten, Grund und Frist des gewählten Falls.
 

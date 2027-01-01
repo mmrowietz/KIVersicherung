@@ -8,11 +8,14 @@ from .paths import contracts_path
 from .store import encode, open_store
 from ..auth import service as auth
 from ..modules.billing.payments import text_input
+from ..modules.claims import small_claim_cases
 from ..modules.oversight import figures, journal, sampling
-from ..modules.oversight.register import PROCESSES
+from ..modules.oversight.register import PROCESSES, SMALL_CLAIMS
 
 REPORT_MONTHS = 12
 MEASURED_DAYS = 90
+# Nachweis, ohne den die Geschäftsleitung einen Ablauf nicht freigeben kann
+EVIDENCE = {SMALL_CLAIMS: small_claim_cases.evidence}
 
 
 class UnknownProcess(LookupError):
@@ -101,6 +104,8 @@ def release_rules(code, ruleset, test, impact, actor, leads, rulesets, released_
             raise ValueError("Für diesen Ablauf steht keine Freigabe aus.")
         if journal.last_release(db, code) is None and (missing := [item for item in process.opinions if item not in released_opinions]):
             raise ValueError(f"Ein neuer Ablauf startet erst, wenn die Rolle legal diese Gutachten freigegeben hat: {', '.join(missing)}.")
+        if code in EVIDENCE and (blocked := EVIDENCE[code](db, ruleset)["blocked"]):
+            raise ValueError(f"Diese Regelversion kann nicht freigegeben werden. {blocked}")
         journal.insert(db, "automation_releases", {"process": code, "ruleset": ruleset, "origin": "person", "test": test, "impact": impact or None,
                                                    **journal.entry(actor, recorded)})
         return {"process": code, "state": "running"}
@@ -156,7 +161,7 @@ def overview(rulesets, path=None):
                 "owner": owner and {key: {"name": owner[key], "active": owner[key] in staff} for key in ("owner", "deputy")},
                 "switch": last and {key: last[key] for key in ("state", "reason", "recorded_by", "recorded_at")},
                 "release": release and {key: release[key] for key in ("ruleset", "origin", "test", "impact", "recorded_by", "recorded_at")},
-                "figures": measured[code]})
+                "evidence": EVIDENCE[code](db, rulesets[code]) if code in EVIDENCE else None, "figures": measured[code]})
         reports = [{"period": row["period"], "ruleset": row["ruleset"], "recorded_at": row["recorded_at"], **json.loads(row["content"])}
                    for row in db.execute("SELECT * FROM automation_reports ORDER BY period DESC LIMIT ?", (REPORT_MONTHS,))]
         return {"processes": processes, "samples": sampling.listed(db), "deviations": figures.deviations(db, *span), "reports": reports,

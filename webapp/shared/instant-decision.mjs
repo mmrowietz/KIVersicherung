@@ -21,7 +21,7 @@ export function ownSetting(consent) {
 /** Auswahl im Meldeformular. Sie ist nie vorbelegt. Mit eingeschalteter Einstellung lässt sich der Schaden ausnehmen. */
 export function reportChoice(consent) {
   if (!consent) return '';
-  if (consent.granted) return `<fieldset class="consent-choice"><legend>${TITLE}</legend><p>Sie haben unter „Meine Daten“ eingewilligt. Das gilt auch für diesen Schaden. Zurzeit entscheidet noch eine Person.</p>
+  if (consent.granted) return `<fieldset class="consent-choice"><legend>${TITLE}</legend><p>Sie haben unter „Meine Daten“ eingewilligt. Das gilt auch für diesen Schaden. Zurzeit entscheidet noch keine KI.</p>
     <div class="setting-row"><label><input type="checkbox" name="instant_exclude" data-element="portal.claim.instant_exclude"> Über diesen Schaden soll nur eine Person entscheiden</label>${details(consent.notice)}</div></fieldset>`;
   return `<fieldset class="consent-choice"><legend>${TITLE} (freiwillig)</legend>${noticeText(consent.notice)}
     <input type="hidden" name="notice_version" value="${escapeHtml(consent.notice.version)}">
@@ -39,7 +39,7 @@ export function reportChoiceBody(form) {
 export function claimChoice(claim, consent) {
   const state = claim.instant_decision;
   if (!state || !consent || !(state.granted || state.available)) return '';
-  if (state.granted) return `<form data-element="portal.claim.instant_withdrawal_form" class="application-form" data-claim="instant-decision/withdraw"><p>Sie haben am ${escapeHtml(dayOf(state.since))} in die ${TITLE} eingewilligt. Zurzeit entscheidet noch eine Person.</p>
+  if (state.granted) return `<form data-element="portal.claim.instant_withdrawal_form" class="application-form" data-claim="instant-decision/withdraw"><p>Sie haben am ${escapeHtml(dayOf(state.since))} in die ${TITLE} eingewilligt. Zurzeit entscheidet noch keine KI.</p>
     <button class="filter">Einwilligung zurücknehmen</button></form>`;
   return `<details><summary>${TITLE} (freiwillig)</summary>${noticeText(consent.notice)}${outdatedNote(state)}${details(consent.notice)}
     <form data-element="portal.claim.instant_consent_form" class="application-form" data-claim="instant-decision/grant"><button class="filter">Für diesen Schaden einwilligen</button></form></details>`;

@@ -57,7 +57,7 @@ BY_TASK = {
     "claim-decision": Duty("cases", "Volle Leistungen darf eine Regel zusprechen. Bei Ablehnung und Kürzung greift diese Ausnahme nicht, dort muss der Kunde mindestens eine Person einschalten können.", "§ 37 BDSG; Art. 22 DSGVO"),
     "claim-advance": Duty("cases", "Einen Abschlag darf eine Regel gewähren. Eine Ablehnung wirkt gegen den Kunden, dort muss er mindestens eine Person einschalten können.", "§ 14 VVG; Art. 22 DSGVO"),
     "claim-defence": Duty("open", "Ob vor Gericht ein Anwalt auftreten muss, regelt § 78 der Zivilprozessordnung. Er fehlt im Bestand. Anerkenntnis und Vergleich sind nicht geprüft.", "§§ 100, 101 VVG"),
-    "claim-payment": Duty("none", "Vorschlag und Freigabe durch zwei Personen sind die eigene Festlegung E8. Das Gesetz verlangt ein wirksames Kontrollsystem und getrennte Zuständigkeiten.", "§§ 23, 29 VAG"),
+    "claim-payment": Duty("none", "Vorschlag und Freigabe durch zwei Personen sind die eigene Festlegung E8, für Zusagen der Regel für kleine Schäden entfällt sie (E37). Das Gesetz verlangt ein wirksames Kontrollsystem und getrennte Zuständigkeiten.", "§§ 23, 29 VAG"),
     "claim-repayment": Duty("none", "Verlangt sind Kontrollen, keine Buchung von Hand.", "§ 29 VAG"),
     "delivery-exceptions": Duty("none", "Eine Erklärung muss zugehen. Wer den Versand klärt, ist nicht geregelt.", "§ 130 BGB"),
     "event-reviews": Duty("none", "Verlangt ist ein internes Kontrollsystem, nicht diese Liste. Sie ist eine eigene Kontrolle.", "§§ 23, 29 VAG"),

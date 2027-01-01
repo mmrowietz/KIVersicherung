@@ -187,8 +187,8 @@ def create_claim_document(db, claim, items, customer, recorded, occasion, revoke
     _store(db, claim["policy_id"], "claim", f"{title} {claim['number']}", customer, lines, recorded, claim_id=claim["id"])
 
 
-def create_claim_decision_document(db, claim, items, customer, recorded):
-    """``items`` sind die jetzt entschiedenen Teilschäden mit Bezeichnungen, ``replaced`` kennzeichnet eine ersetzte Entscheidung."""
+def create_claim_decision_document(db, claim, items, customer, recorded, automatic=False):
+    """``items`` sind die jetzt entschiedenen Teilschäden mit Bezeichnungen, ``replaced`` kennzeichnet eine ersetzte Entscheidung, ``automatic`` eine Zusage nach Regel."""
     lines = ["Wir haben über Ihren Schaden entschieden.", f"Schadentag: {claim['occurred_on']}", f"Police: {claim['policy_id']}"]
     for item in items:
         decision = item["decision"]
@@ -199,7 +199,9 @@ def create_claim_decision_document(db, claim, items, customer, recorded):
             lines.append("Diese Entscheidung ersetzt unsere frühere Entscheidung zu diesem Teilschaden.")
         if item["reclaim"] != "0.00":
             lines.append(f"Gezahlt sind bereits {item['paid']} {item['currency']}. Davon fordern wir {item['reclaim']} {item['currency']} zurück.")
-    if any(item["payable"] != "0.00" for item in items):
+    if automatic:
+        lines += ["", "Diese Zusage hat eine feste Regel ohne eine Person getroffen. Stimmt etwas nicht, prüft auf Ihren Wunsch eine Person den Schaden."]
+    elif any(item["payable"] != "0.00" for item in items):
         lines += ["", "Vor einer Auszahlung folgt noch eine interne Freigabe."]
     if any(item["decision"] is None for item in claim["items"]):
         lines += ["", "Weitere Teilschäden prüfen wir noch."]

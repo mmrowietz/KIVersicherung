@@ -63,6 +63,8 @@ DATASETS = (
     DataSet("claim_analyses", ("claim_analysis_runs", "claim_analysis_results", "claim_analysis_findings", "claim_analysis_coverage_terms", "claim_analysis_reviews"), "append",
             "Auswertungen erfundener Schäden mit KI: Eingabe, Ergebnis, Vorschläge mit Textstelle, genannte Bestimmungen und Prüfung durch eine Person"),
     DataSet("claim_decisions", ("claim_reviews", "claim_decisions", "claim_advance_requests", "claim_advance_answers"), "append", "Prüfungen, Entscheidungen und Abschläge je Teilschaden mit Betrag und Begründung, dazu jedes Verlangen eines Abschlags"),
+    DataSet("small_claims", ("claim_demands", "claim_demand_items", "claim_rule_checks", "claim_hints", "claim_hint_reviews"), "append",
+            "Vom Kunden bestätigte Forderungen mit Rechnung und Beleg, Ergebnisse der Regel für kleine Schäden und Auffälligkeiten mit Prüfung, Auffälligkeiten werden fristgerecht gelöscht"),
     DataSet("instant_decision_consents", ("instant_decision_consents",), "append",
             "Einwilligung des Kunden, dass eine KI ohne Person über Schäden entscheidet, allgemein und je Schaden, mit Textfassung und Widerruf"),
     DataSet("claim_reserves", ("claim_reserves",), "append", "Schadenreserven je Teilschaden mit Grundlage, Verfahren und Regelversion"),

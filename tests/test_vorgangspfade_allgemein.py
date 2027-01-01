@@ -7,6 +7,7 @@ import unittest
 from contextlib import closing, contextmanager, nullcontext, redirect_stdout
 from dataclasses import replace
 from datetime import date, timedelta
+from decimal import Decimal
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -22,19 +23,21 @@ from dunning_case import as_later_premium, dun
 from file_samples import pdf, png
 from holder_case import RISK, HolderCase
 from mail_code import requested_code
+from oversight_case import release
 from state_observer import compare, snapshot
+from test_schadendialog import VASE
 from test_todesfall import IBAN
 import reasons
-from backend.modules.claims import analysis, consents
+from backend.modules.claims import analysis, consents, demands, small_claim_journal, small_claims
 from backend.api import handlers
 from backend.auth import __main__ as cli
 from backend.auth import service as auth
 from backend.database import applications as store
-from backend.database import access_store, analysis_store, claim_analysis_store, conclusion_store, experiment_store, legal_store, market_store, oversight_store, report_store, worklist_store, withdrawal_store
+from backend.database import access_store, analysis_store, claim_analysis_store, conclusion_store, experiment_store, legal_store, market_store, oversight_store, report_store, small_claim_store, worklist_store, withdrawal_store
 from backend.database.paths import contracts_path, data_dir
 from backend.jobs import bank_sample, claim_analysis, daily, erasure, legal_agent, legal_decisions, legal_import, legal_opinions, legal_positions, legal_prediction, market_fetch, readings, rulesets
 from backend.modules.billing import dunning
-from backend.modules.oversight import sampling
+from backend.modules.oversight import register, sampling
 from backend.modules.oversight.register import BANK, CONCLUSION, DUNNING
 from backend.modules.market import providers
 from backend.modules.documents import channels, file_checks, mail
@@ -1887,6 +1890,57 @@ class ClaimAnalysisTests(ProcessCase):
         known = {item["id"] for item in store.list_policies()}
         issuance.submit({"inputs": INPUTS, "effective_at": str(TODAY), "customer": self.person("Vera"), "product": NEW.product.id, "version": NEW.version})
         return next(item["id"] for item in store.list_policies() if item["id"] not in known)
+
+
+class SmallClaimTests(ProcessCase):
+    codes = ("claim_grant_check", "claim_hint_review", "claim_hint_deletion")
+
+    def setUp(self):
+        super().setUp()
+        known = {item["id"] for item in store.list_policies()}
+        issuance.submit({"inputs": INPUTS, "effective_at": str(TODAY), "customer": self.person("Vera"), "product": NEW.product.id, "version": NEW.version})
+        self.policy = next(item for item in store.list_policies() if item["id"] not in known)
+        self.files = {}
+
+    def claim(self):
+        """Versicherter, eindeutig zugeordneter Sachschaden mit eigenem Beleg."""
+        claim = store.report_claim(self.policy["id"], {"occurred_on": str(TODAY), "description": f"Testfall {len(self.files)}", "items": [
+            {"damage_kind": "property_damage", "description": "Vase", "claimant": "Erika Beispiel"}]}, "anna")
+        while question := claim["items"][0]["dialogue"]["next"]:
+            claim = store.answer_claim_question(claim["id"], 1, question["question"], VASE[question["question"]], "vera")
+        store.complete_claim_dialogue(claim["id"], 1, "vera")
+        self.files[claim["id"]] = store.attach_to_claim(claim["id"], "beleg.png", png(claim["id"].encode()), "vera", customer_id=self.policy["customer_id"])["id"]
+        return claim["id"]
+
+    def demand(self, claim, granted="0", hints=()):
+        """Ohne ``hints`` ist der Fall unverdächtig, ``granted`` ist die heutige Summe aller Zusagen."""
+        item, = store.claim_details(claim)["items"]
+        values = {"items": [{"position": 1, "assessment_id": item["assessment_id"], "amount": "80", "invoice_number": f"R-{claim}", "issuer": "Glas GmbH", "attachment_id": self.files[claim]}],
+                  "recipient": "claimant", "recipient_name": "Erika Beispiel", "course_confirmed": True, "liability": "accepted", "child": "no", "notice_version": demands.NOTICE_VERSION}
+        with patch.object(small_claim_journal, "find_hints", return_value=list(hints)), patch.object(small_claim_journal, "granted_on", return_value=Decimal(granted)):
+            store.confirm_claim_demand(claim, values, "vera", customer_id=self.policy["customer_id"])
+
+    def check(self, *args, **more):
+        with self.step("claim_grant_check", "claim_demand"):
+            self.demand(*args, **more)
+
+    def test_every_path(self):
+        first, second, third, fourth, other = (self.claim() for _ in range(5))
+        for granted in ("0", "0", "5000", "5000", "0"):
+            self.check(first, granted)
+        self.check(second, "5000")
+        self.check(other, hints=[(kind, first) for kind in small_claims.HINTS])
+        store.start_claim_review(other, "anna")
+        for hint, outcome in zip(store.claim_details(other)["small_claim"]["hints"], ("confirmed", "dismissed")):
+            with self.step("claim_hint_review"):
+                store.review_claim_hint(other, hint["id"], outcome, "Geprüft", "anna")
+        release(register.SMALL_CLAIMS, small_claims.RULES.version)
+        self.check(fourth, "5000")
+        for claim in (first, second, third):
+            self.check(claim)
+        with patch.object(store.clock, "today", return_value=ahead(400)), self.step("claim_hint_deletion"):
+            small_claim_store.forget_hints()
+        self.assert_complete()
 
 
 class MailReadingTests(ProcessCase):

@@ -151,6 +151,8 @@ Umfang wie im [Umsetzungsplan](umsetzungsplan.md): S, M, L. „Rang“ verweist 
 
 ### 52. Eindeutige kleine Schäden ohne Person
 
+**Umgesetzt** am 1. Januar 2027, siehe [Kleine Schäden nach Regel](../schaden/kleine-schaeden.md). Die Regel startet in Stufe 1. Stufe 2 braucht die Freigabe der Geschäftsleitung, der Entwurf der [Folgenabschätzung](../recht/folgenabschaetzung-kleine-schaeden.md) ist noch zu prüfen.
+
 Die Regel sagt nur voll zu, wenn **alles** erfüllt ist: Schutz am Schadentag, eindeutige Zuordnung, Sachschaden, belegte Forderung, Betrag unter der Grenze, Hergang und Verantwortung vom Kunden bestätigt, keine Auffälligkeit (B16, B17). Sonst geht der Fall mit genauem Grund in den Arbeitskorb.
 
 - **Stufe 1:** Die Regel rechnet nur mit und wird mit den Entscheidungen von Personen verglichen.

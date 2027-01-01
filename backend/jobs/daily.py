@@ -5,10 +5,11 @@ from contextlib import closing
 from ..automation import rules as event_rules
 from ..automation import worker
 from . import erasure, rulesets
-from ..database import access_store, adjustment_store, attachment_store, bank_store, clock, conclusion_store, confirmation_store, conversation_store, delivery_store, dispute_rule_store, dispute_store, experiment_store, mail_store, oversight_store, proceeding_store, recovery_rule_store, recovery_store, refund_store, renewal_store, report_store, review_store, sanctions_store, settlement, termination_store, withdrawal_store, worklist_store
+from ..database import access_store, adjustment_store, attachment_store, bank_store, clock, conclusion_store, confirmation_store, conversation_store, delivery_store, dispute_rule_store, dispute_store, experiment_store, mail_store, oversight_store, proceeding_store, recovery_rule_store, recovery_store, refund_store, renewal_store, report_store, review_store, sanctions_store, settlement, small_claim_store, termination_store, withdrawal_store, worklist_store
 from ..database.store import open_store
 from ..modules.billing import dunning, refunds
 from ..modules.billing import service as billing
+from ..modules.claims import small_claims
 from ..modules.disputes import recoveries
 from ..modules.documents import deliveries
 from ..modules.followups import rules as followups
@@ -42,6 +43,7 @@ ERASURE_JOB = register.ERASURE
 REPORT_JOB = register.QUARTERLY_REPORTS
 BANK_JOB = register.BANK
 SANCTIONS_JOB = register.SANCTIONS
+SMALL_CLAIM_JOB = register.SMALL_CLAIMS
 CHECK_SECONDS = 3600
 
 
@@ -225,6 +227,11 @@ def run_sanctions(today=None, path=None):
     return _supervise(SANCTIONS_JOB, sanctions_store.RULESET, (lambda: sanctions_store.screen_customers(path),), today, path)
 
 
+def run_small_claims(today=None, path=None):
+    """Prüft bestätigte kleine Schäden nach Regel und löscht alte Auffälligkeiten."""
+    return _supervise(SMALL_CLAIM_JOB, small_claims.RULES.version, (lambda: small_claim_store.supervise(path), lambda: small_claim_store.forget_hints(path)), today, path)
+
+
 def run_events(today=None, path=None):
     """Wertet neue Vertragsereignisse aus. Unklare Fälle kommen in die Prüfliste."""
     return _run(EVENT_JOB, event_rules.RULESET, worker.policies_open, _events, today, path)
@@ -232,7 +239,8 @@ def run_events(today=None, path=None):
 
 def _supervise(job, ruleset, checks, today, path):
     """Lauf ohne Bezug zu einzelnen Verträgen. Jede Prüfung liefert die Zahl der geprüften, geänderten und gescheiterten Einträge."""
-    if held := _held(job, ruleset, path):
+    # Ein Ablauf auf Probe läuft auch ohne Freigabe. Dann rechnet er nur mit, das prüft er je Fall selbst.
+    if not register.PROCESSES[job].trial and (held := _held(job, ruleset, path)):
         return held
     started = clock.utc_now()
     today = clock.effective_date(today or clock.business_day(started))
@@ -322,9 +330,9 @@ def run_reports(today=None, path=None):
 # Versand nach allen Läufen, die Dokumente erstellen. Er sendet den Hinweis dazu, danach folgen Hinweise auf Nachrichten.
 # Die Freigabe zum erneuten Versuch davor, die Prüfliste nach der Auswertung, die Abhilfe vor der Fristenprüfung der Einsprüche.
 # Der Quartalsbericht nach allen Buchungen des Tages. Die Aufsicht zuletzt, damit sie die Entscheidungen des Tages sieht.
-# Umsätze vor den Mahnungen, damit niemand trotz Zahlung gemahnt wird. Die Sanktionsprüfung vor den Auszahlungen.
+# Umsätze vor den Mahnungen, damit niemand trotz Zahlung gemahnt wird. Die Sanktionsprüfung vor den Auszahlungen und den kleinen Schäden.
 # Abschlüsse vor allen anderen, damit neue Verträge am selben Tag berücksichtigt werden.
-JOBS = ((CONCLUSION_JOB, run_conclusions), (ACCESS_JOB, run_invitations), (RENEWAL_JOB, run_renewals), (ADJUSTMENT_JOB, run_adjustments), (JOB, run), (BANK_JOB, run_bank), (SANCTIONS_JOB, run_sanctions), (DUNNING_JOB, run_dunning), (PROPOSAL_JOB, run_proposals),
+JOBS = ((CONCLUSION_JOB, run_conclusions), (ACCESS_JOB, run_invitations), (RENEWAL_JOB, run_renewals), (ADJUSTMENT_JOB, run_adjustments), (JOB, run), (BANK_JOB, run_bank), (SANCTIONS_JOB, run_sanctions), (SMALL_CLAIM_JOB, run_small_claims), (DUNNING_JOB, run_dunning), (PROPOSAL_JOB, run_proposals),
         (REFUND_JOB, run_refunds), (EVENT_JOB, run_events), (REVIEW_JOB, run_reviews), (RETRY_JOB, run_retries), (DELIVERY_JOB, run_deliveries), (MAIL_JOB, run_mail_hints), (MAILBOX_JOB, run_mailbox),
         (REMEDY_JOB, run_remedies), (DISPUTE_JOB, run_disputes), (RECOVERY_JOB, run_recovery_proposals), (EXPERIMENT_JOB, run_experiments), (ERASURE_JOB, run_erasure),
         (REPORT_JOB, run_reports), (WORKLIST_JOB, run_worklist), (OVERSIGHT_JOB, run_oversight))
@@ -374,6 +382,8 @@ def summary(result):
         return f"Tageslauf: {result['checked']} Umsätze und Buchungen verglichen, {result['created']} zugeordnet oder als Abweichung gemeldet, {result['failed']} Fehler."
     if result["job"] == SANCTIONS_JOB:
         return f"Tageslauf: {result['checked']} Namen mit der Sanktionsliste verglichen, {result['created']} neue Treffer, {result['failed']} Fehler."
+    if result["job"] == SMALL_CLAIM_JOB:
+        return f"Tageslauf: {result['checked']} bestätigte Schäden geprüft, {result['created']} zugesagt oder alte Auffälligkeiten gelöscht, {result['failed']} Fehler."
     if result["job"] == CONCLUSION_JOB:
         return (f"Tageslauf: {result['checked']} offene Anträge geprüft, {result['created']} Schritte ausgeführt, "
                 f"{result['failed']} Fehler.")

@@ -5,7 +5,7 @@ Welche Vorgänge Mitarbeitende auslösen, folgt aus den freigegebenen Routen. Je
 """
 from dataclasses import dataclass
 
-VERSION, AS_OF = "mitarbeit-v28", "2027-01-01"
+VERSION, AS_OF = "mitarbeit-v29", "2027-01-01"
 NOTICE = ("Vorläufige Einschätzung anhand der gespeicherten Rechtstexte, nicht juristisch geprüft. "
           "Verbindlich wird sie erst mit einem Befund, den die Rolle „legal“ freigibt.")
 AREAS = {"application": "Angebot, Antrag und Abschluss", "customer": "Kunde und Datenschutz", "change": "Änderung am Vertrag", "term": "Laufzeit",
@@ -248,19 +248,19 @@ TASKS = (
     Task("claim-entry", "claim", "Schäden für Kunden melden und ergänzen", ("claim_report", "claim_item_report", "claim_supplement", "claim_advance_request", "claim_dialogue_answer", "claim_dialogue_completion", "file_upload"), "channel", "done",
          "Mitarbeitende erfassen Meldungen und Unterlagen, die nicht über das Portal kommen.", "Keine weitere Automatisierung.", "Aufnahme am Telefon und per Post.", "clear",
          "Der Kunde muss einen Schaden unverzüglich anzeigen. Jeder Weg sollte offen bleiben.", "§§ 30, 31 VVG"),
-    Task("claim-review", "claim", "Schäden prüfen und zuordnen", ("claim_review", "claim_reassignment", "claim_coverage_assignment", "claim_note", "claim_analysis", "claim_analysis_review"), "required", "partly",
-         "Mitarbeitende nehmen jeden Schaden in Prüfung, berichtigen die Zuordnung und halten Notizen fest. Ob Schutz bestand, prüft schon eine Regel. Eindeutige Fälle ordnet sie nach dem Schadendialog auch einer Leistung zu, unklare bestätigt eine Person. Bei erfundenen Schäden schlägt auf Wunsch eine KI Merkmale und Deckung vor, die Person prüft jeden Vorschlag.",
+    Task("claim-review", "claim", "Schäden prüfen und zuordnen", ("claim_review", "claim_reassignment", "claim_coverage_assignment", "claim_note", "claim_analysis", "claim_analysis_review", "claim_hint_review"), "required", "partly",
+         "Mitarbeitende nehmen jeden Schaden in Prüfung, den die Regel für kleine Schäden nicht zusagt, berichtigen die Zuordnung und halten Notizen fest. Ob Schutz bestand, prüft schon eine Regel. Eindeutige Fälle ordnet sie nach dem Schadendialog auch einer Leistung zu, unklare bestätigt eine Person. Bei erfundenen Schäden schlägt auf Wunsch eine KI Merkmale und Deckung vor, die Person prüft jeden Vorschlag. Auffälligkeiten, etwa dieselbe Rechnung in zwei Schäden, meldet eine Regel, die Person klärt sie.",
          "Eine Regel verteilt neue Schäden, prüft auf fehlende Angaben und fragt sie im Postfach nach. Die Auswertung mit KI beginnt mit der Meldung, sobald sie echte Schäden verarbeiten darf.",
          "Bewertung des Hergangs und Änderung der Zuordnung.", "conditions",
          "Personenschäden enthalten Gesundheitsdaten. "
          "Für die Auswertung echter Schäden mit KI fehlen ein eigener Rechner, die Information des Kunden und für Gesundheitsdaten die Rechtsgrundlage.", "§§ 14, 31 VVG; Art. 9 DSGVO; Art. 4 KI-Verordnung", ("Entscheidung E36 zu Gesundheitsdaten",)),
     Task("claim-decision", "claim", "Über Schäden entscheiden", ("claim_decision",), "required", "partly",
-         "Mitarbeitende entscheiden jeden Teilschaden. Eine Regel bereitet den Fall vorher auf und schlägt Begründungen aus dem Katalog vor.",
-         "Kleine Sachschäden mit bestehendem Schutz, vollständigen Belegen und ohne Auffälligkeit werden bis zu einem festen Betrag voll anerkannt.",
+         "Eine Regel prüft kleine Sachschäden mit bestätigter und belegter Forderung. Ist sie freigegeben, sagt sie bis 500 € voll zu, vorher rechnet sie nur mit. Alles andere entscheiden Mitarbeitende je Teilschaden, mit aufbereitetem Fall und vorgeschlagenen Begründungen.",
+         "Die Regel auch für höhere Beträge und weitere Schadenarten nutzen, wenn die Stichproben gut ausfallen. Belege werden dann maschinell gelesen.",
          "Jede Ablehnung und Kürzung, Personenschäden, hohe Beträge, Zweifel und eine Stichprobe der automatischen Fälle.", "conditions",
          "Volle Leistungen darf eine Regel zusprechen. Ablehnungen und Kürzungen nicht ohne Weiteres, Kürzungen hängen zudem vom Verschulden ab. "
          "In der Haftpflicht ist auch der Geschädigte betroffen. Ob § 37 BDSG ihm gegenüber gilt, ist zu prüfen.",
-         "§ 37 BDSG; Art. 9, 22 DSGVO; §§ 14, 28 VVG; §§ 23, 29 VAG", ("Betragsgrenze und Stichprobe festlegen", "Regeln gegen Betrug", "Prüfung der Belege")),
+         "§ 37 BDSG; Art. 9, 22 DSGVO; §§ 14, 28 VVG; §§ 23, 29 VAG", ("Freigabe der Regel mit Folgenabschätzung", "Ergebnisse der Stichproben", "Maschinelle Prüfung der Belege")),
     Task("claim-advance", "claim", "Über Abschläge entscheiden", ("claim_advance_decision",), "required", "partly",
          "Ob der Kunde schon einen Abschlag verlangen kann, prüft eine Regel. Mitarbeitende schätzen den Mindestbetrag oder lehnen mit gesetzlichem Grund ab.",
          "Bei Sachschäden mit bestehendem Schutz und belegtem Mindestbetrag gewährt eine Regel den Abschlag.",
@@ -273,11 +273,11 @@ TASKS = (
          "Der Versicherer schuldet Prüfung, Abwehr und Freistellung. Nach bindender Feststellung bleiben zwei Wochen für die Freistellung. Interessen des Kunden und des Versicherers können sich widersprechen.",
          "§§ 100, 101, 106, 111 VVG"),
     Task("claim-payment", "claim", "Schadenzahlungen vorschlagen und freigeben", ("claim_payment_proposal", "claim_payment_approval", "claim_payment_rejection"), "required", "partly",
-         "Nennt die entscheidende Person den Empfänger, entsteht der Vorschlag mit der Entscheidung, sonst schlägt eine Person die Zahlung vor. Eine zweite gibt sie frei. So ist es seit Entscheidung E8 für jeden Betrag festgelegt.",
-         "Eine zweite Person gibt weiter frei. Bei automatisch anerkannten Kleinschäden ersetzt die Regel beide Schritte.",
+         "Nennt die entscheidende Person den Empfänger, entsteht der Vorschlag mit der Entscheidung, sonst schlägt eine Person die Zahlung vor. Eine zweite gibt sie frei. So legt es Entscheidung E8 fest. Nur bei Zusagen der freigegebenen Regel für kleine Schäden entfallen beide Schritte (E37).",
+         "Mit höheren Grenzen der Regel für kleine Schäden sinkt auch die Zahl der Freigaben.",
          "Freigabe aller übrigen Zahlungen.", "conditions",
          "Kein geprüftes Gesetz verlangt zwei Personen je Schadenzahlung. Gefordert sind ein wirksames Kontrollsystem und getrennte Zuständigkeiten. "
-         "Das Vier-Augen-Prinzip der Aufsicht betrifft wesentliche Entscheidungen der Leitung.", "§ 14 VVG; §§ 23, 29 VAG", ("Bestätigung oder Änderung von E8", "Konto des Empfängers erfassen"), True),
+         "Das Vier-Augen-Prinzip der Aufsicht betrifft wesentliche Entscheidungen der Leitung.", "§ 14 VVG; §§ 23, 29 VAG", ("Freigabe der Regel für kleine Schäden", "Konto des Empfängers erfassen"), True),
     Task("claim-repayment", "claim", "Rückzahlungen zu Schäden buchen", ("claim_repayment",), "exception", "partly",
          "Nennt der Zahler die Schadennummer, bucht eine Regel die Rückzahlung aus dem Kontoauszug. Alles andere tragen Mitarbeitende ein.", "Rückzahlungen werden auch am bekannten Konto erkannt.",
          "Unklare Eingänge und die Entscheidung, etwas zurückzufordern.",

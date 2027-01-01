@@ -49,8 +49,8 @@ def may_run(db, code, ruleset):
 
 
 def adopt(db, rulesets, recorded):
-    """Übernimmt beim Einrichten die mitgelieferten Regeln. Spätere Regelversionen brauchen eine Freigabe durch eine Person."""
+    """Übernimmt beim Einrichten die mitgelieferten Regeln, außer solchen, die erst mitrechnen. Spätere Regelversionen brauchen eine Freigabe durch eine Person."""
     for code, ruleset in rulesets.items():
-        if last_release(db, code) is None:
+        if last_release(db, code) is None and not PROCESSES[code].trial:
             insert(db, "automation_releases", {"process": code, "ruleset": ruleset, "origin": "initial",
                                                "test": "Regel war beim Einrichten der Aufsicht schon enthalten.", "impact": None, **entry("system", recorded)})

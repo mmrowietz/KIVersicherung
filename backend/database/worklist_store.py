@@ -11,7 +11,7 @@ from ..auth import service as auth
 from ..jobs import rulesets
 from ..modules.bank import journal as bank
 from ..modules.billing import refunds
-from ..modules.claims import payments as claim_payments, repository as claims
+from ..modules.claims import payments as claim_payments, repository as claims, small_claim_journal
 from ..modules.customers import conversations, deaths
 from ..modules.disputes import journal as disputes, proceedings, recoveries
 from ..modules.followups import journal as rule_journal
@@ -41,11 +41,12 @@ def _add_days(day, days):
 
 
 def _claims(db, today):
+    referred = small_claim_journal.last_reasons(db)
     for claim in claims.recent(db, None, 1000)[0]:
         link = f"#/claims/{claim['id']}"
         if claim["status"] not in ("decided", "closed"):
             day = clock.business_day(claim["recorded_at"])
-            yield _case("claim", claim["id"], f"Schaden {claim['number']}", "Über die Deckung entscheidet eine Person.",
+            yield _case("claim", claim["id"], f"Schaden {claim['number']}", " ".join(("Über die Deckung entscheidet eine Person.", *referred.get(claim["id"], ()))),
                         due=str(periods.month_after_receipt(date.fromisoformat(day))), basis="§ 14 Abs. 2 VVG: danach kann ein Abschlag verlangt werden",
                         source=LAW, href=link)
     for item in claim_store._advance_requests(db):
@@ -176,7 +177,7 @@ def _releases(db, today):
     current = rulesets.current()
     for code, process in processes.PROCESSES.items():
         state = oversight.standing(db, code, current[code])
-        if state != "running":
+        if state != "running" and not (process.trial and state == "unreleased"):  # Mitrechnen ohne Freigabe ist gewollt, nichts wartet darauf
             yield _case("oversight", code, process.title, "Angehalten." if state == "paused" else "Neue Regel wartet auf Freigabe.")
     for item in sampling.listed(db):
         if not item["outcome"]:
