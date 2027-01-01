@@ -5,6 +5,7 @@ import { experience, watchForm } from '../shared/experiments.mjs';
 import { entryList, messageFields, momentOf, topicOptions, upload, uploadForm, uploadMessage } from '../shared/mailbox.mjs';
 
 const BASE = '/api/customer/conversations';
+const ASK_PERSON = 'Bitte eine Person antworten lassen.';
 
 export const stateText = (item) => item.state === 'waiting' ? `Wir antworten bis ${item.due_on}.` : item.state === 'replied' ? 'Beantwortet' : 'Abgeschlossen';
 
@@ -15,10 +16,14 @@ export function conversationRows(conversations) {
     <button data-element="portal.mailbox.open" type="button" class="filter" data-open="${escapeHtml(item.id)}">Öffnen</button></article>`).join('') || '<p>Noch keine Nachricht.</p>';
 }
 
+/** Auf eine automatische Antwort folgt mit einem Klick eine Person. */
+const offersPerson = (item) => item.state === 'replied' && item.entries.at(-1)?.automatic;
+
 export function conversationView(item) {
   return `<button data-element="portal.mailbox.close" type="button" class="filter" data-close>Zur Übersicht</button><h2>${escapeHtml(item.subject)}</h2>
     <p>${escapeHtml(`${item.topic_label} · seit ${dayOf(item.recorded_at)} · ${stateText(item)}`)}</p>
-    ${entryList(item.entries, 'customer', (entry) => entry.sender === 'customer' ? 'Sie' : 'KI Versicherung')}
+    ${entryList(item.entries, 'customer', (entry) => entry.sender === 'customer' ? 'Sie' : entry.automatic ? 'KI Versicherung, automatische Antwort einer KI' : 'KI Versicherung')}
+    ${offersPerson(item) ? '<button data-element="portal.mailbox.ask_person" type="button" class="filter" data-ask-person>Eine Person soll antworten</button>' : ''}
     <form data-element="portal.mailbox.reply_form" class="application-form" data-claim="messages"><label>Nachricht <textarea name="content" rows="4" maxlength="4000" required></textarea></label>
       <button class="primary-button">Nachricht senden</button></form>${uploadForm}`;
 }
@@ -69,16 +74,23 @@ export async function mountMailbox(root) {
   const path = (action) => `${BASE}/${current.id}/${action}`;
 
   root.addEventListener('click', async (event) => {
-    const open = event.target.closest('[data-open]');
-    if (!open && !event.target.closest('[data-close]')) return;
+    const open = event.target.closest('[data-open]'), person = event.target.closest('[data-ask-person]');
+    if (!open && !person && !event.target.closest('[data-close]')) return;
     status.textContent = '';
     try {
+      if (person) {
+        person.disabled = true;
+        const { conversation } = await request(path('messages'), { content: ASK_PERSON });
+        show(conversation);
+        status.textContent = `Eine Person antwortet. ${stateText(conversation)}`;
+        return;
+      }
       if (open) {
         const { conversation } = await request(`${BASE}/${open.dataset.open}`);
         show(conversation);
         if (conversation.unread) { await request(path('read'), {}); await showUnread(); }
       } else { show(null); await load(); }
-    } catch (error) { status.textContent = error.message; }
+    } catch (error) { status.textContent = error.message; if (person) person.disabled = false; }
   });
   handleForms(root, status, async (action, form, element) => {
     if (action === 'attachments') {

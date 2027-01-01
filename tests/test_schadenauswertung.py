@@ -15,6 +15,7 @@ from backend.database import ai_store, claim_analysis_store, claim_store, measur
 from backend.database import applications as store
 from backend.jobs import case_sets, claim_analysis, measurements
 from backend.jobs.models import own_server
+from backend.modules.ai import masking
 from backend.modules.ai.measurement import Invented
 from backend.modules.claims import analysis, analysis_cases
 from backend.modules.customers.privacy import inventory
@@ -78,7 +79,7 @@ class RuleTests(unittest.TestCase):
             self.assertEqual(len({case.id for case in cases}), len(cases))
             for case in cases:
                 with self.subTest(case.id):
-                    self.assertFalse(analysis._HEALTH.search(f"{case.text} {case.item}"))
+                    self.assertFalse(masking.HEALTH.search(f"{case.text} {case.item}"))
         for case in analysis_cases.EXTRACTIONS:
             answer = {key: (value, case.text) for key, value in case.values.items() if value != analysis.NOT_STATED}
             with self.subTest(case.id):
@@ -269,7 +270,7 @@ class LockTests(AnalysisCase):
     def test_hints_at_health_never_reach_the_model(self):
         for text in ("Dabei wurde meine Nachbarin verletzt.", "Sie musste zum Arzt.", "Er hatte einen Armbruch."):
             with self.subTest(text):
-                self.assertTrue(analysis._HEALTH.search(text))
+                self.assertTrue(masking.HEALTH.search(text))
         self.refused(self.reviewed_with(f"{TEXT} Sie wurde dabei verletzt."), "Gesundheit")
 
     def test_injuries_are_never_analysed(self):

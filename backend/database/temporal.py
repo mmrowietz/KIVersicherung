@@ -100,6 +100,8 @@ BASES = {
     "case_preparations": ("{r}.recorded_at", "{r}.effective_at"),
     "case_reasons": ("{r}.recorded_at", "{r}.effective_at"),
     "case_reason_reviews": ("{r}.recorded_at", "{r}.effective_at"),
+    **dict.fromkeys(("message_marks", "message_reviews", "message_answers", "reading_runs", "reading_results", "proceeding_letters", "proceeding_letter_findings",
+                     "proceeding_letter_checks"), ("{r}.recorded_at", "{r}.effective_at")),
     **dict.fromkeys(("claim_analysis_runs", "claim_analysis_results", "claim_analysis_findings", "claim_analysis_coverage_terms", "claim_analysis_reviews"),
                     ("{r}.recorded_at", "{r}.effective_at")),
     "claim_reserves": ("{r}.recorded_at", "{r}.effective_at"),

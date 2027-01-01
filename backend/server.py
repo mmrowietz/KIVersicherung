@@ -6,7 +6,7 @@ from pathlib import Path
 
 from .api.routes import handle_api_post, handle_api_request
 from .database.migrations.temporal_startup import migrate_existing_databases
-from .jobs import claim_analysis, legal_agent, legal_daily, legal_opinions, market_refresh
+from .jobs import claim_analysis, legal_agent, legal_daily, legal_opinions, market_refresh, readings
 from .jobs.daily import start_background
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -56,6 +56,7 @@ def run():
     print("Beenden mit Strg+C")
     jobs, stop_legal, stop_agent = start_background(), legal_daily.start_background(), legal_agent.start_background()
     stop_analysis = claim_analysis.start_background()
+    stop_readings = readings.start_background()
     stop_market = market_refresh.start_background()
     try:
         server.serve_forever()
@@ -66,6 +67,7 @@ def run():
         stop_legal()
         stop_agent()
         stop_analysis()
+        stop_readings()
         stop_market()
         server.server_close()
 

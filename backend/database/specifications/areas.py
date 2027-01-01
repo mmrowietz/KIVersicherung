@@ -30,7 +30,7 @@ AREAS = (
     Area("reasons", "Begründungen", "Katalog der Begründungen und die Aufbereitung jedes Falls, über den eine Person entschieden hat.", ("decision_reasons", "case_reasons")),
     Area("disputes", "Einsprüche", "Einsprüche gegen Entscheidungen, Beschwerden, eigene Klagen und Verfahren vor Schlichtung, Aufsicht und Gericht.", ("disputes", "dispute_reviews", "recoveries", "proceedings", "proceeding_costs")),
     Area("documents", "Dokumente und Versand", "Erstellte Dokumente, ihre Zustellung und Hinweise per E-Mail.", ("documents", "deliveries", "mail_hints")),
-    Area("mailbox", "Postfach und Dateien", "Nachrichten zwischen Kunde und Versicherer und hochgeladene Dateien.", ("conversations", "attachments")),
+    Area("mailbox", "Postfach und Dateien", "Nachrichten zwischen Kunde und Versicherer, hochgeladene Dateien und Post, die eine KI liest.", ("conversations", "attachments", "mail_readings")),
     Area("privacy", "Datenschutz", "Auskunft, Sperre und Löschläufe.", ("privacy_requests", "erasure_runs")),
     Area("operations", "Ereignisse und Tageslauf", "Vertragsereignisse, ihre automatische Auswertung und die täglichen Läufe.",
          ("events", "automation", "job_runs", "rule_decisions")),

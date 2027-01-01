@@ -6,7 +6,10 @@ from ..database import access_store, adjustment_store, clock, conclusion_store, 
 from ..database.store import open_store
 from ..modules.billing import dunning
 from ..modules.billing import service as billing
+from ..modules.readings import journal as reading_journal
 from ..modules.claims import analysis_journal
+from ..modules.customers import triage
+from ..modules.disputes import letters
 from ..modules.oversight import register
 
 _FIND = {register.CONCLUSION: lambda db, today: conclusion_store.open_applications(db), register.WITHDRAWALS: lambda db, today: withdrawal_store.open_declarations(db),
@@ -14,6 +17,8 @@ _FIND = {register.CONCLUSION: lambda db, today: conclusion_store.open_applicatio
          register.DUNNING: dunning.policies_to_check, register.PROPOSALS: termination_store.policies_to_propose, register.REFUNDS: refund_store.policies_due,
          register.EVENTS: worker.policies_open, register.DELIVERY: delivery_store.policies_due,
          register.CLAIM_ANALYSIS: lambda db, today: analysis_journal.waiting(db),
+         register.MESSAGE_TRIAGE: lambda db, today: reading_journal.waiting(db, triage.APPLICATION),
+         register.LETTER_READING: lambda db, today: reading_journal.waiting(db, letters.APPLICATION),
          register.INVITATIONS: lambda db, today: access_store.portal_access.due(db, None)}
 
 

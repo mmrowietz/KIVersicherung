@@ -13,11 +13,12 @@ Schritt 21, dritter Teil (Anforderung A6). Kunden und Versicherer schreiben sich
 7. Doppeltes Absenden erzeugt keinen zweiten Eintrag.
 8. Anliegen gehören zu Auskunft, Aufbewahrung und Löschung.
 
-## Regeln `mailbox-demo-v1`
+## Regeln `mailbox-demo-v2`
 
 | Regel | Wert |
 | --- | --- |
 | Antwort des Versicherers | Bis zum Ende des dritten Werktags nach dem ersten unbeantworteten Eintrag, ohne Wochenenden und bundesweite Feiertage |
+| Eilige Nachricht | Bis zum Ende des nächsten Werktags, Antwort und Abschluss erst nach der [Einordnung](post-mit-ki.md) |
 | Zuständige Person | Bleibt, solange ihr Konto aktiv ist. Sonst wer den Schaden prüft, danach wer die wenigsten offenen Anliegen hat, bei Gleichstand alphabetisch |
 | Frist abgelaufen | Einmal je wartendem Anliegen: Meldung speichern und an eine andere Person geben, falls es eine gibt |
 | Einträge je Kunde und Tag | 30, Dateien eingeschlossen |
@@ -65,6 +66,6 @@ Migration v034. Trigger verhindern Änderungen, nur der Löschlauf ersetzt Texte
 
 - Auf ungelesene Nachrichten weist einmal täglich eine [E-Mail](email-hinweise.md) hin, nicht sofort.
 - Die Frist ist ein interner Zielwert ohne rechtliche Prüfung. Feiertage einzelner Länder fehlen.
-- Eine Erklärung im Postfach, etwa eine Kündigung oder ein Widerruf, löst keinen Vorgang aus. Ein Mensch muss sie erkennen und erfassen. Ob für Fristen schon der Eingang der Nachricht zählt, ist rechtlich zu klären.
+- Eine Erklärung im Postfach, etwa eine Kündigung oder ein Widerruf, löst keinen Vorgang aus. Eine Regel [markiert sie als eilig](post-mit-ki.md), ein Mensch ordnet sie ein und erfasst sie. Ob für Fristen schon der Eingang der Nachricht zählt, ist rechtlich zu klären.
 - Die Liste der Bezüge und die Kundenauswahl sind nicht seitenweise geladen. Für große Bestände brauchen beide eine Suche, und Stand und Frist gespeicherte Werte mit Index.
 - Alle internen Konten sehen alle Anliegen. Teams und Vertretungen fehlen.

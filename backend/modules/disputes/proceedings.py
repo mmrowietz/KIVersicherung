@@ -9,8 +9,11 @@ from datetime import date, timedelta
 from decimal import Decimal
 from uuid import uuid4
 
+from . import letter_journal, letters
 from .journal import _insert
+from ..readings import journal as reading_journal
 from ..customers import identity
+from ..policies.periods import next_working_day
 from ...database.clock import business_day
 
 KINDS = {"arbitration": "Schlichtung", "supervision": "Aufsichtsbeschwerde", "lawsuit": "Klage des Kunden", "defence": "Klage gegen den Kunden",
@@ -340,6 +343,34 @@ def require_ready_to_end(db, proceeding_id, today):
     pending = [entry["label"] for entry in deadlines(db, proceeding_id, today) if entry["state"] in PENDING]
     if pending:
         raise ValueError(f"Bitte zuerst diese Fristen erledigen oder aufheben: {', '.join(pending)}.")
+    if unread := letter_journal.open_letters(db, proceeding_id):
+        raise ValueError(f"Bitte zuerst die Prüfung dieser Schreiben abschließen: {', '.join(letter['sender'] for letter in unread)}.")
+
+
+# Schreiben
+
+def _letter_due(db, letter):
+    """Zu prüfen bis zum nächsten Werktag, früher, wenn eine mögliche Frist eher endet."""
+    due = str(next_working_day(date.fromisoformat(letter["received_on"]) + timedelta(days=1)))
+    return min((due, *(item["due_on"] for item in letter_journal.pending(db, letter) if item["due_on"])))
+
+
+def letters_for_staff(db, proceeding_id):
+    """Schreiben mit ihren möglichen Fristen, dem Vorschlag der KI und dem Stand der Prüfung."""
+    result = []
+    for letter in letter_journal.of_proceeding(db, proceeding_id):
+        cut = lambda item: letter["content"][item["start"]:item["start"] + item["length"]]
+        found = [{"id": item["id"], "code": item["code"], "code_label": letters.CODES[item["code"]], "due_on": item["due_on"], "start": item["start"], "length": item["length"],
+                  "quote": cut(item), "needs_check": item["needs_check"], "check": item["check"] and dict(item["check"], outcome_label=letters.CHECKS[item["check"]["outcome"]]),
+                  "proposal": item["proposal"] and {"kind": letters.CODES[item["proposal"]["code"]], "label": item["proposal"]["label"], "confidence": letters.CONFIDENCE[item["proposal"]["confidence"]]}}
+                 for item in letter_journal.findings(db, letter)]
+        named, runs = letter_journal.reference(db, letter["id"]), reading_journal.runs(db, "letter_id", letter["id"])
+        last = next((run for run in runs if run["outcome"]), None)
+        result.append({name: letter[name] for name in ("id", "sender", "received_on", "served_on", "content", "recorded_by", "recorded_at")} | {
+            "findings": found, "pending": sum(item["needs_check"] and not item["check"] for item in found), "reference": named and cut(named), "closed": letter_journal.closed(db, letter["id"]),
+            "reading": any(run["outcome"] is None for run in runs), "obstacle": "Der Text kann Angaben zur Gesundheit enthalten. Diese liest keine KI." if letters.health_hint(letter["content"]) else "",
+            "run": last and {"model": last["model"], "outcome": last["outcome"], "outcome_label": reading_journal.OUTCOMES[last["outcome"]], "detail": last["detail"]}})
+    return result
 
 
 def find_deadline(db, deadline_id, today):
@@ -402,7 +433,7 @@ def for_staff(db, item, today):
                "bases": {key: BASES[key] for key in _next_bases(item)}, "can_implement": item["state"] == "effective",
                "can_appeal": can_appeal(item), "parties": parties(item["kind"]), "needs_amount": needs_amount(item["kind"]), "indemnify_by": indemnify_by(item)}
     history = [dict(entry, outcome_label=outcomes(item["kind"]).get(entry["outcome"])) for entry in entries(db, item["id"])]
-    return dict(item, entries=history, item_ids=item_ids(db, item["id"]), deadlines=deadlines(db, item["id"], today), costs=spent, cost_total=total(spent),
+    return dict(item, entries=history, item_ids=item_ids(db, item["id"]), deadlines=deadlines(db, item["id"], today), letters=letters_for_staff(db, item["id"]), costs=spent, cost_total=total(spent),
                 reserves=reserves(db, item["id"]), basis_label=BASES.get(item["basis"]), reversal=_needs_reversal(db, item), **actions)
 
 
@@ -457,12 +488,15 @@ def _needs_reversal(db, item):
 
 
 def alerts(db, items, today):
-    """Fristen je Einspruch, Schaden oder Forderungssache, die Aufmerksamkeit brauchen, die dringendste zuerst."""
+    """Fristen und ungeprüfte Schreiben je Einspruch, Schaden oder Forderungssache, die Aufmerksamkeit brauchen, das Dringendste zuerst."""
     result = {}
     for item in items:
         owner = item["dispute_id"] or item["claim_id"] or item["recovery_id"]
         for deadline in deadlines(db, item["id"], today):
             if deadline["alert"]:
                 result.setdefault(owner, []).append({key: deadline[key] for key in ("label", "due_on", "state", "state_label", "overdue")})
+        for letter in letter_journal.open_letters(db, item["id"]):
+            due = _letter_due(db, letter)
+            result.setdefault(owner, []).append({"label": f"Schreiben von {letter['sender']}", "due_on": due, "state": "unread", "state_label": "Fristen nicht geprüft", "overdue": due < today})
     return {key: sorted(found, key=lambda entry: entry["due_on"]) for key, found in result.items()}
 

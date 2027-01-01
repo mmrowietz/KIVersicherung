@@ -32,7 +32,7 @@ from backend.auth import service as auth
 from backend.database import applications as store
 from backend.database import access_store, analysis_store, claim_analysis_store, conclusion_store, experiment_store, legal_store, market_store, oversight_store, report_store, worklist_store, withdrawal_store
 from backend.database.paths import contracts_path, data_dir
-from backend.jobs import claim_analysis, daily, erasure, legal_agent, legal_decisions, legal_import, legal_opinions, legal_positions, legal_prediction, market_fetch, rulesets
+from backend.jobs import claim_analysis, daily, erasure, legal_agent, legal_decisions, legal_import, legal_opinions, legal_positions, legal_prediction, market_fetch, readings, rulesets
 from backend.modules.billing import dunning
 from backend.modules.oversight import sampling
 from backend.modules.oversight.register import CONCLUSION, DUNNING
@@ -1832,6 +1832,54 @@ class ClaimAnalysisTests(ProcessCase):
         known = {item["id"] for item in store.list_policies()}
         issuance.submit({"inputs": INPUTS, "effective_at": str(TODAY), "customer": self.person("Vera"), "product": NEW.product.id, "version": NEW.version})
         return next(item["id"] for item in store.list_policies() if item["id"] not in known)
+
+
+class MailReadingTests(ProcessCase):
+    begins_in = -200
+    codes = ("conversation_review", "message_triage", "message_answer", "proceeding_letter", "letter_reading", "proceeding_letter_check")
+
+    def setUp(self):
+        super().setUp()
+        auth.create_user("ada", PASSWORD, ["customer"], self.ada)
+        for name in ("anton", "bea"):
+            auth.create_user(name, PASSWORD, ["internal", "legal"])
+
+    def read(self, code, application, subject, reply, *more):
+        """Ein Lauf scheitert, der nächste gelingt."""
+        self.model.reply = reply
+        for status, result in ((503, "failed"), (200, "completed")):
+            self.model.status = status
+            with self.step(code):
+                readings.start(application, subject, True, "bea")
+            with self.step(code, *(more if status == 200 else ())):
+                self.assertEqual(readings.run_pending(), [result])
+
+    def test_every_path(self):
+        with serve(FakeModel(None, assigned=False), KIV_MODEL_LOCATION="own") as self.model:
+            measured(path="own", applications=tuple(readings.TASKS))
+            assign("own", applications=tuple(readings.TASKS))
+            entry = lambda name, code, confidence: {name: code, "source": "N1", "quote": "Beitrag", "confidence": confidence}
+            for confidence in ("low", "high"):  # Erst bleibt ein Entwurf, dann antwortet die Regel.
+                item = store.start_conversation(self.ada, "general", confidence, "Wie hoch ist mein Beitrag?", "ada", by_customer=True)["id"]
+                self.read("message_triage", "message-triage", item, lambda body: {"matters": [entry("matter", "question", confidence)], "questions": [entry("question", "premium", confidence)]}, "message_answer")
+            self.assertEqual(store.conversation_details(item)["state"], "replied")
+            store.send_message(item, "Hiermit kündige ich.", "ada", customer_id=self.ada)
+            with self.step("conversation_review"):
+                store.review_message(item, ["termination"], None, "bea")
+            dispute = store.file_dispute(f"complaint:{self.pid}", "Falsch", "ada", customer_id=self.ada, by_customer=True)["id"]
+            proceeding = store.open_proceeding(dispute, "lawsuit", "Stelle", "Gegenstand", str(TODAY), "anton")["proceedings"][-1]["id"]
+            letter = lambda: store.dispute_details(dispute)["proceedings"][-1]["letters"][0]
+            with self.step("proceeding_letter"):
+                store.add_letter(proceeding, "Stelle", str(TODAY), str(TODAY), "Antwort binnen zwei Wochen.\n\nBitte unverzüglich melden.", "anton")
+            self.read("letter_reading", "letter-reading", letter()["id"], lambda body: {"reference_quote": "", "deadlines": []})
+            first, second = (found["id"] for found in letter()["findings"])
+            with self.step("proceeding_letter_check", "deadline_entry"):
+                store.adopt_finding(letter()["id"], first, "Antwort", ahead(14), "anton")
+            with self.step("proceeding_letter_check"):
+                store.dismiss_finding(letter()["id"], second, "Nur eine Bitte", "anton")
+            with self.step("proceeding_letter_check"):
+                store.close_letter(letter()["id"], "anton")
+        self.assert_complete()
 
 
 class CoverageTests(unittest.TestCase):

@@ -12,7 +12,7 @@ from test_modelle_pruefen import LEGAL, RunCase
 from backend.database import ai_store, clock, cross_test_store, measurement_store
 from backend.jobs import case_sets, cross_test, legal_agent, measurements
 from backend.jobs.models import external, own_server
-from backend.modules.ai import measurement
+from backend.modules.ai import measurement, register
 from backend.modules.ai.contract import ModelUnavailable
 
 NOW = "2026-12-31T10:00:00+00:00"
@@ -143,7 +143,7 @@ class DecisionTests(FreigabeCase):
         self.assertEqual([self.settle(user=user).status for user in (USERS["internal"], USERS["technical"])], [403, 403])
         self.assertEqual(request(START, {}, USERS["internal"]).status, 403)
         self.assertEqual((*({item["id"]: item["can_decide"] for item in request(RELEASES, user=user).json()["applications"]} for user in (USERS["internal"], self.LAWYER, self.LEADER)),),
-                         tuple({name: name.split("-")[0] == area for name in case_sets.APPLICATIONS} for area in (None, "legal", "claim")))
+                         tuple({name: register.APPLICATIONS[name].release_role == role for name in case_sets.APPLICATIONS} for role in (None, "legal", "management")))
         self.assertEqual(self.state(), "none")
 
     def test_a_decision_needs_reason_measurement_and_state(self):

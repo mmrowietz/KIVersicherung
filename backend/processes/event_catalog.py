@@ -72,6 +72,9 @@ ROUTE_EVENTS = {
     "change_own_instant_decision": ("instant_decision_change",), "change_claim_instant_decision": ("instant_decision_change",), "withdraw_instant_decision": ("instant_decision_change",),
     "read_conversation": ("conversation_reading",), "note_conversation": ("conversation_note",),
     "assign_conversation": ("conversation_assignment",), "close_conversation": ("conversation_closure",),
+    "review_message": ("conversation_review",), "start_message_triage": ("message_triage",),
+    "add_letter": ("proceeding_letter",), "adopt_finding": ("proceeding_letter_check", "deadline_entry"), "dismiss_finding": ("proceeding_letter_check",),
+    "close_letter": ("proceeding_letter_check",), "start_letter_reading": ("letter_reading",),
     "file_dispute": ("dispute_filing", "dispute_decision"), "supplement_dispute": ("dispute_supplement",), "withdraw_dispute": ("dispute_withdrawal",),
     "assign_dispute": ("dispute_assignment",), "question_dispute": ("dispute_question",), "extend_dispute": ("dispute_interim_notice",),
     "assess_dispute": ("dispute_assessment",), "decide_dispute": ("dispute_decision", *_REMEDIES),
@@ -149,6 +152,7 @@ MARKET_EVENTS = ("market_fetch", "market_register_import")
 # Hintergrundlauf im Server und python3 -m backend.jobs.legal_agent. Urteilsvorhersage (legal_prediction) nur als Befehl
 AGENT_EVENTS = ("agent_run",)
 ANALYSIS_EVENTS = ("claim_analysis",)  # Hintergrundlauf im Server
+READING_EVENTS = ("message_triage", "message_answer", "letter_reading")  # Hintergrundlauf im Server
 OPINION_EVENTS = ("legal_opinion_proposal",)  # Beim Serverstart, nach dem Abgleich der Rechtsquellen und python3 -m backend.jobs.legal_opinions
 AGENT_CLI_EVENTS = ("agent_run", "model_check", "prediction_set_creation", "model_prediction")
 
@@ -191,6 +195,7 @@ def triggers():
         add(codes, "Tageslauf")
     add(AGENT_EVENTS, "KI-Agent")
     add(ANALYSIS_EVENTS, "Schadenauswertung")
+    add(READING_EVENTS, "Post lesen mit KI")
     add(MARKET_EVENTS, "Marktabruf")
     add(OPINION_EVENTS, "Serverstart und Rechtsabgleich")
     add(CLI_EVENTS + LEGAL_CLI_EVENTS + MARKET_EVENTS + AGENT_CLI_EVENTS + OPINION_EVENTS, "Kommandozeile")

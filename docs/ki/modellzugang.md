@@ -24,6 +24,8 @@ Die Datenklasse steht je Anwendung im Programmcode (`modules/ai/register.py`). E
 | Prüfaufträge | `legal-review` | `internal` |
 | Schadenauswertung: Angaben auslesen | `claim-extraction` | `customer` |
 | Schadenauswertung: Deckung einschätzen | `claim-coverage` | `customer` |
+| Post: Nachrichten einordnen | `message-triage` | `customer` |
+| Post: Schreiben auslesen | `letter-reading` | `customer` |
 
 | Datenklasse | Eigener Rechner | Gemieteter Rechner | Externer Anbieter |
 | --- | --- | --- | --- |
@@ -34,7 +36,7 @@ Die Datenklasse steht je Anwendung im Programmcode (`modules/ai/register.py`). E
 
 `KIV_MODEL_LOCATION` nennt den Standort des Modellservers: `own` oder `rented`. **Ohne Angabe gilt er als gemietet.** Ein SSH-Tunnel zu einem gemieteten Rechner sieht sonst wie der eigene Rechner aus. Der Zugang kann die Angabe nicht prüfen.
 
-Auf jedem Weg braucht eine Anwendung außerdem ein [freigegebenes Modell](#messen-und-freigeben). Die [Schadenauswertung](../schaden/schadenauswertung.md) gilt als Anwendung mit Kundendaten, wertet aber nur erfundene Schäden aus. Heute verarbeitet kein Modell echte Kundendaten.
+Auf jedem Weg braucht eine Anwendung außerdem ein [freigegebenes Modell](#messen-und-freigeben). Die [Schadenauswertung](../schaden/schadenauswertung.md) und das [Lesen der Post](../betrieb/post-mit-ki.md) gelten als Anwendungen mit Kundendaten, verarbeiten aber nur erfundene Texte. Heute verarbeitet kein Modell echte Kundendaten.
 
 ## Wege freigeben
 
@@ -48,7 +50,7 @@ Auf jedem Weg braucht eine Anwendung außerdem ein [freigegebenes Modell](#messe
 
 ## Messen und freigeben
 
-Ein Modell arbeitet für eine Anwendung erst, wenn es deren Prüffälle bestanden hat und die zuständige Rolle es freigibt (E56). Für den Rechtsagenten ist das `legal`, für die Schadenauswertung `management` (E13). Das gilt je Anwendung, Weg und Fassung, für eigene und externe Modelle gleich.
+Ein Modell arbeitet für eine Anwendung erst, wenn es deren Prüffälle bestanden hat und die zuständige Rolle es freigibt (E56). Für den Rechtsagenten ist das `legal`, für Schadenauswertung und Post `management` (E13). Das gilt je Anwendung, Weg und Fassung, für eigene und externe Modelle gleich.
 
 1. `technical` misst unter **Technischer Arbeitsplatz → KI-Modelle** oder per [Befehl](ki-agent.md#messung). Externe Modelle brauchen eine Kostengrenze. Es läuft immer nur eine Messung.
 2. Die zuständige Rolle sieht unter **Rechtsdatenbank → KI-Freigaben** (`/intern#/legal/ki-freigaben`) Kennzahlen, Abweichungen und Zahl der Messungen und entscheidet mit Begründung.
@@ -68,7 +70,7 @@ Eine Messung beruht auf Regeln der Anwendung, Fallbestand und Schwellen. **Ände
 - Ein Widerruf wirkt vor der nächsten Anfrage, auch in einem laufenden Auftrag.
 - Ist das Monatsbudget erschöpft, warten Aufträge bis zum nächsten Monat oder einer neuen Grenze.
 
-**Fallbestand:** feste Prüffälle und die Fälle übernommener Läufe [Modelle prüfen Modelle](ki-agent.md#modelle-prüfen-modelle). Ein Modell bekommt keine erzeugten Fälle der eigenen Familie (E57), seine Fallzahl ist dann kleiner. Fest sind 13 Fälle für Prüfaufträge, nur 3 für Interpretationen und je 22 für die beiden Aufgaben der Schadenauswertung, die keine erzeugten Fälle hat. **So wenige Fälle belegen kaum etwas**, die Webapp warnt davor.
+**Fallbestand:** feste Prüffälle und die Fälle übernommener Läufe [Modelle prüfen Modelle](ki-agent.md#modelle-prüfen-modelle). Ein Modell bekommt keine erzeugten Fälle der eigenen Familie (E57), seine Fallzahl ist dann kleiner. Fest sind 13 Fälle für Prüfaufträge, nur 3 für Interpretationen und je 22 für die beiden Aufgaben der Schadenauswertung, 37 für Nachrichten und 20 für Schreiben. Diese vier haben keine erzeugten Fälle. **So wenige Fälle belegen kaum etwas**, die Webapp warnt davor.
 
 **Warum eine Person?** Automatische Abläufe sind vor dem Einsatz zu prüfen, dafür steht nach § 23 VAG eine verantwortliche Person ein, siehe Gutachten B33. Wer misst, gibt nicht selbst frei. Messung, Vergleich mit den Schwellen und Ende der Freigabe laufen ohne Mitarbeitende.
 

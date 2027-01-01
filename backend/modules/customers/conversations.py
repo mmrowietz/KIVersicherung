@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 from uuid import uuid4
 
+from . import message_journal
 from ..policies.periods import next_working_day
 from ...database.clock import business_day, day_start
 
@@ -13,19 +14,20 @@ class MailboxRules:
     version: str
     answer_days: int  # Werktage bis zur Antwort des Versicherers
     daily_entries: int  # Nachrichten und Dateien eines Kunden am Tag
+    urgent_days: int = 1  # Werktage bei einer möglichen Kündigung, einem Widerruf, Einspruch, Gerichtsschreiben oder einer Beschwerde
 
     def __post_init__(self):
-        if not self.version or min(self.answer_days, self.daily_entries) < 1:
+        if not self.version or min(self.answer_days, self.daily_entries, self.urgent_days) < 1:
             raise ValueError("Regelversion und positive Grenzen werden benötigt.")
 
-    def due_on(self, received):
+    def due_on(self, received, urgent=False):
         day = date.fromisoformat(received)
-        for _ in range(self.answer_days):
+        for _ in range(self.urgent_days if urgent else self.answer_days):
             day = next_working_day(day + timedelta(days=1))
         return str(day)
 
 
-RULES = MailboxRules("mailbox-demo-v1", answer_days=3, daily_entries=30)
+RULES = MailboxRules("mailbox-demo-v2", answer_days=3, daily_entries=30)
 MAX_SUBJECT, MAX_CONTENT = 120, 4000
 TOPICS = {"general": "Allgemein", "contract": "Vertrag", "claim": "Schaden", "invoice": "Rechnung"}
 STATES = {"waiting": "Wartet auf Antwort des Versicherers", "replied": "Beantwortet", "closed": "Abgeschlossen"}
@@ -57,7 +59,7 @@ def add(db, conversation_id, kind, sender, actor, recorded, **values):
 
 
 # ``waiting_id`` ist der erste Eintrag des Kunden nach der letzten Antwort oder dem letzten Abschluss.
-_STATE = """
+_STATE = f"""
     WITH answered AS (
         SELECT c.*, COALESCE((SELECT MAX(id) FROM conversation_entries e WHERE e.conversation_id = c.id AND e.sender = 'insurer'
                               AND e.kind IN ('message', 'closure')), 0) AS answered_id FROM conversations c
@@ -72,18 +74,28 @@ _STATE = """
         (SELECT MAX(recorded_at) FROM conversation_entries e WHERE e.conversation_id = w.id AND e.kind IN ('message', 'file')) AS last_at,
         (SELECT COUNT(*) FROM conversation_entries e WHERE e.conversation_id = w.id AND e.sender = 'insurer' AND e.kind IN ('message', 'file')
             AND e.id > COALESCE((SELECT MAX(entry_id) FROM conversation_reads r WHERE r.conversation_id = w.id), 0)) AS unread,
-        (SELECT number FROM claims WHERE id = w.claim_id) AS claim_number, (SELECT number FROM invoices WHERE id = w.invoice_id) AS invoice_number
+        (SELECT number FROM claims WHERE id = w.claim_id) AS claim_number, (SELECT number FROM invoices WHERE id = w.invoice_id) AS invoice_number,
+        {message_journal.COLUMNS}
     FROM waiting w
 """
 
 
+def _due_on(item, urgent, since):
+    """Frist zur Antwort. Eine eilige Nachricht verkürzt sie, verlängert sie aber nie."""
+    if not item["waiting_since"]:
+        return None
+    due = RULES.due_on(business_day(item["waiting_since"]))
+    return min(due, RULES.due_on(business_day(since or item["waiting_since"]), urgent=True)) if urgent else due
+
+
 def _described(row):
     item = dict(row)
+    urgent, since = message_journal.urgency(item)
     state = "waiting" if item["waiting_id"] else "closed" if item["answered_kind"] == "closure" else "replied"
     reference = {"contract": item["policy_id"], "claim": item["claim_number"], "invoice": item["invoice_number"]}.get(item["topic"])
     return dict(item, state=state, state_label=STATES[state], reference=reference,
                 topic_label=f"{TOPICS[item['topic']]} {reference}" if reference else TOPICS[item["topic"]],
-                due_on=RULES.due_on(business_day(item["waiting_since"])) if item["waiting_since"] else None)
+                urgent=urgent, unclassified=bool(item["unclassified"]), due_on=_due_on(item, urgent, since))
 
 
 def find(db, conversation_id):
@@ -99,8 +111,9 @@ def of_customer(db, members):
 
 
 def waiting(db):
-    """Unbeantwortete Anliegen, das älteste zuerst."""
-    return [_described(row) for row in db.execute(f"{_STATE} WHERE w.waiting_id IS NOT NULL ORDER BY waiting_since, w.id")]
+    """Unbeantwortete Anliegen, eilige zuerst, danach das älteste."""
+    found = [_described(row) for row in db.execute(f"{_STATE} WHERE w.waiting_id IS NOT NULL ORDER BY waiting_since, w.id")]
+    return sorted(found, key=lambda item: not item["urgent"])
 
 
 def answered(db, limit):
@@ -131,7 +144,8 @@ def require_quota(db, members, today):
                 AND customer_id IN (SELECT value FROM json_each(?)))
     """, (since, ids, since, ids)).fetchone()[0]
     if count >= RULES.daily_entries:
-        raise ValueError(f"Heute sind keine weiteren Nachrichten oder Dateien möglich, höchstens {RULES.daily_entries} am Tag.")
+        raise ValueError(f"Heute sind keine weiteren Nachrichten oder Dateien möglich, höchstens {RULES.daily_entries} am Tag. "
+                         "Kündigung, Widerruf und Einspruch können Sie weiter in den eigenen Formularen im Portal erklären.")
 
 
 def mark_read(db, conversation_id, actor, recorded):

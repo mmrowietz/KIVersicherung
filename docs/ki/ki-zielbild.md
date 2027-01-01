@@ -16,6 +16,7 @@ Zielbild zur Kritik, Eintrag `AP-49`. Den Stand je Schritt zeigt der [Projektsta
 | Interpretation im Rechtsagenten | `pruefaelle-v1`: 13 Prüfpunkte, 3 Aufgaben, erfundenes Gesetz | Für Texttreue und Umgang mit Lücken ja, für juristisches Wissen nein | `pruefaelle-v1` ausbauen und Frontier-Referenz ergänzen |
 | Urteilsvorhersage | Echte Urteile aus dem Bestand mit bekanntem Ausgang | Ausgang ja, Begründung nein | Ausgang als Ground Truth, Frontier-Referenz für Begründungen |
 | Merkmale und Deckung aus Schadentexten (Schritt 26) | 44 feste Schadenfälle, fachlich noch ungeprüft | Nur mit fachlicher Prüfung | Fachprüfung, Frontier-Referenz |
+| Nachrichten und Schreiben (Schritt 53) | 37 Nachrichten und 20 Schreiben, fachlich noch ungeprüft | Nur mit fachlicher Prüfung | Fachprüfung, Frontier-Referenz |
 | Leistungen aus Bedingungen (AP-48, Schritt 61) | Musterantworten aus Schritt 60 | Ja, geprüfte Angaben | Musterantworten als Ground Truth |
 | Auskunft im Chatbot (E26) | Fragen mit Quelle | Nein | Frontier-Referenz, Bewertung des Quellenbezugs durch Menschen |
 | Aufbereitung für den Begründungskatalog (Schritt 45) | Begründungskatalog | Teilweise | Fachperson bewertet, Frontier-Referenz |

@@ -77,7 +77,8 @@ class GatewayTests(GatewayCase):
                             self.assertRaises(NotAllowed, gateway.channel(application.id, access).ask, model, REQUEST)
                         self.assertEqual((len(server.requests) - before, bool(ai_store.calls()[0]["allowed"])), (int(application.measuring), application.measuring))
         refused = [row for row in ai_store.calls() if not row["allowed"]]
-        self.assertEqual((len(refused), {row["outcome"] for row in refused}, all(row["reason"] for row in refused)), (16, {None}, True))
+        self.assertEqual((len(refused), {row["outcome"] for row in refused}, all(row["reason"] for row in refused)),
+                         (len(EACH) * sum(not item.measuring for item in register.APPLICATIONS.values()), {None}, True))
 
     def test_customer_data_needs_a_declared_own_machine(self):
         claims = {"claims": register.Application("claims", "Schaden", "customer"), "injury": register.Application("injury", "Personenschaden", "health")}

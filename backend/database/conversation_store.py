@@ -1,12 +1,12 @@
 """Postfach zwischen Kunde und Versicherer. Jeder Eintrag ist unveränderlich, Zuständigkeit und Frist folgen einer Regel."""
 from contextlib import closing
 
-from . import clock, settlement
+from . import clock, settlement, triage_store
 from .store import open_store
 from ..auth import service as auth
 from ..modules.claims import models
 from ..modules.claims import repository as claims
-from ..modules.customers import conversations, identity
+from ..modules.customers import conversations, identity, message_journal, triage
 from ..modules.customers.privacy import erasure_journal, measures
 from ..modules.documents import attachments
 from ..modules.policies import holders
@@ -69,7 +69,7 @@ def own(db, conversation_id, customer_id):
 
 
 _SUMMARY = ("id", "topic", "topic_label", "subject", "state", "state_label", "recorded_at", "last_at", "due_on", "unread")
-_INTERNAL = ("customer_id", "assignee", "policy_id", "claim_id", "invoice_id")
+_INTERNAL = ("customer_id", "assignee", "policy_id", "claim_id", "invoice_id", "urgent", "unclassified")
 
 
 def _summary(db, item, internal):
@@ -87,9 +87,10 @@ def _details(db, conversation_id, customer_id):
     files = {item["id"]: attachments.view(item, internal) for item in attachments.listed(db, "conversation_id", conversation_id)}
     entries = conversations.entries(db, conversation_id, None if internal else conversations.SHOWN)
     shown = ("id", "kind", "sender", "content", "recorded_at") + (("assignee", "recorded_by") if internal else ())
-    return dict(_summary(db, own(db, conversation_id, customer_id), internal),
-                entries=[dict({key: entry[key] for key in shown}, file=files.get(entry["attachment_id"])) for entry in entries],
-                **({"reads": conversations.reads(db, conversation_id), "staff": auth.staff_names()} if internal else {}))
+    item, automatic = own(db, conversation_id, customer_id), message_journal.automatic(db, conversation_id)
+    return dict(_summary(db, item, internal),
+                entries=[dict({key: entry[key] for key in shown}, file=files.get(entry["attachment_id"]), automatic=entry["id"] in automatic) for entry in entries],
+                **({"reads": conversations.reads(db, conversation_id), "staff": auth.staff_names(), **triage_store.view(db, item, entries)} if internal else {}))
 
 
 def assign_by_rule(db, conversation_id, recorded, instead_of=None):
@@ -112,9 +113,18 @@ def _message(db, conversation_id, content, actor, sender, recorded):
     last = conversations.last_message(db, conversation_id)
     if last and (last["sender"], last["content"]) == (sender, content):
         raise ValueError("Diese Nachricht ist bereits gespeichert.")
-    conversations.add(db, conversation_id, "message", sender, actor, recorded, content=content)
+    entry_id = conversations.add(db, conversation_id, "message", sender, actor, recorded, content=content)
     if sender == "customer":
+        item = conversations.find(db, conversation_id)
+        message_journal.mark(db, conversation_id, {"id": entry_id, "content": content}, None if last else item["subject"], recorded)
         assign_by_rule(db, conversation_id, recorded)
+    return entry_id
+
+
+def _require_classified(item):
+    """Eine mögliche Erklärung soll nicht hinter einer gewöhnlichen Antwort verschwinden."""
+    if item["unclassified"]:
+        raise ValueError("Hier kann eine Kündigung, ein Widerruf, ein Einspruch oder etwas anderes Eiliges stehen. Bitte zuerst das Anliegen einordnen.")
 
 
 def _sender(db, owner, customer_id, today):
@@ -177,8 +187,13 @@ def _write(conversation_id, action, customer_id, path):
 
 def send_message(conversation_id, content, actor, *, customer_id=None, path=None):
     content = models.text(content, "Die Nachricht", conversations.MAX_CONTENT, required=True)
-    return _write(conversation_id, lambda db, item, owner, recorded: _message(
-        db, conversation_id, content, actor, _sender(db, owner, customer_id, clock.business_day(recorded)), recorded), customer_id, path)
+
+    def action(db, item, owner, recorded):
+        sender = _sender(db, owner, customer_id, clock.business_day(recorded))
+        if sender == "insurer":
+            _require_classified(item)
+        _message(db, conversation_id, content, actor, sender, recorded)
+    return _write(conversation_id, action, customer_id, path)
 
 
 def note_conversation(conversation_id, content, actor, path=None):
@@ -205,7 +220,23 @@ def close_conversation(conversation_id, reason, actor, path=None):
     def action(db, item, owner, recorded):
         if item["state"] == "closed":
             raise ValueError("Das Anliegen ist bereits abgeschlossen.")
+        _require_classified(item)
         conversations.add(db, conversation_id, "closure", "insurer", actor, recorded, content=reason)
+    return _write(conversation_id, action, None, path)
+
+
+def review_message(conversation_id, matters, reason, actor, path=None):
+    """Eine Person ordnet das wartende Anliegen ein. Das gilt für alle Nachrichten bis heute und geht jedem Hinweis vor."""
+    def action(db, item, owner, recorded):
+        if item["state"] != "waiting":
+            raise ValueError("Auf dieses Anliegen wartet keine Antwort.")
+        marked = {entry["matter"] for entry in message_journal.marks(db, conversation_id, item["waiting_id"])}
+        chosen, why = triage.check_review(matters, reason, marked)
+        last = max(entry["id"] for entry in conversations.entries(db, conversation_id, conversations.SHOWN) if entry["sender"] == "customer")
+        former = next(iter(message_journal.reviews(db, conversation_id)[-1:]), None)
+        if former and (former["entry_id"], former["matters"], former["reason"]) == (last, chosen, why):
+            raise ValueError("Diese Einordnung ist bereits gespeichert.")
+        message_journal.add_review(db, conversation_id, last, chosen, why, actor, recorded)
     return _write(conversation_id, action, None, path)
 
 
@@ -263,8 +294,19 @@ def _supervise_one(db, conversation_id, today):
     item, recorded = conversations.find(db, conversation_id), clock.utc_now()
     if item["state"] != "waiting" or measures.active(db, item["customer_id"], "restriction"):
         return False
+    marked = _mark_waiting(db, item, recorded)
+    item = conversations.find(db, conversation_id)
     if item["due_on"] < today and item["escalated_id"] is None:
         conversations.add(db, conversation_id, "escalation", "rule", ACTOR, recorded)
         assign_by_rule(db, conversation_id, recorded, instead_of=item["assignee"] or "")
         return True
-    return assign_by_rule(db, conversation_id, recorded) is not None
+    return assign_by_rule(db, conversation_id, recorded) is not None or marked
+
+
+def _mark_waiting(db, item, recorded):
+    """Holt Hinweise nach, etwa für Nachrichten aus der Zeit vor der Regel oder nach einer neuen Regelversion. Eingeordnete bleiben."""
+    reviewed = max((review["entry_id"] for review in message_journal.reviews(db, item["id"])), default=0)
+    messages = [entry for entry in conversations.entries(db, item["id"], ("message",)) if entry["sender"] == "customer"]
+    first = conversations.entries(db, item["id"], ("message",))[:1]
+    return sum(message_journal.mark(db, item["id"], entry, item["subject"] if entry in first else None, recorded)
+               for entry in messages if entry["id"] >= item["waiting_id"] and entry["id"] > reviewed) > 0

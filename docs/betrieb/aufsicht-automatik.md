@@ -36,6 +36,9 @@ Schritt 47 im [Umbauplan](../plaene/automatisierungsumbau.md#47-aufsicht-über-a
 | `legal-updates` | Rechtsquellen abgleichen | nein | § 29 VAG | Der Bestand altert. Mitarbeitende können einen Abruf selbst starten. |
 | `legal-opinions` | Gutachten übernehmen | nein | § 29 VAG | Neue Fassungen werden nicht übernommen. |
 | `claim-analysis` | Schadenauswertung | nein | Art. 9, 22 DSGVO; Art. 4 KI-Verordnung | Auswertungen warten. Schäden werden ohne sie bearbeitet. |
+| `message-triage` | [Nachrichten einordnen](post-mit-ki.md) | nein | § 130 BGB; Art. 4 KI-Verordnung | Läufe warten. Die feste Regel markiert eilige Nachrichten weiter beim Eingang. |
+| `message-answers` | [Einfache Fragen beantworten](post-mit-ki.md) | ja | Art. 50 KI-Verordnung; § 6 VVG | Es entstehen nur Entwürfe. Jede Nachricht beantwortet eine Person. |
+| `letter-reading` | [Schreiben auslesen](post-mit-ki.md) | nein | § 233 ZPO; Art. 4 KI-Verordnung | Läufe warten. Die feste Regel zeigt mögliche Fristen weiter. |
 | `legal-agent` | KI-Agent für Rechtsfragen | nein | Art. 4 KI-Verordnung; § 29 VAG | Aufträge warten. |
 | `market-updates` | Marktquellen abrufen | nein | § 23 VAG | Der Marktkatalog altert. Mitarbeitende können einzelne Seiten selbst abrufen. |
 | `payment-deferrals` | Zahlungsaufschub zusagen | ja | § 38 VVG; Art. 22 DSGVO | Jeder Antrag geht als Anliegen an eine Person. |

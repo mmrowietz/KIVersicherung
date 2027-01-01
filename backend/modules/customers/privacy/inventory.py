@@ -147,8 +147,20 @@ def _proceedings(scope, suffix, link, title, hidden=(), result=_proceeding_resul
             Table("proceeding_deadlines", scope, f"Fristen in Verfahren, {title}", inside, {"label": ERASED, "source": ERASED}, disclosed=False),
             Table("proceeding_deadline_entries", scope, f"Bearbeitung der Fristen, {title}",
                   f"deadline_id IN (SELECT id FROM proceeding_deadlines WHERE {inside})", {"content": ERASED}, disclosed=False),
+            *_letters(scope, title, inside),
             Table("proceeding_costs", scope, f"Kosten von Verfahren, {title}", inside, {"description": ERASED}, disclosed=False),
             Table("proceeding_reserves", scope, f"Reserven für Verfahren, {title}", inside, disclosed=False))
+
+
+def _letters(scope, title, inside):
+    """Schreiben zu Verfahren mit möglichen Fristen. Wie Fristen und Notizen gehören sie zur internen Verteidigung."""
+    found = f"letter_id IN (SELECT id FROM proceeding_letters WHERE {inside})"
+    runs = f"run_id IN (SELECT id FROM reading_runs WHERE {found})"
+    return (Table("proceeding_letters", scope, f"Schreiben in Verfahren, {title}", inside, {"sender": ERASED, "content": ERASED}, disclosed=False),
+            Table("proceeding_letter_findings", scope, f"Mögliche Fristen in Schreiben, {title}", found, {"label": ERASED}, disclosed=False),
+            Table("proceeding_letter_checks", scope, f"Prüfung möglicher Fristen, {title}", found, {"reason": ERASED}, disclosed=False),
+            Table("reading_runs", scope, f"Schreiben, die eine KI gelesen hat, {title}", found, {"input": ERASED, "input_sha256": ERASED_HASH}, disclosed=False),
+            Table("reading_results", scope, f"Ergebnisse der KI zu Schreiben, {title}", runs, {"detail": ERASED}, disclosed=False))
 
 
 def _recovery_result(row):
@@ -185,6 +197,13 @@ def _mailbox(scope, suffix, found, files, title):
         Table("conversation_reads", scope, f"Lesestand im Postfach, {title}", f"conversation_id IN {found}", section="conversation_reads" + suffix),
         Table("attachments", scope, f"Dateien, {title}", files, {"file_name": ERASED, "sha256": ERASED_HASH}, withheld=_internal_file,
               section="attachments" + suffix),
+        # Hinweise und Einordnung sind interne Bearbeitung. Eine Antwort steht schon als Nachricht in der Auskunft.
+        Table("message_marks", scope, f"Hinweise zu Nachrichten, {title}", f"conversation_id IN {found}", disclosed=False),
+        Table("message_reviews", scope, f"Einordnung von Nachrichten, {title}", f"conversation_id IN {found}", {"reason": ERASED}, disclosed=False),
+        Table("reading_runs", scope, f"Nachrichten, die eine KI gelesen hat, {title}", f"conversation_id IN {found}", {"input": ERASED, "input_sha256": ERASED_HASH},
+              withheld=lambda row: ("input",), section="reading_runs" + suffix),
+        Table("reading_results", scope, f"Ergebnisse der KI zu Nachrichten, {title}", f"run_id IN (SELECT id FROM reading_runs WHERE conversation_id IN {found})", {"detail": ERASED}, disclosed=False),
+        Table("message_answers", scope, f"Automatische Antworten, {title}", f"conversation_id IN {found}", {"facts": ERASED, "content": ERASED}, disclosed=False),
         Table("attachment_checks", scope, f"Prüfung der Dateien, {title}", own_files, section="attachment_checks" + suffix))
 
 

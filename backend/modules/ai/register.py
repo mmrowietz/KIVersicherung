@@ -45,6 +45,8 @@ APPLICATIONS = {item.id: item for item in (
     Application("legal-review", "Rechtsagent: Prüfaufträge", "internal"),
     Application("claim-extraction", "Schadenauswertung: Angaben auslesen", "customer", release_role="management"),  # E13
     Application("claim-coverage", "Schadenauswertung: Deckung einschätzen", "customer", release_role="management"),
+    Application("message-triage", "Post: Nachrichten einordnen", "customer", release_role="management"),
+    Application("letter-reading", "Post: Schreiben auslesen", "customer", release_role="management"),
 )}
 PATHS = {item.id: item for item in (
     Path("own", "Eigener Modellserver", "own"),

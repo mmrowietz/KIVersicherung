@@ -1,6 +1,6 @@
-written_on = "2026-12-29"
-model = "claude-sonnet-5-6"
-subject = "ac9e5ba8ee814aad"
+written_on = "2027-01-01"
+model = "claude-opus-5-6"
+subject = "440f39f9379b762a"
 certainty = "medium"
 builds_on = ["G1", "G2"]
 
@@ -15,7 +15,7 @@ Eine Person ist nötig, wo etwas bewertet oder erklärt wird: Vergleich, Anerken
 
 facts = '''
 Mitarbeitende erfassen Verfahren mit Stelle, Aktenzeichen, Gegenstand und Eingang. Die App bestimmt eine zuständige Person mit der Rolle legal, schützt den Kunden vor Mahnung und Löschung und bildet eine Reserve. Schriftsätze, Termine und Kosten werden eingetragen.
-Fristen trägt eine Person aus dem Schreiben ein, eine zweite gibt dasselbe Datum unabhängig ein. Die App rechnet Fristen nicht selbst aus. Sie erinnert 14, 7, 3 und 1 Tag vorher und am Tag selbst.
+Fristen trägt eine Person aus dem Schreiben ein, eine zweite gibt dasselbe Datum unabhängig ein. Ist der Text des Schreibens erfasst, zeigt eine Regel jede Stelle, die eine Frist sein kann, und schlägt den letzten Tag vor. Bei erfundenen Schreiben benennt auf Wunsch ein selbst betriebenes Modell Fristen, Termine und Aktenzeichen. Eine Person trägt jede Stelle als Frist ein oder verwirft sie mit Grund. Vorher kann das Verfahren nicht enden. Die App erinnert 14, 7, 3 und 1 Tag vorher und am Tag selbst.
 Die zuständige Person hält Ergebnis und Wirksamkeit fest und setzt es um. Ein rechtskräftiges Urteil mit festem Betrag zu genau einem Teilschaden setzt eine Regel um. Zahlungen brauchen weiter eine zweite Person.
 '''
 
@@ -38,7 +38,7 @@ Die zweite Person bei jeder Frist und die Rolle legal für alle Schritte sind ei
 '''
 
 changes = '''
-1. Schreiben von Gerichten und Schlichtungsstellen einlesen und Aktenzeichen, Zustelltag und Frist vorschlagen.
+1. Schreiben aus PDF und Papier einlesen, damit niemand den Text eingeben muss. Den Zustelltag weiter durch eine Person feststellen lassen.
 2. Eine Person bestätigt am Original. Eine zweite Eingabe beibehalten, bis die Erkennung über längere Zeit fehlerfrei war.
 3. Eine verstrichene Frist sofort eskalieren, weil Anträge auf Wiedereinsetzung eigene kurze Fristen haben.
 4. Urteile mit festem Betrag nach Eintritt der Rechtskraft automatisch zur Zahlung vorschlagen.
@@ -168,6 +168,27 @@ event = "deadline_cancellation"
 title = ""
 level = "2"
 reason = "Fällt das Verfahren weg, entfällt die Frist von selbst. In anderen Fällen muss eine Person den Grund prüfen, weil eine falsche Aufhebung zur Versäumnis führt [5]."
+provisions = "§ 233 ZPO"
+
+[[ratings]]
+event = "proceeding_letter"
+title = ""
+level = "0"
+reason = "Die Regel zeigt mögliche Fristen nur an und rechnet nie einen zu späten Tag aus. Für die Frist zählt erst der Eintrag einer Person. Das passt zu den Vorkehrungen, die der BGH verlangt [6]."
+provisions = "§ 233 ZPO; § 188 BGB"
+
+[[ratings]]
+event = "letter_reading"
+title = ""
+level = "0"
+reason = "Das Modell benennt Stellen und trägt nichts ein. Übersieht es etwas, bleibt der Treffer der Regel bestehen."
+provisions = "§ 233 ZPO; Art. 4 KI-VO"
+
+[[ratings]]
+event = "proceeding_letter_check"
+title = ""
+level = "2"
+reason = "Ob eine Stelle eine Frist des Versicherers ist, stellt eine Person am Original fest. Eine falsch verworfene Frist lässt sich nur ohne Verschulden heilen [5]."
 provisions = "§ 233 ZPO"
 
 [[sources]]

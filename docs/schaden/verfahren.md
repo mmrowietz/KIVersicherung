@@ -11,11 +11,12 @@ Schritt 25, erster Teil (Anforderung A14), Umfang nach E18. Baut auf [Einsprüch
 3. Eine Frist gilt erst, wenn eine zweite Person das Datum unabhängig eingegeben hat. Weicht es ab, wird sie nicht bestätigt.
 4. Eine unbestätigte, nahe oder versäumte Frist ist in der Arbeitsliste und in der Akte sichtbar. Der Tageslauf erinnert mehrfach und speichert eine Versäumnis, die nicht mehr verschwindet.
 5. Eine Frist gilt nur mit Nachweis als erledigt. Mit offenen Fristen endet kein Verfahren.
-6. Ein Ergebnis wird erst nach Annahme, Bindung, vorläufiger Vollstreckbarkeit oder Rechtskraft umgesetzt. Umsetzung, Protokoll und Schreiben entstehen gemeinsam oder gar nicht.
-7. Ergebnis, Wirksamkeit und Umsetzung trägt nur die zuständige Person mit der Rolle `legal` ein.
-8. Kosten und eine pauschale Reserve stehen je Verfahren und getrennt von der Schadenreserve.
-9. Kunden sehen Stelle, Stand und Ergebnis, aber weder Notizen noch Fristen, Kosten oder Reserve. Das gilt auch für die Auskunft.
-10. Einträge sind unveränderlich, auch direkt in der Datenbank. Nur der Löschlauf ersetzt Texte.
+6. Ein [erfasstes Schreiben](../betrieb/post-mit-ki.md#schreiben) bleibt offen, bis jede mögliche Frist eingetragen oder verworfen ist. Mit offenen Schreiben endet kein Verfahren.
+7. Ein Ergebnis wird erst nach Annahme, Bindung, vorläufiger Vollstreckbarkeit oder Rechtskraft umgesetzt. Umsetzung, Protokoll und Schreiben entstehen gemeinsam oder gar nicht.
+8. Ergebnis, Wirksamkeit und Umsetzung trägt nur die zuständige Person mit der Rolle `legal` ein.
+9. Kosten und eine pauschale Reserve stehen je Verfahren und getrennt von der Schadenreserve.
+10. Kunden sehen Stelle, Stand und Ergebnis, aber weder Notizen noch Fristen, Kosten oder Reserve. Das gilt auch für die Auskunft.
+11. Einträge sind unveränderlich, auch direkt in der Datenbank. Nur der Löschlauf ersetzt Texte.
 
 ## Ablauf
 
@@ -73,6 +74,8 @@ Alle Routen liegen unter `/api/internal/`, verlangen die Rolle `internal` und li
 | `POST proceeding-deadlines/{id}/confirmation` | `due_on`, von einer zweiten Person |
 | `POST proceeding-deadlines/{id}/completion` | `content`, `completed_on` |
 | `POST proceeding-deadlines/{id}/cancellation` | `content` |
+
+Routen zu Schreiben stehen unter [Post mit KI vorbereiten](../betrieb/post-mit-ki.md#schnittstellen).
 
 Das Portal zeigt Verfahren in der vorhandenen Einspruchsansicht, eine eigene Route gibt es dort nicht.
 
