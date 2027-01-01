@@ -10,11 +10,13 @@ from ..database import clock
 from ..database.paths import auth_path
 
 # ``legal`` und ``management`` öffnen keinen eigenen Bereich, sondern erlauben in der internen Steuerung weitere Entscheidungen: die Freigabe
-# rechtlicher Einordnungen und Beschlüsse der Geschäftsleitung.
-ROLES = ("admin", "customer", "internal", "legal", "management", "technical")
+# rechtlicher Einordnungen und Beschlüsse der Geschäftsleitung. ``audit`` ist die Revision: Sie liest in diesen Bereichen alles und ändert nichts.
+ROLES = ("admin", "audit", "customer", "internal", "legal", "management", "technical")
 WITH_INTERNAL = ("legal", "management")
+AUDIT = "audit"
+AUDIT_AREAS = ("internal", "technical", "admin")
 # Besondere Rechte gelten befristet und werden einzeln freigegeben, siehe docs/betrieb/besondere-rechte.md (Regel besondere-rechte-v1).
-SPECIAL = ("admin", "legal", "management", "technical")
+SPECIAL = ("admin", "audit", "legal", "management", "technical")
 RIGHT_DAYS = 365
 SESSION_LIFETIME = timedelta(hours=8)
 LOCK_WINDOW = timedelta(minutes=15)
@@ -158,6 +160,8 @@ def _check_roles(roles, customer_id):
         raise ValueError("Ein Kundenkonto benötigt genau dann eine Kunden-ID, wenn es die Rolle customer hat.")
     if "internal" not in roles and (alone := [role for role in WITH_INTERNAL if role in roles]):
         raise ValueError(f"Die Rolle {alone[0]} setzt die Rolle internal voraus.")
+    if AUDIT in roles and len(roles) > 1:
+        raise ValueError("Die Rolle audit steht allein, weil die Revision unabhängig vom Tagesgeschäft ist (§ 30 Abs. 2 VAG).")
     return roles
 
 
@@ -384,6 +388,11 @@ def session_user(token):
             "must_change_password": bool(row["must_change_password"])}
 
 
+def may_enter(user, area, method):
+    """Ob das Konto diesen Bereich nutzen darf. Die Revision darf in den internen Bereichen nur lesen."""
+    return area in user["roles"] or method == "GET" and area in AUDIT_AREAS and AUDIT in user["roles"]
+
+
 def logout(token):
     if token and auth_path().is_file():
         with closing(_open()) as db, db:
@@ -435,6 +444,14 @@ def customer_accounts(customer_ids):
 
 _SECURITY_DATA = (("sessions", "expires_at"), ("login_attempts", "attempted_at"), ("portal_code_attempts", "attempted_at"),
                   ("portal_codes", "expires_on"))
+
+
+def failed_logins(since):
+    """Zahl der gescheiterten Anmeldungen seit diesem Zeitpunkt und der dabei genannten Benutzernamen."""
+    if not auth_path().is_file():
+        return 0, 0
+    with closing(_open()) as db:
+        return tuple(db.execute("SELECT COUNT(*), COUNT(DISTINCT username) FROM login_attempts WHERE succeeded = 0 AND attempted_at > ?", (since,)).fetchone())
 
 
 def expired_security_data(cutoff):

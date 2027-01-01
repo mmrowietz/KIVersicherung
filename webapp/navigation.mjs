@@ -22,6 +22,9 @@ export function parseRoute(hash) {
   if (path === 'worklist') return { page: 'worklist' };
   const report = /^reports(?:\/(\d+))?$/.exec(path);
   if (report) return report[1] ? { page: 'reports', id: report[1] } : { page: 'reports' };
+  if (path === 'governance') return { page: 'governance' };
+  const incident = /^incidents(?:\/(\d+))?$/.exec(path);
+  if (incident) return incident[1] ? { page: 'incidents', id: incident[1] } : { page: 'incidents' };
   if (path === 'decision-reasons') return { page: 'decision-reasons' };
   const file = /^(claims|disputes|recoveries|mailbox)(?:\/([\w-]+))?$/.exec(path);
   if (file) return file[2] ? { page: file[1], id: file[2] } : { page: file[1] };

@@ -60,6 +60,12 @@ def transfer_notice(db, recipient, title, lines, recorded):
     return _store(db, str(uuid4()), "transfer", title, recipient, lines, recorded)
 
 
+def incident_notice(db, recipient, lines, recorded):
+    return _store(db, str(uuid4()), "incident", "Information über einen Vorfall", recipient, [
+        "Bei uns gab es einen Vorfall, der Sie betreffen kann.", *lines,
+        "Fragen beantwortet unsere Stelle für den Datenschutz. Schreiben Sie dazu an die Adresse auf Ihren Unterlagen."], recorded)
+
+
 def of_customer(db, members):
     marks = ", ".join("?" for _ in members)
     return [dict(row) for row in db.execute(

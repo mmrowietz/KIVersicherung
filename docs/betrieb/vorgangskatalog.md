@@ -318,6 +318,18 @@ Diese Vorgänge gelten für alle Sparten. Ihr Ablauf führt die Folgen selbst au
 | Recht und Aufsicht | `supervisory_report_draft` Entwurf eines [Quartalsberichts](../recht/quartalsbericht.md) | Versicherer | umgesetzt |
 | Recht und Aufsicht | `supervisory_report_approval` Freigabe eines Quartalsberichts | Versicherer | umgesetzt |
 | Recht und Aufsicht | `supervisory_report_return` Rückgabe eines Quartalsberichts | Versicherer | umgesetzt |
+| Recht und Aufsicht | `board_resolution_proposal` Beschluss vorlegen | Versicherer | umgesetzt |
+| Recht und Aufsicht | `board_resolution_vote` Über einen Beschluss abstimmen | Versicherer | umgesetzt |
+| Recht und Aufsicht | `key_function_notice` Anzeige eines Wechsels eintragen | Versicherer | umgesetzt |
+| Recht und Aufsicht | `incident_report` Vorfall melden | Versicherer | umgesetzt |
+| Recht und Aufsicht | `incident_detection` Vorfall automatisch erkennen | Versicherer | umgesetzt |
+| Recht und Aufsicht | `incident_assessment` Vorfall einstufen | Versicherer | umgesetzt |
+| Recht und Aufsicht | `incident_measure` Maßnahme zu einem Vorfall festhalten | Versicherer | umgesetzt |
+| Recht und Aufsicht | `incident_submission` Abgabe einer Meldung eintragen | Versicherer | umgesetzt |
+| Recht und Aufsicht | `incident_customer_notice` Kunden über einen Vorfall unterrichten | Versicherer | umgesetzt |
+| Recht und Aufsicht | `incident_notice_waiver` Auf die Unterrichtung verzichten | Versicherer | umgesetzt |
+| Recht und Aufsicht | `incident_reminder` An eine Meldefrist erinnern | Versicherer | umgesetzt |
+| Recht und Aufsicht | `incident_closure` Vorfall abschließen | Versicherer | umgesetzt |
 | Kunde und Datenschutz | `death_report_intake` [Online-Meldung eines Todesfalls](../kunden/todesfall.md#online-meldung) | Dritter | umgesetzt |
 | Kunde und Datenschutz | `death_report_certificate` Sterbeurkunde zur Online-Meldung | Dritter | umgesetzt |
 | Kunde und Datenschutz | `death_report_dismissal` Online-Meldung zurückweisen | Versicherer | umgesetzt |

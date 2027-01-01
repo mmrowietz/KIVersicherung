@@ -22,6 +22,7 @@ QUARTERLY_REPORTS = "quarterly-reports"
 BANK, SANCTIONS = "bank-statements", "sanctions-screening"
 OWN_REQUESTS, BIRTH_DATES, DUPLICATES = "own-data-requests", "birth-date-corrections", "duplicate-offers"
 DEATH_PROTECTION, TRANSFERS = "death-report-protection", "contract-transfers"
+INCIDENTS = "incident-watch"
 
 
 @dataclass(frozen=True)
@@ -152,4 +153,7 @@ PROCESSES = {item.code: item for item in (
     Process(TRANSFERS, "Verträge übertragen", "Prüft nach der Zustimmung beider Seiten die Annahmeregeln und führt die Übertragung nach der Widerrufsfrist aus.",
             "Zustimmungen gehen an eine Person. Fällige Übertragungen werden nicht ausgeführt.", "§§ 311, 415 BGB; § 7 VVG; Art. 22 DSGVO", ("B5",),
             ("policy_transfer_consent", "policy_transfer_execution", "policy_transfer_expiry", "policyholder_change"), "#/transfers", True),
+    Process(INCIDENTS, "Vorfälle überwachen", "Legt bei auffällig vielen gescheiterten Anmeldungen einen Vorfall an und erinnert an Meldefristen.",
+            "Angriffe auf Anmeldungen bleiben unbemerkt, Erinnerungen entfallen. Fristen laufen weiter und stehen auf der Seite der Vorfälle.", "Art. 10, 17, 19 DORA; Art. 33 DSGVO",
+            ("B36",), ("incident_detection", "incident_reminder"), "#/incidents"),
 )}

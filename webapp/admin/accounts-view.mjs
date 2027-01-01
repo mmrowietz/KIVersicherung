@@ -1,5 +1,5 @@
 // Kontenverwaltung für die Rolle admin. Alle Regeln prüft das Backend.
-export const ROLE_LABELS = { admin: 'Admin', internal: 'Intern', technical: 'Technik', legal: 'Recht (Freigabe, nur mit Intern)', management: 'Geschäftsleitung (Beschlüsse, nur mit Intern)', customer: 'Kunde' };
+export const ROLE_LABELS = { admin: 'Admin', internal: 'Intern', technical: 'Technik', legal: 'Recht (Freigabe, nur mit Intern)', management: 'Geschäftsleitung (Beschlüsse, nur mit Intern)', audit: 'Revision (liest alles, nur allein)', customer: 'Kunde' };
 
 export const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g,
   (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
@@ -69,7 +69,7 @@ export async function mountAccounts(root, message = '') {
       'Jede Änderung wird protokolliert.</p></div><p role="status"></p>' +
       '<section class="detail-panel"><h2>Neues Konto</h2><form class="application-form" data-action="accounts">' +
       '<label>Benutzername<input name="username" autocomplete="off" minlength="3" maxlength="80" required></label>' +
-      passwordField + roleFields(customers) + '<p class="scope-note">Admin, Technik, Recht und Geschäftsleitung gelten 365 Tage. ' +
+      passwordField + roleFields(customers) + '<p class="scope-note">Admin, Technik, Recht, Geschäftsleitung und Revision gelten 365 Tage. ' +
       'Gibt es einen weiteren Admin, muss er die Vergabe freigeben.</p><button class="primary-button">Konto anlegen</button></form></section>' +
       personnelSection(people) + '<section class="detail-panel"><h2>Konten</h2>' + accounts.map((a) => accountCard(a, customers)).join('') +
       '</section><section class="detail-panel"><details><summary>Änderungsprotokoll</summary><ul>' +

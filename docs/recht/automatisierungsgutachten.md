@@ -26,7 +26,7 @@ Die vorhandene [Mitarbeiterbeteiligung](../kunden/mitarbeit-automatisierung.md) 
 
 ## Zuschnitt
 
-**62 Gutachten:** 3 Grundlagen, 34 zu vorhandenen und 25 zu fehlenden Prozessen. Ein Gutachten umfasst Vorgänge mit derselben Rechtsfrage und stuft jeden davon einzeln ein. Mit den drei Vorgängen der Gutachten selbst (B31), dem Rücktritt (B10), den beiden zum Abschlag (B17) und der Einwilligung in die Sofortbearbeitung (B15) und der Pflege der Begründungen (B31) waren es 211. Seit Schritt 47 beschreibt B33 die [Aufsicht über automatische Abläufe](../betrieb/aufsicht-automatik.md), seit Schritt 51 B34 den [Abgleich mit Sanktionslisten](../zahlung/zahlungsverkehr.md#sanktionsprüfung). So viele Einzelgutachten würden sich größtenteils wiederholen.
+**64 Gutachten:** 3 Grundlagen, 36 zu vorhandenen und 25 zu fehlenden Prozessen. Ein Gutachten umfasst Vorgänge mit derselben Rechtsfrage und stuft jeden davon einzeln ein. Mit den drei Vorgängen der Gutachten selbst (B31), dem Rücktritt (B10), den beiden zum Abschlag (B17) und der Einwilligung in die Sofortbearbeitung (B15) und der Pflege der Begründungen (B31) waren es 211. Seit Schritt 47 beschreibt B33 die [Aufsicht über automatische Abläufe](../betrieb/aufsicht-automatik.md), seit Schritt 51 B34 den [Abgleich mit Sanktionslisten](../zahlung/zahlungsverkehr.md#sanktionsprüfung). Seit den Schritten 74 und 75 beschreiben B35 und B36 [Beschlüsse und Schlüsselfunktionen](../betrieb/schluesselfunktionen.md) sowie [Vorfälle und Datenpannen](../betrieb/vorfaelle.md). So viele Einzelgutachten würden sich größtenteils wiederholen.
 
 ### Grundlagen
 
@@ -76,6 +76,8 @@ Die übrigen Gutachten verweisen darauf und behandeln nur, was beim jeweiligen P
 | B32 | Berichte an die Aufsicht | 3 | `supervisory_report_draft`, `supervisory_report_approval`, `supervisory_report_return` |
 | B33 | Automatische Abläufe beaufsichtigen | 14 | `automation_owner_assignment`, `automation_pause`, `automation_resume`, `automation_rule_release`, `automation_sample_draw`, `automation_sample_review`, `automation_report`, `worklist_deputy_assignment`, `worklist_reminder`, `ai_switch_change`, `ai_budget_change`, `ai_path_release`, `ai_path_revocation`, `ai_assignment_change` |
 | B34 | Sanktionslisten abgleichen und Treffer klären | 4 | `sanctions_list_update`, `sanctions_screening`, `sanctions_hit_decision`, `sanctions_report_submission` |
+| B35 | Beschlüsse fassen und Schlüsselfunktionen besetzen | 3 | `board_resolution_proposal`, `board_resolution_vote`, `key_function_notice` |
+| B36 | IT-Vorfälle und Datenpannen behandeln | 9 | `incident_report`, `incident_detection`, `incident_assessment`, `incident_measure`, `incident_submission`, `incident_customer_notice`, `incident_notice_waiver`, `incident_reminder`, `incident_closure` |
 
 ### Fehlende versicherungstypische Prozesse
 
@@ -184,13 +186,13 @@ Beim Schreiben der übrigen 54 Gutachten wurden alle 60 noch einmal verglichen: 
 
 ## Ergebnisse aus Schritt 42
 
-Alle 276 Vorgänge sind eingestuft (Stand Schritt 50): **197 brauchen keinen Menschen**, 5 nur auf Verlangen, 50 in bestimmten Fällen, 8 in jedem Fall, 15 eine bestimmte Funktion, einer ist ungeklärt. Das ist die Rechtslage nach Ansicht der Gutachten und nicht der heutige Ablauf.
+Alle 288 Vorgänge sind eingestuft (Stand Schritt 75): **202 brauchen keinen Menschen**, 5 nur auf Verlangen, 52 in bestimmten Fällen, 12 in jedem Fall, 16 eine bestimmte Funktion, einer ist ungeklärt. Das ist die Rechtslage nach Ansicht der Gutachten und nicht der heutige Ablauf.
 
 | Stufe | Vorgänge |
 | --- | --- |
-| Bestimmte Funktion | Beitragsanpassung freigeben (B7), Auslegungen und Einordnungen freigeben (B30), Prüfbefunde und Gutachten freigeben (B31), Bericht an die Aufsicht genehmigen (B32), Zuständige für automatische Abläufe benennen, Abläufe fortsetzen und neue Regeln freigeben (B33), Abweichungen zwischen Bank und Buchung erklären (B12) |
-| In jedem Fall | Kündigung und Rücktritt wegen Zahlungsverzugs (B10), ordentliche Kündigung, auch statt einer Verlängerung (B8), und Kündigung nach Schaden (B11), Klage oder Mahnbescheid freigeben (B14), Klagen gegen Kunden abwehren (B19), Stichproben prüfen (B33), mögliche Sanktionstreffer klären (B34) |
-| In bestimmten Fällen | Unklare Identität und Dubletten (B2), Entscheidung über eine Übertragung (B5), Geburtsdatum mit Folgen für den Vertrag (B4), Todesfall samt Zurückweisen einer Online-Meldung (B6), Mahnsperre vorzeitig aufheben (B13), bestätigte Sanktionstreffer melden (B34), unklare oder verneinte Deckung (B15, B16), Ablehnung, Kürzung und Abschlag (B17), Zahlung verweigern (B18), Einspruch zurückweisen (B20), Vergleich, Rechtsmittel und Fristen (B21), unklare Nachrichten (B22), Datenschutzantrag ablehnen (B23), besondere Rechte vergeben (B26), Tests mit Kunden abwägen (B27), Zugang zu KI-Modellen sperren und Budget festlegen (B33) |
+| Bestimmte Funktion | Beitragsanpassung freigeben (B7), Auslegungen und Einordnungen freigeben (B30), Prüfbefunde und Gutachten freigeben (B31), Bericht an die Aufsicht genehmigen (B32), Zuständige für automatische Abläufe benennen, Abläufe fortsetzen und neue Regeln freigeben (B33), Abweichungen zwischen Bank und Buchung erklären (B12), über Beschlüsse abstimmen (B35) |
+| In jedem Fall | Kündigung und Rücktritt wegen Zahlungsverzugs (B10), ordentliche Kündigung, auch statt einer Verlängerung (B8), und Kündigung nach Schaden (B11), Klage oder Mahnbescheid freigeben (B14), Klagen gegen Kunden abwehren (B19), Stichproben prüfen (B33), mögliche Sanktionstreffer klären (B34), Vorfälle einstufen und melden, Kunden unterrichten oder darauf verzichten (B36) |
+| In bestimmten Fällen | Unklare Identität und Dubletten (B2), Entscheidung über eine Übertragung (B5), Geburtsdatum mit Folgen für den Vertrag (B4), Todesfall samt Zurückweisen einer Online-Meldung (B6), Mahnsperre vorzeitig aufheben (B13), bestätigte Sanktionstreffer melden (B34), Wechsel in Schlüsselfunktionen anzeigen (B35), Vorfälle abschließen (B36), unklare oder verneinte Deckung (B15, B16), Ablehnung, Kürzung und Abschlag (B17), Zahlung verweigern (B18), Einspruch zurückweisen (B20), Vergleich, Rechtsmittel und Fristen (B21), unklare Nachrichten (B22), Datenschutzantrag ablehnen (B23), besondere Rechte vergeben (B26), Tests mit Kunden abwägen (B27), Zugang zu KI-Modellen sperren und Budget festlegen (B33) |
 | Auf Verlangen | Antrag ablehnen (B1), Antrag ohne Identitätsnachweis beenden (B2), Widerruf ablehnen (B3), Wechsel des Versicherungsnehmers und Antwort der neuen Person bei der Übertragung (B5) |
 | Ungeklärt | Fremde Website zum Abruf freigeben (B28), weil Urheberrecht und Schutz von Datenbanken in der Rechtsdatenbank fehlen |
 
@@ -265,7 +267,7 @@ Die 25 Gutachten zu fehlenden Prozessen stufen 108 Schritte ein: 49 ohne Mensche
 Die Anforderungen stehen je Gutachten im Abschnitt „Umsetzung“. Empfohlene Reihenfolge:
 
 1. **Vor jeder echten Zahlung:** Sanktionsprüfung (N11, B34). Der Ablauf steht seit [Schritt 51](../zahlung/zahlungsverkehr.md#sanktionsprüfung), es fehlt der tägliche Abruf der echten Liste.
-2. **Vor echten Kunden:** Leitung und Schlüsselfunktionen als Rollen (N18), Produktfreigabe (N1), Tarif mit belegten Faktoren (N2), Sicherheit und Notfälle (N20), Datenpannen (N21).
+2. **Vor echten Kunden:** Leitung und Schlüsselfunktionen als Rollen (N18), Produktfreigabe (N1), Tarif mit belegten Faktoren (N2), Sicherheit und Notfälle (N20), Datenpannen (N21). Rollen und Beschlüsse (B35) sowie Vorfälle und Datenpannen (B36) stehen, die übrigen Teile regelt der [Plan der Pflichtprozesse](../plaene/pflichtprozesse-plan.md).
 3. **Vor KI oder automatischen Zusagen:** Einführung und Überwachung von KI (N22), Betrugshinweise (N10, drei Tatsachen seit [Schritt 52](../schaden/kleine-schaeden.md)), Beratung (N3).
 4. **Für den laufenden Versicherungsbetrieb:** falsche Angaben (N5), Personenschäden (N9), Reserven (N12), Rückgriff (N7), Dienstleister (N8, N19), Aufbewahrung (N25).
 5. **Unternehmensprozesse, je nach Zweck der Demo:** N4, N6, N13 bis N17, N23, N24.

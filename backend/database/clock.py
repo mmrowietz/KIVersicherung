@@ -44,6 +44,15 @@ def effective_date(value):
     return value
 
 
+def local_moment(value):
+    """Zeitstempel zu einer deutschen Ortszeit auf die Minute, etwa 2026-01-01T09:30 aus einem Eingabefeld."""
+    try:
+        moment = datetime.strptime(value, "%Y-%m-%dT%H:%M")
+    except (ValueError, TypeError):
+        raise ValueError("Ein Zeitpunkt im Format JJJJ-MM-TTThh:mm wird benötigt.") from None
+    return _utc_stamp(moment.replace(tzinfo=BUSINESS_ZONE))
+
+
 def recorded_cutoff(value):
     if value is None:
         return utc_now()

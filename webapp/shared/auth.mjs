@@ -1,7 +1,10 @@
 // Anmeldung für die geschützten Bereiche. Die Prüfung selbst erfolgt im Backend.
 export const PROTECTED_AREAS = ['customer', 'internal', 'technical', 'admin'];
 
-export const hasRole = (user, area) => !PROTECTED_AREAS.includes(area) || Boolean(user?.roles?.includes(area));
+/** Die Revision (audit) liest die internen Bereiche, Änderungen weist das Backend ab. */
+const AUDIT_AREAS = ['internal', 'technical', 'admin'];
+
+export const hasRole = (user, area) => !PROTECTED_AREAS.includes(area) || Boolean(user?.roles?.includes(area) || user?.roles?.includes('audit') && AUDIT_AREAS.includes(area));
 
 async function call(action, body) {
   const response = await fetch('/api/auth/' + action, body === undefined ? {} : {

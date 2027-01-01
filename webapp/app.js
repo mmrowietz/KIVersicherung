@@ -15,6 +15,8 @@ import { internalLinks } from './internal-workspace/navigation.mjs';
 import { mountReasonCatalog } from './internal-workspace/reason-catalog.mjs';
 import { mountOversight } from './internal-workspace/oversight.mjs';
 import { mountReports } from './internal-workspace/reports.mjs';
+import { mountGovernance } from './internal-workspace/governance.mjs';
+import { mountIncidents } from './internal-workspace/incidents.mjs';
 import { caseBanner, mountWorklist } from './internal-workspace/worklist.mjs';
 import { mountEventReviews } from './internal-workspace/event-reviews.mjs';
 import { mountDeathReports } from './internal-workspace/death-reports.mjs';
@@ -225,6 +227,8 @@ function internalOverview() {
     ['#/worklist', 'Arbeitskorb', 'Alle Fälle, die eine Person brauchen, nach Frist.', 'flow'],
     ['#/oversight', 'Automatische Abläufe', 'Abläufe anhalten, Regeln freigeben und Stichproben prüfen.', 'flow'],
     ['#/reports', 'Quartalsberichte', 'Kennzahlen des Bestands prüfen, freigeben und herunterladen.', 'chart'],
+    ['#/governance', 'Leitung und Beschlüsse', 'Schlüsselfunktionen besetzen und wesentliche Entscheidungen beschließen.', 'people'],
+    ['#/incidents', 'Vorfälle', 'Störungen und Datenpannen einstufen und fristgerecht melden.', 'shield'],
     ['#/work-customers', 'Kundenverwaltung', 'Kundendaten und Historien bearbeiten.', 'people'],
     ['#/work-products', 'Produktverwaltung', 'Tarif und Produktregeln einsehen.', 'coins'],
     ['#/market-products', 'Marktprodukte', 'Versicherer, Tarife und Leistungen am Markt erkunden.', 'layers'],
@@ -307,7 +311,7 @@ function renderRoute() {
     window.scrollTo(0, 0);
     return;
   }
-  const title = route.page === 'overview' ? 'Übersicht' : route.page === 'worklist' ? 'Arbeitskorb' : route.page === 'mailbox' ? 'Postfach' : route.page === 'disputes' ? 'Einsprüche' : route.page === 'recoveries' ? 'Forderungen' : route.page === 'bank' ? 'Zahlungsverkehr' : route.page === 'project-status' ? 'Projektstand' : route.page === 'ai-models' ? 'KI-Modelle' : route.page === 'staff-tasks' ? 'Mitarbeiterbeteiligung' : route.page === 'modules' ? 'Modulkatalog' : route.page === 'product-catalog' ? 'Sparten und Produkte' : ['processes', 'process'].includes(route.page) ? 'Prozesswege' : ['events', 'event', 'event-state'].includes(route.page) ? 'Vorgangskatalog' : route.page === 'architecture' ? 'Datenarchitektur' : route.page === 'automation' ? 'Automatisierung' : route.page === 'applications' ? 'Neuanträge' : route.page === 'policies' ? 'Policenverwaltung' : route.page === 'premium-adjustments' ? 'Beitragsanpassung' : route.page === 'claims' ? 'Schäden' : route.page === 'legal' ? 'Rechtsdatenbank' : route.page === 'market' ? 'Marktvergleich' : route.page === 'market-landscape' ? 'Privathaftpflicht im Überblick' : route.page === 'market-products' ? 'Marktprodukte' : route.page === 'product-development' ? 'Produktentwicklung' : route.page === 'experiments' ? 'Experimente' : route.page === 'deliveries' ? 'Versand' : route.page === 'event-reviews' ? 'Prüfliste' : route.page === 'death-reports' ? 'Sterbemeldungen' : route.page === 'transfers' ? 'Übertragungen' : route.page === 'decision-reasons' ? 'Begründungen' : route.page === 'oversight' ? 'Automatische Abläufe' : route.page === 'reports' ? 'Quartalsberichte' : route.page === 'database' ? 'Datenbank-Explorer' : module?.name || 'Seite nicht gefunden';
+  const title = route.page === 'overview' ? 'Übersicht' : route.page === 'worklist' ? 'Arbeitskorb' : route.page === 'mailbox' ? 'Postfach' : route.page === 'disputes' ? 'Einsprüche' : route.page === 'recoveries' ? 'Forderungen' : route.page === 'bank' ? 'Zahlungsverkehr' : route.page === 'project-status' ? 'Projektstand' : route.page === 'ai-models' ? 'KI-Modelle' : route.page === 'staff-tasks' ? 'Mitarbeiterbeteiligung' : route.page === 'modules' ? 'Modulkatalog' : route.page === 'product-catalog' ? 'Sparten und Produkte' : ['processes', 'process'].includes(route.page) ? 'Prozesswege' : ['events', 'event', 'event-state'].includes(route.page) ? 'Vorgangskatalog' : route.page === 'architecture' ? 'Datenarchitektur' : route.page === 'automation' ? 'Automatisierung' : route.page === 'applications' ? 'Neuanträge' : route.page === 'policies' ? 'Policenverwaltung' : route.page === 'premium-adjustments' ? 'Beitragsanpassung' : route.page === 'claims' ? 'Schäden' : route.page === 'legal' ? 'Rechtsdatenbank' : route.page === 'market' ? 'Marktvergleich' : route.page === 'market-landscape' ? 'Privathaftpflicht im Überblick' : route.page === 'market-products' ? 'Marktprodukte' : route.page === 'product-development' ? 'Produktentwicklung' : route.page === 'experiments' ? 'Experimente' : route.page === 'deliveries' ? 'Versand' : route.page === 'event-reviews' ? 'Prüfliste' : route.page === 'death-reports' ? 'Sterbemeldungen' : route.page === 'governance' ? 'Leitung und Beschlüsse' : route.page === 'incidents' ? 'Vorfälle' : route.page === 'transfers' ? 'Übertragungen' : route.page === 'decision-reasons' ? 'Begründungen' : route.page === 'oversight' ? 'Automatische Abläufe' : route.page === 'reports' ? 'Quartalsberichte' : route.page === 'database' ? 'Datenbank-Explorer' : module?.name || 'Seite nicht gefunden';
   document.querySelector('#current-page').textContent = title;
   document.title = title + ' | KIVersicherung';
   if (route.page === 'overview') internalOverview();
@@ -360,6 +364,14 @@ function renderRoute() {
   else if (route.page === 'reports') {
     content.innerHTML = '<div id="reports-view"></div>';
     mountReports(content.querySelector('#reports-view'), route.id);
+  }
+  else if (route.page === 'governance') {
+    content.innerHTML = '<div id="governance-view"></div>';
+    mountGovernance(content.querySelector('#governance-view'), state.user.username);
+  }
+  else if (route.page === 'incidents') {
+    content.innerHTML = '<div id="incidents-view"></div>';
+    mountIncidents(content.querySelector('#incidents-view'), route.id);
   }
   else if (route.page === 'death-reports') {
     content.innerHTML = '<div id="death-reports-view"></div>';
@@ -452,7 +464,7 @@ function renderRoute() {
 function renderAccount() {
   const button = document.querySelector('#logout');
   button.hidden = !state.user;
-  button.textContent = state.user ? state.user.username + ' abmelden' : '';
+  button.textContent = state.user ? `${state.user.username}${state.user.roles?.includes('audit') ? ' (nur lesen)' : ''} abmelden` : '';
   document.querySelector('#change-password').hidden = !state.user;
 }
 

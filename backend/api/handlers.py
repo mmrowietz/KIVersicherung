@@ -6,7 +6,7 @@ from urllib.parse import unquote
 from .. import project_status
 from ..auth import service as auth
 from ..automation.store import history
-from ..database import ai_store, analysis_store, applications, claim_analysis_store, clock, cross_test_store, experiment_store, personnel_store, explorer, legal_store, market_store, measurement_store, oversight_store, report_store, worklist_store
+from ..database import ai_store, analysis_store, applications, claim_analysis_store, clock, cross_test_store, experiment_store, personnel_store, explorer, governance_store, incident_store, legal_store, market_store, measurement_store, oversight_store, report_store, worklist_store
 from ..database.bank_store import UnknownEntry
 from ..database.calculation_history import record_calculation
 from ..database.sanctions_store import UnknownHit
@@ -705,6 +705,85 @@ def release_process_rules(request):
 def review_process_sample(request):
     values = _fields(request, ("outcome",), ("note",))
     return {"sample": _oversee(oversight_store.review_sample, _number(request, "Stichprobe nicht gefunden."), values["outcome"], values.get("note"), request.user["username"])}
+
+
+def _governance(action, *values):
+    try:
+        return action(*values)
+    except governance_store.UnknownResolution as error:
+        raise NotFound(str(error)) from None
+
+
+def _resolution_id(request):
+    return _number(request, "Beschluss nicht gefunden.")
+
+
+def governance(request):
+    return governance_store.overview() | {"can_decide": _leads(request)}
+
+
+def propose_resolution(request):
+    return {"resolution": governance_store.propose(request.data("Angaben zum Beschluss werden benötigt."), request.user["username"])}
+
+
+def vote_resolution(request):
+    _require_management(request)
+    values = _fields(request, ("outcome",), ("reason",))
+    return {"resolution": _governance(governance_store.vote, _resolution_id(request), values["outcome"], values.get("reason"), request.user["username"])}
+
+
+def notify_resolution(request):
+    values = _fields(request, ("submitted_on",), ("reference",))
+    return {"resolution": _governance(governance_store.notify, _resolution_id(request), values["submitted_on"], values.get("reference"), request.user["username"])}
+
+
+def _incident(action, request, *values):
+    try:
+        return {"incident": action(_number(request, "Vorfall nicht gefunden."), *values)}
+    except incident_store.UnknownIncident as error:
+        raise NotFound(str(error)) from None
+
+
+def incidents(request):
+    return incident_store.overview()
+
+
+def incident_details(request):
+    return _incident(incident_store.details, request)
+
+
+def report_incident(request):
+    values = _fields(request, ("title", "description", "known_at"), ("occurred_at",))
+    return {"incident": incident_store.report(values["title"], values["description"], values["known_at"], values.get("occurred_at"), request.user["username"])}
+
+
+def assess_incident(request):
+    values = _fields(request, ("criteria", "major", "risk", "reason"))
+    return _incident(incident_store.assess, request, values["criteria"], values["major"], values["risk"], values["reason"], request.user["username"])
+
+
+def add_incident_measure(request):
+    return _incident(incident_store.add_measure, request, _fields(request, ("text",))["text"], request.user["username"])
+
+
+def submit_incident_report(request):
+    values = _fields(request, ("report", "submitted_at", "content"), ("reference", "late_reason"))
+    return _incident(incident_store.submit, request, values["report"], values["submitted_at"], values["content"], values.get("reference"), values.get("late_reason"),
+                     request.user["username"])
+
+
+def notify_incident_customers(request):
+    values = _fields(request, ("recipients", "what", "consequences", "measures", "advice"))
+    return _incident(incident_store.notify_customers, request, values.pop("recipients"), values, request.user["username"])
+
+
+def waive_incident_notice(request):
+    values = _fields(request, ("ground", "reason"))
+    return _incident(incident_store.waive_notice, request, values["ground"], values["reason"], request.user["username"])
+
+
+def close_incident(request):
+    return _incident(incident_store.close, request, _fields(request, ("cause",))["cause"], request.user["username"])
 
 
 def _report(action, *values):

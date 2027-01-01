@@ -25,6 +25,8 @@ from backend.jobs import case_sets, rulesets
 from backend.modules.law_compliance_reporting.reports import journal as reports
 from backend.modules.oversight import journal as oversight
 from backend.modules.policies import holders, renewals
+from backend.modules.governance import journal as governance
+from backend.modules.governance.register import STAFFING
 from backend.modules.products.states import SUBJECTS
 from backend.modules.reasons import journal as reason_journal
 from backend.modules.sanctions import journal as sanctions
@@ -236,6 +238,12 @@ def _general(db, today):
         yield "automation_report", row["id"], "stored"
     for item in reports.listed(db):
         yield "supervisory_report", item["id"], item["state"]
+    for item in governance.resolutions(db):
+        yield "board_resolution", item["id"], item["state"]
+        if item["state"] == "adopted" and item["kind"] in STAFFING:
+            yield "key_function_change", item["id"], "reported" if item["notice"] else "unreported"
+    for row in rows("SELECT i.id, EXISTS (SELECT 1 FROM incident_assessments WHERE incident_id = i.id), EXISTS (SELECT 1 FROM incident_closures WHERE incident_id = i.id) FROM incidents i"):
+        yield "incident", row[0], "closed" if row[2] else "assessed" if row[1] else "reported"
     for row in rows("SELECT kind FROM worklist_deputies"):
         yield "worklist_deputy", row["kind"], "assigned"
     for row in rows("""SELECT c.id, (SELECT COUNT(*) FROM portal_confirmation_entries WHERE code_id = c.id AND outcome = 'confirmed') AS right,

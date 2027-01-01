@@ -5,7 +5,7 @@ Der Korb speichert keine Fälle. Entfällt der Grund, verschwindet der Fall von 
 from contextlib import closing
 from datetime import date, timedelta
 
-from . import bank_store, claim_store, clock, experiment_store, legal_store, market_store, receivables, recovery_statement
+from . import bank_store, claim_store, clock, experiment_store, governance_store, legal_store, market_store, receivables, recovery_statement
 from .store import open_store
 from ..auth import service as auth
 from ..jobs import rulesets
@@ -15,6 +15,10 @@ from ..modules.claims import payments as claim_payments, repository as claims, s
 from ..modules.customers import conversations, deaths
 from ..modules.disputes import journal as disputes, proceedings, recoveries
 from ..modules.followups import journal as rule_journal
+from ..modules.governance.register import FUNCTIONS
+from ..modules.governance import journal as governance
+from ..modules.incidents import journal as incidents
+from ..modules.incidents.drafts import moment_text
 from ..modules.law_compliance_reporting.reports import journal as reports, quarters
 from ..modules.oversight import journal as oversight, register as processes, sampling
 from ..modules.policies import adjustments, periods
@@ -195,6 +199,30 @@ def _releases(db, today):
             yield _case("oversight", f"sample-{item['id']}", item["title"], "Eine Stichprobe ist zu prüfen.")
 
 
+def _governance(db, today):
+    """Offene Beschlüsse, fehlende Anzeigen an Behörden und Besetzungen, die nicht mehr passen."""
+    items = governance.resolutions(db)
+    for item in items:
+        if item["state"] == "open":
+            yield _case("resolution", item["id"], item["title"], "Zwei Personen der Geschäftsleitung stimmen ab.")
+    for item in governance.unreported(items):
+        function = FUNCTIONS[item["details"]["function"]]
+        yield _case("key-function", item["id"], item["title"], f"Der Wechsel ist noch nicht angezeigt: {function.authority}.", due=clock.business_day(item["decided_at"]),
+                    basis=f"{function.notice}: unverzüglich anzeigen", source=LAW)
+    for code, problems in governance_store.unfit(db, today):
+        yield _case("key-function", f"unfit-{code}", FUNCTIONS[code].title, " ".join(problems))
+
+
+def _incidents(db, today):
+    for item in incidents.open_ones(db):
+        duties, title, link = incidents.duties(item), f"{item['number']}: {item['title']}", f"#/incidents/{item['id']}"
+        for duty in duties:
+            yield _case("incident", f"{item['id']}-{duty.code}", title, f"{duty.label} bis {moment_text(duty.due_at)}.", due=clock.business_day(duty.due_at),
+                        basis=duty.basis, source=duty.source, href=link)
+        if not duties:
+            yield _case("incident", item["id"], title, "Alle Meldungen sind erledigt. Ursache festhalten und abschließen.", href=link)
+
+
 def _external(db, today):
     """Eigene Datenbanken: Ohne ersten Eintrag gibt es keine Datei."""
     with legal_store.reading() as legal:
@@ -226,7 +254,7 @@ def _erasure(db, today):
         yield _case("erasure", row["id"], f"Löschlauf {row['id']}", "Zu viele Einträge für einen Lauf der Regel. Es wurde nichts gelöscht.")
 
 
-_COLLECTORS = (_erasure, _identity, _claims, _disputes, _conversations, _recoveries, _bank, _adjustments, _terminations, _operations, _releases, _online, _external)
+_COLLECTORS = (_erasure, _identity, _claims, _disputes, _conversations, _recoveries, _bank, _adjustments, _terminations, _operations, _releases, _online, _governance, _incidents, _external)
 
 
 def cases(db, today):

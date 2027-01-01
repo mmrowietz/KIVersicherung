@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from ..modules.products.states import Transition as T
 from ..modules.products.states import paths
 
-VERSION = "uebergreifend-vorfaelle-v35"
+VERSION = "uebergreifend-vorfaelle-v36"
 CATEGORIES = ("application", "customer", "billing", "termination", "change", "claim", "operation", "account", "experiment", "market", "development", "compliance")
 INITIATORS = ("customer", "insurer", "third_party", "user")  # user: Inhaber eines Kontos
 NOW = "Sofort mit der Erfassung"
@@ -948,6 +948,42 @@ EVENTS = (
     GeneralEvent("supervisory_report_return", "Rückgabe eines Quartalsberichts", "compliance", "insurer",
                  ("Person, Zeitpunkt und Begründung zur Fassung speichern.", "Die Fassung bleibt erhalten. Nach der Klärung entsteht eine neue."),
                  (T("supervisory_report", ("draft",), "returned"),), preconditions=(_MANAGEMENT, "Neueste Fassung des Quartals", _REASON)),
+    GeneralEvent("board_resolution_proposal", "Beschluss vorlegen", "compliance", "insurer",
+                 ("Art, Wortlaut, Regelversion und Prüfsumme unveränderlich speichern.", "Bei einer Schlüsselfunktion prüfen, ob sich die Rollen von Person und Vertretung mit ihr vertragen."),
+                 (T("board_resolution", ("none",), "open"),), preconditions=("Je Schlüsselfunktion höchstens ein offener Beschluss", "Beginn nicht in der Vergangenheit")),
+    GeneralEvent("board_resolution_vote", "Über einen Beschluss abstimmen", "compliance", "insurer",
+                 ("Stimme mit Person, Zeitpunkt und Begründung speichern.", "Vor jeder Zustimmung zu einer Besetzung die Rollen erneut prüfen.",
+                  "Mit der zweiten Zustimmung gilt der Beschluss, mit einer Ablehnung ist er beendet."),
+                 (T("board_resolution", ("open",), None, "Erste Zustimmung"), T("board_resolution", ("open",), "adopted", "Zweite Zustimmung"),
+                  T("board_resolution", ("open",), "rejected", "Ablehnung"), T("key_function_change", ("none",), "unreported", "Besetzung oder Abberufung ist beschlossen")),
+                 preconditions=(_MANAGEMENT, "Je Person eine Stimme", "Nicht über die eigene Besetzung", "Ablehnung nur mit Begründung")),
+    GeneralEvent("key_function_notice", "Anzeige eines Wechsels eintragen", "compliance", "insurer",
+                 ("Tag und Zeichen der Anzeige speichern. Die App sendet nichts.",), (T("key_function_change", ("unreported",), "reported"),),
+                 preconditions=("Der Wechsel ist beschlossen",)),
+    GeneralEvent("incident_report", "Vorfall melden", "compliance", "insurer",
+                 ("Zeitpunkt der Kenntnis und Beschreibung speichern.", "Fristen ab der Kenntnis berechnen."), (T("incident", ("none",), "reported"),)),
+    GeneralEvent("incident_detection", "Vorfall automatisch erkennen", "compliance", "insurer",
+                 ("Gescheiterte Anmeldungen der letzten Stunde zählen.", "Ab 30 einen Vorfall ohne Benutzernamen anlegen."), (T("incident", ("none",), "reported"),),
+                 "Stündlich", ("Kein offener Vorfall dieser Regel",)),
+    GeneralEvent("incident_assessment", "Vorfall einstufen", "compliance", "insurer",
+                 ("Erfüllte Merkmale speichern und nach den Schwellen einen Vorschlag bilden.", "Entscheidung der Person zu Schwere und Risiko für Betroffene mit Begründung speichern.",
+                  "Nötige Meldungen und Schreiben mit Frist ableiten."),
+                 (T("incident", ("reported",), "assessed"), T("incident", ("assessed",), None, "Neue Einstufung")), preconditions=(_REASON,)),
+    GeneralEvent("incident_measure", "Maßnahme zu einem Vorfall festhalten", "compliance", "insurer",
+                 ("Maßnahme mit Person und Zeitpunkt speichern. Entwürfe übernehmen sie.",), (T("incident", ("reported", "assessed")),)),
+    GeneralEvent("incident_submission", "Abgabe einer Meldung eintragen", "compliance", "insurer",
+                 ("Wortlaut, Prüfsumme, Zeitpunkt, Frist und Zeichen der Behörde speichern. Die App sendet nichts.", "Die nächste Frist berechnen."), (T("incident", ("assessed",)),),
+                 preconditions=("Die Meldung ist fällig oder ergänzt eine abgegebene", "Keine offenen Stellen im Text", "Nach Fristablauf nur mit Grund der Verspätung")),
+    GeneralEvent("incident_customer_notice", "Kunden über einen Vorfall unterrichten", "compliance", "insurer",
+                 ("Je betroffenem Kunden ein Schreiben speichern, höchstens eines je Vorfall.", "Empfänger am Vorfall festhalten."), (T("incident", ("assessed",)),),
+                 preconditions=("Hohes Risiko oder finanzielle Interessen von Kunden betroffen", "Daten des Kunden sind nicht gelöscht")),
+    GeneralEvent("incident_notice_waiver", "Auf die Unterrichtung verzichten", "compliance", "insurer",
+                 ("Grund nach Art. 34 Abs. 3 DSGVO mit Begründung speichern.",), (T("incident", ("assessed",)),), preconditions=("Hohes Risiko für Betroffene", _REASON)),
+    GeneralEvent("incident_reminder", "An eine Meldefrist erinnern", "compliance", "insurer",
+                 ("Nach einem Drittel, zwei Dritteln und fünf Sechsteln der Frist eine Erinnerung festhalten.",), (T("incident", ("reported", "assessed")),), "Stündlich"),
+    GeneralEvent("incident_closure", "Vorfall abschließen", "compliance", "insurer",
+                 ("Ursache und Vorbeugung speichern.", "Weitere Einträge zum Vorfall sperren."), (T("incident", ("assessed",), "closed"),),
+                 preconditions=("Alle Meldungen und Schreiben sind erledigt",)),
 )
 
 if len({event.code for event in EVENTS}) != len(EVENTS):

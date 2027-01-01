@@ -1,0 +1,203 @@
+written_on = "2027-01-01"
+model = "claude-opus-5-6"
+subject = "9724848171f28776"
+certainty = "medium"
+builds_on = ["G1", "G2"]
+
+question = '''
+Was darf die App bei IT-Vorfällen und Datenpannen selbst tun, und was muss eine Person bewerten, melden und verantworten?
+'''
+
+short_answer = '''
+Erkennen, Fristen berechnen, erinnern und Entwürfe schreiben darf die App ohne Menschen. Gerade das frühe Erkennen verlangt die Verordnung [1].
+Ob ein Vorfall schwerwiegend ist und welches Risiko für Betroffene besteht, muss eine Person beurteilen. Sie verantwortet auch jede Meldung und jedes Schreiben an Kunden.
+Betrieb, Tests, Notfallpläne und Folgenabschätzung behandeln die Gutachten N20 und N21.
+'''
+
+facts = '''
+Mitarbeitende melden einen Vorfall, auch einen Verdacht. Eine Regel legt selbst einen an, wenn innerhalb einer Stunde 30 Anmeldungen scheitern. Sie speichert keine Benutzernamen.
+Eine Person kreuzt die erfüllten Merkmale an. Die App schlägt danach vor, ob der Vorfall schwerwiegend ist. Die Person entscheidet mit Begründung und schätzt das Risiko für Betroffene ein. Abweichungen vom Vorschlag bleiben sichtbar.
+Daraus folgen Meldungen mit Fristen, Entwürfe und Erinnerungen nach einem Drittel, zwei Dritteln und fünf Sechsteln der Zeit. Nach der Abgabe trägt die Person Wortlaut und Zeitpunkt ein. Die App sendet nichts an Behörden. Abschließen lässt sich ein Vorfall erst, wenn nichts mehr offen ist.
+'''
+
+counter = '''
+Die Schwellen für schwerwiegende Vorfälle sind fest. Eine Regel könnte sie anwenden und sofort eine Erstmeldung senden, denn vier Stunden sind knapp. Dagegen spricht, dass die Merkmale selbst Wertungen enthalten, etwa beim Ruf des Unternehmens. Eine falsche Meldung löst Arbeit bei Behörde und Unternehmen aus. Zudem fehlt ein echter Meldeweg.
+'''
+
+minimum = '''
+Auslöser: jeder gemeldete oder erkannte Vorfall.
+Person: eine geschulte Person mit der Rolle internal, beraten von den Datenschutzbeauftragten.
+Angaben: Zeitpunkt der Kenntnis, Beschreibung, Merkmale mit Vorschlag, Maßnahmen, Fristen und Entwürfe.
+Handlung: einstufen, melden, Kunden unterrichten, abschließen.
+Frist: Datenpannen möglichst binnen 72 Stunden [4], schwerwiegende IT-Vorfälle nach den kürzeren Fristen der technischen Standards.
+Nachweis: alle Einstufungen, Wortlaute, Zeitpunkte und Gründe, auch wenn keine Meldung nötig war [5].
+'''
+
+own_rules = '''
+Dass eine Person binnen 24 Stunden einstufen soll, leitet die App aus der spätesten Erstmeldung ab. Die drei Erinnerungen und die Grenze von 30 gescheiterten Anmeldungen sind eigene Festlegungen.
+'''
+
+changes = '''
+1. Ausfälle und ungewöhnliche Datenabrufe ebenfalls automatisch erkennen.
+2. Die amtlichen Meldeformulare ausfüllen, sobald ein Meldeweg besteht.
+3. Zugänge bei Angriffen kurz und umkehrbar sperren.
+'''
+
+open_points = '''
+- Die technischen Standards mit Schwellen und Fristen stehen noch nicht in der Rechtsdatenbank. Die App nennt sie deshalb nur als Grundlage.
+- Fällt eine Frist auf ein Wochenende, kann sie länger sein. Die App zeigt vorsichtshalber den früheren Zeitpunkt.
+- Wie lange die Nachweise aufzubewahren sind, ist nicht geprüft.
+'''
+
+[[sections]]
+title = "Was darf die App allein?"
+text = '''
+Unternehmen müssen Vorfälle erkennen und alle erfassen [1]. Frühwarnzeichen gehören ausdrücklich dazu. Zählen, rechnen und erinnern berührt keine Rechte von Kunden.
+'''
+result = '''
+Erkennen, Fristen und Entwürfe brauchen keine Person.
+'''
+
+[[sections]]
+title = "Wer stuft ein und meldet?"
+text = '''
+Vorfälle sind nach festen Merkmalen einzustufen [2], schwerwiegende der Aufsicht zu melden [3]. Für Datenpannen entfällt die Meldung nur, wenn voraussichtlich kein Risiko besteht [4]. Beides verlangt am Anfang Urteile über unvollständige Angaben. Jede Entscheidung ist zu dokumentieren [5].
+'''
+result = '''
+Jede Einstufung und jede Meldung braucht eine Person.
+'''
+
+[[sections]]
+title = "Wann erfahren Kunden davon?"
+text = '''
+Bei hohem Risiko sind Betroffene unverzüglich zu benachrichtigen [6]. Sind ihre finanziellen Interessen betroffen, verlangt dies auch die Verordnung zur digitalen Betriebsstabilität [7]. Nur in drei Fällen ist das Schreiben nach Datenschutzrecht entbehrlich [8]. Ob ein Fall vorliegt, ist eine Wertung.
+'''
+result = '''
+Eine Person entscheidet über Inhalt, Empfänger und Ausnahmen. Die Schreiben erstellt die App.
+'''
+
+[[ratings]]
+event = "incident_report"
+title = ""
+level = "0"
+reason = "Verlangt ist, alle Vorfälle zu erfassen [1]. Wer sie erfasst, regelt das Gesetz nicht."
+provisions = "Art. 17 DORA; Art. 33 DSGVO"
+
+[[ratings]]
+event = "incident_detection"
+title = ""
+level = "0"
+reason = "Das Erkennen soll früh geschehen [1]. Die Regel legt nur einen Fall an."
+provisions = "Art. 17 DORA"
+
+[[ratings]]
+event = "incident_assessment"
+title = ""
+level = "3"
+reason = "Merkmale [2] und Risiko [4] hängen vom Einzelfall ab und sind anfangs unsicher."
+provisions = "Art. 18 DORA; Art. 33 DSGVO; Art. 34 DSGVO"
+
+[[ratings]]
+event = "incident_measure"
+title = ""
+level = "0"
+reason = "Das Festhalten ist reine Dokumentation [5] und kann auch durch Systeme erfolgen."
+provisions = "Art. 17 DORA; Art. 33 DSGVO"
+
+[[ratings]]
+event = "incident_submission"
+title = ""
+level = "3"
+reason = "Eine Person ergänzt den Entwurf und steht für die Angaben an die Behörde ein [3]."
+provisions = "Art. 19 DORA; Art. 33 DSGVO"
+
+[[ratings]]
+event = "incident_customer_notice"
+title = ""
+level = "3"
+reason = "Inhalt und Empfänger folgen aus der Bewertung des Risikos [6]."
+provisions = "Art. 34 DSGVO; Art. 19 DORA"
+
+[[ratings]]
+event = "incident_notice_waiver"
+title = ""
+level = "3"
+reason = "Ob eine Ausnahme vorliegt [8], ist eine Wertung zulasten der Betroffenen."
+provisions = "Art. 34 DSGVO"
+
+[[ratings]]
+event = "incident_reminder"
+title = ""
+level = "0"
+reason = "Die Regel rechnet nur mit gespeicherten Zeitpunkten."
+provisions = "Art. 17 DORA; Art. 33 DSGVO"
+
+[[ratings]]
+event = "incident_closure"
+title = ""
+level = "2"
+reason = "Ob Pflichten offen sind, prüft eine Regel. Ursache und Vorbeugung [9] beurteilt bei ernsten Vorfällen eine Person."
+provisions = "Art. 17 DORA"
+
+[[sources]]
+kind = "provision"
+act = "dora"
+key = "art17"
+direction = "supports"
+quote = '''erfassen alle IKT-bezogenen Vorfälle und erheblichen Cyberbedrohungen'''
+
+[[sources]]
+kind = "provision"
+act = "dora"
+key = "art18"
+direction = "limits"
+quote = '''klassifizieren IKT-bezogene Vorfälle und bestimmen deren Auswirkungen anhand folgender Kriterien'''
+
+[[sources]]
+kind = "provision"
+act = "dora"
+key = "art19"
+direction = "limits"
+quote = '''melden der nach Artikel 46 jeweils zuständigen Behörde gemäß Absatz 4 schwerwiegende IKT-bezogene Vorfälle'''
+
+[[sources]]
+kind = "provision"
+act = "dsgvo"
+key = "art33"
+direction = "limits"
+quote = '''unverzüglich und möglichst binnen 72 Stunden, nachdem ihm die Verletzung bekannt wurde'''
+
+[[sources]]
+kind = "provision"
+act = "dsgvo"
+key = "art33"
+direction = "limits"
+quote = '''dokumentiert Verletzungen des Schutzes personenbezogener Daten einschließlich aller im Zusammenhang mit der Verletzung'''
+
+[[sources]]
+kind = "provision"
+act = "dsgvo"
+key = "art34"
+direction = "limits"
+quote = '''so benachrichtigt der Verantwortliche die betroffene Person unverzüglich von der Verletzung'''
+
+[[sources]]
+kind = "provision"
+act = "dora"
+key = "art19"
+direction = "limits"
+quote = '''unterrichten die Finanzunternehmen, sobald sie hiervon Kenntnis erlangt haben, ihre Kunden unverzüglich'''
+
+[[sources]]
+kind = "provision"
+act = "dsgvo"
+key = "art34"
+direction = "limits"
+quote = '''ist nicht erforderlich, wenn eine der folgenden Bedingungen erfüllt ist'''
+
+[[sources]]
+kind = "provision"
+act = "dora"
+key = "art17"
+direction = "limits"
+quote = '''um sicherzustellen, dass Ursachen ermittelt, dokumentiert und angegangen werden'''
