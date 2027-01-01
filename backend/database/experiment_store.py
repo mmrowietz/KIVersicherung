@@ -17,6 +17,7 @@ from .store import open_store
 
 RULES = register.RULES
 _REGISTER = ("element_releases", "experiments", "experiment_log", "experiment_evaluations")
+_KINDS = ("experiment_kinds", "experiment_kind_log", "experiment_kind_starts")
 _PERSONAL = ("experiment_pseudonyms", "experiment_objections", "experiment_assignments", "experiment_observations")
 
 _V1 = """
@@ -63,7 +64,32 @@ CREATE TABLE experiment_observations (
 CREATE TRIGGER {table}_no_update BEFORE UPDATE ON {table}
 BEGIN SELECT RAISE(ABORT, 'Zuweisungen und Ereignisse werden nicht geändert.'); END;""" for table in _PERSONAL)
 
-_DATABASE = OwnDatabase(experiments_path, (_V1,), "Die Experimentdatenbank")
+# Testarten (E42). Ein Start ohne eigene Freigaben braucht eine freigegebene, nicht zurückgenommene Art.
+_V2 = """
+CREATE TABLE experiment_kinds (
+    id INTEGER PRIMARY KEY, title TEXT NOT NULL, elements TEXT NOT NULL CHECK (json_valid(elements)), max_days INTEGER NOT NULL CHECK (max_days > 0),
+    metrics TEXT NOT NULL CHECK (json_valid(metrics)), abort_points INTEGER NOT NULL CHECK (abort_points BETWEEN 1 AND 50), stop_rule TEXT NOT NULL,
+    release_id INTEGER NOT NULL REFERENCES element_releases(id), ruleset TEXT NOT NULL, recorded_by TEXT NOT NULL, recorded_at TEXT NOT NULL
+);
+CREATE TABLE experiment_kind_log (
+    id INTEGER PRIMARY KEY, kind_id INTEGER NOT NULL REFERENCES experiment_kinds(id), kind TEXT NOT NULL CHECK (kind IN ('approval', 'revocation')),
+    legal INTEGER NOT NULL CHECK (legal IN (0, 1)), reason TEXT NOT NULL, assessment TEXT, recorded_by TEXT NOT NULL, recorded_at TEXT NOT NULL,
+    UNIQUE (kind_id, kind, recorded_by)
+);
+CREATE TABLE experiment_kind_starts (experiment_id INTEGER PRIMARY KEY REFERENCES experiments(id), kind_id INTEGER NOT NULL REFERENCES experiment_kinds(id), recorded_at TEXT NOT NULL);
+DROP TRIGGER experiment_start_needs_two;
+CREATE TRIGGER experiment_start_needs_two BEFORE INSERT ON experiment_log WHEN NEW.kind = 'start' AND NOT (
+    NOT EXISTS (SELECT 1 FROM experiment_log WHERE experiment_id = NEW.experiment_id AND kind = 'shutdown') AND (
+    ((SELECT COUNT(*) FROM experiment_log WHERE experiment_id = NEW.experiment_id AND kind = 'approval') = 2
+    AND EXISTS (SELECT 1 FROM experiment_log WHERE experiment_id = NEW.experiment_id AND kind = 'approval' AND legal = 1))
+    OR EXISTS (SELECT 1 FROM experiment_kind_starts s WHERE s.experiment_id = NEW.experiment_id
+        AND (SELECT COUNT(*) FROM experiment_kind_log l WHERE l.kind_id = s.kind_id AND l.kind = 'approval') >= 2
+        AND EXISTS (SELECT 1 FROM experiment_kind_log l WHERE l.kind_id = s.kind_id AND l.kind = 'approval' AND l.legal = 1)
+        AND NOT EXISTS (SELECT 1 FROM experiment_kind_log l WHERE l.kind_id = s.kind_id AND l.kind = 'revocation'))))
+BEGIN SELECT RAISE(ABORT, 'Ein Start braucht zwei Freigaben, eine davon mit der Rolle legal.'); END;
+""" + immutable(_KINDS, "Testarten werden nicht geändert.")
+
+_DATABASE = OwnDatabase(experiments_path, (_V1, _V2), "Die Experimentdatenbank")
 writing, reading = _DATABASE.writing, _DATABASE.reading
 
 
@@ -151,6 +177,113 @@ def shut_down(experiment_id, reason, actor):
     with writing() as db:
         _require(db, experiment_id, "approved", "running")
         _write_log(db, experiment_id, "shutdown", reason, actor)
+
+
+# Testarten
+
+def _kind(db, row):
+    log = [dict(entry) for entry in db.execute("SELECT kind, legal, reason, assessment, recorded_by AS actor, recorded_at FROM experiment_kind_log WHERE kind_id = ? ORDER BY id", (row["id"],))]
+    approvals = [entry for entry in log if entry["kind"] == "approval"]
+    state = "revoked" if any(entry["kind"] == "revocation" for entry in log) else "approved" if len(approvals) >= 2 else "draft"
+    return dict(row, elements=json.loads(row["elements"]), metrics=json.loads(row["metrics"]), log=log, state=state)
+
+
+def _kinds(db):
+    return [_kind(db, row) for row in db.execute("SELECT * FROM experiment_kinds ORDER BY id").fetchall()]
+
+
+def _find_kind(db, kind_id):
+    row = db.execute("SELECT * FROM experiment_kinds WHERE id = ?", (kind_id,)).fetchone()
+    if row is None:
+        raise UnknownExperiment("Diese Testart ist nicht bekannt.")
+    return _kind(db, row)
+
+
+def add_kind(data, actor, legal):
+    """Wer die Art einträgt, gibt sie zugleich als erste Person frei."""
+    with writing() as db:
+        release = _release(db)
+        values = register.kind(data, release is not None)
+        first = {"legal": int(legal), "reason": values.pop("reason"), "assessment": values.pop("assessment")}
+        number = _insert(db, "experiment_kinds", {**values, "elements": json.dumps(values["elements"]), "metrics": json.dumps(values["metrics"]),
+                                                  "release_id": release["id"], "ruleset": register.START_RULES.version, "recorded_by": actor, "recorded_at": clock.utc_now()})
+        _insert(db, "experiment_kind_log", {"kind_id": number, "kind": "approval", **first, "recorded_by": actor, "recorded_at": clock.utc_now()})
+        return number
+
+
+def approve_kind(kind_id, data, actor, legal):
+    values = register.approval(data, legal)
+    with writing() as db:
+        item = _find_kind(db, kind_id)
+        if item["state"] != "draft":
+            raise ValueError("Diese Testart wartet nicht auf eine Freigabe.")
+        register.require_second_approval([entry for entry in item["log"] if entry["kind"] == "approval"], actor, legal)
+        _insert(db, "experiment_kind_log", {"kind_id": kind_id, "kind": "approval", "legal": int(legal), "reason": values["reason"], "assessment": values["assessment"],
+                                            "recorded_by": actor, "recorded_at": clock.utc_now()})
+
+
+def revoke_kind(kind_id, reason, actor):
+    """Zurücknehmen darf jede Person allein. Laufende Experimente der Art schaltet der Tageslauf oder die nächste Anfrage ab."""
+    reason = register.text(reason, "Eine Begründung", 1000)
+    with writing() as db:
+        if _find_kind(db, kind_id)["state"] == "revoked":
+            raise ValueError("Diese Testart ist schon zurückgenommen.")
+        _insert(db, "experiment_kind_log", {"kind_id": kind_id, "kind": "revocation", "legal": 0, "reason": reason, "recorded_by": actor, "recorded_at": clock.utc_now()})
+        for row in db.execute("SELECT experiment_id FROM experiment_kind_starts WHERE kind_id = ?", (kind_id,)).fetchall():
+            if _find(db, row["experiment_id"])["state"] == "running":
+                _write_log(db, row["experiment_id"], "shutdown", "Testart zurückgenommen", register.RULE_ACTOR)
+
+
+def start_within_kinds(today=None):
+    """Startet Entwürfe, die in eine freigegebene Art passen. Liefert geprüfte, gestartete und gescheiterte."""
+    if not experiments_path().is_file():
+        return 0, 0, 0
+    checked = started = 0
+    with writing() as db:
+        release, known = _release(db), _kinds(db)
+        approved = [item for item in known if item["state"] == "approved" and release is not None and item["release_id"] == release["id"]]
+        if not approved:
+            return 0, 0, 0
+        stages = elements.catalogue()["elements"]
+        for item in _all(db):
+            if item["state"] != "draft" or item["release_id"] != release["id"]:
+                continue
+            checked += 1
+            match = next((kind for kind in approved if not register.fits(item, kind, stages[item["element"]][0])), None)
+            if match is None or any(other["element"] == item["element"] and other["state"] == "running" for other in _all(db)):
+                continue
+            _insert(db, "experiment_kind_starts", {"experiment_id": item["id"], "kind_id": match["id"], "recorded_at": clock.utc_now()})
+            _write_log(db, item["id"], "start", f"Testart Nr. {match['id']}", register.RULE_ACTOR,
+                       until=register.last_day(date.fromisoformat(today or clock.today()), item["days"]))
+            started += 1
+    return checked, started, 0
+
+
+def abort_harmful():
+    """Abbruchregel der Art: Bricht eine Variante deutlich mehr Eingaben ab als der Standard, schaltet die Regel ab. Ebenso bei geänderter Schutzliste."""
+    if not experiments_path().is_file():
+        return 0, 0, 0
+    checked = stopped = 0
+    with writing() as db:
+        release = _release(db)
+        for row in db.execute("SELECT experiment_id, kind_id FROM experiment_kind_starts").fetchall():
+            item = _find(db, row["experiment_id"])
+            if item["state"] != "running":
+                continue
+            checked += 1
+            kind = _find_kind(db, row["kind_id"])
+            groups = {r["variant"]: (r["size"], r["aborted"]) for r in db.execute(
+                """SELECT a.variant, COUNT(DISTINCT a.id) AS size, COUNT(DISTINCT CASE WHEN o.kind = 'abort' THEN a.id END) AS aborted
+                   FROM experiment_assignments a LEFT JOIN experiment_observations o ON o.assignment_id = a.id WHERE a.experiment_id = ? GROUP BY a.variant""", (item["id"],))}
+            worse = register.harmful(groups, item["standard"], kind["abort_points"])
+            if release is None or release["id"] != kind["release_id"]:
+                _write_log(db, item["id"], "shutdown", "Die Schutzstufen haben sich geändert", register.RULE_ACTOR)
+            elif worse:
+                _write_log(db, item["id"], "shutdown", f"Abbruchregel: Variante „{worse}“ liegt mehr als {kind['abort_points']} Punkte schlechter", register.RULE_ACTOR)
+            else:
+                continue
+            stopped += 1
+    return checked, stopped, 0
 
 
 # Kunden
@@ -354,10 +487,10 @@ def supervise(today=None):
 
 def overview():
     """Register für Mitarbeitende: nur Gruppengrößen und Summen, keine einzelnen Kunden."""
-    current, result, release = elements.catalogue(), [], None
+    current, result, release, kinds = elements.catalogue(), [], None, []
     with reading() as db:
         if db:
-            release = _release(db)
+            release, kinds = _release(db), _kinds(db)
             for item in _all(db):
                 sizes = dict(db.execute("SELECT variant, COUNT(*) FROM experiment_assignments WHERE experiment_id = ? GROUP BY variant", (item["id"],)).fetchall())
                 last = db.execute("SELECT result, recorded_at FROM experiment_evaluations WHERE experiment_id = ? ORDER BY id DESC LIMIT 1", (item["id"],)).fetchone()
@@ -365,6 +498,6 @@ def overview():
                 result.append(item | {"state_label": register.STATES[item["state"]], "element_label": current["elements"].get(item["element"], ("", item["element"]))[1],
                                       "groups": [{"code": code, "label": labels.get(code, code), "size": sizes.get(code, 0)} for code in item["variants"]],
                                       "evaluation": last and json.loads(last["result"]) | {"recorded_at": last["recorded_at"]}})
-    return {"experiments": result, "catalogue": {"version": current["version"], "released": release and {"actor": release["recorded_by"], "recorded_at": release["recorded_at"]}},
+    return {"experiments": result, "kinds": kinds, "catalogue": {"version": current["version"], "released": release and {"actor": release["recorded_by"], "recorded_at": release["recorded_at"]}},
             "elements": [{"key": key, "stage": current["elements"][key][0], "label": current["elements"][key][1], "variants": [variant.label for variant in variants]} for key, variants in elements.VARIANTS.items()],
             "metrics": register.METRICS, "findings": register.FINDINGS, "limits": {"shortest_days": RULES.shortest_days, "longest_days": RULES.longest_days}}

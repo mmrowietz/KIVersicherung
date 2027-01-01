@@ -52,3 +52,7 @@ Gemessen mit zwölf Anbietern: In 95 von 100 Durchläufen lagen alle vorgegebene
 
 - Nicht gemeldete Schäden und verändertes Verhalten nach Einführung einer Leistung sind nicht abgebildet.
 - Preise sind Schätzungen aus Unterschieden zwischen Tarifen. Sie sagen nichts über Schadenkosten.
+
+## Neu rechnen von selbst (Schritt 54)
+
+Der Tageslauf `product-ideas` rechnet jede Leistungsidee mit den neuesten erzeugten Schäden, wenn es für Schäden, Produktversion, `as-if`-Regel und Zuordnungsregel noch kein Ergebnis gibt. Der Erfasser ist `Rechenregel`. Passt eine alte Idee nicht mehr zum Produkt, zählt sie als Fehler und die übrigen laufen weiter.

@@ -34,6 +34,7 @@ from backend.auth import __main__ as cli
 from backend.auth import service as auth
 from backend.database import applications as store
 from backend.database import access_store, analysis_store, claim_analysis_store, conclusion_store, experiment_store, legal_store, market_store, oversight_store, report_store, small_claim_store, worklist_store, withdrawal_store
+from backend.database import personnel_store
 from backend.database.paths import contracts_path, data_dir
 from backend.jobs import bank_sample, claim_analysis, daily, erasure, legal_agent, legal_decisions, legal_import, legal_opinions, legal_positions, legal_prediction, market_fetch, readings, rulesets
 from backend.modules.billing import dunning
@@ -820,7 +821,7 @@ class OperationProcessTests(ProcessCase):
 
 class AccountProcessTests(ProcessCase):
     codes = ("login", "logout", "password_change", "account_creation", "account_role_change", "account_disabling", "account_enabling",
-             "password_reset")
+             "password_reset", "personnel_import")
 
     def test_every_path(self):
         with self.step("account_creation"), patch("sys.stdin", io.StringIO(PASSWORD + "\n")), patch("sys.stdout", io.StringIO()):
@@ -849,6 +850,10 @@ class AccountProcessTests(ProcessCase):
         auth.disable_user("neu")
         with self.step("password_reset"):
             auth.reset_password("neu", PASSWORD)
+        with self.step("personnel_import"):
+            personnel_store.import_file([{"staff_number": "P-1", "username": "nora", "starts_on": str(TODAY)}], "chefin")
+        with self.step("personnel_import"):
+            personnel_store.import_file([{"staff_number": "P-1", "username": "nora", "starts_on": str(TODAY), "left_on": str(TODAY)}], "chefin")
         self.assert_complete()
 
 
@@ -1698,7 +1703,7 @@ class AgentTests(ProcessCase):
 
 class ExperimentTests(ProcessCase):
     codes = ("element_catalogue_release", "experiment_registration", "experiment_approval", "experiment_start", "experiment_shutdown", "experiment_end", "experiment_evaluation",
-             "experiment_assignment", "experience_observation", "experiment_objection", "experiment_data_deletion")
+             "experiment_kind_approval", "experiment_kind_revocation", "experiment_assignment", "experience_observation", "experiment_objection", "experiment_data_deletion")
     WANTED = {"title": "Test", "hypothesis": "Test", "element": "portal.mailbox.new_form", "primary_metric": "interaction", "secondary_metrics": [],
               "usual_share": 10, "relevant_share": 50, "days": 30, "stop_rule": "Keine"}
 
@@ -1749,6 +1754,22 @@ class ExperimentTests(ProcessCase):
                     experiment_store.evaluate(number, "anna")
         with self.at(ahead(420)), self.step("experiment_data_deletion", today=ahead(420)):
             daily.run_experiments(ahead(420))
+        kind = {"title": "Art", "elements": ["portal.mailbox.new_form"], "max_days": 30, "metrics": ["interaction"], "abort_points": 10,
+                "stop_rule": "Keine", "reason": "ok", "assessment": "Test"}
+        with self.at(ahead(430)):
+            with self.step("experiment_kind_approval", today=ahead(430)):
+                first_kind = experiment_store.add_kind(kind, "anna", False)
+            with self.step("experiment_kind_approval", today=ahead(430)):
+                experiment_store.approve_kind(first_kind, {"reason": "ok", "assessment": "Test"}, "berta", True)
+            experiment_store.add(self.WANTED, "anna")
+            with self.step("experiment_start", today=ahead(430)):
+                experiment_store.start_within_kinds(ahead(430))
+            with self.step("experiment_kind_revocation", "experiment_shutdown", today=ahead(430)):
+                experiment_store.revoke_kind(first_kind, "Test", "anna")
+            with self.step("experiment_kind_approval", today=ahead(430)):
+                draft = experiment_store.add_kind(kind, "anna", False)
+            with self.step("experiment_kind_revocation", today=ahead(430)):
+                experiment_store.revoke_kind(draft, "Test", "anna")
         self.assert_complete()
 
 

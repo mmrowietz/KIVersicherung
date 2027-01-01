@@ -57,6 +57,11 @@ def _open():
         CREATE INDEX IF NOT EXISTS portal_codes_customer ON portal_codes(customer_id);
         CREATE TABLE IF NOT EXISTS portal_code_attempts (order_id TEXT NOT NULL, attempted_at TEXT NOT NULL);
         CREATE INDEX IF NOT EXISTS portal_code_attempts_order ON portal_code_attempts(order_id);
+        CREATE TABLE IF NOT EXISTS personnel_records (
+            id INTEGER PRIMARY KEY, staff_number TEXT NOT NULL, username TEXT NOT NULL, starts_on TEXT NOT NULL, left_on TEXT,
+            imported_by TEXT NOT NULL, imported_at TEXT NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS personnel_records_person ON personnel_records(staff_number, id);
     """)
     if "must_change_password" not in {row["name"] for row in db.execute("PRAGMA table_info(users)")}:
         db.execute("ALTER TABLE users ADD COLUMN must_change_password INTEGER NOT NULL DEFAULT 0")

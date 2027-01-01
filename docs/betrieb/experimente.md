@@ -106,3 +106,17 @@ Register, Protokoll und Auswertungen enthalten nur Namen von Mitarbeitenden und 
 - Information der Kunden über Messung und Widerspruch (Art. 13 und 21 DSGVO). Der Text unter **Meine Daten** ist ein Entwurf.
 - Ob Summen kleiner Gruppen und verbleibende Daten nach der Löschung anonym sind
 - Messung auf der Website für Besucher ohne Anmeldung
+
+## Testarten (Schritt 54, E42)
+
+Zwei Personen, eine davon mit der Rolle `legal`, geben eine Art frei: Stellen der Stufe `open`, längste Laufzeit, erlaubte Kennzahlen, Abbruchregel, Schwelle und Abwägung mit Folgenabschätzung. Wer die Art einträgt, ist die erste Person.
+
+- Ein Entwurf mit gleicher Stelle, gleicher Abbruchregel und höchstens der genannten Laufzeit und Kennzahlen startet beim nächsten Tageslauf `experiment-start`, ohne eigene Freigabe. Im Protokoll steht `Testregel` und die Nummer der Art.
+- Bricht in einer Variante der Anteil abgebrochener Eingaben um mehr als die Schwelle über dem Standard aus, schaltet die Regel ab. Das gilt erst ab 100 zugeteilten Kunden je Gruppe (`experiment-start-v1`).
+- Eine geänderte Schutzliste oder die Rücknahme der Art schaltet ab. Zurücknehmen darf jede Person allein.
+- Stellen der Stufe `rights` brauchen weiter je Experiment zwei Freigaben.
+- Die Datenbank erlaubt einen Start nur mit zwei Freigaben oder mit einer freigegebenen Art.
+
+API: `POST /api/internal/experiments/kinds`, `…/kinds/{id}/approvals`, `…/kinds/{id}/revocation`.
+
+Es läuft weiterhin kein echtes Experiment, und vor der Rechtsprüfung E25 soll keine Art freigegeben werden.

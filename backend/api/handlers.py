@@ -6,7 +6,7 @@ from urllib.parse import unquote
 from .. import project_status
 from ..auth import service as auth
 from ..automation.store import history
-from ..database import ai_store, analysis_store, applications, claim_analysis_store, clock, cross_test_store, experiment_store, explorer, legal_store, market_store, measurement_store, oversight_store, report_store, worklist_store
+from ..database import ai_store, analysis_store, applications, claim_analysis_store, clock, cross_test_store, experiment_store, personnel_store, explorer, legal_store, market_store, measurement_store, oversight_store, report_store, worklist_store
 from ..database.bank_store import UnknownEntry
 from ..database.calculation_history import record_calculation
 from ..database.sanctions_store import UnknownHit
@@ -1596,6 +1596,21 @@ def add_experiment(request):
     return {"id": experiment_store.add(request.body, request.user["username"])}
 
 
+def add_experiment_kind(request):
+    experiment_store.add_kind(request.body, request.user["username"], _is_legal(request))
+    return experiments(request)
+
+
+def approve_experiment_kind(request):
+    _experiment(experiment_store.approve_kind, request, request.body, request.user["username"], _is_legal(request))
+    return experiments(request)
+
+
+def revoke_experiment_kind(request):
+    _experiment(experiment_store.revoke_kind, request, _fields(request, ("reason",))["reason"], request.user["username"])
+    return experiments(request)
+
+
 def approve_experiment(request):
     _experiment(experiment_store.approve, request, request.body, request.user["username"], _is_legal(request))
     return experiments(request)
@@ -2336,6 +2351,14 @@ def _known_customer(customer_id):
     if customer_id and customer_id not in {c["id"] for c in customer_choices(None)["customers"]}:
         raise ValueError("Kunde nicht gefunden.")
     return customer_id or None
+
+
+def personnel_file(request):
+    return personnel_store.overview()
+
+
+def import_personnel(request):
+    return {"changed": personnel_store.import_file(_fields(request, ("people",))["people"], request.user["username"])}
 
 
 def create_account(request):

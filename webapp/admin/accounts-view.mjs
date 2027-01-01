@@ -39,20 +39,39 @@ export function accountCard(account, customers) {
     passwordField + '<button class="filter">Zurücksetzen</button></form></details></article>';
 }
 
+const OPEN = { create: 'Konto folgt mit dem Tageslauf', disable: 'Sperre folgt mit dem Tageslauf', clash: 'Benutzername gehört einem Kundenkonto, bitte prüfen' };
+
+export function personnelSection(people) {
+  const rows = people.map((p) => '<li>' + escapeHtml([p.staff_number, p.username, 'ab ' + p.starts_on, p.left_on ? 'ausgeschieden zum ' + p.left_on : '',
+    OPEN[p.open] || ''].filter(Boolean).join(' · ')) + '</li>').join('');
+  return '<section class="detail-panel"><h2>Personaldatei</h2><p class="scope-note">Eine Regel legt Konten nur mit der Rolle „intern“ an und sperrt sie am Austrittstag. ' +
+    'Besondere Rechte vergeben Sie selbst. Neue Konten erhalten den Zugang, indem Sie das Passwort zurücksetzen.</p>' +
+    '<form class="application-form" data-personnel><label>Personaldatei (JSON-Liste mit staff_number, username, starts_on, left_on)' +
+    '<textarea name="people" rows="4" required></textarea></label><button class="filter">Einlesen</button></form>' +
+    '<ul>' + (rows || '<li>Noch keine Einträge.</li>') + '</ul></section>';
+}
+
 export async function mountAccounts(root, message = '') {
   try {
-    const [{ accounts }, { customers }, { events }] = await Promise.all(
-      [request('accounts'), request('customers'), request('accounts/history')]);
+    const [{ accounts }, { customers }, { events }, { people }] = await Promise.all(
+      [request('accounts'), request('customers'), request('accounts/history'), request('personnel')]);
     root.innerHTML = '<div class="page-heading"><h1>Kontenverwaltung</h1><p>Konten und Rollen. ' +
       'Jede Änderung wird protokolliert.</p></div><p role="status"></p>' +
       '<section class="detail-panel"><h2>Neues Konto</h2><form class="application-form" data-action="accounts">' +
       '<label>Benutzername<input name="username" autocomplete="off" minlength="3" maxlength="80" required></label>' +
       passwordField + roleFields(customers) + '<button class="primary-button">Konto anlegen</button></form></section>' +
-      '<section class="detail-panel"><h2>Konten</h2>' + accounts.map((a) => accountCard(a, customers)).join('') +
+      personnelSection(people) + '<section class="detail-panel"><h2>Konten</h2>' + accounts.map((a) => accountCard(a, customers)).join('') +
       '</section><section class="detail-panel"><details><summary>Änderungsprotokoll</summary><ul>' +
       events.map((e) => '<li>' + escapeHtml([e.recorded_at.slice(0, 19).replace('T', ' ') + ' UTC', e.username,
         e.action, e.roles, 'durch ' + e.actor].join(' · ')) + '</li>').join('') + '</ul></details></section>';
     root.querySelector('[role="status"]').textContent = message;
+    root.querySelector('[data-personnel]').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      try {
+        const result = await request('personnel', { people: JSON.parse(new FormData(event.target).get('people')) });
+        await mountAccounts(root, 'Personaldatei eingelesen, geänderte Stände: ' + result.changed);
+      } catch (error) { root.querySelector('[role="status"]').textContent = error instanceof SyntaxError ? 'Die Datei ist kein gültiges JSON.' : error.message; }
+    });
     root.querySelectorAll('form[data-action]').forEach((form) => form.addEventListener('submit', async (event) => {
       event.preventDefault();
       const data = new FormData(form);

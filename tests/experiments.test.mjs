@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { ownClaim } from '../webapp/customer-portal/claims.mjs';
 import { overviewSections } from '../webapp/customer-portal/mailbox.mjs';
-import { experimentBody, experimentCard, experimentsView } from '../webapp/internal-workspace/experiments.mjs';
+import { experimentBody, experimentCard, experimentsView, kindsSection } from '../webapp/internal-workspace/experiments.mjs';
 import { chosen, experience, measurementText, VARIANTS, watchForm } from '../webapp/shared/experiments.mjs';
 
 globalThis.crypto ??= webcrypto; // Ältere Node-Versionen kennen es nur als Modul.
@@ -98,4 +98,17 @@ test('die Hauptkennzahl steht nicht zugleich in den Nebenkennzahlen', () => {
   for (const [name, value] of [['primary_metric', 'a'], ['secondary_metrics', 'a'], ['secondary_metrics', 'b'], ['days', '30']]) form.append(name, value);
   const body = experimentBody(form);
   assert.deepEqual([body.secondary_metrics, body.days], [['b'], 30]);
+});
+
+test('Testarten: Freigabe, Rücknahme und Formular nur mit der Rolle legal', () => {
+  const state = { kinds: [{ id: 1, title: 'Postfach', state: 'draft', elements: ['a'], max_days: 30, metrics: ['interaction'], abort_points: 10, stop_rule: 'Beschwerden', log: [{ kind: 'approval', actor: 'anna' }] }],
+    metrics: { interaction: 'Element benutzt' }, elements: [{ key: 'a', stage: 'open', label: '<Formular>' }, { key: 'b', stage: 'rights', label: 'Einspruch' }],
+    limits: { shortest_days: 7, longest_days: 365 }, can_release: true, username: 'berta', catalogue: { released: {} } };
+  const html = kindsSection(state);
+  assert.match(html, /kinds\/1\/approvals/);
+  assert.match(html, /kinds\/1\/revocation/);
+  assert.match(html, /&lt;Formular&gt;/);
+  assert.doesNotMatch(html, /value="b"/);
+  assert.doesNotMatch(kindsSection({ ...state, can_release: false }), /data-kind/);
+  assert.doesNotMatch(kindsSection({ ...state, username: 'anna' }), /kinds\/1\/approvals/);
 });

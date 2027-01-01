@@ -9,6 +9,7 @@ CONCLUSION, INVITATIONS, RENEWALS, ADJUSTMENTS = "application-conclusion", "port
 INVOICES, DUNNING, PROPOSALS, WITHDRAWALS, REFUNDS = "follow-up-invoices", "dunning", "termination-proposals", "withdrawal-check", "withdrawal-refunds"
 EVENTS, DELIVERY, MAIL, MAILBOX, DISPUTES = "event-decisions", "document-delivery", "mail-hints", "mailbox", "disputes"
 EXPERIMENTS, OVERSIGHT, WORKLIST = "experiments", "automation-oversight", "worklist-reminders"
+EXPERIMENT_STARTS, TARIFF_ADOPTION, STAFF_ACCOUNTS, PRODUCT_IDEAS = "experiment-start", "tariff-adoption", "staff-accounts", "product-ideas"
 LEGAL, OPINIONS, AGENT, MARKET = "legal-updates", "legal-opinions", "legal-agent", "market-updates"
 DEFERRALS, DISPUTE_REMEDIES, JUDGMENT_PAYMENTS, RECOVERY_PROPOSALS = "payment-deferrals", "dispute-remedies", "judgment-payments", "recovery-proposals"
 DELIVERY_RETRIES, REVIEW_CLOSURE, ERASURE = "delivery-retries", "event-review-closure", "erasure-runs"
@@ -86,6 +87,14 @@ PROCESSES = {item.code: item for item in (
     Process(EXPERIMENTS, "Experimente beenden und auswerten", "Hält das Ende der Laufzeit fest, wertet aus und löscht einzelne Daten nach der Frist.",
             "Auswertung und Löschung verzögern sich. Ein laufendes Experiment lässt sich weiter abschalten.", "Art. 5, 6 DSGVO", ("B27",),
             ("experiment_end", "experiment_evaluation", "experiment_data_deletion"), "#/experiments"),
+    Process(EXPERIMENT_STARTS, "Experimente einer freigegebenen Art starten", "Startet Entwürfe, die in eine freigegebene Testart passen, und schaltet sie nach deren Abbruchregel ab.",
+            "Entwürfe warten auf zwei Freigaben. Laufende Experimente lassen sich weiter abschalten.", "Art. 5, 6, 21 DSGVO", ("B27",), ("experiment_start", "experiment_shutdown"), "#/experiments"),
+    Process(TARIFF_ADOPTION, "Erkannte Tarife übernehmen", "Übernimmt eindeutige Tarifvorschläge, sobald die Fehlerquote über mindestens 200 geprüfte Vorschläge klein ist.",
+            "Jeden Vorschlag entscheidet eine Person.", "§ 23 VAG", ("B28",), ("market_tariff_decision", "market_capture", "market_page_registration", "market_provider_link"), "#/market-products"),
+    Process(STAFF_ACCOUNTS, "Konten aus der Personaldatei führen", "Legt für Mitarbeitende Konten mit der Rolle internal an und sperrt sie am Austrittstag. Vergibt nie besondere Rechte.",
+            "Konten legt und sperrt ein Admin von Hand.", "Art. 32 DSGVO; § 26 BDSG", ("B26",), ("account_creation", "account_disabling"), "/verwaltung#/accounts"),
+    Process(PRODUCT_IDEAS, "Leistungsideen neu berechnen", "Rechnet jede Leistungsidee nach neuen Schäden, Regeln oder Produktversionen neu.", "Mitarbeitende starten Auswertungen selbst.",
+            "§ 23 VAG", ("B29",), ("benefit_simulation",), "#/product-development"),
     Process(OVERSIGHT, "Automatische Abläufe beobachten", "Zieht Stichproben und erstellt den monatlichen Bericht für die Geschäftsleitung.",
             "Es entstehen weder Stichproben noch Berichte.", "§§ 23, 29 VAG", ("G2", "B33"), ("automation_sample_draw", "automation_report"), "#/oversight"),
     Process(QUARTERLY_REPORTS, "Quartalsbericht entwerfen", "Stellt nach dem Ende eines Quartals Kennzahlen zu Verträgen, Beiträgen, Schäden, Zahlungen und Reserven zusammen. Freigeben muss sie die Geschäftsleitung.",

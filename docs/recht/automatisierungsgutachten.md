@@ -67,8 +67,8 @@ Die übrigen Gutachten verweisen darauf und behandeln nur, was beim jeweiligen P
 | B23 | Datenauskunft, Löschung und Einschränkung | 9 | `customer_disclosure`, `erasure_request`, `erasure_hold_placement`, `erasure_hold_release`, `erasure_preview`, `erasure_approval`, `erasure_rejection`, `processing_restriction`, `processing_release` |
 | B24 | Ereignisse auswerten und Prüfliste | 2 | `event_evaluation`, `event_review_closure` |
 | B25 | Portalzugang und Anmeldung | 10 | `login`, `logout`, `password_change`, `portal_invitation`, `portal_code_request`, `portal_activation`, `portal_code_expiry`, `portal_contract_link`, `portal_confirmation_request`, `portal_confirmation` |
-| B26 | Konten und Rechte der Mitarbeitenden | 5 | `account_creation`, `account_role_change`, `account_disabling`, `account_enabling`, `password_reset` |
-| B27 | Experimente mit Kunden | 11 | `element_catalogue_release`, `experiment_registration`, `experiment_approval`, `experiment_start`, `experiment_shutdown`, `experiment_end`, `experiment_evaluation`, `experiment_assignment`, `experience_observation`, `experiment_objection`, `experiment_data_deletion` |
+| B26 | Konten und Rechte der Mitarbeitenden | 6 | `personnel_import`, `account_creation`, `account_role_change`, `account_disabling`, `account_enabling`, `password_reset` |
+| B27 | Experimente mit Kunden | 13 | `element_catalogue_release`, `experiment_registration`, `experiment_approval`, `experiment_kind_approval`, `experiment_kind_revocation`, `experiment_start`, `experiment_shutdown`, `experiment_end`, `experiment_evaluation`, `experiment_assignment`, `experience_observation`, `experiment_objection`, `experiment_data_deletion` |
 | B28 | Marktbeobachtung und Abruf fremder Seiten | 12 | `market_source_registration`, `market_source_review`, `market_capture`, `market_fetch`, `market_register_import`, `market_provider_import`, `market_page_registration`, `market_page_check`, `market_place_registration`, `market_tariff_recognition`, `market_tariff_decision`, `market_provider_link` |
 | B29 | Produktentwicklung und Preisermittlung | 5 | `claim_sample_creation`, `benefit_idea`, `benefit_simulation`, `tariff_sample_creation`, `benefit_price_estimation` |
 | B30 | Recht beobachten und auslegen | 8 | `legal_source_update`, `legal_fetch_rate_change`, `legal_decision_withdrawal`, `position_classification`, `position_classification_release`, `legal_interpretation_proposal`, `legal_interpretation_release`, `legal_interpretation_rejection` |
@@ -214,9 +214,9 @@ Verglichen wurde je Aufgabe der heutige Ablauf mit der Einstufung. Die Reihenfol
 | 12 | Eindeutige Einsprüche zugunsten des Kunden sofort erledigen | B20 | Bewertung und Zurückweisung | Liste eindeutiger Fälle |
 | 13 | Klagevorschläge nach festen Merkmalen erstellen | B14 | Freigabe durch eine Person | – |
 | 14 | Nachrichten einordnen und einfache Fragen beantworten | B22, N3 | Unklare Anliegen, versteckte Kündigungen und Einsprüche | KI-Modell, Kennzeichnung, Messung |
-| 15 | Gleichartige Tests innerhalb einer freigegebenen Art starten | B27 | Einmalige Abwägung je Art | Änderung der eigenen Zwei-Personen-Regel |
-| 16 | Konten aus Personaldaten anlegen und sperren | B26 | Besondere Rechte | Personalverwaltung |
-| 17 | Erkannte Tarife ohne Bestätigung übernehmen | B28 | Freigabe der Quelle | Gemessene Fehlerquote, Änderung von E28 |
+| 15 | Gleichartige Tests innerhalb einer freigegebenen Art starten | B27 | Einmalige Abwägung je Art | Umgesetzt mit [Schritt 54](../betrieb/experimente.md#testarten-schritt-54-e42) |
+| 16 | Konten aus Personaldaten anlegen und sperren | B26 | Besondere Rechte | Umgesetzt mit [Schritt 54](../betrieb/konten-personaldatei.md), Datei wird von Hand eingelesen |
+| 17 | Erkannte Tarife ohne Bestätigung übernehmen | B28 | Freigabe der Quelle | Umgesetzt mit [Schritt 54](../vertrag/tarifvorschlaege.md#übernahme-ohne-bestätigung-schritt-54-e43), greift ab 200 geprüften Vorschlägen |
 
 Nicht auf der Liste stehen Kündigungen durch den Versicherer, Klagen, Todesfall, Beitragsanpassung und rechtliche Freigaben. Dort lässt sich nur die Vorbereitung weiter verbessern.
 

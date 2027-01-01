@@ -5,7 +5,7 @@ Welche Vorgänge Mitarbeitende auslösen, folgt aus den freigegebenen Routen. Je
 """
 from dataclasses import dataclass
 
-VERSION, AS_OF = "mitarbeit-v29", "2027-01-01"
+VERSION, AS_OF = "mitarbeit-v30", "2027-01-01"
 NOTICE = ("Vorläufige Einschätzung anhand der gespeicherten Rechtstexte, nicht juristisch geprüft. "
           "Verbindlich wird sie erst mit einem Befund, den die Rolle „legal“ freigibt.")
 AREAS = {"application": "Angebot, Antrag und Abschluss", "customer": "Kunde und Datenschutz", "change": "Änderung am Vertrag", "term": "Laufzeit",
@@ -293,29 +293,29 @@ TASKS = (
          "Fehlt ein Dokument, erzeugt die App es nach.", "Importe, unbekannte Ereignisse und entfallene Kundenänderungen.", "clear",
          "Der Abschluss ändert den Vertrag nicht. Die Liste ist selbst eine Kontrolle der automatischen Abläufe und sollte bleiben.", "§§ 23, 29 VAG"),
     # Konten
-    Task("staff-accounts", "account", "Konten und Rechte verwalten", ("account_creation", "account_role_change", "account_disabling", "account_enabling", "password_reset"), "required", "human",
-         "Admins legen Konten für Mitarbeitende an, vergeben Rollen und setzen Passwörter zurück. Kunden richten ihren Zugang selbst ein.",
-         "Ein Anmeldedienst übernimmt Passwörter und sperrt Konten beim Austritt.", "Vergabe von Rollen.", "conditions",
+    Task("staff-accounts", "account", "Konten und Rechte verwalten", ("personnel_import", "account_creation", "account_role_change", "account_disabling", "account_enabling", "password_reset"), "required", "human",
+         "Aus der Personaldatei legt eine Regel Konten mit der Rolle internal an und sperrt sie am Austrittstag. Admins vergeben besondere Rechte, setzen Passwörter und übergeben neue Zugänge. Kunden richten ihren Zugang selbst ein.",
+         "Ein Anmeldedienst übernimmt Passwörter und liefert die Personaldatei selbst.", "Vergabe von Rollen.", "conditions",
          "Zugriffe sind auf das nötige Maß zu beschränken und zu verwalten. Wer Rechte erhält, bleibt eine verantwortete Entscheidung.", "Art. 9 DORA; Art. 32 DSGVO", ("Anmeldedienst für den öffentlichen Betrieb",)),
     # Experimente
     Task("experiments", "experiment", "Experimente freigeben und auswerten",
-         ("element_catalogue_release", "experiment_registration", "experiment_approval", "experiment_start", "experiment_shutdown", "experiment_evaluation"), "required", "human",
-         "Mitarbeitende legen Experimente fest, zwei Personen geben frei. Zuteilung, Ende, Auswertung vor der Löschung und Löschung laufen nach Regeln.",
+         ("element_catalogue_release", "experiment_registration", "experiment_approval", "experiment_kind_approval", "experiment_kind_revocation", "experiment_start", "experiment_shutdown", "experiment_evaluation"), "required", "human",
+         "Mitarbeitende legen Experimente fest. Zwei Personen geben jedes frei oder einmal eine Testart, innerhalb derer eine Regel startet und abbricht. Zuteilung, Ende, Auswertung vor der Löschung und Löschung laufen nach Regeln.",
          "Die Auswertung entsteht mit dem Ende von selbst.", "Hypothese, Freigabe, Abschaltung und Folgerungen.", "open",
          "Offen sind Rechtsgrundlage, Folgenabschätzung, Information der Kunden und die Frage, ob die Messung im Browser eine Einwilligung braucht (§ 25 TDDDG). Das Gesetz fehlt in der Rechtsdatenbank.",
          "Art. 6, 21 und 35 DSGVO", ("Rechtsprüfung E25",)),
     # Markt
     Task("market-catalog", "market", "Marktprodukte erfassen und Quellen prüfen", ("market_source_registration", "market_source_review", "market_capture", "market_provider_import", "market_page_registration", "market_page_check",
                                                                                               "market_place_registration", "market_tariff_decision", "market_provider_link"), "required", "partly",
-         "Versichererverzeichnis und Seiten freigegebener Quellen ruft der Server ab, markiert neuen Text und schlägt erkannte Tarife vor. Mitarbeitende entscheiden über Vorschläge, bestätigen Angaben und prüfen neuen Text. Die Rolle legal entscheidet, ob eine Quelle abgerufen werden darf.",
+         "Versichererverzeichnis und Seiten freigegebener Quellen ruft der Server ab, markiert neuen Text und schlägt erkannte Tarife vor. Über Vorschläge entscheiden Mitarbeitende, bis 200 geprüfte höchstens 2 Prozent Fehler zeigen, danach übernimmt eine Regel eindeutige. Sie bestätigen Angaben und prüfen neuen Text. Die Rolle legal entscheidet, ob eine Quelle abgerufen werden darf.",
          "Feste Regeln schlagen Tarife, Leistungen und Textstellen vor. Später liest ein Modell auch Fließtext und Dokumente, eine Person prüft gegen.", "Freigabe jeder Quelle und Prüfung der Angaben.", "open",
          "Offen sind Schutz von Datenbanken, Vorbehalte gegen Text und Data Mining (§§ 44b, 87a UrhG) und Nutzungsbedingungen je Quelle. Das Urheberrecht fehlt in der Rechtsdatenbank.",
          "§ 23 VAG", ("Rechtsprüfung je Quelle", "Urheberrechtsgesetz in die Rechtsdatenbank aufnehmen")),
     # Produktentwicklung
     Task("product-development", "development", "Leistungsideen und Preise auswerten",
          ("claim_sample_creation", "benefit_idea", "benefit_simulation", "tariff_sample_creation", "benefit_price_estimation"), "required", "human",
-         "Mitarbeitende beschreiben Leistungsideen und starten Auswertungen. Alle Rechnungen folgen festen Regeln und nutzen nur erzeugte Schäden und künstliche Tarife.",
-         "Rechnungen könnten nach jeder Änderung von selbst laufen.", "Ideen, Deutung der Ergebnisse und jede Entscheidung über ein Produkt.", "open",
+         "Mitarbeitende beschreiben Leistungsideen. Nach neuen Schäden, Regeln oder Produktversionen rechnet der Tageslauf sie neu. Alle Rechnungen folgen festen Regeln und nutzen nur erzeugte Schäden und künstliche Tarife.",
+         "Auswertungen auch mit gemeldeten Schäden, sobald E27 geklärt ist.", "Ideen, Deutung der Ergebnisse und jede Entscheidung über ein Produkt.", "open",
          "Mit erzeugten Daten gibt es keine Hürde. Ob gemeldete Schäden für die Produktentwicklung verwendet werden dürfen, ist offen (E27).", "Art. 5, 6 DSGVO; § 23 VAG", ("Rechtsprüfung E27", "Freigegebene Quelle für Beiträge")),
     # Recht
     Task("legal-review", "compliance", "Recht auslegen und Prozesse prüfen",

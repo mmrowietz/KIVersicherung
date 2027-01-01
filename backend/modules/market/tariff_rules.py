@@ -1,11 +1,25 @@
 """Feste Regeln, die Tarifnamen und Leistungen auf einer Produktseite erkennen. Das Ergebnis ist ein Vorschlag, keine Angabe."""
 import re
+from dataclasses import dataclass
 from html.parser import HTMLParser
 
 from .page_text import _AMOUNT, _WORDS, amounts, decode
 from .topics import TOPICS
 
 VERSION = "tariferkennung-v1"
+
+
+@dataclass(frozen=True)
+class Adoption:
+    """Übernahme ohne Bestätigung (E43): erst nach genug geprüften Vorschlägen mit wenigen Fehlern."""
+    version: str
+    reviewed: int        # Von Personen entschiedene Vorschläge
+    error_percent: int
+    sample_every: int    # Jeder so vielte Vorschlag bleibt bei der Person, damit die Quote gemessen bleibt
+
+
+ADOPTION = Adoption("tarifuebernahme-v1", reviewed=200, error_percent=2, sample_every=20)
+ACTOR = "Tarifregel"
 BASES = {"table": "Vergleichstabelle", "cards": "Tarife nebeneinander", "heading": "Überschrift"}
 MAX_TARIFFS, MAX_NAME, MAX_EXCERPT = 20, 60, 300
 _SKIPPED = {"script", "style", "noscript", "template", "title"}
