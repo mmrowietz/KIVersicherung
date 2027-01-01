@@ -108,6 +108,8 @@ BASES = {
     **dict.fromkeys(("claim_analysis_runs", "claim_analysis_results", "claim_analysis_findings", "claim_analysis_coverage_terms", "claim_analysis_reviews"),
                     ("{r}.recorded_at", "{r}.effective_at")),
     **dict.fromkeys(("claim_demands", "claim_demand_items", "claim_rule_checks", "claim_hints", "claim_hint_reviews"), ("{r}.recorded_at", "{r}.effective_at")),
+    **dict.fromkeys(("online_death_reports", "online_death_report_files", "online_death_report_results", "policy_transfers",
+                     "policy_transfer_steps", "policy_transfer_attempts"), ("{r}.recorded_at", "{r}.effective_at")),
     "claim_reserves": ("{r}.recorded_at", "{r}.effective_at"),
     "claim_payments": ("{r}.recorded_at", "{r}.effective_at"),
     "claim_payment_decisions": ("{r}.recorded_at", "{r}.effective_at"),

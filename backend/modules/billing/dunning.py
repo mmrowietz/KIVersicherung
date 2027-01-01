@@ -9,7 +9,7 @@ from decimal import Decimal
 from . import burdens, payments
 from .dunning_rules import RULES, STATUTORY_DAYS, VERSIONS as _VERSIONS
 from ..bank import journal as bank
-from ..customers import deaths, identity
+from ..customers import death_intake, deaths, identity
 from ..disputes import journal as disputes
 from ..documents import receipts
 from ..documents import service as documents
@@ -17,7 +17,7 @@ from ..policies import holders
 from ..policies.periods import next_working_day
 from ..products.business_events import DELIVERY_DAYS
 
-PAUSES = {"death": "Todesfallmeldung", "bank": "Ein Zahlungseingang wird geklärt"}
+PAUSES = {"death": "Todesfallmeldung", "death_report": "Ungeprüfte Todesfallmeldung", "bank": "Ein Zahlungseingang wird geklärt"}
 
 
 def policies_to_check(db, today):
@@ -84,7 +84,8 @@ def _paused(db, policy_id, customer_id):
 
     Neben einer Todesfallmeldung hält ein unklarer Zahlungseingang an, der von ihm stammen kann.
     """
-    for kind, since in (("death", deaths.restricted_since(db, "dunning", customer_id, policy_id)), ("bank", bank.paused_since(db, customer_id))):
+    for kind, since in (("death", deaths.restricted_since(db, "dunning", customer_id, policy_id)),
+                        ("death_report", death_intake.held_since(db, customer_id)), ("bank", bank.paused_since(db, customer_id))):
         if since:
             return kind, since
     return None

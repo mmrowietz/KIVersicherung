@@ -40,7 +40,13 @@ from .recovery_store import (propose_recovery, approve_recovery, reject_recovery
 from .dispute_review import question_dispute, extend_dispute, assess_dispute, decide_dispute
 from .attachment_store import attach_to_claim, attach_to_conversation, open_file
 from .holder_store import (change_holder, policy_holders)
+from .transfer_store import (holder_overview as transfer_overview, invite as invite_transfer, withdraw_by_holder as withdraw_transfer, look as look_transfer,
+                             preview as preview_transfer, consent as consent_transfer, request_review as review_transfer,
+                             withdraw_by_code as revoke_transfer, own_incoming as own_transfers, withdraw_own as revoke_own_transfer,
+                             overview as transfer_cases, resolve as resolve_transfer, UnknownTransfer)
 from .access_store import request_code, activate, link_contract, access_overview, CodeRejected
 from .customer_store import (change_customer, correct_birth_date, customer_versions, merge_customers, reverse_merge, merge_history, own_customer)
 from .death_store import (report_death, retract_death, death_reports, death_dates)
+from .online_death_store import (report as report_death_online, attach_certificate as attach_death_certificate, overview as online_death_reports,
+                                 certificate as death_certificate, dismiss as dismiss_death_report, UnknownReport)
 from .privacy_store import (privacy_overview, disclose, request_erasure, place_measure, lift_measure, restricted_dates, portal_locked)

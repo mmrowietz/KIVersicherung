@@ -15,7 +15,7 @@ export function areaLocation(pathname, hash = '') {
   if (!area) return { area: 'missing' };
   const fragment = hash.replace(/^#\/?/, '').replace(/\/$/, '');
   if (area === 'public') {
-    if (['', 'start', 'produkte', 'antrag', 'nachweis', 'widerruf', 'zugang'].includes(fragment)) return { area, page: fragment || 'start' };
+    if (['', 'start', 'produkte', 'antrag', 'nachweis', 'widerruf', 'todesfall', 'uebernahme', 'zugang'].includes(fragment)) return { area, page: fragment || 'start' };
     const offer = /^angebot\/([0-9a-f-]{36})$/.exec(fragment);
     if (offer) return { area, page: 'angebot', selection: [offer[1]] };
     const product = productFragment(fragment);
@@ -40,6 +40,6 @@ export function areaLocation(pathname, hash = '') {
   const route = fragment ? parseRoute(hash) : { page: area === 'technical' ? 'architecture' : 'overview' };
   const allowed = area === 'technical'
     ? ['project-status', 'ai-models', 'architecture', 'database', 'automation', 'processes', 'process', 'events', 'event', 'event-state', 'modules', 'module', 'staff-tasks']
-    : ['overview', 'worklist', 'applications', 'policies', 'claims', 'disputes', 'bank', 'recoveries', 'mailbox', 'premium-adjustments', 'deliveries', 'event-reviews', 'decision-reasons', 'oversight', 'reports', 'market', 'market-products', 'market-landscape', 'product-development', 'experiments', 'legal'];
+    : ['overview', 'worklist', 'applications', 'policies', 'claims', 'disputes', 'bank', 'recoveries', 'mailbox', 'premium-adjustments', 'deliveries', 'death-reports', 'transfers', 'event-reviews', 'decision-reasons', 'oversight', 'reports', 'market', 'market-products', 'market-landscape', 'product-development', 'experiments', 'legal'];
   return { area, ...route, page: allowed.includes(route.page) ? route.page : 'not-found' };
 }

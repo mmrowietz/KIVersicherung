@@ -160,6 +160,13 @@ Diese Vorgänge gelten für alle Sparten. Ihr Ablauf führt die Folgen selbst au
 | Änderung am Vertrag | `adjustment_preview` Vorschau einer Beitragsanpassung | Versicherer | umgesetzt |
 | Änderung am Vertrag | `adjustment_approval` Zustimmung zu einer Beitragsanpassung | Versicherer | umgesetzt |
 | Änderung am Vertrag | `adjustment_rejection` Verwerfen einer Beitragsanpassung | Versicherer | umgesetzt |
+| Änderung am Vertrag | `policy_transfer_invitation` [Einladung zur Vertragsübernahme](../kunden/versicherungsnehmerwechsel.md#übertragung-im-portal) | Kunde | umgesetzt |
+| Änderung am Vertrag | `policy_transfer_consent` Antwort der neuen Person | Dritter | umgesetzt |
+| Änderung am Vertrag | `policy_transfer_review_request` Prüfung der Übertragung verlangen | Dritter | umgesetzt |
+| Änderung am Vertrag | `policy_transfer_decision` Entscheidung über eine Übertragung | Versicherer | umgesetzt |
+| Änderung am Vertrag | `policy_transfer_withdrawal` Übertragung zurückziehen | Kunde | umgesetzt |
+| Änderung am Vertrag | `policy_transfer_expiry` Ablauf einer Einladung | Versicherer | umgesetzt |
+| Änderung am Vertrag | `policy_transfer_execution` Übertragung ausführen | Versicherer | umgesetzt |
 | Schaden | `claim_analysis` Automatische Auswertung der Schadenangaben | Versicherer | umgesetzt |
 | Schaden | `claim_grant_check` [Kleine Schäden nach Regel](../schaden/kleine-schaeden.md) prüfen | Versicherer | umgesetzt |
 | Schaden | `claim_hint_review` Auffälligkeit klären | Versicherer | umgesetzt |
@@ -174,6 +181,7 @@ Diese Vorgänge gelten für alle Sparten. Ihr Ablauf führt die Folgen selbst au
 | Dokumente und Prüflisten | `delivery_closure` Versand ohne Zustellung schließen | Versicherer | umgesetzt |
 | Dokumente und Prüflisten | `event_evaluation` Auswertung eines Vertragsereignisses | Versicherer | umgesetzt |
 | Dokumente und Prüflisten | `event_review_closure` Abschluss eines Eintrags der Prüfliste | Versicherer | umgesetzt |
+| Dokumente und Prüflisten | `event_document_reissue` [Fehlendes Dokument nacherzeugen](folgearbeiten.md#fehlende-dokumente-nacherzeugen) | Versicherer | umgesetzt |
 | Postfach und Dateien | `customer_message` Nachricht des Kunden | Kunde | umgesetzt |
 | Postfach und Dateien | `insurer_message` Nachricht des Versicherers | Versicherer | umgesetzt |
 | Postfach und Dateien | `conversation_reading` Lesen einer Nachricht | Kunde | umgesetzt |
@@ -310,6 +318,10 @@ Diese Vorgänge gelten für alle Sparten. Ihr Ablauf führt die Folgen selbst au
 | Recht und Aufsicht | `supervisory_report_draft` Entwurf eines [Quartalsberichts](../recht/quartalsbericht.md) | Versicherer | umgesetzt |
 | Recht und Aufsicht | `supervisory_report_approval` Freigabe eines Quartalsberichts | Versicherer | umgesetzt |
 | Recht und Aufsicht | `supervisory_report_return` Rückgabe eines Quartalsberichts | Versicherer | umgesetzt |
+| Kunde und Datenschutz | `death_report_intake` [Online-Meldung eines Todesfalls](../kunden/todesfall.md#online-meldung) | Dritter | umgesetzt |
+| Kunde und Datenschutz | `death_report_certificate` Sterbeurkunde zur Online-Meldung | Dritter | umgesetzt |
+| Kunde und Datenschutz | `death_report_dismissal` Online-Meldung zurückweisen | Versicherer | umgesetzt |
+| Kunde und Datenschutz | `death_report_confirmation` Online-Meldung durch Erfassung erledigen | Versicherer | umgesetzt |
 
 Voraussetzungen, Folgen und Pfade stehen in `general_events.py` und in der Webapp.
 

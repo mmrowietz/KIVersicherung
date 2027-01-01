@@ -10,10 +10,19 @@ Schritt 50 im [Umbauplan](../plaene/automatisierungsumbau.md#50-folgearbeiten-la
 4. **Urteil:** Wird in einer Abwehr ein Urteil mit festem Betrag zu genau einem Teilschaden rechtskräftig, setzt die Regel es um und schlägt die Zahlung vor. Die Freigabe durch eine zweite Person bleibt. Alles andere setzt eine Person um.
 5. **Eigene Forderungen (E40):** Die Regel schlägt Mahnbescheide für Beiträge nach festen Merkmalen vor. Freigeben muss sie eine Person mit der Rolle `legal`. Eine drohende Verjährung steht im Arbeitskorb.
 6. **Versand:** Die Regel gibt einen gescheiterten Versandauftrag nach drei Tagen einmal neu frei, per Post mit wieder höchstens drei Versuchen. Danach entscheidet eine Person.
-7. **Prüfliste:** Liegt das fehlende Dokument inzwischen vor, schließt die Regel den Eintrag.
+7. **Prüfliste:** Liegt das fehlende Dokument vor oder lässt es sich vollständig nacherzeugen, schließt die Regel den Eintrag.
 8. **Löschlauf (E39):** Einmal im Monat, mit Sicherung davor. Über der Obergrenze bricht er ab, ohne etwas zu löschen, und steht im Arbeitskorb.
 9. Jede Regel hat eine Version, ist ein [automatischer Ablauf](aufsicht-automatik.md) und lässt sich anhalten. Angehalten oder nicht freigegeben, bleibt der Fall bei einer Person.
 10. Keine Regel lehnt etwas ab oder verschlechtert die Lage eines Kunden.
+
+## Fehlende Dokumente nacherzeugen
+
+Abnahmekriterien (Gutachten B24):
+
+1. Fehlt zu einem Ereignis ein Dokument, dessen Angaben vollständig gespeichert sind (Versicherungsschein, Rechnung, Kündigungsbestätigung), erzeugt die Regel es nachträglich und schließt den Eintrag.
+2. Das nachträgliche Dokument ist als solches erkennbar und geht den gewöhnlichen Zustellweg.
+3. Alle übrigen Einträge bleiben bei einer Person.
+4. Ein zweiter Lauf erzeugt nichts doppelt.
 
 ## Regeln
 
@@ -36,7 +45,7 @@ Die Werte sind Demo-Werte und nicht rechtlich oder fachlich abgestimmt. Sie steh
 - **Aufschub:** Unter **Meine Policen** nennen Kunden den Tag, bis zu dem sie Zeit brauchen. Eine Zusage setzt eine Mahnsperre mit diesem Tag und erstellt ein Schreiben. Sonst entsteht das Anliegen „Bitte um Zahlungsaufschub“ mit dem Grund, warum die Regel nicht zugesagt hat. An eine Person geht: mehr als 30 Tage, laufende Sperre, Zusage in den letzten zwölf Monaten, Kündigungsvorschlag, Kündigung oder abgelaufene letzte Mahnfrist, offener Erstbeitrag, Todesfall, nichts offen.
 - **Einspruch:** Die Regel prüft beim Eingang und im Tageslauf. Ob eine Mahnung zu Unrecht kam, bestimmt sich nach den Zahlungen mit Wertstellung bis zum Tag der Mahnung, auch wenn sie später gebucht wurden. Die Regel entscheidet unter dem Namen „Abhilferegel“, je Entscheidung höchstens einmal.
 - **Urteil:** Die Regel setzt um, wenn die zuständige Person die Rechtskraft festhält. Offene Fristen oder ein anderer Hinderungsgrund lassen die Umsetzung bei ihr.
-- **Versand und Prüfliste:** Ein Schreiben mit veränderter Prüfsumme gibt die Regel nie neu frei. Die Prüfliste schließt nur Einträge, deren erwartetes Dokument nach dem Ereignis und vor dem nächsten Ereignis des Vertrags entstanden ist. Sie erzeugt keine Dokumente nach.
+- **Versand und Prüfliste:** Ein Schreiben mit veränderter Prüfsumme gibt die Regel nie neu frei. Die Prüfliste schließt nur Einträge, deren erwartetes Dokument nach dem Ereignis und vor dem nächsten Ereignis des Vertrags entstanden ist. Nacherzeugt werden nur Versicherungsschein, Rechnung und Bestätigung einer Kündigung des Kunden, und nur solange danach nichts Weiteres am Vertrag geschah.
 - **Löschlauf:** Der erste Tageslauf eines Monats erstellt die Vorschau. Unter der Obergrenze sichert er Vertrags-, Berechnungs- und Kontodatenbank nach `data/backups/` und führt den Lauf aus. Über der Obergrenze verwirft er die Vorschau. Die Sicherungen fallen nach 90 Tagen unter die [Löschfrist](../recht/auskunft-loeschung.md).
 
 ## Architektur

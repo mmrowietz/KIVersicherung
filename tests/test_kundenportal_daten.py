@@ -118,7 +118,7 @@ class ProtectionTests(PortalCase):
 
     def test_nothing_happens_without_the_second_factor(self):
         patterns = {name: pattern for method, pattern, name in ROUTES["customer"] if name in CONFIRMED}
-        own = {"change_own_customer": self.ada, "grant_mandate": self.pid, "name_refund_account": self.pid}
+        own = {"change_own_customer": self.ada, "grant_mandate": self.pid, "name_refund_account": self.pid, "policy_transfer_invite": self.pid}
         self.assertEqual(set(patterns), CONFIRMED)
         before = self.everything()
         for name, pattern in patterns.items():

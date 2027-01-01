@@ -128,7 +128,8 @@ def _handle_owned_policy(route_name, params, user):
     from ..database import applications
 
     changes = route_name in ("cancel", "withdraw_own_cancellation", "change_policy", "change_tariff", "change_payment_frequency",
-                             "grant_mandate", "revoke_mandate", "request_payment_deferral", "cancel_after_increase", "cancel_after_claim", "withdraw_contract")
+                             "grant_mandate", "revoke_mandate", "request_payment_deferral", "cancel_after_increase", "cancel_after_claim", "withdraw_contract",
+                             "policy_transfer_invite")
     if params and (changes or route_name == "name_refund_account" or route_name.startswith("policy_")):
         if not applications.owns_policy(user["customer_id"], params[0]):
             raise NotFound("Police nicht gefunden.")

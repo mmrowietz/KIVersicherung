@@ -1,6 +1,6 @@
-written_on = "2026-12-27"
-model = "claude-opus-5-6"
-subject = "3d80ce2f7d8de02f"
+written_on = "2027-01-01"
+model = "claude-sonnet-5-6"
+subject = "dfca26c277d0d097"
 certainty = "medium"
 builds_on = ["G1", "G2"]
 
@@ -15,7 +15,7 @@ Auch ob jemand für die Erben handeln darf, muss geprüft werden, bevor Geld fli
 '''
 
 facts = '''
-Mitarbeitende erfassen die Meldung und den Ansprechpartner. Eine Meldung im Internet gibt es nicht. Danach läuft alles nach Regel: Der Vertrag endet mit Ablauf des Todestags, der Beitrag wird taggenau ausgeglichen, Mahnungen, Mandat und Portalzugang ruhen, und der Ansprechpartner wird informiert.
+Angehörige melden online und laden die Sterbeurkunde hoch. Passt die Meldung, ruhen Mahnungen und Lastschriften sofort. Eine Person prüft und erfasst den Todesfall oder weist die Meldung zurück. Danach läuft alles nach Regel: Der Vertrag endet mit Ablauf des Todestags, der Beitrag wird taggenau ausgeglichen, Mahnungen, Mandat und Portalzugang ruhen, und der Ansprechpartner wird informiert.
 Führt jemand den Vertrag fort, etwa der hinterbliebene Partner, rechnet die App mit dessen Merkmalen neu. War die Meldung falsch, stellen Mitarbeitende den früheren Stand wieder her.
 '''
 
@@ -108,6 +108,34 @@ title = ""
 level = "2"
 reason = "Eine Person klärt, dass die Meldung falsch war, besonders wenn inzwischen jemand den Vertrag fortführt. Danach ist unverzüglich zu berichtigen [8]."
 provisions = "Art. 16 DSGVO; Art. 22 DSGVO"
+
+[[ratings]]
+event = "death_report_intake"
+title = ""
+level = "0"
+reason = "Die Meldung hat keine nachteiligen Folgen. Sie hält nur Mahnungen und Lastschriften an und informiert den Kunden."
+provisions = "Art. 5 DSGVO; Art. 22 DSGVO"
+
+[[ratings]]
+event = "death_report_certificate"
+title = ""
+level = "0"
+reason = "Das Hochladen speichert nur die Datei. Die Bewertung folgt erst bei der Prüfung durch eine Person."
+provisions = "Art. 5 DSGVO"
+
+[[ratings]]
+event = "death_report_dismissal"
+title = ""
+level = "2"
+reason = "Ob eine Meldung zutrifft, hängt von der Würdigung der Nachweise ab und bleibt bei einer Person."
+provisions = "Art. 5 DSGVO"
+
+[[ratings]]
+event = "death_report_confirmation"
+title = ""
+level = "0"
+reason = "Der erfasste Todesfall erledigt offene Meldungen von selbst. Eine eigene Entscheidung liegt darin nicht."
+provisions = "Art. 5 DSGVO"
 
 [[sources]]
 kind = "provision"

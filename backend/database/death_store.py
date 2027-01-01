@@ -2,7 +2,7 @@
 from contextlib import closing
 from datetime import date, timedelta
 
-from . import cancellation_journal, clock, consequences, holder_store
+from . import cancellation_journal, clock, consequences, holder_store, online_death_store
 from .clock import effective_date
 from .rules_store import _check_policy_span, _reference_calculation
 from .store import open_store
@@ -105,6 +105,7 @@ def report_death(customer_id, date_of_death, evidence, contact, actor, continuat
                                                     actor=actor, recorded=recorded,
                                                     change_code="policyholder_death_continuation", **person)
         report = deaths.record(db, customer_id, date_of_death, evidence, contact, actor, recorded)
+        online_death_store.confirm(db, customer_id, report["id"], actor, recorded)
         # Auch ohne Vertrag darf niemand mehr das Konto verwenden.
         deaths.restrict(db, report["id"], "portal", recorded)
         return {"id": report["id"], "contracts": [

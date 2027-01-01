@@ -57,6 +57,8 @@ Schritt 47 im [Umbauplan](../plaene/automatisierungsumbau.md#47-aufsicht-über-a
 | `delivery-retries` | Versand wiederholen | nein | § 126b BGB | Gescheiterte Schreiben warten auf eine Person. |
 | `event-review-closure` | Prüfliste nachhalten | nein | § 23 VAG | Einträge bleiben für eine Person stehen. |
 | `erasure-runs` | Löschlauf | nein | Art. 17 DSGVO; § 35 BDSG | Es wird nichts von selbst gelöscht. Ein Admin kann Läufe weiter ansehen und freigeben. |
+| `death-report-protection` | [Bei einer Online-Meldung eines Todesfalls schützen](../kunden/todesfall.md#online-meldung) | nein | Art. 5, 22 DSGVO | Meldungen gehen ein und warten auf eine Person. Mahnungen und Lastschriften ruhen nicht von selbst. |
+| `contract-transfers` | [Verträge auf eine andere Person übertragen](../kunden/versicherungsnehmerwechsel.md#übertragung-im-portal) | ja | §§ 311, 415 BGB; § 7 VVG; Art. 22 DSGVO | Zustimmungen gehen an eine Person, zugesagte Wechsel warten. |
 | `own-data-requests` | [Datenschutzersuchen im Portal](../kunden/kundenportal-daten.md) | ja | Art. 12, 15, 17, 18, 22 DSGVO | Jedes Ersuchen geht als Anliegen an eine Person. Die gesetzliche Frist von einem Monat läuft weiter. |
 | `birth-date-corrections` | [Geburtsdatum berichtigen](../kunden/kundenportal-daten.md) | ja | Art. 16, 22 DSGVO; § 19 VVG | Jede Berichtigung geht als Anliegen an eine Person. |
 | `duplicate-offers` | [Dubletten zur Bestätigung anbieten](../kunden/kundenportal-daten.md) | nein | Art. 5, 32 DSGVO | Die Bitte des Kunden geht als Anliegen an eine Person. |

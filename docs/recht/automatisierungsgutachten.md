@@ -46,8 +46,8 @@ Die übrigen Gutachten verweisen darauf und behandeln nur, was beim jeweiligen P
 | B2 | Identität und Zuordnung von Kunden | 8 | `identity_resolution`, `identity_match`, `identity_proof_request`, `identity_proof_result`, `identity_proof_expiry`, `application_assignment`, `customer_merge`, `customer_merge_reversal` |
 | B3 | Widerruf und Rücknahme des Antrags | 4 | `application_withdrawal`, `withdrawal_declaration`, `withdrawal_supplement`, `withdrawal_check` |
 | B4 | Kundendaten und Vertragsdaten ändern | 9 | `customer_change`, `address_change`, `household_change`, `birth_date_correction`, `birth_date_preview`, `payment_frequency_change`, `mandate_grant`, `mandate_revocation`, `tariff_change` |
-| B5 | Versicherungsnehmer wechseln | 1 | `policyholder_change` |
-| B6 | Todesfall | 3 | `policyholder_death`, `policyholder_death_continuation`, `policyholder_death_retraction` |
+| B5 | Versicherungsnehmer wechseln | 8 | `policyholder_change`, `policy_transfer_invitation`, `policy_transfer_consent`, `policy_transfer_review_request`, `policy_transfer_decision`, `policy_transfer_withdrawal`, `policy_transfer_expiry`, `policy_transfer_execution` |
+| B6 | Todesfall | 7 | `policyholder_death`, `policyholder_death_continuation`, `policyholder_death_retraction`, `death_report_intake`, `death_report_certificate`, `death_report_dismissal`, `death_report_confirmation` |
 | B7 | Beiträge im Bestand anpassen | 5 | `premium_adjustment`, `premium_adjustment_reversal`, `adjustment_preview`, `adjustment_approval`, `adjustment_rejection` |
 | B8 | Verlängerung und Ablauf | 2 | `contract_renewal`, `nonrenewal_proposal` |
 | B9 | Kündigung durch den Kunden | 4 | `customer_cancellation`, `customer_after_claim`, `special_cancellation`, `cancellation_withdrawal` |
@@ -65,7 +65,7 @@ Die übrigen Gutachten verweisen darauf und behandeln nur, was beim jeweiligen P
 | B21 | Verfahren vor Schlichtung, Aufsicht und Gericht | 13 | `proceeding_opening`, `proceeding_note`, `proceeding_assignment`, `proceeding_result`, `proceeding_effect`, `proceeding_implementation`, `proceeding_appeal`, `proceeding_cost`, `proceeding_supervision`, `deadline_entry`, `deadline_confirmation`, `deadline_completion`, `deadline_cancellation`, `proceeding_letter`, `letter_reading`, `proceeding_letter_check` |
 | B22 | Nachrichten, Dateien und Versand | 19 | `customer_message`, `insurer_message`, `mail_preference_change`, `mail_code_request`, `mail_confirmation`, `conversation_reading`, `conversation_note`, `conversation_assignment`, `conversation_closure`, `conversation_supervision`, `file_upload`, `file_check`, `document_delivery`, `mail_notice`, `mail_return`, `delivery_retry`, `delivery_closure`, `receipt_proof`, `document_opening`, `conversation_review`, `message_triage`, `message_answer` |
 | B23 | Datenauskunft, Löschung und Einschränkung | 9 | `customer_disclosure`, `erasure_request`, `erasure_hold_placement`, `erasure_hold_release`, `erasure_preview`, `erasure_approval`, `erasure_rejection`, `processing_restriction`, `processing_release` |
-| B24 | Ereignisse auswerten und Prüfliste | 2 | `event_evaluation`, `event_review_closure` |
+| B24 | Ereignisse auswerten und Prüfliste | 3 | `event_evaluation`, `event_review_closure`, `event_document_reissue` |
 | B25 | Portalzugang und Anmeldung | 10 | `login`, `logout`, `password_change`, `portal_invitation`, `portal_code_request`, `portal_activation`, `portal_code_expiry`, `portal_contract_link`, `portal_confirmation_request`, `portal_confirmation` |
 | B26 | Konten und Rechte der Mitarbeitenden | 8 | `personnel_import`, `account_creation`, `account_role_change`, `account_right_request`, `account_right_grant`, `account_disabling`, `account_enabling`, `password_reset` |
 | B27 | Experimente mit Kunden | 13 | `element_catalogue_release`, `experiment_registration`, `experiment_approval`, `experiment_kind_approval`, `experiment_kind_revocation`, `experiment_start`, `experiment_shutdown`, `experiment_end`, `experiment_evaluation`, `experiment_assignment`, `experience_observation`, `experiment_objection`, `experiment_data_deletion` |
@@ -184,19 +184,19 @@ Beim Schreiben der übrigen 54 Gutachten wurden alle 60 noch einmal verglichen: 
 
 ## Ergebnisse aus Schritt 42
 
-Alle 255 Vorgänge sind eingestuft (Stand Schritt 51): **184 brauchen keinen Menschen**, 4 nur auf Verlangen, 43 in bestimmten Fällen, 8 in jedem Fall, 15 eine bestimmte Funktion, einer ist ungeklärt. Das ist die Rechtslage nach Ansicht der Gutachten und nicht der heutige Ablauf.
+Alle 276 Vorgänge sind eingestuft (Stand Schritt 50): **197 brauchen keinen Menschen**, 5 nur auf Verlangen, 50 in bestimmten Fällen, 8 in jedem Fall, 15 eine bestimmte Funktion, einer ist ungeklärt. Das ist die Rechtslage nach Ansicht der Gutachten und nicht der heutige Ablauf.
 
 | Stufe | Vorgänge |
 | --- | --- |
 | Bestimmte Funktion | Beitragsanpassung freigeben (B7), Auslegungen und Einordnungen freigeben (B30), Prüfbefunde und Gutachten freigeben (B31), Bericht an die Aufsicht genehmigen (B32), Zuständige für automatische Abläufe benennen, Abläufe fortsetzen und neue Regeln freigeben (B33), Abweichungen zwischen Bank und Buchung erklären (B12) |
 | In jedem Fall | Kündigung und Rücktritt wegen Zahlungsverzugs (B10), ordentliche Kündigung, auch statt einer Verlängerung (B8), und Kündigung nach Schaden (B11), Klage oder Mahnbescheid freigeben (B14), Klagen gegen Kunden abwehren (B19), Stichproben prüfen (B33), mögliche Sanktionstreffer klären (B34) |
-| In bestimmten Fällen | Unklare Identität und Dubletten (B2), Geburtsdatum mit Folgen für den Vertrag (B4), Todesfall (B6), Mahnsperre vorzeitig aufheben (B13), bestätigte Sanktionstreffer melden (B34), unklare oder verneinte Deckung (B15, B16), Ablehnung, Kürzung und Abschlag (B17), Zahlung verweigern (B18), Einspruch zurückweisen (B20), Vergleich, Rechtsmittel und Fristen (B21), unklare Nachrichten (B22), Datenschutzantrag ablehnen (B23), besondere Rechte vergeben (B26), Tests mit Kunden abwägen (B27), Zugang zu KI-Modellen sperren und Budget festlegen (B33) |
-| Auf Verlangen | Antrag ablehnen (B1), Antrag ohne Identitätsnachweis beenden (B2), Widerruf ablehnen (B3), Wechsel des Versicherungsnehmers (B5) |
+| In bestimmten Fällen | Unklare Identität und Dubletten (B2), Entscheidung über eine Übertragung (B5), Geburtsdatum mit Folgen für den Vertrag (B4), Todesfall samt Zurückweisen einer Online-Meldung (B6), Mahnsperre vorzeitig aufheben (B13), bestätigte Sanktionstreffer melden (B34), unklare oder verneinte Deckung (B15, B16), Ablehnung, Kürzung und Abschlag (B17), Zahlung verweigern (B18), Einspruch zurückweisen (B20), Vergleich, Rechtsmittel und Fristen (B21), unklare Nachrichten (B22), Datenschutzantrag ablehnen (B23), besondere Rechte vergeben (B26), Tests mit Kunden abwägen (B27), Zugang zu KI-Modellen sperren und Budget festlegen (B33) |
+| Auf Verlangen | Antrag ablehnen (B1), Antrag ohne Identitätsnachweis beenden (B2), Widerruf ablehnen (B3), Wechsel des Versicherungsnehmers und Antwort der neuen Person bei der Übertragung (B5) |
 | Ungeklärt | Fremde Website zum Abruf freigeben (B28), weil Urheberrecht und Schutz von Datenbanken in der Rechtsdatenbank fehlen |
 
 ### Rangliste der möglichen Automatisierungen
 
-Verglichen wurde je Aufgabe der heutige Ablauf mit der Einstufung. Die Reihenfolge richtet sich zuerst nach der Rechtssicherheit, dann nach dem Nutzen für Kunden und zuletzt nach den Voraussetzungen. **Häufigkeiten sind nicht gemessen**, weil es keinen echten Betrieb gibt. Schritte, Abnahme und Entscheidungen stehen im [Umbauplan](../plaene/automatisierungsumbau.md), freigegeben am 28. Dezember 2026. Umgesetzt sind Rang 1, 5 und 6 mit [Schritt 49 Teil 1](../kunden/kundenportal-daten.md) und Teile weiterer Ränge mit [Schritt 50](../betrieb/folgearbeiten.md).
+Verglichen wurde je Aufgabe der heutige Ablauf mit der Einstufung. Die Reihenfolge richtet sich zuerst nach der Rechtssicherheit, dann nach dem Nutzen für Kunden und zuletzt nach den Voraussetzungen. **Häufigkeiten sind nicht gemessen**, weil es keinen echten Betrieb gibt. Schritte, Abnahme und Entscheidungen stehen im [Umbauplan](../plaene/automatisierungsumbau.md), freigegeben am 28. Dezember 2026. Umgesetzt sind Rang 1, 5 und 6 mit [Schritt 49 Teil 1](../kunden/kundenportal-daten.md), Rang 2 mit [Schritt 49 Teil 2](../kunden/versicherungsnehmerwechsel.md#übertragung-im-portal) und Rang 4 mit [Schritt 50](../betrieb/folgearbeiten.md).
 
 | Rang | Automatisierung | Gutachten | Was beim Menschen bleibt | Vorher nötig |
 | ---: | --- | --- | --- | --- |

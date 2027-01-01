@@ -123,7 +123,9 @@ Umfang wie im [Umsetzungsplan](umsetzungsplan.md): S, M, L. „Rang“ verweist 
 
 **Abnahme:** Eine vollständige Auskunft entsteht ohne Mitarbeitende. Ohne zweiten Faktor gibt das Portal sie nicht heraus. Eine Übertragung ohne Zustimmung eines Beteiligten ist unmöglich. Eine falsche Todesmeldung bleibt ohne dauerhafte Folgen.
 
-**Teil 1 umgesetzt am 29. Dezember 2026.** Der zweite Faktor ist ein Code per E-Mail oder Brief, Zielsystem sind Passkeys. Er gilt auch für Name, Geburtsdatum und Erstattungskonto. Texte von Mitarbeitenden sieht vor der Herausgabe eine Person durch, der Rest der Auskunft kommt sofort. Einzelheiten: [Eigene Daten im Kundenportal](../kunden/kundenportal-daten.md). Teil 2 ist offen.
+**Teil 1 umgesetzt am 29. Dezember 2026.** Der zweite Faktor ist ein Code per E-Mail oder Brief, Zielsystem sind Passkeys. Er gilt auch für Name, Geburtsdatum und Erstattungskonto. Texte von Mitarbeitenden sieht vor der Herausgabe eine Person durch, der Rest der Auskunft kommt sofort. Einzelheiten: [Eigene Daten im Kundenportal](../kunden/kundenportal-daten.md).
+
+**Teil 2 umgesetzt am 1. Januar 2027**, siehe [Übertragung im Portal](../kunden/versicherungsnehmerwechsel.md#übertragung-im-portal) und [Online-Meldung](../kunden/todesfall.md#online-meldung).
 
 ### 50. Folgearbeiten laufen von selbst
 
@@ -136,7 +138,7 @@ Umfang wie im [Umsetzungsplan](umsetzungsplan.md): S, M, L. „Rang“ verweist 
 
 **Abnahme:** Jede Regel ist versioniert und protokolliert. Keine Regel lehnt etwas ab oder verschlechtert die Lage eines Kunden. Ein Löschlauf über der Obergrenze bricht ab, ohne etwas zu löschen.
 
-**Stand 29. Dezember 2026:** umgesetzt, siehe [Folgearbeiten](../betrieb/folgearbeiten.md). Offen ist das Nacherzeugen fehlender Dokumente. Die Regel schließt Einträge der Prüfliste nur, wenn das Dokument vorliegt.
+**Stand 29. Dezember 2026:** umgesetzt, siehe [Folgearbeiten](../betrieb/folgearbeiten.md). Am 1. Januar 2027 kam das Nacherzeugen fehlender Dokumente dazu, siehe [Folgearbeiten](../betrieb/folgearbeiten.md#fehlende-dokumente-nacherzeugen).
 
 ### 51. Bankdaten und Sanktionsprüfung
 

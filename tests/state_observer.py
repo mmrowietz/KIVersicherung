@@ -142,6 +142,11 @@ def _general(db, today):
     rows = lambda sql: db.execute(sql).fetchall()
     for row in rows("SELECT o.id, a.application_id FROM offers o LEFT JOIN offer_acceptances a ON a.offer_id = o.id"):
         yield "offer", row["id"], "accepted" if row["application_id"] else "open"
+    for row in rows("SELECT r.id, x.outcome FROM online_death_reports r LEFT JOIN online_death_report_results x ON x.report_id = r.id"):
+        yield "death_report", row[0], row[1] or "open"
+    # Ein Ablauf der Einladung zählt erst, wenn der Tageslauf ihn gespeichert hat.
+    for row in rows("SELECT t.id, (SELECT s.state FROM policy_transfer_steps s WHERE s.transfer_id = t.id ORDER BY s.id DESC LIMIT 1) FROM policy_transfers t"):
+        yield "policy_transfer", row[0], row[1] or "invited"
     for row in rows("SELECT i.id, c.application_id FROM application_information i LEFT JOIN application_consents c ON c.information_id = i.id"):
         yield "application_information", row["id"], "used" if row["application_id"] else "provided"
     for row in rows("SELECT id, outcome FROM mail_notices"):

@@ -351,6 +351,23 @@ SUBJECTS = {item.code: item for item in (
         State("none", "Kein Entwurf", "Der angedachte Prozess ist nicht beschrieben."),
         State("stored", "Beschrieben", "Zweck, Ablauf, Entscheidungen und Daten sind als Fassung gespeichert."),
     ), "Für Prozesse, die noch nicht im Vorgangskatalog stehen."),
+    Subject("death_report", "Online-Meldung eines Todesfalls", (
+        State("none", "Keine Meldung", "Es wurde nichts gemeldet."),
+        State("open", "Wartet auf Prüfung", "Eine Person prüft Angaben und Urkunde. Passt die Meldung zu einem Vertrag, ruhen Mahnungen und Lastschriften."),
+        State("confirmed", "Todesfall erfasst", "Der Todesfall ist am Kunden erfasst, seine Folgen sind ausgeführt."),
+        State("dismissed", "Ohne Folgen abgeschlossen", "Die Meldung traf nicht zu, der Schutz ist beendet."),
+    )),
+    Subject("policy_transfer", "Übertragung eines Vertrags", (
+        State("none", "Keine Einladung", "Der Versicherungsnehmer hat niemanden eingeladen."),
+        State("invited", "Eingeladen", "Der Code gilt, die neue Person hat noch nicht geantwortet."),
+        State("consented", "Zugestimmt", "Der Wechsel wartet auf seinen Wirksamkeitstag."),
+        State("rejected", "Abgelehnt", "Eine Regel hat abgelehnt. Neue Angaben oder eine Prüfung durch eine Person sind möglich."),
+        State("referred", "Bei einer Person", "Eine Person entscheidet."),
+        State("withdrawn", "Zurückgezogen", "Eine der beiden Seiten hat zurückgezogen."),
+        State("expired", "Abgelaufen", "Die Einladung blieb ohne Antwort."),
+        State("executed", "Ausgeführt", "Der Vertrag ist übergegangen."),
+        State("closed", "Ohne Wechsel abgeschlossen", "Eine Person hat abgelehnt."),
+    )),
     Subject("compliance_review", "Prüfauftrag", (
         State("none", "Kein Auftrag", "Für den Gegenstand ist keine Prüfung angelegt."),
         State("stored", "Angelegt", "Prüfgegenstand, Frage und Wortlaut der Vorschriften sind festgehalten."),

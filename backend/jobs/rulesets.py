@@ -8,9 +8,10 @@ def current():
     from ..modules.billing import dunning, refunds
     from ..modules.billing import service as billing
     from ..modules.claims import analysis, small_claims
-    from ..modules.customers import triage
+    from ..modules.customers import death_intake, triage
     from ..modules.disputes import letters, recoveries
     from ..modules.documents import deliveries
+    from ..modules.policies import transfers
     from ..modules.law_compliance_reporting.legal import agent, opinions, updates
     from ..modules.law_compliance_reporting.reports import figures as reports
     from ..modules.market import page_text, register_file, tariff_rules
@@ -43,4 +44,5 @@ def current():
         register.EXPERIMENT_STARTS: experiment_register.START_RULES.version, register.TARIFF_ADOPTION: tariff_rules.ADOPTION.version,
         register.STAFF_ACCOUNTS: personnel.RULES.version, register.PRODUCT_IDEAS: as_if.RECALCULATION,
         register.OWN_REQUESTS: self_service.REQUESTS.version, register.BIRTH_DATES: self_service.BIRTH_DATES.version, register.DUPLICATES: self_service.DUPLICATES.version,
+        register.DEATH_PROTECTION: death_intake.RULES.version, register.TRANSFERS: transfers.RULES.version,
     }

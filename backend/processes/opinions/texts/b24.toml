@@ -1,6 +1,6 @@
-written_on = "2026-12-29"
+written_on = "2027-01-01"
 model = "claude-sonnet-5-6"
-subject = "4b36b60ae8cf3e08"
+subject = "bf63257ae208b30a"
 certainty = "high"
 builds_on = ["G2"]
 
@@ -14,7 +14,7 @@ Das Unternehmen muss die Kontrollen insgesamt wirksam halten und auffällige Mus
 '''
 
 facts = '''
-Der Tageslauf prüft Vertragsereignisse und vergleicht die erwarteten mit den vorhandenen Dokumenten. Fehlt etwas, entsteht ein Eintrag in der Prüfliste. Liegt das Dokument inzwischen vor, schließt eine Regel den Eintrag. Sonst schließen Mitarbeitende ihn mit einer Begründung. Am Vertrag ändert sich nichts.
+Der Tageslauf prüft Vertragsereignisse und vergleicht die erwarteten mit den vorhandenen Dokumenten. Fehlt etwas, entsteht ein Eintrag in der Prüfliste. Lassen sich Versicherungsschein, Rechnung oder Kündigungsbestätigung vollständig aus gespeicherten Angaben erzeugen und geschah danach nichts Weiteres am Vertrag, erstellt eine Regel sie nachträglich und schließt den Eintrag. Sonst schließen Mitarbeitende ihn mit einer Begründung. Am Vertrag ändert sich nichts.
 '''
 
 counter = '''
@@ -61,6 +61,13 @@ event = "event_review_closure"
 title = ""
 level = "0"
 reason = "Liegt das Dokument vor, ist nichts mehr zu prüfen. Umfangreiche Kontrollen je Schritt sind nicht verlangt [3]."
+provisions = "§ 29 VAG"
+
+[[ratings]]
+event = "event_document_reissue"
+title = ""
+level = "0"
+reason = "Das Dokument gibt gespeicherte Angaben wieder und ist als nachträglich erstellt gekennzeichnet."
 provisions = "§ 29 VAG"
 
 [[sources]]

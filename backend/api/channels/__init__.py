@@ -24,11 +24,12 @@ _DISPUTES = (("GET", "disputes", "disputes"),
              ("GET", "disputes/{}", "dispute_details"),
              ("POST", "disputes/{}/statements", "supplement_dispute"),
              ("POST", "disputes/{}/withdrawal", "withdraw_dispute"))
-UPLOADS = {"attach_to_conversation", "attach_to_claim", "attach_birth_date_proof", "import_bank_statement"}
+UPLOADS = {"attach_to_conversation", "attach_to_claim", "attach_birth_date_proof", "import_bank_statement", "attach_death_certificate"}
 # Diese Behandlungen verlangen im Kundenbereich den zweiten Faktor. Jede andere schreibende Route des Bereichs steht mit Grund in
 # ``UNCONFIRMED``, sonst schlägt tests/test_kundenportal_daten.py fehl.
 CONFIRMED = {"change_own_customer", "grant_mandate", "name_refund_account", "disclose_own_data", "request_own_erasure", "request_own_restriction",
-             "preview_own_birth_date", "correct_own_birth_date", "attach_birth_date_proof"}
+             "preview_own_birth_date", "correct_own_birth_date", "attach_birth_date_proof",
+             "policy_transfer_invite"}
 _BUSINESS = "Eigene Erklärung zu Vertrag oder Anliegen. Sie ändert weder Kontaktweg noch Bankverbindung und gibt keine Auskunft."
 _CODE = "Ist selbst der Nachweis mit einem Code."
 _SETTING = "Einstellung ohne Wirkung auf Kontaktweg, Geld oder Auskunft."
@@ -36,7 +37,9 @@ UNCONFIRMED = {
     **dict.fromkeys(("cancel", "cancel_after_increase", "cancel_after_claim", "change_policy", "change_tariff", "change_payment_frequency", "revoke_mandate",
                      "request_payment_deferral", "withdraw_own_cancellation", "withdraw_contract", "report_claim", "supplement_claim", "request_claim_advance",
                      "add_claim_item", "answer_claim_question", "complete_claim_dialogue", "confirm_claim_demand", "start_conversation", "send_message", "attach_to_conversation",
-                     "attach_to_claim", "read_conversation", "file_dispute", "supplement_dispute", "withdraw_dispute"), _BUSINESS),
+                     "attach_to_claim", "read_conversation", "file_dispute", "supplement_dispute", "withdraw_dispute", "policy_transfer_withdraw",
+                     "preview_own_transfer", "consent_own_transfer", "revoke_own_transfer"), _BUSINESS),
+    "look_own_transfer": _CODE,
     **dict.fromkeys(("request_portal_confirmation", "enter_portal_confirmation", "link_contract", "request_mail_code", "confirm_mail_address", "confirm_own_application"), _CODE),
     **dict.fromkeys(("change_own_mail_settings", "change_own_instant_decision", "change_claim_instant_decision", "object_to_experiments", "observe_experience"), _SETTING),
     "request_duplicate_code": "Löst nur einen Brief an die schon gespeicherte Anschrift aus.",
@@ -55,6 +58,13 @@ _PAYMENT_WRITE = (("POST", "policies/{}/payments", "record_payment"),
 ROUTES = {
     "public": (
         ("GET", "health", "health"),
+        ("POST", "death-reports", "report_death_online"),
+        ("POST", "death-reports/{}/certificate", "attach_death_certificate"),
+        ("POST", "transfers/look", "look_transfer"),
+        ("POST", "transfers/preview", "preview_transfer"),
+        ("POST", "transfers/consent", "consent_transfer"),
+        ("POST", "transfers/review", "review_transfer"),
+        ("POST", "transfers/withdraw", "revoke_transfer"),
         ("GET", "product-catalog", "public_catalog"),
         ("POST", "products/quote", "quote"),
         ("POST", "products/demo/premium", "demo_premium"),
@@ -78,6 +88,14 @@ ROUTES = {
         ("GET", "policies/{}/withdrawal", "policy_withdrawal"),
         ("POST", "policies/{}/withdrawal", "withdraw_contract"),
         ("POST", "policies/{}/refund-account", "name_refund_account"),
+        ("GET", "policies/{}/transfer", "policy_transfer_overview"),
+        ("POST", "policies/{}/transfer", "policy_transfer_invite"),
+        ("POST", "policies/{}/transfer/withdraw", "policy_transfer_withdraw"),
+        ("GET", "transfers", "own_transfers"),
+        ("POST", "transfers/look", "look_own_transfer"),
+        ("POST", "transfers/preview", "preview_own_transfer"),
+        ("POST", "transfers/consent", "consent_own_transfer"),
+        ("POST", "transfers/{}/withdraw", "revoke_own_transfer"),
         ("GET", "customers", "own_customers"),
         ("POST", "customers/{}/changes", "change_own_customer"),
         ("GET", "confirmation", "portal_confirmation"),
@@ -258,6 +276,11 @@ ROUTES = {
         ("GET", "customers/{}/death", "death_reports"),
         ("POST", "customers/{}/death", "report_death"),
         ("POST", "customers/{}/death/retract", "retract_death"),
+        ("GET", "death-reports", "online_death_reports"),
+        ("GET", "death-reports/{}/certificate", "death_certificate"),
+        ("POST", "death-reports/{}/dismiss", "dismiss_death_report"),
+        ("GET", "transfers", "transfer_cases"),
+        ("POST", "transfers/{}/resolve", "resolve_transfer"),
         ("GET", "customers/{}/portal-access", "customer_portal_access"),
         ("GET", "customers/{}/instant-decision", "customer_instant_decision"),
         ("POST", "customers/{}/instant-decision/withdrawal", "withdraw_instant_decision"),

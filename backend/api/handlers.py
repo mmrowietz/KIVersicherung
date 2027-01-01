@@ -28,7 +28,7 @@ from ..modules.disputes.journal import UnknownDispute
 from ..modules.disputes.proceedings import UnknownProceeding
 from ..modules.disputes.recoveries import UnknownRecovery
 from ..modules.customers import repository as customer_repository
-from ..modules.documents import pdf
+from ..modules.documents import file_checks, pdf
 from ..modules.documents.attachments import DamagedFile, UnknownFile
 from ..modules.documents import service as documents
 from ..modules.market import comparison as market_comparison
@@ -1428,6 +1428,118 @@ def report_death(request):
 def retract_death(request):
     payload = request.data("Eine Begründung wird benötigt.")
     return {"report": applications.retract_death(request.params[0], payload.get("reason"), request.user["username"])}
+
+
+def report_death_online(request):
+    return applications.report_death_online(request.body)
+
+
+def attach_death_certificate(request):
+    return applications.attach_death_certificate(request.params[0], request.body.name, request.body.content)
+
+
+def online_death_reports(request):
+    return applications.online_death_reports()
+
+
+def death_certificate(request):
+    try:
+        item, data = applications.death_certificate(request.params[0])
+    except applications.UnknownReport as error:
+        raise NotFound(str(error)) from None
+    except DamagedFile as error:
+        raise Unavailable(str(error)) from None
+    return Download(data, item["media_type"], f"sterbeurkunde-{item['file_id'][:8]}.{file_checks.extension(item['media_type'])}")
+
+
+def dismiss_death_report(request):
+    try:
+        return applications.dismiss_death_report(request.params[0], _fields(request, ("reason",))["reason"], request.user["username"])
+    except applications.UnknownReport as error:
+        raise NotFound(str(error)) from None
+
+
+def _transfer(action, *args, **kwargs):
+    try:
+        return action(*args, **kwargs)
+    except applications.UnknownTransfer as error:
+        raise NotFound(str(error)) from None
+
+
+def policy_transfer_overview(request):
+    return _transfer(applications.transfer_overview, request.params[0], request.viewer)
+
+
+def policy_transfer_invite(request):
+    _fields(request, ())
+    return _transfer(applications.invite_transfer, request.params[0], request.viewer, request.user["username"])
+
+
+def policy_transfer_withdraw(request):
+    _fields(request, ())
+    return _transfer(applications.withdraw_transfer, request.params[0], request.viewer, request.user["username"])
+
+
+def _code(request):
+    payload = _fields(request, ("contract_number", "code"))
+    return payload["contract_number"], payload["code"]
+
+
+def _invitee(request):
+    payload = request.data("Angaben zur Übernahme werden benötigt.")
+    rest = {key: value for key, value in payload.items() if key not in ("contract_number", "code")}
+    return payload.get("contract_number"), payload.get("code"), rest
+
+
+def look_transfer(request):
+    return applications.look_transfer(*_code(request))
+
+
+def preview_transfer(request):
+    return applications.preview_transfer(*_invitee(request))
+
+
+def consent_transfer(request):
+    return applications.consent_transfer(*_invitee(request))
+
+
+def review_transfer(request):
+    return applications.review_transfer(*_code(request))
+
+
+def revoke_transfer(request):
+    return applications.revoke_transfer(*_code(request))
+
+
+def look_own_transfer(request):
+    return applications.look_transfer(*_code(request))
+
+
+def preview_own_transfer(request):
+    return applications.preview_transfer(*_invitee(request), customer_id=request.viewer)
+
+
+def consent_own_transfer(request):
+    return applications.consent_transfer(*_invitee(request), customer_id=request.viewer, actor=request.user["username"])
+
+
+def own_transfers(request):
+    return applications.own_transfers(request.viewer)
+
+
+def revoke_own_transfer(request):
+    _fields(request, ())
+    return _transfer(applications.revoke_own_transfer, request.params[0], request.viewer, request.user["username"])
+
+
+def transfer_cases(request):
+    return applications.transfer_cases()
+
+
+def resolve_transfer(request):
+    payload = _fields(request, ("decision", "reason"), ("customer_id", "create_new"))
+    return _transfer(applications.resolve_transfer, request.params[0], payload["decision"], payload["reason"], request.user["username"],
+                     payload.get("customer_id"), payload.get("create_new") is True)
 
 
 def _announced(request, occasion, action):
