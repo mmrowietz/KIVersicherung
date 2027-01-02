@@ -9,6 +9,7 @@ from unittest.mock import patch
 from api_client import USERS, request
 from test_schadenmeldung import ClaimCase
 import reasons
+from large_loss import allow
 from backend.database import applications as store
 from backend.modules.customers.privacy import inventory, retention
 from backend.modules.products.demo_tariff import DEMO_VERSION
@@ -94,6 +95,7 @@ class DecisionTests(DecisionCase):
 
     def test_limit_applies_to_all_items_of_a_claim(self):
         claim = self.reviewed("property_damage", "personal_injury", "property_damage")
+        allow(claim["id"], "10000001")
         claim = self.decide(claim, self.entry(claim, amount="6000000"))
         with self.assertRaisesRegex(ValueError, "überschreiten die Leistungsgrenze"):
             self.decide(claim, self.entry(claim, 2, amount="4000000.01"))
@@ -156,6 +158,7 @@ class DecisionTests(DecisionCase):
 
     def test_parallel_decisions_respect_the_limit(self):
         claim = self.reviewed("property_damage", "property_damage")
+        allow(claim["id"], "12000000")
         results, start = [], threading.Barrier(2)
 
         def run(position):

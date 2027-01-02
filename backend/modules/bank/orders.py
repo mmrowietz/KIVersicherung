@@ -8,12 +8,12 @@ from uuid import uuid4
 from ..customers import identity
 from ...database.clock import business_day
 
-KINDS = {"premium": "Guthaben", "claim": "Schadenzahlung", "bank_return": "Rücküberweisung"}
+KINDS = {"premium": "Guthaben", "claim": "Schadenzahlung", "bank_return": "Rücküberweisung", "annuity": "Rente", "expert": "Honorar"}
 NUMBER = re.compile(r"KIVZ[0-9A-F]{16}")
 
 
 def create(db, kind, recipient, amount, currency, check_id, actor, recorded, **link):
-    """``link`` nennt genau eine Buchung, Schadenzahlung oder Bankbuchung, dazu Kunde, Vertrag und IBAN, soweit bekannt."""
+    """``link`` nennt genau eine Buchung, Schadenzahlung, Bankbuchung, Rentenrate oder Rechnung, dazu Kunde, Vertrag und IBAN, soweit bekannt."""
     values = {"id": str(uuid4()), "number": "KIVZ" + uuid4().hex[:16].upper(), "kind": kind, "recipient": recipient, "amount": str(amount), "currency": currency,
               "check_id": check_id, **link, "recorded_by": actor, "recorded_at": recorded, "effective_at": business_day(recorded)}
     db.execute(f"INSERT INTO payment_orders ({', '.join(values)}) VALUES ({', '.join('?' for _ in values)})", tuple(values.values()))

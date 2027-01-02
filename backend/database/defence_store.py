@@ -67,7 +67,7 @@ def carry_out(db, item, decided, actor, recorded):
     if claim["reviewer"] != actor or claim["new_information"]:
         claim_store.apply_event(db, "claim_review", claim, recorded, {"actor": actor})
         claim = repository.get(db, claim["id"])
-    claim_store.decide(db, claim, decided, actor, recorded)
+    claim_store.decide(db, claim, decided, actor, recorded, judged=True)
     currency = {part["position"]: part["currency"] for part in claim["items"]}
     return [f"Für Teilschaden Nr. {entry.position} leisten wir insgesamt {entry.amount} {currency[entry.position]} an die geschädigte Person." if entry.amount else
             f"Für Teilschaden Nr. {entry.position} leisten wir nichts." for entry in decided]

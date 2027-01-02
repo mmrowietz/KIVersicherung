@@ -572,7 +572,7 @@ state = "partly"
 size = "mehrere L"
 needs = [47]
 docs = ["automatisierungsumbau.md", "pflichtprozesse-plan.md"]
-rest = "Plan liegt vor, Schritte 74 bis 79 sind fertig. Offen sind 80 bis 82"
+rest = "Plan liegt vor, Schritte 74 bis 80 sind fertig. Offen sind 81 und 82"
 model = "Sonnet 5.6, mittel"
 
 [[steps]]
@@ -839,12 +839,13 @@ rest = "Hinweis vor dem Antrag und Schreiben juristisch prüfen lassen, Untersch
 id = 80
 title = "Personenschäden, Renten, Großschäden und Sachverständige"
 area = "Pflichtprozesse"
-state = "proposed"
+state = "done"
 size = "L"
 needs = [74]
 decisions = ["E67"]
-docs = ["pflichtprozesse-plan.md"]
+docs = ["pflichtprozesse-plan.md", "personenschaeden-renten.md"]
 model = "Opus 5.6, hoch"
+rest = "Verantwortlichen Aktuar bestellen, Gesundheitsdaten verschlüsseln, verletzte Person informieren, § 760 BGB in die Rechtsdatenbank aufnehmen"
 
 [[steps]]
 id = 81
@@ -1416,9 +1417,10 @@ docs = ["pflichtprozesse-plan.md"]
 [[decisions]]
 id = "E67"
 question = "Ab welcher Höhe ist ein Schaden ein Großschaden?"
-state = "open"
-answer = "50.000 Euro. Darüber entscheiden zwei Personen der Geschäftsleitung"
-docs = ["pflichtprozesse-plan.md"]
+state = "decided"
+date = 2027-01-01
+answer = "50.000 Euro. Darüber entscheiden zwei Personen der Geschäftsleitung. Vorschlag aus dem Plan, übernommen mit dem Auftrag zu Schritt 80"
+docs = ["pflichtprozesse-plan.md", "personenschaeden-renten.md"]
 
 [[entries]]
 id = "AP-1"

@@ -133,6 +133,7 @@ export function claimView(claim, kinds) {
     <h2>${escapeHtml(claimHeading(claim))}</h2>
     <p>${escapeHtml(`Kunde: ${claim.customer_name} · Police ${claim.policy_id} · ${claim.channel === 'customer' ? 'im Portal gemeldet' : 'intern erfasst'}`)}</p>
     <p>${escapeHtml(outcomeText(claim))}${deadlineBadges(claim)}</p>
+    <p><a href="#/injuries/${encodeURIComponent(claim.id)}">Großschaden, Renten, Gutachten und Gesundheitsakte</a></p>
     ${claim.instant_decision?.granted ? `<p>${escapeHtml(claimConsentText(claim.instant_decision))}</p>` : ''}
     <h3>Teilschäden</h3>${info('claim.items')}${itemList(claim.items, internalItem)}${itemForm(kinds)}
     <h3>Angaben des Kunden</h3>${statementList(claim.statements)}${supplementForm}

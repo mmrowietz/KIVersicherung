@@ -249,6 +249,16 @@ def create_recovery_result(db, recovery, item, customer, recorded, *, internal=F
            recoveries.result(recovery, item, **contents), recorded, claim_id=recovery["claim_id"])
 
 
+def create_annuity_document(db, claim, annuity, decision, customer, recorded):
+    """Nennt weder die verletzte Person noch Angaben zu ihrer Gesundheit."""
+    told = {"grant": f"Wir zahlen der geschädigten Person ab dem {decision['starts_on']} eine Rente von {decision['amount']} {annuity['currency']} für je drei Monate im Voraus"
+                     + (f", letztmals für die Zeit bis zum {decision['ends_on']}." if decision["ends_on"] else "."),
+            "change": f"Die Rente an die geschädigte Person beträgt ab dem {decision['starts_on']} {decision['amount']} {annuity['currency']} für je drei Monate.",
+            "end": f"Die Rente an die geschädigte Person endet am {decision['ends_on']}."}
+    _store(db, claim["policy_id"], "claim", f"Rente zum Schaden {claim['number']}", customer, [
+        told[decision["kind"]], f"Schadentag: {claim['occurred_on']}", f"Police: {claim['policy_id']}", "", "Sie müssen nichts tun."], recorded, claim_id=claim["id"])
+
+
 def create_claim_payment_document(db, claim, item, payment, customer, recorded):
     """Nennt die geschädigte Person nicht beim Namen."""
     target = "an Sie" if payment["recipient"] == "customer" else "an die geschädigte Person"

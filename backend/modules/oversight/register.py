@@ -26,6 +26,7 @@ INCIDENTS = "incident-watch"
 IT_OPERATIONS = "it-operations"
 PRODUCT_MONITORING = "product-monitoring"
 DISCLOSURES = "disclosure-deadlines"
+ANNUITIES = "annuity-payments"
 
 
 @dataclass(frozen=True)
@@ -165,6 +166,9 @@ PROCESSES = {item.code: item for item in (
     Process(PRODUCT_MONITORING, "Produkte überwachen", "Berechnet jeden Monat Kennzahlen je Produkt und verlangt bei Abweichungen eine neue Prüfung.",
             "Es entstehen keine neuen Kennzahlen. Der Verkauf läuft weiter, Termine für die jährliche Prüfung bleiben im Arbeitskorb.", "§ 23 VAG",
             ("B39",), ("product_metrics",), "#/product-approval"),
+    Process(ANNUITIES, "Fällige Renten zahlen", "Zahlt freigegebene Renten nach einem Personenschaden zum fälligen Tag, nach der Sanktionsprüfung.",
+            "Fällige Raten bleiben offen. Nach dem Anhalten holt der nächste Lauf sie nach. Bis dahin droht Verzug.", "§ 843 BGB; § 14 VVG",
+            ("B42",), ("annuity_payment",), "#/injuries"),
     Process(DISCLOSURES, "Rechte aus falschen Angaben verfallen lassen", "Schließt Fälle zu falschen Angaben und Gefahrerhöhung, sobald keine Erklärung mehr rechtzeitig zugehen kann.",
             "Abgelaufene Fälle bleiben im Arbeitskorb stehen. Eine verspätete Erklärung verhindert das Programm trotzdem.", "§§ 21, 24 VVG; § 124 BGB",
             ("B40",), ("disclosure_expiry",), "#/disclosure-cases"),

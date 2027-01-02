@@ -2,7 +2,7 @@
 
 Automatisch erzeugt aus `backend/project_status/stand.toml`, nicht von Hand ändern. Pflege und Bedeutung der Zustände: [Änderungsplanung](aenderungsplanung.md). In der Webapp: **Technischer Arbeitsplatz → Projektstand**.
 
-**62 von 82 Schritten sind fertig.**
+**63 von 82 Schritten sind fertig.**
 
 ## Wartet auf dich
 
@@ -15,14 +15,13 @@ Offene Entscheidungen, die wichtigsten zuerst:
 
 | Nr. | Frage | Vorschlag | Hält auf |
 | --- | --- | --- | --- |
-| E67 | Ab welcher Höhe ist ein Schaden ein Großschaden? | 50.000 Euro. Darüber entscheiden zwei Personen der Geschäftsleitung | Schritt 80 |
 
 ## Als Nächstes möglich
 
 | Schritt | Inhalt | Umfang | Offen | Wartet auf | Modell | Plan |
 | --- | --- | --- | --- | --- | --- | --- |
 | 17 | Rechtsquellen und Prüfagent | L | Probelauf mit einem echten Modell | – | – | [plaene/compliance-entwicklungsplan](plaene/compliance-entwicklungsplan.md), [ki/ki-agent](ki/ki-agent.md), [plaene/externe-modelle-plan](plaene/externe-modelle-plan.md) |
-| 55 | Pflichtprozesse für einen echten Betrieb | mehrere L | Plan liegt vor, Schritte 74 bis 79 sind fertig. Offen sind 80 bis 82 | – | Sonnet 5.6, mittel | [plaene/automatisierungsumbau](plaene/automatisierungsumbau.md), [plaene/pflichtprozesse-plan](plaene/pflichtprozesse-plan.md) |
+| 55 | Pflichtprozesse für einen echten Betrieb | mehrere L | Plan liegt vor, Schritte 74 bis 80 sind fertig. Offen sind 81 und 82 | – | Sonnet 5.6, mittel | [plaene/automatisierungsumbau](plaene/automatisierungsumbau.md), [plaene/pflichtprozesse-plan](plaene/pflichtprozesse-plan.md) |
 
 ## Freigegeben, aber blockiert
 
@@ -47,8 +46,7 @@ Offene Entscheidungen, die wichtigsten zuerst:
 | 63 | Privathaftpflicht vollständig, danach weitere Sparten | je Sparte L | – | Schritt 61, Schritt 62 | Sonnet 5.6, mittel | [plaene/marktleistungen-plan](plaene/marktleistungen-plan.md) |
 | 68 | Internes Menü in Gruppen ordnen | S | – | – | Sonnet 5.6, mittel | [aenderungsplanung](aenderungsplanung.md) |
 | 73 | Externe Wege für Kundendaten öffnen | M | – | Datenschutzprüfung und Verträge mit den Anbietern | Opus 5.6, hoch | [plaene/externe-modelle-plan](plaene/externe-modelle-plan.md) |
-| 80 | Personenschäden, Renten, Großschäden und Sachverständige | L | – | E67 | Opus 5.6, hoch | [plaene/pflichtprozesse-plan](plaene/pflichtprozesse-plan.md) |
-| 81 | Rückgriff bei Dritten und Betrugshinweise | M | – | Schritt 80 | Opus 5.6, mittel | [plaene/pflichtprozesse-plan](plaene/pflichtprozesse-plan.md) |
+| 81 | Rückgriff bei Dritten und Betrugshinweise | M | – | – | Opus 5.6, mittel | [plaene/pflichtprozesse-plan](plaene/pflichtprozesse-plan.md) |
 | 82 | Reserven, Solvabilität und Aufsichtsberichte | L | – | – | Opus 5.6, hoch | [plaene/pflichtprozesse-plan](plaene/pflichtprozesse-plan.md) |
 
 ## Zurückgestellt
@@ -123,6 +121,7 @@ Offene Entscheidungen, die wichtigsten zuerst:
 | 77 | Datenschutz-Nachweise: Verzeichnis, Folgenabschätzung, Löschplan | Pflichtprozesse | Anschrift und Verarbeitungen außerhalb der App ergänzen, Folgenabschätzung juristisch prüfen | [plaene/pflichtprozesse-plan](plaene/pflichtprozesse-plan.md), [recht/datenschutz-nachweise](recht/datenschutz-nachweise.md) |
 | 78 | Produkt- und Tariffreigabe | Pflichtprozesse | Übernommene Tarife regulär freigeben, Zielmarkt im Antrag prüfen, Grenzen mit echten Daten festlegen | [plaene/pflichtprozesse-plan](plaene/pflichtprozesse-plan.md), [vertrag/produktfreigabe](vertrag/produktfreigabe.md) |
 | 79 | Falsche Angaben, Gefahrerhöhung und Wegfall des Risikos | Pflichtprozesse | Hinweis vor dem Antrag und Schreiben juristisch prüfen lassen, Unterschrift mit Vollmacht verbinden, Umstände aus Nachrichten und Schäden vorschlagen | [plaene/pflichtprozesse-plan](plaene/pflichtprozesse-plan.md), [vertrag/anzeigepflicht](vertrag/anzeigepflicht.md) |
+| 80 | Personenschäden, Renten, Großschäden und Sachverständige | Pflichtprozesse | Verantwortlichen Aktuar bestellen, Gesundheitsdaten verschlüsseln, verletzte Person informieren, § 760 BGB in die Rechtsdatenbank aufnehmen | [plaene/pflichtprozesse-plan](plaene/pflichtprozesse-plan.md), [schaden/personenschaeden-renten](schaden/personenschaeden-renten.md) |
 
 ## Entscheidungen
 
@@ -198,7 +197,7 @@ Offene Entscheidungen, die wichtigsten zuerst:
 | E63 | Offizielle Pakete der Anbieter oder weiter die Standardbibliothek? | Entschieden am 31.12.2026 | Offizielle Pakete, freiwillig je eingerichtetem Anbieter. Nachteil: bis zu vier weitere Abhängigkeiten | [plaene/externe-modelle-plan](plaene/externe-modelle-plan.md) |
 | E64 | Gilt der API-Schalter im Technischen Arbeitsplatz auch für den eigenen Modellserver? | Entschieden am 31.12.2026 | Nein. Der API-Schalter sperrt nur die externen Anbieter. Der eigene Modellserver bekommt einen eigenen Schalter. Standard für beide ist aus | [plaene/externe-modelle-plan](plaene/externe-modelle-plan.md) |
 | E66 | Welcher zweite Faktor für Mitarbeitende? | Entschieden am 01.01.2027 | Code aus einer Authenticator-App, ohne Kosten und Zusatzgerät | [plaene/pflichtprozesse-plan](plaene/pflichtprozesse-plan.md) |
-| E67 | Ab welcher Höhe ist ein Schaden ein Großschaden? | Offen | 50.000 Euro. Darüber entscheiden zwei Personen der Geschäftsleitung | [plaene/pflichtprozesse-plan](plaene/pflichtprozesse-plan.md) |
+| E67 | Ab welcher Höhe ist ein Schaden ein Großschaden? | Entschieden am 01.01.2027 | 50.000 Euro. Darüber entscheiden zwei Personen der Geschäftsleitung. Vorschlag aus dem Plan, übernommen mit dem Auftrag zu Schritt 80 | [plaene/pflichtprozesse-plan](plaene/pflichtprozesse-plan.md), [schaden/personenschaeden-renten](schaden/personenschaeden-renten.md) |
 
 ## Ideen und Vorgaben
 

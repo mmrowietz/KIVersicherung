@@ -7,7 +7,7 @@ from backend.modules.ai.cross_test import decision
 from backend.auth import service as auth
 from backend.database import applications as store
 from backend.modules.market import directory
-from backend.database import ai_store, cross_test_store, measurement_store, analysis_store, consequences, delivery_store, experiment_store, legal_store, market_store
+from backend.database import ai_store, cross_test_store, measurement_store, analysis_store, consequences, delivery_store, experiment_store, health_store, legal_store, market_store
 from backend.modules.law_compliance_reporting.legal import agent_repository, classifications, interpretations, opinions, prediction_repository, reviews
 from backend.database.cancellation_journal import current_cancellation
 from backend.database.paths import auth_path, calculations_path
@@ -18,6 +18,7 @@ from backend.modules.claims import analysis_journal, consents
 from backend.modules.claims import repository as claims
 from backend.modules.customers import conversations, deaths, identity, mail_addresses, mail_hints
 from backend.modules.disclosure import journal as disclosures
+from backend.modules.injuries import annuities, experts
 from backend.modules.disputes import journal as disputes
 from backend.modules.disputes import proceedings, recoveries
 from backend.modules.customers.privacy import erasure_journal, measures
@@ -35,6 +36,18 @@ from backend.processes import opinions as opinion_texts
 from backend.processes import review_subjects
 
 _ENDS = {"customer": "cancelled_customer", "insurer": "cancelled_insurer", "death": "ended_death"}
+
+
+def _health():
+    with health_store.reading() as db:
+        if db is None:
+            return
+        for person in {row[0] for row in db.execute("SELECT person FROM health_staff")}:
+            yield "health_staff", person, "admitted" if person in health_store.staff(db) else "ended"
+        for row in db.execute("SELECT id FROM health_cases"):
+            yield "health_case", row[0], "open"
+        for row in db.execute("SELECT c.id, e.consent_id FROM health_consents c LEFT JOIN health_consent_endings e ON e.consent_id = c.id"):
+            yield "health_consent", row[0], "withdrawn" if row[1] else "valid"
 
 
 def _contract(db, policy_id):
@@ -253,6 +266,13 @@ def _general(db, today):
         yield "service_provider", row["code"], "assessed"
     for row in rows("SELECT d.id, a.id AS advice FROM privacy_documents d LEFT JOIN privacy_advice a ON a.document_id = d.id"):
         yield "privacy_document", row["id"], "advised" if row["advice"] else "saved"
+    for item in annuities.listed(db, today):
+        yield "annuity", item["id"], item["state"]
+    for item in experts.listed(db):
+        yield "expert", item["id"], "admitted" if item["admitted"] else "ended"
+    for row in db.execute("SELECT id FROM expert_commissions").fetchall():
+        yield "expert_commission", row[0], experts.find(db, row[0])["state"]
+    yield from _health()
     for case in disclosures.listed(db, today):
         yield "disclosure_case", case["id"], case["state"]
     for row in rows("SELECT d.id, o.id AS opinion FROM product_dossiers d LEFT JOIN product_opinions o ON o.dossier_id = d.id"):

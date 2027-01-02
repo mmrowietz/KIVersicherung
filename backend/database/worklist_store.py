@@ -140,6 +140,18 @@ def _terminations(db, today):
                     source=LAW if item["decide_until"] else None)
 
 
+def _injuries(db, today):
+    from . import annuity_store, expert_store, health_store
+
+    for key, title, reason, due, claim_id in annuity_store.problems(db, today):
+        yield _case("annuity", key, title, reason, due=due, basis="Eigene Regel: Prüfung spätestens nach zwölf Monaten" if due else None, source=OWN if due else None, href=f"#/injuries/{claim_id}")
+    for key, title, reason, due, claim_id in expert_store.problems(db, today):
+        yield _case("expert", key, title, reason, due=due, basis="Frist aus dem Auftrag", source=OWN, href=f"#/injuries/{claim_id}")
+    for claim_id, position in health_store.unattended():
+        yield _case("health-file", f"{claim_id}-{position}", f"Gesundheitsakte zu Schaden {claims.get(db, claim_id)['number']}, Nr. {position}",
+                    "Niemand mit gültiger Zulassung ist zuständig. Bitte eine Person eintragen.", href=f"#/injuries/{claim_id}")
+
+
 def _disclosures(db, today):
     from . import disclosure_store
 
@@ -284,7 +296,7 @@ def _erasure(db, today):
         yield _case("erasure", row["id"], f"Löschlauf {row['id']}", "Zu viele Einträge für einen Lauf der Regel. Es wurde nichts gelöscht.")
 
 
-_COLLECTORS = (_erasure, _identity, _claims, _disputes, _conversations, _recoveries, _bank, _adjustments, _terminations, _disclosures, _operations, _releases, _online, _governance, _incidents, _it_operations, _data_protection, _product_approval, _external)
+_COLLECTORS = (_erasure, _identity, _claims, _disputes, _conversations, _recoveries, _bank, _adjustments, _terminations, _disclosures, _injuries, _operations, _releases, _online, _governance, _incidents, _it_operations, _data_protection, _product_approval, _external)
 
 
 def cases(db, today):

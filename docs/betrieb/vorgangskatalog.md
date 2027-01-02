@@ -185,6 +185,24 @@ Diese Vorgänge gelten für alle Sparten. Ihr Ablauf führt die Folgen selbst au
 | Schaden | `claim_hint_review` Auffälligkeit klären | Versicherer | umgesetzt |
 | Schaden | `claim_hint_deletion` Auffälligkeiten nach Frist löschen | Versicherer | umgesetzt |
 | Schaden | `claim_analysis_review` Prüfung der automatischen Auswertung | Versicherer | umgesetzt |
+| Schaden | `health_staff_admission` [Zulassung für Gesundheitsakten](../schaden/personenschaeden-renten.md) | Versicherer | umgesetzt |
+| Schaden | `health_case_opening` Gesundheitsakte anlegen | Versicherer | umgesetzt |
+| Schaden | `health_entry` Angaben zur Gesundheit ergänzen | Versicherer | umgesetzt |
+| Schaden | `health_member_change` Zuständige für eine Gesundheitsakte ändern | Versicherer | umgesetzt |
+| Schaden | `health_consent_record` Einwilligung in die Erhebung von Gesundheitsdaten erfassen | Dritter | umgesetzt |
+| Schaden | `health_consent_withdrawal` Widerruf einer Einwilligung erfassen | Dritter | umgesetzt |
+| Schaden | `health_document` Unterlage zur Gesundheit speichern | Versicherer | umgesetzt |
+| Schaden | `annuity_proposal` Rente festsetzen | Versicherer | umgesetzt |
+| Schaden | `annuity_change` Rente ändern oder beenden | Versicherer | umgesetzt |
+| Schaden | `annuity_reserve` Rückstellung zu einer Rente bestätigen | Versicherer | umgesetzt |
+| Schaden | `annuity_decision` Rente freigeben oder ablehnen | Versicherer | umgesetzt |
+| Schaden | `annuity_payment` Fällige Rentenrate zahlen | Versicherer | umgesetzt |
+| Schaden | `annuity_review` Rente prüfen | Versicherer | umgesetzt |
+| Schaden | `expert_admission` Sachverständige Stelle zulassen | Versicherer | umgesetzt |
+| Schaden | `expert_ending` Zulassung einer sachverständigen Stelle beenden | Versicherer | umgesetzt |
+| Schaden | `expert_commissioning` Gutachten beauftragen | Versicherer | umgesetzt |
+| Schaden | `expert_result` Ergebnis eines Auftrags erfassen | Dritter | umgesetzt |
+| Schaden | `expert_invoice` Rechnung zu einem Gutachten prüfen | Dritter | umgesetzt |
 | Dokumente und Prüflisten | `document_delivery` Zustellversuch | Versicherer | umgesetzt |
 | Dokumente und Prüflisten | `receipt_proof` [Brief mit Zustellnachweis](dokumentenversand.md#nachweis-des-zugangs) | Versicherer | umgesetzt |
 | Dokumente und Prüflisten | `document_opening` Öffnen der letzten Mahnung im Portal | Kunde | umgesetzt |
@@ -394,6 +412,12 @@ Voraussetzungen, Folgen und Pfade stehen in `general_events.py` und in der Webap
 | `withdrawal` Widerrufserklärung | `none`, `pending`, `unmatched`, `accepted`, `rejected`, `repeated` |
 | `refund` Erstattung nach Widerruf | `none`, `account_missing`, `ordered`, `paid`, `settled` |
 | `claim_item` Teilschaden | `none`, `reported`, `in_review`, `payable`, `reclaim`, `closed` |
+| `annuity` Rente nach einem Personenschaden | `none`, `proposed`, `rejected`, `running`, `ended` |
+| `health_staff` Zulassung für Gesundheitsakten | `none`, `admitted`, `ended` |
+| `health_case` Gesundheitsakte | `none`, `open` |
+| `health_consent` Einwilligung in die Erhebung von Gesundheitsdaten | `none`, `valid`, `withdrawn` |
+| `expert` Sachverständige Stelle | `none`, `admitted`, `ended` |
+| `expert_commission` Auftrag für ein Gutachten | `none`, `commissioned`, `report`, `withdrawn` |
 | `claim_payment` Schadenzahlung | `none`, `pending`, `approved`, `rejected`, `outdated` |
 
 Die Zustände der übrigen Gegenstände, etwa Angebot, Kundendatensatz, Rechnung, Dokumentenversand oder Konto, stehen in `states.py` und je Grafik unter „Bedeutung der Zustände“.

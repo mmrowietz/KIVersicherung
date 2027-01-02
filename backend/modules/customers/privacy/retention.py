@@ -9,6 +9,7 @@ from ...billing import payments
 from ...claims import repository as claims
 from ...disputes import journal as disputes
 from ...disputes import recoveries
+from ...injuries import annuities
 from ...policies import holders, renewals
 from ...sanctions import journal as sanctions
 from ....database.clock import business_day
@@ -33,6 +34,7 @@ RULES = RetentionRules("retention-demo-v5", application_years=3, contract_years=
 RUNNING = "Vertrag läuft"
 OPEN_AMOUNT = "Offener Betrag oder Guthaben"
 OPEN_CLAIM = "Offener Schaden"
+RUNNING_ANNUITY = "Laufende oder geplante Rente"
 OPEN_CONVERSATION = "Unbeantwortetes Anliegen"
 OPEN_DISPUTE = "Offener Einspruch oder laufendes Verfahren"
 OPEN_HIT = "Sanktionstreffer ohne Ausschluss"
@@ -110,11 +112,13 @@ def _contract(db, root, members, policy_id, today, held):
                               blocked=held or (OPEN_AMOUNT if overdue > 0 else OPEN_DISPUTE if disputed else None)))
         return units
     trigger = max(end, _last_record(db, policy_id, members), claims.last_record(db, policy_id, members),
-                  conversations.last_record(db, members, policy_id), disputes.last_record(db, policy_id=policy_id, members=members), recoveries.last_record(db, policy_id, members))
+                  conversations.last_record(db, members, policy_id), disputes.last_record(db, policy_id=policy_id, members=members), recoveries.last_record(db, policy_id, members),
+                  annuities.last_record(db, policy_id))
     if not trigger:  # Übertragung ohne Unterlagen, etwa eine sofort zurückgenommene.
         trigger = business_day(db.execute("SELECT MAX(recorded_at) FROM policy_changes WHERE policy_id = ?",
                                           (policy_id,)).fetchone()[0])
-    still_open = (OPEN_DISPUTE if disputed else OPEN_CLAIM if claims.is_open(db, policy_id, members) else OPEN_AMOUNT if balance else
+    still_open = (OPEN_DISPUTE if disputed else OPEN_CLAIM if claims.is_open(db, policy_id, members) else
+                  RUNNING_ANNUITY if annuities.running(db, policy_id, today) else OPEN_AMOUNT if balance else
                   OPEN_CONVERSATION if conversations.is_open(db, members, policy_id) else None)
     return [Unit("contract", root, policy_id, trigger_at=trigger, erasable_from=erasable_from(trigger, RULES.contract_years),
                  blocked=held or still_open)]
