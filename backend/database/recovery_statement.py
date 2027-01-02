@@ -4,6 +4,7 @@ from decimal import Decimal
 
 from . import clock
 from ..modules.billing import dunning
+from ..modules.claims import recourse_journal
 from ..modules.customers import identity
 from ..modules.disputes import ancillary, proceedings
 from ..modules.disputes.journal import _insert
@@ -14,8 +15,8 @@ LABELS = {"running": "verjährt nach dem", "suspended": "Verjährung durch das V
 
 
 def _default_from(db, policy_id, item):
-    """Erster Verzugstag: der Tag nach dem Zugang der ersten Mahnung. Bei Rückforderungen beginnen Zinsen erst mit der Zustellung (§ 291 BGB)."""
-    if item["claim_item_id"]:
+    """Erster Verzugstag: der Tag nach dem Zugang der ersten Mahnung. Bei Rückforderungen und Rückgriffen beginnen Zinsen erst mit der Zustellung (§ 291 BGB)."""
+    if item["claim_item_id"] or item["recourse_id"]:
         return None
     column = "installment_id" if item["installment_id"] else "invoice_id"
     letters = [row[0] for row in db.execute(f"""SELECT n.document_id FROM dunning_notices n JOIN dunning_case_items i ON i.case_id = n.case_id
@@ -39,8 +40,10 @@ def _balances(db, recovery, item, start, until, cap):
 
 def limitation(db, item, today):
     """``item`` nennt die Forderung mit ihren Spalten und der Fälligkeit. Alle Verfahren über sie zählen."""
-    column = next(name for name in ("claim_item_id", "installment_id", "invoice_id") if item[name])
+    column = next(name for name in ("recourse_id", "claim_item_id", "installment_id", "invoice_id") if item[name])
     arisen = item["due_date"]
+    if column == "recourse_id":  # Vorsichtig: Der Anspruch ging so über, wie der Kunde ihn hatte. Er entstand mit dem Schaden.
+        arisen = recourse_journal.find(db, item[column])["occurred_on"]
     if column == "claim_item_id":  # Vorsichtig: Der Anspruch entsteht mit der ersten Auszahlung, nicht erst mit der Entscheidung über die Rückforderung.
         paid = db.execute("SELECT MIN(effective_at) FROM claim_payments WHERE item_id = ?", (item[column],)).fetchone()[0]
         arisen = min(filter(None, (paid, arisen)))

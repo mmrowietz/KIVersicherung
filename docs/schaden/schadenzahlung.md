@@ -57,6 +57,6 @@ Die Freigabe ist die Buchung. Mit einem echten Zahlungsweg kommen Auftrag, Ausf�
 - Die Freigabe legt einen [Zahlungsauftrag](../zahlung/zahlungsverkehr.md) an und braucht die [Sanktionsprüfung](../zahlung/zahlungsverkehr.md#sanktionsprüfung). Die Bankverbindung des Empfängers fehlt, es fließt kein Geld.
 - Die Trennung der Personen beruht auf Konten. Wer mehrere Konten nutzt, kann sie umgehen.
 - Eine Rückzahlung bucht der [Kontoauszug](../zahlung/zahlungsverkehr.md#zuordnung-von-umsätzen) oder eine Person allein. Ein Verzicht auf eine Rückforderung entsteht nur nach einer [eigenen Klage](eigene-klagen.md). Bis dahin hält sie den Schaden offen.
-- Selbstbeteiligung, Ratenzahlung und Regress fehlen. [Renten](personenschaeden-renten.md#renten) laufen getrennt.
+- Selbstbeteiligung und Ratenzahlung fehlen. Nach jeder Zahlung prüft eine Regel den [Rückgriff bei Dritten](rueckgriff.md). [Renten](personenschaeden-renten.md#renten) laufen getrennt.
 - Über 50.000 Euro je Schaden braucht die Freigabe vorher die [Zustimmung der Geschäftsleitung](personenschaeden-renten.md#großschäden).
 - Fristen und Texte sind fiktiv und rechtlich nicht geprüft. Der [Versand](../betrieb/dokumentenversand.md) ist simuliert.

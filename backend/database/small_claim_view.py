@@ -12,7 +12,7 @@ def for_customer(db, claim):
     known = demands.of_claim(db, claim["id"])
     current = known[-1] if known else None
     return {"available": small_claims.offered(claim), "notice": {"version": demands.NOTICE_VERSION, "lines": demands.NOTICE}, "liability": demands.LIABILITY,
-            "child": demands.CHILD, "assessments": {item["position"]: item["assessment_id"] for item in claim["items"]}, "current": _answers(current),
+            "child": demands.CHILD, "comparison": small_claims.COMPARISON_NOTE, "assessments": {item["position"]: item["assessment_id"] for item in claim["items"]}, "current": _answers(current),
             "outdated": bool(current) and small_claim_journal.changed_since(db, claim["id"], current["recorded_at"])}
 
 

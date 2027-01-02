@@ -118,6 +118,35 @@ def examine(claim_id, path=None):
     return done[-1]
 
 
+def _scan(claim_id, path):
+    with closing(open_store(path)) as db, db:
+        db.execute("BEGIN IMMEDIATE")
+        claim = repository.get(db, claim_id)
+        members = identity.members(db, claim["customer_id"])
+        try:
+            measures.require_open(db, claim["customer_id"])
+            require_contract(db, claim["policy_id"], members)
+        except ValueError:
+            return False  # Eingeschränkt, gelöscht oder Todesfall: Die Regel vergleicht nichts.
+        known, before = demands.of_claim(db, claim_id), len(small_claim_journal.hints(db, claim_id))
+        small_claim_journal.record_hints(db, claim_id, small_claim_journal.find_hints(db, claim, known[-1] if known else None, members), clock.utc_now())
+        return len(small_claim_journal.hints(db, claim_id)) > before
+
+
+def scan_hints(path=None):
+    """Tageslauf: sucht die festen Tatsachen in allen Schäden mit offener Entscheidung, auch ohne bestätigte Forderung."""
+    with closing(open_store(path)) as db:
+        found = small_claim_journal.undecided(db)
+    changed = failed = 0
+    for claim_id in found:
+        try:
+            changed += _scan(claim_id, path)
+        except Exception as error:  # Ein fehlerhafter Fall hält die übrigen nicht auf.
+            failed += 1
+            print(f"Auffälligkeiten {claim_id}: {type(error).__name__}, wird wiederholt.")
+    return len(found), changed, failed
+
+
 def supervise(path=None):
     """Tageslauf: prüft bestätigte Schäden erneut, über die noch niemand entscheidet. Liefert geprüfte, zugesagte und gescheiterte."""
     with closing(open_store(path)) as db:
@@ -139,11 +168,17 @@ def forget_hints(path=None):
         return 0, small_claim_journal.forget_hints(db, clock.today()), 0
 
 
-def review_claim_hint(claim_id, hint_id, outcome, reason, actor, path=None):
-    """Die prüfende Person hält fest, ob eine Auffälligkeit zutrifft. Daraus folgt nichts von selbst."""
+def review_claim_hint(claim_id, hint_id, outcome, reason, actor, hearing=None, path=None):
+    """Die prüfende Person hält fest, ob eine Auffälligkeit zutrifft. Daraus folgt nichts von selbst.
+
+    ``hearing`` fasst zusammen, was der Kunde dazu gesagt hat. Ohne Anhörung trifft ein Hinweis nie zu.
+    """
     if not isinstance(outcome, str) or outcome not in small_claims.HINT_OUTCOMES:
         raise ValueError("Bitte „Trifft zu“ oder „Harmlos“ wählen.")
     reason = models.text(reason, "Eine Begründung", models.MAX_SHORT, required=True)
+    hearing = models.text(hearing, "Die Anhörung des Kunden", models.MAX_ITEM)
+    if outcome == "confirmed" and hearing is None:
+        raise ValueError("Bitte den Kunden zuerst anhören und festhalten, was er dazu gesagt hat. Ohne Anhörung trifft ein Hinweis nicht zu.")
 
     def action(db, claim, members, recorded):
         if claim["reviewer"] != actor:
@@ -153,5 +188,25 @@ def review_claim_hint(claim_id, hint_id, outcome, reason, actor, path=None):
             raise ValueError("Diesen Hinweis gibt es nicht oder nicht mehr.")
         if hint["outcome"]:
             raise ValueError("Dieser Hinweis ist bereits geprüft.")
-        small_claim_journal.review_hint(db, hint["id"], outcome, reason, actor, recorded)
+        small_claim_journal.review_hint(db, hint, outcome, reason, hearing, actor, recorded)
     return write_claim(claim_id, action, path=path)
+
+
+def hint_quality(path=None):
+    """Wie oft jede Tatsache falsch lag, für alle Konten der internen Steuerung."""
+    with closing(open_store(path)) as db:
+        return {"facts": small_claim_journal.quality(db), "rules": {"count": RULES.alarm_count, "share": RULES.alarm_share}}
+
+
+def switch_hint(kind, active, reason, actor, path=None):
+    """Die Geschäftsleitung schaltet eine Tatsache ab, wieder ein oder lässt sie bewusst an. Die Regel lockert sich nie selbst (§ 23 VAG)."""
+    if not isinstance(kind, str) or kind not in small_claims.HINTS or type(active) is not bool:
+        raise ValueError("Bitte eine Tatsache und den neuen Zustand wählen.")
+    reason = models.text(reason, "Eine Begründung", models.MAX_ITEM, required=True)
+    with closing(open_store(path)) as db, db:
+        db.execute("BEGIN IMMEDIATE")
+        found = next(entry for entry in small_claim_journal.quality(db) if entry["kind"] == kind)
+        if found["active"] == active and not found["alarm"]:
+            raise ValueError("An dieser Tatsache ändert sich nichts.")
+        small_claim_journal.switch(db, kind, active, reason, actor, clock.utc_now())
+    return hint_quality(path)

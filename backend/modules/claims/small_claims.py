@@ -32,13 +32,17 @@ class SmallClaimRules:
     kinds: tuple[str, ...]
     unconfirmed_days: int = 180  # Löschfrist eines harmlosen oder ungeprüften Hinweises ab Entstehung
     confirmed_days: int = 365    # Löschfrist eines zutreffenden Hinweises ab Prüfung
+    review_days: int = 14        # Eigene Frist, um einen Hinweis zu klären
+    alarm_count: int = 20        # Ab so vielen Prüfungen einer Tatsache zählt ihr Anteil harmloser Treffer
+    alarm_share: int = 90        # Ab diesem Anteil in Prozent entscheidet die Geschäftsleitung, ob die Tatsache noch taugt
 
     def __post_init__(self):
-        if not self.version or not self.kinds or not 0 < self.claim_limit <= self.daily_limit or not 0 < self.unconfirmed_days <= self.confirmed_days:
+        if not self.version or not self.kinds or not 0 < self.claim_limit <= self.daily_limit or not 0 < self.unconfirmed_days <= self.confirmed_days \
+                or not 0 < self.review_days < self.unconfirmed_days or self.alarm_count < 1 or not 0 < self.alarm_share <= 100:
             raise ValueError("Die Regel für kleine Schäden ist ungültig.")
 
 
-RULES = SmallClaimRules("kleinschaden-demo-v1", Decimal("500"), Decimal("5000"), ("property_damage", "rental_damage", "borrowed_item", "favour_damage"))
+RULES = SmallClaimRules("kleinschaden-demo-v2", Decimal("500"), Decimal("5000"), ("property_damage", "rental_damage", "borrowed_item", "favour_damage"))
 
 
 @dataclass(frozen=True)
@@ -64,6 +68,20 @@ class Result:
     @property
     def granted(self):
         return self.outcome == GRANT
+
+
+COMPARISON_NOTE = ("Wir vergleichen Dateien, Rechnungsnummern und den Schadentag mit anderen Schäden. Stimmt etwas überein, prüft das eine Person und hört Sie an, bevor sie daraus "
+                   "etwas ableitet. Eine Übereinstimmung allein führt nie zu einer Ablehnung.")
+
+
+def blocks(outcomes, hints):
+    """Ein ungeprüfter Hinweis hält alles auf, was dem Kunden schaden kann (Art. 22 DSGVO). Die volle Zusage bleibt möglich."""
+    return any(outcome != "full" for outcome in outcomes) and any(hint["outcome"] is None for hint in hints)
+
+
+def useless(reviewed, harmless, rules=RULES):
+    """Liegt eine Tatsache so oft falsch, dass die Geschäftsleitung über sie entscheiden soll?"""
+    return reviewed >= rules.alarm_count and harmless * 100 >= reviewed * rules.alarm_share
 
 
 def _reason(code, text):

@@ -135,6 +135,8 @@ export const ELEMENTS = [
   ['portal.claim.instant_withdrawal_form', 'fixed', 'Schaden: Einwilligung zurücknehmen'],
   ['portal.claim.demand_notice', 'fixed', 'Schaden: Hinweis zu Freiwilligkeit, Regel und Abgleich der Forderung'],
   ['portal.claim.demand_form', 'fixed', 'Schaden: Hergang, Verantwortung und Forderung bestätigen'],
+  ['portal.claim.comparison_notice', 'fixed', 'Schaden: Hinweis zum Abgleich mit anderen Schäden'],
+  ['portal.claim.party_form', 'open', 'Schaden: weiteren Beteiligten nennen'],
   ['portal.claim.open', 'open', 'Schaden: Angaben anzeigen'],
   ['portal.claim.supplement_form', 'open', 'Schaden: Angaben ergänzen'],
   ['portal.claim.advance_form', 'fixed', 'Schaden: Abschlag verlangen'],

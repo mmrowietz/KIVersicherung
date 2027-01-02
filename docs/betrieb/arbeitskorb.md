@@ -32,6 +32,9 @@ Schritt 48 im [Umbauplan](../plaene/automatisierungsumbau.md#48-ein-arbeitskorb-
 | Rente freigeben oder prüfen | [Renten festsetzen und prüfen](../schaden/personenschaeden-renten.md) | injuries | Prüfung spätestens nach zwölf Monaten |
 | Gutachten nachfragen | [Sachverständige einsetzen](../schaden/personenschaeden-renten.md#sachverständige) | injuries | Frist aus dem Auftrag |
 | Gesundheitsakte ohne Zuständige | [Gesundheitsakten führen](../schaden/personenschaeden-renten.md#gesundheitsakte) | injuries | Rolle management |
+| Rückgriff bei einem Dritten prüfen | [Rückgriff bei Dritten führen](../schaden/rueckgriff.md) | recourse | Rolle legal |
+| Auffälligkeit klären | Schäden prüfen und zuordnen | claims | [Ungeprüfte Auffälligkeiten](../schaden/rueckgriff.md#auffälligkeiten) |
+| Über eine unbrauchbare Tatsache entscheiden | Tatsachen der Regel abschalten | recourse | Rolle management |
 | Beitragsanpassung beschließen | Beiträge im Bestand anpassen | premium-adjustments | Rolle management |
 | Quartalsbericht freigeben | [Quartalsbericht](../recht/quartalsbericht.md) | reports | Rolle management |
 | Umsatz zuordnen | [Kontoauszüge](../zahlung/zahlungsverkehr.md) einlesen und unklare Umsätze klären, Rückzahlungen zu Schäden buchen | bank |  |
@@ -80,16 +83,17 @@ Diese Aufgaben erzeugen keinen offenen Fall:
 | Umsatz im Kontoauszug | Fünf Tage nach der Auswertung, so lange ruhen Mahnungen an mögliche Zahler | eigene |
 | Möglicher Sanktionstreffer | Am selben Tag | eigene |
 | Notfallplan | Ein Jahr nach dem letzten Beschluss | eigene |
+| Auffälligkeit | 14 Tage nach der Entstehung | eigene |
 | Einspruch, Anliegen | Regeln der [Einsprüche](../schaden/einsprueche.md) und des [Postfachs](postfach.md) | eigene |
 
 Fälle ohne gesetzliche oder eigene Frist stehen am Ende. Der Korb erfindet keine Fristen.
 
 ## Umsetzung
 
-- `backend/modules/worklist/register.py`: Arten, abgedeckte Aufgaben, Ausnahmen, Regel `arbeitskorb-demo-v10`.
+- `backend/modules/worklist/register.py`: Arten, abgedeckte Aufgaben, Ausnahmen, Regel `arbeitskorb-demo-v11`.
 - `backend/database/worklist_store.py`: Fälle aus den Fachbeständen, Vertretung und Erinnerung. Migration v049 mit `worklist_deputies` und `worklist_reminders`.
 - `GET /api/internal/worklist`, `POST /api/internal/worklist/kinds/{art}/deputy` mit `deputy` (nur Rolle `management`).
-- Ein Ablauf, der ohne Freigabe gewollt nur mitrechnet ([kleine Schäden](../schaden/kleine-schaeden.md)), ist kein Fall. Angehalten ist er einer.
+- Ein Ablauf, der ohne Freigabe gewollt nur mitrechnet ([kleine Schäden](../schaden/kleine-schaeden.md), [Rückgriff](../schaden/rueckgriff.md)), ist kein Fall. Angehalten ist er einer.
 - Tageslauf `worklist-reminders`, ein [automatischer Ablauf](aufsicht-automatik.md). Er wird angehalten und freigegeben wie die übrigen. In einem bestehenden Bestand beginnen die Erinnerungen erst, wenn die Rolle `legal` die Gutachten B33 freigegeben hat und jemand die Regel freigibt. Nur ein neu angelegter Bestand übernimmt sie beim Einrichten.
 - `webapp/internal-workspace/worklist.mjs`: Liste und, über den Fachseiten, Grund und Frist des gewählten Falls.
 

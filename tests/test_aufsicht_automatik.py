@@ -87,11 +87,12 @@ class SwitchTests(OversightCase):
     begins_in = -270
 
     def test_every_daily_job_stops_and_continues(self):
-        release(register.SMALL_CLAIMS, rulesets.current()[register.SMALL_CLAIMS])
+        for trial in (register.SMALL_CLAIMS, register.RECOURSE):
+            release(trial, rulesets.current()[trial])
         for job, run in daily.JOBS:
             with self.subTest(job):
                 switch(job)
-                if job == register.SMALL_CLAIMS:  # Angehalten rechnet sie weiter mit, siehe tests/test_kleine_schaeden.py
+                if job in (register.SMALL_CLAIMS, register.RECOURSE):  # Angehalten rechnen sie weiter mit, siehe tests/test_kleine_schaeden.py und tests/test_rueckgriff.py
                     self.assertNotIn("held", run())
                     switch(job, "running")
                     continue
@@ -224,12 +225,12 @@ class ReleaseTests(OversightCase):
 
     def test_setup_adopts_the_shipped_rules_once(self):
         shipped = {code: version for code, version in rulesets.current().items() if not oversight_store.PROCESSES[code].trial}
-        self.assertEqual(set(rulesets.current()) - set(shipped), {"small-claims"})  # Rechnet nur mit, bis jemand die Regel freigibt
+        self.assertEqual(set(rulesets.current()) - set(shipped), {"small-claims", "recourse-demands"})  # Rechnet nur mit, bis jemand die Regel freigibt
         with closing(store.open_store()) as db:
             self.assertEqual({row["process"]: row["ruleset"] for row in db.execute("SELECT * FROM automation_releases WHERE origin = 'initial'")}, shipped)
             journal.adopt(db, {"dunning": "spätere Version"}, "2099-01-01T00:00:00+00:00")
             self.assertFalse(journal.released(db, "dunning", "spätere Version"))
-        self.assertEqual(runner.LATEST, 64)
+        self.assertEqual(runner.LATEST, 65)
 
 
 CURRENT = rulesets.current()

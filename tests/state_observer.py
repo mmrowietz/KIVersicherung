@@ -14,7 +14,7 @@ from backend.database.paths import auth_path, calculations_path
 from backend.database.policy_store import _cancelled_by
 from backend.modules.bank import journal as bank
 from backend.modules.billing import dunning, installments, mandates, payments, refunds
-from backend.modules.claims import analysis_journal, consents
+from backend.modules.claims import analysis_journal, consents, recourse_journal, small_claim_journal
 from backend.modules.claims import repository as claims
 from backend.modules.customers import conversations, deaths, identity, mail_addresses, mail_hints
 from backend.modules.disclosure import journal as disclosures
@@ -211,6 +211,12 @@ def _general(db, today):
         yield "small_claim", claim, "none" if outcome is None else "person" if outcome == "person" else "granted" if stage == "decision" else "eligible"
     for number, outcome in rows("SELECT h.id, r.outcome FROM claim_hints h LEFT JOIN claim_hint_reviews r ON r.hint_id = h.id"):
         yield "claim_hint", number, outcome or "open"
+    for fact in small_claim_journal.quality(db):
+        yield "hint_fact", fact["kind"], "on" if fact["active"] else "off"
+    for (number,) in rows("SELECT id FROM claim_third_parties WHERE root_id IS NULL"):
+        yield "claim_party", number, "known"
+    for (number,) in rows("SELECT id FROM recourse_cases"):
+        yield "recourse", number, recourse_journal.find(db, number)["state"]
     for number, outcome in rows("SELECT r.id, e.outcome FROM reading_runs r LEFT JOIN reading_results e ON e.run_id = r.id"):
         yield "reading", number, "waiting" if outcome is None else "completed" if outcome == "completed" else "failed"
     for number, done in rows("SELECT id, EXISTS (SELECT 1 FROM proceeding_letter_checks c WHERE c.letter_id = l.id AND c.outcome = 'done') FROM proceeding_letters l"):

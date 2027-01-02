@@ -6,7 +6,7 @@ Auskunft und Löschung lesen denselben Katalog. Jede Tabelle des Vertragsbestand
 import hashlib
 import json
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from .. import identity
 from ..service import ADDRESS_FIELDS, FIELDS
@@ -25,7 +25,7 @@ SECURITY_COLUMNS = {"salt", "code_hash", "session_ref"}  # Prüfwerte von Codes 
 IN_REVIEW = "wird von einer Person geprüft, kann Angaben zu Dritten enthalten"
 # Spalten mit freiem Text. Im Portal prüft eine Person, was davon intern bleibt.
 FREE_TEXT = {"reason", "request_reason", "note", "reference", "content", "remedy_details", "facts", "fields", "text", "missing", "evidence", "deception"}
-AUTOMATED = {"Regel", "Kleinschadenregel", "Testregel", "Tarifregel", "Personalregel", "Rechenregel", "system"}  # Erfasser, hinter denen keine Person steht
+AUTOMATED = {"Regel", "Kleinschadenregel", "Testregel", "Tarifregel", "Personalregel", "Rechenregel", "Rückgriffsregel", "system"}  # Erfasser, hinter denen keine Person steht
 # Freitexte, die der Kunde schon kennt. Jede andere Spalte steht bei ihrer Tabelle in ``staff_text`` oder ``withheld``.
 KNOWN_TEXT = {
     **dict.fromkeys(("portal_letters", "customer_letters", "documents", "application_letters"), "Schreiben an den Kunden"),
@@ -95,6 +95,7 @@ _DECLARATIONS = f"(SELECT declaration_id FROM withdrawal_results WHERE {_in('app
 _INQUIRIES = f"inquiry_id IN (SELECT id FROM application_inquiries WHERE {_in('application_id', 'applications')})"
 _REFUNDS = f"order_id IN (SELECT id FROM refund_orders WHERE {_OWN})"
 _ANNUITIES = f"annuity_id IN (SELECT id FROM annuities WHERE claim_id IN {_CLAIMS})"
+_RECOURSE = f"case_id IN (SELECT id FROM recourse_cases WHERE claim_id IN {_CLAIMS})"
 _COMMISSIONS = f"commission_id IN (SELECT id FROM expert_commissions WHERE claim_id IN {_CLAIMS})"
 _ORDERS = f"""({_OWN} OR claim_payment_id IN (SELECT id FROM claim_payments WHERE {_CLAIM_ITEMS}) OR annuity_payment_id IN (SELECT id FROM annuity_payments WHERE {_ANNUITIES})
     OR expert_invoice_id IN (SELECT id FROM expert_invoices WHERE {_COMMISSIONS}))"""
@@ -176,6 +177,26 @@ def _letters(scope, title, inside):
             Table("proceeding_letter_checks", scope, f"Prüfung möglicher Fristen, {title}", found, {"reason": ERASED}, disclosed=False),
             Table("reading_runs", scope, f"Schreiben, die eine KI gelesen hat, {title}", found, {"input": ERASED, "input_sha256": ERASED_HASH}, disclosed=False),
             Table("reading_results", scope, f"Ergebnisse der KI zu Schreiben, {title}", runs, {"detail": ERASED}, disclosed=False))
+
+
+def _recoveries(suffix, condition, title, disclosed=True):
+    """Eigene Forderungssachen mit ihren Verfahren. Warum der Versicherer klagt oder nicht, ist interne Einschätzung. Ihre Auskunft ist rechtlich zu klären.
+
+    Ein Rückgriff betrifft einen Dritten. Ihn nennt die Auskunft an den Kunden nicht.
+    """
+    own = f"{_OWN} AND {condition}"
+    inside = f"recovery_id IN (SELECT id FROM recoveries WHERE {own})"
+    suits = f"proceeding_id IN (SELECT id FROM proceedings WHERE {inside})"
+    named = lambda name: {"section": name + suffix} if suffix else {}
+    found = (
+        *_proceedings("contract", suffix or "_recovery", inside, title, result=_recovery_result),
+        Table("recoveries", "contract", f"Gerichtlich geltend gemachte Forderungen, {title}", own, {"reason": ERASED}, withheld=lambda row: ("reason",), **named("recoveries")),
+        Table("recovery_items", "contract", f"Forderungen je Vorschlag oder Klage, {title}", inside, **named("recovery_items")),
+        Table("recovery_decisions", "contract", f"Freigabe, {title}", inside, {"reason": ERASED}, withheld=lambda row: ("reason",), **named("recovery_decisions")),
+        Table("recovery_statements", "contract", f"Zinsen und Gerichtsgebühr, {title}", suits, **named("recovery_statements")),
+        Table("recovery_statement_items", "contract", f"Zinsen und Verjährung je Forderung, {title}", f"statement_id IN (SELECT id FROM recovery_statements WHERE {suits})", **named("recovery_statement_items")),
+        Table("proceeding_recovery_items", "contract", f"Eingereichte Beträge, {title}", suits, **named("proceeding_recovery_items")))
+    return found if disclosed else tuple(replace(table, disclosed=False) for table in found)
 
 
 def _recovery_result(row):
@@ -442,7 +463,15 @@ TABLES = (
     Table("claim_rule_checks", "contract", "Ergebnisse der Regel für kleine Schäden", f"claim_id IN {_CLAIMS}", withheld=lambda row: ("reasons",)),
     # Ob und wie Betroffene von einer Auffälligkeit erfahren, klärt die Rolle legal im Einzelfall (Gutachten N10). Sie nennt auch Schäden Dritter.
     Table("claim_hints", "contract", "Auffälligkeiten zu Schäden", f"claim_id IN {_CLAIMS}", disclosed=False),
-    Table("claim_hint_reviews", "contract", "Prüfung von Auffälligkeiten", f"hint_id IN (SELECT id FROM claim_hints WHERE claim_id IN {_CLAIMS})", {"reason": ERASED}, disclosed=False),
+    Table("claim_hint_reviews", "contract", "Prüfung von Auffälligkeiten", f"hint_id IN (SELECT id FROM claim_hints WHERE claim_id IN {_CLAIMS})", {"reason": ERASED, "hearing": ERASED}, disclosed=False),
+    # Der Kunde erfährt, was er selbst gemeldet hat. Was die App über einen Dritten festhält und fordert, betrifft den Dritten.
+    Table("claim_third_parties", "contract", "Weitere Beteiligte an Schäden", f"claim_id IN {_CLAIMS}", {"name": ERASED, "street": ERASED, "postal_code": ERASED, "city": ERASED, "facts": ERASED},
+          withheld=lambda row: () if row["channel"] == "customer" else ("name", "street", "postal_code", "city", "facts", "relation", "liable")),
+    Table("recourse_checks", "contract", "Prüfungen auf einen Rückgriff", f"claim_id IN {_CLAIMS}", {"reasons": "[]"}, disclosed=False),
+    Table("recourse_cases", "contract", "Rückgriffe bei Dritten", f"claim_id IN {_CLAIMS}", disclosed=False),
+    Table("recourse_decisions", "contract", "Forderungen an Dritte", _RECOURSE, {"reason": ERASED, "letter": ERASED}, disclosed=False),
+    Table("recourse_answers", "contract", "Antworten von Dritten", _RECOURSE, {"content": ERASED}, disclosed=False),
+    Table("recourse_receipts", "contract", "Zahlungen von Dritten", _RECOURSE, {"reason": ERASED}, disclosed=False),
     Table("claim_reserves", "contract", "Reserven für Teilschäden",
           _CLAIM_ITEMS, withheld=lambda row: ("amount",)),
     Table("claim_payments", "contract", "Zahlungen zu Schäden", _CLAIM_ITEMS, {"recipient_name": ERASED},
@@ -464,15 +493,8 @@ TABLES = (
     *_proceedings("contract", "_defence", f"claim_id IN {_CLAIMS}", "Klagen gegen den Kunden", ("claimant", "subject"), _defence_result),
     Table("proceeding_claim_items", "contract", "Teilschäden einer Klage gegen den Kunden",
           f"proceeding_id IN (SELECT id FROM proceedings WHERE claim_id IN {_CLAIMS})"),
-    *_proceedings("contract", "_recovery", f"recovery_id IN (SELECT id FROM recoveries WHERE {_OWN})", "Klagen des Versicherers", result=_recovery_result),
-    # Warum der Versicherer klagt oder nicht, ist interne Einschätzung. Ihre Auskunft ist rechtlich zu klären.
-    Table("recoveries", "contract", "Gerichtlich geltend gemachte Forderungen", _OWN, {"reason": ERASED}, withheld=lambda row: ("reason",)),
-    Table("recovery_items", "contract", "Forderungen je Vorschlag oder Klage", f"recovery_id IN (SELECT id FROM recoveries WHERE {_OWN})"),
-    Table("recovery_decisions", "contract", "Freigabe eigener Klagen", f"recovery_id IN (SELECT id FROM recoveries WHERE {_OWN})", {"reason": ERASED},
-          withheld=lambda row: ("reason",)),
-    Table("recovery_statements", "contract", "Zinsen und Gerichtsgebühr eigener Klagen", f"proceeding_id IN (SELECT id FROM proceedings WHERE recovery_id IN (SELECT id FROM recoveries WHERE {_OWN}))"),
-    Table("recovery_statement_items", "contract", "Zinsen und Verjährung je Forderung", f"statement_id IN (SELECT id FROM recovery_statements WHERE proceeding_id IN (SELECT id FROM proceedings WHERE recovery_id IN (SELECT id FROM recoveries WHERE {_OWN})))"),
-    Table("proceeding_recovery_items", "contract", "Eingereichte Beträge", f"proceeding_id IN (SELECT id FROM proceedings WHERE recovery_id IN (SELECT id FROM recoveries WHERE {_OWN}))"),
+    *_recoveries("", "recourse_id IS NULL", "Klagen des Versicherers"),
+    *_recoveries("_recourse", "recourse_id IS NOT NULL", "Rückgriff bei Dritten", disclosed=False),
     *_mailbox("contract", "", _CONTRACT_CONVERSATIONS, f"(claim_id IN {_CLAIMS} OR conversation_id IN {_CONTRACT_CONVERSATIONS})",
               "zu Verträgen und Schäden"),
     *_disputes("contract", "", _OWN, "zu Verträgen und Schäden"),
@@ -500,6 +522,8 @@ TABLES = (
 
 # Tabellen ohne eigene Angaben zu einer Person und warum die Auskunft sie nicht einzeln nennt.
 WITHOUT_PERSON = {
+    "claim_hint_tallies": "Zählung geprüfter Auffälligkeiten je Tatsache, ohne Bezug zu Schaden oder Person",
+    "claim_hint_switches": "Beschlüsse der Geschäftsleitung über die Tatsachen der Regel",
     "decision_reasons": "Vorlagen des Begründungskatalogs ohne Angaben zum Fall",
     "decision_reason_states": "Freigaben des Begründungskatalogs",
     "customer_time_intervals": "Aus den Kundenversionen abgeleitet",

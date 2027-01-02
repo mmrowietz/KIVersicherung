@@ -110,6 +110,8 @@ Leitung und Zuständige kommen zuerst, weil spätere Teile Beschlüsse und benan
 
 ## 81. Rückgriff und Betrugshinweise
 
+**Umgesetzt am 2. Januar 2027**, siehe [Rückgriff bei Dritten und Betrugshinweise](../schaden/rueckgriff.md).
+
 **Wo eine Person nötig ist:** Ein Betrugshinweis darf nie allein zur Ablehnung führen (Art. 22 DSGVO). Rückgriffe nutzen den vorhandenen Ablauf für eigene Forderungen.
 
 **Abnahme:** Nach jeder Zahlung prüft eine Regel, ob ein Dritter haftet (§ 86 VVG). Hinweise nennen die auslösenden Tatsachen, haben eine Löschfrist und werden auf Fehlalarme gemessen.

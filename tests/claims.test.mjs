@@ -321,7 +321,9 @@ test('Mitarbeitende sehen Gründe und klären Auffälligkeiten nur während der 
   assert.match(html, /&lt;Umzug&gt;/);
   assert.match(html, /2\. Fassung/);
   assert.doesNotMatch(smallClaimSection({ ...internal, reviewer: null, small_claim: small }), /<form/);
-  assert.equal(smallClaimSection({ ...internal, small_claim: { ...small, demand: null } }), '');
+  assert.equal(smallClaimSection({ ...internal, small_claim: { ...small, demand: null, hints: [] } }), '');
+  const found = smallClaimSection({ ...internal, reviewer: 'anna', small_claim: { ...small, demand: null } });  // Der Tageslauf findet Hinweise auch ohne Forderung.
+  assert.match(found, /Abgleich mit anderen Schäden[\s\S]*hints\/4\/review[\s\S]*name="hearing"/);
 });
 
 test('Das Ergebnis aus Stufe 1 bleibt bis zur Entscheidung verborgen', () => {
@@ -332,4 +334,6 @@ test('Das Ergebnis aus Stufe 1 bleibt bis zur Entscheidung verborgen', () => {
   const form = new FormData();
   form.append('outcome', 'dismissed'); form.append('reason', 'Umzug');
   assert.deepEqual(claimBody('hints/4/review', form), { outcome: 'dismissed', reason: 'Umzug' });
+  form.append('hearing', ' Kein Zusammenhang ');
+  assert.equal(claimBody('hints/4/review', form).hearing, 'Kein Zusammenhang');
 });

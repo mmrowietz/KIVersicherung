@@ -1,0 +1,158 @@
+written_on = "2027-01-02"
+model = "claude-opus-5-6"
+subject = "dcd9387f409ae1f1"
+certainty = "medium"
+builds_on = ["G1", "G2"]
+
+question = '''
+Was darf die App nach einer Schadenzahlung selbst gegen einen mithaftenden Dritten unternehmen?
+'''
+
+short_answer = '''
+Suchen, rechnen und eine klare Forderung an ein Unternehmen oder einen Versicherer stellen darf eine Regel. Der Anspruch des Kunden geht mit der Zahlung von selbst über [1].
+Bei Privatpersonen prüft eine sachkundige Person jeden Fall, bevor jemand eine Forderung erhält [2]. Wer mit dem Kunden zusammenlebt, wird gar nicht in Anspruch genommen [3].
+Verzicht, Streit und Klage entscheidet immer eine Person.
+'''
+
+facts = '''
+Kunden und Mitarbeitende melden weitere Beteiligte mit Art, Name, Anschrift, Beziehung zum Kunden und Beobachtungen. Über die Mithaftung urteilt nur die Schadenbearbeitung. Nach jeder Zahlung prüft der Tageslauf den Schaden und speichert Ergebnis und Gründe.
+Ohne Person fordert die Regel nur von Unternehmen und Versicherern, und nur wenn Mithaftung, Beziehung und Anschrift geklärt sind, der Kunde keinen Teil selbst trägt, kein Streit läuft und der Anspruch nicht verjährt scheint. Die Geschäftsleitung muss sie vorher freigeben. Ohne Freigabe legt sie den Fall nur an.
+Angehörige des Haushalts, Mitversicherte und nicht Haftende schließt das Programm aus, auch als Regel der Datenbank. Wird der Ausschluss später bekannt, endet der Fall sofort. Jede Forderung nennt Anteil, Frist und Begründung und enthält die Angaben zum Datenschutz. Die App versendet nichts.
+Für eine Klage gilt der Ablauf des Gutachtens B14 mit Vorschlag, Freigabe und Einreichung durch Personen.
+'''
+
+counter = '''
+Gegen die Forderung durch eine Regel spricht, dass der Anteil nach Köpfen nur ein Anfang ist. Tragen die Beteiligten verschieden viel bei, ist er falsch. Deshalb muss eine Person vorher die Mithaftung bejahen, und der Dritte kann widersprechen.
+Auch hinter einem Unternehmen kann eine einzelne Person stehen. Ein Einzelunternehmer ist als Mensch geschützt [2]. Im Zweifel erfasst ihn die Schadenbearbeitung als Privatperson.
+'''
+
+minimum = '''
+Auslöser: Privatperson, ungeklärte Haftung oder Beziehung, Teilleistung an den Kunden, Streit, Verzicht oder Klage.
+Person: Rolle legal mit Kenntnis der Haftung, bei einer Klage eine zweite Person.
+Angaben: Hergang, Beobachtungen, Zahlungen, Beziehung zum Kunden, Antwort des Dritten, Verjährung.
+Handlung: Anteil festlegen und fordern, ändern, verzichten oder beenden.
+Frist: 30 Tage für die erste Prüfung, immer vor der Verjährung.
+Nachweis: Prüfung der Regel, Begründung, Wortlaut der Forderung, Antwort und Eingänge.
+'''
+
+own_rules = '''
+Die Untergrenze von 50 Euro, die Zahlungsfrist von 30 Tagen und der Anteil nach Köpfen sind eigene Festlegungen. Auch dass Mitversicherte ohne gemeinsamen Haushalt nie in Anspruch genommen werden, ist eine eigene Regel zugunsten des Kunden.
+'''
+
+changes = '''
+1. Vor echtem Betrieb den Wortlaut der Forderung rechtlich prüfen und einen Versandweg festlegen.
+2. Eingänge von Dritten mit den Umsätzen der Bank abgleichen und in Reserve und Abschluss berücksichtigen.
+3. Forderungen zwischen Versicherern elektronisch austauschen.
+'''
+
+open_points = '''
+- Der Ausgleich zwischen mehreren Schädigern (§ 426 BGB) liegt nicht in der Rechtsdatenbank. Der Anteil nach Köpfen ist deshalb nicht belegt.
+- Ob eine Vorsatztat im Haushalt den Ausschluss aufhebt, nutzt die App nicht. Solche Fälle bleiben ohne Rückgriff.
+- Teilungsabkommen zwischen Versicherern sind nicht geprüft.
+- Die Verjährung rechnet vorsichtig ab dem Schadentag. Im Einzelfall kann sie später enden.
+'''
+
+[[sections]]
+title = "Wann darf die Regel allein fordern?"
+text = '''
+Der Übergang des Anspruchs folgt aus dem Gesetz [1]. Art. 22 DSGVO schützt nur betroffene Personen [2], also keine Unternehmen. Ist die Mithaftung vorher von einer Person bejaht, bleibt für die Regel eine Rechnung.
+'''
+result = '''
+Bei geklärten Fällen gegen Unternehmen und Versicherer genügt die Regel.
+'''
+
+[[sections]]
+title = "Was schützt den Kunden?"
+text = '''
+Der Übergang darf nicht zu seinem Nachteil geltend gemacht werden [4]. Trägt er einen Teil des Schadens selbst, gehen seine Ansprüche vor. Die Person muss das vor der Forderung bestätigen.
+Gegen Personen, mit denen er beim Schaden zusammenlebte, ist der Rückgriff gesperrt [3].
+'''
+result = '''
+Beide Grenzen prüft das Programm vor jeder Forderung.
+'''
+
+[[sections]]
+title = "Was erfährt der Dritte?"
+text = '''
+Seine Daten stammen vom Kunden. Deshalb muss der Versicherer ihn über die Verarbeitung unterrichten [5].
+'''
+result = '''
+Die Angaben stehen in jeder Forderung.
+'''
+
+[[ratings]]
+event = "claim_party_report"
+title = ""
+level = "0"
+reason = "Die Meldung ist eine Angabe des Kunden. Ein Ausschluss, den sie auslöst, begünstigt den Dritten [3]."
+provisions = "§ 86 VVG"
+
+[[ratings]]
+event = "recourse_check"
+title = ""
+level = "0"
+reason = "Die Prüfung ist Vorbereitung. Allein fordert die Regel nur von Unternehmen in geklärten Fällen, für sie gilt das Verbot automatischer Entscheidungen nicht [2]."
+provisions = "§ 86 VVG; Art. 22 DSGVO"
+
+[[ratings]]
+event = "recourse_demand"
+title = ""
+level = "3"
+reason = "Haftung, Haushalt [3] und Vorrang des Kunden [4] sind zu werten, bevor eine Privatperson eine Forderung erhält [2]."
+provisions = "§ 86 VVG; Art. 22 DSGVO"
+
+[[ratings]]
+event = "recourse_drop"
+title = ""
+level = "2"
+reason = "Das Ende schadet weder Kunde noch Drittem, kostet aber Geld der Versicherten. Eine Person begründet es."
+provisions = "§ 86 VVG"
+
+[[ratings]]
+event = "recourse_answer"
+title = ""
+level = "2"
+reason = "Die Erfassung ist einfach. Ob ein Schreiben die Forderung bestreitet, liest eine Person."
+provisions = "§ 86 VVG"
+
+[[ratings]]
+event = "recourse_receipt"
+title = ""
+level = "2"
+reason = "Einen Eingang trägt eine Person ein, solange die Bankumsätze nicht abgeglichen werden. Einen Verzicht entscheidet die Rolle legal."
+provisions = "§ 86 VVG"
+
+[[sources]]
+kind = "provision"
+act = "vvg"
+key = "p86"
+direction = "supports"
+quote = '''geht dieser Anspruch auf den Versicherer über, soweit der Versicherer den Schaden ersetzt'''
+
+[[sources]]
+kind = "provision"
+act = "dsgvo"
+key = "art22"
+direction = "limits"
+quote = '''die ihr gegenüber rechtliche Wirkung entfaltet oder sie in ähnlicher Weise erheblich beeinträchtigt'''
+
+[[sources]]
+kind = "provision"
+act = "vvg"
+key = "p86"
+direction = "limits"
+quote = '''mit der er bei Eintritt des Schadens in häuslicher Gemeinschaft lebt, kann der Übergang nach Absatz 1 nicht geltend gemacht werden'''
+
+[[sources]]
+kind = "provision"
+act = "vvg"
+key = "p86"
+direction = "limits"
+quote = '''Der Übergang kann nicht zum Nachteil des Versicherungsnehmers geltend gemacht werden.'''
+
+[[sources]]
+kind = "provision"
+act = "dsgvo"
+key = "art14"
+direction = "limits"
+quote = '''Werden personenbezogene Daten nicht bei der betroffenen Person erhoben, so teilt der Verantwortliche der betroffenen Person Folgendes mit'''

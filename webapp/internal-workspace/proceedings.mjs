@@ -66,7 +66,7 @@ function recoveryFields(item) {
 function nextSteps(item, dispute) {
   const labels = dispute.proceeding_labels, path = `proceedings/${item.id}`, parts = [], defence = item.kind === 'defence', own = isOwn(item);
   if (item.can_implement && (defence || own)) {
-    parts.push(`<h4>Umsetzen</h4>${form('implementation', `${path}/implementation`, `${own ? recoveryFields(item) : defenceFields(item, dispute)}${area('Erläuterung für den Kunden', 'content', 3)}${checked}`, 'Umsetzen und informieren', true)}`);
+    parts.push(`<h4>Umsetzen</h4>${form('implementation', `${path}/implementation`, `${own ? recoveryFields(item) : defenceFields(item, dispute)}${dispute.recourse_id ? area('Erläuterung für die Akte', 'content', 3) : area('Erläuterung für den Kunden', 'content', 3) + checked}`, dispute.recourse_id ? 'Umsetzen' : 'Umsetzen und informieren', true)}`);
   } else if (item.can_implement) {
     const optional = item.outcome === 'objection' || dispute.decision_kind === 'complaint' || !dispute.proceeding_remedies.length;
     const remedies = dispute.proceeding_remedies.length ? [...dispute.proceeding_remedies, { kind: 'none', label: 'Keine Abhilfe passt, siehe Erläuterung', values: {} }] : [];

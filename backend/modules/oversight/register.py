@@ -27,6 +27,7 @@ IT_OPERATIONS = "it-operations"
 PRODUCT_MONITORING = "product-monitoring"
 DISCLOSURES = "disclosure-deadlines"
 ANNUITIES = "annuity-payments"
+RECOURSE = "recourse-demands"
 
 
 @dataclass(frozen=True)
@@ -117,7 +118,7 @@ PROCESSES = {item.code: item for item in (
             "Auswertungen warten. Schäden werden ohne sie bearbeitet.", "Art. 9, 22 DSGVO; Art. 4 KI-Verordnung", ("G1", "G3", "B16"), ("claim_analysis",), "#/claims"),
     Process(SMALL_CLAIMS, "Kleine Schäden zusagen", "Sagt eindeutige kleine Sachschäden voll zu und zahlt sie bis zu einer festen Grenze. Lehnt nie ab und kürzt nie.",
             "Die Regel rechnet nur mit. Über jeden Schaden entscheidet eine Person.", "§ 37 BDSG; Art. 22, 35 DSGVO; §§ 14, 100 VVG; § 29 VAG", ("G1", "B16", "B17", "B18", "N10"),
-            ("claim_grant_check", "claim_review", "claim_decision", "claim_payment_proposal", "claim_payment_approval", "claim_hint_deletion"), "#/claims", True, True),
+            ("claim_grant_check", "claim_review", "claim_decision", "claim_payment_proposal", "claim_payment_approval", "claim_hint_scan", "claim_hint_deletion"), "#/claims", True, True),
     Process(MESSAGE_TRIAGE, "Nachrichten einordnen", "Ergänzt mit einem selbst betriebenen Modell Hinweise auf Kündigung, Widerruf, Einspruch und einfache Fragen. Entfernt keinen Hinweis der festen Regel.",
             "Nachrichten warten auf eine Person. Die feste Regel markiert eilige weiter.", "§ 130 BGB; Art. 4 KI-Verordnung", ("B22", "N22"), ("message_triage",), "#/mailbox"),
     Process(MESSAGE_ANSWERS, "Einfache Fragen beantworten", "Beantwortet fünf bekannte Fragen mit festen Sätzen aus dem Vertrag. Entscheidet nichts und lehnt nichts ab.",
@@ -169,6 +170,9 @@ PROCESSES = {item.code: item for item in (
     Process(ANNUITIES, "Fällige Renten zahlen", "Zahlt freigegebene Renten nach einem Personenschaden zum fälligen Tag, nach der Sanktionsprüfung.",
             "Fällige Raten bleiben offen. Nach dem Anhalten holt der nächste Lauf sie nach. Bis dahin droht Verzug.", "§ 843 BGB; § 14 VVG",
             ("B42",), ("annuity_payment",), "#/injuries"),
+    Process(RECOURSE, "Rückgriff bei Dritten fordern", "Prüft nach jeder Zahlung, ob ein Dritter mithaftet, und stellt klare Forderungen an Unternehmen und Versicherer.",
+            "Die Prüfung läuft weiter, jeden Fall entscheidet eine Person mit der Rolle legal. Die Regel stellt keine Forderung.", "§ 86 VVG; Art. 22 DSGVO; § 23 VAG",
+            ("G1", "B44"), ("recourse_check",), "#/recourse", True, True),
     Process(DISCLOSURES, "Rechte aus falschen Angaben verfallen lassen", "Schließt Fälle zu falschen Angaben und Gefahrerhöhung, sobald keine Erklärung mehr rechtzeitig zugehen kann.",
             "Abgelaufene Fälle bleiben im Arbeitskorb stehen. Eine verspätete Erklärung verhindert das Programm trotzdem.", "§§ 21, 24 VVG; § 124 BGB",
             ("B40",), ("disclosure_expiry",), "#/disclosure-cases"),

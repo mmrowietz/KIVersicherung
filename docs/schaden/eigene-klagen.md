@@ -45,6 +45,7 @@ Schritt 25, dritter Teil (Anforderung A14), Umfang nach E18. Zahlt ein Kunde tro
 ## Regeln `recovery-demo-v1`
 
 - **Beiträge:** Das [Mahnverfahren](../zahlung/mahnung.md) ist abgeschlossen, also ist die letzte Mahnung zugestellt und jede Frist abgelaufen. Nach einem beendeten Einspruch läuft die Mindestfrist erneut. Auch frühere Versicherungsnehmer schulden ihren Teil.
+- **Rückgriff:** Auch eine unbezahlte Forderung an einen Dritten läuft hier vor Gericht, siehe [Rückgriff bei Dritten](rueckgriff.md). Der Kunde sieht sie nicht. Freigeben darf nur, wer sie nicht selbst gefordert hat.
 - **Rückforderungen:** Sie sind 30 Tage nach der letzten Entscheidung über den Teilschaden durchsetzbar (Demowert). Solange eine Klage gegen den Kunden zu diesem Teilschaden läuft, ruhen sie.
 - **Betrag:** Vorgeschlagen wird der heute offene Betrag, eingereicht der kleinere aus offenem und freigegebenem. Ein Titel verhindert, dass dieselbe Forderung erneut geltend gemacht wird. Nach Rücknahme, Ablehnung oder Verfall geht das.
 - **Gericht:** Einen Mahnbescheid erlässt das zentrale Mahngericht am Sitz des Antragstellers (§ 689 ZPO). Der Antrag nennt das Gericht für den Streitfall (§ 690 ZPO), hier das am Wohnsitz des Kunden. Eine Klage geht unmittelbar dorthin. Die App zeigt den Wohnsitz und bestimmt kein Gericht.

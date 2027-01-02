@@ -20,18 +20,22 @@ function checkText({ check, hidden }) {
 
 function hintRow(hint, outcomes, mayReview) {
   const text = `<strong>${escapeHtml(hint.label)}</strong>${hint.other_claim_id ? ` Anderer Schaden: <a href="#/claims/${escapeHtml(hint.other_claim_id)}">${escapeHtml(hint.other_number)}</a>` : ''}`;
-  if (hint.outcome) return `<li>${text}<br>${escapeHtml(`${hint.outcome_label}, geprüft am ${dayOf(hint.reviewed_at)} von ${hint.reviewed_by}: ${hint.reason}`)}</li>`;
+  if (hint.outcome) return `<li>${text}<br>${escapeHtml(`${hint.outcome_label}, geprüft am ${dayOf(hint.reviewed_at)} von ${hint.reviewed_by}: ${hint.reason}${hint.hearing ? ` Anhörung: ${hint.hearing}` : ''}`)}</li>`;
   return `<li>${text}${mayReview ? `<form class="application-form" data-claim="hints/${Number(hint.id)}/review"><label>Ergebnis <select name="outcome" required><option value="">Bitte wählen</option>${
     Object.entries(outcomes).map(([code, label]) => `<option value="${escapeHtml(code)}">${escapeHtml(label)}</option>`).join('')}</select></label>
-    <label>Begründung <input name="reason" maxlength="1000" required></label><button class="filter">Auffälligkeit klären</button></form>` : ''}</li>`;
+    <label>Begründung <input name="reason" maxlength="1000" required></label>
+    <label>Was sagt der Kunde dazu? Nötig, wenn der Hinweis zutrifft. <textarea name="hearing" rows="2" maxlength="1000"></textarea></label><button class="filter">Auffälligkeit klären</button></form>` : ''}</li>`;
 }
 
 export function smallClaimSection(claim) {
   const data = claim.small_claim;
-  if (!data?.demand) return '';
-  const hints = data.hints.length ? `<h4>Auffälligkeiten</h4><p>Eine Übereinstimmung ist kein Verdacht und kein Grund für eine Ablehnung. Für Kunden nicht sichtbar.${claim.reviewer ? '' : ' Klären kann sie, wer den Schaden prüft.'}</p>
+  if (!data || !(data.demand || data.hints.length)) return '';
+  const hints = data.hints.length ? `<h4>Auffälligkeiten</h4><p>Eine Übereinstimmung ist kein Verdacht und kein Grund für eine Ablehnung. Solange eine offen ist, lässt sich nur die volle Leistung entscheiden. Für Kunden nicht sichtbar.${claim.reviewer ? '' : ' Klären kann sie, wer den Schaden prüft.'}</p>
     <ul>${data.hints.map((hint) => hintRow(hint, data.hint_outcomes, Boolean(claim.reviewer))).join('')}</ul>` : '';
-  return `<h3>Bestätigte Forderung und Regel</h3>${info('claim.small_claim')}${demandText(data)}${checkText(data)}${hints}`;
+  return data.demand ? `<h3>Bestätigte Forderung und Regel</h3>${info('claim.small_claim')}${demandText(data)}${checkText(data)}${hints}` : `<h3>Abgleich mit anderen Schäden</h3>${hints}`;
 }
 
-export const hintBody = (form) => ({ outcome: form.get('outcome'), reason: form.get('reason') });
+export function hintBody(form) {
+  const hearing = (form.get('hearing') ?? '').trim();
+  return { outcome: form.get('outcome'), reason: form.get('reason'), ...(hearing && { hearing }) };
+}

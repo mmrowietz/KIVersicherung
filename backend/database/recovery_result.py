@@ -4,7 +4,7 @@ from decimal import Decimal
 from . import claim_store, clock, receivables, settlement
 from ..modules.billing import service as billing
 from ..modules.billing.payments import positive_amount
-from ..modules.claims import models
+from ..modules.claims import models, recourse_journal
 from ..modules.claims import repository as claims
 from ..modules.disputes import proceedings, recoveries
 from ..modules.documents import service as documents
@@ -64,6 +64,8 @@ def carry_out(db, item, amounts, actor, recorded):
         waived = min(lost, Decimal(still.get(entry["key"], "0")))
         if waived and entry["invoice_id"]:
             invoices[entry["invoice_id"]] = invoices.get(entry["invoice_id"], ZERO) + waived
+        elif waived and entry["recourse_id"]:
+            recourse_journal.receive(db, entry["recourse_id"], "waiver", str(waived), entry["currency"], f"Ergebnis {item['number']}", actor, recorded)
         elif waived:
             claim = claims.get(db, recovery["claim_id"])
             part = next(part for part in claim["items"] if part["id"] == entry["claim_item_id"])
@@ -78,6 +80,8 @@ def carry_out(db, item, amounts, actor, recorded):
 
 def letter(db, item, outcome, recorded, content=None, changes=()):
     recovery = recoveries.find(db, item["recovery_id"])
+    if recovery["recourse_id"]:
+        return  # Das Verfahren betrifft einen Dritten. Der Kunde erhält dazu kein Schreiben.
     recipient, contact = settlement.reachable(db, recovery["customer_id"])
     amounts = receivables.open_amounts(db, recovery, clock.business_day(recorded))
     documents.create_recovery_result(

@@ -65,9 +65,9 @@ _TOLD_DEFENCE = {"upheld": "Das Gericht gibt der Gegenseite recht", "partly_uphe
                  "withdrawn": "Die Gegenseite hat ihre Klage zurückgenommen", "dismissed": TOLD["dismissed"]}
 # Eigene Verfahren: Ergebnis aus Sicht der Forderung des Versicherers
 _RECOVERY = {"upheld": "Forderung zugesprochen", "partly_upheld": "Forderung teilweise zugesprochen", "repelled": "Forderung abgewiesen",
-             "acknowledged": "Forderung vom Kunden anerkannt", "settled": "Verglichen", "satisfied": "Forderung bezahlt", "withdrawn": "Vom Versicherer zurückgenommen",
+             "acknowledged": "Forderung anerkannt", "settled": "Verglichen", "satisfied": "Forderung bezahlt", "withdrawn": "Vom Versicherer zurückgenommen",
              "dismissed": OUTCOMES["dismissed"]}
-_PAYMENT_ORDER = {"objected": "Widerspruch des Kunden", "upheld": "Vollstreckungsbescheid erlassen", **{key: _RECOVERY[key] for key in ("satisfied", "withdrawn", "dismissed")}}
+_PAYMENT_ORDER = {"objected": "Widerspruch eingelegt", "upheld": "Vollstreckungsbescheid erlassen", **{key: _RECOVERY[key] for key in ("satisfied", "withdrawn", "dismissed")}}
 _TOLD_RECOVERY = {"upheld": "Das Gericht spricht uns die Forderung zu", "partly_upheld": "Das Gericht spricht uns die Forderung teilweise zu",
                   "repelled": "Das Gericht weist unsere Forderung ab", "acknowledged": "Sie haben die Forderung anerkannt", "settled": "Einigung",
                   "satisfied": "Sie haben die Forderung bezahlt", "withdrawn": "Wir haben das Verfahren beendet", "dismissed": TOLD["dismissed"],
@@ -109,7 +109,8 @@ def told(kind, outcome):
 
 def parties(kind):
     """Wer ein Rechtsmittel einlegen kann. Nach einem Mahnbescheid klagt der Versicherer nur mit neuer Freigabe."""
-    return _DEFENCE_PARTIES if kind == "defence" else {"customer": PARTIES["customer"]} if kind == "payment_order" else PARTIES
+    own = {"customer": "Gegner der Forderung"}  # Kunde oder, bei einem Rückgriff, ein Dritter
+    return _DEFENCE_PARTIES if kind == "defence" else own if kind == "payment_order" else PARTIES | own if kind == "recovery" else PARTIES
 
 
 def _nothing_to_do(kind, outcome):
@@ -274,7 +275,7 @@ def _running_against(db, customer_id, condition):
 
 
 _DEFENDING = "SELECT 1 FROM proceedings p JOIN claims c ON c.id = p.claim_id WHERE p.id = ? AND c.customer_id IN (SELECT value FROM json_each(?))"
-_SUING = "SELECT 1 FROM proceedings p JOIN recoveries r ON r.id = p.recovery_id WHERE p.id = ? AND r.customer_id IN (SELECT value FROM json_each(?))"
+_SUING = "SELECT 1 FROM proceedings p JOIN recoveries r ON r.id = p.recovery_id WHERE p.id = ? AND r.recourse_id IS NULL AND r.customer_id IN (SELECT value FROM json_each(?))"
 
 
 def opposing(db, item):
@@ -283,7 +284,8 @@ def opposing(db, item):
     Wer den Kunden zurzeit gegen Geschädigte verteidigt, klagt auch zu keiner anderen Sache gegen ihn, und umgekehrt.
     """
     if item.get("recovery_id"):
-        return _running_against(db, db.execute("SELECT customer_id FROM recoveries WHERE id = ?", (item["recovery_id"],)).fetchone()[0], _DEFENDING)
+        customer, recourse = db.execute("SELECT customer_id, recourse_id FROM recoveries WHERE id = ?", (item["recovery_id"],)).fetchone()
+        return set() if recourse else _running_against(db, customer, _DEFENDING)  # Ein Rückgriff richtet sich nicht gegen den Kunden.
     if item["claim_id"] is None:
         return defenders(db, db.execute("SELECT claim_id FROM disputes WHERE id = ?", (item["dispute_id"],)).fetchone()[0])
     last = "(SELECT assignee FROM {table} WHERE {key} = d.id AND kind = 'assignment' ORDER BY id DESC LIMIT 1)"

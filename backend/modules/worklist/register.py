@@ -1,7 +1,7 @@
 """Arten von Fällen im Arbeitskorb, die Aufgaben, die sie abdecken, und die begründeten Ausnahmen."""
 from dataclasses import dataclass
 
-VERSION = "arbeitskorb-demo-v10"
+VERSION = "arbeitskorb-demo-v11"
 REMINDER_DAYS = 3  # Werktage vor Fristablauf
 LAW, OWN = "law", "own"
 
@@ -43,6 +43,9 @@ KINDS = {
     "disclosure-case": Kind("Falsche Angaben oder Gefahrerhöhung", ("duty-of-disclosure",), "#/disclosure-cases"),
     "annuity": Kind("Rente freigeben oder prüfen", ("annuities",), "#/injuries"),
     "expert": Kind("Gutachten nachfragen", ("experts",), "#/injuries"),
+    "recourse": Kind("Rückgriff bei einem Dritten prüfen", ("recourse",), "#/recourse", "legal"),
+    "claim-hint": Kind("Auffälligkeit klären", ("claim-review",), "#/claims"),
+    "hint-quality": Kind("Über eine unbrauchbare Tatsache entscheiden", ("claim-hint-control",), "#/recourse", "management"),
     "health-file": Kind("Gesundheitsakte ohne Zuständige", ("health-records",), "#/injuries", "management"),
     "delivery": Kind("Zustellung klären", ("delivery-exceptions",), "#/deliveries"),
     "event-review": Kind("Unklares Vertragsereignis", ("event-reviews",), "#/event-reviews"),

@@ -572,7 +572,7 @@ state = "partly"
 size = "mehrere L"
 needs = [47]
 docs = ["automatisierungsumbau.md", "pflichtprozesse-plan.md"]
-rest = "Plan liegt vor, Schritte 74 bis 80 sind fertig. Offen sind 81 und 82"
+rest = "Plan liegt vor, Schritte 74 bis 81 sind fertig. Offen ist 82"
 model = "Sonnet 5.6, mittel"
 
 [[steps]]
@@ -851,11 +851,12 @@ rest = "Verantwortlichen Aktuar bestellen, Gesundheitsdaten verschlüsseln, verl
 id = 81
 title = "Rückgriff bei Dritten und Betrugshinweise"
 area = "Pflichtprozesse"
-state = "proposed"
+state = "done"
 size = "M"
 needs = [80]
-docs = ["pflichtprozesse-plan.md"]
+docs = ["pflichtprozesse-plan.md", "rueckgriff.md"]
 model = "Opus 5.6, mittel"
+rest = "Schreiben und Anteil nach Köpfen juristisch prüfen lassen, Regel für kleine Schäden neu freigeben, Zahlungen Dritter mit Kontoauszügen abgleichen"
 
 [[steps]]
 id = 82

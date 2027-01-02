@@ -1,9 +1,9 @@
 """Kennzahlen je Ablauf. Sie nennen nie Mitarbeitende, denn gemessen wird der Ablauf und nicht die Person."""
 from datetime import datetime
 
-from .register import AGENT, CLAIM_ANALYSIS, CONCLUSION, LEGAL, LETTER_READING, MARKET, MESSAGE_ANSWERS, MESSAGE_TRIAGE, OPINIONS, PROCESSES, PROPOSALS, RENEWALS, SMALL_CLAIMS, WITHDRAWALS
+from .register import AGENT, CLAIM_ANALYSIS, CONCLUSION, LEGAL, LETTER_READING, MARKET, MESSAGE_ANSWERS, MESSAGE_TRIAGE, OPINIONS, PROCESSES, PROPOSALS, RECOURSE, RENEWALS, SMALL_CLAIMS, WITHDRAWALS
 from .sampling import SOURCES
-from ..claims import small_claim_journal, small_claims
+from ..claims import recourse, small_claim_journal, small_claims
 
 RULESET = "automatik-kennzahlen-v1"
 _WITHOUT_RUNS = {WITHDRAWALS, LEGAL, OPINIONS, AGENT, CLAIM_ANALYSIS, MESSAGE_TRIAGE, MESSAGE_ANSWERS, LETTER_READING, MARKET}  # Protokoll außerhalb von job_runs
@@ -29,6 +29,11 @@ _BY_PERSON[WITHDRAWALS] = f"""SELECT COUNT(*) FROM withdrawal_results WHERE {_SP
 _CASES[SMALL_CLAIMS] = f"SELECT COUNT(DISTINCT claim_id) FROM claim_rule_checks WHERE {_SPAN}"
 _BY_PERSON[SMALL_CLAIMS] = f"""SELECT COUNT(DISTINCT claim_id) FROM claim_rule_checks WHERE {_SPAN} AND claim_id NOT IN (
     SELECT claim_id FROM claim_rule_checks WHERE stage = 'decision' AND outcome = 'grant' AND {_SPAN})"""
+# Schäden, bei denen ein Dritter haften kann. Ohne Forderung der Regel entscheidet eine Person.
+_POSSIBLE = f"SELECT COUNT(DISTINCT claim_id) FROM recourse_checks WHERE {_SPAN} AND outcome IN ('missing', 'person', 'demand')"
+_CASES[RECOURSE] = _POSSIBLE
+_BY_PERSON[RECOURSE] = f"""{_POSSIBLE} AND claim_id NOT IN (
+    SELECT claim_id FROM recourse_cases WHERE id IN (SELECT case_id FROM recourse_decisions WHERE recorded_by = '{recourse.ACTOR}' AND {_SPAN}))"""
 
 
 def _seconds(row):

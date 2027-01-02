@@ -29,7 +29,7 @@ Im Portal unter **Meine Schäden** erscheint nach abgeschlossenem Dialog das For
 
 Jede Bestätigung bleibt gespeichert, die neueste gilt. Ändert sich darin eine Angabe, entscheidet eine Person über den Widerspruch.
 
-## Regel `kleinschaden-demo-v1`
+## Regel `kleinschaden-demo-v2`
 
 Alle Bedingungen müssen erfüllt sein. Jede nicht erfüllte steht als eigener Grund im Ergebnis.
 
@@ -55,7 +55,9 @@ Die Beträge aus E38 sind Startwerte der Demo und fachlich nicht hergeleitet. Im
 | `same_invoice` | Rechnungsnummer und Aussteller stehen auch in einem anderen Schaden. |
 | `same_day` | Derselbe Kunde hat zum selben Vertrag und Schadentag einen weiteren Schaden gemeldet. |
 
-Herkunft, Name, Wohnort und Schadenhäufigkeit zählen nicht. Die prüfende Person hält je Hinweis fest, ob er zutrifft oder harmlos ist. Ein harmloser oder ungeprüfter Hinweis wird 180 Tage nach seiner Entstehung gelöscht, ein zutreffender ein Jahr nach der Prüfung. Die Fristen sind eigene Festlegungen. Unter **Automatische Abläufe** steht, wie viele Hinweise harmlos waren. Eine Tatsache mit vielen Fehlalarmen gehört in der nächsten Regelversion abgeschaltet.
+Herkunft, Name, Wohnort und Schadenhäufigkeit zählen nicht. Seit [Schritt 81](rueckgriff.md#auffälligkeiten) sucht der Tageslauf in allen Schäden mit offener Entscheidung, auch ohne bestätigte Forderung. Die prüfende Person hält je Hinweis innerhalb von 14 Tagen fest, ob er zutrifft oder harmlos ist. „Trifft zu“ verlangt eine Anhörung des Kunden. Bis dahin ist nur die volle Leistung möglich. Ein harmloser oder ungeprüfter Hinweis wird 180 Tage nach seiner Entstehung gelöscht, ein zutreffender ein Jahr nach der Prüfung. Die Fristen sind eigene Festlegungen. Unter **Automatische Abläufe** und **Rückgriff** steht, wie viele Hinweise harmlos waren. Ab 20 Prüfungen mit mindestens 90 % harmlosen Treffern entscheidet die Geschäftsleitung, ob die Tatsache abgeschaltet wird.
+
+Fassung 2 der Regel entstand mit dieser Änderung. Eine frühere Freigabe gilt für sie nicht.
 
 ## Zwei Stufen
 
@@ -82,13 +84,13 @@ Der Entwurf der [Folgenabschätzung](../recht/folgenabschaetzung-kleine-schaeden
 - `backend/database/small_claim_store.py`: Bestätigung und Prüfung in getrennten Transaktionen. Scheitert die Prüfung, bleibt die Bestätigung gespeichert, und der Tageslauf holt sie nach. `small_claim_view.py`: Ansicht für Kunden und Mitarbeitende.
 - Migration v056: `claim_demands`, `claim_demand_items`, `claim_rule_checks`, `claim_hints`, `claim_hint_reviews`. Nur Anfügen, Auffälligkeiten sind löschbar. Auslöser der Datenbank erlauben der Regel nur volle Zusagen mit gespeichertem Ergebnis, in bestätigter Höhe und innerhalb der Grenzen.
 - Der Lauf `small-claims` im [Tageslauf](../betrieb/tageslauf.md) prüft Bestätigungen nach und löscht fällige Auffälligkeiten, auch in Stufe 1.
-- Vorgänge `claim_demand`, `claim_grant_check`, `claim_hint_review` und `claim_hint_deletion` im [Vorgangskatalog](../betrieb/vorgangskatalog.md).
+- Vorgänge `claim_demand`, `claim_grant_check`, `claim_hint_review`, `claim_hint_deletion`, `claim_hint_scan` und `claim_hint_switch` im [Vorgangskatalog](../betrieb/vorgangskatalog.md).
 - Oberfläche: `webapp/customer-portal/claim-demand.mjs` und `webapp/internal-workspace/small-claims.mjs`. Nachweis und Freigabe stehen unter **Automatische Abläufe**.
 
 | Methode | Pfad | Inhalt |
 | --- | --- | --- |
 | POST | `/api/customer/claims/{id}/demand` | `items` (`position`, `assessment_id`, `amount`, `invoice_number`, `issuer`, `attachment_id`), `recipient` (`claimant`, `customer`), bei `claimant` auch `recipient_name`, `course_confirmed`, `liability`, `child`, `notice_version` |
-| POST | `/api/internal/claims/{id}/hints/{hinweis}/review` | `outcome` (`confirmed`, `dismissed`), `reason` |
+| POST | `/api/internal/claims/{id}/hints/{hinweis}/review` | `outcome` (`confirmed`, `dismissed`), `reason`, bei `confirmed` auch `hearing` |
 
 `GET /api/customer/claims/{id}` liefert zusätzlich `demand`, `GET /api/internal/claims/{id}` `small_claim`, `GET /api/internal/oversight` je Ablauf `evidence`.
 

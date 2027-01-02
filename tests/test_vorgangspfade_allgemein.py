@@ -40,6 +40,8 @@ from backend.database import backups, clock, disclosure_store, governance_store,
 from backend.database import personnel_store
 from backend.database import annuity_store, expert_store, health_store
 from injury_case import STAFF, InjuryCase
+from test_rueckgriff import RecourseCase
+from backend.database import recourse_store
 from backend.database.paths import contracts_path, data_dir
 from backend.jobs import bank_sample, claim_analysis, daily, erasure, legal_agent, legal_decisions, legal_import, legal_opinions, legal_positions, legal_prediction, market_fetch, readings, rulesets
 from backend.modules.billing import dunning
@@ -1468,7 +1470,8 @@ class ProceedingProcessTests(ProcessCase):
         self.result(key, "partly_granted")
         self.effect(key, "declined")
         self.deadlines(self.open())
-        self.assert_complete(("recovery", "filed", "completed"))  # Siehe RecoveryProcessTests.
+        # Siehe RecoveryProcessTests und RecourseProcessTests.
+        self.assert_complete(("recovery", "filed", "completed"), ("recourse", "demanded", "settled"), ("recourse", "disputed", "settled"))
 
     def deadlines(self, key):
         def enter(label, confirmed=True):
@@ -2336,7 +2339,7 @@ class SmallClaimTests(ProcessCase):
         store.start_claim_review(other, "anna")
         for hint, outcome in zip(store.claim_details(other)["small_claim"]["hints"], ("confirmed", "dismissed")):
             with self.step("claim_hint_review"):
-                store.review_claim_hint(other, hint["id"], outcome, "Geprüft", "anna")
+                store.review_claim_hint(other, hint["id"], outcome, "Geprüft", "anna", "Der Kunde wurde gehört")
         release(register.SMALL_CLAIMS, small_claims.RULES.version)
         self.check(fourth, "5000")
         for claim in (first, second, third):
@@ -2466,6 +2469,144 @@ class InjuryProcessTests(ProcessCase, InjuryCase):
         self.annuities_of(self.injury(day=101))
         self.experts(self.reviewed(day=102))
         self.assert_complete()
+
+
+class RecourseProcessTests(ProcessCase, RecourseCase):
+    begins_in = -200
+    codes = ("claim_party_report", "recourse_check", "recourse_demand", "recourse_drop", "recourse_answer", "recourse_receipt", "claim_hint_scan", "claim_hint_switch")
+
+    def fresh(self, **more):
+        """Gezahlter Schaden mit einem Beteiligten und dem Fall, den die Regel anlegt."""
+        self.offset = getattr(self, "offset", 20) + 1
+        claim = self.paid(amount="200", day=self.offset)
+        with self.step("claim_party_report"):
+            self.party(claim, **more)
+        with self.step("recourse_check"):
+            self.check()
+        return claim, self.cases()[-1]["id"]
+
+    def ask(self, case, **more):
+        with self.step("recourse_demand"):
+            self.demand(case, **more)
+
+    def drop(self, case):
+        with self.step("recourse_drop"):
+            recourse_store.drop(case, "Kein Erfolg zu erwarten", "anton")
+
+    def reply(self, case, *outcomes):
+        for outcome in outcomes:
+            with self.step("recourse_answer"):
+                recourse_store.answer(case, outcome, "Schreiben", str(TODAY), "anna")
+
+    def receive(self, case, *amounts):
+        for amount in amounts:
+            with self.step("recourse_receipt"):
+                recourse_store.receive(case, "payment", amount, "Beleg", "anna")
+
+    def exclude(self, claim):
+        with self.step("claim_party_report"):
+            self.party(claim, root=self.parties(claim)[0]["root_id"], relation="household")
+
+    def cases_by_people(self):
+        for state in ("open", "demanded", "disputed", "settled"):
+            _, case = self.fresh()
+            if state != "open":
+                self.ask(case)
+            if state == "disputed":
+                self.reply(case, "disputed")
+            if state == "settled":
+                self.receive(case, "100")
+            if state != "settled":
+                self.drop(case)
+        self.ask(case, share=60)
+        self.receive(case, "5", "15")
+        self.assertEqual(self.case(case)["state"], "settled")
+        _, case = self.fresh()
+        self.ask(case)
+        self.ask(case, share=40)
+        self.reply(case, "accepted", "disputed", "disputed", "accepted", "disputed")
+        self.receive(case, "5")
+        self.ask(case)
+        self.reply(case, "disputed")
+        self.receive(case, "95")
+
+    def exclusions(self):
+        for steps in ((), ("demand",), ("demand", "answer")):
+            claim, case = self.fresh()
+            if "demand" in steps:
+                self.ask(case)
+            if "answer" in steps:
+                self.reply(case, "disputed")
+            self.exclude(claim)
+
+    def by_rule(self):
+        claim, case = self.fresh(liable="unknown")
+        with self.at(self.day(150)):
+            self.redecide(store.claim_details(claim["id"]), amount="60")
+        store.record_claim_repayment(claim["id"], 1, "140", "anna")
+        with self.step("recourse_check"):
+            self.check()
+        self.assertEqual(self.case(case)["state"], "dropped")
+        claim, case = self.fresh(liable="unknown", kind="company")
+        self.release()
+        with self.step("claim_party_report"):
+            self.party(claim, root=self.parties(claim)[0]["root_id"], kind="company")
+        with self.step("recourse_check"):
+            self.check()
+        self.assertEqual(self.case(case)["state"], "demanded")
+        self.fresh(kind="company")
+
+    def hints(self):
+        for text in ("Vase", "Tisch"):
+            self.report(90, text=text)
+        with self.step("claim_hint_scan"):
+            small_claim_store.scan_hints()
+        for active in (False, True):
+            with self.step("claim_hint_switch"):
+                store.switch_hint("same_day", active, "Nach Auswertung", "lena")
+        with patch.object(small_claims, "useless", return_value=True), self.step("claim_hint_switch"):
+            store.switch_hint("same_day", True, "Bewusst beibehalten", "lena")
+
+    def test_every_path(self):
+        auth.create_user("anton", PASSWORD, ["internal", "legal"])
+        self.cases_by_people()
+        self.exclusions()
+        self.by_rule()
+        self.hints()
+        self.settle_and_drop()
+        self.lost_in_court()
+        self.assert_complete()
+
+    def lost_in_court(self):
+        """Das Gericht weist ab. Die Umsetzung verzichtet auf den Rest und erledigt den Rückgriff."""
+        auth.create_user("bea", PASSWORD, ["internal", "legal"])
+        for number, disputed in enumerate((True, False)):
+            claim, case = self.fresh()
+            self.ask(case)
+            if disputed:
+                self.reply(case, "disputed")
+            with self.at(ahead(31 + number)):
+                keys = next(entry for entry in store.list_recoveries()["receivables"] if entry["recourse_id"] == case)["items"]
+                item = store.propose_recovery(claim["policy_id"], self.ada, "recovery", "Nicht gezahlt", [entry["key"] for entry in keys], "anna", claim_id=claim["id"], recourse_id=case)
+                item = store.approve_recovery(item["id"], "bea")
+                key = store.file_recovery(item["id"], "Gericht", item["residence"], ahead(31 + number), "anton")["proceedings"][-1]["id"]
+                store.record_proceeding_result(key, "repelled", "Tenor", ahead(31 + number), "anton")
+                store.record_proceeding_effect(key, "final", "Vermerk", ahead(31 + number), "anton")
+                with self.step("proceeding_implementation"):
+                    store.implement_proceeding(key, "Verzicht", "anton")
+            self.assertEqual(self.case(case)["state"], "settled")
+        self.saw("proceeding_implementation", ("recourse", "demanded", "settled"), ("recourse", "disputed", "settled"))
+
+    def settle_and_drop(self):
+        """Nach der Erledigung zahlt der Versicherer zurückgefordertes Geld nicht mehr, der Fall endet durch eine Person."""
+        claim, case = self.fresh()
+        self.ask(case)
+        self.receive(case, "100")
+        with self.at(self.day(150)):
+            self.redecide(store.claim_details(claim["id"]), amount="150")
+        store.record_claim_repayment(claim["id"], 1, "50", "anna")
+        self.check()
+        self.drop(case)
 
 
 class CoverageTests(unittest.TestCase):

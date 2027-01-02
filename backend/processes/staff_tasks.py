@@ -5,7 +5,7 @@ Welche Vorgänge Mitarbeitende auslösen, folgt aus den freigegebenen Routen. Je
 """
 from dataclasses import dataclass
 
-VERSION, AS_OF = "mitarbeit-v38", "2027-01-01"
+VERSION, AS_OF = "mitarbeit-v39", "2027-01-02"
 NOTICE = ("Vorläufige Einschätzung anhand der gespeicherten Rechtstexte, nicht juristisch geprüft. "
           "Verbindlich wird sie erst mit einem Befund, den die Rolle „legal“ freigibt.")
 AREAS = {"application": "Angebot, Antrag und Abschluss", "customer": "Kunde und Datenschutz", "change": "Änderung am Vertrag", "term": "Laufzeit",
@@ -296,6 +296,14 @@ TASKS = (
          "Eine Person setzt die Rente fest, die Versicherungsmathematik bestätigt die Rückstellung, eine dritte gibt frei. Fällige Raten zahlt der Tageslauf, er meldet auch fällige Prüfungen.",
          "Lebensnachweise automatisch anfordern.", "Festsetzen, ändern, beenden und einmal im Jahr prüfen.", "conditions",
          "Höhe und Dauer folgen aus einer Wertung im Einzelfall. Die Raten folgen dann einem festen Plan.", "§ 843 BGB; § 31 VAG; § 341g HGB; Art. 22 DSGVO"),
+    Task("recourse", "claim", "Rückgriff bei Dritten prüfen", ("claim_party_report", "recourse_demand", "recourse_drop", "recourse_answer", "recourse_receipt"), "exception", "partly",
+         "Eine Regel prüft nach jeder Zahlung, ob ein Dritter mithaftet, und fordert mit Freigabe geklärte Beträge von Unternehmen und Versicherern. Alle anderen Fälle entscheidet eine Person mit der Rolle legal.",
+         "Eingänge aus den Bankumsätzen zuordnen und Forderungen zwischen Versicherern elektronisch austauschen.", "Forderungen an Privatpersonen, Streit, Verzicht und Klage.", "conditions",
+         "Ob und wie weit jemand haftet, ist eine Wertung. Angehörige des Haushalts sind ausgeschlossen, und der Kunde darf keinen Nachteil haben.", "§ 86 VVG; Art. 14, 22 DSGVO"),
+    Task("claim-hint-control", "claim", "Fehlalarme der Auffälligkeiten beurteilen", ("claim_hint_switch",), "exception", "partly",
+         "Die App zählt jede Prüfung ohne Bezug zur Person und meldet Tatsachen, die fast nur harmlose Treffer liefern.", "Keine weitere Automatisierung.",
+         "Die Geschäftsleitung schaltet eine Tatsache ab, wieder ein oder behält sie bei.", "clear",
+         "Die Regel darf sich nicht selbst lockern. Viele Fehlalarme belasten ehrliche Kunden.", "§ 23 VAG; Art. 5, 22 DSGVO"),
     Task("experts", "claim", "Sachverständige einsetzen", ("expert_admission", "expert_ending", "expert_commissioning", "expert_result", "expert_invoice"), "exception", "partly",
          "Die Geschäftsleitung lässt Stellen zu. Eine Regel wählt die Stelle, begrenzt den Inhalt des Auftrags und zahlt passende Rechnungen. Eine Person beauftragt und würdigt das Gutachten.",
          "Aufträge auf einem gesicherten Weg versenden und Gutachten dort empfangen.", "Zulassung und Würdigung des Gutachtens.", "conditions",

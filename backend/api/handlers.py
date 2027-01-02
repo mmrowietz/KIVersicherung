@@ -6,7 +6,7 @@ from urllib.parse import unquote
 from .. import project_status
 from ..auth import service as auth
 from ..automation.store import history
-from ..database import ai_store, analysis_store, annuity_store, applications, claim_analysis_store, clock, cross_test_store, disclosure_store, experiment_store, expert_store, health_store, injury_store, large_loss_store, personnel_store, explorer, governance_store, incident_store, it_store, legal_store, market_store, measurement_store, oversight_store, report_store, worklist_store, privacy_record_store, product_approval_store
+from ..database import ai_store, analysis_store, annuity_store, applications, claim_analysis_store, clock, cross_test_store, disclosure_store, experiment_store, expert_store, health_store, injury_store, large_loss_store, personnel_store, explorer, governance_store, incident_store, it_store, legal_store, market_store, measurement_store, oversight_store, report_store, worklist_store, privacy_record_store, recourse_store, product_approval_store
 from ..database.bank_store import UnknownEntry
 from ..database.calculation_history import record_calculation
 from ..database.sanctions_store import UnknownHit
@@ -1179,7 +1179,72 @@ def confirm_claim_demand(request):
 
 
 def review_claim_hint(request):
-    return _claim(applications.review_claim_hint, *request.params[:2], actor=request.user["username"], **_fields(request, ("outcome", "reason")))
+    return _claim(applications.review_claim_hint, *request.params[:2], actor=request.user["username"], **_fields(request, ("outcome", "reason"), ("hearing",)))
+
+
+def report_own_claim_party(request):
+    return _claim(recourse_store.report_party, request.params[0], request.data("Angaben zum Beteiligten werden benötigt."), request.user["username"], customer_id=request.viewer)
+
+
+def report_claim_party(request):
+    """``party_id`` nennt den Beteiligten, den diese Fassung berichtigt."""
+    values = dict(request.data("Angaben zum Beteiligten werden benötigt."))
+    party_id = values.pop("party_id", None)
+    if party_id is not None and type(party_id) is not int:
+        raise ValueError("Diesen Beteiligten gibt es nicht.")
+    return _claim(recourse_store.report_party, request.params[0], values, request.user["username"], party_id=party_id)
+
+
+def _recourse(request, action, *values):
+    try:
+        found = action(_number(request, "Rückgriff nicht gefunden."), *values)
+    except recourse_store.UnknownCase as error:
+        raise NotFound(str(error)) from None
+    return {"case": found, "can_decide": _is_legal(request)}
+
+
+def _require_recourse_lawyer(request):
+    if not _is_legal(request):
+        raise Forbidden("Über einen Rückgriff entscheidet die Rolle legal.")
+
+
+def recourse_cases(request):
+    return recourse_store.overview() | {"hints": applications.hint_quality(), "can_decide": _is_legal(request), "can_switch": _leads(request)}
+
+
+def switch_claim_hint(request):
+    _require_management(request)
+    values = _fields(request, ("active", "reason"))
+    applications.switch_hint(request.params[0], values["active"], values["reason"], request.user["username"])
+    return recourse_cases(request)
+
+
+def recourse_case(request):
+    return _recourse(request, recourse_store.details)
+
+
+def demand_recourse(request):
+    _require_recourse_lawyer(request)
+    values = _fields(request, ("share", "customer_first", "reason"))
+    return _recourse(request, recourse_store.demand, values["share"], values["customer_first"], values["reason"], request.user["username"])
+
+
+def drop_recourse(request):
+    _require_recourse_lawyer(request)
+    return _recourse(request, recourse_store.drop, _fields(request, ("reason",))["reason"], request.user["username"])
+
+
+def answer_recourse(request):
+    values = _fields(request, ("outcome", "content", "received_on"))
+    return _recourse(request, recourse_store.answer, values["outcome"], values["content"], values["received_on"], request.user["username"])
+
+
+def receive_recourse(request):
+    """Einen Eingang hält jedes interne Konto fest, einen Verzicht nur die Rolle ``legal``."""
+    values = _fields(request, ("kind", "amount", "reason"))
+    if values["kind"] == "waiver":
+        _require_recourse_lawyer(request)
+    return _recourse(request, recourse_store.receive, values["kind"], values["amount"], values["reason"], request.user["username"])
 
 
 def confirm_claim_coverage(request):
@@ -1458,7 +1523,7 @@ def recoveries(request):
 
 def propose_recovery(request):
     return _file(applications.propose_recovery, actor=request.user["username"], **_fields(
-        request, ("policy_id", "customer_id", "route", "reason", "items"), ("claim_id", "previous_id")))
+        request, ("policy_id", "customer_id", "route", "reason", "items"), ("claim_id", "previous_id", "recourse_id")))
 
 
 def recovery_details(request):

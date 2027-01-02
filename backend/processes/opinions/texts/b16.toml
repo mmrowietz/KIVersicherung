@@ -1,6 +1,6 @@
-written_on = "2027-01-01"
+written_on = "2027-01-02"
 model = "claude-opus-5-6"
-subject = "86bbd3c5e2dc0e84"
+subject = "620fa802fd997490"
 certainty = "medium"
 builds_on = ["G1", "G2", "G3"]
 
@@ -17,7 +17,7 @@ Eine Auswertung durch KI bleibt ein Vorschlag. Folgt die Entscheidung ihm prakti
 facts = '''
 Eindeutige kleine Sachschäden mit bestätigter Forderung prüft eine Regel (Gutachten B17). Alle anderen Schäden nehmen Mitarbeitende in Prüfung. Ob am Schadentag Schutz bestand, prüft eine Regel. Nach dem Schadendialog ordnet sie eindeutige Fälle einer Leistung zu. In unklaren Fällen legt eine Person die Leistung fest oder stellt fest, dass nichts gedeckt ist, und begründet das.
 Auf Wunsch der prüfenden Person liest ein selbst betriebenes Modell die Angaben aus und schätzt die Deckung ein. Es nennt die Bestimmungen im Wortlaut, begründet das Ergebnis und stellt offene Fragen. Ausgewertet werden nur erfundene Schäden ohne Hinweis auf Gesundheitsdaten. Die Person übernimmt, berichtigt oder verwirft jeden Vorschlag. Am Schaden ändert die Auswertung nichts.
-Stimmen Beleg, Rechnung oder Schadentag mit einem anderen Schaden überein, hält die Regel das als Auffälligkeit fest. Eine Person klärt sie mit Begründung. Nach festen Fristen werden Auffälligkeiten gelöscht (Gutachten N10).
+Stimmen Beleg, Rechnung oder Schadentag mit einem anderen Schaden überein, hält die Regel das als Auffälligkeit fest. Sie sucht täglich in allen Schäden mit offener Entscheidung. Eine Person klärt jeden Treffer binnen 14 Tagen mit Begründung, „Trifft zu“ nur nach Anhörung des Kunden. Bis dahin ist nur die volle Leistung möglich. Wie oft eine Tatsache harmlos war, zählt die App dauerhaft ohne Bezug zur Person. Bei zu vielen Fehlalarmen entscheidet die Geschäftsleitung über die Tatsache. Nach festen Fristen werden Auffälligkeiten gelöscht (Gutachten N10).
 '''
 
 counter = '''
@@ -120,6 +120,20 @@ title = ""
 level = "0"
 reason = "Die Löschung nach fester Frist schützt den Kunden und entscheidet nichts über ihn."
 provisions = "Art. 5 DSGVO; Art. 17 DSGVO"
+
+[[ratings]]
+event = "claim_hint_scan"
+title = ""
+level = "0"
+reason = "Der Vergleich dreier fester Tatsachen ist Vorbereitung ohne eigene Wirkung. Ein ungeprüfter Hinweis sperrt Ablehnung, Kürzung und Schließen, die volle Zusage bleibt möglich [1]."
+provisions = "Art. 22 DSGVO; Art. 6 DSGVO"
+
+[[ratings]]
+event = "claim_hint_switch"
+title = ""
+level = "4"
+reason = "Ob eine Tatsache mit vielen Fehlalarmen weiter genutzt wird, verantwortet die Leitung, denn sie muss Verfahren prüfen und steuern [6]. Die Regel lockert sich nie selbst."
+provisions = "§ 23 VAG; Art. 5 DSGVO"
 
 [[sources]]
 kind = "provision"

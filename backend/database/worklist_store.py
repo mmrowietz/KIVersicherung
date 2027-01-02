@@ -11,7 +11,7 @@ from ..auth import service as auth
 from ..jobs import rulesets
 from ..modules.bank import journal as bank
 from ..modules.billing import refunds
-from ..modules.claims import payments as claim_payments, repository as claims, small_claim_journal
+from ..modules.claims import payments as claim_payments, repository as claims, small_claim_journal, small_claims
 from ..modules.customers import conversations, deaths
 from ..modules.disclosure.rules import KINDS as DISCLOSURE_KINDS
 from ..modules.disputes import journal as disputes, proceedings, recoveries
@@ -98,7 +98,7 @@ def _recoveries(db, today):
     for entry in receivables.available(db, today):
         day = _limitation_day(part["limitation"] for part in entry["items"])
         if day:
-            owner = entry["claim_id"] or f"{entry['policy_id']}-{entry['customer_id']}"
+            owner = entry["recourse_id"] and f"recourse-{entry['recourse_id']}" or entry["claim_id"] or f"{entry['policy_id']}-{entry['customer_id']}"
             yield _case("recovery", f"limitation-{owner}", f"Forderung zu Vertrag {entry['policy_id']}", "Die Forderung verjährt bald.",
                         due=day, basis="§ 195 BGB: danach verjährt die Forderung", source=LAW, href="#/recoveries")
 
@@ -150,6 +150,26 @@ def _injuries(db, today):
     for claim_id, position in health_store.unattended():
         yield _case("health-file", f"{claim_id}-{position}", f"Gesundheitsakte zu Schaden {claims.get(db, claim_id)['number']}, Nr. {position}",
                     "Niemand mit gültiger Zulassung ist zuständig. Bitte eine Person eintragen.", href=f"#/injuries/{claim_id}")
+
+
+def _recourse(db, today):
+    from . import recourse_store
+
+    for key, title, reason, due, law, link in recourse_store.problems(db, today):
+        yield _case("recourse", key, title, reason, due=due, basis="§ 195 BGB: danach verjährt der Anspruch" if law else "Eigene Frist für die Prüfung" if due else None,
+                    source=LAW if law else OWN if due else None, href=link)
+
+
+def _hints(db, today):
+    """Ungeprüfte Auffälligkeiten und Tatsachen, die fast nur Fehlalarme liefern."""
+    for item in small_claim_journal.waiting_hints(db):
+        yield _case("claim-hint", item["claim_id"], f"Schaden {item['number']}", "Ungeprüfte Auffälligkeit. Bis zur Klärung ist nur die volle Leistung möglich." if item["count"] == 1 else
+                    f"{item['count']} ungeprüfte Auffälligkeiten. Bis zur Klärung ist nur die volle Leistung möglich.",
+                    due=_add_days(clock.business_day(item["since"]), small_claims.RULES.review_days), basis="Eigene Frist für die Klärung", source=OWN, href=f"#/claims/{item['claim_id']}")
+    for item in small_claim_journal.quality(db):
+        if item["alarm"]:
+            yield _case("hint-quality", item["kind"], f"Auffälligkeit „{item['label']}“",
+                        f"{item['harmless_since']} von {item['reviewed_since']} Treffern waren harmlos. Die Geschäftsleitung entscheidet, ob die Regel danach weiter sucht.")
 
 
 def _disclosures(db, today):
@@ -296,7 +316,7 @@ def _erasure(db, today):
         yield _case("erasure", row["id"], f"Löschlauf {row['id']}", "Zu viele Einträge für einen Lauf der Regel. Es wurde nichts gelöscht.")
 
 
-_COLLECTORS = (_erasure, _identity, _claims, _disputes, _conversations, _recoveries, _bank, _adjustments, _terminations, _disclosures, _injuries, _operations, _releases, _online, _governance, _incidents, _it_operations, _data_protection, _product_approval, _external)
+_COLLECTORS = (_erasure, _identity, _claims, _disputes, _conversations, _recoveries, _bank, _adjustments, _terminations, _disclosures, _injuries, _recourse, _hints, _operations, _releases, _online, _governance, _incidents, _it_operations, _data_protection, _product_approval, _external)
 
 
 def cases(db, today):

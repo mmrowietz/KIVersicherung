@@ -5,7 +5,7 @@ from contextlib import closing
 from ..automation import rules as event_rules
 from ..automation import worker
 from . import erasure, rulesets
-from ..database import access_store, analysis_store, market_store, personnel_store, product_approval_store, adjustment_store, annuity_store, attachment_store, bank_store, clock, conclusion_store, confirmation_store, conversation_store, delivery_store, disclosure_store, dispute_rule_store, dispute_store, experiment_store, incident_store, it_store, mail_store, oversight_store, proceeding_store, recovery_rule_store, recovery_store, refund_store, renewal_store, report_store, review_store, sanctions_store, settlement, small_claim_store, termination_store, transfer_store, withdrawal_store, worklist_store
+from ..database import access_store, analysis_store, market_store, personnel_store, product_approval_store, adjustment_store, annuity_store, attachment_store, bank_store, clock, conclusion_store, confirmation_store, conversation_store, delivery_store, disclosure_store, dispute_rule_store, dispute_store, experiment_store, incident_store, it_store, mail_store, oversight_store, proceeding_store, recourse_store, recovery_rule_store, recovery_store, refund_store, renewal_store, report_store, review_store, sanctions_store, settlement, small_claim_store, termination_store, transfer_store, withdrawal_store, worklist_store
 from ..database.store import open_store
 from ..modules.billing import dunning, refunds
 from ..modules.billing import service as billing
@@ -60,6 +60,7 @@ IT_JOB = register.IT_OPERATIONS
 PRODUCT_JOB = register.PRODUCT_MONITORING
 DISCLOSURE_JOB = register.DISCLOSURES
 ANNUITY_JOB = register.ANNUITIES
+RECOURSE_JOB = register.RECOURSE
 CHECK_SECONDS = 3600
 
 
@@ -245,7 +246,7 @@ def run_sanctions(today=None, path=None):
 
 def run_small_claims(today=None, path=None):
     """Prüft bestätigte kleine Schäden nach Regel und löscht alte Auffälligkeiten."""
-    return _supervise(SMALL_CLAIM_JOB, small_claims.RULES.version, (lambda: small_claim_store.supervise(path), lambda: small_claim_store.forget_hints(path)), today, path)
+    return _supervise(SMALL_CLAIM_JOB, small_claims.RULES.version, (lambda: small_claim_store.scan_hints(path), lambda: small_claim_store.supervise(path), lambda: small_claim_store.forget_hints(path)), today, path)
 
 
 def run_experiment_starts(today=None, path=None):
@@ -391,6 +392,11 @@ def run_annuities(today=None, path=None):
     return _supervise(ANNUITY_JOB, annuity_store.RULES.version, (lambda: annuity_store.pay_due(today, path),), today, path)
 
 
+def run_recourse(today=None, path=None):
+    """Prüft nach jeder Zahlung zu einem Schaden, ob ein Dritter mithaftet."""
+    return _supervise(RECOURSE_JOB, recourse_store.RULES.version, (lambda: recourse_store.supervise(today, path),), today, path)
+
+
 # Die Sicherung vor allen anderen: So bleibt der Stand vor den Läufen des Tages erhalten, und kein Fehler danach verhindert sie.
 # Verlängerungen zuerst: Danach berechnet die Folgerechnung den neuen Zeitraum nicht noch einmal.
 # Anpassungen vor der Folgerechnung, damit diese den neuen Beitrag verwendet.
@@ -398,11 +404,12 @@ def run_annuities(today=None, path=None):
 # Die Freigabe zum erneuten Versuch davor, die Prüfliste nach der Auswertung, die Abhilfe vor der Fristenprüfung der Einsprüche.
 # Quartalsbericht und Kennzahlen der Produkte nach allen Buchungen des Tages. Die Aufsicht zuletzt, damit sie die Entscheidungen des Tages sieht.
 # Umsätze vor den Mahnungen, damit niemand trotz Zahlung gemahnt wird. Die Sanktionsprüfung vor den Auszahlungen und den kleinen Schäden.
+# Der Rückgriff nach den Renten und kleinen Schäden, damit er die Zahlungen des Tages kennt.
 # Abschlüsse vor allen anderen, damit neue Verträge am selben Tag berücksichtigt werden.
 JOBS = ((IT_JOB, run_it_operations), (CONCLUSION_JOB, run_conclusions), (ACCESS_JOB, run_invitations), (RENEWAL_JOB, run_renewals), (ADJUSTMENT_JOB, run_adjustments), (TRANSFER_JOB, run_transfers), (JOB, run), (BANK_JOB, run_bank), (SANCTIONS_JOB, run_sanctions), (SMALL_CLAIM_JOB, run_small_claims), (DUNNING_JOB, run_dunning), (PROPOSAL_JOB, run_proposals),
         (REFUND_JOB, run_refunds), (EVENT_JOB, run_events), (REVIEW_JOB, run_reviews), (RETRY_JOB, run_retries), (DELIVERY_JOB, run_deliveries), (MAIL_JOB, run_mail_hints), (MAILBOX_JOB, run_mailbox),
         (REMEDY_JOB, run_remedies), (DISPUTE_JOB, run_disputes), (RECOVERY_JOB, run_recovery_proposals), (EXPERIMENT_JOB, run_experiments), (ERASURE_JOB, run_erasure),
-        (REPORT_JOB, run_reports), (PRODUCT_JOB, run_product_monitoring), (DISCLOSURE_JOB, run_disclosures), (ANNUITY_JOB, run_annuities), (EXPERIMENT_START_JOB, run_experiment_starts), (TARIFF_JOB, run_tariff_adoption), (STAFF_JOB, run_staff_accounts), (IDEA_JOB, run_product_ideas), (INCIDENT_JOB, run_incidents), (WORKLIST_JOB, run_worklist), (OVERSIGHT_JOB, run_oversight))
+        (REPORT_JOB, run_reports), (PRODUCT_JOB, run_product_monitoring), (DISCLOSURE_JOB, run_disclosures), (ANNUITY_JOB, run_annuities), (RECOURSE_JOB, run_recourse), (EXPERIMENT_START_JOB, run_experiment_starts), (TARIFF_JOB, run_tariff_adoption), (STAFF_JOB, run_staff_accounts), (IDEA_JOB, run_product_ideas), (INCIDENT_JOB, run_incidents), (WORKLIST_JOB, run_worklist), (OVERSIGHT_JOB, run_oversight))
 
 
 def run_all(today=None, path=None):
@@ -478,6 +485,8 @@ def summary(result):
     if result["job"] == REPORT_JOB:
         return (f"Tageslauf: {result['checked']} fällige Quartalsberichte geprüft, {result['created']} Entwürfe erstellt, "
                 f"{result['failed']} Fehler.")
+    if result["job"] == RECOURSE_JOB:
+        return f"Tageslauf: {result['checked']} bezahlte Schäden auf einen Rückgriff geprüft, {result['created']} Fälle geändert, {result['failed']} Fehler."
     if result["job"] == ANNUITY_JOB:
         return f"Tageslauf: {result['checked']} fällige Rentenraten, {result['created']} gezahlt, {result['failed']} Fehler oder angehalten."
     if result["job"] == DISCLOSURE_JOB:

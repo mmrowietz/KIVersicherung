@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from ..modules.products.states import Transition as T
 from ..modules.products.states import paths
 
-VERSION = "uebergreifend-personenschaeden-v41"
+VERSION = "uebergreifend-rueckgriff-v42"
 CATEGORIES = ("application", "customer", "billing", "termination", "change", "claim", "operation", "account", "experiment", "market", "development", "compliance")
 INITIATORS = ("customer", "insurer", "third_party", "user")  # user: Inhaber eines Kontos
 NOW = "Sofort mit der Erfassung"
@@ -344,8 +344,37 @@ EVENTS = (
                  "Sofort nach der Bestätigung des Kunden und im Tageslauf", ("Der Kunde hat Hergang und Forderung bestätigt", "Über den Schaden ist nicht entschieden",
                   "Höchstens 500 € je Schaden und 5.000 € je Tag", "Sanktionsprüfung vom selben Tag")),
     GeneralEvent("claim_hint_review", "Prüfung einer Auffälligkeit", "claim", "insurer",
-                 ("Festhalten, ob die Auffälligkeit zutrifft oder harmlos ist, mit Begründung.", "Am Schaden ändert sich nichts. Die Entscheidung trifft die Person danach selbst."),
-                 (T("claim_hint", ("open",), "confirmed", "Die Übereinstimmung hat keine harmlose Erklärung"), T("claim_hint", ("open",), "dismissed", "Es gibt eine harmlose Erklärung")), preconditions=("Nur die prüfende Person", _REASON)),
+                 ("Festhalten, ob die Auffälligkeit zutrifft oder harmlos ist, mit Begründung und Anhörung.", "Das Ergebnis ohne Bezug zu Schaden und Person mitzählen, damit Fehlalarme messbar bleiben.",
+                  "Am Schaden ändert sich nichts. Die Entscheidung trifft die Person danach selbst."),
+                 (T("claim_hint", ("open",), "confirmed", "Die Übereinstimmung hat keine harmlose Erklärung"), T("claim_hint", ("open",), "dismissed", "Es gibt eine harmlose Erklärung")),
+                 preconditions=("Nur die prüfende Person", _REASON, "„Trifft zu“ nur nach Anhörung des Kunden, auch als Datenbankregel")),
+    GeneralEvent("claim_hint_scan", "Suche nach Auffälligkeiten", "claim", "insurer",
+                 ("Datei, Rechnung und Schadentag jedes Schadens mit offener Entscheidung mit anderen Schäden vergleichen.", "Jede Übereinstimmung einmal festhalten. Bis zur Klärung ist nur die volle Leistung möglich."),
+                 (T("claim_hint", ("none",), "open"),), DAILY, ("Mindestens ein Teilschaden ist nicht entschieden", "Die Geschäftsleitung hat die Tatsache nicht abgeschaltet")),
+    GeneralEvent("claim_hint_switch", "Entscheidung über eine Tatsache der Regel", "claim", "insurer",
+                 ("Beschluss mit Begründung und den Zahlen bis dahin speichern.",),
+                 (T("hint_fact", ("on",), "off", "Zu viele Fehlalarme"), T("hint_fact", ("off",), "on"), T("hint_fact", ("on",), None, "Bewusst beibehalten")), preconditions=(_MANAGEMENT, _REASON)),
+    GeneralEvent("claim_party_report", "Weiteren Beteiligten melden oder berichtigen", "claim", "customer",
+                 ("Art, Name, Anschrift, Beziehung und Beobachtungen speichern. Frühere Fassungen bleiben stehen.", "Gehört der Beteiligte zum Haushalt oder ist er mitversichert oder nicht haftbar, endet ein laufender Rückgriff sofort."),
+                 (T("claim_party", ("none",), "known"), T("claim_party", ("known",), None, "Berichtigung durch die Schadenbearbeitung"), T("recourse", ("open", "demanded", "disputed"), "dropped", "Ausschluss nach § 86 Abs. 3 VVG")),
+                 preconditions=("Höchstens zehn Beteiligte je Schaden", "Über die Mithaftung urteilt nur die Schadenbearbeitung")),
+    GeneralEvent("recourse_check", "Prüfung auf einen Rückgriff", "claim", "insurer",
+                 ("Zahlungen zusammenrechnen und je Beteiligtem Ausschlüsse, Untergrenze und offene Fragen prüfen.", "Ergebnis mit Gründen und Regelversion speichern.",
+                  "Einen möglichen Anspruch als Fall anlegen. Mit Freigabe und ohne offene Frage ein Unternehmen oder einen Versicherer zur Zahlung auffordern."),
+                 (T("recourse", ("none",), "open", "Eine Person prüft"), T("recourse", ("none", "open"), "demanded", "Regel ist freigegeben, alles ist geklärt"), T("recourse", ("open",), "dropped", "Betrag liegt unter der Grenze")),
+                 DAILY, ("Seit der letzten Prüfung gab es eine Zahlung, eine Rückzahlung oder neue Angaben zu Beteiligten",)),
+    GeneralEvent("recourse_demand", "Rückgriff fordern oder ändern", "claim", "insurer",
+                 ("Anteil, Betrag, Frist, Begründung und den Wortlaut mit den Angaben nach Art. 14 DSGVO speichern.", "Versandt wird außerhalb der App."),
+                 (T("recourse", ("open", "disputed", "settled"), "demanded"), T("recourse", ("demanded",), None, "Neuer Betrag oder neue Frist")),
+                 preconditions=(_LAWYER, "Beziehung zum Kunden und Anschrift sind geklärt, kein Ausschluss", "Trägt der Kunde einen Teil selbst, gehen seine Ansprüche vor", "Keine laufende Forderungssache", _REASON)),
+    GeneralEvent("recourse_drop", "Rückgriff nicht weiterverfolgen", "claim", "insurer", ("Ende mit Begründung speichern. Die Regel legt den Fall nicht erneut an.",),
+                 (T("recourse", ("open", "demanded", "disputed", "settled"), "dropped"),), preconditions=(_LAWYER, "Keine laufende Forderungssache", _REASON)),
+    GeneralEvent("recourse_answer", "Antwort eines Dritten erfassen", "claim", "third_party", ("Inhalt und Eingang speichern.", "Eine bestrittene Forderung kommt in den Arbeitskorb."),
+                 (T("recourse", ("demanded",), "disputed", "Bestritten"), T("recourse", ("disputed",), "demanded", "Doch anerkannt"), T("recourse", ("demanded", "disputed"), None, "Stand bleibt gleich")),
+                 preconditions=("Es gibt eine offene Forderung",)),
+    GeneralEvent("recourse_receipt", "Zahlung oder Verzicht zu einem Rückgriff", "claim", "insurer", ("Betrag mit Beleg oder Grund speichern. Ins Konto des Kunden wird nichts gebucht.",),
+                 (T("recourse", ("demanded", "disputed"), "settled", "Nichts mehr offen"), T("recourse", ("demanded", "disputed"), None, "Ein Teil bleibt offen")),
+                 preconditions=("Höchstens der offene Betrag, auch als Datenbankregel", "Ein Verzicht verlangt die Rolle legal", "Kein Verzicht neben einer laufenden Forderungssache")),
     GeneralEvent("claim_hint_deletion", "Löschung alter Auffälligkeiten", "claim", "insurer",
                  ("Harmlose und ungeprüfte Auffälligkeiten 180 Tage nach ihrer Entstehung löschen, zutreffende ein Jahr nach der Prüfung.",),
                  (T("claim_hint", ("open", "confirmed", "dismissed"), "none"),), DAILY),
@@ -529,7 +558,8 @@ EVENTS = (
                  preconditions=(_LAWYER, _NO_DEADLINES)),
     GeneralEvent("proceeding_implementation", "Umsetzung eines Ergebnisses", "customer", "insurer",
                  ("Folge über den vorhandenen Vorgang ausführen, wie bei einer Abhilfe. Nach einer Klage gegen den Kunden ist das die Schadenentscheidung, nach einer eigenen der Verzicht auf den nicht zugesprochenen Teil.", "Umsetzung mit Erläuterung speichern.", "Den Kunden mit einem Schreiben informieren.", "Ein rechtskräftiges Urteil mit festem Betrag zu einem Teilschaden setzt eine Regel um."),
-                 (T("proceeding", ("effective",), "provisional", "Nur vorläufig vollstreckbar"), T("proceeding", ("effective",), "ended", "Endgültig wirksam"), _COMPLETED),
+                 (T("proceeding", ("effective",), "provisional", "Nur vorläufig vollstreckbar"), T("proceeding", ("effective",), "ended", "Endgültig wirksam"), _COMPLETED,
+                  T("recourse", ("demanded", "disputed"), "settled", "Verzicht auf den nicht zugesprochenen Teil eines Rückgriffs")),
                  preconditions=(_LAWYER, "Ergebnis ist wirksam", "Zahlungen brauchen weiter eine zweite Person", _NO_DEADLINES)),
     GeneralEvent("proceeding_appeal", "Rechtsmittel gegen ein Urteil", "customer", "third_party",
                  ("Diese Instanz beenden.", "Nächste Instanz als eigenes Verfahren mit eigener Reserve eröffnen. Aus einem Mahnbescheid wird auf Betreiben des Kunden eine Klage."),

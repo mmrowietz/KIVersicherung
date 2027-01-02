@@ -1,6 +1,6 @@
 # Folgenabschätzung: kleine Schäden nach Regel
 
-**Entwurf** vom 1. Januar 2027, erstellt von Claude Opus 5.6, für die Regel `kleinschaden-demo-v1`. Er ist weder anwaltlich noch durch einen Datenschutzbeauftragten geprüft. Ohne diese Prüfung darf die Regel nicht mit echten Kunden starten. Aufbau nach Art. 35 Abs. 7 DSGVO. Den Ablauf beschreibt [Kleine Schäden nach Regel](../schaden/kleine-schaeden.md).
+**Entwurf** vom 1. Januar 2027, erstellt von Claude Opus 5.6, für die Regel `kleinschaden-demo-v2`, ergänzt am 2. Januar 2027. Er ist weder anwaltlich noch durch einen Datenschutzbeauftragten geprüft. Ohne diese Prüfung darf die Regel nicht mit echten Kunden starten. Aufbau nach Art. 35 Abs. 7 DSGVO. Den Ablauf beschreibt [Kleine Schäden nach Regel](../schaden/kleine-schaeden.md).
 
 ## Verarbeitung und Zweck
 
@@ -10,7 +10,7 @@ Die Regel vergleicht die Angaben des Kunden mit Vertrag, Schadendialog und ander
 | --- | --- | --- |
 | Forderung, Rechnung, Beleg, Empfänger, Verantwortung, Beteiligung eines Kindes | Kunde, freiwillig | wie der Schaden |
 | Ergebnis der Regel mit Gründen | Regel | wie der Schaden |
-| Auffälligkeit: gleiche Datei, gleiche Rechnung, gleicher Tag | Vergleich mit anderen Schäden | 180 Tage, zutreffende ein Jahr nach der Prüfung |
+| Auffälligkeit: gleiche Datei, gleiche Rechnung, gleicher Tag | Vergleich aller Schäden mit offener Entscheidung, auch ohne bestätigte Forderung | 180 Tage, zutreffende ein Jahr nach der Prüfung |
 
 Betroffen sind Kunden, geschädigte Personen und Aussteller der Rechnungen. Rechtsgrundlage für Prüfung und Zahlung ist der Vertrag (Art. 6 Abs. 1 Buchst. b DSGVO), für Daten der Geschädigten und für den Vergleich das berechtigte Interesse (Buchst. f).
 
@@ -25,7 +25,7 @@ Betroffen sind Kunden, geschädigte Personen und Aussteller der Rechnungen. Rech
 
 | Risiko für Betroffene | Maßnahme | Verbleibendes Risiko |
 | --- | --- | --- |
-| Falscher Verdacht durch eine harmlose Übereinstimmung | Nur nachprüfbare Tatsachen, keine Ablehnung durch die Regel, Klärung mit Begründung, Messung der Fehlalarme, Löschfristen | gering: der Kunde wartet länger |
+| Falscher Verdacht durch eine harmlose Übereinstimmung | Nur nachprüfbare Tatsachen, keine Ablehnung durch die Regel, Anhörung vor „Trifft zu“, keine Kürzung oder Ablehnung bei offenem Hinweis, Klärung in 14 Tagen, Messung der Fehlalarme mit Abschaltung durch die Geschäftsleitung, Löschfristen | gering: der Kunde wartet länger |
 | Zusage trotz Personenschaden, Gesundheitsangaben oder Kind | Schadenart, Wortliste im Freitext, ausdrückliche Frage nach Kindern | mittel: Umschreibungen können durchrutschen, Stichprobe nötig |
 | Anerkennung gegen den Willen des Kunden | Verantwortung wird ausdrücklich gefragt, wer bestreitet, kommt zu einer Person | gering |
 | Folgen einer Zusage für den Vertrag, etwa Kündigung nach dem Schaden | Gleiche Folgen wie bei einer Entscheidung durch eine Person | gering, im Hinweistext nicht genannt |
@@ -38,4 +38,5 @@ Betroffen sind Kunden, geschädigte Personen und Aussteller der Rechnungen. Rech
 1. Stellungnahme des Datenschutzbeauftragten und fachliche Prüfung des Testbestands.
 2. Information der geschädigten Personen nach Art. 14 DSGVO.
 3. Entscheidung, ob der Hinweis auch das Kündigungsrecht nach dem Schaden nennt.
-4. Festlegung, wie viele verglichene Fälle aus Stufe 1 für die Freigabe genügen.
+4. Prüfung, ob der Vergleich aller Schäden ohne freiwillige Bestätigung verhältnismäßig ist.
+5. Festlegung, wie viele verglichene Fälle aus Stufe 1 für die Freigabe genügen.

@@ -121,6 +121,8 @@ class InventoryTests(PrivacyCase):
                        *(("incident_submissions", name) for name in ("content", "reference", "late_reason"))}
         # Zugelassene Stellen sind Geschäftspartner, der Grund zu einer Rechnung ist ein fester Satz der Regel.
         rule_texts |= {("experts", "name"), ("experts", "iban"), ("expert_endings", "reason"), ("expert_invoices", "reason")}
+        # Der Beschluss über eine Tatsache der Regel nennt Zahlen und laut Formular keine Kunden.
+        rule_texts |= {("claim_hint_switches", "reason")}
         # Systemverzeichnis und Dienstleister beschreiben das Unternehmen, die beauftragte Person ist ein Konto.
         rule_texts |= {("system_registers", "content"), ("service_providers", "title"), ("service_providers", "reason")}
         pattern = re.compile(r"name|street|house|postal|city|email|birth|holder$|iban|evidence|reason$|reference|content$|snapshot$|details?$|title")

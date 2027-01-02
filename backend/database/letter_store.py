@@ -5,7 +5,7 @@ from . import clock, proceeding_store
 from .store import open_store
 from ..modules.readings import journal as reading_journal
 from ..modules.ai.masking import PERSON
-from ..modules.claims import models, repository as claims
+from ..modules.claims import models, recourse_journal, repository as claims
 from ..modules.customers import identity
 from ..modules.customers.privacy import measures
 from ..modules.disputes import letter_journal, letters, proceedings
@@ -91,7 +91,9 @@ def _known(db, item):
     table, key = ("disputes", item["dispute_id"]) if item["dispute_id"] else ("recoveries", item["recovery_id"])
     customer_id = claim["customer_id"] if claim else db.execute(f"SELECT customer_id FROM {table} WHERE id = ?", (key,)).fetchone()[0]
     person = customer_id and identity.version_at(db, identity.canonical(db, customer_id)) or {}
-    return customer_id, [person.get(name) for name in PERSON] + [entry["claimant"] for entry in (claim or {}).get("items", ())]
+    row = item["recovery_id"] and db.execute("SELECT recourse_id FROM recoveries WHERE id = ?", (item["recovery_id"],)).fetchone()
+    third = recourse_journal.find(db, row[0])["party"] if row and row[0] else {}
+    return customer_id, [third.get(name) for name in ("name", "street", "postal_code", "city")] + [person.get(name) for name in PERSON] + [entry["claimant"] for entry in (claim or {}).get("items", ())]
 
 
 def _input(db, item, letter):

@@ -3,9 +3,9 @@ from contextlib import closing
 from dataclasses import replace
 from decimal import Decimal
 
-from . import case_store, clock, consequences, defence_view, small_claim_view
+from . import case_store, clock, consequences, defence_view, recourse_view, small_claim_view
 from .store import open_store
-from ..modules.claims import advances, consents, coverage, decisions, dialogue, models, payments, repository, reserves, service
+from ..modules.claims import advances, consents, coverage, decisions, dialogue, models, payments, repository, reserves, service, small_claim_journal, small_claims
 from ..modules.customers import identity
 from ..modules.customers.privacy import erasure_journal, measures
 from ..modules.documents import attachments
@@ -16,7 +16,7 @@ from ..modules.products.catalog import VERSIONS
 SHOWN_CLAIMS = 100
 _LABELS = {kind.code: kind.label for version in VERSIONS.values() if version.claim_rules for kind in version.claim_rules.kinds}
 # Was der Kunde zu seinem Schaden sieht. Neue Angaben bleiben intern, bis sie hier stehen.
-_CUSTOMER_FIELDS = ("id", "number", "policy_id", "recorded_at", "occurred_on", "status", "status_label", "outcome", "in_defence", "statements", "attachments", "proceedings", "advance", "instant_decision", "demand")
+_CUSTOMER_FIELDS = ("id", "number", "policy_id", "recorded_at", "occurred_on", "status", "status_label", "outcome", "in_defence", "statements", "attachments", "proceedings", "advance", "instant_decision", "demand", "third_parties")
 _CUSTOMER_ITEM_FIELDS = ("position", "damage_kind", "damage_label", "description", "claimant", "estimated_amount", "channel",
                          "recorded_at", "outcome", "decision_reason", "decision", "advance", "paid", "reclaim", "coverage_check", "dialogue")
 
@@ -87,7 +87,7 @@ def claim_file(db, claim_id, customer_id=None):
     for item in claim["items"]:
         item["dialogue"] = _dialogue(version, item, transcripts[item["id"]], customer_id is None)
     if customer_id is not None:
-        return _customer_view(claim | defence_view.for_customer(db, claim_id) | {"demand": small_claim_view.for_customer(db, claim)})
+        return _customer_view(claim | defence_view.for_customer(db, claim_id) | {"demand": small_claim_view.for_customer(db, claim), "third_parties": recourse_view.for_customer(db, claim_id)})
     root = identity.canonical(db, claim["customer_id"])
     person = identity.version_at(db, root) or {}
     for item in claim["items"]:
@@ -105,7 +105,7 @@ def claim_file(db, claim_id, customer_id=None):
                 reviews=repository.reviews(db, claim_id),
                 decisions=[dict(_with_result(entry), basis=origins.get(entry["id"])) for entry in repository.decisions(db, claim_id)],
                 reserves=[dict(entry, basis_label=reserves.BASES[entry["basis"]]) for entry in repository.reserves(db, claim_id)],
-                advance_requests=advances.history(db, claim_id), advance_grounds=advances.GROUNDS, notes=repository.notes(db, claim_id), small_claim=small_claim_view.for_staff(db, claim), **defence_view.of_claim(db, claim, clock.today()))
+                advance_requests=advances.history(db, claim_id), advance_grounds=advances.GROUNDS, notes=repository.notes(db, claim_id), small_claim=small_claim_view.for_staff(db, claim), recourse=recourse_view.for_staff(db, claim_id), **defence_view.of_claim(db, claim, clock.today()))
     return dict(result, preparation=case_store.of_claim(db, result, version))
 
 
@@ -324,6 +324,8 @@ def decide_claim(claim_id, items, preparation, actor, path=None):
         if claim["reviewer"] != actor:
             raise ValueError("Bitte den Schaden zuerst in Prüfung nehmen." if claim["reviewer"] is None else
                              f"Diesen Schaden prüft {claim['reviewer']}. Bitte zuerst die Prüfung übernehmen.")
+        if small_claims.blocks([entry.outcome for entry in entries], small_claim_journal.hints(db, claim_id)):
+            raise ValueError("Zu diesem Schaden gibt es ungeprüfte Auffälligkeiten. Bitte zuerst klären. Bis dahin ist nur die volle Leistung möglich.")
         case = case_store.require(claim_file(db, claim_id)["preparation"], preparation)
         reasons = {entry.position: case_store.choose(case, str(entry.position), "claim_decision", entry.outcome, entry.choice)
                    for entry in decisions.known(claim["items"], entries)}

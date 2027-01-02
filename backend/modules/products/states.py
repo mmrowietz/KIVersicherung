@@ -342,6 +342,22 @@ SUBJECTS = {item.code: item for item in (
         State("confirmed", "Trifft zu", "Die prüfende Person hat den Hinweis bestätigt. Daraus folgt nichts von selbst."),
         State("dismissed", "Harmlos", "Die prüfende Person hat eine unverfängliche Erklärung festgehalten."),
     ), "Ein Hinweis führt zu einer Person, nie zu einer Ablehnung."),
+    Subject("hint_fact", "Tatsache, nach der die Regel Auffälligkeiten sucht", (
+        State("on", "Eingeschaltet", "Der Tageslauf sucht danach in allen Schäden mit offener Entscheidung."),
+        State("off", "Abgeschaltet", "Die Regel sucht nicht mehr danach. Vorhandene Hinweise bleiben bis zu ihrer Frist."),
+    ), "Ab- und einschalten kann nur die Geschäftsleitung."),
+    Subject("claim_party", "Weiterer Beteiligter an einem Schaden", (
+        State("none", "Nicht erfasst", "Die Akte nennt diesen Beteiligten nicht."),
+        State("known", "Erfasst", "Art, Name, Beziehung zum Kunden und Beobachtungen sind gespeichert."),
+    )),
+    Subject("recourse", "Rückgriff bei einem Dritten", (
+        State("none", "Kein Rückgriff", "Gegen diesen Beteiligten besteht kein Fall."),
+        State("open", "Zu prüfen", "Ein Anspruch ist möglich. Eine sachkundige Person prüft die Haftung."),
+        State("demanded", "Gefordert", "Der Dritte hat eine Frist für die Zahlung."),
+        State("disputed", "Bestritten", "Der Dritte sieht es anders. Eine Person prüft und ändert, beendet oder klagt."),
+        State("settled", "Erledigt", "Der geforderte Betrag ist gezahlt oder erlassen."),
+        State("dropped", "Nicht weiterverfolgt", "Eine Person oder die Regel hat den Fall ohne weitere Forderung beendet."),
+    ), "Wer mit dem Kunden zusammenlebt oder mitversichert ist, wird nie in Anspruch genommen."),
     Subject("claim_analysis", "Auswertung eines Schadens", (
         State("none", "Keine Auswertung", "Die Angaben sind nicht automatisch ausgewertet."),
         State("waiting", "Vorgemerkt", "Eine Person hat die Auswertung gestartet, das Ergebnis steht aus."),

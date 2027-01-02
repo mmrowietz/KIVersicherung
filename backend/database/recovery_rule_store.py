@@ -17,7 +17,7 @@ PROVISIONS = "§§ 195, 199 BGB"
 def _ripe(db, entry, today):
     """Seit der Wartezeit durchsetzbar, nicht verjährt und noch nie vorgeschlagen. Was eine Person verworfen hat, schlägt die Regel nicht erneut vor."""
     earlier = str(date.fromisoformat(today) - timedelta(days=RULES.grace_days))
-    owner = entry["policy_id"], entry["customer_id"], None
+    owner = entry["policy_id"], entry["customer_id"], None, None
     waited = {item["key"] for item in receivables.of_owner(db, *owner, earlier)}
     known = {item["key"] for recovery in recoveries.of_policy(db, entry["policy_id"], (entry["customer_id"],)) for item in recovery["items"]}
     return [item for item in receivables.of_owner(db, *owner, today) if item["key"] in waited - known
@@ -31,7 +31,7 @@ def _propose(db, entry, today, recorded):
     total = sum((Decimal(item["open"]) for item in items), Decimal("0.00"))
     if total * 100 < RULES.minimum_cents:
         return False
-    owner = {"policy_id": entry["policy_id"], "customer_id": entry["customer_id"], "claim_id": None}
+    owner = {"policy_id": entry["policy_id"], "customer_id": entry["customer_id"], "claim_id": None, "recourse_id": None}
     reason = f"Beiträge von zusammen {total} {items[0]['currency']} sind seit mindestens {RULES.grace_days} Tagen zu Ende gemahnt (Regel {RULES.version})."
     recovery_id = recoveries.create(db, owner, "payment_order", reason, sorted(items, key=lambda item: (item["due"], item["label"])), None,
                                     journal.ACTOR, recorded)

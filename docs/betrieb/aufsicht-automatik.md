@@ -11,7 +11,7 @@ Schritt 47 im [Umbauplan](../plaene/automatisierungsumbau.md#47-aufsicht-über-a
 5. Kennzahlen und Berichte gelten je Ablauf und nennen nie Mitarbeitende.
 6. Eine einzelne Person kann keine [Beitragsanpassung](../vertrag/beitragsanpassung.md) beschließen, auch nicht an der Oberfläche vorbei.
 
-7. Ein Ablauf kann zusätzlich einen Nachweis verlangen. Fehlt er, ist keine Freigabe möglich. Das gilt für [kleine Schäden](../schaden/kleine-schaeden.md), die auch in einem neuen Bestand erst nach einer Freigabe entscheiden.
+7. Ein Ablauf kann zusätzlich einen Nachweis verlangen. Fehlt er, ist keine Freigabe möglich. Das gilt für [kleine Schäden](../schaden/kleine-schaeden.md). Sie und der [Rückgriff](../schaden/rueckgriff.md) handeln auch in einem neuen Bestand erst nach einer Freigabe.
 
 ## Verzeichnis
 
@@ -66,6 +66,7 @@ Schritt 47 im [Umbauplan](../plaene/automatisierungsumbau.md#47-aufsicht-über-a
 | `it-operations` | [Daten sichern und Systeme erfassen](it-betrieb.md) | nein | Art. 8, 12 DORA; Art. 32 DSGVO | Es entstehen keine neuen Sicherungen. Von Hand geht es mit `python3 -m backend.jobs.backups create`. |
 | `product-monitoring` | [Produkte überwachen](../vertrag/produktfreigabe.md) | nein | § 23 VAG | Es entstehen keine neuen Kennzahlen. Der Verkauf läuft weiter. |
 | `annuity-payments` | [Fällige Renten zahlen](../schaden/personenschaeden-renten.md#renten) | nein | § 843 BGB; § 14 VVG | Fällige Raten bleiben offen. Nach dem Anhalten holt der nächste Lauf sie nach. Bis dahin droht Verzug. |
+| `recourse-demands` | [Rückgriff bei Dritten fordern](../schaden/rueckgriff.md) | ja | § 86 VVG; Art. 22 DSGVO; § 23 VAG | Die Prüfung läuft weiter, jeden Fall entscheidet eine Person mit der Rolle legal. Die Regel stellt keine Forderung. |
 | `disclosure-deadlines` | [Rechte aus falschen Angaben verfallen lassen](../vertrag/anzeigepflicht.md) | nein | §§ 21, 24 VVG; § 124 BGB | Abgelaufene Fälle bleiben im Arbeitskorb stehen. Eine verspätete Erklärung verhindert das Programm trotzdem. |
 
 Die Angaben stehen in `backend/modules/oversight/register.py`, die geltenden Regelversionen in `backend/jobs/rulesets.py`.

@@ -4,7 +4,7 @@ from datetime import date, timedelta
 from decimal import Decimal
 
 from . import small_claims
-from ...database.clock import business_day
+from ...database.clock import business_day, day_start
 
 _ALWAYS = ("", "~")  # Zeitraum ohne Grenzen
 
@@ -40,8 +40,10 @@ def granted_on(db, day):
 # Auffälligkeiten
 
 def find_hints(db, claim, demand, members):
-    """Andere Schäden je Tatsache. Verglichen werden nur Datei, Rechnung und Schadentag."""
-    files, keys = ([entry[name] for entry in demand["items"]] for name in ("attachment_id", "invoice_key"))
+    """Andere Schäden je eingeschalteter Tatsache. Verglichen werden nur Datei, Rechnung und Schadentag. Ohne bestätigte Forderung zählen alle Dateien des Kunden."""
+    keys = [entry["invoice_key"] for entry in demand["items"]] if demand else []
+    files = [entry["attachment_id"] for entry in demand["items"]] if demand else [
+        row[0] for row in db.execute("SELECT id FROM attachments WHERE claim_id = ? AND sender = 'customer'", (claim["id"],))]
     queries = (
         ("same_file", """SELECT DISTINCT o.claim_id FROM attachments o WHERE o.claim_id <> :claim AND o.sender = 'customer'
             AND o.sha256 IN (SELECT sha256 FROM attachments WHERE id IN (SELECT value FROM json_each(:files)))"""),
@@ -51,7 +53,14 @@ def find_hints(db, claim, demand, members):
             WHERE c.id <> :claim AND a.policy_id = :policy AND a.effective_at = :day AND c.customer_id IN (SELECT value FROM json_each(:members))"""))
     values = {"claim": claim["id"], "files": json.dumps(files), "keys": json.dumps(keys), "policy": claim["policy_id"], "day": claim["occurred_on"],
               "members": json.dumps(list(members))}
-    return [(kind, row[0]) for kind, query in queries for row in db.execute(query, values)]
+    off = {kind for kind, entry in switches(db).items() if not entry["active"]}
+    return [(kind, row[0]) for kind, query in queries if kind not in off for row in db.execute(query, values)]
+
+
+def undecided(db):
+    """Schäden mit mindestens einem Teilschaden ohne Entscheidung, älteste zuerst."""
+    return [row[0] for row in db.execute("""SELECT c.id FROM claims c WHERE EXISTS (SELECT 1 FROM claim_items i WHERE i.claim_id = c.id AND NOT EXISTS (
+        SELECT 1 FROM claim_decisions d JOIN claim_item_assessments s ON s.id = d.assessment_id WHERE s.item_id = i.id AND d.advance = 0)) ORDER BY c.recorded_at, c.id""")]
 
 
 def record_hints(db, claim_id, found, recorded):
@@ -63,12 +72,47 @@ def record_hints(db, claim_id, found, recorded):
 
 def hints(db, claim_id):
     return [dict(row, label=small_claims.HINTS[row["kind"]], outcome_label=small_claims.HINT_OUTCOMES.get(row["outcome"])) for row in db.execute("""
-        SELECT h.id, h.kind, h.other_claim_id, c.number AS other_number, h.recorded_at, r.outcome, r.reason, r.recorded_by AS reviewed_by, r.recorded_at AS reviewed_at
+        SELECT h.id, h.kind, h.other_claim_id, c.number AS other_number, h.recorded_at, r.outcome, r.reason, r.hearing, r.recorded_by AS reviewed_by, r.recorded_at AS reviewed_at
         FROM claim_hints h JOIN claims c ON c.id = h.other_claim_id LEFT JOIN claim_hint_reviews r ON r.hint_id = h.id WHERE h.claim_id = ? ORDER BY h.id""", (claim_id,))]
 
 
-def review_hint(db, hint_id, outcome, reason, actor, recorded):
-    return _insert(db, "claim_hint_reviews", {"hint_id": hint_id, "outcome": outcome, "reason": reason}, actor, recorded)
+def review_hint(db, hint, outcome, reason, hearing, actor, recorded):
+    """Speichert die Prüfung und zählt sie ohne Bezug zu Schaden und Person. Die Zählung nennt deshalb nur den Tag und überlebt die Löschung des Hinweises."""
+    day = business_day(recorded)
+    db.execute("INSERT INTO claim_hint_tallies (kind, outcome, ruleset, recorded_at, effective_at) VALUES (?, ?, ?, ?, ?)", (hint["kind"], outcome, small_claims.RULES.version, day_start(day), day))
+    return _insert(db, "claim_hint_reviews", {"hint_id": hint["id"], "outcome": outcome, "reason": reason, "hearing": hearing}, actor, recorded)
+
+
+def waiting_hints(db):
+    """Ungeprüfte Hinweise je Schaden mit dem Zeitpunkt des ältesten."""
+    return [dict(row) for row in db.execute("""SELECT h.claim_id, c.number, COUNT(*) AS count, MIN(h.recorded_at) AS since FROM claim_hints h JOIN claims c ON c.id = h.claim_id
+        WHERE NOT EXISTS (SELECT 1 FROM claim_hint_reviews WHERE hint_id = h.id) GROUP BY h.claim_id ORDER BY MIN(h.recorded_at)""")]
+
+
+def switches(db):
+    """Letzter Beschluss der Geschäftsleitung je Tatsache. Ohne Beschluss ist sie eingeschaltet."""
+    return {row["kind"]: dict(row) for row in db.execute("SELECT * FROM claim_hint_switches WHERE id IN (SELECT MAX(id) FROM claim_hint_switches GROUP BY kind)")}
+
+
+def quality(db):
+    """Je Tatsache, wie viele Prüfungen seit dem letzten Beschluss harmlos ausgingen."""
+    known, result = switches(db), []
+    for kind, label in small_claims.HINT_LABELS.items():
+        last = known.get(kind)
+        # Die Zählung nennt nur den Tag. Was am Tag des Beschlusses noch geprüft wurde, zählt deshalb über die Nummer: Der Beschluss hält die Gesamtzahl fest.
+        reviewed, harmless = db.execute("SELECT COUNT(*), COALESCE(SUM(outcome = 'dismissed'), 0) FROM claim_hint_tallies WHERE kind = ?", (kind,)).fetchone()
+        since = (reviewed - last["reviewed"], harmless - last["harmless"]) if last else (reviewed, harmless)
+        active = bool(last["active"]) if last else True
+        result.append({"kind": kind, "label": label, "text": small_claims.HINTS[kind], "active": active, "reviewed": reviewed, "harmless": harmless,
+                       "reviewed_since": since[0], "harmless_since": since[1], "alarm": active and small_claims.useless(*since),
+                       "last": last and {key: last[key] for key in ("reason", "recorded_by", "recorded_at")}})
+    return result
+
+
+def switch(db, kind, active, reason, actor, recorded):
+    found = next(entry for entry in quality(db) if entry["kind"] == kind)
+    return _insert(db, "claim_hint_switches", {"kind": kind, "active": int(active), "reason": reason, "reviewed": found["reviewed"], "harmless": found["harmless"],
+                                               "ruleset": small_claims.RULES.version}, actor, recorded)
 
 
 def forget_hints(db, today, rules=small_claims.RULES):
@@ -136,8 +180,7 @@ def comparisons(db, start=_ALWAYS[0], end=_ALWAYS[1], ruleset=None):
 
 
 def hint_figures(db, start, end):
-    """Je Tatsache die Zahl der geprüften und der harmlosen Hinweise."""
+    """Je Tatsache die Zahl der geprüften und der harmlosen Hinweise, auch der inzwischen gelöschten."""
     found = {row[0]: (row[1], row[2]) for row in db.execute("""
-        SELECT h.kind, COUNT(*), SUM(r.outcome = 'dismissed') FROM claim_hint_reviews r JOIN claim_hints h ON h.id = r.hint_id
-        WHERE r.recorded_at >= ? AND r.recorded_at < ? GROUP BY h.kind""", (start, end))}
+        SELECT kind, COUNT(*), SUM(outcome = 'dismissed') FROM claim_hint_tallies WHERE recorded_at >= ? AND recorded_at < ? GROUP BY kind""", (start, end))}
     return {kind: found.get(kind, (0, 0)) for kind in small_claims.HINTS}

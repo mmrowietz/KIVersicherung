@@ -1,5 +1,7 @@
 """Forderungssachen: Vorschlag, eine offene Forderung gerichtlich geltend zu machen, und seine Freigabe durch eine sachkundige Person.
 
+Bei einem Rückgriff (``recourse_id``) ist ein Dritter der Gegner. Kunde, Vertrag und Schaden bleiben die des Falls, der Kunde erfährt davon nichts.
+
 Das Verfahren selbst führt ``proceedings``. Der Stand folgt aus Entscheidungen und Verfahren.
 """
 import json
@@ -43,7 +45,7 @@ def _entry(actor, recorded):
 
 
 def create(db, owner, route, reason, items, previous_id, actor, recorded):
-    """``owner`` nennt Kunde, Vertrag und gegebenenfalls Schaden, ``items`` die Forderungen mit ihrem heute offenen Betrag."""
+    """``owner`` nennt Kunde, Vertrag und gegebenenfalls Schaden und Rückgriff, ``items`` die Forderungen mit ihrem heute offenen Betrag."""
     recovery_id, year = str(uuid4()), business_day(recorded)[:4]
     count = db.execute("SELECT COUNT(*) FROM recoveries WHERE number LIKE ?", (f"FOR-{year}-%",)).fetchone()[0]
     _insert(db, "recoveries", {"id": recovery_id, "number": f"FOR-{year}-{count + 1:06d}", **owner, "route": route, "reason": reason,
@@ -60,12 +62,14 @@ def decide(db, recovery_id, outcome, reason, actor, recorded):
 
 
 def items(db, recovery_id):
-    return [dict(row, key=key_of(row)) for row in db.execute("""SELECT id, position, invoice_id, installment_id, claim_item_id, label, due_date, amount, currency
+    return [dict(row, key=key_of(row)) for row in db.execute("""SELECT id, position, invoice_id, installment_id, claim_item_id, recourse_id, label, due_date, amount, currency
         FROM recovery_items WHERE recovery_id = ? ORDER BY position""", (recovery_id,))]
 
 
 def key_of(columns):
-    """Forderung in Schnittstellen und im Vergleich: Rate, Rechnung oder Teilschaden."""
+    """Forderung in Schnittstellen und im Vergleich: Rate, Rechnung, Teilschaden oder Rückgriff."""
+    if columns["recourse_id"]:
+        return f"recourse:{columns['recourse_id']}"
     return f"claim_item:{columns['claim_item_id']}" if columns["claim_item_id"] else f"charge:{columns['installment_id'] or columns['invoice_id']}"
 
 
@@ -83,7 +87,7 @@ def _described(db, row):
                 state=state, state_label=STATES[state], route_label=ROUTES[item["route"]], proceedings=known)
 
 
-_SELECT = "SELECT id, number, customer_id, policy_id, claim_id, route, reason, previous_id, ruleset, recorded_by, recorded_at FROM recoveries"
+_SELECT = "SELECT id, number, customer_id, policy_id, claim_id, recourse_id, route, reason, previous_id, ruleset, recorded_by, recorded_at FROM recoveries"
 
 
 def find(db, recovery_id):

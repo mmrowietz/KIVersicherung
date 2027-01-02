@@ -1,4 +1,4 @@
-written_on = "2026-12-27"
+written_on = "2027-01-02"
 model = "claude-opus-5-6"
 subject = "e030ead603fcdea2"
 certainty = "medium"
@@ -15,7 +15,7 @@ Vor Gericht gilt dasselbe wie bei anderen Forderungen (Gutachten B14).
 '''
 
 facts = '''
-Die App kann mögliche Mithaftung weiterer Beteiligter nicht festhalten. Rückforderungen gibt es nur gegen den eigenen Kunden, wenn zu viel gezahlt wurde. Ein Rückgriff gegen Dritte fehlt.
+Weitere Beteiligte stehen strukturiert am Schaden. Nach jeder Zahlung prüft eine Regel einen Rückgriff. Ohne Person fordert sie nur von Unternehmen und Versicherern in geklärten Fällen. Die einzelnen Vorgänge bewertet Gutachten B44.
 '''
 
 counter = '''
@@ -32,16 +32,12 @@ Nachweis: Bewertung und Schriftwechsel.
 '''
 
 own_rules = '''
-Keine, weil der Prozess fehlt. Eine Untergrenze für kleine Beträge wäre eine sinnvolle eigene Regel.
+Untergrenze, Zahlungsfrist und Anteil nach Köpfen, siehe Gutachten B44.
 '''
 
 changes = '''
-1. Weitere Beteiligte und mögliche Mitverursacher bei der Schadenaufnahme erfragen und strukturiert speichern.
-2. Nach jeder Zahlung prüfen, ob ein Rückgriff möglich ist, und Beträge unter einer Grenze auslassen.
-3. Haushaltsangehörige und mitversicherte Personen sicher ausschließen.
-4. Forderungen zwischen Versicherern elektronisch austauschen und abgleichen.
-5. Verjährung ab dem richtigen Beginn überwachen.
-6. Betroffene Dritte über die Verarbeitung ihrer Daten informieren [2].
+1. Forderungen zwischen Versicherern elektronisch austauschen und abgleichen.
+2. Den Wortlaut der Forderung mit den Angaben zum Datenschutz [2] vor echtem Betrieb rechtlich prüfen.
 '''
 
 open_points = '''

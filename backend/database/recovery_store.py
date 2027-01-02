@@ -7,7 +7,7 @@ from decimal import Decimal
 
 from . import clock, proceeding_opening, receivables, recovery_statement, recovery_view
 from .store import open_store
-from ..modules.claims import models
+from ..modules.claims import models, recourse_journal
 from ..modules.claims import repository as claims
 from ..modules.customers import identity
 from ..modules.disputes import proceedings, recoveries
@@ -37,12 +37,12 @@ def _continued(db, previous_id, owner, route):
     item = proceedings.find(db, previous_id)
     former = item["recovery_id"] and recoveries.find(db, item["recovery_id"])
     if not former or (item["state"], item["outcome"]) != ("decided", "objected") or route != "recovery" \
-            or (former["policy_id"], identity.canonical(db, former["customer_id"]), former["claim_id"]) != tuple(owner.values()):
+            or (former["policy_id"], identity.canonical(db, former["customer_id"]), former["claim_id"], former["recourse_id"]) != tuple(owner.values()):
         raise ValueError("Fortführen lässt sich nur ein Mahnbescheid nach einem Widerspruch, und nur als Klage über dieselbe Forderung.")
     return former
 
 
-def propose_recovery(policy_id, customer_id, route, reason, items, actor, claim_id=None, previous_id=None, path=None):
+def propose_recovery(policy_id, customer_id, route, reason, items, actor, claim_id=None, previous_id=None, recourse_id=None, path=None):
     """Schlägt vor, ausgewählte Forderungen geltend zu machen. ``items`` nennt ihre Schlüssel, die Beträge ermittelt das System."""
     if not isinstance(route, str) or route not in recoveries.ROUTES:
         raise ValueError("Bitte Mahnbescheid oder Klage wählen.")
@@ -54,11 +54,13 @@ def propose_recovery(policy_id, customer_id, route, reason, items, actor, claim_
         recorded = clock.utc_now()
         if not isinstance(policy_id, str) or not isinstance(customer_id, str) or not db.execute("SELECT 1 FROM customers WHERE id = ?", (customer_id,)).fetchone():
             raise ValueError("Diese Forderung gibt es nicht.")
-        owner = {"policy_id": policy_id, "customer_id": identity.canonical(db, customer_id), "claim_id": claim_id}
+        owner = {"policy_id": policy_id, "customer_id": identity.canonical(db, customer_id), "claim_id": claim_id, "recourse_id": recourse_id}
         if claim_id is not None:
             claim = claims.get(db, claim_id)
             if (claim["policy_id"], identity.canonical(db, claim["customer_id"])) != (policy_id, owner["customer_id"]):
                 raise ValueError("Der Schaden gehört nicht zu diesem Kunden und Vertrag.")
+        if recourse_id is not None and recourse_journal.find(db, recourse_id)["claim_id"] != claim_id:
+            raise ValueError("Der Rückgriff gehört nicht zu diesem Schaden.")
         former = _continued(db, previous_id, owner, route)
         found = {item["key"]: item for item in receivables.of_owner(db, *owner.values(), clock.business_day(recorded), but=former and (former["id"],) or ())}
         if former:
@@ -74,7 +76,7 @@ def claimable(db, recovery, today):
     """Betrag je Forderung, der heute eingereicht werden darf: der offene, höchstens der freigegebene."""
     former = recovery["previous_id"] and proceedings.find(db, recovery["previous_id"])["recovery_id"]
     customer = identity.canonical(db, recovery["customer_id"])
-    free = {item["key"] for item in receivables.of_owner(db, recovery["policy_id"], customer, recovery["claim_id"], today, but=(recovery["id"], former))}
+    free = {item["key"] for item in receivables.of_owner(db, recovery["policy_id"], customer, recovery["claim_id"], recovery["recourse_id"], today, but=(recovery["id"], former))}
     amounts = receivables.open_amounts(db, recovery, today)
     current = [(item, min(Decimal(amounts.get(item["key"], "0")), Decimal(item["amount"]))) for item in recovery["items"]]
     blocked = [item["label"] for item, amount in current if amount and item["key"] not in free]
@@ -95,6 +97,8 @@ def approve_recovery(recovery_id, actor, path=None):
     """Freigabe durch eine sachkundige Person (E40). Sie gilt höchstens für den vorgeschlagenen Betrag."""
     def action(db, recovery, recorded, today):
         _require_legal(db, recovery, actor)
+        if recovery["recourse_id"] and actor == recourse_journal.find(db, recovery["recourse_id"])["demand"]["recorded_by"]:
+            raise ValueError("Die Freigabe benötigt eine Person, die den Rückgriff nicht selbst gefordert hat.")
         deciders = set() if recovery["claim_id"] is None else {
             part["decided_by"] for part in claims.get(db, recovery["claim_id"])["items"] if f"claim_item:{part['id']}" in {item["key"] for item in recovery["items"]}}
         if actor in deciders:
@@ -149,12 +153,12 @@ def file_recovery(recovery_id, body, residence, filed_on, actor, venue=None, ref
     def action(db, recovery, recorded, today):
         _require_legal(db, recovery, actor)
         order = recovery["route"] == "payment_order"
-        court = models.text(venue, "Das Gericht am Wohnsitz des Kunden", models.MAX_SHORT, required=order)
+        court = models.text(venue, "Das Gericht am Wohnsitz der Gegenseite", models.MAX_SHORT, required=order)
         if not order and court is not None:
-            raise ValueError("Eine Klage geht unmittelbar an das Gericht am Wohnsitz des Kunden.")
-        current = recovery_view.residence(db, recovery["customer_id"])
+            raise ValueError("Eine Klage geht unmittelbar an das Gericht am Wohnsitz der Gegenseite.")
+        current = recovery_view.residence(db, recovery)
         if residence != current:
-            raise ValueError(f"Der Wohnsitz des Kunden ist jetzt {current}. Bitte prüfen Sie das zuständige Gericht.")
+            raise ValueError(f"Der Wohnsitz der Gegenseite ist jetzt {current}. Bitte prüfen Sie das zuständige Gericht.")
         approved = next(entry for entry in recovery["decisions"] if entry["outcome"] == "approved")
         if not clock.business_day(approved["recorded_at"]) <= filed_on <= today:
             raise ValueError("Der Tag der Einreichung liegt zwischen der Freigabe und heute.")

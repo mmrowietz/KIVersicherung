@@ -7,6 +7,7 @@ import { info } from '../shared/info.mjs';
 import { claimChoice, claimChoiceBody, loadConsent, reportChoice, reportChoiceBody } from '../shared/instant-decision.mjs';
 import { fileSection, upload, uploadMessage } from '../shared/mailbox.mjs';
 import { demandBody, demandSection } from './claim-demand.mjs';
+import { partyBody, partySection } from './claim-parties.mjs';
 import { proceedingList } from './disputes.mjs';
 
 const BASE = '/api/customer/claims';
@@ -21,6 +22,9 @@ export function policyChoice(policies) {
   return `<label>Vertrag <select name="policy_id" required>${policies.map((policy) =>
     `<option value="${escapeHtml(policy.id)}">${escapeHtml(`${policy.id}, seit ${policy.effective_at}`)}</option>`).join('')}</select></label>`;
 }
+
+/** Der Abgleich läuft für jeden Schaden. Deshalb steht der Hinweis auch ohne bestätigte Forderung hier (Art. 13 DSGVO). */
+const comparisonNote = (claim) => claim.demand?.comparison ? `<p data-element="portal.claim.comparison_notice" class="scope-note">${escapeHtml(claim.demand.comparison)}</p>` : '';
 
 function promiseNote(claim) {
   if (!claim.items.some((item) => item.outcome === 'insured' && !item.decision)) return '';
@@ -53,7 +57,7 @@ export function ownClaim(claim, kinds = [], variant = 'standard', consent = null
     ${claim.items.some((item) => item.outcome !== 'insured' || (item.decision && item.decision.outcome !== 'full')) ? objection(variant) : ''}
     ${demandSection(claim)}${advanceSection(claim)}${claimChoice(claim, consent)}
     ${claim.items.some((item) => Number((item.decision || item.advance)?.amount || 0) > Number(item.paid || 0)) ? '<p>Vor einer Auszahlung folgt noch eine interne Freigabe.</p>' : ''}
-    ${claim.statements ? itemList(claim.items, checked) + itemForm(kinds) + statementList(claim.statements) + supplementForm + fileSection(claim.attachments, 'customer') : '<button data-element="portal.claim.open" type="button" class="filter" data-open>Angaben anzeigen</button>'}</article>`;
+    ${claim.statements ? itemList(claim.items, checked) + itemForm(kinds) + statementList(claim.statements) + supplementForm + partySection(claim) + fileSection(claim.attachments, 'customer') + comparisonNote(claim) : '<button data-element="portal.claim.open" type="button" class="filter" data-open>Angaben anzeigen</button>'}</article>`;
 }
 
 export async function mountOwnClaims(root) {
@@ -103,6 +107,9 @@ export async function mountOwnClaims(root) {
       const card = element.closest('[data-id]').dataset.id, { claim } = await request(`${BASE}/${card}/demand`, demandBody(form));
       show(claim);
       status.textContent = claim.items.every((item) => item.decision) ? 'Ihre Angaben sind gespeichert. Wir übernehmen den Schaden, die Entscheidung steht unten.' : 'Ihre Angaben sind gespeichert. Eine Person prüft Ihren Schaden.';
+    } else if (action === 'parties') {
+      show((await request(`${BASE}/${element.closest('[data-id]').dataset.id}/parties`, partyBody(form))).claim);
+      status.textContent = 'Beteiligter gespeichert.';
     } else if (action === 'attachments') {
       const path = `${BASE}/${element.closest('[data-id]').dataset.id}`, file = await upload(`${path}/attachments`, form.get('file'));
       show((await request(path)).claim);

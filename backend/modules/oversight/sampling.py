@@ -11,7 +11,7 @@ DECISIONS = {"accepted": "Angenommen", "eligible": "Annahmefähig", "rejected": 
              "unmatched": "Keinem Vertrag zugeordnet",
              "granted": "Zugesagt", "answered": "Beantwortet", "implemented": "Umgesetzt", "proposed": "Vorgeschlagen",
              "provided": "Vollständige Auskunft", "partly": "Auskunft, einzelne Texte in Prüfung", "restricted": "Eingeschränkt", "corrected": "Berichtigt",
-             "data_only": "Nur Kundendaten berichtigt"}
+             "data_only": "Nur Kundendaten berichtigt", "demanded": "Von einem Dritten gefordert", "dropped": "Zugunsten des Dritten beendet"}
 OUTCOMES = {"correct": "Richtig entschieden", "deviation": "Abweichung"}
 
 
@@ -46,7 +46,7 @@ SOURCES = {
         FROM withdrawal_results w WHERE :process = :process"""),
     **dict.fromkeys((register.RENEWALS, register.ADJUSTMENTS, register.INVOICES, register.DUNNING, register.PROPOSALS, register.REFUNDS), _ITEMS),
     **dict.fromkeys((register.DEFERRALS, register.DISPUTE_REMEDIES, register.JUDGMENT_PAYMENTS, register.RECOVERY_PROPOSALS, register.OWN_REQUESTS,
-                     register.BIRTH_DATES, register.MESSAGE_ANSWERS, register.SMALL_CLAIMS, register.TRANSFERS), _RULE_DECISIONS),
+                     register.BIRTH_DATES, register.MESSAGE_ANSWERS, register.SMALL_CLAIMS, register.TRANSFERS, register.RECOURSE), _RULE_DECISIONS),
 }
 
 

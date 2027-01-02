@@ -184,6 +184,14 @@ Diese Vorgänge gelten für alle Sparten. Ihr Ablauf führt die Folgen selbst au
 | Schaden | `claim_grant_check` [Kleine Schäden nach Regel](../schaden/kleine-schaeden.md) prüfen | Versicherer | umgesetzt |
 | Schaden | `claim_hint_review` Auffälligkeit klären | Versicherer | umgesetzt |
 | Schaden | `claim_hint_deletion` Auffälligkeiten nach Frist löschen | Versicherer | umgesetzt |
+| Schaden | `claim_hint_scan` [Suche nach Auffälligkeiten](../schaden/rueckgriff.md#auffälligkeiten) | Versicherer | umgesetzt |
+| Schaden | `claim_hint_switch` Entscheidung über eine Tatsache der Regel | Versicherer | umgesetzt |
+| Schaden | `claim_party_report` [Weiteren Beteiligten melden oder berichtigen](../schaden/rueckgriff.md) | Kunde | umgesetzt |
+| Schaden | `recourse_check` Prüfung auf einen Rückgriff | Versicherer | umgesetzt |
+| Schaden | `recourse_demand` Rückgriff fordern oder ändern | Versicherer | umgesetzt |
+| Schaden | `recourse_drop` Rückgriff nicht weiterverfolgen | Versicherer | umgesetzt |
+| Schaden | `recourse_answer` Antwort eines Dritten erfassen | Dritter | umgesetzt |
+| Schaden | `recourse_receipt` Zahlung oder Verzicht zu einem Rückgriff | Versicherer | umgesetzt |
 | Schaden | `claim_analysis_review` Prüfung der automatischen Auswertung | Versicherer | umgesetzt |
 | Schaden | `health_staff_admission` [Zulassung für Gesundheitsakten](../schaden/personenschaeden-renten.md) | Versicherer | umgesetzt |
 | Schaden | `health_case_opening` Gesundheitsakte anlegen | Versicherer | umgesetzt |
@@ -418,6 +426,9 @@ Voraussetzungen, Folgen und Pfade stehen in `general_events.py` und in der Webap
 | `health_consent` Einwilligung in die Erhebung von Gesundheitsdaten | `none`, `valid`, `withdrawn` |
 | `expert` Sachverständige Stelle | `none`, `admitted`, `ended` |
 | `expert_commission` Auftrag für ein Gutachten | `none`, `commissioned`, `report`, `withdrawn` |
+| `hint_fact` Tatsache, nach der die Regel Auffälligkeiten sucht | `on`, `off` |
+| `claim_party` Weiterer Beteiligter an einem Schaden | `none`, `known` |
+| `recourse` Rückgriff bei einem Dritten | `none`, `open`, `demanded`, `disputed`, `settled`, `dropped` |
 | `claim_payment` Schadenzahlung | `none`, `pending`, `approved`, `rejected`, `outdated` |
 
 Die Zustände der übrigen Gegenstände, etwa Angebot, Kundendatensatz, Rechnung, Dokumentenversand oder Konto, stehen in `states.py` und je Grafik unter „Bedeutung der Zustände“.

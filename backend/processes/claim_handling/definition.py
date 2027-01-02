@@ -11,6 +11,7 @@ DEFINITION = Process(
         Step("demand", "Forderung bestätigen", "Der Kunde bestätigt Hergang und Verantwortung und belegt die Forderung. Freiwillig.", ("claims",), ("dialogue",)),
         Step("rule", "Kleine Schäden nach Regel zusagen", "Eindeutige kleine Sachschäden voll zusagen und zahlen. Alles andere geht mit den Gründen an eine Person.", ("claims", "documents"), ("demand",)),
         Step("hint", "Auffälligkeiten klären", "Übereinstimmungen mit anderen Schäden als zutreffend oder harmlos festhalten.", ("claims",), ("rule",)),
+        Step("hint-switch", "Fehlalarme beurteilen", "Trifft eine Tatsache fast nur harmlose Fälle, entscheidet die Geschäftsleitung, ob die Regel weiter danach sucht.", ("claims",), ("hint",)),
         Step("coverage", "Leistung bestätigen", "Bei unklarer Zuordnung alle deckenden Leistungen und die führende mit Begründung festlegen.", ("claims", "documents"), ("review",)),
         # Kein anderer Schritt hängt von der Auswertung ab, die Bearbeitung funktioniert auch ohne sie.
         Step("analysis", "Angaben auswerten", "Bei erfundenen Schäden Merkmale und Deckung mit KI vorschlagen lassen und jeden Vorschlag prüfen. Freiwillig.", ("claims",), ("policy",)),

@@ -27,9 +27,9 @@
 | `security`: Sitzungen, Anmeldeversuche und Codes | Ablauf | 30 Tage | Löschen |
 | `backup`: Dateien unter `data/backups/` | Änderungsdatum | 90 Tage | Datei löschen |
 
-Auffälligkeiten zu kleinen Schäden löscht der Tageslauf schon nach 180 Tagen, zutreffende ein Jahr nach der Prüfung.
+Auffälligkeiten zu Schäden löscht der Tageslauf schon nach 180 Tagen, zutreffende ein Jahr nach der Prüfung. Je Tatsache bleibt eine Zählung ohne Bezug zu Schaden oder Person. Beteiligte und [Rückgriffe](../schaden/rueckgriff.md) folgen dem Vertrag.
 
-„Zum Jahresende“ heißt: löschbar ab dem 1. Januar nach Ablauf der vollen Jahre. Offene Beträge und Guthaben, offene [Schäden](../schaden/schadenentscheidung.md), unbeantwortete Anliegen, offene Einsprüche, laufende [Verfahren](../schaden/verfahren.md) dazu, laufende [Klagen gegen den Kunden](../schaden/abwehr-fuer-kunden.md), offene Vorschläge und Verfahren zu [eigenen Klagen](../schaden/eigene-klagen.md), ein [Sanktionstreffer](../zahlung/zahlungsverkehr.md#sanktionsprüfung), den niemand ausgeschlossen hat, laufende Verträge und Löschsperren verhindern die Löschung.
+„Zum Jahresende“ heißt: löschbar ab dem 1. Januar nach Ablauf der vollen Jahre. Offene Beträge und Guthaben, offene [Schäden](../schaden/schadenentscheidung.md), unbeantwortete Anliegen, offene Einsprüche, laufende [Verfahren](../schaden/verfahren.md) dazu, laufende [Klagen gegen den Kunden](../schaden/abwehr-fuer-kunden.md), offene Vorschläge und Verfahren zu [eigenen Klagen](../schaden/eigene-klagen.md), ein offener [Rückgriff](../schaden/rueckgriff.md), ein [Sanktionstreffer](../zahlung/zahlungsverkehr.md#sanktionsprüfung), den niemand ausgeschlossen hat, laufende Verträge und Löschsperren verhindern die Löschung.
 
 Der Versicherungsschein und andere Vertragsunterlagen folgen abweichend vom ersten Entwurf dem Vertragsende. Ein laufender Vertrag braucht sie auch nach zehn Jahren.
 
@@ -43,7 +43,8 @@ SQLite läuft dabei mit `secure_delete`. Alte Inhalte werden in der Datei mit Nu
 
 - Sie entsteht aus dem Personenbezugskatalog, der auch die Löschung steuert. Beide erfassen damit dieselben Tabellen.
 - Weggelassen werden Ansprechpartner und Angaben aus Todesfallmeldungen, andere Versicherungsnehmer, Begründungen von Übertragungen, interne Notizen, interne Dateien, Gründe abgeschlossener Anliegen, Bewertungen von [Einsprüchen](../schaden/einspruch-entscheidung.md), Texte der [Auswertung mit KI](../schaden/schadenauswertung.md), [Eingaben der KI, Begründungen der Einordnung und Schreiben in Verfahren](../betrieb/post-mit-ki.md), Notizen, Fristen, Kosten und Reserven von Verfahren, Gründe für eigene Klagen und Geschädigte bei Schäden und Klagen sowie Namen von Beschäftigten. Die IBAN ist maskiert.
-- Nicht enthalten sind Auffälligkeiten aus dem Vergleich [kleiner Schäden](../schaden/kleine-schaeden.md#auffälligkeiten). Ob sie im Einzelfall mitzuteilen sind, entscheidet die Rolle legal. Eigene Forderungen und Ergebnisse der Regel stehen in der Auskunft.
+- Von weiteren Beteiligten an einem Schaden zeigt die Auskunft nur, was der Kunde selbst gemeldet hat. [Rückgriffe](../schaden/rueckgriff.md) samt Forderungssachen dazu betreffen den Dritten und fehlen.
+- Nicht enthalten sind Auffälligkeiten aus dem Vergleich von [Schäden](../schaden/kleine-schaeden.md#auffälligkeiten). Ob sie im Einzelfall mitzuteilen sind, entscheidet die Rolle legal. Eigene Forderungen und Ergebnisse der Regel stehen in der Auskunft.
 - Nicht enthalten sind Sanktionsprüfungen und Umsätze, bei denen der Kunde nur als Zahler infrage kam, siehe [Zahlungsverkehr](../zahlung/zahlungsverkehr.md).
 - Prüfungen von Vertragsänderungen liegen in einer Tabelle, erscheinen aber je Art als eigener Abschnitt, siehe [Prüfungen](../vertrag/aenderungspruefungen.md).
 - **Im Portal** entsteht die Auskunft mit allen Pflichtangaben [ohne Mitarbeitende](../kunden/kundenportal-daten.md). Zurück bleiben nur Texte von Mitarbeitenden, die der Kunde noch nicht kennt (`staff_text` und `FREE_TEXT` im Katalog). Eine Person sieht sie durch.

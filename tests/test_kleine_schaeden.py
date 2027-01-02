@@ -138,7 +138,7 @@ class DemandTests(SmallClaimCase):
             self.confirm_demand(claim)
         self.assertEqual((len(self.rows("SELECT * FROM claim_demands")), self.checks()), (1, []))
         result = daily.run_small_claims()
-        self.assertEqual((result["checked"], result["failed"], self.checks()), (1, 0, [("comparison", "grant")]))
+        self.assertEqual((result["checked"], result["failed"], self.checks()), (2, 0, [("comparison", "grant")]))  # Suche und Regel
 
 
 class TrialTests(SmallClaimCase):
@@ -343,7 +343,7 @@ class HintTests(SmallClaimCase):
         _, second = self.pair()
         store.start_claim_review(second["id"], "anna")
         hints = second["small_claim"]["hints"]
-        store.review_claim_hint(second["id"], hints[0]["id"], "confirmed", "Trifft zu", "anna")
+        store.review_claim_hint(second["id"], hints[0]["id"], "confirmed", "Trifft zu", "anna", "Der Kunde hat keine Erklärung")
         store.review_claim_hint(second["id"], hints[1]["id"], "dismissed", "Harmlos", "anna")
         for days, left in ((180, 3), (181, 1), (365, 1), (366, 0)):
             with self.subTest(days), patch.object(store.clock, "today", return_value=ahead(days)):

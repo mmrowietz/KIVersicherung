@@ -7,6 +7,7 @@ import { info } from '../shared/info.mjs';
 import { claimConsentText } from '../shared/instant-decision.mjs';
 import { fileSection, upload, uploadMessage } from '../shared/mailbox.mjs';
 import { mountAnalysis } from './claim-analysis.mjs';
+import { partyBody, partySection } from './recourse.mjs';
 import { hintBody, smallClaimSection } from './small-claims.mjs';
 import { deadlineBadges, defenceRows, defenceSection, proceedingBody, proceedingMessages } from './proceedings.mjs';
 
@@ -143,6 +144,7 @@ export function claimView(claim, kinds) {
     ${reviewSection(claim)}
     ${advanceSection(claim)}
     ${paymentSection(claim)}
+    ${partySection(claim)}
     ${defenceSection(claim)}
     <h3>Verlauf der Reserven</h3>${info('claim.reserve')}<p>Für Kunden nicht sichtbar.</p>${list(claim.reserves.map((entry) => `<li>${escapeHtml(
     `${dayOf(entry.recorded_at)}, Nr. ${entry.position}: ${entry.amount} ${entry.currency}, ${entry.basis_label}`)}</li>`), 'Noch keine Reserve.')}
@@ -230,6 +232,7 @@ export function claimBody(action, form) {
   if (action === 'review' || action === 'advance-request' || action.endsWith('/approve')) return {};
   if (action.startsWith('dialogue')) return dialogueBody(form);
   if (action.startsWith('hints/')) return hintBody(form);
+  if (action === 'parties') return partyBody(form);
   if (action === 'coverages') return coverageBody(form);
   if (action === 'payments') return paymentBody(form);
   if (action === 'repayments') return { position: Number(form.get('position')), amount: form.get('amount').trim().replace(',', '.') };
@@ -241,7 +244,7 @@ export function claimBody(action, form) {
     damage_kinds: Object.fromEntries(entries.filter(([name]) => name.startsWith('kind-')).map(([name, value]) => [name.slice(5), value])) };
 }
 
-const messages = { hint: 'Auffälligkeit geklärt.', dialogue: 'Antwort gespeichert.', completion: 'Schadendialog abgeschlossen.', coverages: 'Zuordnung bestätigt.', items: 'Teilschaden gespeichert.', statements: 'Ergänzung gespeichert.', notes: 'Notiz gespeichert.', assignment: 'Zuordnung gespeichert.',
+const messages = { parties: 'Beteiligter gespeichert.', hint: 'Auffälligkeit geklärt.', dialogue: 'Antwort gespeichert.', completion: 'Schadendialog abgeschlossen.', coverages: 'Zuordnung bestätigt.', items: 'Teilschaden gespeichert.', statements: 'Ergänzung gespeichert.', notes: 'Notiz gespeichert.', assignment: 'Zuordnung gespeichert.',
   review: 'Prüfung gespeichert.', decisions: 'Entscheidung gespeichert.', payments: 'Zahlung zur Freigabe vorgeschlagen.',
   'advance-request': 'Verlangen gespeichert.', grant: 'Abschlag gewährt. Bitte die Zahlung vorschlagen.', refuse: 'Ablehnung gespeichert.',
   approve: 'Zahlung freigegeben und gebucht.', reject: 'Zahlung abgelehnt.', repayments: 'Rückzahlung gebucht.' };

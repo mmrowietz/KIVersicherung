@@ -56,6 +56,8 @@ BY_TASK = {
                            "Art. 9, 22, 32 DSGVO; § 22 BDSG; § 213 VVG"),
     "annuities": Duty("required", "Festsetzung, Kürzung und Ende hängen von einer Wertung im Einzelfall ab, und die Rückstellung bestätigt die versicherungsmathematische Funktion. Die Raten zahlt ein Programm (Gutachten B42).",
                       "§ 843 BGB; § 31 VAG; § 341g HGB; Art. 22 DSGVO"),
+    "recourse": Duty("cases", "Geklärte Forderungen an Unternehmen stellt eine Regel. Gegen Privatpersonen, bei Streit, Verzicht und Klage entscheidet eine Person (Gutachten B44).", "§ 86 VVG; Art. 22 DSGVO"),
+    "claim-hint-control": Duty("required", "Ob eine Regel mit vielen Fehlalarmen weiterläuft, verantwortet die Geschäftsleitung (Gutachten B16).", "§ 23 VAG"),
     "experts": Duty("cases", "Auswahl, Inhalt des Auftrags und Rechnung prüft eine Regel. Eine Person lässt Stellen zu und würdigt ein Gutachten, bevor es dem Kunden schadet (Gutachten B43).", "§§ 23, 32 VAG; Art. 5, 22, 28 DSGVO"),
     "duty-of-disclosure": Duty("required", "Rücktritt, Kündigung und Anfechtung wirken rechtlich gegen den Kunden und hängen von seinem Verschulden ab. Fristen, Anhörung, zulässige Folgen und Schreiben liefert eine Regel (Gutachten B40).",
                                "§§ 19, 21, 22, 24 VVG; Art. 22 DSGVO"),

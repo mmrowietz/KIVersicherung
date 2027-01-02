@@ -26,7 +26,7 @@ AREAS = (
     Area("billing", "Rechnung und Zahlung", "Forderungen, Lastschriftmandate, Zahlungen, Auszahlungen, Kontoauszüge und Sanktionsprüfung.", ("billing", "mandates", "payments", "refunds", "bank_statements", "payment_orders", "sanctions")),
     Area("dunning", "Mahnung", "Mahnverfahren mit Stufen, Sperren und Abschluss.", ("dunning",)),
     Area("claims", "Schäden", "Von der Meldung über Prüfung und Reserve bis zur Zahlung.",
-         ("claims", "claim_analyses", "small_claims", "claim_decisions", "claim_reserves", "claim_payments", "instant_decision_consents", "large_losses", "annuities", "experts", "health_records")),
+         ("claims", "claim_analyses", "small_claims", "claim_decisions", "claim_reserves", "claim_payments", "instant_decision_consents", "large_losses", "annuities", "recourse", "experts", "health_records")),
     Area("reasons", "Begründungen", "Katalog der Begründungen und die Aufbereitung jedes Falls, über den eine Person entschieden hat.", ("decision_reasons", "case_reasons")),
     Area("disputes", "Einsprüche", "Einsprüche gegen Entscheidungen, Beschwerden, eigene Klagen und Verfahren vor Schlichtung, Aufsicht und Gericht.", ("disputes", "dispute_reviews", "recoveries", "proceedings", "proceeding_costs")),
     Area("documents", "Dokumente und Versand", "Erstellte Dokumente, ihre Zustellung und Hinweise per E-Mail.", ("documents", "deliveries", "mail_hints")),

@@ -6,7 +6,7 @@ _MAILBOX = ("conversations", "attachments", "accounts", "customers", "customer_v
 _DECISIONS = ("disputes", "dispute_reviews", "proceedings", "proceeding_costs", "recoveries", "policies", "policy_versions", "policy_changes", "change_reviews", "premium_adjustments", "claims", "claim_decisions", "billing", "dunning",
               "applications", "application_decisions", "identity_review", "accounts", "customers", "customer_versions", "customer_merges", "change_cases", "erasure_runs")
 
-_RECOVERY = ("recoveries", "proceedings", "disputes", "policies", "policy_intervals", "billing", "payments", "dunning", "deliveries", "claims", "claim_decisions", "claim_payments", "customers",
+_RECOVERY = ("recoveries", "recourse", "proceedings", "disputes", "policies", "policy_intervals", "billing", "payments", "dunning", "deliveries", "claims", "claim_decisions", "claim_payments", "customers",
              "customer_versions", "customer_intervals", "customer_merges", "change_cases")
 
 OPERATIONS = (
@@ -173,7 +173,7 @@ OPERATIONS = (
              revises=("job_runs",), rules=("Erinnerung 14, 7, 3 und 1 Tag vorher und am Tag selbst.",)),
     ), False),
     WorkflowSpec("recoveries", "2", (
-        step("propose", "implemented", "atomic", "Klage oder Mahnbescheid über offene Beiträge oder Rückforderungen vorschlagen.", reads=_RECOVERY, appends=("recoveries",),
+        step("propose", "implemented", "atomic", "Klage oder Mahnbescheid über offene Beiträge, Rückforderungen oder Rückgriffe vorschlagen.", reads=_RECOVERY, appends=("recoveries",),
              rules=("Regel recovery-demo-v1: Rückforderungen erst 30 Tage nach der Schadenentscheidung.", "Beiträge nur nach abgeschlossener Mahnung, ohne Einspruch, Mahnsperre oder Todesfall.",
                     "Den Betrag ermittelt das System. Jede Forderung wird höchstens einmal geltend gemacht.")),
         step("suggest", "implemented", "separate", "Tageslauf: Mahnbescheide über überfällige Beiträge nach festen Merkmalen vorschlagen.",
@@ -384,6 +384,17 @@ OPERATIONS = (
                     "Zahlungsverzug nur nach abgeschlossener Mahnung.",
                     "Bei Zahlungsverzug den Betrag festhalten, dessen Zahlung die Kündigung unwirksam macht.", "Abgelehnte Prüfungen bleiben gespeichert.",
                     "Nur der Versicherer kann seine Kündigung zurücknehmen."), events=("PolicyCancelled",)),
+    ), False),
+    WorkflowSpec("recourse", "1", (
+        step("party", "implemented", "atomic", "Weiteren Beteiligten melden oder berichtigen.", reads=("claims", "claim_decisions", "claim_payments", "annuities", "customer_merges", "privacy_requests", "recourse", "policies", "policy_versions", "policy_changes", "policy_intervals", "erasure_runs"), appends=("recourse", "rule_decisions"),
+             events=("claim_party_report",), rules=("Jede Berichtigung ist eine neue Fassung.", "Ein Ausschluss nach § 86 Abs. 3 VVG beendet einen laufenden Rückgriff in derselben Transaktion.")),
+        step("check", "implemented", "separate", "Nach jeder Zahlung auf einen Rückgriff prüfen und mit Freigabe geklärte Forderungen stellen.",
+             reads=("claims", "claim_decisions", "claim_payments", "annuities", "customer_merges", "privacy_requests", "recourse", "customers", "customer_intervals", "disputes", "proceedings", "automation_controls"), appends=("recourse", "rule_decisions", "job_runs"), revises=("job_runs",),
+             events=("recourse_check",), rules=("Regel rueckgriff-demo-v1: mindestens 50 Euro, Anteil nach Köpfen, 30 Tage Frist.", "Allein nur gegen haftende Unternehmen und Versicherer, auch als Datenbankregel.", "Je Schaden eine Transaktion.")),
+        step("demand", "implemented", "atomic", "Forderung stellen, ändern oder den Rückgriff beenden.", reads=("claims", "claim_decisions", "claim_payments", "annuities", "customer_merges", "privacy_requests", "recourse", "customers", "customer_intervals", "disputes", "proceedings", "recoveries"), appends=("recourse",),
+             events=("recourse_demand", "recourse_drop"), rules=("Nur die Rolle legal.", "Nie gegen Haushalt, Mitversicherte oder nicht Haftende, auch als Datenbankregel.", "Der Wortlaut enthält die Angaben nach Art. 14 DSGVO. Die App versendet nichts.")),
+        step("answer", "implemented", "atomic", "Antwort, Zahlung oder Verzicht festhalten.", reads=("claims", "claim_decisions", "claim_payments", "annuities", "customer_merges", "privacy_requests", "recourse", "disputes", "proceedings", "recoveries"), appends=("recourse",),
+             events=("recourse_answer", "recourse_receipt"), rules=("Höchstens der offene Betrag, auch als Datenbankregel.", "Übergang: Eingänge trägt eine Person ein. Ziel ist der Abgleich mit den Bankumsätzen, siehe docs/schaden/rueckgriff.md.")),
     ), False),
     WorkflowSpec("injury-claims", "1", (
         step("admit-staff", "implemented", "atomic", "Person für Gesundheitsakten zulassen oder die Zulassung beenden.", reads=("health_records", "accounts"), appends=("health_records",),
@@ -890,7 +901,7 @@ OPERATIONS = (
         step("list", "implemented", "atomic", "Alle offenen Fälle aus den Fachbeständen nach Frist zusammenstellen. Der Korb speichert keine Fälle.",
              reads=("worklist_deputies", "worklist_reminders", "claims", "disputes", "conversations", "recoveries", "premium_adjustments", "termination_proposals", "online_death_reports", "policy_transfers",
                     "deliveries", "automation", "case_reasons", "decision_reasons", "automation_controls", "automation_samples", "legal_opinions", "legal_interpretations", "legal_findings",
-                    "experiment_register", "market_sources", "withdrawals", "accounts", "erasure_runs", "billing", "payments", "dunning", "policies", "small_claims", "governance", "incidents", "backups", "system_registers", "service_providers", "disclosures", "annuities", "experts", "health_records", "job_runs")),
+                    "experiment_register", "market_sources", "withdrawals", "accounts", "erasure_runs", "billing", "payments", "dunning", "policies", "small_claims", "governance", "incidents", "backups", "system_registers", "service_providers", "disclosures", "annuities", "recourse", "experts", "health_records", "job_runs")),
         step("assign", "implemented", "atomic", "Vertretung je Art von Fall speichern, nur mit der Rolle management.", reads=("accounts",), appends=("worklist_deputies",)),
         step("remind", "implemented", "atomic", "Drei Werktage vor Fristablauf eine Erinnerung an die Vertretung festhalten.",
              reads=("worklist_deputies", "worklist_reminders", "automation_controls"), appends=("worklist_reminders", "job_runs"), revises=("job_runs",),
